@@ -2,7 +2,7 @@
 module simple_parameters_tester
 use simple_string,         only: string
 use simple_test_utils,     only: assert_char, assert_int, assert_real, assert_true, enter_fixture, leave_fixture, &
-                                 tests_failed
+    tests_failed
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED, FORK_STATUS_STOPPED
 use simple_cmdline,        only: cmdline
 implicit none
@@ -12,7 +12,7 @@ real, parameter :: SMPD = 1.5
 
 !> a process that builds parameters from its command line (a yes/no key's value decides whether it stops)
 type, extends(forked_process) :: parameters_child
-contains
+  contains
     procedure :: execute => build_parameters
 end type parameters_child
 

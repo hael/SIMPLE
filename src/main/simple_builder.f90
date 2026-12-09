@@ -2,17 +2,17 @@
 module simple_builder
 use simple_core_module_api
 use simple_binoris_io
-use simple_cmdline,            only: cmdline
-use simple_image,              only: image
-use simple_sp_project,         only: sp_project
-use simple_projector,          only: projector
-use simple_class_frcs,         only: class_frcs
-use simple_parameters,         only: parameters
-use simple_euclid_sigma2,      only: euclid_sigma2
-use simple_polarft_calc,       only: polarft_calc
-use simple_cartft_calc,        only: cartft_calc
-use simple_polarft_cont_calc,  only: polarft_cont_calc
-use simple_srchspace_map,      only: srchspace_map
+use simple_cmdline,           only: cmdline
+use simple_image,             only: image
+use simple_sp_project,        only: sp_project
+use simple_projector,         only: projector
+use simple_class_frcs,        only: class_frcs
+use simple_parameters,        only: parameters
+use simple_euclid_sigma2,     only: euclid_sigma2
+use simple_polarft_calc,      only: polarft_calc
+use simple_cartft_calc,       only: cartft_calc
+use simple_polarft_cont_calc, only: polarft_cont_calc
+use simple_srchspace_map,     only: srchspace_map
 implicit none
 
 public :: builder
@@ -21,35 +21,35 @@ private
 
 type :: builder
     ! GENERAL TOOLBOX
-    type(sp_project)                     :: spproj                 !< centralised single-particle project meta-data handler
+    type(sp_project)                     :: spproj !< centralised single-particle project meta-data handler
     class(oris), pointer                 :: spproj_field => null() !< pointer to field in spproj
-    type(oris)                           :: eulspace               !< discrete projection direction search space
-    type(sym)                            :: pgrpsyms               !< symmetry elements object
-    type(euclid_sigma2)                  :: esig                   !< sigma2 noise variance
-    type(polarft_calc)                   :: pftc                   !< object for polar Fourier transform calculations
-    type(cartft_calc)                    :: cftc                   !< Cartesian Fourier calculator of continuous pose refinement
-    type(polarft_cont_calc), allocatable :: pcont                  !< continuous view refinement on polar sections of pftc and cftc (cont_view)
-    type(image)                          :: img                    !< individual image/projector objects
-    type(image)                          :: img_crop               !< for cropped image
-    type(image)                          :: img_pad                !< -"-
+    type(oris)                           :: eulspace !< discrete projection direction search space
+    type(sym)                            :: pgrpsyms !< symmetry elements object
+    type(euclid_sigma2)                  :: esig !< sigma2 noise variance
+    type(polarft_calc)                   :: pftc !< object for polar Fourier transform calculations
+    type(cartft_calc)                    :: cftc !< Cartesian Fourier calculator of continuous pose refinement
+    type(polarft_cont_calc), allocatable :: pcont !< continuous view refinement on polar sections of pftc and cftc (cont_view)
+    type(image)                          :: img !< individual image/projector objects
+    type(image)                          :: img_crop !< for cropped image
+    type(image)                          :: img_pad !< -"-
     type(projector)                      :: vol, vol_odd
     type(projector)                      :: vol_pad, vol_odd_pad
-    type(image)                          :: vol2                   !< -"-
-    type(image)                          :: mskvol                 !< envelope mask volume
-    type(image), allocatable             :: imgbatch(:)            !< batch of images
-    type(image), allocatable             :: img_pad_heap(:)        !< heap of padded images for use in norm_noise_taper_edge_pad_fft_gen_fplane4rec
+    type(image)                          :: vol2 !< -"-
+    type(image)                          :: mskvol !< envelope mask volume
+    type(image), allocatable             :: imgbatch(:) !< batch of images
+    type(image), allocatable             :: img_pad_heap(:) !< heap of padded images for use in norm_noise_taper_edge_pad_fft_gen_fplane4rec
     ! neighborhood structures
-    integer, allocatable :: subspace_inds(:)         !< indices of eulspace_sub in eulspace
+    integer, allocatable :: subspace_inds(:) !< indices of eulspace_sub in eulspace
     integer, allocatable :: subspace_full2sub_map(:) !< labels of eulspace in eulspace_sub
 
     ! STRATEGY2D TOOLBOX
     type(class_frcs) :: clsfrcs !< projection FRC's used refine2D
     ! STRATEGY3D TOOLBOX
-    real, allocatable    :: fsc(:,:)         !< Fourier Shell Correlation
-    real, allocatable    :: inpl_rots(:)     !< in-plane rotations
-    logical, allocatable :: lmsk(:,:,:)      !< logical circular 2D mask
-    logical, allocatable :: lmsk_box(:,:,:)  !< the box's (shift_sigma > 0: a particle on the disk)
-    integer, allocatable :: obs_mask(:)      !< per particle, the mask its preparation in this process normalised it under (-1 none, 0 lmsk, 1 lmsk_box)
+    real, allocatable    :: fsc(:,:) !< Fourier Shell Correlation
+    real, allocatable    :: inpl_rots(:) !< in-plane rotations
+    logical, allocatable :: lmsk(:,:,:) !< logical circular 2D mask
+    logical, allocatable :: lmsk_box(:,:,:) !< the box's (shift_sigma > 0: a particle on the disk)
+    integer, allocatable :: obs_mask(:) !< per particle, the mask its preparation in this process normalised it under (-1 none, 0 lmsk, 1 lmsk_box)
     logical, allocatable :: lmsk_crop(:,:,:) !< logical circular 2D mask for cropped image
 
     ! PRIVATE EXISTENCE VARIABLES
@@ -110,17 +110,17 @@ contains
             call self%spproj%read_segment('stk',    params%projfile)
             call self%spproj%read_segment('cls2D',  params%projfile)
             select case(params%spproj_iseg)
-            case(MIC_SEG,CLS3D_SEG,PTCL3D_SEG)
-                THROW_HARD('SEGMENT DOES NOT MATCH TO A 2D-RELATED FIELD')
-            case(STK_SEG)
-                self%spproj_field => self%spproj%os_stk
-            case(PTCL2D_SEG)
-                self%spproj_field => self%spproj%os_ptcl2D
-            case(CLS2D_SEG)
-                self%spproj_field => self%spproj%os_cls2D
-            case DEFAULT
-                ! using ptcl2D as the generic segment
-                self%spproj_field => self%spproj%os_ptcl2D
+                case(MIC_SEG,CLS3D_SEG,PTCL3D_SEG)
+                    THROW_HARD('SEGMENT DOES NOT MATCH TO A 2D-RELATED FIELD')
+                case(STK_SEG)
+                    self%spproj_field => self%spproj%os_stk
+                case(PTCL2D_SEG)
+                    self%spproj_field => self%spproj%os_ptcl2D
+                case(CLS2D_SEG)
+                    self%spproj_field => self%spproj%os_cls2D
+                case DEFAULT
+                    ! using ptcl2D as the generic segment
+                    self%spproj_field => self%spproj%os_ptcl2D
             end select
         endif
         call self%build_general_tbox(params, cline, do3d=.false.)

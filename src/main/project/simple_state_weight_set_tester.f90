@@ -1,7 +1,7 @@
 !@descr: unit tests of state_weight_set: round trip, the membership rule, refusals, a simulated crash, a work project's derived set, withdrawal and projects of earlier releases
 submodule (simple_state_weight_set) simple_state_weight_set_tester
 use simple_test_utils
-use simple_syslib,             only: simple_getcwd, simple_chdir, simple_mkdir
+use simple_syslib, only: simple_getcwd, simple_chdir, simple_mkdir
 implicit none
 
 integer,          parameter :: NP      = 12

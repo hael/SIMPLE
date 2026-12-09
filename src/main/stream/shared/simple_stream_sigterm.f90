@@ -24,7 +24,7 @@ public :: install_sigterm_handler, restore_sigterm_handler, sigterm_received
 private
 
 logical, volatile :: l_sigterm = .false. ! set asynchronously by on_sigterm
-logical           :: l_sigint  = .false. ! SIGINT is routed to on_sigterm too
+logical :: l_sigint = .false. ! SIGINT is routed to on_sigterm too
 
 contains
 

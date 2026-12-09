@@ -1,13 +1,13 @@
 !@descr: model-free local Wiener sharpening of independent cryo-EM half-maps with tapered overlap-add
 module simple_halfmap_enhancer
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_defs,          only: DP, DPI, HPLIM_GUINIER, TINY
-use simple_image,         only: image
-use simple_estimate_ssnr, only: fsc2optlp
-use simple_butterworth,   only: butterworth_filter
-use simple_math_ft,       only: calc_fourier_index
-use simple_stat,          only: median
-use simple_error,         only: simple_exception
+use simple_defs,                   only: DP, DPI, HPLIM_GUINIER, TINY
+use simple_image,                  only: image
+use simple_estimate_ssnr,          only: fsc2optlp
+use simple_butterworth,            only: butterworth_filter
+use simple_math_ft,                only: calc_fourier_index
+use simple_stat,                   only: median
+use simple_error,                  only: simple_exception
 implicit none
 private
 #include "simple_local_flags.inc"

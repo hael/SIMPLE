@@ -10,9 +10,9 @@
 ! Contract: doc/policies/3D/solve3D_addon_policy.md sec. 5, 7 and 8.
 module simple_frozen_accum
 use simple_core_module_api
-use simple_reconstructor, only: reconstructor
-use simple_fileio,            only: fname_size
-use simple_refine3D_fnames,   only: refine3D_frozen_rec_fbody, refine3D_carried_rec_fbody, &
+use simple_reconstructor,   only: reconstructor
+use simple_fileio,          only: fname_size
+use simple_refine3D_fnames, only: refine3D_frozen_rec_fbody, refine3D_carried_rec_fbody, &
     &refine3D_carried_membership_fname
 implicit none
 
@@ -31,15 +31,15 @@ character(len=*), parameter :: BUNDLE_SCHEMA         = 'solve3D_addon_carried_bu
 type :: frozen_accum
     private
     character(len=64)    :: run_id       = ''
-    integer              :: nstates      = 0       !< inherited state count
-    integer              :: nrows        = 0       !< rows of the add-on's working project (the consumers' index space)
-    integer              :: nrows_frozen = 0       !< rows of the frozen project (the producers' index space)
-    integer              :: nfrozen      = 0       !< frozen particles (state > 0 and updatecnt > 0 in the frozen project)
+    integer              :: nstates      = 0 !< inherited state count
+    integer              :: nrows        = 0 !< rows of the add-on's working project (the consumers' index space)
+    integer              :: nrows_frozen = 0 !< rows of the frozen project (the producers' index space)
+    integer              :: nfrozen      = 0 !< frozen particles (state > 0 and updatecnt > 0 in the frozen project)
     integer, allocatable :: nfrozen_state(:)
-    character(len=8)     :: weighting    = ''      !< the loading run's reconstruction weighting (euclid|cc)
-    integer(kind=8)      :: wset_id(2)   = 0_8     !< the loading run's state weight set identity (0 under hard labels)
+    character(len=8)     :: weighting    = '' !< the loading run's reconstruction weighting (euclid|cc)
+    integer(kind=8)      :: wset_id(2)   = 0_8 !< the loading run's state weight set identity (0 under hard labels)
     logical              :: l_carried    = .false. !< a carried store: carried_* sets
-    type(string)         :: dir                    !< directory of the sets, the working directory when empty
+    type(string)         :: dir !< directory of the sets, the working directory when empty
   contains
     ! the run context
     procedure          :: new
@@ -71,8 +71,8 @@ type :: carried_bundle
     character(len=8)     :: route             = '' !< first: the frozen particles were read once; carried: none was read
     integer              :: nstates           = 0
     integer              :: nrows             = 0
-    integer, allocatable :: boxes(:)               !< the stage box and the native box (one when equal)
-    real, allocatable    :: smpds(:)               !< the sampling at each box
+    integer, allocatable :: boxes(:) !< the stage box and the native box (one when equal)
+    real, allocatable    :: smpds(:) !< the sampling at each box
     integer, allocatable :: ncarried_state(:)
     character(len=8)     :: weighting         = ''
     integer(kind=8)      :: wset_id(2)        = 0_8

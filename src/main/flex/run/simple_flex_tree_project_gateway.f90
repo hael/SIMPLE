@@ -1,10 +1,10 @@
 !@descr: FLEX tree stage projects, fitted-model references and state-derived children
 module simple_flex_tree_project_gateway
-use simple_flex_tree,   only: flex_tree_node, flex_tree_model, flex_tree_decision, TREE_SPLIT, TREE_LEAF, TREE_JUNK
-use simple_sp_project,  only: sp_project
-use simple_string,      only: string
-use simple_error,       only: simple_exception
-use simple_defs,        only: MAXS
+use simple_flex_tree,  only: flex_tree_node, flex_tree_model, flex_tree_decision, TREE_SPLIT, TREE_LEAF, TREE_JUNK
+use simple_sp_project, only: sp_project
+use simple_string,     only: string
+use simple_error,      only: simple_exception
+use simple_defs,       only: MAXS
 implicit none
 private
 public :: prepare_tree_flex, prepare_tree_refine, collect_tree_fit, split_tree_states, write_tree_mask, write_tree_groups, tree_node_rows
@@ -183,11 +183,11 @@ contains
     end subroutine collect_tree_fit
 
     subroutine write_tree_mask( project_file, mskdiam, fname, nmaps, rows )
-        use simple_defs,             only: dp
-        use simple_syslib,           only: file_exists
-        use simple_fileio,           only: get_fpath
+        use simple_defs,            only: dp
+        use simple_syslib,          only: file_exists
+        use simple_fileio,          only: get_fpath
         use simple_refine3D_fnames, only: refine3D_state_halfvol_fname
-        use simple_variance_mask,    only: write_variance_mask
+        use simple_variance_mask,   only: write_variance_mask
         type(string),      intent(in)  :: project_file, fname
         real,              intent(in)  :: mskdiam
         integer,           intent(out) :: nmaps
@@ -386,8 +386,8 @@ contains
     end subroutine split_tree_states
 
     subroutine state_artifacts( project, state, node )
-        use simple_syslib,           only: file_exists
-        use simple_fileio,           only: get_fpath
+        use simple_syslib,          only: file_exists
+        use simple_fileio,          only: get_fpath
         use simple_refine3D_fnames, only: refine3D_state_halfvol_fname
         type(sp_project),     intent(in)    :: project
         integer,              intent(in)    :: state
@@ -412,8 +412,8 @@ contains
     end subroutine state_artifacts
 
     subroutine write_tree_record( fname, head, tags, nodes )
-        use simple_fileio, only: fopen, fclose, fileiochk
-        use simple_syslib, only: simple_rename
+        use simple_fileio,       only: fopen, fclose, fileiochk
+        use simple_syslib,       only: simple_rename
         use simple_string_utils, only: int2str
         type(string),         intent(in) :: fname
         type(string),         intent(in) :: head(:), tags(:)

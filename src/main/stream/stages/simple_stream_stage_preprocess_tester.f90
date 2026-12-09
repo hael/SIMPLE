@@ -9,8 +9,8 @@ submodule (simple_stream_stage_preprocess) simple_stream_stage_preprocess_tester
 use, intrinsic :: iso_c_binding, only: c_int
 use unix,                        only: c_pipe, c_close, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
 use simple_test_utils
-use simple_string_utils,               only: int2str, int2str_pad
-use simple_gui_metadata_types,         only: GUI_METADATA_STREAM_UPDATE_TYPE
+use simple_string_utils,       only: int2str, int2str_pad
+use simple_gui_metadata_types, only: GUI_METADATA_STREAM_UPDATE_TYPE
 implicit none
 
 character(len=*), parameter :: TEST_PROJFILE = 'test_preprocess_stage.simple'

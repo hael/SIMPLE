@@ -61,13 +61,13 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call refine2D%new(&
-        &'refine2D',&                                                                       ! name
-        &'Refine 2D class averages from particle images',&                                 ! summary
-        &'is a distributed workflow for 2D alignment and clustering of particle images into class averages, '//&
-        &'the 2D counterpart of refine3D and the program solve2D runs its stages with',&    ! help
-        &'simple_exec',&                                                                    ! executable
-        &.true.,&                                                                           ! requires sp_project
-        &visibility=UI_VIS_ADVANCED, display_name='Refine 2D Class Averages')
+            &'refine2D',& ! name
+            &'Refine 2D class averages from particle images',& ! summary
+            &'is a distributed workflow for 2D alignment and clustering of particle images into class averages, '//&
+            &'the 2D counterpart of refine3D and the program solve2D runs its stages with',& ! help
+            &'simple_exec',& ! executable
+            &.true.,& ! requires sp_project
+            &visibility=UI_VIS_ADVANCED, display_name='Refine 2D Class Averages')
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         call refine2D%add_input(UI_FILE, projfile, required_override=.true., visibility=UI_VIS_STANDARD)
@@ -75,24 +75,24 @@ contains
         ! search controls
         call refine2D%add_input(UI_SRCH, ncls, required_override=.false., group="search", visibility=UI_VIS_ADVANCED)
         call refine2D%add_input(UI_SRCH, 'refine', 'multi', 'Refinement mode', &
-        &'Refinement mode: snhc_smpl and snhc search stochastically, prob assigns from the dense probabilistic table, &
+            &'Refinement mode: snhc_smpl and snhc search stochastically, prob assigns from the dense probabilistic table, &
         &prob_neigh from a sparse one(snhc_smpl|snhc|prob|prob_neigh){snhc_smpl}', '', &
-        &.false., 'snhc_smpl', group="search", &
-        &choices=ui_choices([character(len=10) :: 'snhc_smpl', 'snhc', 'prob', 'prob_neigh']), &
-        &visibility=UI_VIS_ADVANCED)
+            &.false., 'snhc_smpl', group="search", &
+            &choices=ui_choices([character(len=10) :: 'snhc_smpl', 'snhc', 'prob', 'prob_neigh']), &
+            &visibility=UI_VIS_ADVANCED)
         call refine2D%add_input(UI_SRCH, 'shift_prior', 'binary', 'Shift prior in the probability tables', &
-        &'The 2D tables'' shift refinements and seed estimates carry a Gaussian prior on the shift''s distance from '//&
-        &'the seed, with the previous iteration''s shift variance as its width and the particle''s temperature '//&
-        &'converting it to loss units; the row holds the MAP loss(yes|no){yes}', '', .false., 'yes', group="search", &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_ADVANCED)
+            &'The 2D tables'' shift refinements and seed estimates carry a Gaussian prior on the shift''s distance from '//&
+            &'the seed, with the previous iteration''s shift variance as its width and the particle''s temperature '//&
+            &'converting it to loss units; the row holds the MAP loss(yes|no){yes}', '', .false., 'yes', group="search", &
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_ADVANCED)
         call refine2D%add_input(UI_SRCH, 'shift_sigma', 'num', 'Polar shift map prior width', &
-        &'Sigma (in A) of the Gaussian prior on each particle''s shift from its current origin (the picking error''s width); the probability '//&
-        &'tables and the classic modes centre each particle as it needs: one not yet centred in this workflow, or whose '//&
-        &'shift posterior is wider than a third of the window, locates its likely classes over the disk of 3 sigma with a '//&
-        &'coarse polar shift map under the box''s mask and refines from the map''s optimum, the others refine from the '//&
-        &'map over the window of trs; 0 is the window search; off under objfun=cc{10}', &
-        &'sigma in A{10}', .false., 10., group="search", visibility=UI_VIS_ADVANCED)
+            &'Sigma (in A) of the Gaussian prior on each particle''s shift from its current origin (the picking error''s width); the probability '//&
+            &'tables and the classic modes centre each particle as it needs: one not yet centred in this workflow, or whose '//&
+            &'shift posterior is wider than a third of the window, locates its likely classes over the disk of 3 sigma with a '//&
+            &'coarse polar shift map under the box''s mask and refines from the map''s optimum, the others refine from the '//&
+            &'map over the window of trs; 0 is the window search; off under objfun=cc{10}', &
+            &'sigma in A{10}', .false., 10., group="search", visibility=UI_VIS_ADVANCED)
         call refine2D%add_input(UI_SRCH, maxits, group="search", visibility=UI_VIS_ADVANCED)
         call add_annealed_sigma_input(refine2D, 'no')
         call refine2D%add_input(UI_SRCH, startit, group="search", visibility=UI_VIS_ADVANCED)
@@ -102,12 +102,12 @@ contains
         call refine2D%add_input(UI_SRCH, cls_init, group="search", visibility=UI_VIS_ADVANCED)
         call refine2D%add_input(UI_SRCH, 'center', 'binary', 'Center class averages', 'Center class averages by their &
         &center of gravity and map shifts back to the particles(yes|no){yes}','', .false., 'yes', group="search", &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_ADVANCED)
         call refine2D%add_input(UI_SRCH, 'autoscale', 'binary', 'Automatic down-scaling', 'Automatic down-scaling of images &
         &for accelerated computation(yes|no){yes}','', .false., 'yes', group="search", &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_ADVANCED)
         ! filter controls
         call refine2D%add_input(UI_FILT, hp, group="filter", visibility=UI_VIS_ADVANCED)
         call refine2D%add_input(UI_FILT, lp, group="filter", visibility=UI_VIS_ADVANCED)
@@ -126,12 +126,12 @@ contains
         integer,          intent(in)    :: visibility
         ! PROGRAM SPECIFICATION
         call program%new(&
-        &name,&                                                                         ! name
-        &summary,&                                                                      ! summary
-        &help,&                                                                         ! help
-        &'simple_exec',&                                                               ! executable
-        &.true.,&                                                                      ! requires sp_project
-        &visibility=visibility, display_name=display_name)
+            &name,& ! name
+            &summary,& ! summary
+            &help,& ! help
+            &'simple_exec',& ! executable
+            &.true.,& ! requires sp_project
+            &visibility=visibility, display_name=display_name)
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
@@ -142,75 +142,75 @@ contains
         call program%add_input(UI_SRCH, ncls, group="search", visibility=UI_VIS_STANDARD)
         call program%add_input(UI_SRCH, 'center', 'binary', 'Center class averages', 'Center class averages by their &
         &center of gravity and map shifts back to the particles(yes|no){yes}','', .false., 'yes', group="model", &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_ADVANCED)
         call program%add_input(UI_SRCH, 'autoscale', 'binary', 'Automatic down-scaling', 'Automatic down-scaling of images &
         &for accelerated computation(yes|no){yes}','', .false., 'yes', group="model", &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_ADVANCED)
         call program%add_input(UI_SRCH, 'refine', 'multi', 'Refinement mode',&
-        &'Refinement mode of the stages from the third on (the first two always use snhc_smpl): prob_neigh scores &
+            &'Refinement mode of the stages from the third on (the first two always use snhc_smpl): prob_neigh scores &
         &a sparse probabilistic table and assigns the last stage from a dense one; prob uses the dense table in every &
         &stage; snhc_smpl is prob_neigh with the last stage sparse too(prob_neigh|prob|snhc_smpl){prob_neigh}','', &
-        &.false., 'prob_neigh', group="search", &
-        &choices=ui_choices([character(len=10) :: 'prob_neigh', 'prob', 'snhc_smpl']), &
-        &visibility=UI_VIS_ADVANCED)
+            &.false., 'prob_neigh', group="search", &
+            &choices=ui_choices([character(len=10) :: 'prob_neigh', 'prob', 'snhc_smpl']), &
+            &visibility=UI_VIS_ADVANCED)
         call program%add_input(UI_SRCH, cls_init, group="search", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call add_annealed_sigma_input(program, 'yes')
         call program%add_input(UI_SRCH, 'shift_sigma', 'num', 'Polar shift map prior width', &
-        &'Sigma (in A) of the Gaussian prior on each particle''s shift from its current origin (the picking error''s width); from stage 2 on '//&
-        &'the probability tables centre each particle as it needs: one not yet centred in this workflow, or whose shift '//&
-        &'posterior is wider than a third of the stage''s window, locates its likely classes over the disk of 3 sigma '//&
-        &'with a coarse polar shift map under the box''s mask and refines from the map''s optimum, the others refine '//&
-        &'from the map over the window; mskdiam=0 takes the mask diameter of the later stages from stage 2''s class '//&
-        &'averages; 0 is the window search in every stage{10}', &
-        &'sigma in A{10}', .false., 10., group="search", visibility=UI_VIS_ADVANCED)
+            &'Sigma (in A) of the Gaussian prior on each particle''s shift from its current origin (the picking error''s width); from stage 2 on '//&
+            &'the probability tables centre each particle as it needs: one not yet centred in this workflow, or whose shift '//&
+            &'posterior is wider than a third of the stage''s window, locates its likely classes over the disk of 3 sigma '//&
+            &'with a coarse polar shift map under the box''s mask and refines from the map''s optimum, the others refine '//&
+            &'from the map over the window; mskdiam=0 takes the mask diameter of the later stages from stage 2''s class '//&
+            &'averages; 0 is the window search in every stage{10}', &
+            &'sigma in A{10}', .false., 10., group="search", visibility=UI_VIS_ADVANCED)
         call program%add_input(UI_SRCH, 'nsample', 'num', 'Number of particles to sample', 'Number of particles &
         &to sample each iteration; every active particle when there are fewer{200000}', '# particles to sample{200000}', &
-        &.false., 200000., group="search", visibility=UI_VIS_STANDARD, preserve_default=.true.)
+            &.false., 200000., group="search", visibility=UI_VIS_STANDARD, preserve_default=.true.)
         call program%add_input(UI_SRCH, 'nstages', 'num', 'Number of stages', 'Number of solve2D stages, at most 6 &
         &(5 with eo_stage=no): the low-pass limits from lpstart to lpstop are spread over the stages before the last, &
         &and the last uses class FRCs when lp is unset{6}', '# stages{6}', .false., 6., group="search", &
-        &visibility=UI_VIS_ADVANCED, preserve_default=.true.)
+            &visibility=UI_VIS_ADVANCED, preserve_default=.true.)
         call program%add_input(UI_SRCH, 'stats', 'binary', 'Write class-average statistics', &
-        &'Write class-average statistics during solve2D(yes|no){no}', '', .false., 'no', group="search", &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_DEVELOPER)
+            &'Write class-average statistics during solve2D(yes|no){no}', '', .false., 'no', group="search", &
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_DEVELOPER)
         call program%add_input(UI_SRCH, 'extr_lim', 'num', 'Extreme-particle iteration limit', &
-        &'Iteration limit used to identify and exclude extreme particles during solve2D', &
-        &'iteration limit', .false., 20., group="search", visibility=UI_VIS_DEVELOPER)
+            &'Iteration limit used to identify and exclude extreme particles during solve2D', &
+            &'iteration limit', .false., 20., group="search", visibility=UI_VIS_DEVELOPER)
         call program%add_input(UI_SRCH, 'nits_per_stage', 'num', 'Iterations per stage', &
-        &'Number of solve2D iterations added at each frequency-marching stage', &
-        &'iterations per stage', .false., 5., group="search", visibility=UI_VIS_DEVELOPER)
+            &'Number of solve2D iterations added at each frequency-marching stage', &
+            &'iterations per stage', .false., 5., group="search", visibility=UI_VIS_DEVELOPER)
         call program%add_input(UI_SRCH, 'eo_stage', 'binary', 'Add final FRC stage', &
-         &'Add the final solve2D stage driven by class FRCs when lp is unset(yes|no){yes}', '', &
-         &.false., 'yes', group="search", choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-         &visibility=UI_VIS_DEVELOPER)
+            &'Add the final solve2D stage driven by class FRCs when lp is unset(yes|no){yes}', '', &
+            &.false., 'yes', group="search", choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_DEVELOPER)
         ! filter controls
         call program%add_input(UI_FILT, 'gold_std_stage', 'num', 'Stage gold-standard refinement starts at', &
-        &'First stage with half-specific references (0: stage 2); the scheduled frequency limits are retained. '//&
-        &'A stage beyond nstages defers the switch past this run', 'gold-standard start stage', .false., 0., &
-        &group="filter", visibility=UI_VIS_ADVANCED)
+            &'First stage with half-specific references (0: stage 2); the scheduled frequency limits are retained. '//&
+            &'A stage beyond nstages defers the switch past this run', 'gold-standard start stage', .false., 0., &
+            &group="filter", visibility=UI_VIS_ADVANCED)
         call program%add_input(UI_FILT, hp, group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call program%add_input(UI_FILT, ml_reg, group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call program%add_input(UI_FILT, 'cenlp', 'num', 'Centering low-pass limit', 'Limit for low-pass filter used in binarisation &
         &prior to determination of the center of gravity of the class averages and centering; by default the mask &
         &diameter / 6, kept within 20-30 A and at least twice the cropped pixel size', 'centering low-pass limit in &
         &Angstroms', .false., 30., group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call program%add_input(UI_FILT, 'lpstart', 'num', 'Initial low-pass limit', 'Low-pass limit of the first solve2D &
             &stage; by default the mask diameter / 12, kept within 15-20 A and at least twice the cropped pixel size',&
             &'low-pass limit in Angstroms', .false., 30., group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call program%add_input(UI_FILT, 'lpstop',  'num', 'Final low-pass limit', 'Low-pass limit the stages march to, &
             &reached before the optional final FRC stage; by default the mask diameter / 22, kept within 6-8 A and at least &
             &twice the cropped pixel size', 'low-pass limit in Angstroms', .false., 6., group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call program%add_input(UI_FILT, lp, group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! mask controls
         call program%add_input(UI_MASK, mskdiam, group="mask", visibility=UI_VIS_STANDARD)
         ! computer controls
@@ -222,12 +222,12 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call solve2D_chunks%new(&
-        &'solve2D_chunks',&                                                                       ! name
-        &'Independent solve2D analysis of particle subsets',&                                     ! summary
-        &'splits a project into particle-balanced subsets and runs independent solve2D jobs',& ! help
-        &'simple_exec',&                                                                          ! executable
-        &.true.,&                                                                                 ! requires sp_project
-        &visibility=UI_VIS_ADVANCED, display_name='Solve 2D in Particle Chunks')
+            &'solve2D_chunks',& ! name
+            &'Independent solve2D analysis of particle subsets',& ! summary
+            &'splits a project into particle-balanced subsets and runs independent solve2D jobs',& ! help
+            &'simple_exec',& ! executable
+            &.true.,& ! requires sp_project
+            &visibility=UI_VIS_ADVANCED, display_name='Solve 2D in Particle Chunks')
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
@@ -236,41 +236,41 @@ contains
             &'Number of particle-balanced subset projects to run with independent solve2D jobs. &
             &Omit or set to 0 to target about 100 classes per chunk.', &
             &'# of chunks (0=auto)', .false., 0., &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call solve2D_chunks%add_input(UI_PARM, 'nchunks_in_parallel', 'num', 'Number of chunks run in parallel', &
             &'Maximum number of chunks executed at the same time. Each chunk uses nparts parts, so the &
             &peak load is about nchunks_in_parallel*nparts processes. Defaults to 1 (one chunk at a time). &
             &Set to 0 to run all chunks in parallel.', &
             &'# of parallel chunks (0=all){1}', .false., 1., &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! <no additional inputs>
         ! <empty>
         ! search controls
         call solve2D_chunks%add_input(UI_SRCH, nptcls_per_cls, placeholder_override='# of particles per cluster{500}', group="cluster 2D", visibility=UI_VIS_STANDARD)
         call solve2D_chunks%add_input(UI_SRCH, 'center', 'binary', 'Center class averages', 'Center class averages by their center of &
             &gravity and map shifts back to the particles(yes|no){yes}','', .false., 'yes', group="cluster 2D", &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_ADVANCED)
         call solve2D_chunks%add_input(UI_SRCH, 'refine', 'multi', 'Refinement mode',&
-        &'Refinement mode(prob_neigh|prob|snhc_smpl){prob_neigh}','', .false., 'prob_neigh', group="cluster 2D", &
-        &choices=ui_choices([character(len=10) :: 'prob_neigh', 'prob', 'snhc_smpl']), &
-        &visibility=UI_VIS_ADVANCED)
+            &'Refinement mode(prob_neigh|prob|snhc_smpl){prob_neigh}','', .false., 'prob_neigh', group="cluster 2D", &
+            &choices=ui_choices([character(len=10) :: 'prob_neigh', 'prob', 'snhc_smpl']), &
+            &visibility=UI_VIS_ADVANCED)
         call add_annealed_sigma_input(solve2D_chunks, 'yes')
         ! filter controls
         call solve2D_chunks%add_input(UI_FILT, hp, group="cluster 2D", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call solve2D_chunks%add_input(UI_FILT, 'gold_std_stage', 'num', 'Stage gold-standard refinement starts at', &
             &'First stage with half-specific references in each solve2D chunk (0: stage 2)', &
             &'gold-standard start stage', .false., 0., group="cluster 2D", visibility=UI_VIS_ADVANCED)
         call solve2D_chunks%add_input(UI_FILT, lp, group="cluster 2D", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call solve2D_chunks%add_input(UI_FILT, 'cenlp', 'num', 'Centering low-pass limit', 'Limit for low-pass filter used in binarisation &
         &prior to determination of the center of gravity of the class averages and centering', 'centering low-pass limit in &
         &Angstroms{30}', .false., 30., group="cluster 2D", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call solve2D_chunks%add_input(UI_FILT, 'lpstop', 'num', 'Final low-pass limit', 'Low-pass limit that controls the degree of &
         &downsampling in the second phase. Give estimated best final resolution', 'final low-pass limit in Angstroms', .false., 8.,&
-        &group="filter", visibility=UI_VIS_ADVANCED)
+            &group="filter", visibility=UI_VIS_ADVANCED)
         ! mask controls
         call solve2D_chunks%add_input(UI_MASK, mskdiam, group="cluster 2D", visibility=UI_VIS_STANDARD)
         ! computer controls
@@ -278,7 +278,7 @@ contains
         call solve2D_chunks%add_input(UI_COMP, nthr, group="compute", visibility=UI_VIS_STANDARD)
         call solve2D_chunks%add_input(UI_COMP, 'walltime', 'num', 'Walltime', 'Maximum execution time for job scheduling and &
         &management(29mins){1740}', 'in seconds(29mins){1740}', .false., 1740., group="compute", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! add to ui_hash
         call add_ui_program('solve2D_chunks', solve2D_chunks, prgtab, UI_CATEGORY)
     end subroutine new_solve2D_chunks
@@ -287,28 +287,28 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call make_cavgs%new(&
-        &'make_cavgs', &                           ! name
-        &'Create class averages from aligned particle images',& ! summary
-        &'is a distributed workflow for generating class averages or initial random references&
-        & for refine2D execution',&               ! help
-        &'simple_exec',&                           ! executable
-        &.true., &
-        &visibility=UI_VIS_ADVANCED, display_name='Create Class Averages')                                   ! requires sp_project
+            &'make_cavgs', & ! name
+            &'Create class averages from aligned particle images',& ! summary
+            &'is a distributed workflow for generating class averages or initial random references&
+        & for refine2D execution',& ! help
+            &'simple_exec',& ! executable
+            &.true., &
+            &visibility=UI_VIS_ADVANCED, display_name='Create Class Averages') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         call make_cavgs%add_input(UI_IMG, 'refs', 'file', 'Output 2D references',&
-        &'Output 2D references', 'xxx.mrc file with references', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            &'Output 2D references', 'xxx.mrc file with references', .false., '', &
+            &visibility=UI_VIS_ADVANCED)
         ! parameter input/output
         call make_cavgs%add_input(UI_PARM, ncls, required_override=.false., &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call make_cavgs%add_input(UI_PARM, 'mul', 'num', 'Shift multiplication factor',&
-        &'Origin shift multiplication factor{1}','1/scale in pixels{1}', .false., 1., &
-        &visibility=UI_VIS_ADVANCED)
+            &'Origin shift multiplication factor{1}','1/scale in pixels{1}', .false., 1., &
+            &visibility=UI_VIS_ADVANCED)
         call make_cavgs%add_input(UI_PARM, remap_cls, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call make_cavgs%add_input(UI_PARM, nspace, required_override=.false., &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! <no additional inputs>
         ! <empty>
         ! search controls
@@ -318,9 +318,9 @@ contains
         ! <empty>
         ! computer controls
         call make_cavgs%add_input(UI_COMP, nparts, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call make_cavgs%add_input(UI_COMP, nthr, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! add to ui_hash
         call add_ui_program('make_cavgs', make_cavgs, prgtab, UI_CATEGORY)
     end subroutine new_make_cavgs
@@ -329,22 +329,22 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call map_cavgs_selection%new(&
-        &'map_cavgs_selection',&                                         ! name
-        &'Map class average selection to particles in project file',&    ! summary
-        &'is a program for mapping selection based on class averages to the individual particles using correlation matching',& ! help
-        &'simple_exec',&                                                 ! executable
-        &.true., &
-        &visibility=UI_VIS_ADVANCED, &
-        &display_name='Map Class Selection to Particles') ! requires sp_project
+            &'map_cavgs_selection',& ! name
+            &'Map class average selection to particles in project file',& ! summary
+            &'is a program for mapping selection based on class averages to the individual particles using correlation matching',& ! help
+            &'simple_exec',& ! executable
+            &.true., &
+            &visibility=UI_VIS_ADVANCED, &
+            &display_name='Map Class Selection to Particles') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         call  map_cavgs_selection%add_input(UI_IMG, 'stk', 'file', 'Stack of cavgs to select from', 'Stack of cavgs to select from', 'e.g. cavgs_iter0XX.mrc', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call  map_cavgs_selection%add_input(UI_IMG, 'stk2', 'file', 'Stack of selected cavgs', 'Stack of selected cavgs', 'e.g. selected.spi', .true., '', &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! parameter input/output
         call  map_cavgs_selection%add_input(UI_PARM, prune, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! <no additional inputs>
         ! <empty>
         ! search controls
@@ -363,32 +363,32 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call sample_classes%new(&
-        &'sample_classes',&                                                                 ! name
-        &'Probabilistic sampling of particles based on class statistics',&                  ! summary
-        &'is a program for probabilistic sampling of particles based on class statistics',& ! help
-        &'simple_exec',&                                                                    ! executable
-        &.true., &
-        &visibility=UI_VIS_ADVANCED, &
-        &display_name='Sample Particles by Class') ! requires sp_project
+            &'sample_classes',& ! name
+            &'Probabilistic sampling of particles based on class statistics',& ! summary
+            &'is a program for probabilistic sampling of particles based on class statistics',& ! help
+            &'simple_exec',& ! executable
+            &.true., &
+            &visibility=UI_VIS_ADVANCED, &
+            &display_name='Sample Particles by Class') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call sample_classes%add_input(UI_PARM, 'nptcls_per_part', 'num',    'Number of ptcls per part to select when balancing', '# ptcls per part after balancing', '{100000}', .false., 0.0, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call sample_classes%add_input(UI_PARM, 'greedy_sampling', 'binary', 'Greedy balanced selection', 'Greedy balanced selection(yes|no){yes}','', .false., 'yes', &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_ADVANCED)
         call sample_classes%add_input(UI_PARM, 'nparts',          'num',    'Number of partitions in balancing', '# balanced parts', '# balanced parts', .false., 1., &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call sample_classes%add_input(UI_PARM, nsample, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call sample_classes%add_input(UI_PARM, 'frac_best',       'num',    'Fraction of best particles to sample from', 'Fraction of best particles to sample from(0-1)', '{0.5}', .false., 0.5, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call sample_classes%add_input(UI_PARM, 'frac_worst',      'num',    'Fraction of worst particles to sample from', 'Fraction of worst particles to sample from(0-1)', '{0.5}', .false., 0.5, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call sample_classes%add_input(UI_PARM, prune, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! <no additional inputs>
         ! <empty>
         ! search controls
@@ -399,7 +399,7 @@ contains
         ! <empty>
         ! computer controls
         call sample_classes%add_input(UI_COMP, nthr, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! add to ui_hash
         call add_ui_program('sample_classes', sample_classes, prgtab, UI_CATEGORY)
     end subroutine new_sample_classes
@@ -408,12 +408,12 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call write_classes%new(&
-        &'write_classes',&                                                                                  ! name
-        &'Writes the class averages and the individual (rotated and shifted) particles part of the class',& ! summary
-        &'is a program for the class averages and the individual (rotated and shifted) particles part of the classto to individual stacks',& ! help
-        &'simple_exec',&                                                                                    ! executable
-        &.true., &
-        &display_name='Write Class Members') ! requires sp_project
+            &'write_classes',& ! name
+            &'Writes the class averages and the individual (rotated and shifted) particles part of the class',& ! summary
+            &'is a program for the class averages and the individual (rotated and shifted) particles part of the classto to individual stacks',& ! help
+            &'simple_exec',& ! executable
+            &.true., &
+            &display_name='Write Class Members') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
@@ -436,9 +436,9 @@ contains
     subroutine new_cls_expansion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         call cls_expansion%new(&
-        &'cls_expansion',&
-        &'Split 2D classes with a per-class low-rank covariance model',&
-        &'splits the 2D classes into ncls subclasses in total. The classes are grouped by class-average correlation &
+            &'cls_expansion',&
+            &'Split 2D classes with a per-class low-rank covariance model',&
+            &'splits the 2D classes into ncls subclasses in total. The classes are grouped by class-average correlation &
         &(nclust groups); a group gets subclasses in proportion to the square root of its population, counting the &
         &classes it already has, and its classes in proportion to their populations, at most pop/minpop each; a class &
         &with fewer than 2*minpop particles (or than 3*(neigs+1), the model floor) is kept whole. Per split class, &
@@ -453,42 +453,42 @@ contains
         &cross-validation z-score of the pre-images over the class mean and the cross-half reproducibility &
         &(os_cls2D pop, neff, sep, repro); a subclass half without members is written inactive (os_cls2D &
         &state_even/state_odd 0)',&
-        &'simple_exec',&
-        &.true., &
-        &visibility=UI_VIS_ADVANCED, display_name='Class Expansion')
+            &'simple_exec',&
+            &.true., &
+            &visibility=UI_VIS_ADVANCED, display_name='Class Expansion')
         call cls_expansion%add_input(UI_PARM, 'class', 'num', &
             'Optional class index to split', &
             'Optional 2D class index to split; omit to process all classes', &
             'e.g. 5', .false., 0.0, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call cls_expansion%add_input(UI_PARM, 'ncls', 'num', &
             'Total number of subclasses', &
             'Total number of subclasses over all classes, at least the number of classes', &
             '# subclasses', .true., 0.0, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call cls_expansion%add_input(UI_PARM, 'minpop', 'num', &
             'Minimum particles per subclass', &
             'Minimum particles per subclass: a class holds at most pop/minpop subclasses and is kept whole below &
             &2*minpop particles (and below 3*(neigs+1)){25}', &
             '# particles{25}', .false., 25.0, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call cls_expansion%add_input(UI_PARM, 'nclust', 'num', &
             'Number of class-average groups', &
             'Number of groups of similar class averages the subclass budget is spread over, by average linkage on &
             &their aligned correlation; without class averages every class is its own group{20}', &
             '# groups{20}', .false., 20.0, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call cls_expansion%add_input(UI_FILT, 'neigs', 'num', &
             'Rank of the per-class covariance model (default 16)', &
             'Rank of the per-class covariance model (default 16)', &
             '# components', .false., 16.0, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call cls_expansion%add_input(UI_FILT, 'lp', 'num', &
             'Fit band limit in A (default: data-derived per class)', &
             'The covariance model is fitted up to this resolution; without it the band is derived per class from the &
             &even/odd FRCs, at most 20 A; the sub-class averages use the full band', &
             'low-pass limit(in A)', .false., 20.0, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call cls_expansion%add_input(UI_MASK, mskdiam, required_override=.true., group="mask", visibility=UI_VIS_STANDARD)
         call cls_expansion%add_input(UI_COMP, nparts, required_override=.false., group="compute", visibility=UI_VIS_STANDARD)
         call cls_expansion%add_input(UI_COMP, nthr,   group="compute", visibility=UI_VIS_STANDARD)
@@ -499,31 +499,31 @@ contains
     subroutine new_center_ptcls( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         call center_ptcls%new(&
-        &'center_ptcls',&                                                                   ! name
-        &'Centre particle images at scale',&                                                ! summary
-        &'is a workflow that centres the active particles: refine2D makes a few low-resolution class averages from '//&
-        &'a random sample, then one pass searches every particle against them over the polar shift map''s disk; only '//&
-        &'the shifts and their widths are written, so later runs search the window about them',& ! help
-        &'simple_exec',&                                                                    ! executable
-        &.true.,&                                                                           ! requires sp_project
-        &visibility=UI_VIS_STANDARD, display_name='Centre Particles')
+            &'center_ptcls',& ! name
+            &'Centre particle images at scale',& ! summary
+            &'is a workflow that centres the active particles: refine2D makes a few low-resolution class averages from '//&
+            &'a random sample, then one pass searches every particle against them over the polar shift map''s disk; only '//&
+            &'the shifts and their widths are written, so later runs search the window about them',& ! help
+            &'simple_exec',& ! executable
+            &.true.,& ! requires sp_project
+            &visibility=UI_VIS_STANDARD, display_name='Centre Particles')
         call center_ptcls%add_input(UI_FILE, projfile, required_override=.true., visibility=UI_VIS_STANDARD)
         call center_ptcls%add_input(UI_SRCH, 'nsample', 'num', 'Particles for the references', &
-        &'Number of randomly drawn particles the references are made from; every active particle when there are '//&
-        &'fewer{10000}', '# particles{10000}', .false., 10000., group="search", visibility=UI_VIS_ADVANCED, &
-        &preserve_default=.true.)
+            &'Number of randomly drawn particles the references are made from; every active particle when there are '//&
+            &'fewer{10000}', '# particles{10000}', .false., 10000., group="search", visibility=UI_VIS_ADVANCED, &
+            &preserve_default=.true.)
         call center_ptcls%add_input(UI_SRCH, ncls, required_override=.false., placeholder_override='# references{10}', &
-        &group="search", visibility=UI_VIS_ADVANCED)
+            &group="search", visibility=UI_VIS_ADVANCED)
         call center_ptcls%add_input(UI_SRCH, 'shift_sigma', 'num', 'Polar shift map prior width', &
-        &'Sigma (in A) of the Gaussian prior on each particle''s shift (the picking error''s width): the pass searches '//&
-        &'the disk of 3 sigma{10}', 'sigma in A{10}', .false., 10., group="search", visibility=UI_VIS_ADVANCED, &
-        &preserve_default=.true.)
+            &'Sigma (in A) of the Gaussian prior on each particle''s shift (the picking error''s width): the pass searches '//&
+            &'the disk of 3 sigma{10}', 'sigma in A{10}', .false., 10., group="search", visibility=UI_VIS_ADVANCED, &
+            &preserve_default=.true.)
         call center_ptcls%add_input(UI_FILT, 'lp', 'num', 'References low-pass limit', &
-        &'Low-pass limit (in A) of the references, which also sets the working box by the library''s rule{20}', &
-        &'low-pass limit in A{20}', .false., 20., group="filter", visibility=UI_VIS_ADVANCED, preserve_default=.true.)
+            &'Low-pass limit (in A) of the references, which also sets the working box by the library''s rule{20}', &
+            &'low-pass limit in A{20}', .false., 20., group="filter", visibility=UI_VIS_ADVANCED, preserve_default=.true.)
         call center_ptcls%add_input(UI_FILT, 'lpstop', 'num', 'Pass low-pass limit', &
-        &'Low-pass limit (in A) of the pass over all particles, finer than the references''{12}', &
-        &'low-pass limit in A{12}', .false., 12., group="filter", visibility=UI_VIS_ADVANCED, preserve_default=.true.)
+            &'Low-pass limit (in A) of the pass over all particles, finer than the references''{12}', &
+            &'low-pass limit in A{12}', .false., 12., group="filter", visibility=UI_VIS_ADVANCED, preserve_default=.true.)
         call center_ptcls%add_input(UI_MASK, mskdiam, visibility=UI_VIS_STANDARD)
         call center_ptcls%add_input(UI_COMP, nparts, required_override=.false., visibility=UI_VIS_STANDARD)
         call center_ptcls%add_input(UI_COMP, nthr, visibility=UI_VIS_STANDARD)
@@ -535,18 +535,18 @@ contains
     subroutine new_validate_class_student( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         call validate_class_student%new(&
-        &'validate_class_student',&                                                         ! name
-        &'Validate the class student: solve2D teacher, training, prediction',&              ! summary
-        &'is a developer workflow that draws a random sample of nsample active particles, runs solve2D on it, trains '//&
-        &'the class student on its class averages, centres every particle with center_ptcls, predicts the classes of '//&
-        &'the unseen particles, compares them with one dense pass against the teacher''s class averages, and reports '//&
-        &'the agreement statistics and the timings of the phases',&                         ! help
-        &'simple_exec',&                                                                    ! executable
-        &.true., visibility=UI_VIS_DEVELOPER, display_name='Validate Class Student')        ! requires sp_project
+            &'validate_class_student',& ! name
+            &'Validate the class student: solve2D teacher, training, prediction',& ! summary
+            &'is a developer workflow that draws a random sample of nsample active particles, runs solve2D on it, trains '//&
+            &'the class student on its class averages, centres every particle with center_ptcls, predicts the classes of '//&
+            &'the unseen particles, compares them with one dense pass against the teacher''s class averages, and reports '//&
+            &'the agreement statistics and the timings of the phases',& ! help
+            &'simple_exec',& ! executable
+            &.true., visibility=UI_VIS_DEVELOPER, display_name='Validate Class Student') ! requires sp_project
         call validate_class_student%add_input(UI_FILE, projfile, required_override=.true., visibility=UI_VIS_STANDARD)
         call validate_class_student%add_input(UI_SRCH, 'nsample', 'num', 'Training particles', &
-        &'Size of the random sample of active particles the solve2D teacher runs on; the rest are predicted unseen', &
-        &'# particles', .true., 0., group='search', visibility=UI_VIS_STANDARD)
+            &'Size of the random sample of active particles the solve2D teacher runs on; the rest are predicted unseen', &
+            &'# particles', .true., 0., group='search', visibility=UI_VIS_STANDARD)
         call validate_class_student%add_input(UI_SRCH, ncls, group='search', visibility=UI_VIS_STANDARD)
         call validate_class_student%add_input(UI_MASK, mskdiam, visibility=UI_VIS_STANDARD)
         call validate_class_student%add_input(UI_COMP, nthr, visibility=UI_VIS_STANDARD)

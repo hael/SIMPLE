@@ -64,8 +64,8 @@ contains
         l_alloc_ctfsq = .true.
         if( present(alloc_ctfsq) ) l_alloc_ctfsq = alloc_ctfsq
         self%ldim     = ldim
-        self%cshape   = [fdim(self%ldim(1)), self%ldim(2)]  ! FFTW convention
-        self%rshape   = [2*self%cshape(1), self%ldim(2)]    ! FFTW convention
+        self%cshape   = [fdim(self%ldim(1)), self%ldim(2)] ! FFTW convention
+        self%rshape   = [2*self%cshape(1), self%ldim(2)] ! FFTW convention
         self%nslices  = nslices
         self%fit      = ftiter([self%ldim(1), self%ldim(2), 1], 1.0)
         self%kbwin    = kbinterpol(KBWINSZ, KBALPHA)
@@ -521,8 +521,8 @@ contains
         do h = self%flims(1,1),self%flims(1,2)
             do k = self%flims(2,1),self%flims(2,2)
                 sh = nint(hyp(h,k))
-                if( sh > frcsz ) cycle                      ! use logical mask
-                phys     = self%fit%comp_addr_phys(h, k)    ! replace with ft_map
+                if( sh > frcsz ) cycle ! use logical mask
+                phys     = self%fit%comp_addr_phys(h, k) ! replace with ft_map
                 cnt(sh)  = cnt(sh) + 1
                 rsum(sh) = rsum(sh) + real(self%ctfsq(phys(1), phys(2), is),dp)
             enddo
@@ -537,7 +537,7 @@ contains
             do k = self%flims(2,1),self%flims(2,2)
                 sh = nint(hyp(h,k))
                 if( (sh < reslim_ind) .or. (sh > frcsz) ) cycle ! use logical mask
-                phys  = self%fit%comp_addr_phys(h, k)           ! replace with ft_map
+                phys  = self%fit%comp_addr_phys(h, k) ! replace with ft_map
                 ctfsq = self%ctfsq(phys(1), phys(2), is)
                 if( tau2(sh) > TINY)then
                     invtau2 = 1.0 / (fudge*tau2(sh))

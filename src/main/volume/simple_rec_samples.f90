@@ -2,7 +2,7 @@
 ! The window of each sample is computed once and read from every volume on the lattice (rec_lattice): the
 ! gather is gather_plane's, point by point, so a plane set reproduces gather_plane's values bit for bit.
 module simple_rec_samples
-use simple_core_module_api, only: cmplx_zero, fplane_type, ori, simple_exception
+use simple_core_module_api,   only: cmplx_zero, fplane_type, ori, simple_exception
 use simple_rec_lattice,       only: rec_lattice, plane_loc
 use simple_cartesian_fourier, only: gather_packed_window
 use simple_math,              only: ceil_div, floor_div
@@ -19,10 +19,10 @@ type :: rec_samples
     private
     integer              :: n       = 0
     integer              :: wdim    = 0
-    integer, allocatable :: i0(:,:)    !< (3,n) window lower corner on the padded lattice
+    integer, allocatable :: i0(:,:) !< (3,n) window lower corner on the padded lattice
     real, allocatable    :: w(:,:,:,:) !< (wdim,wdim,wdim,n) KB weights
-    integer, allocatable :: hk(:,:)    !< (2,n) plane index of a plane set
-    complex, allocatable :: vbuf(:)    !< (n) gather buffer of project_plane
+    integer, allocatable :: hk(:,:) !< (2,n) plane index of a plane set
+    complex, allocatable :: vbuf(:) !< (n) gather buffer of project_plane
     logical              :: l_plane = .false.
   contains
     procedure :: new

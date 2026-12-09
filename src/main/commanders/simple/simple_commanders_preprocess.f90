@@ -106,10 +106,10 @@ contains
     ! Unified ctf_estimate workflow (worker/shared-memory + distributed master)
     ! driven by runtime polymorphism (strategy pattern).
     subroutine exec_ctf_estimate( self, cline )
-        use simple_core_module_api,      only: simple_end
+        use simple_core_module_api,       only: simple_end
         use simple_ctf_estimate_strategy, only: ctf_estimate_strategy, create_ctf_estimate_strategy
-        use simple_cmdline,              only: cmdline
-        use simple_parameters,           only: parameters
+        use simple_cmdline,               only: cmdline
+        use simple_parameters,            only: parameters
         class(commander_ctf_estimate), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
         class(ctf_estimate_strategy), allocatable :: strategy

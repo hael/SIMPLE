@@ -1,11 +1,11 @@
 !@descr: rectangular Fourier invariants, noise reduction and windowed thread identity of tracking denoising
 module simple_tseries_denoise_tester
-use simple_defs,           only: PI, logfhandle
-use simple_image,          only: image
+use simple_defs,            only: PI, logfhandle
+use simple_image,           only: image
 use simple_tseries_denoise, only: flex_denoise_imgarr
-use simple_imgarr_utils,   only: dealloc_imgarr
-use simple_rnd,            only: gasdev
-use simple_test_utils,     only: assert_true, assert_false, assert_int, assert_real, set_fixed_seed
+use simple_imgarr_utils,    only: dealloc_imgarr
+use simple_rnd,             only: gasdev
+use simple_test_utils,      only: assert_true, assert_false, assert_int, assert_real, set_fixed_seed
 !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads, omp_get_dynamic, omp_set_dynamic
 implicit none
 private

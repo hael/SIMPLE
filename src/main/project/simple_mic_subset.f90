@@ -1,13 +1,13 @@
 !@descr: project micrograph support, fixed-cardinality subset optimization and non-pruning selection masks
 module simple_mic_subset
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_defs,         only: dp
-use simple_sp_project,   only: sp_project
-use simple_oris,         only: oris
-use simple_ori,          only: ori
-use simple_sym,          only: sym, is_valid_pointgroup
-use simple_eo_partition, only: eo_partition_status, EO_COMPLETE
-use simple_srch_sort_loc, only: hpsort
+use simple_defs,                   only: dp
+use simple_sp_project,             only: sp_project
+use simple_oris,                   only: oris
+use simple_ori,                    only: ori
+use simple_sym,                    only: sym, is_valid_pointgroup
+use simple_eo_partition,           only: eo_partition_status, EO_COMPLETE
+use simple_srch_sort_loc,          only: hpsort
 implicit none
 private
 public :: build_mic_support, rank_mic_support, select_mic_support, apply_mic_subset
@@ -15,7 +15,7 @@ public :: build_mic_support, rank_mic_support, select_mic_support, apply_mic_sub
 contains
 
     subroutine build_mic_support(project, mode, score_key, state, nspace, pgrp, support, populations, &
-                                 eligible, particle_mic, status, message, bin_eulers)
+        eligible, particle_mic, status, message, bin_eulers)
         class(sp_project),           intent(inout) :: project
         character(len=*),            intent(in)    :: mode, score_key, pgrp
         integer,                     intent(in)    :: state, nspace
@@ -151,7 +151,7 @@ contains
 
     ! Reads project metadata; runs the unchanged particle engine on isolated half-specific candidate copies.
     subroutine rank_mic_support(project, nselect, nspace, pgrp, score_key, state, populations, eligible, &
-                                particle_mic, support, particle_target, status, message)
+        particle_mic, support, particle_target, status, message)
         use simple_ptcl_subset, only: select_ptcl_subset
         class(sp_project), intent(inout) :: project
         integer,           intent(in)    :: nselect, nspace, state
@@ -258,7 +258,7 @@ contains
     end function mic_subset_objective
 
     subroutine select_mic_support(support, nselect, count_only, max_nodes, chosen, value, upper_bound, &
-                                  proven, nodes, status, candidate_mask)
+        proven, nodes, status, candidate_mask)
         real(dp),             intent(in)  :: support(:,:)
         integer,              intent(in)  :: nselect, max_nodes
         logical,              intent(in)  :: count_only
@@ -323,7 +323,7 @@ contains
         proven = .not.limited
         if( proven ) upper_bound = value
         status = 0
-      contains
+    contains
         logical function preferred(a,b)
             integer, intent(in) :: a, b
             if( masses(a) == masses(b) )then

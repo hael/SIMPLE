@@ -6,7 +6,7 @@
 ! Sub-suite "pool 2D object" of unit_stream.
 submodule (simple_stream_pool2D) simple_stream_pool2D_tester
 use simple_test_utils
-use simple_stream_utils,          only: create_stream_project
+use simple_stream_utils, only: create_stream_project
 implicit none
 
 character(len=*), parameter :: TEST_PROJFILE = 'test_pool2D_object.simple'

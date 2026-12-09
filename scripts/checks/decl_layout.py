@@ -1,7 +1,6 @@
-"""decl_layout -- procedure and derived-type declaration blocks follow the layout rule.
+"""decl_layout -- check aligned declarations and imports and the spacing before inline comments.
 
-The rule and its tool are in skill simple-fortran-style (scripts/align_fortran_decls.py); this
-check lists the tracked sources the tool would change. Fix with `scripts/align_fortran_decls.py`.
+The rule and its formatter are documented in skill simple-fortran-style.
 """
 import os
 
@@ -9,7 +8,7 @@ from align_fortran_decls import reformat
 from fsrc import tracked_fortran_files
 
 NAME = 'decl_layout'
-SUMMARY = 'declaration blocks follow the layout rule (fix: scripts/align_fortran_decls.py)'
+SUMMARY = 'declarations, imports and trailing comments follow the layout rule (fix: scripts/align_fortran_decls.py)'
 
 
 def run(ctx):
@@ -28,5 +27,5 @@ def run(ctx):
             print('   ... and %d more' % (len(bad) - 40))
         return 1
     if ctx.verbose:
-        print('decl_layout: declaration blocks follow the layout rule')
+        print('decl_layout: declarations, imports and trailing comments match the formatter')
     return 0

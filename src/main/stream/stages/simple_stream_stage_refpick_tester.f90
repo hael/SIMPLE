@@ -9,14 +9,14 @@ submodule (simple_stream_stage_refpick) simple_stream_stage_refpick_tester
 use, intrinsic :: iso_c_binding, only: c_int
 use unix,                        only: c_pipe, c_close, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
 use simple_test_utils
-use simple_defs_fname,                  only: METADATA_EXT
-use simple_defs_stream,                 only: STREAM_NMOVS_SET
-use simple_string_utils,                only: int2str, int2str_pad
-use simple_optics_maps,                 only: publish_optics_map
+use simple_defs_fname,   only: METADATA_EXT
+use simple_defs_stream,  only: STREAM_NMOVS_SET
+use simple_string_utils, only: int2str, int2str_pad
+use simple_optics_maps,  only: publish_optics_map
 implicit none
 
 character(len=*), parameter :: TEST_PROJFILE                  = 'test_refpick.simple'
-character(len=*), parameter :: UPSTREAM                       = 'preproc'                ! the preprocessing stage directory (dir_target)
+character(len=*), parameter :: UPSTREAM                       = 'preproc' ! the preprocessing stage directory (dir_target)
 character(len=*), parameter :: PICKREFS_IN                    = 'refs/selected_refs.mrc' ! the input picking references
 real,             parameter :: SMPD                           = 1.3
 integer,          parameter :: ALL_ACCEPTED(STREAM_NMOVS_SET) = 1
@@ -222,11 +222,11 @@ contains
         call make_test_stage(stage, cline)
         sets(1) = stage%sets%get_completed_dir()//'/00001.simple'
         sets(2) = stage%sets%get_completed_dir()//'/00002.simple'
-        call make_extracted_set(set_proj, [3,2], 0.)    ! particles tagged 1..5
+        call make_extracted_set(set_proj, [3,2], 0.) ! particles tagged 1..5
         call set_proj%update_projinfo(sets(1))
         call set_proj%write(sets(1))
         call set_proj%kill
-        call make_extracted_set(set_proj, [4], 5.)      ! particles tagged 6..9
+        call make_extracted_set(set_proj, [4], 5.) ! particles tagged 6..9
         call set_proj%update_projinfo(sets(2))
         call set_proj%write(sets(2))
         call set_proj%kill

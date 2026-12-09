@@ -12,10 +12,10 @@ public :: motion_correct_iter
 private
 #include "simple_local_flags.inc"
 
-real,             parameter :: PATCH_FIT_THRESHOLD           = 4.0 ! threshold for polynomial fitting in pixels
-real,             parameter :: SMPD4VIZ_NANO                 = 0.9
-character(len=*), parameter :: speckind                      = 'sqrt'
-real                        :: effective_patch_fit_threshold = PATCH_FIT_THRESHOLD
+real,             parameter :: PATCH_FIT_THRESHOLD = 4.0 ! threshold for polynomial fitting in pixels
+real,             parameter :: SMPD4VIZ_NANO       = 0.9
+character(len=*), parameter :: speckind            = 'sqrt'
+real :: effective_patch_fit_threshold = PATCH_FIT_THRESHOLD
 
 type :: motion_correct_iter
     private
@@ -222,10 +222,10 @@ contains
         integer :: patchsz(2),pixsz(2),nx,ny
         real    :: physz(2)
         if( trim(params%mcpatch).eq.'yes' )then
-            pixsz = nint([o%get('xdim'),o%get('ydim')])     ! micrograph pixel dimensions
-            physz = real(pixsz) * smpd                      ! stage size in Angs
-            nx    = max(1, floor(physz(1) / MC_PATCHSZ))    ! # of patches along x
-            ny    = max(1, floor(physz(2) / MC_PATCHSZ))    ! # of patches along y
+            pixsz = nint([o%get('xdim'),o%get('ydim')]) ! micrograph pixel dimensions
+            physz = real(pixsz) * smpd ! stage size in Angs
+            nx    = max(1, floor(physz(1) / MC_PATCHSZ)) ! # of patches along x
+            ny    = max(1, floor(physz(2) / MC_PATCHSZ)) ! # of patches along y
             ! Micrograph scaled pixel dimensions
             pixsz = nint(real(pixsz) * params%scale_movies)
             if( fname2format(moviename) .eq. 'K' ) pixsz = pixsz * params%eer_upsampling

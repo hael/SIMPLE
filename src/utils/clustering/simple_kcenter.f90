@@ -30,7 +30,7 @@ contains
     subroutine new( self, X, k )
         class(kcenter), intent(inout) :: self
         real(dp),       intent(in)    :: X(:,:) !< (n,d) points
-        integer,        intent(in)    :: k      !< nr of centers
+        integer,        intent(in)    :: k !< nr of centers
         call self%kill
         self%n = size(X,1)
         self%d = size(X,2)
@@ -45,7 +45,7 @@ contains
     subroutine cluster( self, centers, labels )
         class(kcenter), intent(inout) :: self
         integer,        intent(out)   :: centers(:) !< (k) point index of every center, by label
-        integer,        intent(out)   :: labels(:)  !< (n) cluster labels, 1 the most populated
+        integer,        intent(out)   :: labels(:) !< (n) cluster labels, 1 the most populated
         real(dp), allocatable :: xbar(:)
         integer,  allocatable :: seeds(:), memb(:), cnt(:), first_member(:), order(:), newlab(:)
         real(dp) :: d2, best

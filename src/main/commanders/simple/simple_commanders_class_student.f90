@@ -83,16 +83,16 @@ contains
     !! (doc/algorithms/class_student.md). Every step but the training runs over nparts when given
     subroutine exec_validate_class_student( self, cline )
         use simple_core_module_api
-        use simple_parameters,              only: parameters
-        use simple_sp_project,              only: sp_project
-        use simple_commanders_solve2D,      only: commander_solve2D
-        use simple_commanders_mkcavgs,      only: commander_make_cavgs
-        use simple_eul_prob_tab_utils,      only: disk_radius_px
+        use simple_parameters,         only: parameters
+        use simple_sp_project,         only: sp_project
+        use simple_commanders_solve2D, only: commander_solve2D
+        use simple_commanders_mkcavgs, only: commander_make_cavgs
+        use simple_eul_prob_tab_utils, only: disk_radius_px
         class(commander_validate_class_student), intent(inout) :: self
         class(cmdline),                          intent(inout) :: cline
-        integer,          parameter   :: NPHASES              = 9                           !< the validation's timed phases
-        integer,          parameter   :: NARM                 = 6                           !< arm_stats' reads
-        integer,          parameter   :: NALN                 = 6                           !< aln_stats' reads
+        integer,          parameter   :: NPHASES              = 9 !< the validation's timed phases
+        integer,          parameter   :: NARM                 = 6 !< arm_stats' reads
+        integer,          parameter   :: NALN                 = 6 !< aln_stats' reads
         character(len=*), parameter   :: PHASE_NAMES(NPHASES) = [character(len=48) :: &
             &'Drawing the training set', 'Teacher: solve2D on the training set', &
             &'Training the student (learn_class_student)', 'Prediction and alignment (predict_classes)', &
@@ -465,64 +465,64 @@ contains
             cost_r = 1000. * real(rt_ph(4)) / real(max(1,nunseen))
             do iu = 1,2
                 associate( uu => units(iu) )
-                write(uu,'(a)') 'CLASS STUDENT VALIDATION'
-                write(uu,'(a)') repeat('=', 96)
-                write(uu,'(a,i0,a,i0,a)') 'The student learns the classes of a solve2D run on ', ntrain, ' particles (', ncls_t, &
-                    &' classes). For each'
-                write(uu,'(a)') 'new particle, at its picked position (no centring), it ranks the classes by how likely they are.'
-                write(uu,'(a)') 'Its candidate list holds the classes making up 99% of that ranking (at most 16). Where it is'
-                write(uu,'(a)') 'confident (its calibrated threshold), the list is the particle''s shortlist: the only classes a'
-                write(uu,'(a)') 'later search tests. Every particle is then aligned to the teacher''s class averages of its'
-                write(uu,'(a,a,a)') 'candidate list: every in-plane rotation and shifts within ', r2s(rdisk, 1), &
-                    &' A of its picked position;'
-                write(uu,'(a)') 'the best alignment is kept.'
-                write(uu,'(a,i0,a)') 'Checked on ', nunseen, ' particles it has not seen, against a full search (the reference).'
-                write(uu,'(a)') ''
-                write(uu,'(a,a10,3x,a)') lj('', 54), 'result', 'goal'
-                write(uu,'(a)') RULE
-                write(uu,'(2x,a,2x,f10.1,3x,a)') lj('Particles given a shortlist (%)', 50), va(3), 'as many as possible'
-                write(uu,'(2x,a,2x,f10.1,3x,a,a)') lj('Shortlists containing the reference''s class (%)', 50), va(4), &
-                    &lj(r2s(target, 1)//' or more', 26), met(va(4) >= target)
-                write(uu,'(2x,a,2x,f10.1,3x,a,a)') lj('  same, predicted at the reference''s shifts (%)', 50), vi(4), &
-                    &lj(r2s(target, 1)//' or more', 26), met(vi(4) >= target)
-                if( va(6) > 0. )then
-                    write(uu,'(2x,a,2x,i10,3x,a,i0,a)') lj('Shortlist length (median)', 50), nint(va(6)), 'of ', ncls_t, ' classes'
-                else
-                    write(uu,'(2x,a,2x,a10,3x,a,i0,a)') lj('Shortlist length (median)', 50), '-', 'of ', ncls_t, ' classes'
-                endif
-                write(uu,'(2x,a,2x,f10.1,3x,a)') lj('Aligned class = the reference''s class (%)', 50), av(1), &
-                    &'higher is better'
-                if( ncmp > 0 )then
-                    write(uu,'(2x,a,2x,f10.2,3x,a)') lj('Class averages vs the teacher''s, FRC 0.5 (A)', 50), frc(2,1), &
-                        &'reference '//r2s(frc(2,2), 2)//'; lower is better'
-                else
-                    write(uu,'(2x,a,2x,a10,3x,a)') lj('Class averages vs the teacher''s, FRC 0.5 (A)', 50), '-', 'no class compared'
-                endif
-                write(uu,'(2x,a,2x,f10.3,3x,a,a)') lj('Cost per particle (ms)', 50), cost_r, &
-                    &lj('below full search '//r2s(cost_d, 3), 26), met(cost_r < cost_d)
-                write(uu,'(a)') ''
-                if( va(4) >= target )then
-                    write(uu,'(a)') 'The shortlists are safe: they hold the reference''s class as often as the goal asks.'
-                else if( vi(4) >= target )then
-                    write(uu,'(a)') 'The shortlists miss the reference''s class because of the picking error: predicted at the'
-                    write(uu,'(a)') 'reference''s shifts they meet the goal.'
-                else
-                    write(uu,'(a)') 'The shortlists miss the reference''s class even at the reference''s shifts: the student'
-                    write(uu,'(a)') 'itself falls short.'
-                endif
-                if( cost_r >= cost_d )then
-                    write(uu,'(a,a,a,a,a)') 'The student''s route costs more than the full search: prediction ', r2s(cost_p, 3), &
-                        &', alignment ', r2s(cost_a, 3), ' ms.'
-                endif
-                write(uu,'(a)') ''
-                write(uu,'(a)') 'The reference is the physical posterior''s best class (the largest in-plane marginal at the'
-                write(uu,'(a)') 'physical temperature) over all classes against the teacher''s averages, as a solve2D run''s hard'
-                write(uu,'(a)') 'assignment ends, from the picked positions over the same disk.'
-                write(uu,'(a)') 'Class averages: every unseen particle, shortlisted or not, at its aligned class, angle and shift.'
-                write(uu,'(a)') 'Costs: wall time per particle, reading and preparation included; no centring.'
-                write(uu,'(a)') 'Diagnostics: '//VALIDATE_CLASS_STUDENT_DETAILS
-                write(uu,'(a)') ''
-                call write_timings(uu)
+                    write(uu,'(a)') 'CLASS STUDENT VALIDATION'
+                    write(uu,'(a)') repeat('=', 96)
+                    write(uu,'(a,i0,a,i0,a)') 'The student learns the classes of a solve2D run on ', ntrain, ' particles (', ncls_t, &
+                        &' classes). For each'
+                    write(uu,'(a)') 'new particle, at its picked position (no centring), it ranks the classes by how likely they are.'
+                    write(uu,'(a)') 'Its candidate list holds the classes making up 99% of that ranking (at most 16). Where it is'
+                    write(uu,'(a)') 'confident (its calibrated threshold), the list is the particle''s shortlist: the only classes a'
+                    write(uu,'(a)') 'later search tests. Every particle is then aligned to the teacher''s class averages of its'
+                    write(uu,'(a,a,a)') 'candidate list: every in-plane rotation and shifts within ', r2s(rdisk, 1), &
+                        &' A of its picked position;'
+                    write(uu,'(a)') 'the best alignment is kept.'
+                    write(uu,'(a,i0,a)') 'Checked on ', nunseen, ' particles it has not seen, against a full search (the reference).'
+                    write(uu,'(a)') ''
+                    write(uu,'(a,a10,3x,a)') lj('', 54), 'result', 'goal'
+                    write(uu,'(a)') RULE
+                    write(uu,'(2x,a,2x,f10.1,3x,a)') lj('Particles given a shortlist (%)', 50), va(3), 'as many as possible'
+                    write(uu,'(2x,a,2x,f10.1,3x,a,a)') lj('Shortlists containing the reference''s class (%)', 50), va(4), &
+                        &lj(r2s(target, 1)//' or more', 26), met(va(4) >= target)
+                    write(uu,'(2x,a,2x,f10.1,3x,a,a)') lj('  same, predicted at the reference''s shifts (%)', 50), vi(4), &
+                        &lj(r2s(target, 1)//' or more', 26), met(vi(4) >= target)
+                    if( va(6) > 0. )then
+                        write(uu,'(2x,a,2x,i10,3x,a,i0,a)') lj('Shortlist length (median)', 50), nint(va(6)), 'of ', ncls_t, ' classes'
+                    else
+                        write(uu,'(2x,a,2x,a10,3x,a,i0,a)') lj('Shortlist length (median)', 50), '-', 'of ', ncls_t, ' classes'
+                    endif
+                    write(uu,'(2x,a,2x,f10.1,3x,a)') lj('Aligned class = the reference''s class (%)', 50), av(1), &
+                        &'higher is better'
+                    if( ncmp > 0 )then
+                        write(uu,'(2x,a,2x,f10.2,3x,a)') lj('Class averages vs the teacher''s, FRC 0.5 (A)', 50), frc(2,1), &
+                            &'reference '//r2s(frc(2,2), 2)//'; lower is better'
+                    else
+                        write(uu,'(2x,a,2x,a10,3x,a)') lj('Class averages vs the teacher''s, FRC 0.5 (A)', 50), '-', 'no class compared'
+                    endif
+                    write(uu,'(2x,a,2x,f10.3,3x,a,a)') lj('Cost per particle (ms)', 50), cost_r, &
+                        &lj('below full search '//r2s(cost_d, 3), 26), met(cost_r < cost_d)
+                    write(uu,'(a)') ''
+                    if( va(4) >= target )then
+                        write(uu,'(a)') 'The shortlists are safe: they hold the reference''s class as often as the goal asks.'
+                    else if( vi(4) >= target )then
+                        write(uu,'(a)') 'The shortlists miss the reference''s class because of the picking error: predicted at the'
+                        write(uu,'(a)') 'reference''s shifts they meet the goal.'
+                    else
+                        write(uu,'(a)') 'The shortlists miss the reference''s class even at the reference''s shifts: the student'
+                        write(uu,'(a)') 'itself falls short.'
+                    endif
+                    if( cost_r >= cost_d )then
+                        write(uu,'(a,a,a,a,a)') 'The student''s route costs more than the full search: prediction ', r2s(cost_p, 3), &
+                            &', alignment ', r2s(cost_a, 3), ' ms.'
+                    endif
+                    write(uu,'(a)') ''
+                    write(uu,'(a)') 'The reference is the physical posterior''s best class (the largest in-plane marginal at the'
+                    write(uu,'(a)') 'physical temperature) over all classes against the teacher''s averages, as a solve2D run''s hard'
+                    write(uu,'(a)') 'assignment ends, from the picked positions over the same disk.'
+                    write(uu,'(a)') 'Class averages: every unseen particle, shortlisted or not, at its aligned class, angle and shift.'
+                    write(uu,'(a)') 'Costs: wall time per particle, reading and preparation included; no centring.'
+                    write(uu,'(a)') 'Diagnostics: '//VALIDATE_CLASS_STUDENT_DETAILS
+                    write(uu,'(a)') ''
+                    call write_timings(uu)
                 end associate
             enddo
             ! the diagnostics

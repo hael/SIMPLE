@@ -303,7 +303,7 @@ contains
                     if(dist_sq <= radius_sq)self%rmat(i,j,k) = val
                 end do
             end do
-      end do
+        end do
     end subroutine set_within
 
     subroutine reset_mats( self, rho )

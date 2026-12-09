@@ -8,10 +8,10 @@ module simple_stream_tester
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api
 use simple_test_image_fixture, only: draw_square
-use simple_cmdline,    only: cmdline
-use simple_sp_project, only: sp_project
-use simple_image,      only: image
-use simple_test_utils, only: assert_int, assert_real, assert_true, enter_fixture, leave_fixture, tests_failed
+use simple_cmdline,            only: cmdline
+use simple_sp_project,         only: sp_project
+use simple_image,              only: image
+use simple_test_utils,         only: assert_int, assert_real, assert_true, enter_fixture, leave_fixture, tests_failed
 implicit none
 private
 public :: run_all_stream_optics_tests, run_all_stream_pickrefs_tests, run_all_stream_pick_extract_tests

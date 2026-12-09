@@ -2,13 +2,13 @@
 module simple_sigma2_anchor_tester
 use, intrinsic :: iso_fortran_env, only: int64, real32, real64
 use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
-use simple_sigma2_anchor, only: prepare_sigma2_anchor, read_sigma2_anchor, sigma2_anchor_band_stats, blend_sigma2, &
+use simple_sigma2_anchor,          only: prepare_sigma2_anchor, read_sigma2_anchor, sigma2_anchor_band_stats, blend_sigma2, &
     &sigma2_flat_ceiling
-use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_init_header, &
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, &
     &sigma2_state_create_candidate, sigma2_state_write_particles, sigma2_state_write_global, &
     &sigma2_state_publish, sigma2_state_read_global, SIGMA2_PROV_PSPEC, SIGMA2_PROV_RESIDUAL
-use simple_string, only: string
-use simple_test_utils, only: assert_true, assert_int, assert_real, tests_failed, enter_fixture, leave_fixture
+use simple_string,                 only: string
+use simple_test_utils,             only: assert_true, assert_int, assert_real, tests_failed, enter_fixture, leave_fixture
 implicit none
 private
 public :: run_all_sigma2_anchor_tests
@@ -73,9 +73,9 @@ contains
     !> Below weight 0 the scoring spectra blend each half's white ceiling over the matching band
     !! into the anchor; the measured spectra stay untouched.
     subroutine test_flat_start_scoring( oritype )
-        use simple_type_defs, only: OBJFUN_EUCLID
-        use simple_parameters, only: parameters
-        use simple_polarft_calc, only: polarft_calc
+        use simple_type_defs,     only: OBJFUN_EUCLID
+        use simple_parameters,    only: parameters
+        use simple_polarft_calc,  only: polarft_calc
         use simple_euclid_sigma2, only: euclid_sigma2
         character(len=*), intent(in) :: oritype
         class(parameters),    allocatable, target :: params
@@ -298,12 +298,12 @@ contains
     !> Analytic radial fields: loss = sum(k/sigma2 * residual**2) / sum(k/sigma2).
     !! Recreate a worker with a wider search band, as staged solves do between stages.
     subroutine test_matching_separation( oritype )
-        use simple_defs, only: DPI
-        use simple_type_defs, only: OBJFUN_EUCLID
-        use simple_parameters, only: parameters
-        use simple_polarft_calc, only: polarft_calc
+        use simple_defs,          only: DPI
+        use simple_type_defs,     only: OBJFUN_EUCLID
+        use simple_parameters,    only: parameters
+        use simple_polarft_calc,  only: polarft_calc
         use simple_euclid_sigma2, only: euclid_sigma2
-        use simple_ori, only: ori
+        use simple_ori,           only: ori
         character(len=*), intent(in) :: oritype
         class(parameters),    allocatable, target :: params
         class(polarft_calc),  allocatable         :: calc
@@ -410,13 +410,13 @@ contains
     !> A quarter-turn maps 1 + A cos(2 theta) to 1 - A cos(2 theta): zero residual at either pole.
     !! Reading the normalized e3 alone instead gives mean squared residual / 2 = A**2.
     subroutine test_pole_residuals()
-        use simple_defs, only: PI
-        use simple_type_defs, only: OBJFUN_EUCLID
-        use simple_parameters, only: parameters
-        use simple_polarft_calc, only: polarft_calc
+        use simple_defs,          only: PI
+        use simple_type_defs,     only: OBJFUN_EUCLID
+        use simple_parameters,    only: parameters
+        use simple_polarft_calc,  only: polarft_calc
         use simple_euclid_sigma2, only: euclid_sigma2
-        use simple_ori, only: ori
-        use simple_oris, only: oris
+        use simple_ori,           only: ori
+        use simple_oris,          only: oris
         integer,              parameter           :: NPFT      = 12
         real,                 parameter           :: RESID_TOL = 1.e-6 ! single-precision angular fields and shell sums
         class(parameters),    allocatable, target :: params
@@ -495,12 +495,12 @@ contains
     !! that shift converted to the reference frame at the pose's rotation (shift_ptcl2ref), and differs from the
     !! unconverted shift's
     subroutine test_shift_frame()
-        use simple_defs, only: PI
-        use simple_type_defs, only: OBJFUN_EUCLID
-        use simple_parameters, only: parameters
-        use simple_polarft_calc, only: polarft_calc, shift_ptcl2ref
+        use simple_defs,          only: PI
+        use simple_type_defs,     only: OBJFUN_EUCLID
+        use simple_parameters,    only: parameters
+        use simple_polarft_calc,  only: polarft_calc, shift_ptcl2ref
         use simple_euclid_sigma2, only: euclid_sigma2
-        use simple_ori, only: ori
+        use simple_ori,           only: ori
         integer,              parameter           :: NPFT         = 12, IROT = 4
         real,                 parameter           :: SH_STORED(2) = [1.3, -0.7]
         class(parameters),    allocatable, target :: params

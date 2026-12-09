@@ -13,7 +13,7 @@ use simple_flex_lattice_volume,           only: flex_lattice_volume
 use simple_linalg,                        only: jacobi, eigsrt
 use simple_flex_pca_crossfsc,             only: crossfsc_to_invtau2, crossfsc_inband_mean
 use simple_flex_reconstructor_latent_ops, only: pair_index, projected_model_kfromto
-use simple_flex_pca_coupled_op,                  only: flex_mstep_outcome_t
+use simple_flex_pca_coupled_op,           only: flex_mstep_outcome_t
 use simple_flex_pca_basis,                only: save_probe_state, covariance_kfromto, orthonormalize_representatives, &
     &align_basis_to_reference, basis_vols_from_images
 use simple_flex_pca_util,                 only: dilation_template
@@ -192,7 +192,7 @@ contains
             &THROW_HARD('paired merge: no stashed M-step statistics (driver gate error)')
         if( .not. (allocated(fits(1)%mstep%mg_prev) .and. allocated(fits(2)%mstep%mg_prev)) ) &
             &THROW_HARD('paired merge: entry-frame bases missing; the merge needs n_probe_iters >= 2')
-        ncm = fits(1)%mstep%mg_ncomp        ! merged rank = fit A's stash (entry) rank
+        ncm = fits(1)%mstep%mg_ncomp ! merged rank = fit A's stash (entry) rank
         ncb = fits(2)%mstep%mg_ncomp
         if( size(fits(1)%mstep%mg_kpe,2) /= size(fits(2)%mstep%mg_kpe,2) ) &
             &THROW_HARD('paired merge: the two stashes live on different band lists')
@@ -237,7 +237,7 @@ contains
             real(dp) :: thr
             logical  :: l_dok
             integer  :: qd, rdim
-            thr = 0.50d0    ! the reporting bar for a reproducible principal direction
+            thr = 0.50d0 ! the reporting bar for a reproducible principal direction
             call init_deflated_matchcos(fits(1)%mstep%mg_prev, ncm, fits(2)%mstep%mg_prev, ncb, &
                 &pstar, dcos, l_dok, thr=thr, sub_cos=scos, pa_cos=pcos)
             if( l_dok )then
@@ -307,7 +307,7 @@ contains
         end do
         ! ---- step 2d: ONE joint coupled solve on the total statistics (the sums hold e+o), the ridge
         ! set once from the summed H ----
-        lp_m = max(fits(1)%spec%lp_it, fits(2)%spec%lp_it)   ! inherited band: min(khi_A, khi_B)
+        lp_m = max(fits(1)%spec%lp_it, fits(2)%spec%lp_it) ! inherited band: min(khi_A, khi_B)
         khi_m = filtsz
         if( lp_m > 2.0*params%smpd_crop + TINY ) &
             &khi_m = max(2, min(filtsz, int(fits(1)%spec%dstep_ann/lp_m)))
@@ -802,7 +802,7 @@ contains
                 tot_dfl = tot_dfl + sum(real(rv_dfl,dp)**2)
                 do idfl = 1, nkeep_dfl
                     call dfl_basis(idfl)%get_rmat_ptr(rm_dfl)
-                    mv_dfl  = sum(real(rm_dfl,dp)*real(rv_dfl,dp))   ! unit-norm already
+                    mv_dfl  = sum(real(rm_dfl,dp)*real(rv_dfl,dp)) ! unit-norm already
                     rem_dfl = rem_dfl + mv_dfl*mv_dfl
                     rv_dfl  = rv_dfl - real(mv_dfl)*rm_dfl
                 end do

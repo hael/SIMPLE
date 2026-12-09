@@ -204,10 +204,10 @@ contains
             frame_counter = 0
             if( cline%defined('gainref') )then
                 call mciter%iterate(params, cline_mcorr, ctfvars, o, string('tseries_win')//int2str_pad(iframe,numlen_nframes),&
-                &frame_counter, frames2align, string('./'), tseries='yes', gainref_fname=params%gainref)
+                    &frame_counter, frames2align, string('./'), tseries='yes', gainref_fname=params%gainref)
             else
                 call mciter%iterate(params, cline_mcorr, ctfvars, o, string('tseries_win')//int2str_pad(iframe,numlen_nframes),&
-                &frame_counter, frames2align, string('./'), tseries='yes')
+                    &frame_counter, frames2align, string('./'), tseries='yes')
             endif
             call spproj%os_mic%set_ori(iframe, o)
         end do
@@ -224,7 +224,7 @@ contains
 
     subroutine exec_tseries_make_pickavg( self, cline )
         use simple_motion_correct_iter, only: motion_correct_iter
-        use simple_bspline_smoother,            only: bspline_smoother
+        use simple_bspline_smoother,    only: bspline_smoother
         class(commander_tseries_make_pickavg), intent(inout) :: self
         class(cmdline),                        intent(inout) :: cline
         real,         parameter   :: LAM_TV = 1.5

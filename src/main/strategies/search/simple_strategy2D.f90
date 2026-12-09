@@ -1,9 +1,9 @@
 !@descr: abstract base class defining the common strategy2D interface
 module simple_strategy2D
-use simple_strategy2D_srch,  only: strategy2D_srch, strategy2D_spec
-use simple_oris,             only: oris
-use simple_parameters,       only: parameters
-use simple_builder,          only: builder
+use simple_strategy2D_srch, only: strategy2D_srch, strategy2D_spec
+use simple_oris,            only: oris
+use simple_parameters,      only: parameters
+use simple_builder,         only: builder
 implicit none
 
 public :: strategy2D, strategy2D_per_ptcl
@@ -13,7 +13,7 @@ private
 type, abstract :: strategy2D
     type(strategy2D_srch) :: s
     type(strategy2D_spec) :: spec
-contains
+  contains
     procedure(generic_new),  deferred :: new
     procedure(generic_srch), deferred :: srch
     procedure(generic_kill), deferred :: kill

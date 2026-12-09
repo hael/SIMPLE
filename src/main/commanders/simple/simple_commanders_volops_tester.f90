@@ -1,26 +1,26 @@
 !@descr: library tests of the volume programs symaxis_search, dock_volpair and centervol on phantoms of known symmetry, rotation and offset
 ! The phantoms are sums of Gaussian blobs placed analytically, so a rotated or displaced copy is exact, not interpolated.
 module simple_commanders_volops_tester
-use simple_defs,                only: logfhandle
-use simple_string,              only: string
-use simple_cmdline,             only: cmdline
-use simple_image,               only: image
-use simple_ui,                  only: make_ui
-use simple_commanders_volops,   only: commander_symaxis_search, commander_dock_volpair, commander_centervol
-use simple_test_truth_metrics,  only: axis_operator, group_operators
-use simple_test_state_fixture,  only: point_group_check
-use simple_test_utils,          only: assert_true, enter_fixture, leave_fixture, tests_failed
+use simple_defs,               only: logfhandle
+use simple_string,             only: string
+use simple_cmdline,            only: cmdline
+use simple_image,              only: image
+use simple_ui,                 only: make_ui
+use simple_commanders_volops,  only: commander_symaxis_search, commander_dock_volpair, commander_centervol
+use simple_test_truth_metrics, only: axis_operator, group_operators
+use simple_test_state_fixture, only: point_group_check
+use simple_test_utils,         only: assert_true, enter_fixture, leave_fixture, tests_failed
 implicit none
 private
 public :: run_all_volops_lib_tests
 
 integer, parameter :: BOX           = 64, NSEED = 4, NTHR = 4
-real,    parameter :: SMPD          = 2.0, MSKDIAM = 100., LP = 8., SIGMA = 3.0         !< A
+real,    parameter :: SMPD          = 2.0, MSKDIAM = 100., LP = 8., SIGMA = 3.0 !< A
 real,    parameter :: SEED(3,NSEED) = reshape([12., 5., 3.,  -4., 14., 6.,  6., -9., 11.,  -10., -6., -8.], [3,NSEED])
 real,    parameter :: AMPS(NSEED)   = [1.0, 0.8, 0.6, 0.9]
 real,    parameter :: SEED_I(3,2)   = reshape([24., 16., 13.,  -10., 22., -15.], [3,2]) !< 32 and 28 A out: 120 blobs apart
-real,    parameter :: CORR_FLOOR    = 0.95                                              !< a map moved by the program back onto its exact target
-real,    parameter :: CONTROL_CEIL  = 0.8                                               !< the same comparison before the program ran
+real,    parameter :: CORR_FLOOR    = 0.95 !< a map moved by the program back onto its exact target
+real,    parameter :: CONTROL_CEIL  = 0.8 !< the same comparison before the program ran
 
 contains
 

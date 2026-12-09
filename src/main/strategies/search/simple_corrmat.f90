@@ -157,7 +157,7 @@ contains
         nrots = build%pftc%get_nrots()
         joint_lims(1:2,:) = lims
         joint_lims(3,:) = [1.-2., real(nrots)+2.]
-        allocate(grad_shsrch_obj(pass_team()))   ! one search object per thread of the team in use
+        allocate(grad_shsrch_obj(pass_team())) ! one search object per thread of the team in use
         do ithr = 1, size(grad_shsrch_obj)
             if( trim(params%inpl_cont) == 'yes' )then
                 call grad_shsrch_obj(ithr)%new_joint(build, joint_lims, MAXITS_SH)

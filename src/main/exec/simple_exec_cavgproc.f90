@@ -2,7 +2,7 @@
 module simple_exec_cavgproc
 use simple_cmdline,           only: cmdline
 use simple_commanders_cavgs,  only: commander_cluster_cavgs, commander_model_cavgs_rejection, &
-commander_cluster_cavgs_selection, commander_select_clusters, commander_match_cavgs, commander_cavg_cnn_predict
+    commander_cluster_cavgs_selection, commander_select_clusters, commander_match_cavgs, commander_cavg_cnn_predict
 use simple_commanders_stkops, only: commander_cluster_stack, commander_match_stacks
 implicit none
 
@@ -44,7 +44,7 @@ contains
             case( 'match_stacks' )
                 call xmatch_stacks%execute(cline)
             case( 'select_clusters' )
-                 call xsel_clusts%execute(cline)
+                call xsel_clusts%execute(cline)
             case default
                 l_did_execute = .false.
         end select

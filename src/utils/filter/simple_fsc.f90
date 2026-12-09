@@ -45,8 +45,8 @@ contains
     subroutine phase_rand_fsc( even, odd, mask, state, seed, n, fsc, fsc_t, fsc_n, fsc_u, onset, status, mask_warning, &
         &shell_read )
         use, intrinsic :: iso_fortran_env, only: int64
-        use simple_rnd,      only: rnd_key, rnd_scope, RND_PROG_FSC, RND_PASS_DIAG
-        use simple_defs_fsc, only: FSC_CORR_NONE_NO_MASK
+        use simple_rnd,                    only: rnd_key, rnd_scope, RND_PROG_FSC, RND_PASS_DIAG
+        use simple_defs_fsc,               only: FSC_CORR_NONE_NO_MASK
         class(image),      intent(in)  :: even, odd, mask
         integer,           intent(in)  :: state, n
         integer(int64),    intent(in)  :: seed
@@ -706,8 +706,8 @@ contains
         self%cone_half_angle_deg = cone_half_angle_deg
         self%threshold           = threshold
         allocate(self%res(self%nfreqs), self%dirs(3,self%ndirs), self%cfsc(self%nfreqs,self%ndirs), &
-        &self%counts(self%nfreqs,self%ndirs), self%wauc(self%ndirs), self%crossing_find(self%ndirs),&
-        &self%crossing_res(self%ndirs), self%included_bins(self%ndirs))
+            &self%counts(self%nfreqs,self%ndirs), self%wauc(self%ndirs), self%crossing_find(self%ndirs),&
+            &self%crossing_res(self%ndirs), self%included_bins(self%ndirs))
         self%res = vol%get_res()
         call fibonacci_sphere_dirs(self%ndirs, self%dirs)
         self%exists = .true.
@@ -757,7 +757,7 @@ contains
         self%wauc_max            = 0.
         if( allocated(self%res) )then
             deallocate(self%res, self%dirs, self%cfsc, self%wauc, self%crossing_find, &
-            &self%crossing_res, self%counts, self%included_bins)
+                &self%crossing_res, self%counts, self%included_bins)
         endif
         self%exists = .false.
     end subroutine kill

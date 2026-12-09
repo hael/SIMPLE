@@ -460,7 +460,7 @@ contains
                 where(abs(self2div%rmat) > 1.e-6) self%rmat = self%rmat/self2div%rmat
                 self%ft = .false.
             else if(self%ft)then
-              where(abs(self2div%rmat) > 1.e-6) self%cmat = self%cmat/self2div%rmat
+                where(abs(self2div%rmat) > 1.e-6) self%cmat = self%cmat/self2div%rmat
             else
                 self%cmat = self%rmat/self2div%cmat
                 self%ft = .true.

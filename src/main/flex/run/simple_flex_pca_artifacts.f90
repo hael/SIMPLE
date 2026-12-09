@@ -7,7 +7,7 @@
 !! every codec is the magic value here; each codec owns its own version, shape header and layout.
 module simple_flex_pca_artifacts
 use simple_core_module_api, only: int2str, int2str_pad, simple_exception, simple_getcwd, string
-use simple_parameters, only: parameters
+use simple_parameters,      only: parameters
 implicit none
 private
 
@@ -93,7 +93,7 @@ contains
         if( params%cache_dir%is_blank() ) return
         call simple_getcwd(cwd)
         cwdc = cwd%to_char()
-        h = 1469598103934665603_8            ! FNV-1a over the run directory path
+        h = 1469598103934665603_8 ! FNV-1a over the run directory path
         do i = 1, len_trim(cwdc)
             h = ieor(h, int(ichar(cwdc(i:i)),8))
             h = h * 1099511628211_8

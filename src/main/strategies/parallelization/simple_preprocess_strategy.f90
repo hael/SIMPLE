@@ -26,7 +26,7 @@ private
 ! --------------------------------------------------------------------
 
 type, abstract :: preprocess_strategy
-contains
+  contains
     procedure(init_interface),     deferred :: initialize
     procedure(exec_interface),     deferred :: execute
     procedure(finalize_interface), deferred :: finalize_run
@@ -36,7 +36,7 @@ end type preprocess_strategy
 
 ! Shared-memory + distributed-worker implementation
 type, extends(preprocess_strategy) :: preprocess_inmem_strategy
-contains
+  contains
     procedure :: initialize     => inmem_initialize
     procedure :: execute        => inmem_execute
     procedure :: finalize_run   => inmem_finalize_run
@@ -49,7 +49,7 @@ type, extends(preprocess_strategy) :: preprocess_distr_strategy
     type(qsys_env)   :: qenv
     type(chash)      :: job_descr
     type(sp_project) :: spproj
-contains
+  contains
     procedure :: initialize     => distr_initialize
     procedure :: execute        => distr_execute
     procedure :: finalize_run   => distr_finalize_run
@@ -329,8 +329,8 @@ contains
         end do
         ! Initial picking preprocessing
         if(params%ninipick > 0 &
-        &.and. spproj%os_mic%isthere(1, 'importind') &
-        &.and. spproj%os_mic%get(1, 'importind') <= params%ninipick) then
+            &.and. spproj%os_mic%isthere(1, 'importind') &
+            &.and. spproj%os_mic%get(1, 'importind') <= params%ninipick) then
             call segdiampick_preprocess( spproj, params%pcontrast, params%moldiam_max, output_dir_inipick_preproc )
         endif
         if( trim(params%stream).eq.'yes' )then

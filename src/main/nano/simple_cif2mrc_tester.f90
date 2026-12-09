@@ -1,13 +1,13 @@
 !@descr: analytical all-element tests for CIF-to-MRC atomic density conversion
 module simple_cif2mrc_tester
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_atoms,      only: atoms
-use simple_defs,       only: dp
-use simple_image,      only: image
-use simple_imghead,    only: find_ldim_nptcls, find_img_smpd
-use simple_string,     only: string
-use simple_syslib,     only: del_file, file_exists
-use simple_test_utils, only: assert_int, assert_real, assert_true
+use simple_atoms,                  only: atoms
+use simple_defs,                   only: dp
+use simple_image,                  only: image
+use simple_imghead,                only: find_ldim_nptcls, find_img_smpd
+use simple_string,                 only: string
+use simple_syslib,                 only: del_file, file_exists
+use simple_test_utils,             only: assert_int, assert_real, assert_true
 implicit none
 private
 public :: run_all_cif2mrc_tests
@@ -169,7 +169,7 @@ contains
     subroutine reference_coefficients( z, a, b )
         integer,  intent(in)  :: z
         real(dp), intent(out) :: a(5), b(5)
-            select case(z)
+        select case(z)
             case(1) ! H
                 a = [0.0349, 0.1201, 0.1970, 0.0573, 0.1195]
                 b = [0.5347, 3.5867, 12.3471, 18.9525, 38.6269]
@@ -460,7 +460,7 @@ contains
                 b = [0.2638, 2.0341, 8.7101, 35.2992, 109.4972]
             case DEFAULT
                 a = 0._dp; b = 1._dp
-            end select
+        end select
     end subroutine reference_coefficients
 
 end module simple_cif2mrc_tester

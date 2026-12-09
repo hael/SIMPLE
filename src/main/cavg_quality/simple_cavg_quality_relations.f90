@@ -7,10 +7,10 @@ use simple_parameters,         only: parameters
 use simple_srch_sort_loc,      only: hpsort
 use simple_stat,               only: median, mad_gau
 use simple_strategy2D_utils,   only: calc_cavg_pairwise_algninfo, calc_cavg_sigstats_components, &
-                                    cavg_sigstats_matrices
+    cavg_sigstats_matrices
 use simple_type_defs,          only: inpl_struct
 use simple_cavg_quality_types, only: EPS, CLIP_Z, CAVG_RELATIONAL_SCHEMA_CORR_KNN_SIGNAL_V1, &
-                                    cavg_quality_result
+    cavg_quality_result
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -36,7 +36,7 @@ type, public :: cavg_quality_relation_analysis
     real, allocatable            :: raw(:)
     real, allocatable            :: feature(:)
     type(cavg_sigstats_matrices) :: signal
-contains
+  contains
     procedure :: calculate => calculate_relation_analysis
     procedure :: kill      => kill_relation_analysis
 end type cavg_quality_relation_analysis

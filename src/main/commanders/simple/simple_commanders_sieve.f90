@@ -3,8 +3,8 @@ module simple_commanders_sieve
 use simple_commanders_api
 use simple_rec_list,         only: rec_list
 use simple_ptcl_sieve,       only: ptcl_sieve, sieve_settings, DEFAULT_COARSE_POP_THRESHOLD, DEFAULT_FINE_POP_THRESHOLD, &
-                                      DEFAULT_COARSE_BOX, DEFAULT_FINE_BOX, DEFAULT_COARSE_NSAMPLE, DEFAULT_FINE_NSAMPLE, &
-                                      DEFAULT_LPSTART, DEFAULT_COARSE_LP, DEFAULT_FINE_LP, DEFAULT_NCLS
+    DEFAULT_COARSE_BOX, DEFAULT_FINE_BOX, DEFAULT_COARSE_NSAMPLE, DEFAULT_FINE_NSAMPLE, &
+    DEFAULT_LPSTART, DEFAULT_COARSE_LP, DEFAULT_FINE_LP, DEFAULT_NCLS
 use simple_ptcl_sieve_utils, only: generate_sieve_projects
 implicit none
 #include "simple_local_flags.inc"

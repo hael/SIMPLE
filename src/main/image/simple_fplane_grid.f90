@@ -15,14 +15,14 @@ private
 public :: fplane_grid
 
 type :: fplane_grid
-    integer              :: box_croppd = 0  !< padded box of the plane grid
-    integer              :: nyq        = 0  !< its Nyquist shell, box_croppd/2
+    integer              :: box_croppd = 0 !< padded box of the plane grid
+    integer              :: nyq        = 0 !< its Nyquist shell, box_croppd/2
     integer              :: max_r2     = -1 !< largest h*h+k*k the shell table covers
-    integer              :: kfrom      = 0  !< lowest shell of the attached spectra (lower shells take its value)
-    integer, allocatable :: shell_lut(:)    !< nint(sqrt(r2)) for r2 = 0:max_r2
-    real, allocatable    :: inv_sig2(:,:)   !< 1/sigma2 at the padded shells 0:nyq, per half (column 1 even, 2 odd)
+    integer              :: kfrom      = 0 !< lowest shell of the attached spectra (lower shells take its value)
+    integer, allocatable :: shell_lut(:) !< nint(sqrt(r2)) for r2 = 0:max_r2
+    real, allocatable    :: inv_sig2(:,:) !< 1/sigma2 at the padded shells 0:nyq, per half (column 1 even, 2 odd)
     real, allocatable    :: rsqrt_sig2(:,:) !< 1/sqrt(sigma2), same layout
-contains
+  contains
     procedure :: new
     procedure :: set_sigma2
     procedure :: has_sigma2

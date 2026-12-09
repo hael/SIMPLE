@@ -25,18 +25,18 @@ type, extends(commander_base) :: commander_check_update_frac
 end type commander_check_update_frac
 
 type, extends(commander_base) :: commander_info_image
- contains
-   procedure :: execute      => exec_info_image
+  contains
+    procedure :: execute      => exec_info_image
 end type commander_info_image
 
 type, extends(commander_base) :: commander_info_stktab
- contains
-   procedure :: execute      => exec_info_stktab
+  contains
+    procedure :: execute      => exec_info_stktab
 end type commander_info_stktab
 
 type, extends(commander_base) :: commander_info_machine
- contains
-   procedure :: execute      => exec_info_machine
+  contains
+    procedure :: execute      => exec_info_machine
 end type commander_info_machine
 
 contains

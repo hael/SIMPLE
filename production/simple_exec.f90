@@ -1,9 +1,9 @@
 !@descr: executes SIMPLE workflows
 program simple_exec
 use simple_exec_api
-use simple_parameters, only: parameters
+use simple_parameters,               only: parameters
 use simple_persistent_worker_server, only: persistent_worker
-use simple_memory_monitor,          only: mem_monitor_init, mem_monitor_finish
+use simple_memory_monitor,           only: mem_monitor_init, mem_monitor_finish
 implicit none
 #include "simple_local_flags.inc"
 type(ui_program), pointer :: ptr2prg
@@ -21,7 +21,7 @@ call get_command_argument(1, xarg, cmdlen, cmdstat)
 call get_command(entire_line)
 pos = index(xarg, '=') ! position of '='
 call cmdline_err( cmdstat, cmdlen, xarg, pos )
-prg = xarg(pos+1:)     ! this is the program name
+prg = xarg(pos+1:) ! this is the program name
 ! make UI
 call make_ui
 if( trim(prg) == 'print_ui_json' )then

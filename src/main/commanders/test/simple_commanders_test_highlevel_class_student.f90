@@ -139,7 +139,7 @@ contains
             THROW_HARD('TEST_CLASS_STUDENT FAILED')
         endif
 
-      contains
+    contains
 
         !> predict/'s particles predicted again in parts_check/shm (shared memory) and parts_check/distr (the master over
         !! two parts), each from a copy of the project and its sigma2 store, with the model and the teacher's averages;

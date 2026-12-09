@@ -2,17 +2,17 @@
 module simple_test_exec_class
 use simple_cmdline,               only: cmdline
 use simple_commanders_test_class, only: commander_test_units, &
-                                        commander_test_unit_core, commander_test_unit_ori, commander_test_unit_image, &
-                                        commander_test_unit_numerics, commander_test_unit_project, commander_test_unit_motion, &
-                                        commander_test_unit_ui, &
-                                        commander_test_unit_ipc, commander_test_forked_process, &
-                                        commander_test_unit_reconstruction, commander_test_lib_reconstruction, &
-                                        commander_test_unit_pftc_align2D3D, &
-                                        commander_test_unit_cart_align3D, commander_test_lib_cart_align3D, &
-                                        commander_test_unit_heterogeneity, commander_test_lib_heterogeneity, &
-                                        commander_test_unit_parallel, commander_test_unit_single, commander_test_lib_single, &
-                                        commander_test_unit_stream, commander_test_lib_stream, commander_test_stream_chains, &
-                                        commander_test_gtk
+    commander_test_unit_core, commander_test_unit_ori, commander_test_unit_image, &
+    commander_test_unit_numerics, commander_test_unit_project, commander_test_unit_motion, &
+    commander_test_unit_ui, &
+    commander_test_unit_ipc, commander_test_forked_process, &
+    commander_test_unit_reconstruction, commander_test_lib_reconstruction, &
+    commander_test_unit_pftc_align2D3D, &
+    commander_test_unit_cart_align3D, commander_test_lib_cart_align3D, &
+    commander_test_unit_heterogeneity, commander_test_lib_heterogeneity, &
+    commander_test_unit_parallel, commander_test_unit_single, commander_test_lib_single, &
+    commander_test_unit_stream, commander_test_lib_stream, commander_test_stream_chains, &
+    commander_test_gtk
 implicit none
 
 public :: exec_test_class_commander

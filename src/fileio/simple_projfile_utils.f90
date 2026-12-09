@@ -16,15 +16,15 @@ implicit none
 contains
 
     subroutine merge_chunk_projfiles( chunk_fnames, folder, merged_proj, projname_out, write_proj, cavgs_out, &
-            &cavgs_replace, update_classno )
+        &cavgs_replace, update_classno )
         class(string),           intent(in)    :: chunk_fnames(:) ! List of project files
-        class(string),           intent(in)    :: folder          ! output folder
-        class(sp_project),       intent(inout) :: merged_proj     ! output project, assumed to have compuational env info
-        class(string), optional, intent(in)    :: projname_out    ! name for output project file
-        logical, optional,       intent(in)    :: write_proj      ! write project file
-        logical, optional,       intent(in)    :: cavgs_replace   ! replace cavgs
-        logical, optional,       intent(in)    :: update_classno  ! update the ptcl class numbers
-        class(string), optional, intent(in)    :: cavgs_out       ! name for output cls2D stack
+        class(string),           intent(in)    :: folder ! output folder
+        class(sp_project),       intent(inout) :: merged_proj ! output project, assumed to have compuational env info
+        class(string), optional, intent(in)    :: projname_out ! name for output project file
+        logical, optional,       intent(in)    :: write_proj ! write project file
+        logical, optional,       intent(in)    :: cavgs_replace ! replace cavgs
+        logical, optional,       intent(in)    :: update_classno ! update the ptcl class numbers
+        class(string), optional, intent(in)    :: cavgs_out ! name for output cls2D stack
         type(sp_project), allocatable :: chunks(:)
         type(string),     allocatable :: chunks_sigma2_state(:)
         real,             allocatable :: states(:)
@@ -247,7 +247,7 @@ contains
             call frcs%kill
             call frcs_chunk%kill
         endif
-      contains
+    contains
 
         subroutine concatenate_canonical_states
             logical, allocatable :: active(:)
@@ -322,8 +322,8 @@ contains
 
     subroutine merge_chunk_projfiles_without_sigma2( chunk_fnames, folder, merged_proj )
         class(string),     intent(in)    :: chunk_fnames(:) ! List of project files
-        class(string),     intent(in)    :: folder          ! output folder
-        class(sp_project), intent(inout) :: merged_proj     ! output project, assumed to have compuational env info
+        class(string),     intent(in)    :: folder ! output folder
+        class(sp_project), intent(inout) :: merged_proj ! output project, assumed to have compuational env info
         type(sp_project), allocatable :: chunks(:)
         real,             allocatable :: states(:)
         integer,          allocatable :: clsmap(:)
@@ -512,9 +512,9 @@ contains
 
     subroutine merge_selected_project_files( project_fnames, projfile_out, merged_proj, write_proj )
         class(string),     intent(in)    :: project_fnames(:) ! SIMPLE project files to merge
-        class(string),     intent(in)    :: projfile_out      ! output project file
-        class(sp_project), intent(inout) :: merged_proj       ! output project
-        logical, optional, intent(in)    :: write_proj        ! write project file
+        class(string),     intent(in)    :: projfile_out ! output project file
+        class(sp_project), intent(inout) :: merged_proj ! output project
+        logical, optional, intent(in)    :: write_proj ! write project file
         real,                  parameter   :: SMPD_TOL = 0.001
         type(sp_project),      allocatable :: projects(:)
         type(string),          allocatable :: project_sigma2_states(:)
@@ -751,488 +751,488 @@ contains
         call project_sigma2_states(:)%kill
         deallocate(project_sigma2_states, projects_have_canonical)
 
-        contains
+    contains
 
-            subroutine validate_selected_source_sigma( isource )
-                integer, intent(in) :: isource
-                type(sigma2_state_header) :: source_header
-                integer(int64)            :: source_digest
-                integer                   :: status
-                character(len=STDLEN)     :: message
-                call sigma2_state_validate_file(project_sigma2_states(isource)%to_char(), status, message)
+        subroutine validate_selected_source_sigma( isource )
+            integer, intent(in) :: isource
+            type(sigma2_state_header) :: source_header
+            integer(int64)            :: source_digest
+            integer                   :: status
+            character(len=STDLEN)     :: message
+            call sigma2_state_validate_file(project_sigma2_states(isource)%to_char(), status, message)
+            if( status /= 0 ) THROW_HARD(trim(message))
+            call sigma2_state_read_header(project_sigma2_states(isource)%to_char(), source_header, status, message)
+            if( status /= 0 ) THROW_HARD(trim(message))
+            if( source_header%state /= SIGMA2_STATE_COMMITTED ) &
+                &THROW_HARD('merge_projects requires committed canonical sigma2 input')
+            if( int(source_header%nptcls) == nptcl3Ds(isource) .and. nptcl3Ds(isource) > 0 )then
+                source_digest = ptcl_layout_digest(projects(isource), projects(isource)%os_ptcl3D)
+            else if( int(source_header%nptcls) == nptcl2Ds(isource) .and. nptcl2Ds(isource) > 0 )then
+                source_digest = ptcl_layout_digest(projects(isource), projects(isource)%os_ptcl2D)
+            else
+                THROW_HARD('canonical sigma2 rows do not match a particle field in merge_projects input')
+            endif
+            if( source_digest == 0_int64 .or. source_digest /= source_header%layout_digest ) &
+                &THROW_HARD('canonical sigma2 input does not match its project particle layout')
+        end subroutine validate_selected_source_sigma
+
+        subroutine merge_selected_canonical_states
+            if( l_has_ptcl3D )then
+                call merge_selected_canonical_field(merged_proj%os_ptcl3D)
+            else
+                call merge_selected_canonical_field(merged_proj%os_ptcl2D)
+            endif
+        end subroutine merge_selected_canonical_states
+
+        subroutine merge_selected_canonical_field( target_particles )
+            class(oris), intent(in) :: target_particles
+            logical, allocatable :: active(:)
+            integer, allocatable :: eo_ids(:)
+            type(sigma2_state_header) :: source_header, target_header
+            type(string)              :: target_dir, target_path, candidate_path
+            integer(int64)            :: layout_digest, generation
+            integer                   :: ip, irow, offset, nrows, status
+            character(len=STDLEN)     :: message
+            nrows = target_particles%get_noris(consider_state=.false.)
+            generation = 1_int64
+            offset = 0
+            do ip = 1, nprojs
+                call sigma2_state_read_header(project_sigma2_states(ip)%to_char(), source_header, status, message)
                 if( status /= 0 ) THROW_HARD(trim(message))
-                call sigma2_state_read_header(project_sigma2_states(isource)%to_char(), source_header, status, message)
-                if( status /= 0 ) THROW_HARD(trim(message))
-                if( source_header%state /= SIGMA2_STATE_COMMITTED ) &
-                    &THROW_HARD('merge_projects requires committed canonical sigma2 input')
-                if( int(source_header%nptcls) == nptcl3Ds(isource) .and. nptcl3Ds(isource) > 0 )then
-                    source_digest = ptcl_layout_digest(projects(isource), projects(isource)%os_ptcl3D)
-                else if( int(source_header%nptcls) == nptcl2Ds(isource) .and. nptcl2Ds(isource) > 0 )then
-                    source_digest = ptcl_layout_digest(projects(isource), projects(isource)%os_ptcl2D)
+                if( ip == 1 )then
+                    target_header = source_header
                 else
-                    THROW_HARD('canonical sigma2 rows do not match a particle field in merge_projects input')
+                    if( source_header%box /= target_header%box .or. &
+                        &source_header%kfrom /= target_header%kfrom .or. &
+                        &source_header%kto /= target_header%kto .or. &
+                        &abs(real(source_header%smpd-target_header%smpd)) > 1.e-5 ) &
+                        &THROW_HARD('merge_projects canonical sigma2 inputs use incompatible grids')
                 endif
-                if( source_digest == 0_int64 .or. source_digest /= source_header%layout_digest ) &
-                    &THROW_HARD('canonical sigma2 input does not match its project particle layout')
-            end subroutine validate_selected_source_sigma
+                generation = max(generation, source_header%generation + 1_int64)
+                offset = offset + int(source_header%nptcls)
+            enddo
+            if( offset /= nrows ) THROW_HARD('canonical sigma2 rows do not cover the merged project')
+            allocate(active(nrows), eo_ids(nrows))
+            do irow = 1, nrows
+                active(irow) = target_particles%get_state(irow) > 0
+                eo_ids(irow) = target_particles%get_eo(irow)
+            enddo
+            layout_digest = ptcl_layout_digest(merged_proj, target_particles)
+            if( layout_digest == 0_int64 ) THROW_HARD('cannot derive merged canonical sigma2 layout identity')
+            target_dir = get_fpath(projfile_out)
+            target_path = target_dir//'sigma2_state.bin'
+            candidate_path = sigma2_state_candidate_path(target_path%to_char(), generation)
+            ! target_header is intent(out) there: its own fields go in as values
+            call sigma2_state_init_header(target_header, int(target_header%kfrom), int(target_header%kto), &
+                &nrows, int(target_header%box), real(target_header%smpd), generation, layout_digest, &
+                &SIGMA2_PROV_RESIDUAL)
+            ! the project stores copied in blocks, the global spectra summed while copying
+            call sigma2_state_concatenate(project_sigma2_states(:nprojs), candidate_path%to_char(), &
+                &target_header, active, eo_ids, status, message)
+            if( status /= 0 ) THROW_HARD(trim(message))
+            call sigma2_state_publish(candidate_path%to_char(), target_path%to_char(), status, message)
+            if( status /= 0 ) THROW_HARD(trim(message))
+            call merged_proj%set_sigma2_state_path(target_path)
+            deallocate(active, eo_ids)
+            call target_dir%kill
+            call target_path%kill
+            call candidate_path%kill
+        end subroutine merge_selected_canonical_field
 
-            subroutine merge_selected_canonical_states
-                if( l_has_ptcl3D )then
-                    call merge_selected_canonical_field(merged_proj%os_ptcl3D)
-                else
-                    call merge_selected_canonical_field(merged_proj%os_ptcl2D)
-                endif
-            end subroutine merge_selected_canonical_states
+        logical function data_segments_present( segments )
+            integer, allocatable, intent(in) :: segments(:)
+            if( .not.allocated(segments) )then
+                data_segments_present = .false.
+            else
+                data_segments_present = any(segments == MIC_SEG)    .or. any(segments == STK_SEG)   .or. &
+                                        any(segments == PTCL2D_SEG) .or. any(segments == PTCL3D_SEG).or. &
+                                        any(segments == OPTICS_SEG)
+            endif
+        end function data_segments_present
 
-            subroutine merge_selected_canonical_field( target_particles )
-                class(oris), intent(in) :: target_particles
-                logical, allocatable :: active(:)
-                integer, allocatable :: eo_ids(:)
-                type(sigma2_state_header) :: source_header, target_header
-                type(string)              :: target_dir, target_path, candidate_path
-                integer(int64)            :: layout_digest, generation
-                integer                   :: ip, irow, offset, nrows, status
-                character(len=STDLEN)     :: message
-                nrows = target_particles%get_noris(consider_state=.false.)
-                generation = 1_int64
-                offset = 0
-                do ip = 1, nprojs
-                    call sigma2_state_read_header(project_sigma2_states(ip)%to_char(), source_header, status, message)
-                    if( status /= 0 ) THROW_HARD(trim(message))
-                    if( ip == 1 )then
-                        target_header = source_header
-                    else
-                        if( source_header%box /= target_header%box .or. &
-                            &source_header%kfrom /= target_header%kfrom .or. &
-                            &source_header%kto /= target_header%kto .or. &
-                            &abs(real(source_header%smpd-target_header%smpd)) > 1.e-5 ) &
-                            &THROW_HARD('merge_projects canonical sigma2 inputs use incompatible grids')
-                    endif
-                    generation = max(generation, source_header%generation + 1_int64)
-                    offset = offset + int(source_header%nptcls)
+        subroutine make_prefix_offsets( counts, offsets )
+            integer, intent(in)  :: counts(:)
+            integer, intent(out) :: offsets(:)
+            integer :: ip
+            offsets(1) = 0
+            do ip = 2,size(counts)
+                offsets(ip) = offsets(ip - 1) + counts(ip - 1)
+            enddo
+        end subroutine make_prefix_offsets
+
+        subroutine validate_field_presence( counts, segment )
+            integer,          intent(in) :: counts(:)
+            character(len=*), intent(in) :: segment
+            integer :: ip
+            if( any(counts > 0) .and. any(counts == 0) )then
+                write(logfhandle,*) 'project field mismatch for segment: ', trim(segment)
+                do ip = 1,size(counts)
+                    write(logfhandle,*) 'input project, count: ', ip, counts(ip)
+                    write(logfhandle,*) project_fnames(ip)%to_char()
                 enddo
-                if( offset /= nrows ) THROW_HARD('canonical sigma2 rows do not cover the merged project')
-                allocate(active(nrows), eo_ids(nrows))
-                do irow = 1, nrows
-                    active(irow) = target_particles%get_state(irow) > 0
-                    eo_ids(irow) = target_particles%get_eo(irow)
-                enddo
-                layout_digest = ptcl_layout_digest(merged_proj, target_particles)
-                if( layout_digest == 0_int64 ) THROW_HARD('cannot derive merged canonical sigma2 layout identity')
-                target_dir = get_fpath(projfile_out)
-                target_path = target_dir//'sigma2_state.bin'
-                candidate_path = sigma2_state_candidate_path(target_path%to_char(), generation)
-                ! target_header is intent(out) there: its own fields go in as values
-                call sigma2_state_init_header(target_header, int(target_header%kfrom), int(target_header%kto), &
-                    &nrows, int(target_header%box), real(target_header%smpd), generation, layout_digest, &
-                    &SIGMA2_PROV_RESIDUAL)
-                ! the project stores copied in blocks, the global spectra summed while copying
-                call sigma2_state_concatenate(project_sigma2_states(:nprojs), candidate_path%to_char(), &
-                    &target_header, active, eo_ids, status, message)
-                if( status /= 0 ) THROW_HARD(trim(message))
-                call sigma2_state_publish(candidate_path%to_char(), target_path%to_char(), status, message)
-                if( status /= 0 ) THROW_HARD(trim(message))
-                call merged_proj%set_sigma2_state_path(target_path)
-                deallocate(active, eo_ids)
-                call target_dir%kill
-                call target_path%kill
-                call candidate_path%kill
-            end subroutine merge_selected_canonical_field
+                THROW_HARD('project field mismatch: '//trim(segment)//' is populated in only some input projects')
+            endif
+        end subroutine validate_field_presence
 
-            logical function data_segments_present( segments )
-                integer, allocatable, intent(in) :: segments(:)
-                if( .not.allocated(segments) )then
-                    data_segments_present = .false.
-                else
-                    data_segments_present = any(segments == MIC_SEG)    .or. any(segments == STK_SEG)   .or. &
-                                            any(segments == PTCL2D_SEG) .or. any(segments == PTCL3D_SEG).or. &
-                                            any(segments == OPTICS_SEG)
-                endif
-            end function data_segments_present
-
-            subroutine make_prefix_offsets( counts, offsets )
-                integer, intent(in)  :: counts(:)
-                integer, intent(out) :: offsets(:)
-                integer :: ip
-                offsets(1) = 0
-                do ip = 2,size(counts)
-                    offsets(ip) = offsets(ip - 1) + counts(ip - 1)
-                enddo
-            end subroutine make_prefix_offsets
-
-            subroutine validate_field_presence( counts, segment )
-                integer,          intent(in) :: counts(:)
-                character(len=*), intent(in) :: segment
-                integer :: ip
-                if( any(counts > 0) .and. any(counts == 0) )then
-                    write(logfhandle,*) 'project field mismatch for segment: ', trim(segment)
-                    do ip = 1,size(counts)
-                        write(logfhandle,*) 'input project, count: ', ip, counts(ip)
-                        write(logfhandle,*) project_fnames(ip)%to_char()
-                    enddo
-                    THROW_HARD('project field mismatch: '//trim(segment)//' is populated in only some input projects')
-                endif
-            end subroutine validate_field_presence
-
-            subroutine validate_source_project( proj, iproj )
-                class(sp_project), intent(inout) :: proj
-                integer,           intent(in)    :: iproj
-                integer :: imic, istk, iopt, nrange
-                logical :: lctf
-                if( l_has_mics )then
-                    do imic = 1,proj%os_mic%get_noris()
-                        call require_row_field(proj%os_mic, imic, 'phshift', 'os_mic', iproj)
-                        if( proj%os_mic%isthere(imic, 'ctf') )then
-                            lctf = ctf_enabled_for_row(proj%os_mic, imic, iproj, 'os_mic')
-                            if( lctf )then
-                                call require_row_field(proj%os_mic, imic, 'smpd',       'os_mic', iproj)
-                                call require_row_field(proj%os_mic, imic, 'kv',         'os_mic', iproj)
-                                call require_row_field(proj%os_mic, imic, 'cs',         'os_mic', iproj)
-                                call require_row_field(proj%os_mic, imic, 'fraca',      'os_mic', iproj)
-                            endif
-                        endif
-                    enddo
-                endif
-                if( l_has_stks )then
-                    nrange = count_stack_particles(proj, iproj, l_has_ptcl2D .or. l_has_ptcl3D)
-                    if( l_has_ptcl2D .and. nrange > 0 .and. nrange /= proj%os_ptcl2D%get_noris() )then
-                        THROW_HARD('stack particle ranges do not match os_ptcl2D size in input project '//int2str(iproj))
-                    endif
-                    if( l_has_ptcl3D .and. nrange > 0 .and. nrange /= proj%os_ptcl3D%get_noris() )then
-                        THROW_HARD('stack particle ranges do not match os_ptcl3D size in input project '//int2str(iproj))
-                    endif
-                    do istk = 1,proj%os_stk%get_noris()
-                        call require_row_field(proj%os_stk, istk, 'phshift', 'os_stk', iproj)
-                        if( proj%os_stk%isthere(istk, 'ctf') )then
-                            lctf = ctf_enabled_for_row(proj%os_stk, istk, iproj, 'os_stk')
-                            if( lctf )then
-                                call require_row_field(proj%os_stk, istk, 'smpd',       'os_stk', iproj)
-                                call require_row_field(proj%os_stk, istk, 'kv',         'os_stk', iproj)
-                                call require_row_field(proj%os_stk, istk, 'cs',         'os_stk', iproj)
-                                call require_row_field(proj%os_stk, istk, 'fraca',      'os_stk', iproj)
-                            endif
-                        endif
-                    enddo
-                endif
-                if( l_has_ptcl2D )then
-                    call validate_particle_field(proj%os_ptcl2D, proj, iproj, 'os_ptcl2D')
-                    if( l_has_stks ) call validate_stack_particle_ranges(proj, proj%os_ptcl2D, iproj, 'os_ptcl2D')
-                endif
-                if( l_has_ptcl3D )then
-                    call validate_particle_field(proj%os_ptcl3D, proj, iproj, 'os_ptcl3D')
-                    if( l_has_stks ) call validate_stack_particle_ranges(proj, proj%os_ptcl3D, iproj, 'os_ptcl3D')
-                endif
-                if( l_has_optics )then
-                    do iopt = 1,proj%os_optics%get_noris()
-                        call require_row_field(proj%os_optics, iopt, 'ogid', 'os_optics', iproj)
-                    enddo
-                endif
-            end subroutine validate_source_project
-
-            subroutine validate_particle_field( os, proj, iproj, segment )
-                class(oris),       intent(in)    :: os
-                class(sp_project), intent(inout) :: proj
-                integer,           intent(in)    :: iproj
-                character(len=*),  intent(in)    :: segment
-                integer, parameter   :: NO_BAD = huge(1)
-                logical, allocatable :: stack_ctf(:)
-                integer :: iptcl, stkind, nptcls, nstks_here
-                integer :: bad_stkind_missing, bad_stkind_range
-                integer :: bad_dfx, bad_angast, bad_phshift
-                nptcls = os%get_noris()
-                bad_phshift = NO_BAD
-                !$omp parallel do default(shared) private(iptcl) schedule(static) &
-                !$omp& reduction(min:bad_phshift) if(nptcls > 10000)
-                do iptcl = 1,nptcls
-                    if( .not.os%isthere(iptcl, 'phshift') ) bad_phshift = min(bad_phshift, iptcl)
-                enddo
-                !$omp end parallel do
-                if( bad_phshift /= NO_BAD ) call require_row_field(os, bad_phshift, 'phshift', trim(segment), iproj)
-                if( .not.l_has_stks ) return
-                nstks_here = proj%os_stk%get_noris()
-                allocate(stack_ctf(nstks_here))
-                stack_ctf = .false.
-                do stkind = 1,nstks_here
-                    if( proj%os_stk%isthere(stkind, 'ctf') )then
-                        stack_ctf(stkind) = ctf_enabled_for_row(proj%os_stk, stkind, iproj, 'os_stk')
-                    endif
-                enddo
-                bad_stkind_missing = NO_BAD
-                bad_stkind_range   = NO_BAD
-                bad_dfx            = NO_BAD
-                bad_angast         = NO_BAD
-                !$omp parallel do default(shared) private(iptcl, stkind) schedule(static) &
-                !$omp& reduction(min:bad_stkind_missing,bad_stkind_range,bad_dfx,bad_angast) &
-                !$omp& if(nptcls > 10000)
-                do iptcl = 1,nptcls
-                    if( .not.os%isthere(iptcl, 'stkind') )then
-                        bad_stkind_missing = min(bad_stkind_missing, iptcl)
-                    else
-                        stkind = os%get_int(iptcl, 'stkind')
-                        if( stkind < 1 .or. stkind > nstks_here )then
-                            bad_stkind_range = min(bad_stkind_range, iptcl)
-                        else
-                            if( stack_ctf(stkind) )then
-                                if( .not.os%isthere(iptcl, 'dfx') ) bad_dfx = min(bad_dfx, iptcl)
-                                if( os%isthere(iptcl, 'dfy') .and. (.not.os%isthere(iptcl, 'angast')) )then
-                                    bad_angast = min(bad_angast, iptcl)
-                                endif
-                            endif
+        subroutine validate_source_project( proj, iproj )
+            class(sp_project), intent(inout) :: proj
+            integer,           intent(in)    :: iproj
+            integer :: imic, istk, iopt, nrange
+            logical :: lctf
+            if( l_has_mics )then
+                do imic = 1,proj%os_mic%get_noris()
+                    call require_row_field(proj%os_mic, imic, 'phshift', 'os_mic', iproj)
+                    if( proj%os_mic%isthere(imic, 'ctf') )then
+                        lctf = ctf_enabled_for_row(proj%os_mic, imic, iproj, 'os_mic')
+                        if( lctf )then
+                            call require_row_field(proj%os_mic, imic, 'smpd',       'os_mic', iproj)
+                            call require_row_field(proj%os_mic, imic, 'kv',         'os_mic', iproj)
+                            call require_row_field(proj%os_mic, imic, 'cs',         'os_mic', iproj)
+                            call require_row_field(proj%os_mic, imic, 'fraca',      'os_mic', iproj)
                         endif
                     endif
                 enddo
-                !$omp end parallel do
-                if( bad_stkind_missing /= NO_BAD )then
-                    call require_row_field(os, bad_stkind_missing, 'stkind', trim(segment), iproj)
+            endif
+            if( l_has_stks )then
+                nrange = count_stack_particles(proj, iproj, l_has_ptcl2D .or. l_has_ptcl3D)
+                if( l_has_ptcl2D .and. nrange > 0 .and. nrange /= proj%os_ptcl2D%get_noris() )then
+                    THROW_HARD('stack particle ranges do not match os_ptcl2D size in input project '//int2str(iproj))
                 endif
-                if( bad_stkind_range /= NO_BAD )then
-                    write(logfhandle,*) 'segment, row, input project: ', trim(segment), bad_stkind_range, iproj
-                    THROW_HARD('particle stkind out of range in input project '//int2str(iproj))
+                if( l_has_ptcl3D .and. nrange > 0 .and. nrange /= proj%os_ptcl3D%get_noris() )then
+                    THROW_HARD('stack particle ranges do not match os_ptcl3D size in input project '//int2str(iproj))
                 endif
-                if( bad_dfx /= NO_BAD ) call require_row_field(os, bad_dfx, 'dfx', trim(segment), iproj)
-                if( bad_angast /= NO_BAD ) call require_row_field(os, bad_angast, 'angast', trim(segment), iproj)
-            end subroutine validate_particle_field
-
-            subroutine validate_stack_particle_ranges( proj, os, iproj, segment )
-                class(sp_project), intent(inout) :: proj
-                class(oris),       intent(in)    :: os
-                integer,           intent(in)    :: iproj
-                character(len=*),  intent(in)    :: segment
-                integer :: istk, iptcl, stkind, nptcls, nstks_here, fromp, top, nptcls_project
-                integer :: expected_fromp, bad_iptcl
-                nptcls       = os%get_noris()
-                nstks_here   = proj%os_stk%get_noris()
-                expected_fromp = 1
-                do istk = 1,nstks_here
-                    call require_row_field(proj%os_stk, istk, 'fromp', 'os_stk', iproj)
-                    call require_row_field(proj%os_stk, istk, 'top',   'os_stk', iproj)
-                    fromp = proj%os_stk%get_fromp(istk)
-                    top   = proj%os_stk%get_top(istk)
-                    if( proj%os_stk%isthere(istk, 'nptcls') )then
-                        nptcls_project = proj%os_stk%get_int(istk, 'nptcls')
-                    else
-                        nptcls_project = top - fromp + 1
-                    endif
-                    if( nptcls_project < 0 )then
-                        THROW_HARD('negative stack nptcls in input project '//int2str(iproj))
-                    endif
-                    if( fromp /= expected_fromp )then
-                        write(logfhandle,*) 'segment, stack, input project: ', trim(segment), istk, iproj
-                        write(logfhandle,*) 'expected/fromp: ', expected_fromp, fromp
-                        THROW_HARD('non-contiguous stack particle ranges in input project '//int2str(iproj))
-                    endif
-                    if( nptcls_project == 0 )then
-                        if( top >= fromp )then
-                            THROW_HARD('zero-particle stack has non-empty range in input project '//int2str(iproj))
-                        endif
-                    else
-                        if( top < fromp .or. top > nptcls )then
-                            write(logfhandle,*) 'segment, stack, input project: ', trim(segment), istk, iproj
-                            write(logfhandle,*) 'fromp/top/nptcls: ', fromp, top, nptcls
-                            THROW_HARD('stack particle range out of bounds in input project '//int2str(iproj))
-                        endif
-                        if( top - fromp + 1 /= nptcls_project )then
-                            write(logfhandle,*) 'segment, stack, input project: ', trim(segment), istk, iproj
-                            write(logfhandle,*) 'fromp/top/nptcls: ', fromp, top, nptcls_project
-                            THROW_HARD('stack nptcls inconsistent with fromp/top in input project '//int2str(iproj))
-                        endif
-                        bad_iptcl = 0
-                        do iptcl = fromp,top
-                            call require_row_field(os, iptcl, 'stkind', trim(segment), iproj)
-                            stkind = os%get_int(iptcl, 'stkind')
-                            if( stkind /= istk )then
-                                bad_iptcl = iptcl
-                                exit
-                            endif
-                        enddo
-                        if( bad_iptcl > 0 )then
-                            write(logfhandle,*) 'segment, particle, input project: ', trim(segment), bad_iptcl, iproj
-                            write(logfhandle,*) 'expected/stkind: ', istk, os%get_int(bad_iptcl, 'stkind')
-                            THROW_HARD('particle stkind does not match stack range in input project '//int2str(iproj))
-                        endif
-                    endif
-                    expected_fromp = expected_fromp + nptcls_project
-                enddo
-                if( expected_fromp /= nptcls + 1 )then
-                    write(logfhandle,*) 'segment, input project: ', trim(segment), iproj
-                    write(logfhandle,*) 'stack ranges cover/project particles: ', expected_fromp - 1, nptcls
-                    THROW_HARD('stack ranges do not cover all particles in input project '//int2str(iproj))
-                endif
-            end subroutine validate_stack_particle_ranges
-
-            ! count project particle rows regardless of selection
-            integer function count_stack_particles( proj, iproj, require_ranges )
-                class(sp_project), intent(in) :: proj
-                integer,           intent(in) :: iproj
-                logical,           intent(in) :: require_ranges
-                integer :: istk
-                count_stack_particles = 0
                 do istk = 1,proj%os_stk%get_noris()
-                    if( proj%os_stk%isthere(istk, 'nptcls') )then
-                        count_stack_particles = count_stack_particles + proj%os_stk%get_int(istk, 'nptcls')
-                    else if( proj%os_stk%isthere(istk, 'fromp') .and. proj%os_stk%isthere(istk, 'top') )then
-                        count_stack_particles = count_stack_particles + &
-                            proj%os_stk%get_top(istk) - proj%os_stk%get_fromp(istk) + 1
-                    else if( require_ranges )then
-                        THROW_HARD('missing stack nptcls/fromp/top for input project '//int2str(iproj))
+                    call require_row_field(proj%os_stk, istk, 'phshift', 'os_stk', iproj)
+                    if( proj%os_stk%isthere(istk, 'ctf') )then
+                        lctf = ctf_enabled_for_row(proj%os_stk, istk, iproj, 'os_stk')
+                        if( lctf )then
+                            call require_row_field(proj%os_stk, istk, 'smpd',       'os_stk', iproj)
+                            call require_row_field(proj%os_stk, istk, 'kv',         'os_stk', iproj)
+                            call require_row_field(proj%os_stk, istk, 'cs',         'os_stk', iproj)
+                            call require_row_field(proj%os_stk, istk, 'fraca',      'os_stk', iproj)
+                        endif
                     endif
                 enddo
-            end function count_stack_particles
+            endif
+            if( l_has_ptcl2D )then
+                call validate_particle_field(proj%os_ptcl2D, proj, iproj, 'os_ptcl2D')
+                if( l_has_stks ) call validate_stack_particle_ranges(proj, proj%os_ptcl2D, iproj, 'os_ptcl2D')
+            endif
+            if( l_has_ptcl3D )then
+                call validate_particle_field(proj%os_ptcl3D, proj, iproj, 'os_ptcl3D')
+                if( l_has_stks ) call validate_stack_particle_ranges(proj, proj%os_ptcl3D, iproj, 'os_ptcl3D')
+            endif
+            if( l_has_optics )then
+                do iopt = 1,proj%os_optics%get_noris()
+                    call require_row_field(proj%os_optics, iopt, 'ogid', 'os_optics', iproj)
+                enddo
+            endif
+        end subroutine validate_source_project
 
-            subroutine validate_stack_dimensions
-                real    :: smpd_ref, smpd_here
-                integer :: box_ref, box_here, ip, is
-                logical :: check_box, check_smpd
-                check_box  = projects(1)%os_stk%isthere(1, 'box')
-                check_smpd = projects(1)%os_stk%isthere(1, 'smpd')
-                box_ref  = 0
-                smpd_ref = 0.
-                if( check_box  ) box_ref  = projects(1)%os_stk%get_int(1, 'box')
-                if( check_smpd ) smpd_ref = projects(1)%os_stk%get(1, 'smpd')
-                do ip = 1,nprojs
-                    do is = 1,projects(ip)%os_stk%get_noris()
-                        if( check_box )then
-                            call require_row_field(projects(ip)%os_stk, is, 'box', 'os_stk', ip)
-                            box_here = projects(ip)%os_stk%get_int(is, 'box')
-                            if( box_here /= box_ref ) THROW_HARD('project merge requires identical stack boxes')
-                        endif
-                        if( check_smpd )then
-                            call require_row_field(projects(ip)%os_stk, is, 'smpd', 'os_stk', ip)
-                            smpd_here = projects(ip)%os_stk%get(is, 'smpd')
-                            if( abs(smpd_here - smpd_ref) > SMPD_TOL )then
-                                THROW_HARD('project merge requires identical stack sampling distance')
+        subroutine validate_particle_field( os, proj, iproj, segment )
+            class(oris),       intent(in)    :: os
+            class(sp_project), intent(inout) :: proj
+            integer,           intent(in)    :: iproj
+            character(len=*),  intent(in)    :: segment
+            integer, parameter   :: NO_BAD = huge(1)
+            logical, allocatable :: stack_ctf(:)
+            integer :: iptcl, stkind, nptcls, nstks_here
+            integer :: bad_stkind_missing, bad_stkind_range
+            integer :: bad_dfx, bad_angast, bad_phshift
+            nptcls = os%get_noris()
+            bad_phshift = NO_BAD
+            !$omp parallel do default(shared) private(iptcl) schedule(static) &
+            !$omp& reduction(min:bad_phshift) if(nptcls > 10000)
+            do iptcl = 1,nptcls
+                if( .not.os%isthere(iptcl, 'phshift') ) bad_phshift = min(bad_phshift, iptcl)
+            enddo
+            !$omp end parallel do
+            if( bad_phshift /= NO_BAD ) call require_row_field(os, bad_phshift, 'phshift', trim(segment), iproj)
+            if( .not.l_has_stks ) return
+            nstks_here = proj%os_stk%get_noris()
+            allocate(stack_ctf(nstks_here))
+            stack_ctf = .false.
+            do stkind = 1,nstks_here
+                if( proj%os_stk%isthere(stkind, 'ctf') )then
+                    stack_ctf(stkind) = ctf_enabled_for_row(proj%os_stk, stkind, iproj, 'os_stk')
+                endif
+            enddo
+            bad_stkind_missing = NO_BAD
+            bad_stkind_range   = NO_BAD
+            bad_dfx            = NO_BAD
+            bad_angast         = NO_BAD
+            !$omp parallel do default(shared) private(iptcl, stkind) schedule(static) &
+            !$omp& reduction(min:bad_stkind_missing,bad_stkind_range,bad_dfx,bad_angast) &
+            !$omp& if(nptcls > 10000)
+            do iptcl = 1,nptcls
+                if( .not.os%isthere(iptcl, 'stkind') )then
+                    bad_stkind_missing = min(bad_stkind_missing, iptcl)
+                else
+                    stkind = os%get_int(iptcl, 'stkind')
+                    if( stkind < 1 .or. stkind > nstks_here )then
+                        bad_stkind_range = min(bad_stkind_range, iptcl)
+                    else
+                        if( stack_ctf(stkind) )then
+                            if( .not.os%isthere(iptcl, 'dfx') ) bad_dfx = min(bad_dfx, iptcl)
+                            if( os%isthere(iptcl, 'dfy') .and. (.not.os%isthere(iptcl, 'angast')) )then
+                                bad_angast = min(bad_angast, iptcl)
                             endif
                         endif
-                    enddo
-                enddo
-            end subroutine validate_stack_dimensions
+                    endif
+                endif
+            enddo
+            !$omp end parallel do
+            if( bad_stkind_missing /= NO_BAD )then
+                call require_row_field(os, bad_stkind_missing, 'stkind', trim(segment), iproj)
+            endif
+            if( bad_stkind_range /= NO_BAD )then
+                write(logfhandle,*) 'segment, row, input project: ', trim(segment), bad_stkind_range, iproj
+                THROW_HARD('particle stkind out of range in input project '//int2str(iproj))
+            endif
+            if( bad_dfx /= NO_BAD ) call require_row_field(os, bad_dfx, 'dfx', trim(segment), iproj)
+            if( bad_angast /= NO_BAD ) call require_row_field(os, bad_angast, 'angast', trim(segment), iproj)
+        end subroutine validate_particle_field
 
-            subroutine validate_mic_sampling
-                real    :: smpd_ref, smpd_here
-                integer :: ip, im
-                if( .not.projects(1)%os_mic%isthere(1, 'smpd') ) return
-                smpd_ref = projects(1)%os_mic%get(1, 'smpd')
-                do ip = 1,nprojs
-                    do im = 1,projects(ip)%os_mic%get_noris()
-                        call require_row_field(projects(ip)%os_mic, im, 'smpd', 'os_mic', ip)
-                        smpd_here = projects(ip)%os_mic%get(im, 'smpd')
-                        if( abs(smpd_here - smpd_ref) > SMPD_TOL )then
-                            THROW_HARD('project merge requires identical micrograph sampling distance')
+        subroutine validate_stack_particle_ranges( proj, os, iproj, segment )
+            class(sp_project), intent(inout) :: proj
+            class(oris),       intent(in)    :: os
+            integer,           intent(in)    :: iproj
+            character(len=*),  intent(in)    :: segment
+            integer :: istk, iptcl, stkind, nptcls, nstks_here, fromp, top, nptcls_project
+            integer :: expected_fromp, bad_iptcl
+            nptcls       = os%get_noris()
+            nstks_here   = proj%os_stk%get_noris()
+            expected_fromp = 1
+            do istk = 1,nstks_here
+                call require_row_field(proj%os_stk, istk, 'fromp', 'os_stk', iproj)
+                call require_row_field(proj%os_stk, istk, 'top',   'os_stk', iproj)
+                fromp = proj%os_stk%get_fromp(istk)
+                top   = proj%os_stk%get_top(istk)
+                if( proj%os_stk%isthere(istk, 'nptcls') )then
+                    nptcls_project = proj%os_stk%get_int(istk, 'nptcls')
+                else
+                    nptcls_project = top - fromp + 1
+                endif
+                if( nptcls_project < 0 )then
+                    THROW_HARD('negative stack nptcls in input project '//int2str(iproj))
+                endif
+                if( fromp /= expected_fromp )then
+                    write(logfhandle,*) 'segment, stack, input project: ', trim(segment), istk, iproj
+                    write(logfhandle,*) 'expected/fromp: ', expected_fromp, fromp
+                    THROW_HARD('non-contiguous stack particle ranges in input project '//int2str(iproj))
+                endif
+                if( nptcls_project == 0 )then
+                    if( top >= fromp )then
+                        THROW_HARD('zero-particle stack has non-empty range in input project '//int2str(iproj))
+                    endif
+                else
+                    if( top < fromp .or. top > nptcls )then
+                        write(logfhandle,*) 'segment, stack, input project: ', trim(segment), istk, iproj
+                        write(logfhandle,*) 'fromp/top/nptcls: ', fromp, top, nptcls
+                        THROW_HARD('stack particle range out of bounds in input project '//int2str(iproj))
+                    endif
+                    if( top - fromp + 1 /= nptcls_project )then
+                        write(logfhandle,*) 'segment, stack, input project: ', trim(segment), istk, iproj
+                        write(logfhandle,*) 'fromp/top/nptcls: ', fromp, top, nptcls_project
+                        THROW_HARD('stack nptcls inconsistent with fromp/top in input project '//int2str(iproj))
+                    endif
+                    bad_iptcl = 0
+                    do iptcl = fromp,top
+                        call require_row_field(os, iptcl, 'stkind', trim(segment), iproj)
+                        stkind = os%get_int(iptcl, 'stkind')
+                        if( stkind /= istk )then
+                            bad_iptcl = iptcl
+                            exit
                         endif
                     enddo
-                enddo
-            end subroutine validate_mic_sampling
+                    if( bad_iptcl > 0 )then
+                        write(logfhandle,*) 'segment, particle, input project: ', trim(segment), bad_iptcl, iproj
+                        write(logfhandle,*) 'expected/stkind: ', istk, os%get_int(bad_iptcl, 'stkind')
+                        THROW_HARD('particle stkind does not match stack range in input project '//int2str(iproj))
+                    endif
+                endif
+                expected_fromp = expected_fromp + nptcls_project
+            enddo
+            if( expected_fromp /= nptcls + 1 )then
+                write(logfhandle,*) 'segment, input project: ', trim(segment), iproj
+                write(logfhandle,*) 'stack ranges cover/project particles: ', expected_fromp - 1, nptcls
+                THROW_HARD('stack ranges do not cover all particles in input project '//int2str(iproj))
+            endif
+        end subroutine validate_stack_particle_ranges
 
-            subroutine copy_particle_row( os_stk_src, os_src, os_dst, i_src, i_dst, stk_off, cls_off, ogid_off, &
-                remap_stk, remap_cls )
-                class(oris), intent(in)    :: os_stk_src, os_src
-                class(oris), intent(inout) :: os_dst
-                integer,     intent(in)    :: i_src, i_dst, stk_off, cls_off, ogid_off
-                logical,     intent(in)    :: remap_stk, remap_cls
-                integer :: val
-                call os_dst%transfer_ori(i_dst, os_src, i_src)
-                if( remap_stk .and. os_dst%isthere(i_dst, 'stkind') )then
-                    call os_dst%set(i_dst, 'indstk', resolved_particle_indstk(os_stk_src, os_src, i_src))
-                    val = os_dst%get_int(i_dst, 'stkind')
-                    if( val > 0 ) call os_dst%set_stkind(i_dst, val + stk_off)
+        ! count project particle rows regardless of selection
+        integer function count_stack_particles( proj, iproj, require_ranges )
+            class(sp_project), intent(in) :: proj
+            integer,           intent(in) :: iproj
+            logical,           intent(in) :: require_ranges
+            integer :: istk
+            count_stack_particles = 0
+            do istk = 1,proj%os_stk%get_noris()
+                if( proj%os_stk%isthere(istk, 'nptcls') )then
+                    count_stack_particles = count_stack_particles + proj%os_stk%get_int(istk, 'nptcls')
+                else if( proj%os_stk%isthere(istk, 'fromp') .and. proj%os_stk%isthere(istk, 'top') )then
+                    count_stack_particles = count_stack_particles + &
+                        proj%os_stk%get_top(istk) - proj%os_stk%get_fromp(istk) + 1
+                else if( require_ranges )then
+                    THROW_HARD('missing stack nptcls/fromp/top for input project '//int2str(iproj))
                 endif
-                if( remap_cls .and. os_dst%isthere(i_dst, 'class') )then
-                    val = os_dst%get_int(i_dst, 'class')
-                    if( val > 0 ) call os_dst%set_class(i_dst, val + cls_off)
-                endif
-                call remap_row_ogid(os_dst, i_dst, ogid_off)
-            end subroutine copy_particle_row
+            enddo
+        end function count_stack_particles
 
-            integer function resolved_particle_indstk( os_stk_src, os_src, i_src )
-                class(oris), intent(in) :: os_stk_src, os_src
-                integer,     intent(in) :: i_src
-                integer :: stkind, nptcls_stk
-                if( .not.os_src%isthere(i_src, 'stkind') )then
-                    write(logfhandle,*) 'particle row: ', i_src
-                    THROW_HARD('missing particle stkind while resolving indstk during project merge')
-                endif
-                stkind = os_src%get_int(i_src, 'stkind')
-                if( stkind < 1 .or. stkind > os_stk_src%get_noris() )then
-                    write(logfhandle,*) 'particle row/stkind/nstks: ', i_src, stkind, os_stk_src%get_noris()
-                    THROW_HARD('particle stkind out of range while resolving indstk during project merge')
-                endif
-                if( .not.os_stk_src%isthere(stkind, 'nptcls_stk') )then
-                    write(logfhandle,*) 'particle row/stkind: ', i_src, stkind
-                    THROW_HARD('missing stack nptcls_stk while resolving indstk during project merge')
-                endif
-                if( .not.os_src%isthere(i_src, 'indstk') )then
-                    write(logfhandle,*) 'particle row/stkind: ', i_src, stkind
-                    THROW_HARD('missing particle indstk while resolving indstk during project merge')
-                endif
-                nptcls_stk = os_stk_src%get_int(stkind, 'nptcls_stk')
-                resolved_particle_indstk = os_src%get_int(i_src, 'indstk')
-                if( resolved_particle_indstk < 1 .or. resolved_particle_indstk > nptcls_stk )then
-                    write(logfhandle,*) 'particle row/stkind/indstk/nptcls_stk: ', i_src, stkind, &
-                        resolved_particle_indstk, nptcls_stk
-                    THROW_HARD('particle indstk out of stack range while resolving indstk during project merge')
-                endif
-            end function resolved_particle_indstk
-
-            subroutine require_row_field( os, irow, key, segment, iproj )
-                class(oris),      intent(in) :: os
-                integer,          intent(in) :: irow, iproj
-                character(len=*), intent(in) :: key, segment
-                if( .not. os%isthere(irow, key) )then
-                    write(logfhandle,*) 'missing field: ', trim(key)
-                    write(logfhandle,*) 'segment, row, input project: ', trim(segment), irow, iproj
-                    THROW_HARD('missing required row field during project merge')
-                endif
-            end subroutine require_row_field
-
-            logical function ctf_enabled_for_row( os, irow, iproj, segment )
-                class(oris),      intent(in) :: os
-                integer,          intent(in) :: irow, iproj
-                character(len=*), intent(in) :: segment
-                character(len=STDLEN) :: ctf_flag
-                call os%get_static(irow, 'ctf', ctf_flag)
-                select case(trim(ctf_flag))
-                    case('no')
-                        ctf_enabled_for_row = .false.
-                    case('yes','flip')
-                        ctf_enabled_for_row = .true.
-                    case DEFAULT
-                        THROW_HARD('unsupported ctf flag in '//trim(segment)//' for input project '//int2str(iproj))
-                end select
-            end function ctf_enabled_for_row
-
-            integer function source_max_ogid( proj )
-                class(sp_project), intent(inout) :: proj
-                source_max_ogid = max_ogid_in_oris(proj%os_mic)
-                source_max_ogid = max(source_max_ogid, max_ogid_in_oris(proj%os_stk))
-                source_max_ogid = max(source_max_ogid, max_ogid_in_oris(proj%os_ptcl2D))
-                source_max_ogid = max(source_max_ogid, max_ogid_in_oris(proj%os_ptcl3D))
-                source_max_ogid = max(source_max_ogid, max_ogid_in_oris(proj%os_optics))
-            end function source_max_ogid
-
-            integer function max_ogid_in_oris( os ) result(max_ogid)
-                class(oris), intent(in) :: os
-                integer :: i, ogid, noris
-                max_ogid = 0
-                noris = os%get_noris()
-                !$omp parallel do default(shared) private(i, ogid) reduction(max:max_ogid) schedule(static) if(noris > 10000)
-                do i = 1,noris
-                    if( os%isthere(i, 'ogid') )then
-                        ogid = os%get_int(i, 'ogid')
-                        if( ogid > max_ogid ) max_ogid = ogid
+        subroutine validate_stack_dimensions
+            real    :: smpd_ref, smpd_here
+            integer :: box_ref, box_here, ip, is
+            logical :: check_box, check_smpd
+            check_box  = projects(1)%os_stk%isthere(1, 'box')
+            check_smpd = projects(1)%os_stk%isthere(1, 'smpd')
+            box_ref  = 0
+            smpd_ref = 0.
+            if( check_box  ) box_ref  = projects(1)%os_stk%get_int(1, 'box')
+            if( check_smpd ) smpd_ref = projects(1)%os_stk%get(1, 'smpd')
+            do ip = 1,nprojs
+                do is = 1,projects(ip)%os_stk%get_noris()
+                    if( check_box )then
+                        call require_row_field(projects(ip)%os_stk, is, 'box', 'os_stk', ip)
+                        box_here = projects(ip)%os_stk%get_int(is, 'box')
+                        if( box_here /= box_ref ) THROW_HARD('project merge requires identical stack boxes')
+                    endif
+                    if( check_smpd )then
+                        call require_row_field(projects(ip)%os_stk, is, 'smpd', 'os_stk', ip)
+                        smpd_here = projects(ip)%os_stk%get(is, 'smpd')
+                        if( abs(smpd_here - smpd_ref) > SMPD_TOL )then
+                            THROW_HARD('project merge requires identical stack sampling distance')
+                        endif
                     endif
                 enddo
-                !$omp end parallel do
-            end function max_ogid_in_oris
+            enddo
+        end subroutine validate_stack_dimensions
 
-            subroutine remap_row_ogid( os, irow, offset )
-                class(oris), intent(inout) :: os
-                integer,     intent(in)    :: irow, offset
-                integer :: ogid
-                if( os%isthere(irow, 'ogid') )then
-                    ogid = os%get_int(irow, 'ogid')
-                    if( ogid > 0 ) call os%set_ogid(irow, ogid + offset)
+        subroutine validate_mic_sampling
+            real    :: smpd_ref, smpd_here
+            integer :: ip, im
+            if( .not.projects(1)%os_mic%isthere(1, 'smpd') ) return
+            smpd_ref = projects(1)%os_mic%get(1, 'smpd')
+            do ip = 1,nprojs
+                do im = 1,projects(ip)%os_mic%get_noris()
+                    call require_row_field(projects(ip)%os_mic, im, 'smpd', 'os_mic', ip)
+                    smpd_here = projects(ip)%os_mic%get(im, 'smpd')
+                    if( abs(smpd_here - smpd_ref) > SMPD_TOL )then
+                        THROW_HARD('project merge requires identical micrograph sampling distance')
+                    endif
+                enddo
+            enddo
+        end subroutine validate_mic_sampling
+
+        subroutine copy_particle_row( os_stk_src, os_src, os_dst, i_src, i_dst, stk_off, cls_off, ogid_off, &
+            remap_stk, remap_cls )
+            class(oris), intent(in)    :: os_stk_src, os_src
+            class(oris), intent(inout) :: os_dst
+            integer,     intent(in)    :: i_src, i_dst, stk_off, cls_off, ogid_off
+            logical,     intent(in)    :: remap_stk, remap_cls
+            integer :: val
+            call os_dst%transfer_ori(i_dst, os_src, i_src)
+            if( remap_stk .and. os_dst%isthere(i_dst, 'stkind') )then
+                call os_dst%set(i_dst, 'indstk', resolved_particle_indstk(os_stk_src, os_src, i_src))
+                val = os_dst%get_int(i_dst, 'stkind')
+                if( val > 0 ) call os_dst%set_stkind(i_dst, val + stk_off)
+            endif
+            if( remap_cls .and. os_dst%isthere(i_dst, 'class') )then
+                val = os_dst%get_int(i_dst, 'class')
+                if( val > 0 ) call os_dst%set_class(i_dst, val + cls_off)
+            endif
+            call remap_row_ogid(os_dst, i_dst, ogid_off)
+        end subroutine copy_particle_row
+
+        integer function resolved_particle_indstk( os_stk_src, os_src, i_src )
+            class(oris), intent(in) :: os_stk_src, os_src
+            integer,     intent(in) :: i_src
+            integer :: stkind, nptcls_stk
+            if( .not.os_src%isthere(i_src, 'stkind') )then
+                write(logfhandle,*) 'particle row: ', i_src
+                THROW_HARD('missing particle stkind while resolving indstk during project merge')
+            endif
+            stkind = os_src%get_int(i_src, 'stkind')
+            if( stkind < 1 .or. stkind > os_stk_src%get_noris() )then
+                write(logfhandle,*) 'particle row/stkind/nstks: ', i_src, stkind, os_stk_src%get_noris()
+                THROW_HARD('particle stkind out of range while resolving indstk during project merge')
+            endif
+            if( .not.os_stk_src%isthere(stkind, 'nptcls_stk') )then
+                write(logfhandle,*) 'particle row/stkind: ', i_src, stkind
+                THROW_HARD('missing stack nptcls_stk while resolving indstk during project merge')
+            endif
+            if( .not.os_src%isthere(i_src, 'indstk') )then
+                write(logfhandle,*) 'particle row/stkind: ', i_src, stkind
+                THROW_HARD('missing particle indstk while resolving indstk during project merge')
+            endif
+            nptcls_stk = os_stk_src%get_int(stkind, 'nptcls_stk')
+            resolved_particle_indstk = os_src%get_int(i_src, 'indstk')
+            if( resolved_particle_indstk < 1 .or. resolved_particle_indstk > nptcls_stk )then
+                write(logfhandle,*) 'particle row/stkind/indstk/nptcls_stk: ', i_src, stkind, &
+                    resolved_particle_indstk, nptcls_stk
+                THROW_HARD('particle indstk out of stack range while resolving indstk during project merge')
+            endif
+        end function resolved_particle_indstk
+
+        subroutine require_row_field( os, irow, key, segment, iproj )
+            class(oris),      intent(in) :: os
+            integer,          intent(in) :: irow, iproj
+            character(len=*), intent(in) :: key, segment
+            if( .not. os%isthere(irow, key) )then
+                write(logfhandle,*) 'missing field: ', trim(key)
+                write(logfhandle,*) 'segment, row, input project: ', trim(segment), irow, iproj
+                THROW_HARD('missing required row field during project merge')
+            endif
+        end subroutine require_row_field
+
+        logical function ctf_enabled_for_row( os, irow, iproj, segment )
+            class(oris),      intent(in) :: os
+            integer,          intent(in) :: irow, iproj
+            character(len=*), intent(in) :: segment
+            character(len=STDLEN) :: ctf_flag
+            call os%get_static(irow, 'ctf', ctf_flag)
+            select case(trim(ctf_flag))
+                case('no')
+                    ctf_enabled_for_row = .false.
+                case('yes','flip')
+                    ctf_enabled_for_row = .true.
+                case DEFAULT
+                    THROW_HARD('unsupported ctf flag in '//trim(segment)//' for input project '//int2str(iproj))
+            end select
+        end function ctf_enabled_for_row
+
+        integer function source_max_ogid( proj )
+            class(sp_project), intent(inout) :: proj
+            source_max_ogid = max_ogid_in_oris(proj%os_mic)
+            source_max_ogid = max(source_max_ogid, max_ogid_in_oris(proj%os_stk))
+            source_max_ogid = max(source_max_ogid, max_ogid_in_oris(proj%os_ptcl2D))
+            source_max_ogid = max(source_max_ogid, max_ogid_in_oris(proj%os_ptcl3D))
+            source_max_ogid = max(source_max_ogid, max_ogid_in_oris(proj%os_optics))
+        end function source_max_ogid
+
+        integer function max_ogid_in_oris( os ) result(max_ogid)
+            class(oris), intent(in) :: os
+            integer :: i, ogid, noris
+            max_ogid = 0
+            noris = os%get_noris()
+            !$omp parallel do default(shared) private(i, ogid) reduction(max:max_ogid) schedule(static) if(noris > 10000)
+            do i = 1,noris
+                if( os%isthere(i, 'ogid') )then
+                    ogid = os%get_int(i, 'ogid')
+                    if( ogid > max_ogid ) max_ogid = ogid
                 endif
-            end subroutine remap_row_ogid
+            enddo
+            !$omp end parallel do
+        end function max_ogid_in_oris
+
+        subroutine remap_row_ogid( os, irow, offset )
+            class(oris), intent(inout) :: os
+            integer,     intent(in)    :: irow, offset
+            integer :: ogid
+            if( os%isthere(irow, 'ogid') )then
+                ogid = os%get_int(irow, 'ogid')
+                if( ogid > 0 ) call os%set_ogid(irow, ogid + offset)
+            endif
+        end subroutine remap_row_ogid
 
     end subroutine merge_selected_project_files
 
@@ -1347,276 +1347,276 @@ contains
         if( allocated(stack_counts)  ) deallocate(stack_counts)
         if( allocated(derive_indstk) ) deallocate(derive_indstk)
 
-        contains
+    contains
 
-            subroutine warn( msg )
-                character(len=*), intent(in) :: msg
-                nwarns = nwarns + 1
-                write(logfhandle,'(A)') 'WARNING fix_projfile: '//trim(msg)
-            end subroutine warn
+        subroutine warn( msg )
+            character(len=*), intent(in) :: msg
+            nwarns = nwarns + 1
+            write(logfhandle,'(A)') 'WARNING fix_projfile: '//trim(msg)
+        end subroutine warn
 
-            subroutine err( msg )
-                character(len=*), intent(in) :: msg
-                nerrors = nerrors + 1
-                write(logfhandle,'(A)') 'ERROR fix_projfile: '//trim(msg)
-            end subroutine err
+        subroutine err( msg )
+            character(len=*), intent(in) :: msg
+            nerrors = nerrors + 1
+            write(logfhandle,'(A)') 'ERROR fix_projfile: '//trim(msg)
+        end subroutine err
 
-            subroutine repair( msg )
-                character(len=*), intent(in) :: msg
-                nrepairs = nrepairs + 1
-                write(logfhandle,'(A)') 'REPAIR fix_projfile: '//trim(msg)
-            end subroutine repair
+        subroutine repair( msg )
+            character(len=*), intent(in) :: msg
+            nrepairs = nrepairs + 1
+            write(logfhandle,'(A)') 'REPAIR fix_projfile: '//trim(msg)
+        end subroutine repair
 
-            subroutine repair_stack_counts_without_particles
-                integer :: istk, count_here
-                do istk = 1,nstks
-                    count_here = 0
-                    if( proj%os_stk%isthere(istk, 'nptcls') )then
-                        count_here = max(0, proj%os_stk%get_int(istk, 'nptcls'))
-                    else if( proj%os_stk%isthere(istk, 'fromp') .and. proj%os_stk%isthere(istk, 'top') )then
-                        count_here = max(0, proj%os_stk%get_top(istk) - proj%os_stk%get_fromp(istk) + 1)
-                    endif
-                    stack_counts(istk) = count_here
-                enddo
-            end subroutine repair_stack_counts_without_particles
+        subroutine repair_stack_counts_without_particles
+            integer :: istk, count_here
+            do istk = 1,nstks
+                count_here = 0
+                if( proj%os_stk%isthere(istk, 'nptcls') )then
+                    count_here = max(0, proj%os_stk%get_int(istk, 'nptcls'))
+                else if( proj%os_stk%isthere(istk, 'fromp') .and. proj%os_stk%isthere(istk, 'top') )then
+                    count_here = max(0, proj%os_stk%get_top(istk) - proj%os_stk%get_fromp(istk) + 1)
+                endif
+                stack_counts(istk) = count_here
+            enddo
+        end subroutine repair_stack_counts_without_particles
 
-            subroutine repair_stack_ranges( os, segment, nptcls )
-                class(oris),      intent(inout) :: os
-                character(len=*), intent(in)    :: segment
-                integer,          intent(in)    :: nptcls
-                integer, allocatable :: stkind_counts(:)
-                integer :: istk, iptcl, stkind, fromp, top, nptcls_stk, total_counts, expected_fromp
-                integer :: count_from_range, count_from_nptcls, excess, trim_now
-                allocate(stkind_counts(nstks))
-                stkind_counts = 0
-                do iptcl = 1,nptcls
-                    if( os%isthere(iptcl, 'stkind') )then
-                        stkind = os%get_int(iptcl, 'stkind')
-                        if( stkind >= 1 .and. stkind <= nstks )then
-                            stkind_counts(stkind) = stkind_counts(stkind) + 1
-                        else
-                            call err(trim(segment)//' row '//int2str(iptcl)//' has out-of-range stkind '//int2str(stkind))
-                        endif
+        subroutine repair_stack_ranges( os, segment, nptcls )
+            class(oris),      intent(inout) :: os
+            character(len=*), intent(in)    :: segment
+            integer,          intent(in)    :: nptcls
+            integer, allocatable :: stkind_counts(:)
+            integer :: istk, iptcl, stkind, fromp, top, nptcls_stk, total_counts, expected_fromp
+            integer :: count_from_range, count_from_nptcls, excess, trim_now
+            allocate(stkind_counts(nstks))
+            stkind_counts = 0
+            do iptcl = 1,nptcls
+                if( os%isthere(iptcl, 'stkind') )then
+                    stkind = os%get_int(iptcl, 'stkind')
+                    if( stkind >= 1 .and. stkind <= nstks )then
+                        stkind_counts(stkind) = stkind_counts(stkind) + 1
                     else
-                        call err(trim(segment)//' row '//int2str(iptcl)//' is missing stkind')
+                        call err(trim(segment)//' row '//int2str(iptcl)//' has out-of-range stkind '//int2str(stkind))
                     endif
-                enddo
-                stack_counts = 0
-                do istk = 1,nstks
-                    count_from_range = -1
-                    count_from_nptcls = -1
-                    if( proj%os_stk%isthere(istk, 'fromp') .and. proj%os_stk%isthere(istk, 'top') )then
-                        fromp = proj%os_stk%get_fromp(istk)
-                        top   = proj%os_stk%get_top(istk)
-                        if( fromp >= 1 .and. top >= fromp .and. top <= nptcls )then
-                            count_from_range = top - fromp + 1
-                        else if( top < fromp )then
-                            count_from_range = 0
-                            call warn('stack '//int2str(istk)//' has empty or reversed fromp/top range')
-                        else
-                            ! repaired below from nptcls or the stkind counts; the total is checked
-                            call warn('stack '//int2str(istk)//' has an out-of-bounds fromp/top range; ignored')
-                        endif
-                    endif
-                    if( proj%os_stk%isthere(istk, 'nptcls') )then
-                        nptcls_stk = proj%os_stk%get_int(istk, 'nptcls')
-                        if( nptcls_stk >= 0 )then
-                            count_from_nptcls = nptcls_stk
-                        else
-                            call err('stack '//int2str(istk)//' has negative project nptcls')
-                        endif
-                    endif
-                    if( count_from_range >= 0 )then
-                        stack_counts(istk) = count_from_range
-                    else if( count_from_nptcls >= 0 )then
-                        stack_counts(istk) = count_from_nptcls
+                else
+                    call err(trim(segment)//' row '//int2str(iptcl)//' is missing stkind')
+                endif
+            enddo
+            stack_counts = 0
+            do istk = 1,nstks
+                count_from_range = -1
+                count_from_nptcls = -1
+                if( proj%os_stk%isthere(istk, 'fromp') .and. proj%os_stk%isthere(istk, 'top') )then
+                    fromp = proj%os_stk%get_fromp(istk)
+                    top   = proj%os_stk%get_top(istk)
+                    if( fromp >= 1 .and. top >= fromp .and. top <= nptcls )then
+                        count_from_range = top - fromp + 1
+                    else if( top < fromp )then
+                        count_from_range = 0
+                        call warn('stack '//int2str(istk)//' has empty or reversed fromp/top range')
                     else
-                        stack_counts(istk) = stkind_counts(istk)
-                        call warn('stack '//int2str(istk)//' missing fromp/top/nptcls; using particle stkind count')
+                        ! repaired below from nptcls or the stkind counts; the total is checked
+                        call warn('stack '//int2str(istk)//' has an out-of-bounds fromp/top range; ignored')
                     endif
-                    if( count_from_range >= 0 .and. count_from_nptcls >= 0 )then
-                        if( count_from_range /= count_from_nptcls )then
-                            call warn('stack '//int2str(istk)//' nptcls inconsistent with fromp/top; using fromp/top')
-                        endif
-                    endif
-                enddo
-                total_counts = sum(stack_counts)
-                if( total_counts /= nptcls )then
-                    if( sum(stkind_counts) == nptcls )then
-                        stack_counts = stkind_counts
-                        call warn('stack ranges do not cover particles; using stkind counts')
+                endif
+                if( proj%os_stk%isthere(istk, 'nptcls') )then
+                    nptcls_stk = proj%os_stk%get_int(istk, 'nptcls')
+                    if( nptcls_stk >= 0 )then
+                        count_from_nptcls = nptcls_stk
                     else
-                        call err('stack ranges/counts cover '//int2str(total_counts)//' project rows, expected '//int2str(nptcls))
-                        if( nstks > 0 )then
-                            if( total_counts < nptcls )then
-                                stack_counts(nstks) = stack_counts(nstks) + (nptcls - total_counts)
-                                call repair('expanded final stack project range to cover all particles')
-                            else
-                                excess = total_counts - nptcls
-                                do istk = nstks,1,-1
-                                    if( excess <= 0 ) exit
-                                    trim_now = min(stack_counts(istk), excess)
-                                    stack_counts(istk) = stack_counts(istk) - trim_now
-                                    excess = excess - trim_now
-                                enddo
-                                call repair('trimmed stack project ranges to fit particle count')
-                            endif
+                        call err('stack '//int2str(istk)//' has negative project nptcls')
+                    endif
+                endif
+                if( count_from_range >= 0 )then
+                    stack_counts(istk) = count_from_range
+                else if( count_from_nptcls >= 0 )then
+                    stack_counts(istk) = count_from_nptcls
+                else
+                    stack_counts(istk) = stkind_counts(istk)
+                    call warn('stack '//int2str(istk)//' missing fromp/top/nptcls; using particle stkind count')
+                endif
+                if( count_from_range >= 0 .and. count_from_nptcls >= 0 )then
+                    if( count_from_range /= count_from_nptcls )then
+                        call warn('stack '//int2str(istk)//' nptcls inconsistent with fromp/top; using fromp/top')
+                    endif
+                endif
+            enddo
+            total_counts = sum(stack_counts)
+            if( total_counts /= nptcls )then
+                if( sum(stkind_counts) == nptcls )then
+                    stack_counts = stkind_counts
+                    call warn('stack ranges do not cover particles; using stkind counts')
+                else
+                    call err('stack ranges/counts cover '//int2str(total_counts)//' project rows, expected '//int2str(nptcls))
+                    if( nstks > 0 )then
+                        if( total_counts < nptcls )then
+                            stack_counts(nstks) = stack_counts(nstks) + (nptcls - total_counts)
+                            call repair('expanded final stack project range to cover all particles')
+                        else
+                            excess = total_counts - nptcls
+                            do istk = nstks,1,-1
+                                if( excess <= 0 ) exit
+                                trim_now = min(stack_counts(istk), excess)
+                                stack_counts(istk) = stack_counts(istk) - trim_now
+                                excess = excess - trim_now
+                            enddo
+                            call repair('trimmed stack project ranges to fit particle count')
                         endif
                     endif
                 endif
-                expected_fromp = 1
-                do istk = 1,nstks
-                    fromp = expected_fromp
-                    top   = expected_fromp + stack_counts(istk) - 1
-                    call set_stack_int_if_changed(istk, 'fromp', fromp)
-                    call set_stack_int_if_changed(istk, 'top',   top)
-                    call set_stack_int_if_changed(istk, 'nptcls', stack_counts(istk))
-                    if( stack_counts(istk) > 0 )then
-                        do iptcl = fromp,top
-                            if( iptcl < 1 .or. iptcl > nptcls ) cycle
-                            if( .not.os%isthere(iptcl, 'stkind') )then
-                                call os%set_stkind(iptcl, istk)
-                                call repair(trim(segment)//' row '//int2str(iptcl)//' stkind set from stack range')
-                            else if( os%get_int(iptcl, 'stkind') /= istk )then
-                                call os%set_stkind(iptcl, istk)
-                                call repair(trim(segment)//' row '//int2str(iptcl)//' stkind set from stack range')
-                            endif
-                        enddo
-                    endif
-                    expected_fromp = top + 1
-                enddo
-                deallocate(stkind_counts)
-            end subroutine repair_stack_ranges
+            endif
+            expected_fromp = 1
+            do istk = 1,nstks
+                fromp = expected_fromp
+                top   = expected_fromp + stack_counts(istk) - 1
+                call set_stack_int_if_changed(istk, 'fromp', fromp)
+                call set_stack_int_if_changed(istk, 'top',   top)
+                call set_stack_int_if_changed(istk, 'nptcls', stack_counts(istk))
+                if( stack_counts(istk) > 0 )then
+                    do iptcl = fromp,top
+                        if( iptcl < 1 .or. iptcl > nptcls ) cycle
+                        if( .not.os%isthere(iptcl, 'stkind') )then
+                            call os%set_stkind(iptcl, istk)
+                            call repair(trim(segment)//' row '//int2str(iptcl)//' stkind set from stack range')
+                        else if( os%get_int(iptcl, 'stkind') /= istk )then
+                            call os%set_stkind(iptcl, istk)
+                            call repair(trim(segment)//' row '//int2str(iptcl)//' stkind set from stack range')
+                        endif
+                    enddo
+                endif
+                expected_fromp = top + 1
+            enddo
+            deallocate(stkind_counts)
+        end subroutine repair_stack_ranges
 
-            !> nptcls_stk is the physical image count. A stack row without it (a
-            !! project from before the stack-index fix) gets it from the file header;
-            !! its stored indstk values are not trusted, and they are re-derived from
-            !! the project rows only when the stack holds one image per row.
-            subroutine fix_stack_nptcls_stk
-                type(string) :: stkname
-                integer      :: istk, nptcls_stk, ldim(3)
-                do istk = 1,nstks
-                    if( stack_counts(istk) == 0 ) cycle
-                    if( proj%os_stk%isthere(istk, 'nptcls_stk') )then
-                        nptcls_stk = proj%os_stk%get_int(istk, 'nptcls_stk')
-                        if( nptcls_stk < stack_counts(istk) )then
-                            call err('stack '//int2str(istk)//' nptcls_stk '//int2str(nptcls_stk)//&
-                                &' is smaller than its project range count '//int2str(stack_counts(istk)))
-                        endif
-                        cycle
+        !> nptcls_stk is the physical image count. A stack row without it (a
+        !! project from before the stack-index fix) gets it from the file header;
+        !! its stored indstk values are not trusted, and they are re-derived from
+        !! the project rows only when the stack holds one image per row.
+        subroutine fix_stack_nptcls_stk
+            type(string) :: stkname
+            integer      :: istk, nptcls_stk, ldim(3)
+            do istk = 1,nstks
+                if( stack_counts(istk) == 0 ) cycle
+                if( proj%os_stk%isthere(istk, 'nptcls_stk') )then
+                    nptcls_stk = proj%os_stk%get_int(istk, 'nptcls_stk')
+                    if( nptcls_stk < stack_counts(istk) )then
+                        call err('stack '//int2str(istk)//' nptcls_stk '//int2str(nptcls_stk)//&
+                            &' is smaller than its project range count '//int2str(stack_counts(istk)))
                     endif
-                    if( .not.proj%os_stk%isthere(istk, 'stk') )then
-                        call err('stack '//int2str(istk)//' has neither nptcls_stk nor a stack file path')
-                        cycle
-                    endif
-                    stkname = proj%os_stk%get_str(istk, 'stk')
-                    if( .not.file_exists(stkname) )then
-                        call err('stack '//int2str(istk)//' has no nptcls_stk and its file is missing: '//stkname%to_char())
-                        cycle
-                    endif
-                    call find_ldim_nptcls(stkname, ldim, nptcls_stk)
-                    call proj%os_stk%set(istk, 'nptcls_stk', nptcls_stk)
-                    call repair('stack '//int2str(istk)//' nptcls_stk set to '//int2str(nptcls_stk)//' from the file header')
-                    if( nptcls_stk == stack_counts(istk) )then
-                        derive_indstk(istk) = .true.
-                    else
-                        call err('stack '//int2str(istk)//' has '//int2str(stack_counts(istk))//' project rows for '//&
-                            &int2str(nptcls_stk)//' images and no recorded indstk contract; the physical image of each '//&
-                            &'particle cannot be recovered (re-extract or re-import these particles)')
-                    endif
-                enddo
-                call stkname%kill
-            end subroutine fix_stack_nptcls_stk
+                    cycle
+                endif
+                if( .not.proj%os_stk%isthere(istk, 'stk') )then
+                    call err('stack '//int2str(istk)//' has neither nptcls_stk nor a stack file path')
+                    cycle
+                endif
+                stkname = proj%os_stk%get_str(istk, 'stk')
+                if( .not.file_exists(stkname) )then
+                    call err('stack '//int2str(istk)//' has no nptcls_stk and its file is missing: '//stkname%to_char())
+                    cycle
+                endif
+                call find_ldim_nptcls(stkname, ldim, nptcls_stk)
+                call proj%os_stk%set(istk, 'nptcls_stk', nptcls_stk)
+                call repair('stack '//int2str(istk)//' nptcls_stk set to '//int2str(nptcls_stk)//' from the file header')
+                if( nptcls_stk == stack_counts(istk) )then
+                    derive_indstk(istk) = .true.
+                else
+                    call err('stack '//int2str(istk)//' has '//int2str(stack_counts(istk))//' project rows for '//&
+                        &int2str(nptcls_stk)//' images and no recorded indstk contract; the physical image of each '//&
+                        &'particle cannot be recovered (re-extract or re-import these particles)')
+                endif
+            enddo
+            call stkname%kill
+        end subroutine fix_stack_nptcls_stk
 
-            !> indstk is the physical image index. Rows of a stack flagged by
-            !! fix_stack_nptcls_stk get row - fromp + 1; every other row must
-            !! already carry a valid index. Repairs and failures are reported per
-            !! segment, with the first offending row.
-            subroutine fix_particle_indstk( os, segment )
-                class(oris),      intent(inout) :: os
-                character(len=*), intent(in)    :: segment
-                integer :: iptcl, nptcls, stkind, stkind_hint, indstk, nset, nbad, first_bad
-                nptcls    = os%get_noris()
-                nset      = 0
-                nbad      = 0
-                first_bad = 0
-                stkind_hint = 1
-                do iptcl = 1,nptcls
-                    stkind = stkind_for_project_row(os, segment, iptcl, stkind_hint)
-                    if( stkind < 1 .or. stkind > nstks ) cycle
-                    if( derive_indstk(stkind) )then
-                        indstk = iptcl - proj%os_stk%get_fromp(stkind) + 1
-                        if( indstk < 1 .or. indstk > proj%os_stk%get_int(stkind, 'nptcls_stk') )then
-                            nbad = nbad + 1
-                            if( first_bad == 0 ) first_bad = iptcl
-                            cycle
-                        endif
-                        if( .not.os%isthere(iptcl, 'indstk') )then
-                            call os%set(iptcl, 'indstk', indstk)
-                            nset = nset + 1
-                        else if( os%get_int(iptcl, 'indstk') /= indstk )then
-                            call os%set(iptcl, 'indstk', indstk)
-                            nset = nset + 1
-                        endif
-                        cycle
-                    endif
-                    if( .not.proj%os_stk%isthere(stkind, 'nptcls_stk') ) cycle ! reported per stack
-                    indstk = 0
-                    if( os%isthere(iptcl, 'indstk') ) indstk = os%get_int(iptcl, 'indstk')
+        !> indstk is the physical image index. Rows of a stack flagged by
+        !! fix_stack_nptcls_stk get row - fromp + 1; every other row must
+        !! already carry a valid index. Repairs and failures are reported per
+        !! segment, with the first offending row.
+        subroutine fix_particle_indstk( os, segment )
+            class(oris),      intent(inout) :: os
+            character(len=*), intent(in)    :: segment
+            integer :: iptcl, nptcls, stkind, stkind_hint, indstk, nset, nbad, first_bad
+            nptcls    = os%get_noris()
+            nset      = 0
+            nbad      = 0
+            first_bad = 0
+            stkind_hint = 1
+            do iptcl = 1,nptcls
+                stkind = stkind_for_project_row(os, segment, iptcl, stkind_hint)
+                if( stkind < 1 .or. stkind > nstks ) cycle
+                if( derive_indstk(stkind) )then
+                    indstk = iptcl - proj%os_stk%get_fromp(stkind) + 1
                     if( indstk < 1 .or. indstk > proj%os_stk%get_int(stkind, 'nptcls_stk') )then
                         nbad = nbad + 1
                         if( first_bad == 0 ) first_bad = iptcl
+                        cycle
                     endif
-                enddo
-                if( nset > 0 ) call repair(trim(segment)//': indstk set from the project rows for '//&
-                    &int2str(nset)//' particles of single-image-per-row stacks')
-                if( nbad > 0 ) call err(trim(segment)//': '//int2str(nbad)//' particles have a missing or '//&
-                    &'out-of-range indstk (first: row '//int2str(first_bad)//')')
-            end subroutine fix_particle_indstk
-
-            !> The stack that owns a project row is the one whose fromp..top range
-            !! contains it (the ranges were repaired from the reference segment). A
-            !! stored stkind is kept only when that stack owns the row; otherwise the
-            !! owner replaces it, and a row no stack owns is an error.
-            integer function stkind_for_project_row( os, segment, iptcl, istk_hint ) result(stkind)
-                class(oris),      intent(inout) :: os
-                character(len=*), intent(in)    :: segment
-                integer,          intent(in)    :: iptcl
-                integer,          intent(inout) :: istk_hint
-                integer :: stored
-                stored = 0
-                if( os%isthere(iptcl, 'stkind') ) stored = os%get_int(iptcl, 'stkind')
-                stkind = 0
-                do while( istk_hint <= nstks )
-                    if( iptcl < proj%os_stk%get_fromp(istk_hint) ) exit
-                    if( iptcl <= proj%os_stk%get_top(istk_hint) )then
-                        stkind = istk_hint
-                        exit
+                    if( .not.os%isthere(iptcl, 'indstk') )then
+                        call os%set(iptcl, 'indstk', indstk)
+                        nset = nset + 1
+                    else if( os%get_int(iptcl, 'indstk') /= indstk )then
+                        call os%set(iptcl, 'indstk', indstk)
+                        nset = nset + 1
                     endif
-                    istk_hint = istk_hint + 1
-                enddo
-                if( stkind == 0 )then
-                    call err(trim(segment)//' row '//int2str(iptcl)//' has no valid stack range')
-                    return
+                    cycle
                 endif
-                if( stored /= stkind )then
-                    call os%set_stkind(iptcl, stkind)
-                    call repair(trim(segment)//' row '//int2str(iptcl)//' stkind '//int2str(stored)//&
-                        &' replaced by its owning stack '//int2str(stkind))
+                if( .not.proj%os_stk%isthere(stkind, 'nptcls_stk') ) cycle ! reported per stack
+                indstk = 0
+                if( os%isthere(iptcl, 'indstk') ) indstk = os%get_int(iptcl, 'indstk')
+                if( indstk < 1 .or. indstk > proj%os_stk%get_int(stkind, 'nptcls_stk') )then
+                    nbad = nbad + 1
+                    if( first_bad == 0 ) first_bad = iptcl
                 endif
-            end function stkind_for_project_row
+            enddo
+            if( nset > 0 ) call repair(trim(segment)//': indstk set from the project rows for '//&
+                &int2str(nset)//' particles of single-image-per-row stacks')
+            if( nbad > 0 ) call err(trim(segment)//': '//int2str(nbad)//' particles have a missing or '//&
+                &'out-of-range indstk (first: row '//int2str(first_bad)//')')
+        end subroutine fix_particle_indstk
 
-            subroutine set_stack_int_if_changed( istk, key, val )
-                integer,          intent(in) :: istk, val
-                character(len=*), intent(in) :: key
-                if( .not.proj%os_stk%isthere(istk, key) )then
-                    call proj%os_stk%set(istk, key, val)
-                    call repair('stack '//int2str(istk)//' '//trim(key)//' set to '//int2str(val))
-                else if( proj%os_stk%get_int(istk, key) /= val )then
-                    call proj%os_stk%set(istk, key, val)
-                    call repair('stack '//int2str(istk)//' '//trim(key)//' set to '//int2str(val))
+        !> The stack that owns a project row is the one whose fromp..top range
+        !! contains it (the ranges were repaired from the reference segment). A
+        !! stored stkind is kept only when that stack owns the row; otherwise the
+        !! owner replaces it, and a row no stack owns is an error.
+        integer function stkind_for_project_row( os, segment, iptcl, istk_hint ) result(stkind)
+            class(oris),      intent(inout) :: os
+            character(len=*), intent(in)    :: segment
+            integer,          intent(in)    :: iptcl
+            integer,          intent(inout) :: istk_hint
+            integer :: stored
+            stored = 0
+            if( os%isthere(iptcl, 'stkind') ) stored = os%get_int(iptcl, 'stkind')
+            stkind = 0
+            do while( istk_hint <= nstks )
+                if( iptcl < proj%os_stk%get_fromp(istk_hint) ) exit
+                if( iptcl <= proj%os_stk%get_top(istk_hint) )then
+                    stkind = istk_hint
+                    exit
                 endif
-            end subroutine set_stack_int_if_changed
+                istk_hint = istk_hint + 1
+            enddo
+            if( stkind == 0 )then
+                call err(trim(segment)//' row '//int2str(iptcl)//' has no valid stack range')
+                return
+            endif
+            if( stored /= stkind )then
+                call os%set_stkind(iptcl, stkind)
+                call repair(trim(segment)//' row '//int2str(iptcl)//' stkind '//int2str(stored)//&
+                    &' replaced by its owning stack '//int2str(stkind))
+            endif
+        end function stkind_for_project_row
+
+        subroutine set_stack_int_if_changed( istk, key, val )
+            integer,          intent(in) :: istk, val
+            character(len=*), intent(in) :: key
+            if( .not.proj%os_stk%isthere(istk, key) )then
+                call proj%os_stk%set(istk, key, val)
+                call repair('stack '//int2str(istk)//' '//trim(key)//' set to '//int2str(val))
+            else if( proj%os_stk%get_int(istk, key) /= val )then
+                call proj%os_stk%set(istk, key, val)
+                call repair('stack '//int2str(istk)//' '//trim(key)//' set to '//int2str(val))
+            endif
+        end subroutine set_stack_int_if_changed
 
     end subroutine fix_project_file
 
@@ -1679,7 +1679,7 @@ contains
         write(logfhandle,'(A,A,A,I0)') '>>> REMAP_PROJECT_PATHS SCOPE=', trim(scope_here), &
             &' UPDATED PATHS: ', nremapped
 
-      contains
+    contains
 
         subroutine process_scope( apply_changes, nfound, nbad )
             logical, intent(in)    :: apply_changes

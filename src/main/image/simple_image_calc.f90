@@ -83,16 +83,16 @@ contains
             call sdevimg%new(self%ldim, self%smpd)
             !$omp parallel do private(i,j,ir,jr,isz,jsz,npix,avg) default(shared) proc_bind(close)
             do i = 1,self%ldim(1)
-               ir(1) = max(1,            i - winsz)
-               ir(2) = min(self%ldim(1), i + winsz)
-               isz   = ir(2) - ir(1) + 1
-               do j = 1,self%ldim(2)
-                   jr(1)               = max(1,            j - winsz)
-                   jr(2)               = min(self%ldim(2), j + winsz)
-                   jsz                 = jr(2) - jr(1) + 1
-                   npix                = isz * jsz
-                   avg                 = sum(self%rmat(ir(1):ir(2),jr(1):jr(2),1)) / real(npix)
-                   sdevimg%rmat(i,j,1) = sqrt(sum((self%rmat(ir(1):ir(2),jr(1):jr(2),1) - avg)**2.0) / real(npix - 1)) 
+                ir(1) = max(1,            i - winsz)
+                ir(2) = min(self%ldim(1), i + winsz)
+                isz   = ir(2) - ir(1) + 1
+                do j = 1,self%ldim(2)
+                    jr(1)               = max(1,            j - winsz)
+                    jr(2)               = min(self%ldim(2), j + winsz)
+                    jsz                 = jr(2) - jr(1) + 1
+                    npix                = isz * jsz
+                    avg                 = sum(self%rmat(ir(1):ir(2),jr(1):jr(2),1)) / real(npix)
+                    sdevimg%rmat(i,j,1) = sqrt(sum((self%rmat(ir(1):ir(2),jr(1):jr(2),1) - avg)**2.0) / real(npix - 1))
                 enddo
             enddo
             !$omp end parallel do
@@ -229,9 +229,9 @@ contains
     subroutine loc_var_masked( self, bin_mask, hwin, var_fg, var_bg )
         class(image), intent(in)  :: self
         real,         intent(in)  :: bin_mask(:,:) ! 0=background, /=0=foreground
-        integer,      intent(in)  :: hwin          ! kernel half-width (pixels)
-        real,         intent(out) :: var_fg        ! mean local variance over foreground
-        real,         intent(out) :: var_bg        ! mean local variance over background
+        integer,      intent(in)  :: hwin ! kernel half-width (pixels)
+        real,         intent(out) :: var_fg ! mean local variance over foreground
+        real,         intent(out) :: var_bg ! mean local variance over background
         ! SAT indexed 0:nr, 0:nc so that border queries at i0-1=0 need no guard
         real(8), allocatable :: sat(:,:), sat2(:,:)
         real    :: rmat(self%ldim(1), self%ldim(2), 1)
@@ -417,7 +417,7 @@ contains
             pixels = pack(self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3)),&
                 &mskimg%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3)) > 0.95 )
         else
-          pixels = pack(self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3)), .true.)
+            pixels = pack(self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3)), .true.)
         endif
         maxv = maxval(pixels)
         minv = minval(pixels)
@@ -594,8 +594,8 @@ contains
         nx = self%ldim(1)
         ny = self%ldim(2)
         ! centre-window radius (quarter of the smaller dimension)
-        cy = ny / 2 + 1   ! 1-indexed centre row
-        cx = nx / 2 + 1   ! 1-indexed centre column
+        cy = ny / 2 + 1 ! 1-indexed centre row
+        cx = nx / 2 + 1 ! 1-indexed centre column
         mn = self%mean()
         r  = min(nx, ny) / 4
         if( present(mskrad) ) r = int(mskrad)
@@ -611,11 +611,11 @@ contains
             do ix=1, nx
                 if (iy >= r1y .and. iy <= r2y .and. &
                     ix >= r1x .and. ix <= r2x) then
-                centre_s2 = centre_s2 + (self%rmat(ix, iy, 1) - mn)**2
-                n_cen = n_cen + 1
+                    centre_s2 = centre_s2 + (self%rmat(ix, iy, 1) - mn)**2
+                    n_cen = n_cen + 1
                 else
-                edge_s2 = edge_s2 + (self%rmat(ix, iy, 1) - mn)**2
-                n_edge  = n_edge  + 1
+                    edge_s2 = edge_s2 + (self%rmat(ix, iy, 1) - mn)**2
+                    n_edge  = n_edge  + 1
                 end if
             end do
         end do
@@ -882,18 +882,18 @@ contains
     !                     2) the estimation of the gradient is still precise
     module subroutine calc_gradient(self, grad, Dc, Dr)
         class(image),   intent(inout) :: self
-        real,           intent(out)   :: grad(self%ldim(1), self%ldim(2), self%ldim(3))                                             ! gradient matrix
+        real,           intent(out)   :: grad(self%ldim(1), self%ldim(2), self%ldim(3)) ! gradient matrix
         real, optional, intent(out)   :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), Dr(self%ldim(1), self%ldim(2), self%ldim(3)) ! derivates column and row matrices
         real,    allocatable :: wc(:,:), wr(:,:) ! row and column Sobel masks
-        integer, parameter   :: L1 = 5 , L2 = 3  ! dimension of the masks
-        type(image) :: img_p                                       ! padded image
-        integer     :: ldim(3)                                     ! dimension of the image, save just for comfort
-        integer     :: i,j,m,n                                     ! loop indeces
+        integer, parameter   :: L1 = 5 , L2 = 3 ! dimension of the masks
+        type(image) :: img_p ! padded image
+        integer     :: ldim(3) ! dimension of the image, save just for comfort
+        integer     :: i,j,m,n ! loop indeces
         real        :: Ddc(self%ldim(1),self%ldim(2),self%ldim(3))
         real        :: Ddr(self%ldim(1),self%ldim(2),self%ldim(3)) ! column and row derivates
         ldim = self%ldim
         allocate(wc((-(L1-1)/2):((L1-1)/2),(-(L2-1)/2):((L2-1)/2)),&
-        &        wr(-(L2-1)/2:(L2-1)/2,-(L1-1)/2:(L1-1)/2), source = 0.)
+            &        wr(-(L2-1)/2:(L2-1)/2,-(L1-1)/2:(L1-1)/2), source = 0.)
         wc = (1./32.)*reshape([-1,-2,0,2,1,-2,-4,0,4,2,-1,-2,0,2,1], [L1,L2])
         wr = (1./32.)*reshape([-1,-2,-1,-2,-4,-2,0,0,0,2,4,2,1,2,1], [L2,L1])
         Ddc  = 0. ! initialisation
@@ -902,22 +902,22 @@ contains
         call img_p%new([ldim(1)+L1-1,ldim(2)+L1-1,1],1.) ! pad with the biggest among L1 and L2
         call self%pad(img_p)
         do i = 1, ldim(1)
-          do j = 1, ldim(2)
-              do m = -(L1-1)/2,(L1-1)/2
-                  do n = -(L2-1)/2,(L2-1)/2
-                      Ddc(i,j,1) = Ddc(i,j,1)+img_p%rmat(i+m+2,j+n+2,1)*wc(m,n)
-                  end do
-              end do
-          end do
+            do j = 1, ldim(2)
+                do m = -(L1-1)/2,(L1-1)/2
+                    do n = -(L2-1)/2,(L2-1)/2
+                        Ddc(i,j,1) = Ddc(i,j,1)+img_p%rmat(i+m+2,j+n+2,1)*wc(m,n)
+                    end do
+                end do
+            end do
         end do
         do i = 1, ldim(1)
-          do j = 1, ldim(2)
-              do m = -(L2-1)/2,(L2-1)/2
-                  do n = -(L1-1)/2,(L1-1)/2
-                      Ddr(i,j,1) = Ddr(i,j,1)+img_p%rmat(i+m+2,j+n+2,1)*wr(m,n)
-                  end do
-              end do
-          end do
+            do j = 1, ldim(2)
+                do m = -(L2-1)/2,(L2-1)/2
+                    do n = -(L1-1)/2,(L1-1)/2
+                        Ddr(i,j,1) = Ddr(i,j,1)+img_p%rmat(i+m+2,j+n+2,1)*wr(m,n)
+                    end do
+                end do
+            end do
         end do
         deallocate(wc, wr)
         grad = sqrt(Ddc**2 + Ddr**2)
@@ -972,7 +972,7 @@ contains
         class(image), intent(inout) :: self
         real, optional, intent(out)   :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), & ! derivates column matrix
                                          Dr(self%ldim(1), self%ldim(2), self%ldim(3)), & ! derivates row matrix
-                                         Dz(self%ldim(1), self%ldim(2), self%ldim(3))    ! derivates z matrix
+                                         Dz(self%ldim(1), self%ldim(2), self%ldim(3)) ! derivates z matrix
         real, optional, intent(out) :: grad(self%ldim(1), self%ldim(2), self%ldim(3)) ! gradient matrix
         integer :: ldim(3), k
         real    :: Ddc(self%ldim(1),self%ldim(2),self%ldim(3))
@@ -1090,21 +1090,21 @@ contains
         ixy = 0.d0; ixz = 0.d0; iyz = 0.d0
         mass = 0.d0
         do k =1,self%ldim(3)
-        do j =1,self%ldim(2)
-        do i =1,self%ldim(1)
-            if( (real(sum(([i,j,k]-icenter)**2)) < radiussq) .and. (self%rmat(i,j,k)>0.0) )then
-                coord = real([i,j,k]-icenter, dp)
-                m     = real(self%rmat(i,j,k), dp)
-                mass  = mass + m
-                ixx   = ixx + m * (coord(2)**2 + coord(3)**2)
-                iyy   = iyy + m * (coord(1)**2 + coord(3)**2)
-                izz   = izz + m * (coord(1)**2 + coord(2)**2)
-                ixy   = ixy + m * coord(1) * coord(2)
-                ixz   = ixz + m * coord(1) * coord(3)
-                iyz   = iyz + m * coord(2) * coord(3)
-            endif
-        enddo
-        enddo
+            do j =1,self%ldim(2)
+                do i =1,self%ldim(1)
+                    if( (real(sum(([i,j,k]-icenter)**2)) < radiussq) .and. (self%rmat(i,j,k)>0.0) )then
+                        coord = real([i,j,k]-icenter, dp)
+                        m     = real(self%rmat(i,j,k), dp)
+                        mass  = mass + m
+                        ixx   = ixx + m * (coord(2)**2 + coord(3)**2)
+                        iyy   = iyy + m * (coord(1)**2 + coord(3)**2)
+                        izz   = izz + m * (coord(1)**2 + coord(2)**2)
+                        ixy   = ixy + m * coord(1) * coord(2)
+                        ixz   = ixz + m * coord(1) * coord(3)
+                        iyz   = iyz + m * coord(2) * coord(3)
+                    endif
+                enddo
+            enddo
         enddo
         inertia(1,:) = [ ixx, -ixy, -ixz]
         inertia(2,:) = [-ixy,  iyy, -iyz]
@@ -1133,9 +1133,9 @@ contains
     module subroutine calc_3D_shape_descriptors( self, radius, eccentricity, anisotropy, asphericity, acylindricity, rg_sq )
         class(image), intent(in)  :: self
         real,         intent(in)  :: radius
-        real,         intent(out) :: eccentricity, anisotropy   ! dimensionless
+        real,         intent(out) :: eccentricity, anisotropy ! dimensionless
         real,         intent(out) :: asphericity, acylindricity ! dimensionless, normalized by rg_sq
-        real,         intent(out) :: rg_sq                      ! voxel squared
+        real,         intent(out) :: rg_sq ! voxel squared
         real :: eigvals(3), eigvecs(3,3), gyr_eigvals(3)
         eccentricity  = 0.
         anisotropy    = 0.
@@ -1690,7 +1690,7 @@ contains
             ldim3 = 1
         endif
         allocate(mask(self1%ldim(1), self1%ldim(2), ldim3),&
-        &  shell_mask(self1%ldim(1), self1%ldim(2), ldim3), source=.true.)
+            &  shell_mask(self1%ldim(1), self1%ldim(2), ldim3), source=.true.)
         call distimg%cendist
         do n = 0, n_shells-1
             dist_lbound = real(n) * shell_size_pix
@@ -1725,11 +1725,11 @@ contains
         if( self1%wthreads )then
             !$omp parallel workshare
             r = sum((self1%rmat(:self1%ldim(1),:self1%ldim(2),:self1%ldim(3)) -&
-            &self2%rmat(:self2%ldim(1),:self2%ldim(2),:self2%ldim(3)))**2.0, mask=mask)
+                &self2%rmat(:self2%ldim(1),:self2%ldim(2),:self2%ldim(3)))**2.0, mask=mask)
             !$omp end parallel workshare
         else
             r = sum((self1%rmat(:self1%ldim(1),:self1%ldim(2),:self1%ldim(3)) -&
-            &self2%rmat(:self2%ldim(1),:self2%ldim(2),:self2%ldim(3)))**2.0, mask=mask)
+                &self2%rmat(:self2%ldim(1),:self2%ldim(2),:self2%ldim(3)))**2.0, mask=mask)
         endif
     end function sqeuclid
 
@@ -1839,7 +1839,7 @@ contains
         class(image), intent(in) :: self1, self2
         real :: r
         r = sqrt(sum((self1%rmat(:self1%ldim(1),:self1%ldim(2),:self1%ldim(3)) -&
-        &self2%rmat(:self2%ldim(1),:self2%ldim(2),:self2%ldim(3)))**2.0)) / real(product(self1%ldim))
+            &self2%rmat(:self2%ldim(1),:self2%ldim(2),:self2%ldim(3)))**2.0)) / real(product(self1%ldim))
     end function euclid_norm
 
     ! Weighted frame variance 2D
@@ -1932,7 +1932,7 @@ contains
         center = self_frame%ldim(1:2)/2+1
         pos    = maxloc(self_frame%rmat(center(1)-trs:center(1)+trs, center(2)-trs:center(2)+trs, 1))-trs-1
         corr   = maxval(self_frame%rmat(center(1)-trs:center(1)+trs, center(2)-trs:center(2)+trs, 1))
-        corr = corr / sqrt(sqsum_frame*sqsum_ref)   ! normalization
+        corr = corr / sqrt(sqsum_frame*sqsum_ref) ! normalization
         dshift = real(pos)
         ! interpolate
         pos   = pos + center

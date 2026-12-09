@@ -1,11 +1,11 @@
 !@descr: unit test routines for the statistics utilities (simple_stat)
 module simple_stat_tester
 use simple_test_utils ! assertions etc.
-use simple_defs       ! TINY
-use simple_type_defs  ! weighting criteria enumerators
-use simple_stat,      only: corrs2weights, conv2rank_weights, rank_sum_weights, rank_centroid_weights,&
-                           &rank_exponent_weights, rank_inverse_weights, median, median_nocopy, calc_stats,&
-                           &logsumexp
+use simple_defs ! TINY
+use simple_type_defs ! weighting criteria enumerators
+use simple_stat, only: corrs2weights, conv2rank_weights, rank_sum_weights, rank_centroid_weights,&
+    &rank_exponent_weights, rank_inverse_weights, median, median_nocopy, calc_stats,&
+    &logsumexp
 implicit none
 private
 public :: run_all_stat_tests
@@ -101,21 +101,21 @@ contains
         call check_kernel(w, 'rank_inverse_weights')
         call assert_real(0.5, w(2)/w(1), EPS, 'rank_inverse_weights second/first = 1/2')
 
-        contains
+    contains
 
-            subroutine check_kernel( w, name )
-                real,             intent(in) :: w(:)
-                character(len=*), intent(in) :: name
-                integer :: i
-                logical :: nonincreasing
-                nonincreasing = .true.
-                do i = 2,size(w)
-                    if( w(i) > w(i-1) + EPS ) nonincreasing = .false.
-                end do
-                call assert_true(all(w > 0.0),           name//': all weights positive')
-                call assert_true(nonincreasing,          name//': weights non-increasing in rank')
-                call assert_real(1.0, sum(w), 1.0e-4,    name//': weights sum to one')
-            end subroutine check_kernel
+        subroutine check_kernel( w, name )
+            real,             intent(in) :: w(:)
+            character(len=*), intent(in) :: name
+            integer :: i
+            logical :: nonincreasing
+            nonincreasing = .true.
+            do i = 2,size(w)
+                if( w(i) > w(i-1) + EPS ) nonincreasing = .false.
+            end do
+            call assert_true(all(w > 0.0),           name//': all weights positive')
+            call assert_true(nonincreasing,          name//': weights non-increasing in rank')
+            call assert_real(1.0, sum(w), 1.0e-4,    name//': weights sum to one')
+        end subroutine check_kernel
 
     end subroutine test_rank_weight_kernels
 

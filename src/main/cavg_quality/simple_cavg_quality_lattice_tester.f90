@@ -19,17 +19,17 @@ use simple_forked_process,         only: forked_process, FORK_STATUS_FAILED
 use simple_cmdline,                only: cmdline
 implicit none
 
-integer,  parameter :: BOX        = 120
-real,     parameter :: SMPD       = 0.358
-integer,  parameter :: FH         = 18, FK = 12   !< the fringe wave vector (shell 22, 1.99 A at this box)
-integer,  parameter :: KIND_NOISE = 0, KIND_LATTICE = 1, KIND_LOWPASS = 2
-integer(kind=8)     :: rng_state  = 20261028_8
+integer, parameter :: BOX  = 120
+real,    parameter :: SMPD = 0.358
+integer, parameter :: FH         = 18, FK = 12 !< the fringe wave vector (shell 22, 1.99 A at this box)
+integer, parameter :: KIND_NOISE = 0, KIND_LATTICE = 1, KIND_LOWPASS = 2
+integer(kind=8) :: rng_state = 20261028_8
 
 
 !> a model read from fname, which must stop (a list one value short of the bank)
 type, extends(forked_process) :: model_reader
     type(string) :: fname
-contains
+  contains
     procedure :: execute => read_short_model
 end type model_reader
 
@@ -127,30 +127,30 @@ contains
         call q%kill
         call kill_imgs(imgs)
 
-        contains
+    contains
 
-            real function median_of( x )
-                real, intent(in) :: x(:)
-                real    :: xs(size(x)), t
-                integer :: a, b, n
-                xs = x
-                n  = size(xs)
-                do a = 2, n
-                    t = xs(a)
-                    b = a - 1
-                    do while( b >= 1 )
-                        if( xs(b) <= t ) exit
-                        xs(b+1) = xs(b)
-                        b = b - 1
-                    end do
-                    xs(b+1) = t
+        real function median_of( x )
+            real, intent(in) :: x(:)
+            real    :: xs(size(x)), t
+            integer :: a, b, n
+            xs = x
+            n  = size(xs)
+            do a = 2, n
+                t = xs(a)
+                b = a - 1
+                do while( b >= 1 )
+                    if( xs(b) <= t ) exit
+                    xs(b+1) = xs(b)
+                    b = b - 1
                 end do
-                if( mod(n, 2) == 1 )then
-                    median_of = xs(n/2 + 1)
-                else
-                    median_of = 0.5 * (xs(n/2) + xs(n/2 + 1))
-                endif
-            end function median_of
+                xs(b+1) = t
+            end do
+            if( mod(n, 2) == 1 )then
+                median_of = xs(n/2 + 1)
+            else
+                median_of = 0.5 * (xs(n/2) + xs(n/2 + 1))
+            endif
+        end function median_of
 
     end subroutine test_normalization
 
@@ -213,39 +213,39 @@ contains
         call q%kill
         call kill_imgs(imgs)
 
-        contains
+    contains
 
-            !> the probability the preset gives one class with bank values xc (lattice_peak raw)
-            real function m_probability( model, xc )
-                type(cavg_quality_model), intent(in) :: model
-                real,                     intent(in) :: xc(:)
-                type(cavg_quality_result) :: one
-                allocate(one%features(1, size(xc)), source=0.)
-                one%features(1,:) = xc
-                allocate(one%raw(1, size(xc)), source=0.)
-                one%raw(1,:) = xc
-                allocate(one%hard_reject(1), source=.false.)
-                call model%classify(one)
-                m_probability = one%scores(1)
-                call one%kill
-            end function m_probability
+        !> the probability the preset gives one class with bank values xc (lattice_peak raw)
+        real function m_probability( model, xc )
+            type(cavg_quality_model), intent(in) :: model
+            real,                     intent(in) :: xc(:)
+            type(cavg_quality_result) :: one
+            allocate(one%features(1, size(xc)), source=0.)
+            one%features(1,:) = xc
+            allocate(one%raw(1, size(xc)), source=0.)
+            one%raw(1,:) = xc
+            allocate(one%hard_reject(1), source=.false.)
+            call model%classify(one)
+            m_probability = one%scores(1)
+            call one%kill
+        end function m_probability
 
-            !> every class is accepted exactly when it passes the validity gates and its lattice_peak >= thr_c
-            logical function gate_is_decision( qc, thr_c )
-                type(cavg_quality_result), intent(in) :: qc
-                real,                      intent(in) :: thr_c
-                integer :: ic
-                gate_is_decision = .true.
-                do ic = 1, size(qc%states)
-                    if( qc%hard_reject(ic) )then
-                        gate_is_decision = gate_is_decision .and. qc%states(ic) == 0
-                    else if( qc%raw(ic,LAT_LATTICE_PEAK) >= thr_c )then
-                        gate_is_decision = gate_is_decision .and. qc%states(ic) == 1
-                    else
-                        gate_is_decision = gate_is_decision .and. qc%states(ic) == 0
-                    endif
-                end do
-            end function gate_is_decision
+        !> every class is accepted exactly when it passes the validity gates and its lattice_peak >= thr_c
+        logical function gate_is_decision( qc, thr_c )
+            type(cavg_quality_result), intent(in) :: qc
+            real,                      intent(in) :: thr_c
+            integer :: ic
+            gate_is_decision = .true.
+            do ic = 1, size(qc%states)
+                if( qc%hard_reject(ic) )then
+                    gate_is_decision = gate_is_decision .and. qc%states(ic) == 0
+                else if( qc%raw(ic,LAT_LATTICE_PEAK) >= thr_c )then
+                    gate_is_decision = gate_is_decision .and. qc%states(ic) == 1
+                else
+                    gate_is_decision = gate_is_decision .and. qc%states(ic) == 0
+                endif
+            end do
+        end function gate_is_decision
 
     end subroutine test_nano_preset
 
@@ -451,19 +451,19 @@ contains
         call check_short_list('linear_coefficients')
         call del_file(fname)
 
-        contains
+    contains
 
-            subroutine check_short_list( key )
-                character(len=*), intent(in) :: key
-                type(model_reader) :: child
-                call m%write(fname%to_char())
-                call drop_last_value(fname%to_char(), key)
-                child%fname = fname
-                call child%start(name=string('MODEL_SHORT_'//key))
-                call child%await_final_status()
-                call assert_int(FORK_STATUS_FAILED, child%status(), 'a '//key//' list shorter than the bank stops')
-                call child%destroy
-            end subroutine check_short_list
+        subroutine check_short_list( key )
+            character(len=*), intent(in) :: key
+            type(model_reader) :: child
+            call m%write(fname%to_char())
+            call drop_last_value(fname%to_char(), key)
+            child%fname = fname
+            call child%start(name=string('MODEL_SHORT_'//key))
+            call child%await_final_status()
+            call assert_int(FORK_STATUS_FAILED, child%status(), 'a '//key//' list shorter than the bank stops')
+            call child%destroy
+        end subroutine check_short_list
 
     end subroutine test_model_file_round_trips
 

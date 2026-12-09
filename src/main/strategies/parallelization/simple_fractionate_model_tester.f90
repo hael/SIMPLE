@@ -1,11 +1,11 @@
 !@descr: tests of fraction dose metadata and the unmasked reconstruction-to-manifest workflow
 submodule (simple_fractionate_model_strategy) simple_fractionate_model_tester
-use simple_defs, only: CWD_GLOB
-use simple_image, only: image
-use simple_dose_series_manifest, only: dose_series_manifest
+use simple_defs,                       only: CWD_GLOB
+use simple_image,                      only: image
+use simple_dose_series_manifest,       only: dose_series_manifest
 use simple_test_fraction_dose_fixture, only: check_fraction_dose_export, write_saved_model, MOVIE_NFRAMES,&
     &RECON_NPTCLS, SAVED_FRACTION_DOSE
-use simple_test_utils, only: assert_true, assert_false, assert_int, assert_char, &
+use simple_test_utils,                 only: assert_true, assert_false, assert_int, assert_char, &
     &enter_fixture, leave_fixture, tests_failed
 implicit none
 

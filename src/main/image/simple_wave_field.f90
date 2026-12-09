@@ -2,8 +2,8 @@
 ! (conventions: doc/policies/3D/wave_model_policy.md, section 3.1)
 module simple_wave_field
 use, intrinsic :: iso_c_binding, only: c_associated, c_f_pointer, c_float, c_float_complex, c_ptr, c_size_t, c_null_ptr
-use simple_error,           only: simple_exception
-use simple_fftw3,           only: fftwf_alloc_complex, fftwf_alloc_real, fftwf_free, fftwf_plan_dft_2d, fftwf_execute_dft, &
+use simple_error,                only: simple_exception
+use simple_fftw3,                only: fftwf_alloc_complex, fftwf_alloc_real, fftwf_free, fftwf_plan_dft_2d, fftwf_execute_dft, &
     &fftwf_plan_dft_r2c_2d, fftwf_plan_dft_c2r_2d, fftwf_execute_dft_r2c, fftwf_execute_dft_c2r, &
     &fftwf_destroy_plan, FFTW_FORWARD, FFTW_BACKWARD, FFTW_ESTIMATE
 implicit none
@@ -28,7 +28,7 @@ type :: wave_field
     type(c_ptr)                       :: plan_r2c  = c_null_ptr, plan_c2r  = c_null_ptr
     real(c_float), pointer            :: rmat(:,:) => null() !< (n,n)
     complex(c_float_complex), pointer :: hmat(:,:) => null() !< (0:n/2,n), the half spectrum in FFT order along k
-contains
+  contains
     procedure          :: new
     procedure          :: get_n
     procedure          :: ptr

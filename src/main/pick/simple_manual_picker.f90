@@ -1,8 +1,8 @@
 !@descr: manual box selection with lower-origin image coordinates, a pan/zoom viewport and EMAN box output
 module simple_manual_picker
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_rint
-use simple_defs,  only: dp
-use simple_error, only: simple_exception
+use simple_defs,                   only: dp
+use simple_error,                  only: simple_exception
 implicit none
 private
 public :: manual_picker

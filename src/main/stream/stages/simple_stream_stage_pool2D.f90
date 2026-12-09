@@ -51,40 +51,40 @@
 !   running iteration is cancelled.
 !==============================================================================
 module simple_stream_stage_pool2D
-use simple_defs,                                only: logfhandle, PATH_HERE, COSMSKHALFWIDTH
-use simple_defs_fname,                          only: TERM_STREAM, METADATA_EXT, DIR_SNAPSHOT, REFINE2D_FINISHED, JOB_INFO_EXT,&
-                                                     &MRC_EXT
-use simple_defs_stream,                         only: DIR_STREAM_COMPLETED, SHORTWAIT, WAITTIME, POOL_EXIT_CODE, POOL_INPUT_PROJFILE,&
-                                                     &OPTICS_ID_DELTA, SIEVE_FINAL_SET_FBODY, NPTCLS_FIRST3D
-use simple_srch_sort_loc,                       only: hpsort
-use simple_error,                               only: simple_exception
-use simple_string,                              only: string
-use simple_string_utils,                        only: int2str, int2str_pad, str2int
-use simple_fileio,                              only: basename, del_file, file_exists, get_fbody, simple_abspath, simple_getcwd,&
-                                                     &simple_list_files_regexp, swap_suffix, simple_copy_file, add2fbody,&
-                                                     &fname2ext
-use simple_syslib,                              only: dir_exists, simple_mkdir, simple_rmdir
-use simple_optics_maps,                         only: import_latest_optics_map
-use simple_cmdline,                             only: cmdline
-use simple_parameters,                          only: parameters
-use simple_sp_project,                          only: sp_project
-use simple_rec_list,                            only: rec_list, rec_iterator, chunk_rec
-use simple_stream_watcher,                      only: stream_watcher
-use simple_stream_state,                        only: ipc_pipe_pool2D_in, ipc_pipe_pool2D_out
-use simple_stream_utils,                        only: create_stream_project
-use simple_stream_refine2D_utils,              only: cleanup_root_folder, delete_pool_publication, build_sieve_publication,&
-                                                     &combine_sieve_classes, pool_publication_names
-use simple_stream_pool2D,                       only: stream_pool2D, stream_pool2D_stats
-use simple_gui_metadata_utils,                  only: max_metadata_size
-use simple_gui_metadata_types,                  only: GUI_METADATA_STREAM_POOL2D_TYPE, GUI_METADATA_STREAM_POOL2D_CLS2D_TYPE,&
-                                                     &GUI_METADATA_STREAM_POOL2D_SNAPSHOT_TYPE,&
-                                                     &GUI_METADATA_STREAM_POOL2D_SNAPSHOT_CLS2D_TYPE
-use simple_gui_metadata_cavg2D,                 only: gui_metadata_cavg2D
-use simple_gui_metadata_stream_pool2D,          only: gui_metadata_stream_pool2D
-use simple_gui_metadata_stream_snapshot,        only: gui_metadata_stream_snapshot
-use simple_gui_metadata_stream_update,          only: gui_metadata_stream_update
-use simple_stream_pipe,                         only: stream_pipe
-use simple_stream_gui_senders,                  only: send_cavgs
+use simple_defs,                         only: logfhandle, PATH_HERE, COSMSKHALFWIDTH
+use simple_defs_fname,                   only: TERM_STREAM, METADATA_EXT, DIR_SNAPSHOT, REFINE2D_FINISHED, JOB_INFO_EXT,&
+    &MRC_EXT
+use simple_defs_stream,                  only: DIR_STREAM_COMPLETED, SHORTWAIT, WAITTIME, POOL_EXIT_CODE, POOL_INPUT_PROJFILE,&
+    &OPTICS_ID_DELTA, SIEVE_FINAL_SET_FBODY, NPTCLS_FIRST3D
+use simple_srch_sort_loc,                only: hpsort
+use simple_error,                        only: simple_exception
+use simple_string,                       only: string
+use simple_string_utils,                 only: int2str, int2str_pad, str2int
+use simple_fileio,                       only: basename, del_file, file_exists, get_fbody, simple_abspath, simple_getcwd,&
+    &simple_list_files_regexp, swap_suffix, simple_copy_file, add2fbody,&
+    &fname2ext
+use simple_syslib,                       only: dir_exists, simple_mkdir, simple_rmdir
+use simple_optics_maps,                  only: import_latest_optics_map
+use simple_cmdline,                      only: cmdline
+use simple_parameters,                   only: parameters
+use simple_sp_project,                   only: sp_project
+use simple_rec_list,                     only: rec_list, rec_iterator, chunk_rec
+use simple_stream_watcher,               only: stream_watcher
+use simple_stream_state,                 only: ipc_pipe_pool2D_in, ipc_pipe_pool2D_out
+use simple_stream_utils,                 only: create_stream_project
+use simple_stream_refine2D_utils,        only: cleanup_root_folder, delete_pool_publication, build_sieve_publication,&
+    &combine_sieve_classes, pool_publication_names
+use simple_stream_pool2D,                only: stream_pool2D, stream_pool2D_stats
+use simple_gui_metadata_utils,           only: max_metadata_size
+use simple_gui_metadata_types,           only: GUI_METADATA_STREAM_POOL2D_TYPE, GUI_METADATA_STREAM_POOL2D_CLS2D_TYPE,&
+    &GUI_METADATA_STREAM_POOL2D_SNAPSHOT_TYPE,&
+    &GUI_METADATA_STREAM_POOL2D_SNAPSHOT_CLS2D_TYPE
+use simple_gui_metadata_cavg2D,          only: gui_metadata_cavg2D
+use simple_gui_metadata_stream_pool2D,   only: gui_metadata_stream_pool2D
+use simple_gui_metadata_stream_snapshot, only: gui_metadata_stream_snapshot
+use simple_gui_metadata_stream_update,   only: gui_metadata_stream_update
+use simple_stream_pipe,                  only: stream_pipe
+use simple_stream_gui_senders,           only: send_cavgs
 implicit none
 
 public :: stream_stage_pool2D
@@ -92,33 +92,33 @@ public :: run_all_stream_stage_pool2D_tests
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: NPTCLS_PER_CLS_MIN    = 20                  ! particles per class before the pool runs or resumes
-integer, parameter :: EARLY_RATE_FACTOR     = 50                  ! micrographs' worth of particles a pause waits for, iterations 2-20
-integer, parameter :: LATE_RATE_FACTOR      = 500                 ! the same after iteration 20, and before the first iteration
-integer, parameter :: LATE_ITER             = 20                  ! last iteration of the early pause rule
-integer, parameter :: FINAL_ITER            = 25                  ! the final sieve set runs the pool uninterrupted to here
-integer, parameter :: MSKDIAM_SWITCH_ITER   = 10                  ! iteration from which the sieve's mask diameter applies
-integer, parameter :: FIRST_EXPORT_ITER     = MSKDIAM_SWITCH_ITER ! a fresh pool's first publication for 3D, after this
-                                                   ! iteration at the latest (earlier once NPTCLS_FIRST3D are selected): at
-                                                   ! this iteration it carries the sieve's mask diameter, set when it was dispatched
-integer, parameter :: EXPORT_START_ITER     = 25  ! the pool is published for 3D after each iteration from this one on
-integer, parameter :: NMICS_FIRST3D         = 500 ! the first set is due once the sets handed off cover as many micrographs:
-                                                   ! that many micrographs' worth of particles at their average rate
+integer, parameter :: NPTCLS_PER_CLS_MIN  = 20 ! particles per class before the pool runs or resumes
+integer, parameter :: EARLY_RATE_FACTOR   = 50 ! micrographs' worth of particles a pause waits for, iterations 2-20
+integer, parameter :: LATE_RATE_FACTOR    = 500 ! the same after iteration 20, and before the first iteration
+integer, parameter :: LATE_ITER           = 20 ! last iteration of the early pause rule
+integer, parameter :: FINAL_ITER          = 25 ! the final sieve set runs the pool uninterrupted to here
+integer, parameter :: MSKDIAM_SWITCH_ITER = 10 ! iteration from which the sieve's mask diameter applies
+integer, parameter :: FIRST_EXPORT_ITER   = MSKDIAM_SWITCH_ITER ! a fresh pool's first publication for 3D, after this
+! iteration at the latest (earlier once NPTCLS_FIRST3D are selected): at
+! this iteration it carries the sieve's mask diameter, set when it was dispatched
+integer, parameter :: EXPORT_START_ITER = 25 ! the pool is published for 3D after each iteration from this one on
+integer, parameter :: NMICS_FIRST3D     = 500 ! the first set is due once the sets handed off cover as many micrographs:
+! that many micrographs' worth of particles at their average rate
 ! the class averages (main, halves) and FRCs of the sets handed off, kept until the first publication
 character(len=*), parameter :: SIEVE_CAVGS_DIR = 'sieve_cavgs'
-                                                   ! (the final run's last iteration, FINAL_ITER, among them)
-integer, parameter :: NPUBLICATIONS_KEPT    = 2   ! the newest publications kept on disk; older ones are removed
+! (the final run's last iteration, FINAL_ITER, among them)
+integer, parameter :: NPUBLICATIONS_KEPT = 2 ! the newest publications kept on disk; older ones are removed
 
 ! Components and steps are public so simple_stream_stage_pool2D_tester can assemble a stage and
 ! run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_pool2D
     type(parameters), allocatable      :: params
     type(cmdline), pointer             :: cline => null() ! the stage's command line, which starts the pool
-    type(sp_project), allocatable      :: spproj          ! the stage's project (init_params..kill)
-    type(stream_pool2D), allocatable   :: pool            ! the pool: empty from init_params, started at the first import
-    type(stream_watcher)               :: project_buff    ! the sets the sieve hands off
-    type(rec_list)                     :: setslist        ! one record per set; included once in the pool
-    type(stream_pipe)                  :: pipe            ! to and from the master
+    type(sp_project), allocatable      :: spproj ! the stage's project (init_params..kill)
+    type(stream_pool2D), allocatable   :: pool ! the pool: empty from init_params, started at the first import
+    type(stream_watcher)               :: project_buff ! the sets the sieve hands off
+    type(rec_list)                     :: setslist ! one record per set; included once in the pool
+    type(stream_pipe)                  :: pipe ! to and from the master
     type(gui_metadata_stream_pool2D)   :: meta_status
     type(gui_metadata_cavg2D)          :: meta_cavgs
     type(gui_metadata_stream_snapshot) :: meta_snapshot
@@ -132,25 +132,25 @@ type :: stream_stage_pool2D
     integer              :: snapshot_nptcls  = 0 ! selected particles of the last snapshot; 0 when it could not be written
     integer              :: last_snapshot_id = 0
     ! particle counts and the pause rule
-    integer :: nptcls_glob              = 0       ! selected particles imported
-    integer :: nptcls_glob_state_1      = 0       ! particles of the pool with state > 0
-    integer :: nmics                    = 0       ! micrographs of the pool
-    integer :: state_1_particle_rate    = 0       ! selected particles per micrograph
-    integer :: nptcls_threshold         = 0       ! particles before the first iteration runs
-    integer :: nptcls_dynamic_threshold = 0       ! particles a paused pool waits for
-    integer :: iter_last_import         = -1      ! pool iteration of the last import
-    integer :: last_sent_iter           = 0       ! iteration whose class averages the GUI has
-    integer :: last_export_iteration    = 0       ! pool iteration of the last publication attempt
+    integer :: nptcls_glob              = 0 ! selected particles imported
+    integer :: nptcls_glob_state_1      = 0 ! particles of the pool with state > 0
+    integer :: nmics                    = 0 ! micrographs of the pool
+    integer :: state_1_particle_rate    = 0 ! selected particles per micrograph
+    integer :: nptcls_threshold         = 0 ! particles before the first iteration runs
+    integer :: nptcls_dynamic_threshold = 0 ! particles a paused pool waits for
+    integer :: iter_last_import         = -1 ! pool iteration of the last import
+    integer :: last_sent_iter           = 0 ! iteration whose class averages the GUI has
+    integer :: last_export_iteration    = 0 ! pool iteration of the last publication attempt
     integer :: last_export_id           = 1
     integer :: optics_id_offset         = 0
-    real    :: final_mskdiam            = 0.      ! the sieve's mask diameter (A), applied from MSKDIAM_SWITCH_ITER
-    real    :: sieve_mskdiam            = 0.      ! the sieve's mask diameter (A) for the first publication
-    real    :: sieve_smpd               = 0.      ! the pixel size (A) of the sieve's class averages
-    integer :: nptcls_sieved            = 0       ! accepted particles of the sets handed off, until the first publication
-    integer :: nmics_sieved             = 0       ! micrographs of the sets handed off, until the first publication
-    real    :: mskdiam                  = 0.      ! the pool's mask diameter (A): given, the default, or updated
-    real    :: smpd                     = 0.      ! the pool's native pixel size (A), from the first set imported
-    integer :: box                      = 0       ! the pool's native box (px), from the first set imported
+    real    :: final_mskdiam            = 0. ! the sieve's mask diameter (A), applied from MSKDIAM_SWITCH_ITER
+    real    :: sieve_mskdiam            = 0. ! the sieve's mask diameter (A) for the first publication
+    real    :: sieve_smpd               = 0. ! the pixel size (A) of the sieve's class averages
+    integer :: nptcls_sieved            = 0 ! accepted particles of the sets handed off, until the first publication
+    integer :: nmics_sieved             = 0 ! micrographs of the sets handed off, until the first publication
+    real    :: mskdiam                  = 0. ! the pool's mask diameter (A): given, the default, or updated
+    real    :: smpd                     = 0. ! the pool's native pixel size (A), from the first set imported
+    integer :: box                      = 0 ! the pool's native box (px), from the first set imported
     logical :: l_pause                  = .false.
     logical :: l_sieve_final            = .false. ! the sieve's final set is in the pool
     logical :: l_final_published        = .false. ! a publication with the final flag has been attempted since the final set
@@ -166,9 +166,9 @@ type :: stream_stage_pool2D
     logical :: l_exists                 = .false.
     ! waits (s); tests set them to 0, and settle_s to -1 to take files written in the same second
     integer :: settle_s = SHORTWAIT ! a set is taken once untouched longer than this;
-                                                     ! the sieve hands sets off with a rename
+    ! the sieve hands sets off with a rename
     integer :: wait_s = WAITTIME ! pause at the end of a pass
-contains
+  contains
     procedure :: new
     procedure :: iterate
     procedure :: finished

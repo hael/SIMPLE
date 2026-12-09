@@ -4,10 +4,10 @@ use simple_commanders_api
 use simple_commanders_cavgs
 use simple_commanders_refine2D
 use simple_solve2D_controller
-use simple_gui_communicator,       only: gui_communicator
-use simple_eo_partition,           only: ensure_field_halves
-use simple_refine2D_fnames,        only: refine2D_cavgs_fname, refine2D_cavgs_ranked_fname
-use simple_string_utils,           only: fmt_dec, log_item
+use simple_gui_communicator, only: gui_communicator
+use simple_eo_partition,     only: ensure_field_halves
+use simple_refine2D_fnames,  only: refine2D_cavgs_fname, refine2D_cavgs_ranked_fname
+use simple_string_utils,     only: fmt_dec, log_item
 implicit none
 
 public :: commander_solve2D, commander_solve2D_chunks, execute_solve2D_staged
@@ -15,13 +15,13 @@ private
 #include "simple_local_flags.inc"
 
 type, extends(commander_base) :: commander_solve2D
-    contains
+  contains
     procedure :: execute => exec_solve2D
 end type commander_solve2D
 
 !> solve2D on stack-bound subsets of a project, one independent run each (exec_solve2D_chunks)
 type, extends(commander_base) :: commander_solve2D_chunks
-    contains
+  contains
     procedure :: execute => exec_solve2D_chunks
 end type commander_solve2D_chunks
 
@@ -154,16 +154,16 @@ contains
         allocate(stage_parms(nstages))
         ! read project
         call spproj%read(params%projfile)
-        call set_dims                   ! set downscaling
+        call set_dims ! set downscaling
         if( start_stage == 1 ) call inirefs ! deal with initial references only on fresh runs
-        call set_lplims(nstages)        ! set resolutions limits
-        call prep_command_lines(cline)  ! prepare class command lines
+        call set_lplims(nstages) ! set resolutions limits
+        call prep_command_lines(cline) ! prepare class command lines
         if( start_stage > 1 .and. .not. l_seeded )then
             call cline_refine2D%set('endit', checkpoint_last_iter)
             write(logfhandle,'(A,I0,A,I0)') '>>> SOLVE2D CHECKPOINT RESUME: start_stage=', start_stage,&
                 &' last_iter=', checkpoint_last_iter
         endif
-        call set_sampling               ! sampling
+        call set_sampling ! sampling
         if( l_seeded )then
             ! the seed pass is the iteration at which the last pre-probabilistic
             ! stage would have ended; the stages from PROBREFINE_STAGE on are unchanged
@@ -174,10 +174,10 @@ contains
         ! summary
         do istage = 1,nstages
             write(logfhandle,'(A,I2,A,L1,F6.1,I8,F7.3,2L2,F6.1,F7.1)')'>>> STAGE ', istage,' LPSET LP NPTCLS UFRAC ST FR TRS MSKDIAM: ',&
-            &stage_parms(istage)%l_lpset,stage_parms(istage)%lp,&
-            &stage_parms(istage)%nptcls, stage_parms(istage)%update_frac,&
-            &stage_parms(istage)%l_sticky_sampling, stage_parms(istage)%l_frac_restore,&
-            &stage_parms(istage)%trslim, stage_parms(istage)%mskdiam
+                &stage_parms(istage)%l_lpset,stage_parms(istage)%lp,&
+                &stage_parms(istage)%nptcls, stage_parms(istage)%update_frac,&
+                &stage_parms(istage)%l_sticky_sampling, stage_parms(istage)%l_frac_restore,&
+                &stage_parms(istage)%trslim, stage_parms(istage)%mskdiam
         end do
         ! prep particles field
         if( start_stage == 1 )then
@@ -289,7 +289,7 @@ contains
         call gui_comm%kill()
         call simple_end('**** SIMPLE_SOLVE2D NORMAL STOP ****')
         
-      contains
+    contains
 
         ! Downscaling/cropping dimensions used throughout
         subroutine set_dims
@@ -424,7 +424,7 @@ contains
             refs_even        = add2fbody(refs, params%ext, '_even')
             refs_odd         = add2fbody(refs, params%ext, '_odd')
             eo               = file_exists(refs_even).and.file_exists(refs_odd)
-            params%refs      = 'start2Drefs'//params%ext%to_char()    ! initial references
+            params%refs      = 'start2Drefs'//params%ext%to_char() ! initial references
             params%refs_even = 'start2Drefs_even'//params%ext%to_char()
             params%refs_odd  = 'start2Drefs_odd'//params%ext%to_char()
             if( ldim(1) == stage_parms(1)%box_crop )then
@@ -1244,7 +1244,7 @@ contains
         call cline_refine2D_chunk%set('tau',     params%tau)
         ! refinement
         select case(trim(params%refine))
-               case('snhc','snhc_smpl','prob','prob_neigh')
+            case('snhc','snhc_smpl','prob','prob_neigh')
                 call cline_refine2D_chunk%set('refine', params%refine)
             case DEFAULT
                 THROW_HARD('UNSUPPORTED REFINE PARAMETER!')

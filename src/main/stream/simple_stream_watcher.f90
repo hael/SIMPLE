@@ -9,25 +9,25 @@ public :: workout_directory_structure, sniff_folders_SJ
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: RATE_INTERVAL     = 3600 ! 1 hour
-integer,          parameter :: HISTORY_CAPACITY0 = 1024 ! first capacity of the history; doubled when full
+integer, parameter :: RATE_INTERVAL     = 3600 ! 1 hour
+integer, parameter :: HISTORY_CAPACITY0 = 1024 ! first capacity of the history; doubled when full
 
 type stream_watcher
     private
-    type(string), allocatable    :: history(:)        !< basenames of the files reported, in the order added (the first n_history)
-    integer, allocatable         :: history_order(:)  !< history indices in lexical order, for is_past's binary search
-    type(string), allocatable    :: watch_dirs(:)     !< directories to watch
-    type(string)                 :: watch_dir         !< movies directory to watch
-    type(string)                 :: regexp            !< movies extensions
+    type(string), allocatable    :: history(:) !< basenames of the files reported, in the order added (the first n_history)
+    integer, allocatable         :: history_order(:) !< history indices in lexical order, for is_past's binary search
+    type(string), allocatable    :: watch_dirs(:) !< directories to watch
+    type(string)                 :: watch_dir !< movies directory to watch
+    type(string)                 :: regexp !< movies extensions
     integer, public, allocatable :: ratehistory(:)
-    integer, public              :: n_history   = 0   !< history of movies detected
-    integer, public              :: rate        = 0   !< current rate of movie detection
+    integer, public              :: n_history   = 0 !< history of movies detected
+    integer, public              :: rate        = 0 !< current rate of movie detection
     integer                      :: report_time = 600 !< a file is reported once untouched this long; negative: as soon as listed
-    integer                      :: ratetime    = 0   !< time of last rate checkpoint
-    integer                      :: raten       = 0   !< number imported at last rate checkpoint
-    integer                      :: n_watch     = 0   !< number of times the folder has been watched
+    integer                      :: ratetime    = 0 !< time of last rate checkpoint
+    integer                      :: raten       = 0 !< number imported at last rate checkpoint
+    integer                      :: n_watch     = 0 !< number of times the folder has been watched
     logical                      :: exists      = .false.
-contains
+  contains
     ! doers
     procedure          :: watch
     procedure, private :: watchdirs
@@ -76,7 +76,7 @@ contains
             endif
             if( present(suffix_filter) )then
                 self%regexp = '\'//suffix_filter%to_char()//'.mrc$|\'//suffix_filter%to_char()//'.mrcs$|\'&
-                &//suffix_filter%to_char()//'.tif$|\'//suffix_filter%to_char()//'.tiff$|\.eer$'
+                    &//suffix_filter%to_char()//'.tif$|\'//suffix_filter%to_char()//'.tiff$|\.eer$'
             else
                 self%regexp = '\.mrc$|\.mrcs$|\.tif$|\.tiff$|\.eer$'
             endif
@@ -187,8 +187,8 @@ contains
             self%ratehistory = [self%ratehistory, self%rate]
             self%ratetime = self%ratetime + RATE_INTERVAL
             self%raten    = self%n_history
-        ! on the first watch, or a second one in the same second, no time has passed since
-        ! ratetime: the rate is left as it is rather than divided by zero
+            ! on the first watch, or a second one in the same second, no time has passed since
+            ! ratetime: the rate is left as it is rather than divided by zero
         else if( tnow > self%ratetime )then
             self%rate = nint(3600.0 * (self%n_history - self%raten) / (tnow - self%ratetime))
             self%ratehistory(size(self%ratehistory)) = self%rate

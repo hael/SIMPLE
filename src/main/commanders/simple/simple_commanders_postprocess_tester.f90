@@ -100,11 +100,11 @@ contains
     end subroutine test_fsc_fallback
 
     subroutine test_density_guinier_fit( project, curve )
-        use simple_linalg,     only: fit_straight_line
-        use simple_defs,       only: HPLIM_GUINIER
-        use simple_image_msk,  only: image_msk
+        use simple_linalg,           only: fit_straight_line
+        use simple_defs,             only: HPLIM_GUINIER
+        use simple_image_msk,        only: image_msk
         use simple_vol_pproc_policy, only: nu_display_bfac
-        use simple_parameters, only: parameters
+        use simple_parameters,       only: parameters
         class(sp_project), intent(inout) :: project
         real,              intent(in)    :: curve(:)
         class(parameters), allocatable :: params

@@ -163,19 +163,19 @@ contains
         enddo
         deallocate(avail)
 
-        contains
+    contains
 
-            subroutine gen_c1
-                integer :: i
-                if( allocated(avail) )deallocate(avail)
-                allocate(avail(n), source=.false.)
-                call tmp%new(n, self%o(1)%is_particle())
-                call tmp%spiral_full
-                do i = 1, n
-                    if( tmp%o(i)%e1get() <= e1lim .and. tmp%o(i)%e2get() <= e2lim )&
+        subroutine gen_c1
+            integer :: i
+            if( allocated(avail) )deallocate(avail)
+            allocate(avail(n), source=.false.)
+            call tmp%new(n, self%o(1)%is_particle())
+            call tmp%spiral_full
+            do i = 1, n
+                if( tmp%o(i)%e1get() <= e1lim .and. tmp%o(i)%e2get() <= e2lim )&
                     &avail(i) = .true.
-                end do
-            end subroutine gen_c1
+            end do
+        end subroutine gen_c1
 
     end subroutine spiral_lims
 
@@ -223,8 +223,8 @@ contains
         do i = 1,self%n
             if( corrs(nnmat(1,i)) > corr_t )then
                 peaks(i) = ( corrs(nnmat(1,i)) > corrs(nnmat(2,i)) .and.&
-                &corrs(nnmat(1,i)) > corrs(nnmat(3,i)) .and.&
-                &corrs(nnmat(1,i)) > corrs(nnmat(4,i)) )
+                    &corrs(nnmat(1,i)) > corrs(nnmat(3,i)) .and.&
+                    &corrs(nnmat(1,i)) > corrs(nnmat(4,i)) )
             else
                 peaks(i) = .false.
             endif

@@ -2,13 +2,13 @@
 module simple_euclid_sigma2
 use, intrinsic :: iso_fortran_env, only: int64, real32
 use simple_core_module_api
-use simple_polarft_calc,   only: polarft_calc, shift_ptcl2ref
-use simple_cartft_calc,    only: cartft_calc
+use simple_polarft_calc,      only: polarft_calc, shift_ptcl2ref
+use simple_cartft_calc,       only: cartft_calc
 use simple_polarft_cont_calc, only: polarft_cont_calc
-use simple_fplane_grid,    only: fplane_grid
-use simple_parameters,     only: parameters
-use simple_syslib,         only: simple_atomic_replace
-use simple_sigma2_state,   only: sigma2_state_range_path, sigma2_state_next_generation
+use simple_fplane_grid,       only: fplane_grid
+use simple_parameters,        only: parameters
+use simple_syslib,            only: simple_atomic_replace
+use simple_sigma2_state,      only: sigma2_state_range_path, sigma2_state_next_generation
 use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_read_header, &
     &sigma2_state_read_global, sigma2_state_read_particles_into, sigma2_state_write_local_range, &
     &sigma2_state_read_local_range, SIGMA2_STATE_COMMITTED
@@ -22,9 +22,9 @@ public :: euclid_sigma2, sigma2_commit_iter, sigma2_half
 type euclid_sigma2
     private
     class(parameters), pointer :: p_ptr          => null()
-    real, allocatable, public  :: sigma2_noise(:,:)        !< the two global spectra (shell, half): column sigma2_half(eo)
-    real, allocatable          :: sigma2_part(:,:)         !< the residual records of this part (matchers only)
-    real, allocatable          :: sigma2_scoring(:,:)      !< anchor/measured log blend of scoring-noise annealing
+    real, allocatable, public  :: sigma2_noise(:,:) !< the two global spectra (shell, half): column sigma2_half(eo)
+    real, allocatable          :: sigma2_part(:,:) !< the residual records of this part (matchers only)
+    real, allocatable          :: sigma2_scoring(:,:) !< anchor/measured log blend of scoring-noise annealing
     integer                    :: fromp
     integer                    :: top
     integer                    :: kfromto(2)     = 0
@@ -35,7 +35,7 @@ type euclid_sigma2
     ! the reconstruction-plane grid of the spectra (shell table, resampled inverse spectra), memoised by
     ! prep_fplane_grid for one padded box and lowest shell; dropped whenever the spectra are (re)loaded
     type(fplane_grid), public :: fplane
-contains
+  contains
     ! constructor
     procedure, private :: new_pftc
     procedure, private :: new_cart
@@ -202,7 +202,7 @@ contains
     !! measured spectra. A weight in [-1,0) blends the flat ceiling of the anchor over the matching band (-1) into the anchor (0).
     subroutine form_scoring_sigma2( self, weight )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-        use simple_sigma2_anchor, only: read_sigma2_anchor, blend_sigma2, sigma2_flat_ceiling
+        use simple_sigma2_anchor,          only: read_sigma2_anchor, blend_sigma2, sigma2_flat_ceiling
         class(euclid_sigma2), intent(inout) :: self
         real,                 intent(in)    :: weight
         real(real32), allocatable :: spectra(:,:), flat(:,:)

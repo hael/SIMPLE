@@ -8,7 +8,7 @@
 ! the floor times the executions.
 module simple_test_profile_stats
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_value, ieee_quiet_nan
-use simple_stat, only: median, mad_gau
+use simple_stat,                   only: median, mad_gau
 implicit none
 
 public :: gate_row, metric_dist, read_gate_table, robust_spread, summarize_metric, profile_table
@@ -30,8 +30,8 @@ end type gate_row
 type :: metric_dist
     character(len=NAMELEN) :: name         = ''
     character(len=8)       :: sense        = ''
-    integer                :: runs         = 0  !< executions that wrote it
-    integer                :: nexec        = 0  !< executions of the profile
+    integer                :: runs         = 0 !< executions that wrote it
+    integer                :: nexec        = 0 !< executions of the profile
     real                   :: floor        = 0. !< median of the floors written
     real                   :: med          = 0.
     real                   :: spread       = 0.
@@ -39,7 +39,7 @@ type :: metric_dist
     real                   :: vmax         = 0.
     real                   :: worst        = 0.
     real                   :: failure_rate = 0.
-    integer                :: successes    = 0  !< executions with the value 1 (success metrics)
+    integer                :: successes    = 0 !< executions with the value 1 (success metrics)
 end type metric_dist
 
 contains
@@ -152,7 +152,7 @@ contains
                 if( k == 0 )then
                     names  = [names,  rows(j)%name]
                     senses = [senses, rows(j)%sense]
-                ! a value reported and then held to a floor takes the sense of the floor
+                    ! a value reported and then held to a floor takes the sense of the floor
                 else if( trim(senses(k)) == 'report' )then
                     senses(k) = rows(j)%sense
                 endif

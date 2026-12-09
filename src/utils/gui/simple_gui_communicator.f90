@@ -3,9 +3,9 @@ module simple_gui_communicator
 use unix
 use json_kinds
 use json_module
-use simple_sp_project,           only: sp_project
-use simple_gui_assembler,        only: gui_assembler
-use simple_http_post,            only: http_post, http_response
+use simple_sp_project,    only: sp_project
+use simple_gui_assembler, only: gui_assembler
+use simple_http_post,     only: http_post, http_response
 use simple_core_module_api
 use simple_parameters,           only: parameters
 use simple_gui_metadata_project, only: gui_metadata_project
@@ -28,11 +28,11 @@ end type gui_comm_args
 ! state continuation runs selection) has two active at once: the first new sets the state up, the
 ! nested ones report into it, and the last kill tears it down (ncomms_active), so a nested program's
 ! end never destroys the mutexes the outer one still uses.
-type(gui_comm_args),                target, save :: gui_comm_args_inst
-type(gui_metadata_project),         target, save :: gui_project_metadata_inst
-type(c_pthread_t),                  save         :: comm_thread_inst        ! the worker thread, when remote_active
-logical,                            save         :: remote_active = .false. ! the worker thread runs
-integer,                            save         :: ncomms_active = 0       ! communicators active in the process
+type(gui_comm_args),        target, save :: gui_comm_args_inst
+type(gui_metadata_project), target, save :: gui_project_metadata_inst
+type(c_pthread_t),          save         :: comm_thread_inst ! the worker thread, when remote_active
+logical,                    save         :: remote_active = .false. ! the worker thread runs
+integer,                    save         :: ncomms_active = 0 ! communicators active in the process
 
 public :: gui_communicator
 private
@@ -41,7 +41,7 @@ private
 type gui_communicator
     private
     logical :: is_active = .false.
-contains
+  contains
     procedure :: new
     procedure :: kill         => kill_gui_communicator
     procedure :: add_metadata_spproj
@@ -264,13 +264,13 @@ contains
         call assembler%kill()
         call post%kill()
 
-        contains
+    contains
 
-            subroutine safe_destroy_json_ptr(ptr_json)
-                type(json_value), pointer, intent(inout) :: ptr_json
-                if( associated(ptr_json) ) call json%destroy(ptr_json)
-                nullify(ptr_json)
-            end subroutine safe_destroy_json_ptr
+        subroutine safe_destroy_json_ptr(ptr_json)
+            type(json_value), pointer, intent(inout) :: ptr_json
+            if( associated(ptr_json) ) call json%destroy(ptr_json)
+            nullify(ptr_json)
+        end subroutine safe_destroy_json_ptr
 
     end subroutine communication_worker
 

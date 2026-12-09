@@ -6,11 +6,11 @@
 ! round a zero prior width, keep its map cache through the lifecycle, match the screen's width and the disk, and its
 ! cost is tabled against the coarse grid.
 submodule (simple_polarft_calc) simple_polarft_shiftmap_tester
-use simple_rnd,                only: rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
-use simple_linalg,             only: SGEMM_ONE_THREAD_MNK
+use simple_rnd,                    only: rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
+use simple_linalg,                 only: SGEMM_ONE_THREAD_MNK
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_polar_shiftmap,     only: shiftmap_ndirections
-use simple_test_polar_fixture, only: shift_args, magnitudes, rotate_half_ring
+use simple_polar_shiftmap,         only: shiftmap_ndirections
+use simple_test_polar_fixture,     only: shift_args, magnitudes, rotate_half_ring
 use simple_test_utils
 implicit none
 
@@ -494,7 +494,7 @@ contains
     !! lives. pftsz_in 0 lets the parameters derive pftsz from the mask; seed draws the data from that seed (params%new
     !! reseeds, so a seed set before the call does not reach the data)
     subroutine make_pftc_kernel( p, pftc, objfun, nthr, box, smpd, mskdiam, lp, pftsz_in, nrefs, nptcls, sigma2, refs,&
-            &ptcls, ctfs, kfromto, seed )
+        &ptcls, ctfs, kfromto, seed )
         class(parameters), target, intent(inout) :: p
         class(polarft_calc),       intent(inout) :: pftc
         character(len=*),          intent(in)    :: objfun

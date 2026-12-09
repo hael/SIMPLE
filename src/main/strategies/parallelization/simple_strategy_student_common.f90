@@ -2,15 +2,15 @@
 ! Stateless routines the learn and predict programs of the pose and the class students share (doc/algorithms/pose_student.md).
 module simple_strategy_student_common
 use, intrinsic :: iso_fortran_env, only: int32, int64
-use simple_defs,        only: sp, dp, logfhandle
-use simple_timer,       only: tic, toc, timer_int_kind
-use simple_error,       only: simple_exception
-use simple_string,      only: string
-use simple_fileio,      only: fopen, fclose, fileiochk
-use simple_syslib,      only: file_exists
-use simple_math,        only: hpsort
-use simple_polar_feats, only: polar_feats_hash_ints
-use simple_defs_hhcnn,  only: STUDENT_HOLDOUT_EVERY, STUDENT_CONF_NONE, STUDENT_SMPD_TOL, STUDENT_MSKDIAM_TOL, &
+use simple_defs,                   only: sp, dp, logfhandle
+use simple_timer,                  only: tic, toc, timer_int_kind
+use simple_error,                  only: simple_exception
+use simple_string,                 only: string
+use simple_fileio,                 only: fopen, fclose, fileiochk
+use simple_syslib,                 only: file_exists
+use simple_math,                   only: hpsort
+use simple_polar_feats,            only: polar_feats_hash_ints
+use simple_defs_hhcnn,             only: STUDENT_HOLDOUT_EVERY, STUDENT_CONF_NONE, STUDENT_SMPD_TOL, STUDENT_MSKDIAM_TOL, &
     &STUDENT_NBOOT, STUDENT_DESIGN_QUANTILE
 implicit none
 
@@ -296,15 +296,15 @@ contains
     !! tables concatenated in part order into <base>_pred.txt. The caller writes the field; part_bases are the parts'
     !! file bases (<base>_part<i>), for the caller's own part files
     subroutine student_predict_parts( params, build, cline, base, part_bases )
-        use simple_parameters, only: parameters
-        use simple_builder,    only: builder
-        use simple_cmdline,    only: cmdline
-        use simple_chash,      only: chash
-        use simple_qsys_env,   only: qsys_env
-        use simple_qsys_funs,  only: qsys_cleanup
-        use simple_defs,       only: L_USE_SLURM_ARR
-        use simple_defs_fname, only: ALGN_FBODY
-        use simple_syslib,     only: del_file
+        use simple_parameters,   only: parameters
+        use simple_builder,      only: builder
+        use simple_cmdline,      only: cmdline
+        use simple_chash,        only: chash
+        use simple_qsys_env,     only: qsys_env
+        use simple_qsys_funs,    only: qsys_cleanup
+        use simple_defs,         only: L_USE_SLURM_ARR
+        use simple_defs_fname,   only: ALGN_FBODY
+        use simple_syslib,       only: del_file
         use simple_string_utils, only: int2str
         class(parameters),         intent(inout) :: params
         class(builder),            intent(inout) :: build

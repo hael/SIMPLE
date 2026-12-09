@@ -4,11 +4,11 @@
 ! Sub-suite "meta plots" of unit_stream.
 module simple_stream_meta_plots_tester
 use simple_test_utils
-use simple_string,                 only: string
-use simple_oris,                   only: oris
-use simple_gui_metadata_types,     only: GUI_METADATA_TIMEPLOT_TYPE
-use simple_gui_metadata_timeplot,  only: gui_metadata_timeplot, MAX_TIMEPLOT_POINTS
-use simple_stream_meta_plots,      only: set_timeplot_from_oris, set_rate_timeplot
+use simple_string,                only: string
+use simple_oris,                  only: oris
+use simple_gui_metadata_types,    only: GUI_METADATA_TIMEPLOT_TYPE
+use simple_gui_metadata_timeplot, only: gui_metadata_timeplot, MAX_TIMEPLOT_POINTS
+use simple_stream_meta_plots,     only: set_timeplot_from_oris, set_rate_timeplot
 implicit none
 private
 public :: run_all_stream_meta_plots_tests

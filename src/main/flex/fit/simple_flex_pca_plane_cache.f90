@@ -31,8 +31,8 @@ integer,          parameter :: IH_NROWS            = 5, IH_SMPD = 8, IH_NSEL = 9
 character(len=*), parameter :: CACHE_DIR_ENV       = 'SIMPLE_PTCL_CACHE_DIR'
 integer(8),       parameter :: FREE_SPACE_DENOM    = 4_8
 ! rolling-hash constants of the run token
-integer(8),       parameter :: HASH_M1 = 2147483647_8, HASH_A1 = 16807_8  ! 2^31-1
-integer(8),       parameter :: HASH_M2 = 2147483629_8, HASH_A2 = 48271_8  ! largest prime < 2^31-1
+integer(8), parameter :: HASH_M1 = 2147483647_8, HASH_A1 = 16807_8 ! 2^31-1
+integer(8), parameter :: HASH_M2 = 2147483629_8, HASH_A2 = 48271_8 ! largest prime < 2^31-1
 
 type :: flex_pca_plane_cache
     private
@@ -373,7 +373,7 @@ contains
             &form='unformatted', recl=self%reclen)
         if( io /= 0 ) THROW_HARD('could not create the plane cache: '//tmpname%to_char())
         key = 0_8
-        write(u, rec=1) key          ! placeholder: the real header is written when every record is in
+        write(u, rec=1) key ! placeholder: the real header is written when every record is in
         call reads%new(params)
         do ibatch = 1, nptcls, MAXIMGBATCHSZ
             batchlims = [ibatch, min(nptcls, ibatch + MAXIMGBATCHSZ - 1)]

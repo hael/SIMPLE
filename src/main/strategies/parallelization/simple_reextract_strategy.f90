@@ -24,7 +24,7 @@ private
 ! Strategy interface
 ! --------------------------------------------------------------------
 type, abstract :: reextract_strategy
-contains
+  contains
     procedure(init_interface),           deferred :: initialize
     procedure(exec_interface),           deferred :: execute
     procedure(finalize_interface),       deferred :: finalize_run
@@ -34,7 +34,7 @@ end type reextract_strategy
 
 ! Worker/shared-memory strategy
 type, extends(reextract_strategy) :: reextract_inmem_strategy
-contains
+  contains
     procedure :: initialize     => inmem_initialize
     procedure :: execute        => inmem_execute
     procedure :: finalize_run   => inmem_finalize_run
@@ -51,7 +51,7 @@ type, extends(reextract_strategy) :: reextract_distr_strategy
     integer, allocatable     :: parts(:,:)
     integer                  :: nmics_tot = 0
     logical                  :: skip_run  = .false.
-contains
+  contains
     procedure :: initialize     => distr_initialize
     procedure :: execute        => distr_execute
     procedure :: finalize_run   => distr_finalize_run
@@ -176,8 +176,8 @@ contains
     end subroutine inmem_initialize
 
     subroutine inmem_execute(self, params, cline)
-        use simple_particle_extractor,  only: ptcl_extractor
-        use simple_dose_curve,          only: dose_curve
+        use simple_particle_extractor, only: ptcl_extractor
+        use simple_dose_curve,         only: dose_curve
         class(reextract_inmem_strategy), intent(inout) :: self
         type(parameters),                intent(inout) :: params
         class(cmdline),                  intent(inout) :: cline
@@ -480,42 +480,42 @@ contains
         call o_mic%kill
         call o_stk%kill
 
-        contains
+    contains
 
-            subroutine prepimgbatch_local(batchsz, l_scaled)
-                integer, intent(in) :: batchsz
-                logical, intent(in) :: l_scaled
-                integer :: i
-                logical :: doprep
-                real    :: smpd_batch
-                smpd_batch = params%smpd
-                if( l_scaled ) smpd_batch = params%osmpd
-                doprep = .false.
-                if( .not. allocated(build%imgbatch) )then
-                    doprep = .true.
-                else
-                    if( batchsz > size(build%imgbatch) ) doprep = .true.
-                    if( doprep ) call killimgbatch_local
-                endif
-                if( doprep )then
-                    allocate(build%imgbatch(batchsz))
-                    !$omp parallel do default(shared) private(i) schedule(static) proc_bind(close)
-                    do i = 1, batchsz
-                        call build%imgbatch(i)%new([params%box, params%box, 1], smpd_batch, wthreads=.false.)
-                    end do
-                    !$omp end parallel do
-                endif
-            end subroutine prepimgbatch_local
+        subroutine prepimgbatch_local(batchsz, l_scaled)
+            integer, intent(in) :: batchsz
+            logical, intent(in) :: l_scaled
+            integer :: i
+            logical :: doprep
+            real    :: smpd_batch
+            smpd_batch = params%smpd
+            if( l_scaled ) smpd_batch = params%osmpd
+            doprep = .false.
+            if( .not. allocated(build%imgbatch) )then
+                doprep = .true.
+            else
+                if( batchsz > size(build%imgbatch) ) doprep = .true.
+                if( doprep ) call killimgbatch_local
+            endif
+            if( doprep )then
+                allocate(build%imgbatch(batchsz))
+                !$omp parallel do default(shared) private(i) schedule(static) proc_bind(close)
+                do i = 1, batchsz
+                    call build%imgbatch(i)%new([params%box, params%box, 1], smpd_batch, wthreads=.false.)
+                end do
+                !$omp end parallel do
+            endif
+        end subroutine prepimgbatch_local
 
-            subroutine killimgbatch_local
-                integer :: i
-                if( allocated(build%imgbatch) )then
-                    do i = 1, size(build%imgbatch)
-                        call build%imgbatch(i)%kill
-                    enddo
-                    deallocate(build%imgbatch)
-                endif
-            end subroutine killimgbatch_local
+        subroutine killimgbatch_local
+            integer :: i
+            if( allocated(build%imgbatch) )then
+                do i = 1, size(build%imgbatch)
+                    call build%imgbatch(i)%kill
+                enddo
+                deallocate(build%imgbatch)
+            endif
+        end subroutine killimgbatch_local
 
     end subroutine inmem_execute
 
@@ -599,7 +599,7 @@ contains
             write(logfhandle,'(A,I0)') '>>> DUPLICATE PARTICLES REMOVED: ', nrejected
             call self%spproj%write_segment_inside('ptcl2D', params%projfile)
             call self%spproj%write_segment_inside('ptcl3D', params%projfile)
-         endif
+        endif
         ! wipe existing in-memory segments
         call self%spproj%os_mic%kill
         call self%spproj%os_stk%kill

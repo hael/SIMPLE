@@ -3,8 +3,8 @@
 ! least-squares fits and the small vector helpers, pinned on matrices with independently computed answers.
 module simple_linalg_tester
 use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
-use simple_test_utils    ! assertions etc.
-use simple_defs          ! sp, dp, PI
+use simple_test_utils ! assertions etc.
+use simple_defs ! sp, dp, PI
 use simple_string_utils, only: int2str
 use simple_linalg
 implicit none

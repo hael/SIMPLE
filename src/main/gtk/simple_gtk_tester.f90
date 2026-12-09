@@ -7,31 +7,31 @@ module simple_gtk_tester
 #ifdef USE_GTK
 use, intrinsic :: iso_c_binding, only: c_ptr, c_int, c_int32_t, c_double, c_null_char, c_null_ptr, &
     c_funloc, c_loc, c_f_pointer, c_associated
-use gtk,               only: gtk_application_window_new, gtk_window_set_title, gtk_window_set_default_size, &
+use gtk,                         only: gtk_application_window_new, gtk_window_set_title, gtk_window_set_default_size, &
     gtk_container_add, gtk_widget_show_all, gtk_widget_destroy, gtk_box_new, gtk_box_pack_start, gtk_label_new, &
     gtk_button_new_with_label, gtk_drawing_area_new, gtk_widget_set_size_request, gtk_widget_get_allocated_width, &
     gtk_widget_get_allocated_height, gtk_widget_set_hexpand, gtk_widget_set_vexpand, gtk_get_major_version, &
     gtk_get_minor_version, gtk_get_micro_version, g_signal_connect, TRUE, FALSE, GTK_ORIENTATION_VERTICAL, &
     CAIRO_FORMAT_RGB24, CAIRO_FILTER_GOOD, CAIRO_STATUS_SUCCESS
-use g,                 only: g_timeout_add, g_source_remove
-use cairo,             only: cairo_image_surface_create, cairo_surface_destroy, cairo_create, cairo_destroy, &
+use g,                           only: g_timeout_add, g_source_remove
+use cairo,                       only: cairo_image_surface_create, cairo_surface_destroy, cairo_create, cairo_destroy, &
     cairo_status, cairo_set_source_surface, cairo_set_source_rgb, cairo_paint, cairo_scale, cairo_translate, &
     cairo_save, cairo_restore, cairo_pattern_set_filter, cairo_get_source
-use simple_gtk_utils,  only: gtkui_display_available, gtkui_run_app, gtkui_margins
-use simple_gtk_draw,   only: gtkui_gray_surface, gtkui_surface_pixels
-use simple_test_utils, only: assert_true, assert_int
+use simple_gtk_utils,            only: gtkui_display_available, gtkui_run_app, gtkui_margins
+use simple_gtk_draw,             only: gtkui_gray_surface, gtkui_surface_pixels
+use simple_test_utils,           only: assert_true, assert_int
 #endif
-use simple_defs,       only: logfhandle
+use simple_defs, only: logfhandle
 implicit none
 
 public :: run_all_gtk_tile_tests, run_all_gtk_window_tests
 private
 #ifdef USE_GTK
 
-integer(c_int), parameter :: TILE_BOX  = 128_c_int  ! side of the synthetic tile, pixels
-integer,        parameter :: MARGIN    = 12         ! window padding, pixels
+integer(c_int), parameter :: TILE_BOX  = 128_c_int ! side of the synthetic tile, pixels
+integer,        parameter :: MARGIN    = 12 ! window padding, pixels
 integer(c_int), parameter :: WINDOW_MS = 1500_c_int ! the window closes itself this long after its first draw
-integer(c_int), parameter :: PAINT_W   = 300_c_int  ! offscreen canvas of the paint check, pixels
+integer(c_int), parameter :: PAINT_W   = 300_c_int ! offscreen canvas of the paint check, pixels
 integer(c_int), parameter :: PAINT_H   = 200_c_int
 
 ! one window run, shared with the GTK callbacks through their user data

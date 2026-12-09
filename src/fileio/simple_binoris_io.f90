@@ -56,14 +56,14 @@ contains
             THROW_HARD('file: '//fname%to_char()//' does not exist in cwd')
         endif
         select case(fname2format(fname))
-        case('O')
-            call bos%open(fname)
-            nl = bos%get_n_records(spproj_iseg)
-            call bos%close
-        case('T')
-            nl = nlines(fname)
-        case DEFAULT
-            THROW_HARD('format of file: '//fname%to_char()//' unsupported')
+            case('O')
+                call bos%open(fname)
+                nl = bos%get_n_records(spproj_iseg)
+                call bos%close
+            case('T')
+                nl = nlines(fname)
+            case DEFAULT
+                THROW_HARD('format of file: '//fname%to_char()//' unsupported')
         end select
     end function binread_nlines
 

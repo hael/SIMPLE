@@ -74,39 +74,39 @@ contains
         ! end gracefully
         call simple_end('**** SIMPLE_BINARIZE NORMAL STOP ****')
 
-        contains
+    contains
 
-            subroutine doit
-                type(image_bin) :: cos_img
-                real            :: ave, sdev, maxv, minv
-                if( cline%defined('thres') )then
-                    call img_or_vol%binarize(params%thres)
-                else if( cline%defined('npix') )then
-                    call img_or_vol%binarize(params%npix)
-                else if( cline%defined('ndev') )then
-                    call img_or_vol%stats( ave, sdev, maxv, minv)
-                    call img_or_vol%binarize(ave + params%ndev * sdev)
+        subroutine doit
+            type(image_bin) :: cos_img
+            real            :: ave, sdev, maxv, minv
+            if( cline%defined('thres') )then
+                call img_or_vol%binarize(params%thres)
+            else if( cline%defined('npix') )then
+                call img_or_vol%binarize(params%npix)
+            else if( cline%defined('ndev') )then
+                call img_or_vol%stats( ave, sdev, maxv, minv)
+                call img_or_vol%binarize(ave + params%ndev * sdev)
+            else
+                if( cline%defined('winsz') )then
+                    call sauvola(img_or_vol, nint(params%winsz), img_sdevs, params%nsig)
                 else
-                    if( cline%defined('winsz') )then
-                        call sauvola(img_or_vol, nint(params%winsz), img_sdevs, params%nsig)
+                    if( trim(params%omit_neg) .eq. 'yes' )then
+                        call otsu_img(img_or_vol)
                     else
-                        if( trim(params%omit_neg) .eq. 'yes' )then
-                            call otsu_img(img_or_vol)
-                        else
-                            call otsu_img(img_or_vol)
-                        endif
+                        call otsu_img(img_or_vol)
                     endif
                 endif
-                write(logfhandle,'(a,1x,i9)') '# FOREGROUND PIXELS:', img_or_vol%nforeground()
-                write(logfhandle,'(a,1x,i9)') '# BACKGROUND PIXELS:', img_or_vol%nbackground()
-                if( cline%defined('grow') ) call img_or_vol%grow_bins(params%grow)
-                if( cline%defined('edge') ) then
-                    call img_or_vol%cos_edge(params%edge,cos_img)
-                    call img_or_vol%copy_bimg(cos_img)
-                    call cos_img%kill_bimg
-                endif
-                if( cline%defined('neg')  ) call img_or_vol%inv_bimg
-            end subroutine doit
+            endif
+            write(logfhandle,'(a,1x,i9)') '# FOREGROUND PIXELS:', img_or_vol%nforeground()
+            write(logfhandle,'(a,1x,i9)') '# BACKGROUND PIXELS:', img_or_vol%nbackground()
+            if( cline%defined('grow') ) call img_or_vol%grow_bins(params%grow)
+            if( cline%defined('edge') ) then
+                call img_or_vol%cos_edge(params%edge,cos_img)
+                call img_or_vol%copy_bimg(cos_img)
+                call cos_img%kill_bimg
+            endif
+            if( cline%defined('neg')  ) call img_or_vol%inv_bimg
+        end subroutine doit
 
     end subroutine exec_binarize
 
@@ -152,7 +152,7 @@ contains
                     call bp_imgfile(params%stk, params%outstk, params%smpd, 0., params%lp)
                 else if( cline%defined('hp') )then
                     call bp_imgfile(params%stk, params%outstk, params%smpd, params%hp, 0.)
-                ! real-space
+                    ! real-space
                 else if( cline%defined('real_filter') )then
                     if( .not. cline%defined('winsz') .and. trim(params%real_filter) .ne. 'NLmean') THROW_HARD('need winsz input for real-space filtering')
                     call real_filter_imgfile(params%stk, params%outstk, params%smpd, trim(params%real_filter), nint(params%winsz))
@@ -203,7 +203,7 @@ contains
                             call bs%kill
                         case('nlmean')
                             call build%vol%NLmean3D()
-                         case('tent')
+                        case('tent')
                             if( .not. cline%defined('winsz') ) THROW_HARD('need winsz input for tent filter')
                             call build%vol%bartlett_reg_3D(nint(params%winsz))
                         case DEFAULT
@@ -350,7 +350,7 @@ contains
                             THROW_HARD('CLIP only designed for square images')
                         endif
                         call scale_and_clip_imgfile(params%stk,params%outstk,params%smpd,ldim_scaled,&
-                        [params%clip,params%clip,1],smpd_new)
+                            [params%clip,params%clip,1],smpd_new)
                     else
                         call scale_imgfile(params%stk,params%outstk,params%smpd,ldim_scaled,smpd_new)
                         write(logfhandle,'(a,1x,i5)') 'BOX SIZE AFTER SCALING:', ldim_scaled(1)
@@ -402,7 +402,7 @@ contains
                     endif
                     call build%vol%copy(vol2)
                 else
-                     write(logfhandle,'(a,1x,i5)') 'BOX SIZE AFTER SCALING:', params%newbox
+                    write(logfhandle,'(a,1x,i5)') 'BOX SIZE AFTER SCALING:', params%newbox
                 endif
                 if( params%outvol .ne. '' )call build%vol%write(params%outvol, del_if_exists=.true.)
             else if( cline%defined('filetab') )then
@@ -470,26 +470,26 @@ contains
         call gui_comm%kill()
         call simple_end('**** SIMPLE_SCALE NORMAL STOP ****', print_simple=.false.)
         call qsys_declare_part_finished(params, string('simple_commanders_imgops :: exec_scale'))
-        contains
+    contains
 
-            subroutine parse_smpd_target()
-                if( cline%defined('smpd_target') )then
-                    if( cline%defined('scale')  ) THROW_HARD('SMPD_TARGET and SCALE are mutually exclusive')
-                    if( cline%defined('newbox') ) THROW_HARD('NEWBOX and SCALE are mutually exclusive')
-                    ! derive scaling parameters
-                    scale    = params%smpd / params%smpd_target
-                    newbox   = nint(real(params%box)*scale)
-                    newbox   = find_magic_box(newbox)
-                    scale    = real(newbox) / real(params%box)
-                    smpd_new = params%smpd / scale
-                    ! update command line and params
-                    call cline%set('scale',  scale)
-                    call cline%set('newbox', newbox)
-                    params%scale  = scale
-                    params%newbox = newbox
-                endif
-            end subroutine parse_smpd_target
+        subroutine parse_smpd_target()
+            if( cline%defined('smpd_target') )then
+                if( cline%defined('scale')  ) THROW_HARD('SMPD_TARGET and SCALE are mutually exclusive')
+                if( cline%defined('newbox') ) THROW_HARD('NEWBOX and SCALE are mutually exclusive')
+                ! derive scaling parameters
+                scale    = params%smpd / params%smpd_target
+                newbox   = nint(real(params%box)*scale)
+                newbox   = find_magic_box(newbox)
+                scale    = real(newbox) / real(params%box)
+                smpd_new = params%smpd / scale
+                ! update command line and params
+                call cline%set('scale',  scale)
+                call cline%set('newbox', newbox)
+                params%scale  = scale
+                params%newbox = newbox
+            endif
+        end subroutine parse_smpd_target
 
-        end subroutine exec_scale
+    end subroutine exec_scale
 
 end module simple_commanders_imgops

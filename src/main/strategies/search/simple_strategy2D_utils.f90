@@ -1,16 +1,16 @@
 !@descr: utility routines for 2D class average processing
 module simple_strategy2D_utils
 use simple_pftc_srch_api
-use simple_cmdline,           only: cmdline
-use simple_histogram,         only: histogram
-use simple_image_bin,         only: image_bin
-use simple_image_msk,         only: density_inoutside_mask
-use simple_pftc_shsrch_grad,  only: pftc_shsrch_grad
-use simple_pspecs,            only: pspecs
-use simple_segmentation,      only: otsu_img
-use simple_sp_project,        only: sp_project
-use simple_builder,           only: builder
-use simple_matcher_ptcl_io,   only: pass_team
+use simple_cmdline,          only: cmdline
+use simple_histogram,        only: histogram
+use simple_image_bin,        only: image_bin
+use simple_image_msk,        only: density_inoutside_mask
+use simple_pftc_shsrch_grad, only: pftc_shsrch_grad
+use simple_pspecs,           only: pspecs
+use simple_segmentation,     only: otsu_img
+use simple_sp_project,       only: sp_project
+use simple_builder,          only: builder
+use simple_matcher_ptcl_io,  only: pass_team
 implicit none
 
 public :: id_junk_and_prep_cavgs4clust, prep_cavgs4clust, id_junk, flag_non_junk_cavgs, calc_cluster_cavgs_dmat
@@ -21,9 +21,9 @@ private
 #include "simple_local_flags.inc"
 
 ! objective function weights
-real,    private, parameter :: W_HIST_SIG   = 0.5, W_POW_SIG=(1. - W_HIST_SIG)
-real,    private, parameter :: W_SIG        = 0.5, W_CC=0.2, W_RES=0.3
-real,    private, parameter :: W_SCORE_HOMO = 0.2, W_SCORE_RES=0.5, W_SCORE_CLUST=0.3
+real, private, parameter :: W_HIST_SIG   = 0.5, W_POW_SIG=(1. - W_HIST_SIG)
+real, private, parameter :: W_SIG        = 0.5, W_CC=0.2, W_RES=0.3
+real, private, parameter :: W_SCORE_HOMO = 0.2, W_SCORE_RES=0.5, W_SCORE_CLUST=0.3
 ! common control params
 integer, private, parameter :: NHISTBINS = 128
 real,    private, parameter :: HP_SPEC   = 20., LP_SPEC=6.
@@ -38,7 +38,7 @@ type, public :: cavg_sigstats_matrices
     real, allocatable :: histogram_hellinger(:,:)
     real, allocatable :: histogram_distance(:,:)
     real, allocatable :: signal_stats_distance(:,:)
-contains
+  contains
     procedure :: kill => kill_cavg_sigstats_matrices
 end type cavg_sigstats_matrices
 
@@ -273,8 +273,8 @@ contains
             call cavg_threads(ithr)%div_below(0., 10.) ! reduce influence of negative values
             call cavg_threads(ithr)%norm
             call density_inoutside_mask(cavg_threads(ithr), lp_bin, msk, nin, nout, nmsk, cen)
-            l_dens_inoutside = (nout > 0) .or.&                           ! object oustide of mask
-                              &(real(nin)/real(nmsk) > RATIO_THRESHOLD)   ! or object too big inside mask
+            l_dens_inoutside = (nout > 0) .or.& ! object oustide of mask
+                              &(real(nin)/real(nmsk) > RATIO_THRESHOLD) ! or object too big inside mask
             call cavg_threads(ithr)%mask2D_soft(msk, backgr=0.)
             call cavg_threads(ithr)%spectrum('sqrt', pspec)
             dynrange = pspec(kfromto(1)) - pspec(kfromto(2))
@@ -413,7 +413,7 @@ contains
             end do
         end do
         !$omp end parallel do
-        dmat_hist = merge_dmats(dmat_tvd, dmat_jsd, dmat_hd)     ! the different histogram distances are given equal weight
+        dmat_hist = merge_dmats(dmat_tvd, dmat_jsd, dmat_hd) ! the different histogram distances are given equal weight
         dmat_sig = W_HIST_SIG * dmat_hist + W_POW_SIG * dmat_pow ! this is the joint signal distance matrix
         ! destruct
         call hists_ref(:)%kill
@@ -771,7 +771,7 @@ contains
         nrots = build%pftc%get_nrots()
         joint_lims(1:2,:) = lims
         joint_lims(3,:) = [1.-2., real(nrots)+2.]
-        allocate(grad_shsrch_obj(pass_team()))   ! one search object per thread of the team in use
+        allocate(grad_shsrch_obj(pass_team())) ! one search object per thread of the team in use
         do ithr = 1, size(grad_shsrch_obj)
             if( trim(params%inpl_cont) == 'yes' )then
                 call grad_shsrch_obj(ithr)%new_joint(build, joint_lims, MAXITS_SH)
@@ -904,7 +904,7 @@ contains
         nrots = build%pftc%get_nrots()
         joint_lims(1:2,:) = lims
         joint_lims(3,:) = [1.-2., real(nrots)+2.]
-        allocate(grad_shsrch_obj(pass_team()))   ! one search object per thread of the team in use
+        allocate(grad_shsrch_obj(pass_team())) ! one search object per thread of the team in use
         do ithr = 1, size(grad_shsrch_obj)
             if( trim(params%inpl_cont) == 'yes' )then
                 call grad_shsrch_obj(ithr)%new_joint(build, joint_lims, MAXITS_SH)
@@ -944,11 +944,11 @@ contains
         call build%pftc%memoize_ptcls
         ! register imgs
         allocate(inpl_corrs(nrots), algninfo(nrefs,ntargets),&
-        &algninfo_mirr(nrefs,ntargets), frc(kfromto(1):kfromto(2)))
+            &algninfo_mirr(nrefs,ntargets), frc(kfromto(1):kfromto(2)))
         !$omp parallel do private(i,j,k,m,ithr,inpl_corrs,loc,irot,irot_seed,cxy,frc,l_rot_shvec,rotind_frac,inpl_angle,&
         !$omp joint_lims_loc,rotmat) default(shared) collapse(2) schedule(static) proc_bind(close)
-        do i = 1, npfts        ! ptcls, then their mirrors
-            do j = 1, nrefs    ! refs
+        do i = 1, npfts ! ptcls, then their mirrors
+            do j = 1, nrefs ! refs
                 ithr = omp_get_thread_num() + 1
                 call build%pftc%gen_objfun_vals(j, i, [0.,0.], inpl_corrs)
                 loc  = maxloc(inpl_corrs,dim=1)

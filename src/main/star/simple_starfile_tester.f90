@@ -5,17 +5,17 @@
 !        rows, parallel write ordering, relative-path relativisation, and particle origins
 !        (pixels of the particle's stack in SIMPLE, Angstrom in STAR).
 module simple_starfile_tester
-    use omp_lib
-    use simple_core_module_api
-    use simple_starfile
-    use simple_starfile_wrappers
-    use simple_test_utils
-    implicit none
+use omp_lib
+use simple_core_module_api
+use simple_starfile
+use simple_starfile_wrappers
+use simple_test_utils
+implicit none
 
-    private
-    public :: run_all_starfile_tests
+private
+public :: run_all_starfile_tests
 
-    character(len=*), parameter :: TMPDIR = "test_starfile_tmp"
+character(len=*), parameter :: TMPDIR = "test_starfile_tmp"
 
 contains
 
@@ -92,14 +92,14 @@ contains
         else
             call starfile_table__read(tbl, path)
         end if
-         obj = int(starfile_table__firstobject(tbl))
+        obj = int(starfile_table__firstobject(tbl))
         if( obj < 0 ) then
             call starfile_table__delete(tbl)
             return
         end if
         count_objects = 1
         do
-             obj = int(starfile_table__nextobject(tbl))
+            obj = int(starfile_table__nextobject(tbl))
             if( obj < 0 ) exit
             count_objects = count_objects + 1
         end do
@@ -299,7 +299,7 @@ contains
         write(*,'(A)') 'test_complete_noop_without_tmp'
         fname = tmp('complete_noop.star')
         call sf%init(fname)
-        call sf%complete()        ! nothing to rename
+        call sf%complete() ! nothing to rename
         call assert_false(file_exists(fname), 'complete noop: final file must not be created')
     end subroutine test_complete_noop_without_tmp
 
@@ -309,9 +309,9 @@ contains
         type(string)   :: fname
         write(*,'(A)') 'test_complete_overwrites_existing'
         fname = tmp('complete_overwrite.star')
-        call write_dummy_file(fname%to_char())           ! pre-existing final
+        call write_dummy_file(fname%to_char()) ! pre-existing final
         call sf%init(fname)
-        call write_dummy_file(fname%to_char()//'.tmp')   ! new staging content
+        call write_dummy_file(fname%to_char()//'.tmp') ! new staging content
         call sf%complete()
         call assert_true (file_exists(fname),                   'complete: final exists after overwrite')
         call assert_false(file_exists(fname%to_char()//'.tmp'), 'complete: .tmp gone after overwrite')
@@ -323,7 +323,7 @@ contains
         type(string)   :: fname
         write(*,'(A)') 'test_init_removes_stale_tmp'
         fname = tmp('init_stale_tmp.star')
-        call write_dummy_file(fname%to_char()//'.tmp')   ! stale .tmp
+        call write_dummy_file(fname%to_char()//'.tmp') ! stale .tmp
         call sf%init(fname)
         call assert_false(file_exists(fname%to_char()//'.tmp'), 'init: stale .tmp must be removed')
     end subroutine test_init_removes_stale_tmp
@@ -370,10 +370,10 @@ contains
         fname = tmp('optics_state_filter.star')
         call sf%init(fname)
         call make_oris_n(o, 4, .false.)
-        call o%set(1, 'ogid', 1.0) ; call o%set_state(1, 0)   ! dead
-        call o%set(2, 'ogid', 2.0)                              ! alive
-        call o%set(3, 'ogid', 3.0) ; call o%set_state(3, 0)   ! dead
-        call o%set(4, 'ogid', 4.0)                              ! alive
+        call o%set(1, 'ogid', 1.0) ; call o%set_state(1, 0) ! dead
+        call o%set(2, 'ogid', 2.0) ! alive
+        call o%set(3, 'ogid', 3.0) ; call o%set_state(3, 0) ! dead
+        call o%set(4, 'ogid', 4.0) ! alive
         call sf%write_optics_table(o)
         call sf%complete()
         n = count_objects(fname, 'optics')
@@ -501,7 +501,7 @@ contains
         fname = tmp('mics_all_fields.star')
         call sf%init(fname)
         call make_oris_n(o, 1, .false.)
-        call o%set(1, 'dfx',    1.0)   ! 1 µm → 10000 Å in STAR
+        call o%set(1, 'dfx',    1.0) ! 1 µm → 10000 Å in STAR
         call o%set(1, 'dfy',    2.0)
         call o%set(1, 'angast', 45.0)
         call o%set(1, 'nframes', 40.0)
@@ -581,11 +581,11 @@ contains
         call stk%set(1, 'box', 64.0)
         call stk%set(1, 'stk', 'b.mrcs')
         call make_oris_n(ptcl, 3, .true.)
-        call ptcl%set(1, 'stkind',  0.0)  ! invalid
+        call ptcl%set(1, 'stkind',  0.0) ! invalid
         call ptcl%set(1, 'indstk',  1.0)
-        call ptcl%set(2, 'stkind', -1.0)  ! invalid
+        call ptcl%set(2, 'stkind', -1.0) ! invalid
         call ptcl%set(2, 'indstk',  1.0)
-        call ptcl%set(3, 'stkind',  1.0)  ! valid
+        call ptcl%set(3, 'stkind',  1.0) ! valid
         call ptcl%set(3, 'indstk',  1.0)
         call sf%write_ptcl2D_table(ptcl, stk)
         call sf%complete()
@@ -734,7 +734,7 @@ contains
         call stk%set(1, 'stk', 'pvs.mrcs')
         call make_oris_n(ptcl, N, .true.)
         call fill_ptcl_stk(ptcl, stk, N)
-        call ptcl%set_state(10, 0)   ! one dead row — both paths must skip it
+        call ptcl%set_state(10, 0) ! one dead row — both paths must skip it
         call sf_ser%init(fname_ser)
         call sf_ser%write_ptcl2D_table(ptcl, stk)
         call sf_ser%complete()

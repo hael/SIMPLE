@@ -152,15 +152,15 @@ contains
         ctfparms_out = ctfparms_in
         ctfparms_out%smpd = smpd_crop
         select case (ctfparms_in%ctfflag)
-        case (CTFFLAG_NO, CTFFLAG_FLIP)
-            call raw_img%norm_noise_fft_clip_shift(noise_mask, work_img, -shift_crop)
-        case (CTFFLAG_YES)
-            if (any(ft_map_get_farray_shape() /= [ldim(1)/2 + 1, ldim(2), 1])) &
-                &THROW_HARD('pose_cont observation requires the Fourier maps of the cropped box')
-            tfun = ctf(smpd_crop, ctfparms_in%kv, ctfparms_in%cs, ctfparms_in%fraca)
-            call raw_img%norm_noise_fft_clip_shift_ctf_flip(noise_mask, work_img, -shift_crop, tfun, ctfparms_out)
-        case default
-            THROW_HARD('unsupported CTF flag for pose_cont observation')
+            case (CTFFLAG_NO, CTFFLAG_FLIP)
+                call raw_img%norm_noise_fft_clip_shift(noise_mask, work_img, -shift_crop)
+            case (CTFFLAG_YES)
+                if (any(ft_map_get_farray_shape() /= [ldim(1)/2 + 1, ldim(2), 1])) &
+                    &THROW_HARD('pose_cont observation requires the Fourier maps of the cropped box')
+                tfun = ctf(smpd_crop, ctfparms_in%kv, ctfparms_in%cs, ctfparms_in%fraca)
+                call raw_img%norm_noise_fft_clip_shift_ctf_flip(noise_mask, work_img, -shift_crop, tfun, ctfparms_out)
+            case default
+                THROW_HARD('unsupported CTF flag for pose_cont observation')
         end select
         call work_img%ifft_mask_fft(mskrad)
         ! the stencil's taper on the masked image, centred at ldim/2+1 as the image is after ifft
@@ -242,7 +242,7 @@ contains
                 if( any(frc > 0.143) )then
                     filtsz = img%get_filtsz()
                     call fsc2optlp_sub(filtsz, frc, filter, merged=l_merged_frc)
-                    call img%fft    ! in case the shift was not applied above
+                    call img%fft ! in case the shift was not applied above
                     call img%apply_filter_serial(filter)
                 endif
             endif

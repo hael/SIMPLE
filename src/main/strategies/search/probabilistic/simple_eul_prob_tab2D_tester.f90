@@ -22,11 +22,11 @@ private
 public :: run_all_eul_prob_tab2D_tests
 #include "simple_local_flags.inc"
 
-type(parameters), target    :: params
-type(builder),    target    :: build
-type(eul_prob_tab2D)        :: table
-integer,          parameter :: NPTCLS        = 3, NCLASSES = 2
-integer                     :: pinds(NPTCLS) = [10,20,30] ! project indices of the three particles
+type(parameters), target :: params
+type(builder),    target :: build
+type(eul_prob_tab2D) :: table
+integer, parameter :: NPTCLS        = 3, NCLASSES = 2
+integer :: pinds(NPTCLS) = [10,20,30] ! project indices of the three particles
 
 contains
 
@@ -80,12 +80,12 @@ contains
                 dists(icls,i) = 4. * ran3()
             enddo
         enddo
-        dists(:,1)  = 1.5                  ! flat
-        dists(:,8)  = dists(:,7)           ! identical particles
+        dists(:,1)  = 1.5 ! flat
+        dists(:,8)  = dists(:,7) ! identical particles
         dists(:,9)  = max(dists(:,9), 0.5) ! the tie below is the only minimum, whatever the random fill drew
-        dists(3,9)  = 0.01                 ! a class tie at the minimum
+        dists(3,9)  = 0.01 ! a class tie at the minimum
         dists(11,9) = 0.01
-        dists(5,12) = huge(1.)             ! invalid distances
+        dists(5,12) = huge(1.) ! invalid distances
         dists(:,13) = huge(1.)
         l_unique = .true.
         l_unique([1,9,13]) = .false.
@@ -209,11 +209,11 @@ contains
                 cands(n)%iref = 1 + mod(k * 7 + i, NC)
                 cands(n)%inpl = 1 + int(ran3() * 35.)
                 cands(n)%dist = 4. * ran3()
-                if( k > 1 .and. ran3() < 0.05 ) cands(n)%inpl = 0  ! not a candidate
+                if( k > 1 .and. ran3() < 0.05 ) cands(n)%inpl = 0 ! not a candidate
             enddo
         enddo
         n = sum(counts(1:6))
-        cands(n+1:n+NC)%dist = 0.7                                 ! a flat particle
+        cands(n+1:n+NC)%dist = 0.7 ! a flat particle
         cands(n+1:n+NC)%inpl = 3
         allocate(tab)
         ! a huge temperature: a candidate at the smallest valid distance

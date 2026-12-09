@@ -44,8 +44,8 @@ public :: remove_rec_raw_files, filter_rec_nonuniform_maps
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: REC_MASTER_NTHR_CAP    = 32   !< master-phase thread-boost ceiling
-logical, parameter :: DEBUG = .false.
+integer, parameter :: REC_MASTER_NTHR_CAP = 32 !< master-phase thread-boost ceiling
+logical, parameter :: DEBUG               = .false.
 ! atomicity prior: fitted B/occupancy/posterior intensity with a species table; otherwise free amplitudes
 integer, parameter :: ATM_AMP_MAXITS = 30
 real,    parameter :: ATM_AMP_RTOL   = 1.0e-3
@@ -76,16 +76,16 @@ type :: distributed_half_job
     real(dp)          :: mass_raw        = 0.0_dp
     logical           :: l_keep_op       = .false.
     integer           :: state              = 0, eo = 0, nptcls = 0, niters = 0
-    real(dp)          :: mass            = 0.0_dp  !< applied weight mass of the reduction (nptcls under hard labels)
-    integer           :: nfrozen         = 0       !< solve3D_addon: contributors of the frozen term added
-    real(dp)          :: mass_frozen     = 0.0_dp  !< solve3D_addon: applied mass of the frozen term added
-    integer           :: band_shell      = 0       !< the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
+    real(dp)          :: mass            = 0.0_dp !< applied weight mass of the reduction (nptcls under hard labels)
+    integer           :: nfrozen         = 0 !< solve3D_addon: contributors of the frozen term added
+    real(dp)          :: mass_frozen     = 0.0_dp !< solve3D_addon: applied mass of the frozen term added
+    integer           :: band_shell      = 0 !< the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
     integer           :: prior_npositive = 0
     character(len=8)  :: half               = '', solve_kind = ''
     real(dp)          :: time_reduce        = 0.0_dp, time_finalize = 0.0_dp, time_solve = 0.0_dp
-    real(dp)          :: time_sum        = 0.0_dp  !< the reduction's slice summation; the rest is read I/O
+    real(dp)          :: time_sum        = 0.0_dp !< the reduction's slice summation; the rest is read I/O
     integer(int64)    :: raw_bytes       = 0_int64 !< bench: the raw bytes the reduction read
-    integer           :: nraw            = 0       !< bench: the raw files the reduction read
+    integer           :: nraw            = 0 !< bench: the raw files the reduction read
     real              :: prior_positive_min = 0.0, prior_positive_max = 0.0
     real              :: prior_to_khat_l1   = 0.0, prior_to_khat_rms = 0.0
     logical           :: l_ml_solve         = .false., ready = .false., l_concurrent = .false.
@@ -292,7 +292,7 @@ contains
         integer,                           intent(in)    :: selected_pinds(:)
         class(state_weight_set), optional, intent(inout) :: wset
         real, optional,                    intent(in)    :: wtab(:,:) !< caller's weight table, rows of selected_pinds
-        type(prob_insert_poses), optional, intent(in)    :: extra     !< the weighted insertion's poses (topk > 1)
+        type(prob_insert_poses), optional, intent(in)    :: extra !< the weighted insertion's poses (topk > 1)
         integer, allocatable :: half_pinds(:)
         real,    allocatable :: half_w(:)
         logical                 :: l_weighted
@@ -609,7 +609,7 @@ contains
     !! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
     !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
     subroutine rec3D_master_exec( params, build, cline, nu_align_lps, bench, refinement, deliver_display )
-        use simple_final_halfmaps, only: final_measurement, build_final_mask, final_window_on_mask
+        use simple_final_halfmaps,       only: final_measurement, build_final_mask, final_window_on_mask
         use simple_frozen_accum,         only: frozen_accum
         use simple_nu_state_filter,      only: nu_iteration_display
         use simple_postprocess_strategy, only: postprocess_volume_from_files
@@ -1820,7 +1820,7 @@ contains
 
         !> Solve the prior-free base pair or the regularized replay.
         subroutine reduce_solve_state_pair( state_here, even, odd, n_even_here, n_odd_here, solve_kind, &
-                &fsc_prior, warm_even, warm_odd, atm_even, atm_odd )
+            &fsc_prior, warm_even, warm_odd, atm_even, atm_odd )
             integer,               intent(in)    :: state_here
             character(len=*),      intent(in)    :: solve_kind
             type(image),           intent(inout) :: even, odd
@@ -1954,7 +1954,7 @@ contains
         ! boundary. The regularized pair is prepared whole here; the base pair is set up here, reduced, then
         ! closed by close_distributed_half_job.
         subroutine prepare_distributed_half_job( state_here, eo_here, half, solve_kind, job, &
-                &fsc_prior, warm_start )
+            &fsc_prior, warm_start )
             integer,                    intent(in)    :: state_here, eo_here
             character(len=*),           intent(in)    :: half, solve_kind
             type(distributed_half_job), intent(inout) :: job
@@ -2406,8 +2406,8 @@ contains
         end subroutine finish_distributed_half_job
 
         subroutine write_distributed_diagnostics( state_here, half, solve_kind, l_concurrent, nptcls, result, &
-                &history, reduce_time, finalize_time, solve_time, data_scale, lambda_eff, prior_npositive, &
-                &prior_positive_min, prior_positive_max, prior_to_khat_l1, prior_to_khat_rms, recop )
+            &history, reduce_time, finalize_time, solve_time, data_scale, lambda_eff, prior_npositive, &
+            &prior_positive_min, prior_positive_max, prior_to_khat_l1, prior_to_khat_rms, recop )
             integer,                  intent(in) :: state_here, nptcls
             character(len=*),         intent(in) :: half, solve_kind
             logical,                  intent(in) :: l_concurrent

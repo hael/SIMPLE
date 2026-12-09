@@ -2,21 +2,21 @@
 ! Expected stage values come from an out-of-tree double-precision emulation (lpstages_ref.py, not in the repo);
 ! FSC weightings and the Butterworth kernel are closed forms.
 module simple_lpstages_tester
-use simple_test_utils        ! assertions etc.
-use simple_defs              ! sp
-use simple_type_defs,        only: lp_crop_inf
-use simple_string_utils,     only: int2str
-use simple_estimate_ssnr,    only: mskdiam2lplimits, lpstages_fast, lpstages_setlims,&
-                             &fsc2optlp, fsc2cref, bfac_cap_filter
-use simple_butterworth,      only: butterworth_filter
-use simple_image,            only: image
+use simple_test_utils ! assertions etc.
+use simple_defs ! sp
+use simple_type_defs,     only: lp_crop_inf
+use simple_string_utils,  only: int2str
+use simple_estimate_ssnr, only: mskdiam2lplimits, lpstages_fast, lpstages_setlims,&
+    &fsc2optlp, fsc2cref, bfac_cap_filter
+use simple_butterworth,   only: butterworth_filter
+use simple_image,         only: image
 implicit none
 private
 public :: run_all_lpstages_tests
 
-integer, parameter :: BOX  = 256
+integer, parameter :: BOX = 256
 real,    parameter :: SMPD = 1.3, LPFINAL = 6.
-real,    parameter :: TOL  = 1.e-4
+real,    parameter :: TOL = 1.e-4
 
 contains
 
@@ -136,39 +136,39 @@ contains
         call assert_real(3.0, info(1)%smpd_crop, 1.e-6, 'coarse data: sampling kept')
         call assert_false(info(1)%l_autoscale, 'coarse data: no autoscaling')
 
-        contains
+    contains
 
-            subroutine count_setlims_diagnostics( nlines, first_stage )
-                integer,           intent(out) :: nlines
-                integer, optional, intent(in)  :: first_stage
-                integer            :: saved_log, scratch_log, io_stat
-                character(len=256) :: line
-                type(lp_crop_inf)  :: diagnostic_info(8)
-                saved_log = logfhandle
-                open(newunit=scratch_log, status='scratch', action='readwrite', iostat=io_stat)
-                call assert_int(0, io_stat, 'setlims diagnostics: open scratch log')
-                if( io_stat /= 0 )then
-                    nlines = -1
-                    return
-                endif
-                logfhandle = scratch_log
-                if( present(first_stage) )then
-                    call lpstages_setlims(BOX, 8, SMPD, 15., 5., diagnostic_info, first_stage=first_stage)
-                else
-                    call lpstages_setlims(BOX, 8, SMPD, 15., 5., diagnostic_info)
-                endif
-                flush(scratch_log)
-                rewind(scratch_log)
-                nlines = 0
-                do
-                    read(scratch_log,'(A)',iostat=io_stat) line
-                    if( io_stat /= 0 ) exit
-                    nlines = nlines + 1
-                enddo
-                logfhandle = saved_log
-                close(scratch_log, iostat=io_stat)
-                call assert_int(0, io_stat, 'setlims diagnostics: close scratch log')
-            end subroutine count_setlims_diagnostics
+        subroutine count_setlims_diagnostics( nlines, first_stage )
+            integer,           intent(out) :: nlines
+            integer, optional, intent(in)  :: first_stage
+            integer            :: saved_log, scratch_log, io_stat
+            character(len=256) :: line
+            type(lp_crop_inf)  :: diagnostic_info(8)
+            saved_log = logfhandle
+            open(newunit=scratch_log, status='scratch', action='readwrite', iostat=io_stat)
+            call assert_int(0, io_stat, 'setlims diagnostics: open scratch log')
+            if( io_stat /= 0 )then
+                nlines = -1
+                return
+            endif
+            logfhandle = scratch_log
+            if( present(first_stage) )then
+                call lpstages_setlims(BOX, 8, SMPD, 15., 5., diagnostic_info, first_stage=first_stage)
+            else
+                call lpstages_setlims(BOX, 8, SMPD, 15., 5., diagnostic_info)
+            endif
+            flush(scratch_log)
+            rewind(scratch_log)
+            nlines = 0
+            do
+                read(scratch_log,'(A)',iostat=io_stat) line
+                if( io_stat /= 0 ) exit
+                nlines = nlines + 1
+            enddo
+            logfhandle = saved_log
+            close(scratch_log, iostat=io_stat)
+            call assert_int(0, io_stat, 'setlims diagnostics: close scratch log')
+        end subroutine count_setlims_diagnostics
 
     end subroutine test_lpstages_setlims
 

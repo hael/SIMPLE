@@ -26,39 +26,39 @@
 !   it (send_last_heartbeat).
 !==============================================================================
 module simple_commanders_stream_p00_master
-use, intrinsic :: iso_c_binding,                        only: c_ptr, c_null_ptr, c_loc, c_f_pointer, c_funloc
-use unix,                                               only: c_pthread_t, c_pthread_mutex_t, c_pthread_create, c_pthread_join,&
-                                                             &c_pthread_mutex_init, c_pthread_mutex_destroy, c_pthread_mutex_lock,&
-                                                             &c_pthread_mutex_unlock, c_usleep
-use simple_defs,                                        only: logfhandle
-use simple_defs_fname,                                  only: METADATA_EXT
-use simple_defs_stream,                                 only: PREPROC_JOB_NAME, OPTICS_JOB_NAME, INITIAL_ANALYSIS_JOB_NAME, REFPICK_JOB_NAME,&
-                                                             &INITIAL_ANALYSIS_PICKREFS, SIEVING_JOB_NAME, CLASS2D_JOB_NAME, MULTISTATE3D_JOB_NAME, PREPROC_NINIPICK,&
-                                                             &STREAM_IDLE_MARKER, STREAM_FINISHED_MARKER
-use simple_defs_stream_commanders,                      only: MASTER_POOL2D_NCLS, MASTER_NCUNITS, MASTER_QSYS_NTHR, MASTER_HEARTBEAT_S,&
+use, intrinsic :: iso_c_binding,       only: c_ptr, c_null_ptr, c_loc, c_f_pointer, c_funloc
+use unix,                              only: c_pthread_t, c_pthread_mutex_t, c_pthread_create, c_pthread_join,&
+    &c_pthread_mutex_init, c_pthread_mutex_destroy, c_pthread_mutex_lock,&
+    &c_pthread_mutex_unlock, c_usleep
+use simple_defs,                       only: logfhandle
+use simple_defs_fname,                 only: METADATA_EXT
+use simple_defs_stream,                only: PREPROC_JOB_NAME, OPTICS_JOB_NAME, INITIAL_ANALYSIS_JOB_NAME, REFPICK_JOB_NAME,&
+    &INITIAL_ANALYSIS_PICKREFS, SIEVING_JOB_NAME, CLASS2D_JOB_NAME, MULTISTATE3D_JOB_NAME, PREPROC_NINIPICK,&
+    &STREAM_IDLE_MARKER, STREAM_FINISHED_MARKER
+use simple_defs_stream_commanders,     only: MASTER_POOL2D_NCLS, MASTER_NCUNITS, MASTER_QSYS_NTHR, MASTER_HEARTBEAT_S,&
     &MASTER_LAST_HEARTBEAT_TRIES, MASTER_LAST_HEARTBEAT_WAIT_S, MASTER_MEMLOG_EVERY, MASTER_OPTICS_STOP_TIMEOUT_S,&
     &MASTER_STOP_TIMEOUT_S, MASTER_STARTUP_STOP_TIMEOUT_S, MASTER_LISTENER_SLEEP_US
-use simple_error,                                       only: simple_exception
-use simple_string,                                      only: string
-use simple_fileio,                                      only: simple_getcwd, file_exists, simple_touch
-use simple_syslib,                                      only: dir_exists, symlink, simple_abspath
-use simple_timer,                                       only: simple_gettime
-use simple_cmdline,                                     only: cmdline
-use simple_parameters,                                  only: parameters
-use simple_commander_base,                              only: commander_base
-use simple_qsys_env,                                    only: qsys_env
-use simple_http_post,                                   only: http_post, http_response
-use simple_gui_assembler,                               only: gui_assembler
-use simple_gui_metadata_utils,                          only: max_metadata_size
-use simple_memory_monitor,                              only: mem_monitor_init, mem_monitor_finish
-use simple_stream_master_stage_ids,                     only: NSTAGES, STAGE_PREPROCESS, STAGE_ASSIGN_OPTICS, STAGE_INITIAL_ANALYSIS,&
-                                                             &STAGE_REFERENCE_PICKING, STAGE_PARTICLE_SIEVING, STAGE_POOL2D,&
-                                                             &STAGE_SOLVE3D
-use simple_stream_master_stage,                         only: stream_master_stage, fork_gui_status
-use simple_stream_master_resources,                     only: stream_resources, stream_resources_from_env
-use simple_stream_master_meta_store,                    only: stream_master_meta_store
-use simple_stream_master_gui_commands,                  only: stream_master_gui_commands
-use simple_stream_sigterm,                              only: install_sigterm_handler, restore_sigterm_handler, sigterm_received
+use simple_error,                      only: simple_exception
+use simple_string,                     only: string
+use simple_fileio,                     only: simple_getcwd, file_exists, simple_touch
+use simple_syslib,                     only: dir_exists, symlink, simple_abspath
+use simple_timer,                      only: simple_gettime
+use simple_cmdline,                    only: cmdline
+use simple_parameters,                 only: parameters
+use simple_commander_base,             only: commander_base
+use simple_qsys_env,                   only: qsys_env
+use simple_http_post,                  only: http_post, http_response
+use simple_gui_assembler,              only: gui_assembler
+use simple_gui_metadata_utils,         only: max_metadata_size
+use simple_memory_monitor,             only: mem_monitor_init, mem_monitor_finish
+use simple_stream_master_stage_ids,    only: NSTAGES, STAGE_PREPROCESS, STAGE_ASSIGN_OPTICS, STAGE_INITIAL_ANALYSIS,&
+    &STAGE_REFERENCE_PICKING, STAGE_PARTICLE_SIEVING, STAGE_POOL2D,&
+    &STAGE_SOLVE3D
+use simple_stream_master_stage,        only: stream_master_stage, fork_gui_status
+use simple_stream_master_resources,    only: stream_resources, stream_resources_from_env
+use simple_stream_master_meta_store,   only: stream_master_meta_store
+use simple_stream_master_gui_commands, only: stream_master_gui_commands
+use simple_stream_sigterm,             only: install_sigterm_handler, restore_sigterm_handler, sigterm_received
 implicit none
 
 public :: commander_stream_p00_master
@@ -70,7 +70,7 @@ private
 character(len=*), parameter :: PICKREFS_3D_KEYS(7) = [character(len=18) :: 'nstates_pickrefs', 'nstages_pickrefs',&
     &'lpstop_pickrefs', 'nspace_pickrefs', 'nrestarts_collapse', 'lpstart_ini3D', 'lpstop_ini3D']
 ! the large stages, stopped one after another (downstream first), each when the one before has stopped
-integer, parameter :: STOP_ONE_BY_ONE(3)    = [STAGE_SOLVE3D, STAGE_POOL2D, STAGE_REFERENCE_PICKING]
+integer, parameter :: STOP_ONE_BY_ONE(3) = [STAGE_SOLVE3D, STAGE_POOL2D, STAGE_REFERENCE_PICKING]
 
 ! What the listener thread shares with the main loop; it gets the address.
 type :: master_shared
@@ -107,7 +107,7 @@ contains
         logical                          :: l_stop, l_stopping, l_last_loop
         logical                          :: l_restart_seen(NSTAGES) ! a restart request in the last answer, acted on once
         integer                          :: id, nmics_stop, loop_counter, rc, max_frame_bytes
-        integer                          :: stop_times(NSTAGES)     ! when each stage was asked to stop (0: not yet)
+        integer                          :: stop_times(NSTAGES) ! when each stage was asked to stop (0: not yet)
         ! the command line
         l_existing_pickrefs = cline%defined('pickrefs')
         l_existing_box      = cline%defined('box_extract')

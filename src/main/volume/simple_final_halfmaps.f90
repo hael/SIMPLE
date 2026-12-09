@@ -21,7 +21,7 @@ public :: publish_final_fsc, reset_final_halfmaps, final_fsc_valid, find_final_r
 public :: remove_stale_final_names
 #include "simple_local_flags.inc"
 
-character, parameter :: TAB = achar(9)
+character,        parameter :: TAB = achar(9)
 character(len=*), parameter :: FINAL_FSC_COLUMNS = 'frequency_A^-1'//TAB//'resolution_A'//TAB//'unmasked'//TAB// &
     &'masked'//TAB//'randomized'//TAB//'corrected'
 character(len=*), parameter :: EVEN_SUFFIX = '_even.mrc', ODD_SUFFIX = '_odd.mrc'
@@ -42,7 +42,7 @@ type :: final_measurement
     logical           :: l_mask = .false., l_warning = .false.
     integer(int64)    :: average_digest = 0_int64, mask_digest = 0_int64
     real              :: bfac = 0., bfac_from = 0., bfac_to = 0. !< the displays' B and its fit range (A)
-    character(len=32) :: bfac_source = ''                        !< empty: no display (B fields NA)
+    character(len=32) :: bfac_source = '' !< empty: no display (B fields NA)
   contains
     procedure :: measure
     procedure :: has_mask
@@ -270,7 +270,7 @@ contains
         use simple_defs_fsc, only: FSC_PHASE_SEED, FSC_CORR_NONE_NO_MASK, FSC_CORR_NONE_NO_ONSET
         class(final_measurement), intent(in) :: self
         class(string),            intent(in) :: working_map !< the working map's name
-        class(image),             intent(in) :: working     !< the working map
+        class(image),             intent(in) :: working !< the working map
         type(string)      :: stem, map_name
         character(len=24) :: crossing
         character(len=17) :: fields(6)

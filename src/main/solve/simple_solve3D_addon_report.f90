@@ -15,11 +15,11 @@ private
 #include "simple_local_flags.inc"
 
 character(len=*), parameter :: ADDON_REPORT_FNAME = 'solve3D_addon_report.txt'
-integer,          parameter :: SHELL_TOL          = 1     !< FSC=0.143 shells within which a state is UNCHANGED
+integer,          parameter :: SHELL_TOL          = 1 !< FSC=0.143 shells within which a state is UNCHANGED
 real,             parameter :: FSC_CRIT           = 0.143 !< the resolution criterion the verdict uses
-real,             parameter :: DOCK_CORR_FLOOR    = 0.9   !< in-frame correlation below which the union map is docked
-real,             parameter :: DOCK_HP            = 100.  !< docking band, high-pass (A)
-real,             parameter :: DOCK_LP_MIN        = 8.    !< docking band, low-pass: the base resolution, no finer (A)
+real,             parameter :: DOCK_CORR_FLOOR    = 0.9 !< in-frame correlation below which the union map is docked
+real,             parameter :: DOCK_HP            = 100. !< docking band, high-pass (A)
+real,             parameter :: DOCK_LP_MIN        = 8. !< docking band, low-pass: the base resolution, no finer (A)
 integer,          parameter :: VERDICT_LEN        = 12
 character(len=*), parameter :: V_NONE             = 'NOT_COMPARED', V_UP = 'IMPROVED', V_SAME = 'UNCHANGED', V_DOWN = 'REGRESSED'
 

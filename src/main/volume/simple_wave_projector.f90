@@ -1,18 +1,18 @@
 !@descr: the wave operator of a particle set (projection, first Born, Rytov, multislice) on the PCG lattice
 ! (the operator and its conventions: doc/policies/3D/wave_model_policy.md, sections 3 to 5)
 module simple_wave_projector
-use simple_defs,              only: dp, PI
-use simple_type_defs,         only: ctfparams, ctfvars, CTFFLAG_FLIP
-use simple_error,             only: simple_exception
-use simple_ori,               only: ori
-use simple_oris,              only: oris
-use simple_sym,               only: sym
-use simple_image,             only: image
-use simple_ctf,               only: ctf
-use simple_gridding,          only: kb_stencil_centered_crop_inv_envelope_1d
-use simple_rec_lattice,       only: rec_lattice, rec_fft_measured
-use simple_wave_imaging,      only: wave_imaging, WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE
-use simple_wave_multislice,   only: wave_multislice
+use simple_defs,                 only: dp, PI
+use simple_type_defs,            only: ctfparams, ctfvars, CTFFLAG_FLIP
+use simple_error,                only: simple_exception
+use simple_ori,                  only: ori
+use simple_oris,                 only: oris
+use simple_sym,                  only: sym
+use simple_image,                only: image
+use simple_ctf,                  only: ctf
+use simple_gridding,             only: kb_stencil_centered_crop_inv_envelope_1d
+use simple_rec_lattice,          only: rec_lattice, rec_fft_measured
+use simple_wave_imaging,         only: wave_imaging, WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE
+use simple_wave_multislice,      only: wave_multislice
 use, intrinsic :: iso_c_binding, only: c_float, c_float_complex
 !$ use omp_lib,               only: omp_get_max_threads, omp_get_thread_num, omp_in_parallel
 implicit none
@@ -35,28 +35,28 @@ end type pass_work
 type, extends(rec_lattice) :: wave_projector
     private
     integer              :: model        = 0
-    integer              :: kappa        = 0   !< -1, 0, +1 for ewald=neg, no, pos (projection: 0)
-    integer              :: osf          = 2   !< oversampling of the image formation
+    integer              :: kappa        = 0 !< -1, 0, +1 for ewald=neg, no, pos (projection: 0)
+    integer              :: osf          = 2 !< oversampling of the image formation
     real                 :: gain         = 1.0 !< g = sqrt(dose a^2)
     real                 :: bfac         = 0.0 !< B-factor of the lens envelope (A^2), unless per particle
     integer              :: fft_nthreads = 1
-    type(image)          :: wimg               !< persistent padded work image (keeps its FFTW plans)
-    complex, allocatable :: cmat_x(:,:,:)      !< packed transform of the current volume
-    complex, allocatable :: cmat_d(:,:,:)      !< packed transform of the search direction
-    real, allocatable    :: invenv(:,:,:)      !< KB deapodisation of the native box
+    type(image)          :: wimg !< persistent padded work image (keeps its FFTW plans)
+    complex, allocatable :: cmat_x(:,:,:) !< packed transform of the current volume
+    complex, allocatable :: cmat_d(:,:,:) !< packed transform of the search direction
+    real, allocatable    :: invenv(:,:,:) !< KB deapodisation of the native box
     integer              :: nsym         = 1
-    real, allocatable    :: symmats(:,:,:)     !< (3,3,nsym), symmats(:,:,1) = I
+    real, allocatable    :: symmats(:,:,:) !< (3,3,nsym), symmats(:,:,1) = I
     ! ---- particles ----
     integer                            :: nptcls = 0
     real, allocatable                  :: rotmats(:,:,:) !< (3,3,nptcls)
-    real, allocatable                  :: shifts(:,:)    !< (2,nptcls), native pixels
-    real, allocatable                  :: curvs(:)       !< (nptcls) paraboloid coefficient
-    type(ctfparams), allocatable       :: ctfparms(:)    !< (nptcls), at the native sampling
-    real, allocatable                  :: wts(:)         !< (nptcls) particle weights
-    real, allocatable                  :: bfacs(:)       !< (nptcls) lens B-factors (A^2)
-    type(wave_imaging), allocatable    :: imgs(:)        !< one per thread (the single-scatter models)
-    type(wave_multislice), allocatable :: ms(:)          !< one per thread (multislice)
-    type(pass_work), allocatable       :: work(:)        !< one per thread
+    real, allocatable                  :: shifts(:,:) !< (2,nptcls), native pixels
+    real, allocatable                  :: curvs(:) !< (nptcls) paraboloid coefficient
+    type(ctfparams), allocatable       :: ctfparms(:) !< (nptcls), at the native sampling
+    real, allocatable                  :: wts(:) !< (nptcls) particle weights
+    real, allocatable                  :: bfacs(:) !< (nptcls) lens B-factors (A^2)
+    type(wave_imaging), allocatable    :: imgs(:) !< one per thread (the single-scatter models)
+    type(wave_multislice), allocatable :: ms(:) !< one per thread (multislice)
+    type(pass_work), allocatable       :: work(:) !< one per thread
     ! ---- gradient accumulator ----
     complex, allocatable :: gacc(:,:,:)
     logical              :: l_vol = .false., l_dir = .false., l_grad = .false., exists = .false.
@@ -92,7 +92,7 @@ type, extends(rec_lattice) :: wave_projector
 end type wave_projector
 
 integer, parameter :: PASS_LOSS_GRAD = 1, PASS_ADJOINT = 2, PASS_CURVATURE = 3, PASS_PREDICT = 4, PASS_LINEAR = 5
-integer, parameter :: PASS_GAIN      = 6
+integer, parameter :: PASS_GAIN = 6
 
 interface
     !> white-box tests (submodule simple_wave_projector_tester, built only with BUILD_TESTS=ON)
@@ -460,15 +460,15 @@ contains
             call grow(self%work(t)%ct, l_ct)
         end do
 
-        contains
+    contains
 
-            subroutine grow( c, l_need )
-                complex, allocatable, intent(inout) :: c(:,:,:)
-                logical,              intent(in)    :: l_need
-                if( .not. l_need .or. size(c) > 0 ) return
-                deallocate(c)
-                allocate(c(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), -rl:rl))
-            end subroutine grow
+        subroutine grow( c, l_need )
+            complex, allocatable, intent(inout) :: c(:,:,:)
+            logical,              intent(in)    :: l_need
+            if( .not. l_need .or. size(c) > 0 ) return
+            deallocate(c)
+            allocate(c(self%lims2(1,1):self%lims2(1,2), self%lims2(2,1):self%lims2(2,2), -rl:rl))
+        end subroutine grow
 
     end subroutine ensure_cubes
 
@@ -569,25 +569,25 @@ contains
             associate( sx => self%work(ithr)%s, sd => self%work(ithr)%ds, st => self%work(ithr)%q, &
                 &ihat => self%work(ithr)%ihat, cx => self%work(ithr)%cx, cd => self%work(ithr)%cd, &
                 &ct => self%work(ithr)%ct, phh => self%work(ithr)%phh, phk => self%work(ithr)%phk )
-            call self%prep_optics(ithr, i)
-            call self%shift_vectors(i, phh, phk)
-            if( self%model == WAVE_MSLICE )then
-                call self%spectrum_cube(i, .false., cx, phh, phk)
-                call self%spectrum_cube(i, .true.,  cd, phh, phk)
-                do j = 1, size(t)
-                    ct = cx + real(t(j)) * cd
-                    call self%ms(ithr)%forward(ct, ihat)
-                    lossmat(j,ib) = misfit(self, i, y_batch(:,:,ib), ihat)
-                end do
-            else
-                call self%spectrum(i, .false., sx, self%work(ithr)%plane, phh, phk)
-                call self%spectrum(i, .true.,  sd, self%work(ithr)%plane, phh, phk)
-                do j = 1, size(t)
-                    st = sx + real(t(j)) * sd
-                    call self%imgs(ithr)%forward(st, ihat)
-                    lossmat(j,ib) = misfit(self, i, y_batch(:,:,ib), ihat)
-                end do
-            endif
+                call self%prep_optics(ithr, i)
+                call self%shift_vectors(i, phh, phk)
+                if( self%model == WAVE_MSLICE )then
+                    call self%spectrum_cube(i, .false., cx, phh, phk)
+                    call self%spectrum_cube(i, .true.,  cd, phh, phk)
+                    do j = 1, size(t)
+                        ct = cx + real(t(j)) * cd
+                        call self%ms(ithr)%forward(ct, ihat)
+                        lossmat(j,ib) = misfit(self, i, y_batch(:,:,ib), ihat)
+                    end do
+                else
+                    call self%spectrum(i, .false., sx, self%work(ithr)%plane, phh, phk)
+                    call self%spectrum(i, .true.,  sd, self%work(ithr)%plane, phh, phk)
+                    do j = 1, size(t)
+                        st = sx + real(t(j)) * sd
+                        call self%imgs(ithr)%forward(st, ihat)
+                        lossmat(j,ib) = misfit(self, i, y_batch(:,:,ib), ihat)
+                    end do
+                endif
             end associate
         end do
         !$omp end parallel do
@@ -705,98 +705,98 @@ contains
                     &sadj => self%work(ithr)%sadj, ds => self%work(ithr)%ds, dihat => self%work(ithr)%dihat, &
                     &cx => self%work(ithr)%cx, cd => self%work(ithr)%cd, phh => self%work(ithr)%phh, &
                     &phk => self%work(ithr)%phk )
-                call self%prep_optics(ithr, i)
-                call self%shift_vectors(i, phh, phk)
-                if( l_ms )then
-                    call self%spectrum_cube(i, .false., cx, phh, phk)
-                    call self%ms(ithr)%forward(cx, ihat)
-                else
-                    call self%spectrum(i, .false., s, self%work(ithr)%plane, phh, phk)
-                    call self%imgs(ithr)%forward(s, ihat)
-                endif
-                select case(mode)
-                    case(PASS_PREDICT)
-                        pout(:,:,ib) = pscale * ihat
-                    case(PASS_LOSS_GRAD, PASS_ADJOINT)
-                        if( mode == PASS_LOSS_GRAD )then
-                            vals(ib) = misfit(self, i, yin(:,:,ib), ihat)
-                            ! dL/dp = -w (y - p), in the units of p
-                            q = cmplx(0.,0.)
+                    call self%prep_optics(ithr, i)
+                    call self%shift_vectors(i, phh, phk)
+                    if( l_ms )then
+                        call self%spectrum_cube(i, .false., cx, phh, phk)
+                        call self%ms(ithr)%forward(cx, ihat)
+                    else
+                        call self%spectrum(i, .false., s, self%work(ithr)%plane, phh, phk)
+                        call self%imgs(ithr)%forward(s, ihat)
+                    endif
+                    select case(mode)
+                        case(PASS_PREDICT)
+                            pout(:,:,ib) = pscale * ihat
+                        case(PASS_LOSS_GRAD, PASS_ADJOINT)
+                            if( mode == PASS_LOSS_GRAD )then
+                                vals(ib) = misfit(self, i, yin(:,:,ib), ihat)
+                                ! dL/dp = -w (y - p), in the units of p
+                                q = cmplx(0.,0.)
+                                do k = self%lims2(2,1), self%lims2(2,2)
+                                    do h = self%lims2(1,1), self%lims2(1,2)
+                                        if( h*h + k*k > self%sqlp ) cycle
+                                        q(h,k) = -weight(self, i, h, k) * (yin(h,k,ib) - pscale * ihat(h,k))
+                                    end do
+                                end do
+                            else
+                                q = yin(:,:,ib)
+                            endif
+                            ! p = pscale ihat: J_p^T q = J_ihat^T (pscale q)
+                            q = pscale * q
+                            ! the transpose of the spectrum's nat^3/nsym exp(+i phi): conjugate phase, the same scale
+                            if( l_ms )then
+                                ! straight into the chunk's gradient cube, the phase and scale applied in place
+                                call self%ms(ithr)%adjoint(q, gcubes(:,:,:,ib-ib0+1))
+                                do k = self%lims2(2,1), self%lims2(2,2)
+                                    do h = self%lims2(1,1), self%lims2(1,2)
+                                        if( h*h + k*k > self%sqlp )then
+                                            gcubes(h,k,:,ib-ib0+1) = cmplx(0.,0.)
+                                            cycle
+                                        endif
+                                        gcubes(h,k,:,ib-ib0+1) = (scale * conjg(phh(h) * phk(k))) * gcubes(h,k,:,ib-ib0+1)
+                                    end do
+                                end do
+                            else
+                                call self%imgs(ithr)%adjoint(q, sadj)
+                                gplanes(:,:,ib) = cmplx(0.,0.)
+                                do k = self%lims2(2,1), self%lims2(2,2)
+                                    do h = self%lims2(1,1), self%lims2(1,2)
+                                        if( h*h + k*k > self%sqlp ) cycle
+                                        gplanes(h,k,ib) = scale * sadj(h,k) * conjg(phh(h) * phk(k))
+                                    end do
+                                end do
+                            endif
+                        case(PASS_LINEAR, PASS_CURVATURE)
+                            if( l_ms )then
+                                call self%spectrum_cube(i, .true., cd, phh, phk)
+                                call self%ms(ithr)%linearize(cd, dihat)
+                            else
+                                call self%spectrum(i, .true., ds, self%work(ithr)%plane, phh, phk)
+                                call self%imgs(ithr)%linearize(ds, dihat)
+                            endif
+                            if( mode == PASS_LINEAR )then
+                                pout(:,:,ib) = pscale * dihat
+                            else
+                                vals(ib) = 0.0_dp
+                                do k = self%lims2(2,1), self%lims2(2,2)
+                                    do h = self%lims2(1,1), self%lims2(1,2)
+                                        if( h*h + k*k > self%sqlp ) cycle
+                                        vals(ib) = vals(ib) + real(weight(self, i, h, k), dp) * &
+                                            &real(pscale,dp)**2 * real(abs(dihat(h,k)),dp)**2
+                                    end do
+                                end do
+                            endif
+                        case(PASS_GAIN)
+                            ! the linear part J(0) s: the chain linearised at zero
+                            if( l_ms )then
+                                cd = cmplx(0.,0.)
+                                call self%ms(ithr)%forward(cd, sadj)
+                                call self%ms(ithr)%linearize(cx, dihat)
+                            else
+                                ds = cmplx(0.,0.)
+                                call self%imgs(ithr)%forward(ds, sadj)
+                                call self%imgs(ithr)%linearize(s, dihat)
+                            endif
                             do k = self%lims2(2,1), self%lims2(2,2)
                                 do h = self%lims2(1,1), self%lims2(1,2)
                                     if( h*h + k*k > self%sqlp ) cycle
-                                    q(h,k) = -weight(self, i, h, k) * (yin(h,k,ib) - pscale * ihat(h,k))
+                                    q(h,k)    = pscale * (ihat(h,k) - dihat(h,k))
+                                    vals(ib)  = vals(ib) + real(weight(self, i, h, k), dp) * &
+                                        &real(real(conjg(yin(h,k,ib) - pscale * dihat(h,k)) * q(h,k)), dp)
+                                    vals2(ib) = vals2(ib) + real(weight(self, i, h, k), dp) * real(abs(q(h,k)),dp)**2
                                 end do
                             end do
-                        else
-                            q = yin(:,:,ib)
-                        endif
-                        ! p = pscale ihat: J_p^T q = J_ihat^T (pscale q)
-                        q = pscale * q
-                        ! the transpose of the spectrum's nat^3/nsym exp(+i phi): conjugate phase, the same scale
-                        if( l_ms )then
-                            ! straight into the chunk's gradient cube, the phase and scale applied in place
-                            call self%ms(ithr)%adjoint(q, gcubes(:,:,:,ib-ib0+1))
-                            do k = self%lims2(2,1), self%lims2(2,2)
-                                do h = self%lims2(1,1), self%lims2(1,2)
-                                    if( h*h + k*k > self%sqlp )then
-                                        gcubes(h,k,:,ib-ib0+1) = cmplx(0.,0.)
-                                        cycle
-                                    endif
-                                    gcubes(h,k,:,ib-ib0+1) = (scale * conjg(phh(h) * phk(k))) * gcubes(h,k,:,ib-ib0+1)
-                                end do
-                            end do
-                        else
-                            call self%imgs(ithr)%adjoint(q, sadj)
-                            gplanes(:,:,ib) = cmplx(0.,0.)
-                            do k = self%lims2(2,1), self%lims2(2,2)
-                                do h = self%lims2(1,1), self%lims2(1,2)
-                                    if( h*h + k*k > self%sqlp ) cycle
-                                    gplanes(h,k,ib) = scale * sadj(h,k) * conjg(phh(h) * phk(k))
-                                end do
-                            end do
-                        endif
-                    case(PASS_LINEAR, PASS_CURVATURE)
-                        if( l_ms )then
-                            call self%spectrum_cube(i, .true., cd, phh, phk)
-                            call self%ms(ithr)%linearize(cd, dihat)
-                        else
-                            call self%spectrum(i, .true., ds, self%work(ithr)%plane, phh, phk)
-                            call self%imgs(ithr)%linearize(ds, dihat)
-                        endif
-                        if( mode == PASS_LINEAR )then
-                            pout(:,:,ib) = pscale * dihat
-                        else
-                            vals(ib) = 0.0_dp
-                            do k = self%lims2(2,1), self%lims2(2,2)
-                                do h = self%lims2(1,1), self%lims2(1,2)
-                                    if( h*h + k*k > self%sqlp ) cycle
-                                    vals(ib) = vals(ib) + real(weight(self, i, h, k), dp) * &
-                                        &real(pscale,dp)**2 * real(abs(dihat(h,k)),dp)**2
-                                end do
-                            end do
-                        endif
-                    case(PASS_GAIN)
-                        ! the linear part J(0) s: the chain linearised at zero
-                        if( l_ms )then
-                            cd = cmplx(0.,0.)
-                            call self%ms(ithr)%forward(cd, sadj)
-                            call self%ms(ithr)%linearize(cx, dihat)
-                        else
-                            ds = cmplx(0.,0.)
-                            call self%imgs(ithr)%forward(ds, sadj)
-                            call self%imgs(ithr)%linearize(s, dihat)
-                        endif
-                        do k = self%lims2(2,1), self%lims2(2,2)
-                            do h = self%lims2(1,1), self%lims2(1,2)
-                                if( h*h + k*k > self%sqlp ) cycle
-                                q(h,k)    = pscale * (ihat(h,k) - dihat(h,k))
-                                vals(ib)  = vals(ib) + real(weight(self, i, h, k), dp) * &
-                                    &real(real(conjg(yin(h,k,ib) - pscale * dihat(h,k)) * q(h,k)), dp)
-                                vals2(ib) = vals2(ib) + real(weight(self, i, h, k), dp) * real(abs(q(h,k)),dp)**2
-                            end do
-                        end do
-                end select
+                    end select
                 end associate
             end do
             !$omp end parallel do

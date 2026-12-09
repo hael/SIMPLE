@@ -10,7 +10,7 @@ private
 type :: node
     class(*), allocatable :: value
     type(node), pointer   :: next => null()
-contains
+  contains
     final :: kill_node
 end type node
 
@@ -19,7 +19,7 @@ type :: linked_list
     type(node), pointer :: head => null()
     type(node), pointer :: tail => null()
     integer             :: n    = 0
-contains
+  contains
     ! construction/lifecycle
     !--push/pop
     procedure          :: push_front
@@ -62,7 +62,7 @@ end type linked_list
 type :: list_iterator
     private
     type(node), pointer :: current => null()
-contains
+  contains
     procedure :: has_value
     procedure :: next
     procedure :: getter
@@ -174,7 +174,7 @@ contains
         p => self%head
         do while (associated(p))
             q => p%next
-            call kill_node(p)  ! dealloc value & nullify next
+            call kill_node(p) ! dealloc value & nullify next
             deallocate(p)
             p => q
         end do
@@ -224,10 +224,10 @@ contains
         class(*), allocatable :: tmp
         call self%at(idx, tmp)
         select type(t => tmp)
-        type is (integer)
-            val = t
-        class default
-            THROW_HARD('not an integer type')
+            type is (integer)
+                val = t
+            class default
+                THROW_HARD('not an integer type')
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine at_int
@@ -239,10 +239,10 @@ contains
         class(*), allocatable :: tmp
         call self%at(idx, tmp)
         select type(t => tmp)
-        type is (real)
-            val = t
-        class default
-            THROW_HARD('not a real type')
+            type is (real)
+                val = t
+            class default
+                THROW_HARD('not a real type')
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine at_real
@@ -254,10 +254,10 @@ contains
         class(*), allocatable :: tmp
         call self%at(idx, tmp)
         select type(t => tmp)
-        type is (complex)
-            val = t
-        class default
-            THROW_HARD('not a complex type')
+            type is (complex)
+                val = t
+            class default
+                THROW_HARD('not a complex type')
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine at_complex
@@ -269,10 +269,10 @@ contains
         class(*), allocatable :: tmp
         call self%at(idx, tmp)
         select type(t => tmp)
-        type is (logical)
-            val = t
-        class default
-            THROW_HARD('not a logical type')
+            type is (logical)
+                val = t
+            class default
+                THROW_HARD('not a logical type')
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine at_logical
@@ -284,10 +284,10 @@ contains
         class(*), allocatable :: tmp
         call self%at(idx, tmp)
         select type(t => tmp)
-        type is (character(*))
-            val = t
-        class default
-            THROW_HARD('not a character type')
+            type is (character(*))
+                val = t
+            class default
+                THROW_HARD('not a character type')
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine at_char
@@ -407,7 +407,7 @@ contains
             self%tail => pnew
         end if
         ! destroy old node (value and pointer) then deallocate it
-        call kill_node(old)   ! this will deallocate old%value and nullify old%next
+        call kill_node(old) ! this will deallocate old%value and nullify old%next
         deallocate(old)
         ! list length unchanged
     end subroutine replace_at
@@ -429,7 +429,7 @@ contains
         prev => null()
         p    => self%head
         if (associated(p, old)) then
-            prev => null()      ! old == head
+            prev => null() ! old == head
         else
             do while (associated(p) .and. .not.associated(p%next, old))
                 p => p%next
@@ -507,7 +507,7 @@ contains
     function end_iter(self) result(it)
         class(linked_list), intent(in) :: self
         type(list_iterator) :: it
-        nullify(it%current)  ! matches C++ end(): a special sentinel
+        nullify(it%current) ! matches C++ end(): a special sentinel
     end function end_iter
 
     pure logical function has_value(self) result(tf)
@@ -555,7 +555,7 @@ contains
             i = i + 1
             p => p%next
         end do
-        i = -1  ! not found
+        i = -1 ! not found
     end function index
 
 end module simple_linked_list

@@ -94,48 +94,48 @@
 !==============================================================================
 module simple_stream_stage_initial_analysis
 use simple_core_module_api
-use simple_refine3D_fnames,               only: refine3D_fsc_fname
-use simple_defs_environment,              only: SIMPLE_STREAM_REFGEN_PARTITION
-use simple_cmdline,                       only: cmdline
-use simple_parameters,                    only: parameters
-use simple_sp_project,                    only: sp_project
-use simple_image,                         only: image
-use simple_image_bin,                     only: image_bin
-use simple_image_msk,                     only: automask2D, automask2D_settings, automask2D_mskdiam
-use simple_imghead,                       only: get_mrc_minmax
-use simple_procimgstk,                    only: scale_imgfile
-use simple_gui_utils,                     only: mrc2jpeg_tiled
-use simple_imgarr_utils,                  only: read_cavgs_into_imgarr, read_stk_into_imgarr, dealloc_imgarr
-use simple_qsys_env,                      only: qsys_env
-use simple_qsys_async_job,                only: qsys_async_job, ASYNC_JOB_IDLE, ASYNC_JOB_DONE, ASYNC_JOB_FAILED
-use simple_rec_list,                      only: rec_list, project_rec
-use simple_stream_watcher,                only: stream_watcher
-use simple_stream_utils,                  only: create_stream_project, import_new_projects, upstream_done
-use simple_stream_state,                  only: ipc_pipe_initial_analysis_in, ipc_pipe_initial_analysis_out
-use simple_ptcl_sieve,                    only: ptcl_sieve, ptcl_sieve_settings, sieve_settings
-use simple_class_compatibility,           only: class_compatibility, support_model_metrics
-use simple_cavg_quality_model,            only: cavg_quality_model, CAVG_QUALITY_MODEL_CHUNK_DEFAULT
-use simple_cavg_quality_types,            only: cavg_quality_result
-use simple_cavg_quality_selection,        only: score_project_cavgs, write_cavg_selection_stacks, write_cavg_stack
-use simple_segdiam_bin_picker,            only: segdiam_bin_picker
-use simple_stream_sigterm,                only: sigterm_received
-use simple_gui_metadata_utils,            only: max_metadata_size
-use simple_gui_metadata_types,            only: GUI_METADATA_STREAM_INITIAL_PICKING_TYPE,&
-                                               &GUI_METADATA_STREAM_INITIAL_ANALYSIS_TYPE,&
-                                               &GUI_METADATA_STREAM_INITIAL_PICKING_MICROGRAPH_TYPE,&
-                                               &GUI_METADATA_STREAM_INITIAL_ANALYSIS_CLS2D_TYPE,&
-                                               &GUI_METADATA_STREAM_INITIAL_ANALYSIS_CLS2D_FINAL_TYPE,&
-                                               &GUI_METADATA_STREAM_INITIAL_ANALYSIS_VOL3D_TYPE
-use simple_gui_metadata_cavg2D,           only: gui_metadata_cavg2D
-use simple_gui_metadata_micrograph,       only: gui_metadata_micrograph
-use simple_gui_metadata_vol3D,            only: gui_metadata_vol3D
-use simple_gui_metadata_stream_update,    only: gui_metadata_stream_update
-use simple_gui_metadata_stream_picking,   only: gui_metadata_stream_picking
+use simple_refine3D_fnames,                      only: refine3D_fsc_fname
+use simple_defs_environment,                     only: SIMPLE_STREAM_REFGEN_PARTITION
+use simple_cmdline,                              only: cmdline
+use simple_parameters,                           only: parameters
+use simple_sp_project,                           only: sp_project
+use simple_image,                                only: image
+use simple_image_bin,                            only: image_bin
+use simple_image_msk,                            only: automask2D, automask2D_settings, automask2D_mskdiam
+use simple_imghead,                              only: get_mrc_minmax
+use simple_procimgstk,                           only: scale_imgfile
+use simple_gui_utils,                            only: mrc2jpeg_tiled
+use simple_imgarr_utils,                         only: read_cavgs_into_imgarr, read_stk_into_imgarr, dealloc_imgarr
+use simple_qsys_env,                             only: qsys_env
+use simple_qsys_async_job,                       only: qsys_async_job, ASYNC_JOB_IDLE, ASYNC_JOB_DONE, ASYNC_JOB_FAILED
+use simple_rec_list,                             only: rec_list, project_rec
+use simple_stream_watcher,                       only: stream_watcher
+use simple_stream_utils,                         only: create_stream_project, import_new_projects, upstream_done
+use simple_stream_state,                         only: ipc_pipe_initial_analysis_in, ipc_pipe_initial_analysis_out
+use simple_ptcl_sieve,                           only: ptcl_sieve, ptcl_sieve_settings, sieve_settings
+use simple_class_compatibility,                  only: class_compatibility, support_model_metrics
+use simple_cavg_quality_model,                   only: cavg_quality_model, CAVG_QUALITY_MODEL_CHUNK_DEFAULT
+use simple_cavg_quality_types,                   only: cavg_quality_result
+use simple_cavg_quality_selection,               only: score_project_cavgs, write_cavg_selection_stacks, write_cavg_stack
+use simple_segdiam_bin_picker,                   only: segdiam_bin_picker
+use simple_stream_sigterm,                       only: sigterm_received
+use simple_gui_metadata_utils,                   only: max_metadata_size
+use simple_gui_metadata_types,                   only: GUI_METADATA_STREAM_INITIAL_PICKING_TYPE,&
+    &GUI_METADATA_STREAM_INITIAL_ANALYSIS_TYPE,&
+    &GUI_METADATA_STREAM_INITIAL_PICKING_MICROGRAPH_TYPE,&
+    &GUI_METADATA_STREAM_INITIAL_ANALYSIS_CLS2D_TYPE,&
+    &GUI_METADATA_STREAM_INITIAL_ANALYSIS_CLS2D_FINAL_TYPE,&
+    &GUI_METADATA_STREAM_INITIAL_ANALYSIS_VOL3D_TYPE
+use simple_gui_metadata_cavg2D,                  only: gui_metadata_cavg2D
+use simple_gui_metadata_micrograph,              only: gui_metadata_micrograph
+use simple_gui_metadata_vol3D,                   only: gui_metadata_vol3D
+use simple_gui_metadata_stream_update,           only: gui_metadata_stream_update
+use simple_gui_metadata_stream_picking,          only: gui_metadata_stream_picking
 use simple_gui_metadata_stream_initial_analysis, only: gui_metadata_stream_initial_analysis
-use simple_stream_pipe,                   only: stream_pipe
-use simple_stream_gui_senders,            only: send_cavgs, send_recent_micrographs
-use simple_mic_import,                    only: append_mics_from_projects
-use simple_mic_selection,                 only: reject_mics_without_particles
+use simple_stream_pipe,                          only: stream_pipe
+use simple_stream_gui_senders,                   only: send_cavgs, send_recent_micrographs
+use simple_mic_import,                           only: append_mics_from_projects
+use simple_mic_selection,                        only: reject_mics_without_particles
 implicit none
 
 public :: stream_stage_initial_analysis
@@ -143,13 +143,13 @@ public :: run_all_stream_stage_initial_analysis_tests
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: NMICS_PLAN(2)       = [100, 500]         ! micrographs of the init cycle, and of the "all" set
-integer, parameter :: MAX_PROJECTS_IMPORT = 50                 ! completed upstream projects taken per pass
-integer, parameter :: NTHUMB_MAX          = 10                 ! most recent micrograph thumbnails sent to the GUI
+integer, parameter :: NMICS_PLAN(2)       = [100, 500] ! micrographs of the init cycle, and of the "all" set
+integer, parameter :: MAX_PROJECTS_IMPORT = 50 ! completed upstream projects taken per pass
+integer, parameter :: NTHUMB_MAX          = 10 ! most recent micrograph thumbnails sent to the GUI
 integer, parameter :: NCLS_MIN            = 10, NCLS_MAX = 100 ! solve2D class-count bounds
-integer, parameter :: NSAMPLE2D           = 2000               ! minimum solve2D sample
-real,    parameter :: LPSTOP2D            = 8.                 ! solve2D low-pass stop (A)
-integer, parameter :: EXTRACT_NTHR        = 4                  ! threads of each extraction (one per project, several at once)
+integer, parameter :: NSAMPLE2D           = 2000 ! minimum solve2D sample
+real,    parameter :: LPSTOP2D            = 8. ! solve2D low-pass stop (A)
+integer, parameter :: EXTRACT_NTHR        = 4 ! threads of each extraction (one per project, several at once)
 ! the state choice's vetoes (follow-up plan, decisions 11-14), PROVISIONAL until a validation run on
 ! datasets with a known answer sets them: one object (its largest component holds this share of the
 ! foreground inside the mask), this share of the candidates' population, and an FSC 0.143
@@ -157,7 +157,7 @@ integer, parameter :: EXTRACT_NTHR        = 4                  ! threads of each
 real,             parameter :: STATE_DOMINANT_FRAC = 0.8
 real,             parameter :: STATE_POP_FLOOR     = 0.1
 real,             parameter :: STATE_RES_FACTOR    = 1.5
-integer,          parameter :: TARGET_NCLS         = 501                       ! rows after class balancing
+integer,          parameter :: TARGET_NCLS         = 501 ! rows after class balancing
 character(len=*), parameter :: PICKREFS_SELECTION  = 'pickrefs_selection.mrcs' ! a GUI selection, written in full before it is published
 
 ! cycle 1 steps
@@ -172,24 +172,24 @@ type :: stream_stage_initial_analysis
     type(parameters), allocatable :: params
     ! allocatable (compile-time policy), allocated in init_params and released in kill
     type(qsys_env), allocatable                :: qenv
-    type(qsys_env), allocatable                :: qenv_local             ! jobs that run on this machine (the reprojection)
-    type(sp_project), allocatable              :: spproj                 ! cycle 1 project
-    type(sp_project), allocatable              :: spproj_part            ! one project of the "all" set
-    type(sp_project), allocatable              :: spproj_all             ! cycle 2 project
+    type(qsys_env), allocatable                :: qenv_local ! jobs that run on this machine (the reprojection)
+    type(sp_project), allocatable              :: spproj ! cycle 1 project
+    type(sp_project), allocatable              :: spproj_part ! one project of the "all" set
+    type(sp_project), allocatable              :: spproj_all ! cycle 2 project
     type(stream_watcher)                       :: project_buff
-    type(rec_list)                             :: project_list           ! one record per accepted imported micrograph
+    type(rec_list)                             :: project_list ! one record per accepted imported micrograph
     type(rec_list)                             :: extracted_project_list ! one record per extracted micrograph of the "all" set
     type(segdiam_bin_picker)                   :: picker
     type(ptcl_sieve), allocatable              :: sieve
-    type(qsys_async_job)                       :: job                    ! the current cycle step's extraction, 2D or 3D run
-    type(qsys_async_job), allocatable          :: extract_jobs(:)        ! the "all" extractions, one per project
+    type(qsys_async_job)                       :: job ! the current cycle step's extraction, 2D or 3D run
+    type(qsys_async_job), allocatable          :: extract_jobs(:) ! the "all" extractions, one per project
     logical, allocatable                       :: extract_collected(:)
     type(stream_pipe)                          :: pipe
     type(gui_metadata_stream_picking)          :: meta_picking
     type(gui_metadata_stream_initial_analysis) :: meta_initial_analysis
     type(gui_metadata_micrograph)              :: meta_micrograph
     type(gui_metadata_cavg2D)                  :: meta_cavg2D, meta_pickrefs
-    type(string)                               :: cwd                    ! absolute stage directory
+    type(string)                               :: cwd ! absolute stage directory
     ! the reprojection of the chosen solve3D state: the volume, the directory of the 3D result,
     ! the state, and the particles' sampling and box the references are rescaled to
     type(string) :: reproj_vol, reproj_dir
@@ -203,13 +203,13 @@ type :: stream_stage_initial_analysis
     integer                   :: step2             = ALL_COLLECT
     integer                   :: nmics_target      = NMICS_PLAN(1)
     integer                   :: n_mics_imported   = 0
-    integer                   :: nmics_failed_pick = 0       ! micrographs imported when cycle 1's pick found no diameter bin
+    integer                   :: nmics_failed_pick = 0 ! micrographs imported when cycle 1's pick found no diameter bin
     integer                   :: n_ptcls_imported  = 0
     integer                   :: n_extract_started = 0
     integer                   :: n_extract_done    = 0
-    integer                   :: box               = 0       ! picking and extraction box (px)
-    real                      :: mskdiam_box       = 0.      ! the box's default mask diameter (A): cycle 1, the sieve and the 3D route
-    real                      :: mskdiam           = 0.      ! mask diameter (A) of cycle 2, from cycle 1's selection
+    integer                   :: box               = 0 ! picking and extraction box (px)
+    real                      :: mskdiam_box       = 0. ! the box's default mask diameter (A): cycle 1, the sieve and the 3D route
+    real                      :: mskdiam           = 0. ! mask diameter (A) of cycle 2, from cycle 1's selection
     integer                   :: vis_cycle         = 0
     logical                   :: l_attached        = .false.
     logical                   :: l_restart         = .false. ! the output directory existed before params%new
@@ -226,9 +226,9 @@ type :: stream_stage_initial_analysis
     logical :: l_final_wait_logged = .false.
     ! waits (s); tests set them to 0, and settle_s to -1 to take files written in the same second
     integer :: settle_s = SHORTWAIT ! an upstream project is taken once untouched longer than this;
-                                             ! preprocessing moves finished projects in with a rename
+    ! preprocessing moves finished projects in with a rename
     integer :: wait_s = WAITTIME ! pause at the end of a pass
-contains
+  contains
     procedure :: new
     procedure :: iterate
     procedure :: finished
@@ -1327,7 +1327,7 @@ contains
     subroutine start_solve2D( qenv, job, params, projfile, outdir, nptcls, nptcls_per_cls, mskdiam )
         class(qsys_env),      intent(inout) :: qenv
         type(qsys_async_job), intent(inout) :: job
-        class(parameters),    intent(in)    :: params  ! the jobs' threads and parts
+        class(parameters),    intent(in)    :: params ! the jobs' threads and parts
         class(string),        intent(in)    :: projfile, outdir
         integer,              intent(in)    :: nptcls, nptcls_per_cls
         real,                 intent(in)    :: mskdiam ! (A)
@@ -1429,7 +1429,7 @@ contains
     ! the selected classes (estimate_mskdiam, capped at @p mskdiam); @p mskdiam when there are
     ! none.
     subroutine select_project_cavgs( spproj, projfile, outdir, mskdiam, n_selected, cavg_inds, cavgs_stk, xtiles, ytiles,&
-            &mskdiam_est, msk_settings )
+        &mskdiam_est, msk_settings )
         type(sp_project),                    intent(inout) :: spproj
         class(string),                       intent(in)    :: projfile, outdir
         real,                                intent(in)    :: mskdiam

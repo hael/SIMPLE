@@ -5,9 +5,9 @@ implicit none
 contains
 
     module subroutine run_all_refine3D_startup_tests()
-        use simple_cmdline,          only: cmdline
-        use simple_parameters,       only: parameters
-        use simple_test_utils,       only: assert_true, assert_false, assert_real, assert_int
+        use simple_cmdline,    only: cmdline
+        use simple_parameters, only: parameters
+        use simple_test_utils, only: assert_true, assert_false, assert_real, assert_int
         class(cmdline),    allocatable :: cline
         class(parameters), allocatable :: params
         type(refine3D_startup) :: producer, consumer

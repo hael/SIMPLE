@@ -241,10 +241,10 @@ contains
             call lst%at(i, x)
             if (.not. allocated(x)) stop "tmp not allocated"
             select type(t => x)
-            type is (integer)
-                call assert_int(i, t, 'integer match')
-            class default
-                stop "unexpected type"
+                type is (integer)
+                    call assert_int(i, t, 'integer match')
+                class default
+                    stop "unexpected type"
             end select
             deallocate(x)
         end do
@@ -259,18 +259,18 @@ contains
         call lst%push_back(-2.25)
         call lst%at(1,x)
         select type(t=>x)
-        type is (real)
-            call assert_real(1.5, t, 1.0e-4, 'real value 1')
-        class default
-            stop "unexpected type"
+            type is (real)
+                call assert_real(1.5, t, 1.0e-4, 'real value 1')
+            class default
+                stop "unexpected type"
         end select
         deallocate(x)
         call lst%at(2,x)
         select type(t=>x)
-        type is (real)
-            call assert_real(-2.25, t, 1.0e-4, 'real value 2')
-        class default
-            stop "unexpected type"
+            type is (real)
+                call assert_real(-2.25, t, 1.0e-4, 'real value 2')
+            class default
+                stop "unexpected type"
         end select
         deallocate(x)
         call lst%kill()
@@ -285,10 +285,10 @@ contains
         call lst%push_back(expected)
         call lst%front(x)
         select type(t=>x)
-        type is (complex)
-            if (abs(t - expected) > 1.0e-12) stop "complex mismatch"
-        class default
-            stop "unexpected type"
+            type is (complex)
+                if (abs(t - expected) > 1.0e-12) stop "complex mismatch"
+            class default
+                stop "unexpected type"
         end select
         deallocate(x)
         call lst%kill()
@@ -302,18 +302,18 @@ contains
         call lst%push_back(.false.)
         call lst%at(1,x)
         select type(t=>x)
-        type is (logical)
-            call assert_true(t, 'logical truth')
-        class default
-            stop "unexpected type"
+            type is (logical)
+                call assert_true(t, 'logical truth')
+            class default
+                stop "unexpected type"
         end select
         deallocate(x)
         call lst%at(2,x)
         select type(t=>x)
-        type is (logical)
-            call assert_false(t, 'logical false')
-        class default
-            stop "unexpected type"
+            type is (logical)
+                call assert_false(t, 'logical false')
+            class default
+                stop "unexpected type"
         end select
         deallocate(x)
         call lst%kill()
@@ -333,10 +333,10 @@ contains
         call lst%push_back('Gamma')
         call lst%at(2,x)
         select type(t=>x)
-        type is (character(*))
-            s = t
-        class default
-            stop "unexpected type"
+            type is (character(*))
+                s = t
+            class default
+                stop "unexpected type"
         end select
         call assert_char(s, 'Beta', 'string match')
         deallocate(x); deallocate(s)
@@ -357,10 +357,10 @@ contains
         call lst%push_back(p)
         call lst%front(x)
         select type(t => x)
-        type is (particle)
-            p2 = t
-        class default
-            stop "unexpected type"
+            type is (particle)
+                p2 = t
+            class default
+                stop "unexpected type"
         end select
         call assert_int(42, p2%id, 'particle id match')
         call assert_real(0.987, p2%score, 1.0e-4, 'particle score match')
@@ -383,10 +383,10 @@ contains
         ! Retrieve stored version
         call lst%front(x)
         select type(t=>x)
-        type is (particle)
-            copied = t
-        class default
-            stop "unexpected type"
+            type is (particle)
+                copied = t
+            class default
+                stop "unexpected type"
         end select
         call assert_int(1, copied%id, 'stored object unchanged by caller mutation')
         deallocate(x)
@@ -410,10 +410,10 @@ contains
         call lst%push_back(p)
         call lst%at(1,x)
         select type(t=>x)
-        type is (particle)
-            restored = t
-        class default
-            stop "unexpected type"
+            type is (particle)
+                restored = t
+            class default
+                stop "unexpected type"
         end select
         ! Modify original external variable
         p%label='corrupted'
@@ -439,8 +439,8 @@ contains
         call assert_int(2, b%size(), 'dest has elements after move')
         call b%front(x)
         select type(t=>x)
-        type is (integer)
-            call assert_int(1, t, 'first element preserved after move')
+            type is (integer)
+                call assert_int(1, t, 'first element preserved after move')
         end select
         deallocate(x)
         call a%kill(); call b%kill()
@@ -471,7 +471,7 @@ contains
         call lst%push_back(20)
         call lst%push_back(30)
         it = lst%begin()
-        call it%next()  ! now points to second element (20)
+        call it%next() ! now points to second element (20)
         call lst%replace_iterator(it, 999)
         ! Iterator should still reference same logical position
         call it%getter(x)

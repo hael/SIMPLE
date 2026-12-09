@@ -174,15 +174,15 @@ contains
     ! state a direct run starts from; then every work project folded into this run's copy of the parent, written once.
     ! l_flex_init: flex_pca first labels the copy and publishes the state weight set the sweep refines (states_in empty).
     subroutine run_refine3D_state_sweep( cline, l_local, states_in, src_projfile, l_flex_init )
-        use simple_refine3D_strategy,   only: select_refine3D_state_rows
-        use simple_state_weight_set,    only: state_weight_set
-        use simple_eo_partition,        only: eo_transaction
-        use simple_rnd,                 only: has_global_seed, rnd_run_seed, seed_rnd_fixed, unset_run_seed
-        use simple_final_halfmaps,      only: final_fsc_valid
-        use simple_refine3D_fnames,     only: refine3D_state_sweep_fname, refine3D_state_vol_fname
-        use simple_syslib,              only: simple_getcwd, simple_chdir, simple_abspath
-        use simple_refine3D_provenance, only: refine3D_provenance, rebind_reference_set, REFSET_OK, REFSET_LEGACY
-        use simple_refine3D_flex_init,  only: refine3D_flex_init_policy, run_refine3D_flex_init
+        use simple_refine3D_strategy,      only: select_refine3D_state_rows
+        use simple_state_weight_set,       only: state_weight_set
+        use simple_eo_partition,           only: eo_transaction
+        use simple_rnd,                    only: has_global_seed, rnd_run_seed, seed_rnd_fixed, unset_run_seed
+        use simple_final_halfmaps,         only: final_fsc_valid
+        use simple_refine3D_fnames,        only: refine3D_state_sweep_fname, refine3D_state_vol_fname
+        use simple_syslib,                 only: simple_getcwd, simple_chdir, simple_abspath
+        use simple_refine3D_provenance,    only: refine3D_provenance, rebind_reference_set, REFSET_OK, REFSET_LEGACY
+        use simple_refine3D_flex_init,     only: refine3D_flex_init_policy, run_refine3D_flex_init
         use, intrinsic :: iso_fortran_env, only: int64
         class(cmdline), intent(inout) :: cline
         logical,        intent(in)    :: l_local
@@ -1047,7 +1047,7 @@ contains
         call os_after%copy(pass_proj%os_ptcl3D)
         call pass_proj%kill
         n        = os_after%get_noris()
-        delta    = res_pass / (0.5 * params%mskdiam)   ! radians
+        delta    = res_pass / (0.5 * params%mskdiam) ! radians
         n_active = 0
         n_moved1 = 0
         n_moved2 = 0
@@ -1742,10 +1742,10 @@ contains
             call cline%set('refine', params%refine)
             if( trim(params%refine).eq.'prob_neigh' )then
                 select case(trim(params%prob_neigh_mode))
-                case('geom', 'state')
-                    call cline%set('prob_neigh_mode', params%prob_neigh_mode)
-                case default
-                    THROW_HARD(WORKFLOW_LABEL//' supports prob_neigh_mode=geom|state')
+                    case('geom', 'state')
+                        call cline%set('prob_neigh_mode', params%prob_neigh_mode)
+                    case default
+                        THROW_HARD(WORKFLOW_LABEL//' supports prob_neigh_mode=geom|state')
                 end select
             endif
         end subroutine validate_classify3D_refs_search_mode

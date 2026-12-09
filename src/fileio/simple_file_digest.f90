@@ -1,15 +1,15 @@
 !@descr: stable 64-bit digests for files and provenance records
 module simple_file_digest
 use, intrinsic :: iso_fortran_env, only: int8, int64
-use simple_fileio, only: fopen, fclose
-use simple_string, only: string
-use simple_syslib, only: file_exists
+use simple_fileio,                 only: fopen, fclose
+use simple_string,                 only: string
+use simple_syslib,                 only: file_exists
 implicit none
 private
 public :: file_digest, digest_begin, digest_text, digest_integer
 
-integer(int64), parameter :: FNV_OFFSET         = int(z'CBF29CE484222325', int64)
-integer(int64), parameter :: FNV_PRIME          = int(z'00000100000001B3', int64)
+integer(int64), parameter :: FNV_OFFSET = int(z'CBF29CE484222325', int64)
+integer(int64), parameter :: FNV_PRIME  = int(z'00000100000001B3', int64)
 
 contains
 

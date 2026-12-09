@@ -4,9 +4,9 @@
 ! The contract: doc/implementation_notes/planned/lm_optimizer.md, decisions 1, 3 and 6, rulings R3 and R4.
 module simple_lm_solver
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_defs,   only: dp
-use simple_error,  only: simple_exception
-use simple_linalg, only: spd_solve_rel
+use simple_defs,                   only: dp
+use simple_error,                  only: simple_exception
+use simple_linalg,                 only: spd_solve_rel
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -38,7 +38,7 @@ integer,  parameter :: LM_MAX_CONSECUTIVE_REJECTIONS = 8
 !> The client of lm_solve. It holds the current point and a trial point (the start, until the first
 !! propose); eval evaluates the trial point, propose forms it from the current one, accept adopts it
 type, abstract :: lm_problem
-contains
+  contains
     procedure(lm_eval_i),       deferred :: eval
     procedure(lm_limit_step_i), deferred :: limit_step
     procedure(lm_propose_i),    deferred :: propose
@@ -53,8 +53,8 @@ end type lm_problem
 type :: lm_options
     integer               :: maxits         = 40
     real(dp)              :: predicted_tol  = LM_PREDICTED_RELATIVE_TOL !< relative to |f|: a smaller prediction ends it unevaluated
-    real(dp)              :: accepted_tol   = LM_ACCEPTED_RELATIVE_TOL  !< relative to |f|: a smaller accepted reduction ends it
-    real(dp)              :: stationary_tol = LM_STATIONARY_TOL         !< on the masked, scaled gradient
+    real(dp)              :: accepted_tol   = LM_ACCEPTED_RELATIVE_TOL !< relative to |f|: a smaller accepted reduction ends it
+    real(dp)              :: stationary_tol = LM_STATIONARY_TOL !< on the masked, scaled gradient
     real(dp), allocatable :: scale(:)
     logical, allocatable  :: active(:)
 end type lm_options

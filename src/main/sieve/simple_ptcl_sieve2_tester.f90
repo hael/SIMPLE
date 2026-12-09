@@ -9,13 +9,13 @@ implicit none
 !! end normally
 type, extends(forked_process) :: classes_left_run
     logical :: l_violate = .false.
-contains
+  contains
     procedure :: execute => run_classes_left
 end type classes_left_run
 
 type, extends(forked_process) :: none_pending_run
     logical :: l_violate = .false.
-contains
+  contains
     procedure :: execute => run_none_pending
 end type none_pending_run
 
@@ -255,11 +255,11 @@ contains
         real(dp) :: pclass(3,5)
         write(*,'(A)') 'test_frame_codes'
         allocate(sieve)
-        pclass(:,1) = [0.95_dp, 0.03_dp, 0.02_dp]   ! junk above the threshold
-        pclass(:,2) = [0.60_dp, 0.30_dp, 0.10_dp]   ! most probably junk, below it
-        pclass(:,3) = [0.30_dp, 0.20_dp, 0.50_dp]   ! most probably protein
-        pclass(:,4) = [0.70_dp, 0.20_dp, 0.10_dp]   ! most probably junk, but no particle
-        pclass(:,5) = [0.70_dp, 0.20_dp, 0.10_dp]   ! most probably junk, but empty
+        pclass(:,1) = [0.95_dp, 0.03_dp, 0.02_dp] ! junk above the threshold
+        pclass(:,2) = [0.60_dp, 0.30_dp, 0.10_dp] ! most probably junk, below it
+        pclass(:,3) = [0.30_dp, 0.20_dp, 0.50_dp] ! most probably protein
+        pclass(:,4) = [0.70_dp, 0.20_dp, 0.10_dp] ! most probably junk, but no particle
+        pclass(:,5) = [0.70_dp, 0.20_dp, 0.10_dp] ! most probably junk, but empty
         call sieve%frame_codes(pclass, [.false., .false., .false., .false., .true.], [5, 5, 5, 0, 5], &
             &[.true., .false., .false., .false., .false.], codes)
         call assert_true(all(codes == [1, 2, 0, 0, 0]), 'red, orange, none, none without particles, none empty')

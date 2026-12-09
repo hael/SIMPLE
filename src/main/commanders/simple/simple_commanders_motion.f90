@@ -15,13 +15,13 @@ end type commander_fractionate_model
 contains
 
     subroutine exec_fractionate_model( self, cline )
-        use simple_error,                              only: simple_exception
-        use simple_core_module_api,                    only: simple_end
-        use simple_fractionate_model_strategy,         only: fractionate_model_strategy, &
-                                                               create_fractionate_model_strategy
-        use simple_string,                             only: string
-        use simple_cmdline,                            only: cmdline
-        use simple_parameters,                         only: parameters
+        use simple_error,                      only: simple_exception
+        use simple_core_module_api,            only: simple_end
+        use simple_fractionate_model_strategy, only: fractionate_model_strategy, &
+            create_fractionate_model_strategy
+        use simple_string,                     only: string
+        use simple_cmdline,                    only: cmdline
+        use simple_parameters,                 only: parameters
         class(commander_fractionate_model), intent(inout) :: self
         class(cmdline),                     intent(inout) :: cline
         class(fractionate_model_strategy), allocatable :: strategy

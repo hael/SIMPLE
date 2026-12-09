@@ -1,7 +1,7 @@
 !@descr: for picking, extraction, and making picking references
 module simple_commanders_pick
 use simple_commanders_api
-use simple_gui_communicator,       only: gui_communicator
+use simple_gui_communicator, only: gui_communicator
 implicit none
 
 public :: commander_pick
@@ -64,10 +64,10 @@ contains
     end subroutine exec_pick
 
     subroutine exec_extract( self, cline )
-        use simple_core_module_api,   only: simple_end
-        use simple_extract_strategy,  only: extract_strategy, create_extract_strategy
-        use simple_cmdline,           only: cmdline
-        use simple_parameters,        only: parameters
+        use simple_core_module_api,  only: simple_end
+        use simple_extract_strategy, only: extract_strategy, create_extract_strategy
+        use simple_cmdline,          only: cmdline
+        use simple_parameters,       only: parameters
         class(commander_extract), intent(inout) :: self
         class(cmdline),           intent(inout) :: cline
         class(extract_strategy), allocatable :: strategy
@@ -89,10 +89,10 @@ contains
     end subroutine exec_extract
 
     subroutine exec_reextract( self, cline )
-        use simple_core_module_api,      only: simple_end
-        use simple_reextract_strategy,   only: reextract_strategy, create_reextract_strategy
-        use simple_cmdline,              only: cmdline
-        use simple_parameters,           only: parameters
+        use simple_core_module_api,    only: simple_end
+        use simple_reextract_strategy, only: reextract_strategy, create_reextract_strategy
+        use simple_cmdline,            only: cmdline
+        use simple_parameters,         only: parameters
         class(commander_reextract), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
         class(reextract_strategy), allocatable :: strategy

@@ -1,11 +1,11 @@
 !@descr: sigma2 store fixtures shared by testers: a committed unit store and a header-word patch (simple_sigma2_state_file)
 module simple_test_sigma2_fixture
 use, intrinsic :: iso_fortran_env, only: int64, real32
-use simple_syslib,            only: del_file
-use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_init_header, sigma2_state_create_candidate,&
-                                   &sigma2_state_write_particles, sigma2_state_write_global, sigma2_state_publish,&
-                                   &SIGMA2_PROV_PSPEC
-use simple_test_utils,        only: assert_true, assert_int
+use simple_syslib,                 only: del_file
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, sigma2_state_create_candidate,&
+    &sigma2_state_write_particles, sigma2_state_write_global, sigma2_state_publish,&
+    &SIGMA2_PROV_PSPEC
+use simple_test_utils,             only: assert_true, assert_int
 implicit none
 private
 public :: write_test_sigma2_store, patch_sigma2_header_word

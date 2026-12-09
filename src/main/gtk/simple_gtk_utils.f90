@@ -3,14 +3,14 @@
 ! (the GDK accessors take C pointers); gtkui_choice_dialog stands in for the variadic GTK dialog constructors.
 module simple_gtk_utils
 use, intrinsic :: iso_c_binding, only: c_ptr, c_funptr, c_int, c_double, c_null_char, c_null_ptr, c_loc
-use simple_defs, only: dp
-use gtk,         only: gtk_init_check, gtk_application_new, gtk_widget_set_margin_start, gtk_widget_set_margin_end, &
+use simple_defs,                 only: dp
+use gtk,                         only: gtk_init_check, gtk_application_new, gtk_widget_set_margin_start, gtk_widget_set_margin_end, &
     gtk_widget_set_margin_top, gtk_widget_set_margin_bottom, gtk_widget_get_window, gtk_widget_show_all, &
     gtk_widget_destroy, gtk_window_set_title, gtk_window_set_transient_for, gtk_window_set_modal, gtk_dialog_new, &
     gtk_dialog_add_button, gtk_dialog_get_content_area, gtk_dialog_run, gtk_container_add, gtk_label_new, &
     g_signal_connect, TRUE, FALSE, G_APPLICATION_NON_UNIQUE, GDK_BUTTON_PRESS, GDK_SCROLL_UP, GDK_SCROLL_DOWN
-use g,           only: g_application_run, g_object_unref
-use gdk,         only: gdk_event_get_coords, gdk_event_get_state, gdk_event_get_button, gdk_event_get_scroll_deltas, &
+use g,                           only: g_application_run, g_object_unref
+use gdk,                         only: gdk_event_get_coords, gdk_event_get_state, gdk_event_get_button, gdk_event_get_scroll_deltas, &
     gdk_event_get_scroll_direction, gdk_event_get_keyval, gdk_event_get_event_type, gdk_event_triggers_context_menu, &
     gdk_window_set_cursor
 implicit none

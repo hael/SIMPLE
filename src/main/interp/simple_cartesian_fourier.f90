@@ -143,7 +143,7 @@ contains
     !! the taps that enter or leave as the nearest point changes (continuous value and derivatives). inside is false
     !! when a location lies off the wrap table (its entries zero). A single point is n = 1
     pure subroutine gather_packed_bspline3_window_grad_n( cmat, wrap_lower, wrap, n, locx, locy, locz, value, dx, dy, dz,&
-            &inside )
+        &inside )
         complex, intent(in)  :: cmat(:,:,:)
         integer, intent(in)  :: wrap_lower, n
         integer, intent(in)  :: wrap(wrap_lower:)

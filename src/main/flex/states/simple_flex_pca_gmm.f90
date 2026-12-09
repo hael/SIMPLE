@@ -123,7 +123,7 @@ contains
         do q = 1, nk
             trS = trS + S(q,q)
         end do
-        trS = sqrt(trS / real(nk,dp))          ! reported in the bandwidth column: the tied scale
+        trS = sqrt(trS / real(nk,dp)) ! reported in the bandwidth column: the tied scale
         do state = 1, nstates
             weights(:,state)  = real(resp(:,state))
             neff(state)       = real(kish_ess(resp(:,state)))
@@ -252,7 +252,7 @@ contains
             do s = 1, kfit
                 if( pifit(s) < 0.25d0/real(kfit,dp) ) macro(s) = -1
             end do
-            if( count(macro == 0) == 0 ) macro = 0        ! all trivial: no exclusion possible
+            if( count(macro == 0) == 0 ) macro = 0 ! all trivial: no exclusion possible
             nmac = 0
             do s = 1, kfit
                 if( macro(s) /= 0 ) cycle
@@ -507,7 +507,7 @@ contains
         end do
         do s = 1, bm
             neff_m(s) = real(count(lab_m == s))
-            bw_m(s)   = real(dsum(s)/real(max(1, count(lab_m == s)),dp))   ! mean distance to the target
+            bw_m(s)   = real(dsum(s)/real(max(1, count(lab_m == s)),dp)) ! mean distance to the target
         end do
         write(logfhandle,'(A,I0,A)') '>>> FLEX_PCA GMM AUTO continuum macro-cluster: ', bm, &
             &' k-means regions in the standardised latent (nearest target, unit weight)'

@@ -77,67 +77,67 @@ contains
         if( mirr_proj ) call pftc%mirror_ref_bank(refs_state, partners, frame_angles)
         ! cleanup
         deallocate(rotmats, hkcoords)
-        contains
+    contains
 
-            subroutine fproject_polar_batch_opt_kernel( cmat_exp, refs )
-                complex(sp), intent(in)    :: cmat_exp(cdim(1),cdim(2),cdim(3))
-                complex(sp), intent(inout) :: refs(:,:,:)
-                complex(sp) :: fc
-                real        :: base(3), locpd(3), wx(3), wy(3), wz(3), px, py, sx, sy, sz
-                integer     :: irot, i, j, kk, l, i0p(3), ix, iy, iz
-                !$omp parallel do collapse(3) proc_bind(close) default(shared) schedule(static) &
-                !$omp& firstprivate(kb,nproj,nk,pftsz,iwinsz,wdim,clb) &
-                !$omp& private(iproj,kk,irot,px,py,locpd,i0p,base,sx,sy,sz,wx,wy,wz,fc,i,j,l,ix,iy,iz)
-                do iproj = 1, nproj
-                    do kk = 1, nk
-                        do irot = 1, pftsz
-                            ! padded coordinates
-                            px = hkcoords(1,irot,kk)
-                            py = hkcoords(2,irot,kk)
-                            ! rotated padded coordinates
-                            locpd(1) = px*rotmats(1,1,iproj) + py*rotmats(2,1,iproj)
-                            locpd(2) = px*rotmats(1,2,iproj) + py*rotmats(2,2,iproj)
-                            locpd(3) = px*rotmats(1,3,iproj) + py*rotmats(2,3,iproj)
-                            ! 3D grid indices of interpolation window
-                            i0p  = nint(locpd) - iwinsz
-                            base = real(i0p, sp) - locpd
-                            ! weights pre-computation and normalization
-                            sx = 0.0
-                            sy = 0.0
-                            sz = 0.0
-                            do i = 1, wdim
-                                ! weights
-                                wx(i) = apod_fast_device(kb, base(1) + real(i-1, sp))
-                                wy(i) = apod_fast_device(kb, base(2) + real(i-1, sp))
-                                wz(i) = apod_fast_device(kb, base(3) + real(i-1, sp))
-                                ! accumulate sums
-                                sx = sx + wx(i)
-                                sy = sy + wy(i)
-                                sz = sz + wz(i)
-                            enddo
-                            ! weights normalization
-                            wx(:wdim) = wx(:wdim) / sx
-                            wy(:wdim) = wy(:wdim) / sy
-                            wz(:wdim) = wz(:wdim) / sz
-                            ! weighted Fourier interpolation
-                            i0p = i0p - clb ! adjust for base-1 reindexing
-                            fc  = CMPLX_ZERO
-                            do l = 1, wdim
-                                do j = 1, wdim
-                                    do i = 1, wdim
-                                        ix = i0p(1) + i
-                                        iy = i0p(2) + j
-                                        iz = i0p(3) + l
-                                        fc = fc + wx(i) * wy(j) * wz(l) * cmat_exp(ix, iy, iz)
-                                    enddo
+        subroutine fproject_polar_batch_opt_kernel( cmat_exp, refs )
+            complex(sp), intent(in)    :: cmat_exp(cdim(1),cdim(2),cdim(3))
+            complex(sp), intent(inout) :: refs(:,:,:)
+            complex(sp) :: fc
+            real        :: base(3), locpd(3), wx(3), wy(3), wz(3), px, py, sx, sy, sz
+            integer     :: irot, i, j, kk, l, i0p(3), ix, iy, iz
+            !$omp parallel do collapse(3) proc_bind(close) default(shared) schedule(static) &
+            !$omp& firstprivate(kb,nproj,nk,pftsz,iwinsz,wdim,clb) &
+            !$omp& private(iproj,kk,irot,px,py,locpd,i0p,base,sx,sy,sz,wx,wy,wz,fc,i,j,l,ix,iy,iz)
+            do iproj = 1, nproj
+                do kk = 1, nk
+                    do irot = 1, pftsz
+                        ! padded coordinates
+                        px = hkcoords(1,irot,kk)
+                        py = hkcoords(2,irot,kk)
+                        ! rotated padded coordinates
+                        locpd(1) = px*rotmats(1,1,iproj) + py*rotmats(2,1,iproj)
+                        locpd(2) = px*rotmats(1,2,iproj) + py*rotmats(2,2,iproj)
+                        locpd(3) = px*rotmats(1,3,iproj) + py*rotmats(2,3,iproj)
+                        ! 3D grid indices of interpolation window
+                        i0p  = nint(locpd) - iwinsz
+                        base = real(i0p, sp) - locpd
+                        ! weights pre-computation and normalization
+                        sx = 0.0
+                        sy = 0.0
+                        sz = 0.0
+                        do i = 1, wdim
+                            ! weights
+                            wx(i) = apod_fast_device(kb, base(1) + real(i-1, sp))
+                            wy(i) = apod_fast_device(kb, base(2) + real(i-1, sp))
+                            wz(i) = apod_fast_device(kb, base(3) + real(i-1, sp))
+                            ! accumulate sums
+                            sx = sx + wx(i)
+                            sy = sy + wy(i)
+                            sz = sz + wz(i)
+                        enddo
+                        ! weights normalization
+                        wx(:wdim) = wx(:wdim) / sx
+                        wy(:wdim) = wy(:wdim) / sy
+                        wz(:wdim) = wz(:wdim) / sz
+                        ! weighted Fourier interpolation
+                        i0p = i0p - clb ! adjust for base-1 reindexing
+                        fc  = CMPLX_ZERO
+                        do l = 1, wdim
+                            do j = 1, wdim
+                                do i = 1, wdim
+                                    ix = i0p(1) + i
+                                    iy = i0p(2) + j
+                                    iz = i0p(3) + l
+                                    fc = fc + wx(i) * wy(j) * wz(l) * cmat_exp(ix, iy, iz)
                                 enddo
                             enddo
-                            refs(irot,kk,iproj) = fc * PAD_FAC_SCALING
                         enddo
+                        refs(irot,kk,iproj) = fc * PAD_FAC_SCALING
                     enddo
                 enddo
-                !$omp end parallel do
-            end subroutine fproject_polar_batch_opt_kernel
+            enddo
+            !$omp end parallel do
+        end subroutine fproject_polar_batch_opt_kernel
 
     end subroutine fproject_polar_batch_opt
 

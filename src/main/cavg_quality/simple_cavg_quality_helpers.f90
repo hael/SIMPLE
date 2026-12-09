@@ -2,8 +2,8 @@
 module simple_cavg_quality_helpers
 use simple_string,             only: string
 use simple_cavg_quality_types, only: CAVG_REJECT_REASON_NONE, CAVG_REJECT_REASON_POP, &
-                                     CAVG_REJECT_REASON_BAD_PIXELS, CAVG_REJECT_REASON_NO_COMPONENT, CAVG_REJECT_REASON_MASK_GEOMETRY, &
-                                     CAVG_REJECT_REASON_MODEL
+    CAVG_REJECT_REASON_BAD_PIXELS, CAVG_REJECT_REASON_NO_COMPONENT, CAVG_REJECT_REASON_MASK_GEOMETRY, &
+    CAVG_REJECT_REASON_MODEL
 implicit none
 private
 

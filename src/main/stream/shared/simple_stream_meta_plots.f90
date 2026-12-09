@@ -15,11 +15,11 @@
 !   window to keep the whole run, the rate plot keeps its newest intervals.
 !==============================================================================
 module simple_stream_meta_plots
-use simple_oris,                    only: oris
-use simple_string,                  only: string
-use simple_histogram,               only: histogram
-use simple_gui_metadata_histogram,  only: gui_metadata_histogram
-use simple_gui_metadata_timeplot,   only: gui_metadata_timeplot, MAX_TIMEPLOT_POINTS
+use simple_oris,                   only: oris
+use simple_string,                 only: string
+use simple_histogram,              only: histogram
+use simple_gui_metadata_histogram, only: gui_metadata_histogram
+use simple_gui_metadata_timeplot,  only: gui_metadata_timeplot, MAX_TIMEPLOT_POINTS
 implicit none
 
 public :: set_histogram_from_oris, set_timeplot_from_oris, set_rate_timeplot, recent_shifts_by_optics_group

@@ -4,12 +4,12 @@
 ! consumer runs as without it (doc/algorithms/class_student.md).
 module simple_class_candidates
 use, intrinsic :: iso_fortran_env, only: int8, int16, int32, int64
-use simple_error,       only: simple_exception
-use simple_oris,        only: oris
-use simple_ptcl_layout, only: ptcl_layout_digest
-use simple_sp_project,  only: sp_project
-use simple_string,      only: string
-use simple_syslib,      only: file_exists, simple_abspath
+use simple_error,                  only: simple_exception
+use simple_oris,                   only: oris
+use simple_ptcl_layout,            only: ptcl_layout_digest
+use simple_sp_project,             only: sp_project
+use simple_string,                 only: string
+use simple_syslib,                 only: file_exists, simple_abspath
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -21,17 +21,17 @@ character(len=*), parameter :: IMGKIND          = 'class_candidates'
 character(len=8), parameter :: MAGIC            = 'CLSCAND1'
 character(len=8), parameter :: MAGIC_PART       = 'CLSCANDP' !< a distributed part's rows fromp..top, merged by publish_parts
 integer,          parameter :: VERSION          = 1
-integer,          parameter :: CANDS_OK         = 0          !< opened
-integer,          parameter :: CANDS_NONE       = 1          !< the project registers no artifact
-integer,          parameter :: CANDS_UNREADABLE = 2          !< registered, but missing or not this format
-integer,          parameter :: CANDS_STALE      = 3          !< another particle layout or another class count
+integer,          parameter :: CANDS_OK         = 0 !< opened
+integer,          parameter :: CANDS_NONE       = 1 !< the project registers no artifact
+integer,          parameter :: CANDS_UNREADABLE = 2 !< registered, but missing or not this format
+integer,          parameter :: CANDS_STALE      = 3 !< another particle layout or another class count
 
 type :: class_candidates
     private
     integer                     :: nrows  = 0, ncls = 0, kmax = 0
     integer(int64)              :: digest = 0_int64
-    integer(int8), allocatable  :: route(:)   !< (nrows) 1 seeded, 2 dense, 0 not predicted
-    integer(int8), allocatable  :: ncand(:)   !< (nrows)
+    integer(int8), allocatable  :: route(:) !< (nrows) 1 seeded, 2 dense, 0 not predicted
+    integer(int8), allocatable  :: ncand(:) !< (nrows)
     integer(int16), allocatable :: cands(:,:) !< (kmax, nrows)
     logical                     :: exists = .false.
   contains

@@ -46,7 +46,7 @@ contains
     subroutine test_push_and_set()
         type(hash) :: h
         real(dp)   :: val
-        h = hash(2)  ! constructor_by_sz
+        h = hash(2) ! constructor_by_sz
         ! push_dp: real(dp)
         call h%push('k1', 1.5_dp)
         call assert_int(1, h%size_of(), 'push_dp: size_of == 1 after first push')
@@ -130,7 +130,7 @@ contains
         integer    :: ival
         h = hash()
         call h%set('a', 1.25_dp)
-        call h%set('b', 5)        ! integer
+        call h%set('b', 5) ! integer
         call h%set('c', 3.75_dp)
         ! get() returns real(sp)
         vsp = h%get('a')

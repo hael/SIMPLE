@@ -13,9 +13,9 @@ private
 type :: ctf_estimate_iter
     type(image) :: micrograph, thumbnail, img_jpg, pspec4viz
   contains
-      procedure          :: iterate
-      procedure, private :: gen_thumbnail
-      procedure          :: kill
+    procedure          :: iterate
+    procedure, private :: gen_thumbnail
+    procedure          :: kill
 end type ctf_estimate_iter
 
 contains
@@ -34,7 +34,7 @@ contains
         real                   :: phlim_lo, phlim_hi
         character(len=STDLEN)  :: phmsg
         if( .not. file_exists(moviename_forctf) )&
-        & write(logfhandle,*) 'inputted micrograph does not exist: ', moviename_forctf%to_char()
+            & write(logfhandle,*) 'inputted micrograph does not exist: ', moviename_forctf%to_char()
         call find_ldim_nptcls(moviename_forctf, ldim, nframes)
         if( nframes /= 1 )then
             write(logfhandle,*) 'nframes: ', nframes

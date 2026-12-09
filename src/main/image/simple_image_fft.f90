@@ -157,16 +157,16 @@ contains
                         indk = min(max(1,k+mk+1),self%ldim(2))
                         indl = min(max(1,l+ml+1),self%ldim(3))
                         select case(which_flag)
-                        case (0)
-                            img%rmat(indh,indk,indl) = real(comp)
-                        case(1)
-                            img%rmat(indh,indk,indl) = real(comp*conjg(comp))
-                        case(2)
-                            img%rmat(indh,indk,indl) = sqrt(real(comp*conjg(comp)))
-                        case (3)
-                            img%rmat(indh,indk,indl) = log(1.0+real(comp*conjg(comp)))
-                        case(4)
-                            img%rmat(indh,indk,indl) = phase_angle(comp)
+                            case (0)
+                                img%rmat(indh,indk,indl) = real(comp)
+                            case(1)
+                                img%rmat(indh,indk,indl) = real(comp*conjg(comp))
+                            case(2)
+                                img%rmat(indh,indk,indl) = sqrt(real(comp*conjg(comp)))
+                            case (3)
+                                img%rmat(indh,indk,indl) = log(1.0+real(comp*conjg(comp)))
+                            case(4)
+                                img%rmat(indh,indk,indl) = phase_angle(comp)
                         end select
                     end do
                 end do
@@ -339,7 +339,7 @@ contains
         ! n3 is always 1 here
         n1  = self%ldim(1)
         n2  = self%ldim(2)
-        n   = n1   ! assume square: n1==n2
+        n   = n1 ! assume square: n1==n2
         n1o = self_out%ldim(1)
         n2o = self_out%ldim(2)
         h1o = n1o/2
@@ -629,7 +629,7 @@ contains
         logical,         intent(in)    :: lmsk(self%ldim(1),self%ldim(2),self%ldim(3))
         class(image),    intent(inout) :: self_out
         real,            intent(in)    :: shvec(2)
-        class(ctf),      intent(inout) :: tfun     !< CTF object
+        class(ctf),      intent(inout) :: tfun !< CTF object
         type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
         real, parameter :: SHTHRESH = 0.001
         ! FFT / phase
@@ -721,7 +721,7 @@ contains
         ! ============================================================
         ! CLIP (+ optional SHIFT in Fourier space) using phase recurrence
         ! ============================================================
-         !---initialize CTF
+        !---initialize CTF
         call tfun%init(ctfparms%dfx, ctfparms%dfy, ctfparms%angast) ! conversions
         ctfvals         = tfun%get_ctfvars(ctfparms%phshift)
         wl              = ctfvals%wl
@@ -862,7 +862,7 @@ contains
         class(image),    intent(inout) :: self
         class(image),    intent(inout) :: self_out
         real,            intent(in)    :: shvec(2)
-        class(ctf),      intent(inout) :: tfun     !< CTF object
+        class(ctf),      intent(inout) :: tfun !< CTF object
         type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
         real, parameter :: SHTHRESH = 0.001
         real, parameter :: ONE      = 1.0
@@ -895,7 +895,7 @@ contains
         scale_cmat = 1.0_c_float / real(n1*n2, c_float)
         self%cmat  = self%cmat * scale_cmat
         self%ft    = .true.
-         !---initialize CTF
+        !---initialize CTF
         call tfun%init(ctfparms%dfx, ctfparms%dfy, ctfparms%angast) ! conversions
         ctfvals         = tfun%get_ctfvars(ctfparms%phshift)
         wl              = ctfvals%wl

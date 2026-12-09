@@ -7,8 +7,8 @@
 !! is flushed and then atomically renamed over the artifact (the destination is never deleted first),
 !! so a crash leaves the previous complete artifact, never a torn one. A states-only resume (infile=) reads the raw block and adopts the trailing block when present.
 module simple_flex_pca_embedding_io
-use simple_core_module_api, only: del_file, dp, file_exists, logfhandle, simple_copy_file, simple_exception, string
-use simple_syslib,          only: simple_atomic_replace, simple_sync_file
+use simple_core_module_api,  only: del_file, dp, file_exists, logfhandle, simple_copy_file, simple_exception, string
+use simple_syslib,           only: simple_atomic_replace, simple_sync_file
 use simple_flex_pca_records, only: flex_selection, flex_fit_model, flex_latent
 implicit none
 private
@@ -17,13 +17,13 @@ private
 public :: write_embedding_cache, read_embedding_cache
 public :: write_noise_scale, read_noise_scale, write_deconv_block, read_deconv_block
 
-character(len=8), parameter :: COV_CACHE_MAGIC   = 'SIMPLFXC'
+character(len=8), parameter :: COV_CACHE_MAGIC = 'SIMPLFXC'
 ! Bump whenever the artifact layout changes; read_embedding_cache rejects any other version.
-integer,          parameter :: COV_CACHE_VERSION = 5   ! 5: trailing block = noise scale, then the optional deconvolution
+integer, parameter :: COV_CACHE_VERSION = 5 ! 5: trailing block = noise scale, then the optional deconvolution
 !> trailing block of the SAME file: the noise scale, then (flag 1) the deconvolved coordinates and
 !! precisions and the mixture labels; a resume adopts it from infile, so no second file and no K ladder
-character(len=8), parameter :: COV_TRAIL_MAGIC   = 'SIMPLFXD'
-character(len=*), parameter :: PART_SUFFIX       = '.part'
+character(len=8), parameter :: COV_TRAIL_MAGIC = 'SIMPLFXD'
+character(len=*), parameter :: PART_SUFFIX     = '.part'
 
 contains
 
@@ -62,8 +62,8 @@ contains
 
     subroutine read_embedding_cache( fname, box_crop, smpd_crop, sel, model, latent )
         type(flex_selection), intent(in)    :: sel
-        type(flex_fit_model), intent(inout) :: model    !< ncomp, eigvals, sig2_eff read
-        type(flex_latent),    intent(inout) :: latent   !< z, contrast, residual energies, precision read
+        type(flex_fit_model), intent(inout) :: model !< ncomp, eigvals, sig2_eff read
+        type(flex_latent),    intent(inout) :: latent !< z, contrast, residual energies, precision read
         character(len=*),     intent(in)    :: fname
         integer,              intent(in)    :: box_crop !< the run's working lattice; 0 skips the lattice check
         real,                 intent(in)    :: smpd_crop

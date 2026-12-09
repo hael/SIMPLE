@@ -14,13 +14,13 @@ real(dp), parameter :: FLEX_FSC_SIGNAL_THRESHOLD = 0.143_dp
 
 ! flex_pca working sampling. 2*smpd_crop is the working Nyquist; the 1.25 safety factor keeps the
 ! covariance band clear of it
-real,     parameter :: COV_LP_OVER_NYQUIST = 2.5
-real,     parameter :: COV_LP_DEFAULT      = 16.0 !< default lp (A); smpd_target = lp / COV_LP_OVER_NYQUIST; also the flex_pca UI default
-integer,  parameter :: COV_MINBOX          = 64   !< smallest working box
+real,    parameter :: COV_LP_OVER_NYQUIST = 2.5
+real,    parameter :: COV_LP_DEFAULT      = 16.0 !< default lp (A); smpd_target = lp / COV_LP_OVER_NYQUIST; also the flex_pca UI default
+integer, parameter :: COV_MINBOX          = 64 !< smallest working box
 
 !> flex_pca state initialization of the refine3D workflows (simple_refine3D_flex_init): the smallest state
 !! count it delivers, and the population floor (min_state_frac) it runs at unless the command line gives one
-integer,  parameter :: FLEX_INIT_MIN_NSTATES    = 3
-real,     parameter :: FLEX_INIT_MIN_STATE_FRAC = 0.1
+integer, parameter :: FLEX_INIT_MIN_NSTATES    = 3
+real,    parameter :: FLEX_INIT_MIN_STATE_FRAC = 0.1
 
 end module simple_defs_flex

@@ -45,7 +45,7 @@ contains
         smax  = maxval(self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3)))
         delta = smax - smin
         self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3)) =&
-        &(self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3)) - smin)/delta
+            &(self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3)) - smin)/delta
     end subroutine norm_minmax
 
     module subroutine norm4viz( self, brightness, maxmin)
@@ -63,11 +63,11 @@ contains
             call self%norm_minmax
             brightness_l = brightness_l - 128.0
             self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3)) = brightness_l + 256 *&
-            &self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3))
+                &self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3))
         else
             call self%norm
             self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3)) = brightness_l + 10.5 *& ! magic numbers from Joe
-            &self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3))
+                &self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3))
         endif
         ! thresholding
         where( self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3)) > 255. )

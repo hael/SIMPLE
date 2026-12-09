@@ -401,33 +401,33 @@ contains
     end function starfile_table__getValue_bool
 
     function starfile_table__getValue_string(this, EMDL_id, str, object_id) result(aresult)
-      type(starfile_table_type),     intent(inout) :: this
-      integer(C_int),                intent(in)    :: EMDL_id
-      character(len=:), allocatable, intent(out)   :: str
-      integer(C_long), optional,     intent(in)    :: object_id
-      character(len=1,kind=C_char), dimension(:), pointer :: f_str
-      logical         :: aresult
-      type(C_ptr)     :: c_str
-      integer(c_int)  :: alen
-      integer         :: i
-      logical(C_bool) :: aresult2
-      integer(C_long) :: object_id_here
-      if( present(object_id) ) then
-          object_id_here = object_id
-      else
-          object_id_here = -1
-      end if
-      call C_starfile_table__getValue_string(this%object, EMDL_id, c_str, &
-                                             object_id_here, alen, aresult2)              ! first call C routine
-      if (aresult2) then
-         allocate( character(len=alen) :: str )                                           ! allocate memory for the fortran string
-         call c_f_pointer(c_str, f_str, [alen])                                           ! cast c-pointer to fortran pointer
-         do i = 1, alen
-            str(i:i) = f_str(i)                                                           ! copy over the data
-         end do
-         call C_dealloc_str(c_str)                                                        ! free c-pointer to avoid memory leak
-      end if
-      aresult = aresult2
+        type(starfile_table_type),     intent(inout) :: this
+        integer(C_int),                intent(in)    :: EMDL_id
+        character(len=:), allocatable, intent(out)   :: str
+        integer(C_long), optional,     intent(in)    :: object_id
+        character(len=1,kind=C_char), dimension(:), pointer :: f_str
+        logical         :: aresult
+        type(C_ptr)     :: c_str
+        integer(c_int)  :: alen
+        integer         :: i
+        logical(C_bool) :: aresult2
+        integer(C_long) :: object_id_here
+        if( present(object_id) ) then
+            object_id_here = object_id
+        else
+            object_id_here = -1
+        end if
+        call C_starfile_table__getValue_string(this%object, EMDL_id, c_str, &
+                                               object_id_here, alen, aresult2) ! first call C routine
+        if (aresult2) then
+            allocate( character(len=alen) :: str ) ! allocate memory for the fortran string
+            call c_f_pointer(c_str, f_str, [alen]) ! cast c-pointer to fortran pointer
+            do i = 1, alen
+                str(i:i) = f_str(i) ! copy over the data
+            end do
+            call C_dealloc_str(c_str) ! free c-pointer to avoid memory leak
+        end if
+        aresult = aresult2
     end function starfile_table__getValue_string
 
     subroutine starfile_table__clear(this)
@@ -480,11 +480,11 @@ contains
         if( allocated(str) ) deallocate(str)
         allocate( character(len=partlength) :: str )
         call c_f_pointer(c_str, f_str, [partlength])
-         do i = 1, int(partlength)
-             str(i:i) = f_str(i)
+        do i = 1, int(partlength)
+            str(i:i) = f_str(i)
         end do
         call C_dealloc_str(c_str)
-         length = int(partlength)
+        length = int(partlength)
     end subroutine starfile_table__write_omem
 
     subroutine starfile_table__close_ofile(this)
@@ -602,11 +602,11 @@ contains
             allocate( character(len=alen) :: buffer ) 
             call c_f_pointer(c_str, f_str, [alen]) ! cast c-pointer to fortran pointer
             do i = 1, alen
-                buffer(i:i) = f_str(i)             ! copy over the data
+                buffer(i:i) = f_str(i) ! copy over the data
             end do
-            names(nr) = buffer                     ! set string
+            names(nr) = buffer ! set string
             deallocate(buffer)
-            call C_dealloc_str(c_str)              ! free c-pointer to avoid memory leak
+            call C_dealloc_str(c_str) ! free c-pointer to avoid memory leak
         end do
     end subroutine starfile_table__getnames
 

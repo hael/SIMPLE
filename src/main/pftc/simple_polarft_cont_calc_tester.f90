@@ -16,19 +16,19 @@ use simple_polarft_calc,            only: vol_pad2ref_pfts_opt
 use simple_ori_utils,               only: euler2m
 use simple_test_polar_fixture,      only: shift_args, rotate_half_ring
 use simple_test_utils
-use, intrinsic :: ieee_arithmetic,  only: ieee_is_finite
+use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 !$ use omp_lib,                     only: omp_set_num_threads, omp_get_num_threads
 implicit none
 
 ! the phantom of simple_pftc_inplane_tester: box 64 at 1.3 A, four Gaussian blobs
-integer,          parameter :: BOX          = 64
-real,             parameter :: SMPD         = 1.3
-real,             parameter :: MSKDIAM      = 60.
-real,             parameter :: TRS          = 5.
-real,             parameter :: LP_LOW       = 8.
-real,             parameter :: LP_FULL      = 2.7
-character(len=*), parameter :: PHANTOM_FILE = 'polarft_cont_phantom.mrc'
-integer,          parameter :: NBLOBS       = 4
+integer,          parameter :: BOX            = 64
+real,             parameter :: SMPD           = 1.3
+real,             parameter :: MSKDIAM        = 60.
+real,             parameter :: TRS            = 5.
+real,             parameter :: LP_LOW         = 8.
+real,             parameter :: LP_FULL        = 2.7
+character(len=*), parameter :: PHANTOM_FILE   = 'polarft_cont_phantom.mrc'
+integer,          parameter :: NBLOBS         = 4
 real,             parameter :: CTRS(3,NBLOBS) = reshape([&
     &-9.0, -5.0,  3.0, &
     & 7.0,  8.0, -5.0, &
@@ -38,32 +38,32 @@ real,             parameter :: SIGMAS(NBLOBS) = [3.5, 4.0, 3.0, 3.8]
 real,             parameter :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
 ! T1/T2 (frozen in Phase 0, polar_continuous_view.md Progress): the 20 directions of the nspace=20 spiral, the judged
 ! shells 2-17, and the KB bank's per-shell relative RMS errors of the section and of its normal derivative; floor 2x KB
-integer,          parameter :: NSPACE_T12 = 20
-integer,          parameter :: KJUDGE(2)  = [2, 17]
-real(dp),         parameter :: KB_SECT_ERR(2:17) = [5.0326d-02, 6.7328d-02, 5.4585d-02, 4.9003d-02, 5.2065d-02, &
+integer,  parameter :: NSPACE_T12   = 20
+integer,  parameter :: KJUDGE(2)    = [2, 17]
+real(dp), parameter :: KB_SECT_ERR(2:17) = [5.0326d-02, 6.7328d-02, 5.4585d-02, 4.9003d-02, 5.2065d-02, &
     &5.5024d-02, 5.7793d-02, 5.5900d-02, 5.4462d-02, 5.9976d-02, 6.4599d-02, 6.2582d-02, 6.3757d-02, 6.9081d-02, &
     &7.3676d-02, 7.9389d-02]
-real(dp),         parameter :: KB_DNV_ERR(2:17)  = [1.2680d-01, 9.8836d-02, 9.3614d-02, 9.8526d-02, 9.7769d-02, &
+real(dp), parameter :: KB_DNV_ERR(2:17)  = [1.2680d-01, 9.8836d-02, 9.3614d-02, 9.8526d-02, 9.7769d-02, &
     &1.0279d-01, 1.0630d-01, 9.7726d-02, 1.0088d-01, 1.1254d-01, 1.0753d-01, 1.0549d-01, 1.0019d-01, 1.0729d-01, &
     &1.1706d-01, 1.1582d-01]
-real(dp),         parameter :: FLOOR_FACTOR = 2.d0
+real(dp), parameter :: FLOOR_FACTOR = 2.d0
 ! Baseline reproduction includes one single-precision epsilon of the strongest judged shell's RMS.
-real(dp),         parameter :: KB_REPRO_RTOL = 1.d-3
-real(dp),         parameter :: KB_REPRO_ATOL = real(epsilon(1.0_sp), dp)
+real(dp), parameter :: KB_REPRO_RTOL = 1.d-3
+real(dp), parameter :: KB_REPRO_ATOL = real(epsilon(1.0_sp), dp)
 ! the central-difference constants of simple_pftc_inplane_tester (T4 names them)
-real(dp),         parameter :: FD_STEP           = 1.d-3
-real(dp),         parameter :: GRAD_FD_RTOL      = 1.d-2
-real(dp),         parameter :: GRAD_FD_AFLOOR    = 3.d-3
-real(dp),         parameter :: PROBE_SHIFTS(2,3) = reshape([0.d0,0.d0, 1.7d0,-2.3d0, -0.6d0,0.4d0], [2,3])
-real(dp),         parameter :: PROBE_ROTOFFS(4)  = [0.37d0, -1.42d0, 0.5d0, 1.93d0]
+real(dp), parameter :: FD_STEP           = 1.d-3
+real(dp), parameter :: GRAD_FD_RTOL      = 1.d-2
+real(dp), parameter :: GRAD_FD_AFLOOR    = 3.d-3
+real(dp), parameter :: PROBE_SHIFTS(2,3) = reshape([0.d0,0.d0, 1.7d0,-2.3d0, -0.6d0,0.4d0], [2,3])
+real(dp), parameter :: PROBE_ROTOFFS(4)  = [0.37d0, -1.42d0, 0.5d0, 1.93d0]
 ! T4's truth pose: the drawn reference, the tilts (rad), a grid rotation index and a shift (px); the probes' tilt offset
-real,             parameter :: REF_EULER(3)   = [47., 63., 0.]
-real(dp),         parameter :: TRUTH_TILT(2)  = [0.06d0, -0.04d0]
-integer,          parameter :: TRUTH_IROT     = 11
-real(dp),         parameter :: TRUTH_SH(2)    = [1.4d0, -0.6d0]
-real(dp),         parameter :: PROBE_DTILT(2) = [0.025d0, -0.03d0]
+real,     parameter :: REF_EULER(3)   = [47., 63., 0.]
+real(dp), parameter :: TRUTH_TILT(2)  = [0.06d0, -0.04d0]
+integer,  parameter :: TRUTH_IROT     = 11
+real(dp), parameter :: TRUTH_SH(2)    = [1.4d0, -0.6d0]
+real(dp), parameter :: PROBE_DTILT(2) = [0.025d0, -0.03d0]
 ! the particle is the model at the truth: the loss there is zero up to single-precision rounding
-real(dp),         parameter :: ZERO_RESIDUAL_TOL = 1.d-5
+real(dp), parameter :: ZERO_RESIDUAL_TOL = 1.d-5
 
 ! the pftc keeps a reference to the sigma2 array it is given: module lifetime
 real(sp), allocatable, target :: sigma2_fixture(:,:)
@@ -431,7 +431,7 @@ contains
     !> The geometry optimizer starts at the exact fractional seed and returns shifts in that pose's particle frame.
     subroutine test_fractional_view_seed()
         use simple_pftc_shsrch_grad, only: pftc_shsrch_grad
-        use simple_polarft_calc,    only: shift_ptcl2ref, shift_ref2ptcl
+        use simple_polarft_calc,     only: shift_ptcl2ref, shift_ref2ptcl
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
         character(len=6),  parameter           :: SOLVERS(2) = ['lm    ','lbfgsb']
@@ -484,9 +484,9 @@ contains
     !> The production geometry pipeline: bounded solves, no bank scans, pose/section consistency and team/batch identity.
     subroutine test_geom_view_pipeline()
         use simple_eul_prob_tab_neigh, only: eul_prob_tab_neigh
-        use simple_strategy3D_prob,   only: strategy3D_prob
-        use simple_strategy3D_srch,   only: strategy3D_spec, view_solve
-        use simple_strategy3D_alloc,  only: prep_strategy3D, clean_strategy3D
+        use simple_strategy3D_prob,    only: strategy3D_prob
+        use simple_strategy3D_srch,    only: strategy3D_spec, view_solve
+        use simple_strategy3D_alloc,   only: prep_strategy3D, clean_strategy3D
         use simple_eul_prob_tab_utils, only: prob_insert_poses, prob_insert_cone
         integer,                   parameter           :: NP = 6, NS = 20, K = 3, NTEAM = 4
         class(builder),            allocatable, target :: b

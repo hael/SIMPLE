@@ -1,9 +1,9 @@
 !@descr: closed-form capacity and geometry checks for matcher memory planning
 module simple_matcher_memory_tester
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_matcher_memory, only: matcher_batch_capacity, matcher_memory_terms
-use simple_parameters,    only: parameters
-use simple_test_utils,    only: assert_int, assert_true
+use simple_matcher_memory,         only: matcher_batch_capacity, matcher_memory_terms
+use simple_parameters,             only: parameters
+use simple_test_utils,             only: assert_int, assert_true
 implicit none
 private
 public :: run_all_matcher_memory_tests

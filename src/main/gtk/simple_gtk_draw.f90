@@ -1,14 +1,14 @@
 !@descr: stateless cairo and Pango helpers of SIMPLE's GTK code: colours, fonts, anchored text, text fitted to a width, marks, 8-bit images
 module simple_gtk_draw
 use, intrinsic :: iso_c_binding, only: c_ptr, c_int, c_int32_t, c_double, c_null_char, c_f_pointer, c_loc
-use simple_defs,         only: dp
-use simple_defs_gtk,     only: GTKUI_FONT, GTKUI_PANGO_UNITS, GTKUI_U_ELLIPSIS, GTKUI_COLOR_ACCENT, GTKUI_COLOR_WHITE
-use simple_string_utils, only: real2str_sig, real2str_exp
-use gtk,   only: CAIRO_FORMAT_RGB24, CAIRO_LINE_CAP_ROUND, CAIRO_LINE_JOIN_ROUND
-use cairo, only: cairo_set_source_rgb, cairo_move_to, cairo_line_to, cairo_new_path, cairo_arc, cairo_fill, &
+use simple_defs,                 only: dp
+use simple_defs_gtk,             only: GTKUI_FONT, GTKUI_PANGO_UNITS, GTKUI_U_ELLIPSIS, GTKUI_COLOR_ACCENT, GTKUI_COLOR_WHITE
+use simple_string_utils,         only: real2str_sig, real2str_exp
+use gtk,                         only: CAIRO_FORMAT_RGB24, CAIRO_LINE_CAP_ROUND, CAIRO_LINE_JOIN_ROUND
+use cairo,                       only: cairo_set_source_rgb, cairo_move_to, cairo_line_to, cairo_new_path, cairo_arc, cairo_fill, &
     cairo_stroke, cairo_set_line_width, cairo_set_line_cap, cairo_set_line_join, cairo_image_surface_create, &
     cairo_image_surface_get_data, cairo_image_surface_get_stride, cairo_surface_flush, cairo_surface_mark_dirty
-use pango, only: pango_layout_set_text, pango_layout_get_pixel_size, pango_layout_set_font_description, &
+use pango,                       only: pango_layout_set_text, pango_layout_get_pixel_size, pango_layout_set_font_description, &
     pango_font_description_from_string, pango_font_description_free, pango_font_description_set_absolute_size, &
     pango_cairo_show_layout
 implicit none

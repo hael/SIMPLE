@@ -30,19 +30,19 @@ private
 
 real,    parameter :: MOLDIAMS_PICK(6) = [20., 100., 200., 300., 400., 500.] ! diameter bin edges (A), also picksegdiam's diameters
 integer, parameter :: NBINS            = size(MOLDIAMS_PICK) - 1
-real,    parameter :: SMPD_SHRINK1     = 4.0                                 ! sampling of the segmentation; its 2x erosion is added back to the diameters
-real,    parameter :: SIGMA_CRIT       = 3.                                  ! accepted-bin threshold on the absolute robust z-score of the bin mean
-real,    parameter :: BOXFAC_MAX       = 1.5                                 ! box expansion factor at very small diameters
-real,    parameter :: BOXFAC_MIN       = 1.0                                 ! floor expansion factor
-real,    parameter :: BOXFAC_DECAY_PX  = 400.                                ! the factor reaches BOXFAC_MIN at this diameter in pixels
+real,    parameter :: SMPD_SHRINK1     = 4.0 ! sampling of the segmentation; its 2x erosion is added back to the diameters
+real,    parameter :: SIGMA_CRIT       = 3. ! accepted-bin threshold on the absolute robust z-score of the bin mean
+real,    parameter :: BOXFAC_MAX       = 1.5 ! box expansion factor at very small diameters
+real,    parameter :: BOXFAC_MIN       = 1.0 ! floor expansion factor
+real,    parameter :: BOXFAC_DECAY_PX  = 400. ! the factor reaches BOXFAC_MIN at this diameter in pixels
 
 type :: segdiam_bin_picker
     private
     logical :: accepted_bins(NBINS) = .false.
-    integer :: box                  = 0  ! box size (px) written to the box files
+    integer :: box                  = 0 ! box size (px) written to the box files
     real    :: mskdiam              = 0. ! mask diameter (A) for that box; 0 when the box was supplied
     logical :: l_bins_set           = .false.
-contains
+  contains
     procedure :: new
     procedure :: pick
     procedure :: bins_set
@@ -108,45 +108,45 @@ contains
             if(spproj%os_mic%isthere(orimap(imic), 'mic_den') &
                 &.and. spproj%os_mic%isthere(orimap(imic), 'mic_topo') &
                 &.and. spproj%os_mic%isthere(orimap(imic), 'mic_bin') ) then
-                    mic_den_names(imic)  = spproj%os_mic%get_str(orimap(imic), 'mic_den')
-                    mic_topo_names(imic) = spproj%os_mic%get_str(orimap(imic), 'mic_topo')
-                    mic_bin_names(imic)  = spproj%os_mic%get_str(orimap(imic), 'mic_bin')
-                    if( spproj%os_mic%isthere(orimap(imic), 'mic_diam') ) then
-                        mic_diam_name_here = spproj%os_mic%get_str(orimap(imic), 'mic_diam')
-                        if( file_exists(mic_diam_name_here) ) then
-                            mic_diam_names(imic) = mic_diam_name_here
-                            call diams_file%new(mic_diam_name_here, 1)
-                            nrecs_line = diams_file%get_nrecs_per_line()
-                            ndatalines = diams_file%get_ndatalines()
-                            if( nrecs_line >= 5 .and. ndatalines > 0 )then
-                                allocate(tmp(ndatalines))
-                                if( allocated(line_data) .and. line_data_cap < nrecs_line ) deallocate(line_data)
-                                if( .not. allocated(line_data) ) then
-                                    allocate(line_data(nrecs_line))
-                                    line_data_cap = nrecs_line
-                                endif
-                                do iline = 1, ndatalines
-                                    call diams_file%readNextDataLine(line_data)
-                                    tmp(iline) = line_data(5)
-                                enddo
+                mic_den_names(imic)  = spproj%os_mic%get_str(orimap(imic), 'mic_den')
+                mic_topo_names(imic) = spproj%os_mic%get_str(orimap(imic), 'mic_topo')
+                mic_bin_names(imic)  = spproj%os_mic%get_str(orimap(imic), 'mic_bin')
+                if( spproj%os_mic%isthere(orimap(imic), 'mic_diam') ) then
+                    mic_diam_name_here = spproj%os_mic%get_str(orimap(imic), 'mic_diam')
+                    if( file_exists(mic_diam_name_here) ) then
+                        mic_diam_names(imic) = mic_diam_name_here
+                        call diams_file%new(mic_diam_name_here, 1)
+                        nrecs_line = diams_file%get_nrecs_per_line()
+                        ndatalines = diams_file%get_ndatalines()
+                        if( nrecs_line >= 5 .and. ndatalines > 0 )then
+                            allocate(tmp(ndatalines))
+                            if( allocated(line_data) .and. line_data_cap < nrecs_line ) deallocate(line_data)
+                            if( .not. allocated(line_data) ) then
+                                allocate(line_data(nrecs_line))
+                                line_data_cap = nrecs_line
                             endif
-                            call diams_file%kill
-                            str_intg = spproj%os_mic%get_str(orimap(imic), 'intg')
-                            write(logfhandle, *) ">>> FOUND PICK-PREPROCESSING FOR MICROGRAPH "//str_intg%to_char()&
-                            &//". IMPORTED "//int2str(merge(ndatalines, 0, nrecs_line >= 5))// " DIAMETERS"
-                            call spproj%os_mic%delete_entry(orimap(imic), 'mic_diam')
-                            call str_intg%kill
+                            do iline = 1, ndatalines
+                                call diams_file%readNextDataLine(line_data)
+                                tmp(iline) = line_data(5)
+                            enddo
                         endif
-                        call mic_diam_name_here%kill
-                    else
+                        call diams_file%kill
                         str_intg = spproj%os_mic%get_str(orimap(imic), 'intg')
                         write(logfhandle, *) ">>> FOUND PICK-PREPROCESSING FOR MICROGRAPH "//str_intg%to_char()&
-                            &//". IMPORTED 0 DIAMETERS"
+                            &//". IMPORTED "//int2str(merge(ndatalines, 0, nrecs_line >= 5))// " DIAMETERS"
+                        call spproj%os_mic%delete_entry(orimap(imic), 'mic_diam')
                         call str_intg%kill
                     endif
-                    call spproj%os_mic%delete_entry(orimap(imic), 'mic_den')
-                    call spproj%os_mic%delete_entry(orimap(imic), 'mic_topo')
-                    call spproj%os_mic%delete_entry(orimap(imic), 'mic_bin')
+                    call mic_diam_name_here%kill
+                else
+                    str_intg = spproj%os_mic%get_str(orimap(imic), 'intg')
+                    write(logfhandle, *) ">>> FOUND PICK-PREPROCESSING FOR MICROGRAPH "//str_intg%to_char()&
+                        &//". IMPORTED 0 DIAMETERS"
+                    call str_intg%kill
+                endif
+                call spproj%os_mic%delete_entry(orimap(imic), 'mic_den')
+                call spproj%os_mic%delete_entry(orimap(imic), 'mic_topo')
+                call spproj%os_mic%delete_entry(orimap(imic), 'mic_bin')
             else
                 mic_den_names(imic)  = append2basename(micnames(imic), DEN_SUFFIX)
                 mic_topo_names(imic) = append2basename(micnames(imic), TOPO_SUFFIX)

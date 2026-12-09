@@ -1,7 +1,7 @@
 !@descr: clustering of pre-docked volumes from Fourier-shell correlations
 module simple_volcluster
 use simple_core_module_api
-use simple_image, only: image
+use simple_image,      only: image
 use simple_parameters, only: parameters
 implicit none
 

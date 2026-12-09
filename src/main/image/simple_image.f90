@@ -6,11 +6,11 @@ use simple_rnd,  only: rnd_key
 use simple_fftw3
 use simple_neighs
 use gnufor2
-use simple_ctf,     only: ctf
-use simple_ftiter,  only: ftiter
+use simple_ctf,         only: ctf
+use simple_ftiter,      only: ftiter
 use simple_fplane_grid, only: fplane_grid
-use simple_imgfile, only: imgfile
-use simple_winfuns, only: winfuns
+use simple_imgfile,     only: imgfile
+use simple_winfuns,     only: winfuns
 implicit none
 
 public :: image, image_stack, unmemoize_mask_coords, unmemoize_powspec_coords, window_inside
@@ -23,12 +23,12 @@ real(dp), parameter :: FFTW_MEASURE_TIME_LIMIT = 10.0_dp
 real(dp), parameter :: FFTW_NO_TIME_LIMIT      = -1.0_dp
 
 ! mask memoization
-integer              :: mem_msk_box = 0
-real,    allocatable :: mem_msk_cs(:), mem_msk_cs2(:)
+integer :: mem_msk_box = 0
+real, allocatable :: mem_msk_cs(:), mem_msk_cs2(:)
 
 ! calc_pspec geometry memoization
-integer              :: mem_pspec_box    = 0
-real                 :: mem_pspec_mskrad = -1.
+integer :: mem_pspec_box    = 0
+real    :: mem_pspec_mskrad = -1.
 real,    allocatable :: mem_pspec_mask(:,:)
 logical, allocatable :: mem_pspec_bg(:,:)
 integer, allocatable :: mem_pspec_shell(:,:), mem_pspec_counts(:)
@@ -37,19 +37,19 @@ type :: image
     private
     logical                                :: ft          = .false. !< Fourier transformed or not
     integer                                :: ldim(3)     = [1,1,1] !< logical image dimensions
-    integer                                :: nc                    !< number of F-comps
-    real                                   :: smpd                  !< sampling distance
-    type(ftiter)                           :: fit                   !< Fourier iterator object
-    type(c_ptr)                            :: p                     !< c pointer for fftw allocation
+    integer                                :: nc !< number of F-comps
+    real                                   :: smpd !< sampling distance
+    type(ftiter)                           :: fit !< Fourier iterator object
+    type(c_ptr)                            :: p !< c pointer for fftw allocation
     real(kind=c_float), pointer            :: rmat(:,:,:) => null() !< image pixels/voxels (in data)
     complex(kind=c_float_complex), pointer :: cmat(:,:,:) => null() !< Fourier components
-    real                                   :: shconst(3)            !< shift constant
-    type(c_ptr)                            :: plan_fwd              !< fftw plan for the image (fwd)
-    type(c_ptr)                            :: plan_bwd              !< fftw plan for the image (bwd)
-    integer                                :: array_shape(3)        !< shape of complex array
+    real                                   :: shconst(3) !< shift constant
+    type(c_ptr)                            :: plan_fwd !< fftw plan for the image (fwd)
+    type(c_ptr)                            :: plan_bwd !< fftw plan for the image (bwd)
+    integer                                :: array_shape(3) !< shape of complex array
     logical                                :: wthreads    = .false. !< with threads flag
     logical                                :: existence   = .false. !< indicates existence
-contains
+  contains
     ! CONSTRUCTORS / LIFECYCLE, file: simple_image_core.f90
     procedure          :: new
     procedure          :: set_wthreads
@@ -856,7 +856,7 @@ interface
         logical,         intent(in)    :: lmsk(self%ldim(1),self%ldim(2),self%ldim(3))
         class(image),    intent(inout) :: self_out
         real,            intent(in)    :: shvec(2)
-        class(ctf),      intent(inout) :: tfun     !< CTF object
+        class(ctf),      intent(inout) :: tfun !< CTF object
         type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
     end subroutine norm_noise_fft_clip_shift_ctf_flip
 
@@ -877,7 +877,7 @@ interface
         class(image),    intent(inout) :: self
         class(image),    intent(inout) :: self_out
         real,            intent(in)    :: shvec(2)
-        class(ctf),      intent(inout) :: tfun     !< CTF object
+        class(ctf),      intent(inout) :: tfun !< CTF object
         type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
     end subroutine fft_clip_shift_ctf_flip
 
@@ -1643,7 +1643,7 @@ interface
 
     module subroutine calc_gradient(self, grad, Dc, Dr)
         class(image),   intent(inout) :: self
-        real,           intent(out)   :: grad(self%ldim(1), self%ldim(2), self%ldim(3))                                             ! gradient matrix
+        real,           intent(out)   :: grad(self%ldim(1), self%ldim(2), self%ldim(3)) ! gradient matrix
         real, optional, intent(out)   :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), Dr(self%ldim(1), self%ldim(2), self%ldim(3)) ! derivates column and row matrices
     end subroutine calc_gradient
 
@@ -1656,7 +1656,7 @@ interface
         class(image), intent(inout) :: self
         real, optional, intent(out)   :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), & ! derivates column matrix
                                          Dr(self%ldim(1), self%ldim(2), self%ldim(3)), & ! derivates row matrix
-                                         Dz(self%ldim(1), self%ldim(2), self%ldim(3))    ! derivates z matrix
+                                         Dz(self%ldim(1), self%ldim(2), self%ldim(3)) ! derivates z matrix
         real, optional, intent(out) :: grad(self%ldim(1), self%ldim(2), self%ldim(3)) ! gradient matrix
     end subroutine gradient
 
@@ -1677,9 +1677,9 @@ interface
     module subroutine calc_3D_shape_descriptors( self, radius, eccentricity, anisotropy, asphericity, acylindricity, rg_sq )
         class(image), intent(in)  :: self
         real,         intent(in)  :: radius
-        real,         intent(out) :: eccentricity, anisotropy   ! dimensionless
+        real,         intent(out) :: eccentricity, anisotropy ! dimensionless
         real,         intent(out) :: asphericity, acylindricity ! dimensionless, normalized by rg_sq
-        real,         intent(out) :: rg_sq                      ! voxel squared
+        real,         intent(out) :: rg_sq ! voxel squared
     end subroutine calc_3D_shape_descriptors
 
     !--- Physical coords helpers ---!
@@ -2075,20 +2075,20 @@ interface
     ! ===== image CTF procedure interfaces =====
 
     module subroutine apply_ctf_wpad( self, tfun, dfx, mode, phshift, dfy, angast, bfac )
-        class(image),     intent(inout) :: self    !< instance
-        class(ctf),       intent(inout) :: tfun    !< CTF object
-        real,             intent(in)    :: dfx     !< defocus x-axis
-        character(len=*), intent(in)    :: mode    !< abs, ctf, flip, flipneg, neg, square
+        class(image),     intent(inout) :: self !< instance
+        class(ctf),       intent(inout) :: tfun !< CTF object
+        real,             intent(in)    :: dfx !< defocus x-axis
+        character(len=*), intent(in)    :: mode !< abs, ctf, flip, flipneg, neg, square
         real,             intent(in)    :: phshift !< additive phase shift (radians)
-        real, optional,   intent(in)    :: dfy     !< defocus y-axis
-        real, optional,   intent(in)    :: angast  !< angle of astigmatism
-        real, optional,   intent(in)    :: bfac    !< bfactor
+        real, optional,   intent(in)    :: dfy !< defocus y-axis
+        real, optional,   intent(in)    :: angast !< angle of astigmatism
+        real, optional,   intent(in)    :: bfac !< bfactor
     end subroutine apply_ctf_wpad
 
     module subroutine apply_ctf( self, tfun, mode, ctfparms )
-        class(image),     intent(inout) :: self     !< instance
-        class(ctf),       intent(inout) :: tfun     !< CTF object
-        character(len=*), intent(in)    :: mode     !< abs, ctf, flip, flipneg, neg, square
+        class(image),     intent(inout) :: self !< instance
+        class(ctf),       intent(inout) :: tfun !< CTF object
+        character(len=*), intent(in)    :: mode !< abs, ctf, flip, flipneg, neg, square
         type(ctfparams),  intent(in)    :: ctfparms !< CTF parameters
     end subroutine apply_ctf
 
@@ -2313,24 +2313,24 @@ interface
     ! ===== polarization procedure interfaces =====
 
     module subroutine memoize4polarize( self, pdim )
-        class(image), intent(in) :: self    !< instance
+        class(image), intent(in) :: self !< instance
         integer,      intent(in) :: pdim(3) !< pftsz,kfrom,kto
     end subroutine memoize4polarize
 
-     module subroutine memoize4polarize_oversamp( self, pdim )
-        class(image), intent(in) :: self    !< instance
+    module subroutine memoize4polarize_oversamp( self, pdim )
+        class(image), intent(in) :: self !< instance
         integer,      intent(in) :: pdim(3) !< pftsz,kfrom,kto
     end subroutine memoize4polarize_oversamp
 
     module subroutine polarize( self, pdim, pft )
-        class(image), intent(in)    :: self                         !< image instance to polarize
-        integer,      intent(in)    :: pdim(3)                      !< pftsz,kfrom,kto: must be the memoised geometry
+        class(image), intent(in)    :: self !< image instance to polarize
+        integer,      intent(in)    :: pdim(3) !< pftsz,kfrom,kto: must be the memoised geometry
         complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft to be filled
     end subroutine polarize
 
     module subroutine polarize_oversamp( self, pdim, pft )
-        class(image), intent(in)    :: self                         !< padded image instance to polarize
-        integer,      intent(in)    :: pdim(3)                      !< pftsz,kfrom,kto: must be the memoised geometry
+        class(image), intent(in)    :: self !< padded image instance to polarize
+        integer,      intent(in)    :: pdim(3) !< pftsz,kfrom,kto: must be the memoised geometry
         complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft (original image dims)
     end subroutine polarize_oversamp
 
@@ -2534,7 +2534,7 @@ interface
     end subroutine masscen
 
     module subroutine warp_frames_and_sum( self, interp_fixed_frame, fixed_frame, fromtof,&
-                                        &frames, weights, poly_coeffs_dim, poly_coeffs )
+        &frames, weights, poly_coeffs_dim, poly_coeffs )
         class(image), intent(inout) :: self
         integer,      intent(in)    :: interp_fixed_frame, fixed_frame
         integer,      intent(in)    :: fromtof(2)
@@ -2649,30 +2649,30 @@ contains
             do j = 1, self%ldim(2)
                 if((real(i)-real(center(1)))**2/(axes(1)**2) + (real(j)-real(center(2)))**2/(axes(2)**2) - 1 < TINY) then
                     if( maxval(self%rmat(:,:,:)) - minval(self%rmat(:,:,:)) > TINY) then
-                      self%rmat(i,j,1) = maxval(self%rmat(:,:,:))
+                        self%rmat(i,j,1) = maxval(self%rmat(:,:,:))
                     else
-                      self%rmat(i,j,1) = 1.
+                        self%rmat(i,j,1) = 1.
                     endif
                 endif
             enddo
         enddo
         if(present(hole)) then
             if(hole .eq. 'yes') then
-              do i = 1, self%ldim(1)
-                  do j = 1, self%ldim(2)
-                      if((real(i)-real(center(1)))**2/(axes(1)-1)**2 + (real(j)-real(center(2)))**2/(axes(2)-1)**2 - 1 < TINY) then
-                          if( maxval(self%rmat(:,:,:)) - minval(self%rmat(:,:,:)) > TINY) then
-                              self%rmat(i,j,1) = rmat_t(i,j,1) !minval(self%rmat(:,:,:))
-                          else
-                              self%rmat(i,j,1) = rmat_t(i,j,1)
-                          endif
+                do i = 1, self%ldim(1)
+                    do j = 1, self%ldim(2)
+                        if((real(i)-real(center(1)))**2/(axes(1)-1)**2 + (real(j)-real(center(2)))**2/(axes(2)-1)**2 - 1 < TINY) then
+                            if( maxval(self%rmat(:,:,:)) - minval(self%rmat(:,:,:)) > TINY) then
+                                self%rmat(i,j,1) = rmat_t(i,j,1) !minval(self%rmat(:,:,:))
+                            else
+                                self%rmat(i,j,1) = rmat_t(i,j,1)
+                            endif
                         endif
-                  enddo
-              enddo
+                    enddo
+                enddo
             elseif(hole .ne. 'no') then
-              THROW_HARD('Input error for hole parameter; ellipse')
+                THROW_HARD('Input error for hole parameter; ellipse')
             endif
-          endif
+        endif
     end subroutine ellipse
 
     subroutine unmemoize_mask_coords

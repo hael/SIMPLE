@@ -11,15 +11,15 @@ integer, parameter :: EXEMPLAR_STABLE_CHECKS = 10
 
 type aff_prop
     private
-    integer           :: N                !< nr of data entries
-    real, allocatable :: A(:,:), R(:,:)   !< A is affinities & R responsibilities
+    integer           :: N !< nr of data entries
+    real, allocatable :: A(:,:), R(:,:) !< A is affinities & R responsibilities
     real, allocatable :: Aold(:,:), Rold(:,:)
     real, allocatable :: Rp(:,:), AS(:,:)
-    real, allocatable :: S(:,:)           !< private similarity matrix
-    integer           :: maxits = 500     !< maximum number of iterations
-    real              :: ftol   = 1e-9    !< fractional convergence tolerance score
-    real              :: lam    = 0.5     !< dampening factor
-    real              :: Smin, Smax       !< similarity min/max
+    real, allocatable :: S(:,:) !< private similarity matrix
+    integer           :: maxits = 500 !< maximum number of iterations
+    real              :: ftol   = 1e-9 !< fractional convergence tolerance score
+    real              :: lam    = 0.5 !< dampening factor
+    real              :: Smin, Smax !< similarity min/max
     logical           :: exists = .false. !< to indicate existence
   contains
     procedure :: new
@@ -34,8 +34,8 @@ contains
     !>  \brief  is a constructor
     subroutine new( self, N, S, ftol, lam, pref, maxits )
         class(aff_prop),   intent(inout) :: self
-        integer,           intent(in)    :: N               ! # data entries
-        real,              intent(in)    :: S(N,N)          ! similarity matrix
+        integer,           intent(in)    :: N ! # data entries
+        real,              intent(in)    :: S(N,N) ! similarity matrix
         real, optional,    intent(in)    :: ftol, lam, pref ! tolerance, dampening factor, preference thres
         integer, optional, intent(in)    :: maxits
         integer :: i, j
@@ -65,7 +65,7 @@ contains
         end do
         ! allocate
         allocate( self%A(N,N), self%R(N,N), self%Aold(N,N), self%Rp(N,N),&
-        self%Rold(N,N), self%AS(N,N) )
+            self%Rold(N,N), self%AS(N,N) )
         self%exists = .true.
     end subroutine new
 
@@ -75,8 +75,8 @@ contains
     subroutine propagate( self, centers, labels, simsum )
         class(aff_prop),      intent(inout) :: self
         integer, allocatable, intent(inout) :: centers(:) !< cluster centres
-        integer, allocatable, intent(inout) :: labels(:)  !< cluster labels
-        real,                 intent(inout) :: simsum     !< similarity sum
+        integer, allocatable, intent(inout) :: labels(:) !< cluster labels
+        real,                 intent(inout) :: simsum !< similarity sum
         real,    allocatable :: similarities(:)
         logical, allocatable :: exemplars(:), exemplars_prev(:)
         real    :: best, second, avail, colsum, val, pseudo, exemplar_tol, realmax
@@ -250,23 +250,23 @@ contains
         simsum = simsum / real(self%N)
         deallocate(similarities, exemplars, exemplars_prev)
 
-        contains
+    contains
 
-            subroutine calc_exemplar_mask( mask, tol )
-                logical, intent(inout) :: mask(:)
-                real,    intent(out)   :: tol
-                real    :: pseudo_absmax_here
-                integer :: ii
-                pseudo_absmax_here = 0.
-                do ii=1,self%N
-                    pseudo = self%A(ii,ii) + self%R(ii,ii)
-                    pseudo_absmax_here = max(pseudo_absmax_here, abs(pseudo))
-                end do
-                tol = max(10. * epsilon(tol), self%ftol) * max(1., pseudo_absmax_here)
-                do ii=1,self%N
-                    mask(ii) = (self%A(ii,ii) + self%R(ii,ii)) > tol
-                end do
-            end subroutine calc_exemplar_mask
+        subroutine calc_exemplar_mask( mask, tol )
+            logical, intent(inout) :: mask(:)
+            real,    intent(out)   :: tol
+            real    :: pseudo_absmax_here
+            integer :: ii
+            pseudo_absmax_here = 0.
+            do ii=1,self%N
+                pseudo = self%A(ii,ii) + self%R(ii,ii)
+                pseudo_absmax_here = max(pseudo_absmax_here, abs(pseudo))
+            end do
+            tol = max(10. * epsilon(tol), self%ftol) * max(1., pseudo_absmax_here)
+            do ii=1,self%N
+                mask(ii) = (self%A(ii,ii) + self%R(ii,ii)) > tol
+            end do
+        end subroutine calc_exemplar_mask
     end subroutine propagate
 
     pure real function deterministic_tiebreak( i, j ) result( val )
@@ -285,7 +285,7 @@ contains
         class(aff_prop), intent(inout) :: self
         if( self%exists )then
             deallocate( self%S, self%A, self%R, self%Aold, self%Rp,&
-            self%Rold, self%AS )
+                self%Rold, self%AS )
             self%exists = .false.
         endif
     end subroutine kill

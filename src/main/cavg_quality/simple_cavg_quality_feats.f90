@@ -1,14 +1,14 @@
 !@descr: feature inventory and feature extraction for 2D class-average quality
 module simple_cavg_quality_feats
 !$ use omp_lib
-use simple_defs,               only: COSMSKHALFWIDTH
-use simple_error,              only: simple_exception
-use simple_image,              only: image
-use simple_image_bin,          only: image_bin
-use simple_oris,               only: oris
-use simple_segmentation,       only: otsu_img
-use simple_stat,               only: median, mad_gau
-use simple_cavg_quality_types, only: CAVG_QUALITY_NFEATS, EPS, CLIP_Z, CAVG_QUALITY_CONTEXT_CHUNK, &
+use simple_defs,                 only: COSMSKHALFWIDTH
+use simple_error,                only: simple_exception
+use simple_image,                only: image
+use simple_image_bin,            only: image_bin
+use simple_oris,                 only: oris
+use simple_segmentation,         only: otsu_img
+use simple_stat,                 only: median, mad_gau
+use simple_cavg_quality_types,   only: CAVG_QUALITY_NFEATS, EPS, CLIP_Z, CAVG_QUALITY_CONTEXT_CHUNK, &
     CAVG_QUALITY_CONTEXT_POOL, CAVG_QUALITY_CONTEXT_SIEVE, CAVG_QUALITY_CONTEXT_NANO, cavg_quality_feature_def, &
     cavg_quality_result, CAVG_REJECT_REASON_NONE, CAVG_REJECT_REASON_POP, &
     CAVG_REJECT_REASON_BAD_PIXELS, CAVG_REJECT_REASON_NO_COMPONENT, &
@@ -50,7 +50,7 @@ public :: FUZZY_BALL_SIGNAL_HARD_REJECT_MIN
 public :: SIEVE_BP_CENTER_EDGE_VAR_HARD_REJECT_MIN
 #include "simple_local_flags.inc"
 
-real,    parameter :: LOG_EPS                   = 1.0e-12
+real, parameter :: LOG_EPS = 1.0e-12
 ! Low-pass scales used by the foreground and signal metrics documented in
 ! doc/policies/sieving_and_rejection/model_cavgs_rejection.md.
 real,    parameter :: FOREGROUND_SEG_LP                        = 30.0
@@ -373,8 +373,8 @@ contains
     end subroutine validate_quality_context
 
     logical function cavg_hard_reject_for_context( quality_context, pop, pop_hard_threshold, pool_pop_hard_threshold, &
-                                                   res, bad_pixels, no_component, mask_hard_reject, locvar_fg, locvar_bg, &
-                                                   bp_center_edge_var, fuzzy_ball_signal, reason )
+        res, bad_pixels, no_component, mask_hard_reject, locvar_fg, locvar_bg, &
+        bp_center_edge_var, fuzzy_ball_signal, reason )
         character(len=*), intent(in)  :: quality_context
         integer,          intent(in)  :: pop, pop_hard_threshold, pool_pop_hard_threshold
         real,             intent(in)  :: res, locvar_fg, locvar_bg, bp_center_edge_var, fuzzy_ball_signal
@@ -493,7 +493,7 @@ contains
     end subroutine normalize_robust
 
     subroutine measure_cavg_foreground_geometry( img, bin_img, cc_img, rmat_cc, rmat_disc, disc_area, rad_px, &
-                                                 centroid_norm, cc_area_frac, no_component, mask_hard_reject )
+        centroid_norm, cc_area_frac, no_component, mask_hard_reject )
         class(image),    intent(inout) :: img
         type(image_bin), intent(inout) :: bin_img, cc_img
         real,            intent(inout) :: rmat_cc(:,:,:)
@@ -551,7 +551,7 @@ contains
     end subroutine measure_cavg_foreground_geometry
 
     subroutine measure_cavg_image_metrics( img_src, rad_px, locvar_fg, locvar_bg, center_edge_snr, presence_score, &
-                                           bp_center_edge_var )
+        bp_center_edge_var )
         class(image), intent(inout) :: img_src
         real,         intent(in)    :: rad_px
         real,         intent(out)   :: locvar_fg, locvar_bg, center_edge_snr

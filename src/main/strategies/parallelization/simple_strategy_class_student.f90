@@ -90,9 +90,9 @@ contains
         logical,          allocatable :: held(:), recov(:,:)
         integer,          allocatable :: pinds(:), batches(:,:), mode_all(:), held_inds(:), group_held(:), group_of(:), stkinds(:)
         integer,          allocatable :: k99_held(:), ncand_held(:), mode_held_s(:), states(:)
-        integer,          allocatable :: inpl_cls(:,:)    !< the rotation loss: each row's KMAX_INPL_ROW heaviest classes
+        integer,          allocatable :: inpl_cls(:,:) !< the rotation loss: each row's KMAX_INPL_ROW heaviest classes
         real,             allocatable :: inpl_rows(:,:,:) !< and their in-plane posteriors on the teacher's rotation grid
-        real,             allocatable :: rot_t(:)         !< the teacher's rotation grid's angles (the mapping's audit)
+        real,             allocatable :: rot_t(:) !< the teacher's rotation grid's angles (the mapping's audit)
         character(len=:), allocatable :: msg
         type(eul_prob_tab2D)    :: tab
         type(ptcl_read_session) :: reads
@@ -417,7 +417,7 @@ contains
                     lm_best = -huge(1.d0)
                     do k = 1,ncls
                         if( .not. (marg%dmin(k) < 0.1 * huge(1.)) ) cycle
-                        lm_k = -real(marg%dmin(k),dp)  ! a particle without a temperature is read at its argmin
+                        lm_k = -real(marg%dmin(k),dp) ! a particle without a temperature is read at its argmin
                         if( marg%temp > 0. ) lm_k = marg%lnz(k) - real(marg%temp,dp) * real(marg%dmin(k),dp) - marg%pen(k)
                         if( lm_k > lm_best )then
                             lm_best = lm_k

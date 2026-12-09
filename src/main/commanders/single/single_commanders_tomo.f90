@@ -156,8 +156,8 @@ contains
         if( .not. cline%defined('athres_cont')     ) call cline%set('athres_cont',     ATHRES_DEFAULT)
         call cline%set('oritype', 'ptcl3D')
         call cline%set('mkdir',   'yes')
-        call cline%delete('nparts')   ! a shared-memory workflow
-        call params%new(cline)        ! the execution directory and its copy of the project
+        call cline%delete('nparts') ! a shared-memory workflow
+        call params%new(cline) ! the execution directory and its copy of the project
         call cline%set('mkdir',   'no')
         if( params%lpstart < params%lpstop ) THROW_HARD('lpstart must be at or above lpstop (A); refine_tomo')
         if( params%nstages < 1 )             THROW_HARD('nstages must be at least 1; refine_tomo')

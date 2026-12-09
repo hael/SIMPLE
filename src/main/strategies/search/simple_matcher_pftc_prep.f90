@@ -1,13 +1,13 @@
 !@descr: reference preparation helpers for matcher workflows
 module simple_matcher_pftc_prep
 use simple_core_module_api
-use simple_builder,              only: builder
-use simple_classaverager,        only: cavgs_merged, cavgs_even, cavgs_odd, cavger_set_center_offset
-use simple_image,                only: image
-use simple_matcher_ptcl_batch,   only: prep_sigmas_objfun
-use simple_matcher_ptcl_io,      only: pass_team
-use simple_parameters,           only: parameters
-use simple_strategy2D_alloc,     only: is_fresh_2D_start
+use simple_builder,            only: builder
+use simple_classaverager,      only: cavgs_merged, cavgs_even, cavgs_odd, cavger_set_center_offset
+use simple_image,              only: image
+use simple_matcher_ptcl_batch, only: prep_sigmas_objfun
+use simple_matcher_ptcl_io,    only: pass_team
+use simple_parameters,         only: parameters
+use simple_strategy2D_alloc,   only: is_fresh_2D_start
 implicit none
 
 public :: prep_pftc4align2D

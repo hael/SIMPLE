@@ -93,12 +93,12 @@ end type stats_struct
 !> Planes are stored on the native lattice, k<=0 only: index (h,k) holds the padded sample
 !! (h*OSMPL_PAD_FAC, k*OSMPL_PAD_FAC); frlims are the padded limits the samples were taken from.
 type fplane_type
-    complex, allocatable :: cmplx_plane(:,:)    !< Reconstruction numerator or whitened observation
-    real, allocatable    :: ctfsq_plane(:,:)    !< CTF normalization or squared forward transfer
+    complex, allocatable :: cmplx_plane(:,:) !< Reconstruction numerator or whitened observation
+    real, allocatable    :: ctfsq_plane(:,:) !< CTF normalization or squared forward transfer
     complex, allocatable :: transfer_plane(:,:) !< Optional forward transfer applied to model projections
-    integer              :: frlims(3,2) = 0     !< Redundant (padded) Fourier limits
-    real                 :: shconst(3)  = 0.    !< memoized constants for origin shifting
-    integer              :: nyq         = 0     !< Nyqvist Fourier index
+    integer              :: frlims(3,2) = 0 !< Redundant (padded) Fourier limits
+    real                 :: shconst(3)  = 0. !< memoized constants for origin shifting
+    integer              :: nyq         = 0 !< Nyqvist Fourier index
 end type fplane_type
 
 type inpl_struct
@@ -111,7 +111,7 @@ type clust_inpl
     type(inpl_struct), allocatable :: params(:)
 end type clust_inpl
 
- type clust_info
+type clust_info
     integer          :: nptcls      = 0
     integer          :: pop         = 0
     integer          :: good_bad    = 0
@@ -174,14 +174,14 @@ contains
     pure integer(kind(ENUM_CENTYPE)) function get_centype( str )
         character(len=*), intent(in) :: str
         select case(trim(str))
-        case('mass')
-            get_centype = MASS_CEN
-        case('seg')
-            get_centype = SEG_CEN
-        case('params')
-            get_centype = PARAMS_CEN
-        case default
-            get_centype = ENUM_CENTYPE
+            case('mass')
+                get_centype = MASS_CEN
+            case('seg')
+                get_centype = SEG_CEN
+            case('params')
+                get_centype = PARAMS_CEN
+            case default
+                get_centype = ENUM_CENTYPE
         end select
     end function get_centype
 

@@ -13,7 +13,7 @@ private
 
 type, abstract :: rec
     integer :: id = 0 ! unique ID
-contains
+  contains
     procedure(rec_print), deferred :: print
 end type rec
 
@@ -26,37 +26,37 @@ end interface
 
 ! Convenience type to hold information about individual project files
 type, extends(rec) :: project_rec
-    type(string) :: projname             ! project file name
-    integer      :: micind     = 0       ! index of micrograph in project
-    integer      :: nptcls     = 0       ! # of particles
-    integer      :: nptcls_sel = 0       ! # of particles (state=1)
+    type(string) :: projname ! project file name
+    integer      :: micind     = 0 ! index of micrograph in project
+    integer      :: nptcls     = 0 ! # of particles
+    integer      :: nptcls_sel = 0 ! # of particles (state=1)
     logical      :: included   = .false. ! whether the record has been imported
-contains
+  contains
     procedure :: print => print_proj
 end type project_rec
 
 ! Convenience type to hold information about processes
 type, extends(rec) :: process_rec
-    type(string) :: str_id              ! unique string ID
-    type(string) :: folder              ! location
-    type(string) :: projfile            ! project filename
-    type(string) :: volume              ! volume filename
-    type(string) :: alnvolume           ! aligned volume filename
+    type(string) :: str_id ! unique string ID
+    type(string) :: folder ! location
+    type(string) :: projfile ! project filename
+    type(string) :: volume ! volume filename
+    type(string) :: alnvolume ! aligned volume filename
     logical      :: submitted = .false. ! process has been submitted (running)
     logical      :: completed = .false. ! has completed
     logical      :: included  = .false. ! whether the record has been post-processed/analyzed
-contains
+  contains
     procedure :: print => print_proc
 end type process_rec
 
 ! Convenience type to keep track of converged chunks
 type, extends(rec) :: chunk_rec
-    type(string) :: projfile            ! project filename
+    type(string) :: projfile ! project filename
     logical      :: busy      = .false. ! true after submission and until completion is detected
     logical      :: processed = .false. ! chunk: has converged; set: has been clustered/selected/matched
     logical      :: included  = .false. ! whether the set has been imported into the pool
     logical      :: waiting   = .false. ! whether set is waiting on user input
-contains
+  contains
     procedure :: print => print_file
 end type chunk_rec
 
@@ -65,7 +65,7 @@ end type chunk_rec
 type :: rec_iterator
     private
     type(list_iterator) :: it
-contains
+  contains
     procedure          :: valid        => iter_valid
     procedure          :: next         => iter_next
     procedure          :: advance      => iter_advance
@@ -79,7 +79,7 @@ end type rec_iterator
 type :: rec_list
     private
     type(linked_list) :: list
-contains
+  contains
     ! Modifiers
     procedure          :: push_back
     procedure          :: push2project_list
@@ -166,10 +166,10 @@ contains
         class(*), allocatable :: tmp
         call self%it%getter(tmp)
         select type(tmp)
-        class is(rec)
-            allocate(x, source=tmp)
-        class default
-            THROW_HARD("ERROR: non-rec stored in rec_list")
+            class is(rec)
+                allocate(x, source=tmp)
+            class default
+                THROW_HARD("ERROR: non-rec stored in rec_list")
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine iter_get_rec
@@ -180,10 +180,10 @@ contains
         class(rec), allocatable :: tmp
         call self%iter_get_rec(tmp)
         select type(t => tmp)
-        type is (project_rec)
-            x = t
-        class default
-            THROW_HARD('not project_rec type')
+            type is (project_rec)
+                x = t
+            class default
+                THROW_HARD('not project_rec type')
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine iter_get_project_rec
@@ -194,10 +194,10 @@ contains
         class(rec), allocatable :: tmp
         call self%iter_get_rec(tmp)
         select type(t => tmp)
-        type is (process_rec)
-            x = t
-        class default
-            THROW_HARD('not process_rec type')
+            type is (process_rec)
+                x = t
+            class default
+                THROW_HARD('not process_rec type')
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine iter_get_process_rec
@@ -208,10 +208,10 @@ contains
         class(rec), allocatable :: tmp
         call self%iter_get_rec(tmp)
         select type(t => tmp)
-        type is (chunk_rec)
-            x = t
-        class default
-            THROW_HARD('not chunk_rec type')
+            type is (chunk_rec)
+                x = t
+            class default
+                THROW_HARD('not chunk_rec type')
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine iter_get_chunk_rec
@@ -284,10 +284,10 @@ contains
         class(*), allocatable :: tmp
         call self%list%at(idx, tmp)
         select type(tmp)
-        class is(rec)
-            allocate(x, source=tmp)
-        class default
-            THROW_HARD("rec_list: non-rec type stored")
+            class is(rec)
+                allocate(x, source=tmp)
+            class default
+                THROW_HARD("rec_list: non-rec type stored")
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine at_rec
@@ -299,10 +299,10 @@ contains
         class(rec), allocatable :: tmp
         call self%at_rec(idx, tmp)
         select type(t => tmp)
-        type is (project_rec)
-            x = t
-        class default
-            THROW_HARD('not project_rec type')
+            type is (project_rec)
+                x = t
+            class default
+                THROW_HARD('not project_rec type')
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine at_project_rec
@@ -314,10 +314,10 @@ contains
         class(rec), allocatable :: tmp
         call self%at_rec(idx, tmp)
         select type(t => tmp)
-        type is (process_rec)
-            x = t
-        class default
-            THROW_HARD('not process_rec type')
+            type is (process_rec)
+                x = t
+            class default
+                THROW_HARD('not process_rec type')
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine at_process_rec
@@ -329,10 +329,10 @@ contains
         class(rec), allocatable :: tmp
         call self%at_rec(idx, tmp)
         select type(t => tmp)
-        type is (chunk_rec)
-            x = t
-        class default
-            THROW_HARD('not chunk_rec type')
+            type is (chunk_rec)
+                x = t
+            class default
+                THROW_HARD('not chunk_rec type')
         end select
         if (allocated(tmp)) deallocate(tmp)
     end subroutine at_chunk_rec
@@ -372,7 +372,7 @@ contains
         integer,         intent(in)    :: i1, i2
         type(linked_list) :: tmp
         call from%list%slice(i1, i2, tmp)
-        call self%list%replace_with(tmp)   ! move semantics
+        call self%list%replace_with(tmp) ! move semantics
     end subroutine subset_to
 
     subroutine slice(self, i1, i2, this)
@@ -437,10 +437,10 @@ contains
             i = i + 1
             call it%iter_get_rec(r)
             select type(t => r)
-            type is(project_rec)
-                nptcls(i) = t%nptcls
-            class default
-                THROW_HARD('requires project_rec only')
+                type is(project_rec)
+                    nptcls(i) = t%nptcls
+                class default
+                    THROW_HARD('requires project_rec only')
             end select
             call it%next()
         end do
@@ -465,14 +465,14 @@ contains
             i = i + 1
             call it%iter_get_rec(r)
             select type(t=>r)
-            type is(project_rec)
-                mask(i) = t%included
-            type is(process_rec)
-                mask(i) = t%included
-            type is(chunk_rec)
-                mask(i) = t%included
-            class default
-                mask(i) = .false.
+                type is(project_rec)
+                    mask(i) = t%included
+                type is(process_rec)
+                    mask(i) = t%included
+                type is(chunk_rec)
+                    mask(i) = t%included
+                class default
+                    mask(i) = .false.
             end select
             call it%next()
         end do
@@ -493,10 +493,10 @@ contains
             i = i + 1
             call it%iter_get_rec(r)
             select type(t=>r)
-            type is(chunk_rec)
-                mask(i) = t%processed
-            class default
-                mask(i) = .false.
+                type is(chunk_rec)
+                    mask(i) = t%processed
+                class default
+                    mask(i) = .false.
             end select
             call it%next()
         end do
@@ -517,10 +517,10 @@ contains
             i = i + 1
             call it%iter_get_rec(r)
             select type(t=>r)
-            type is(chunk_rec)
-                mask(i) = t%busy
-            class default
-                mask(i) = .false.
+                type is(chunk_rec)
+                    mask(i) = t%busy
+                class default
+                    mask(i) = .false.
             end select
             call it%next()
         end do
@@ -548,15 +548,15 @@ contains
         do while (it%valid())
             call it%iter_get_rec(r)
             select type(t => r)
-            type is(project_rec)
-                t%included = .true.
-                call it%replace(self, t)
-            type is(process_rec)
-                t%included = .true.
-                call it%replace(self, t)
-            type is(chunk_rec)
-                t%included = .true.
-                call it%replace(self, t)
+                type is(project_rec)
+                    t%included = .true.
+                    call it%replace(self, t)
+                type is(process_rec)
+                    t%included = .true.
+                    call it%replace(self, t)
+                type is(chunk_rec)
+                    t%included = .true.
+                    call it%replace(self, t)
             end select
             if (i == stop_idx) exit
             i = i + 1
@@ -581,14 +581,14 @@ contains
         do while (it%valid())
             call it%iter_get_rec(r)
             select type(t => r)
-            type is(project_rec)
-                if (not_include_flag) then
-                    if (.not. t%included) total = total + t%nptcls
-                else
-                    total = total + t%nptcls
-                end if
-            class default
-                THROW_HARD('requires project_rec only')
+                type is(project_rec)
+                    if (not_include_flag) then
+                        if (.not. t%included) total = total + t%nptcls
+                    else
+                        total = total + t%nptcls
+                    end if
+                class default
+                    THROW_HARD('requires project_rec only')
             end select
             call it%next()
         end do
@@ -607,10 +607,10 @@ contains
         do while (it%valid())
             call it%iter_get_rec(r)
             select type(t => r)
-            type is(project_rec)
-                total = total + t%nptcls_sel
-            class default
-                THROW_HARD('requires project_rec only')
+                type is(project_rec)
+                    total = total + t%nptcls_sel
+                class default
+                    THROW_HARD('requires project_rec only')
             end select
             call it%next()
         end do
@@ -633,10 +633,10 @@ contains
             i = i + 1
             call it%iter_get_rec(r)
             select type(t => r)
-            type is(chunk_rec)
-                projfiles(i) = t%projfile
-            class default
-                THROW_HARD('requires chunk_rec only')
+                type is(chunk_rec)
+                    projfiles(i) = t%projfile
+                class default
+                    THROW_HARD('requires chunk_rec only')
             end select
             call it%next()
         enddo
@@ -658,10 +658,10 @@ contains
             i = i + 1
             call it%iter_get_rec(r)
             select type(t => r)
-            type is(project_rec)
-                projnames(i) = t%projname
-            class default
-                THROW_HARD('requires project_rec only')
+                type is(project_rec)
+                    projnames(i) = t%projname
+                class default
+                    THROW_HARD('requires project_rec only')
             end select
             call it%next()
         end do

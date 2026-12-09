@@ -4,96 +4,96 @@
 ! Invariants: server owns the mutex; queues/job_count are listener-local; no socket I/O under the
 ! mutex; port is zeroed only after the join.
 module simple_persistent_worker_server
-    use simple_core_module_api
-    use simple_string,                              only: string
-    use simple_persistent_worker_message_types,     only: WORKER_STATUS_MSG, WORKER_TERMINATE_MSG, WORKER_HEARTBEAT_MSG, WORKER_NEW_TASK_MSG
-    use simple_persistent_worker_message_task,      only: qsys_persistent_worker_message_task
-    use simple_persistent_worker_message_status,    only: qsys_persistent_worker_message_status
-    use simple_persistent_worker_message_heartbeat, only: qsys_persistent_worker_message_heartbeat
-    use simple_persistent_worker_message_terminate, only: qsys_persistent_worker_message_terminate
-    use simple_ipc_tcp_socket_server,               only: ipc_tcp_socket_server, listener_args, repl_msg, c_pollfd, poll_fds
-    use simple_ipc_tcp_socket_client,               only: ipc_tcp_socket_client
-    use unix,                                       only: c_pthread_mutex_lock, c_pthread_mutex_unlock,  &
-                                                    c_pthread_mutex_init, c_pthread_mutex_destroy, &
-                                                    c_usleep, c_null_ptr, c_accept, c_socklen_t, c_close, c_read
-    use simple_ipc_tcp_socket_helpers,              only: fd_is_healthy, POLLIN
-    use iso_c_binding,                              only: c_ptr, c_int, c_char, c_short, c_size_t, c_associated, c_f_pointer, c_loc, c_funloc
-    implicit none
+use simple_core_module_api
+use simple_string,                              only: string
+use simple_persistent_worker_message_types,     only: WORKER_STATUS_MSG, WORKER_TERMINATE_MSG, WORKER_HEARTBEAT_MSG, WORKER_NEW_TASK_MSG
+use simple_persistent_worker_message_task,      only: qsys_persistent_worker_message_task
+use simple_persistent_worker_message_status,    only: qsys_persistent_worker_message_status
+use simple_persistent_worker_message_heartbeat, only: qsys_persistent_worker_message_heartbeat
+use simple_persistent_worker_message_terminate, only: qsys_persistent_worker_message_terminate
+use simple_ipc_tcp_socket_server,               only: ipc_tcp_socket_server, listener_args, repl_msg, c_pollfd, poll_fds
+use simple_ipc_tcp_socket_client,               only: ipc_tcp_socket_client
+use unix,                                       only: c_pthread_mutex_lock, c_pthread_mutex_unlock,  &
+    c_pthread_mutex_init, c_pthread_mutex_destroy, &
+    c_usleep, c_null_ptr, c_accept, c_socklen_t, c_close, c_read
+use simple_ipc_tcp_socket_helpers,              only: fd_is_healthy, POLLIN
+use iso_c_binding,                              only: c_ptr, c_int, c_char, c_short, c_size_t, c_associated, c_f_pointer, c_loc, c_funloc
+implicit none
 
-    public :: persistent_worker
-    public :: forget_inherited_persistent_worker
-    public :: persistent_worker_server
-    public :: TCP_BUFSZ
-    private
+public :: persistent_worker
+public :: forget_inherited_persistent_worker
+public :: persistent_worker_server
+public :: TCP_BUFSZ
+private
 
-    ! Named constants for status reply codes sent to workers
-    integer, parameter :: WORKER_STATUS_IDLE    = 0       !< server has no pending task
-    integer, parameter :: WORKER_STATUS_ERROR   = 2       !< message was malformed or invalid
-    integer, parameter :: TASK_QUEUE_SIZE       = 1000    !< max tasks per priority level; arbitrary large value
-    integer, parameter :: TCP_BUFSZ             = 1460    !< TCP MTU (1500) - IP header (20) - TCP header (20)
-    integer, parameter :: KILL_WAIT_TIME_US     = 2000000 !< longest wait in kill() for the workers to receive TERMINATE (us)
-    integer, parameter :: KILL_POLL_TIME_US     = 10000   !< how often kill() checks whether every worker has been told (us)
-    integer, parameter :: POLL_TIMEOUT_MS       = 100     !< timeout for poll() in milliseconds
-    integer, parameter :: SWEEP_PERIOD          = 1       !< sweep dead fds every N poll wakeups (1 = every wakeup)
-    integer, parameter :: SCALE_DOWN_COOLDOWN_S = 300     !< queue-pressure cooldown before idle worker scale-down (seconds)
-    integer, parameter :: SCALE_UP_COOLDOWN_S   = 15      !< queue-pressure cooldown before requesting worker warm-up (seconds)
-    logical, parameter :: DEBUG                 = .false. !< set to .true. to enable verbose debug logging in the listener thread
+! Named constants for status reply codes sent to workers
+integer, parameter :: WORKER_STATUS_IDLE    = 0 !< server has no pending task
+integer, parameter :: WORKER_STATUS_ERROR   = 2 !< message was malformed or invalid
+integer, parameter :: TASK_QUEUE_SIZE       = 1000 !< max tasks per priority level; arbitrary large value
+integer, parameter :: TCP_BUFSZ             = 1460 !< TCP MTU (1500) - IP header (20) - TCP header (20)
+integer, parameter :: KILL_WAIT_TIME_US     = 2000000 !< longest wait in kill() for the workers to receive TERMINATE (us)
+integer, parameter :: KILL_POLL_TIME_US     = 10000 !< how often kill() checks whether every worker has been told (us)
+integer, parameter :: POLL_TIMEOUT_MS       = 100 !< timeout for poll() in milliseconds
+integer, parameter :: SWEEP_PERIOD          = 1 !< sweep dead fds every N poll wakeups (1 = every wakeup)
+integer, parameter :: SCALE_DOWN_COOLDOWN_S = 300 !< queue-pressure cooldown before idle worker scale-down (seconds)
+integer, parameter :: SCALE_UP_COOLDOWN_S   = 15 !< queue-pressure cooldown before requesting worker warm-up (seconds)
+logical, parameter :: DEBUG                 = .false. !< set to .true. to enable verbose debug logging in the listener thread
 
-    !> Module-level singleton tracking the persistent worker pool.
-    !! Only accessed from the main (non-listener) thread; no mutex needed.
-    type persistent_worker_runtime
-        integer :: n_workers       = 0 !< number of worker slots launched
-        integer :: nthr_per_worker = 0 !< thread count per worker process; for a client of
-                                                                        !! another process's server, that server's (0: not given)
-        type(string)                            :: launch_backend   !< base scheduler used to launch workers
-        type(persistent_worker_server), pointer :: server => null() !< owning server object
-    end type persistent_worker_runtime
+!> Module-level singleton tracking the persistent worker pool.
+!! Only accessed from the main (non-listener) thread; no mutex needed.
+type persistent_worker_runtime
+    integer :: n_workers       = 0 !< number of worker slots launched
+    integer :: nthr_per_worker = 0 !< thread count per worker process; for a client of
+    !! another process's server, that server's (0: not given)
+    type(string)                            :: launch_backend !< base scheduler used to launch workers
+    type(persistent_worker_server), pointer :: server => null() !< owning server object
+end type persistent_worker_runtime
 
-    type(persistent_worker_runtime) :: persistent_worker
+type(persistent_worker_runtime) :: persistent_worker
 
-    !> Shared state accessed by both the caller thread (new, kill, getters, setters)
-    !> and the listener pthread — always under mutex protection.
-    type persistent_worker_data
-        integer :: n_workers                                  = 0       !< number of worker slots (valid worker_id 1..n_workers)
-        integer :: n_active_workers                           = 0       !< count of workers with a live identity; refreshed on every heartbeat
-        integer :: nthr_per_worker                            = 1       !< configured thread capacity per worker process
-        integer :: queue_pressure_workers_required            = 0       !< estimated workers needed for queued backlog + currently running tasks
-        integer :: queue_pressure_below_since                 = 0       !< first heartbeat_time where pressure stayed below active workers
-        integer :: queue_pressure_above_since                 = 0       !< first heartbeat_time where pressure exceeded active workers
-        integer :: n_warmup_worker_ids                        = 0       !< number of worker slots requested for warm-up relaunch
-        integer :: warmup_worker_ids(TASK_QUEUE_SIZE)         = 0       !< 1-based worker slot ids requested for warm-up relaunch
-        logical :: launch_pending_worker_ids(TASK_QUEUE_SIZE) = .false. !< .true. when a warm-up launch has been submitted for slot and worker has not connected yet
-        logical :: enable_warmup_cooldown                     = .false. !< .true. enables queue-pressure warmup/cooldown autoscaling
-        logical :: l_terminate                                = .false. !< set .true. by kill(); listener sends TERMINATE to all workers
-        integer :: n_terminate_sent                           = 0       !< TERMINATE replies sent since l_terminate was set; kill() waits on it
-    end type persistent_worker_data
+!> Shared state accessed by both the caller thread (new, kill, getters, setters)
+!> and the listener pthread — always under mutex protection.
+type persistent_worker_data
+    integer :: n_workers                                  = 0 !< number of worker slots (valid worker_id 1..n_workers)
+    integer :: n_active_workers                           = 0 !< count of workers with a live identity; refreshed on every heartbeat
+    integer :: nthr_per_worker                            = 1 !< configured thread capacity per worker process
+    integer :: queue_pressure_workers_required            = 0 !< estimated workers needed for queued backlog + currently running tasks
+    integer :: queue_pressure_below_since                 = 0 !< first heartbeat_time where pressure stayed below active workers
+    integer :: queue_pressure_above_since                 = 0 !< first heartbeat_time where pressure exceeded active workers
+    integer :: n_warmup_worker_ids                        = 0 !< number of worker slots requested for warm-up relaunch
+    integer :: warmup_worker_ids(TASK_QUEUE_SIZE)         = 0 !< 1-based worker slot ids requested for warm-up relaunch
+    logical :: launch_pending_worker_ids(TASK_QUEUE_SIZE) = .false. !< .true. when a warm-up launch has been submitted for slot and worker has not connected yet
+    logical :: enable_warmup_cooldown                     = .false. !< .true. enables queue-pressure warmup/cooldown autoscaling
+    logical :: l_terminate                                = .false. !< set .true. by kill(); listener sends TERMINATE to all workers
+    integer :: n_terminate_sent                           = 0 !< TERMINATE replies sent since l_terminate was set; kill() waits on it
+end type persistent_worker_data
 
-    !> TCP accept-loop server that receives worker heartbeats and dispatches
-    !> tasks to workers.  Owns the mutex in listener_args; start with new(),
-    !> stop with kill().
-    type persistent_worker_server
-        integer                               :: port          = 0       !< TCP listen port; 0 when not running
-        integer                               :: n_workers     = 0
-        integer                               :: nthr_workers  = 0       !< total worker thread slots to support
-        integer                               :: job_count     = 0       !< unused; job_ids come from the listener-local job_count
-        type(string)                          :: host_ips                !< comma-separated local IP addresses
-        type(ipc_tcp_socket_server)           :: ipc_socket_server       !< underlying TCP socket and listener thread
-        type(ipc_tcp_socket_client)           :: ipc_socket_client
-        type(listener_args), pointer          :: listener_args => null() !< C-struct forwarded to the listener pthread
-        type(persistent_worker_data), pointer :: worker_data   => null() !< shared state (workers + queues); mutex-protected
-    contains
-        procedure :: new                                 !< initialise server, bind socket, start listener thread
-        procedure :: kill                                !< signal workers, join thread, destroy mutex, free memory
-        procedure :: queue_task                          !< submit a task request to the listener thread
-        procedure :: get_port                            !< return the TCP port being listened on
-        procedure :: get_host_ips                        !< return the local IP address list
-        procedure :: get_queue_pressure_workers_required !< estimated workers needed for queued backlog + running tasks
-        procedure :: get_n_active_workers                !< number of currently connected/registered workers
-        procedure :: set_warmup_cooldown_enabled         !< enable/disable listener-side warmup/cooldown autoscaling
-        procedure :: claim_warmup_worker_ids             !< claim and clear pending warm-up worker slot requests
-        procedure :: mark_worker_slots_launch_pending    !< mark worker slots as launch-pending prior to scheduler submission
-        procedure :: is_running                          !< .true. while the listener thread is active
-    end type persistent_worker_server
+!> TCP accept-loop server that receives worker heartbeats and dispatches
+!> tasks to workers.  Owns the mutex in listener_args; start with new(),
+!> stop with kill().
+type persistent_worker_server
+    integer                               :: port          = 0 !< TCP listen port; 0 when not running
+    integer                               :: n_workers     = 0
+    integer                               :: nthr_workers  = 0 !< total worker thread slots to support
+    integer                               :: job_count     = 0 !< unused; job_ids come from the listener-local job_count
+    type(string)                          :: host_ips !< comma-separated local IP addresses
+    type(ipc_tcp_socket_server)           :: ipc_socket_server !< underlying TCP socket and listener thread
+    type(ipc_tcp_socket_client)           :: ipc_socket_client
+    type(listener_args), pointer          :: listener_args => null() !< C-struct forwarded to the listener pthread
+    type(persistent_worker_data), pointer :: worker_data   => null() !< shared state (workers + queues); mutex-protected
+  contains
+    procedure :: new !< initialise server, bind socket, start listener thread
+    procedure :: kill !< signal workers, join thread, destroy mutex, free memory
+    procedure :: queue_task !< submit a task request to the listener thread
+    procedure :: get_port !< return the TCP port being listened on
+    procedure :: get_host_ips !< return the local IP address list
+    procedure :: get_queue_pressure_workers_required !< estimated workers needed for queued backlog + running tasks
+    procedure :: get_n_active_workers !< number of currently connected/registered workers
+    procedure :: set_warmup_cooldown_enabled !< enable/disable listener-side warmup/cooldown autoscaling
+    procedure :: claim_warmup_worker_ids !< claim and clear pending warm-up worker slot requests
+    procedure :: mark_worker_slots_launch_pending !< mark worker slots as launch-pending prior to scheduler submission
+    procedure :: is_running !< .true. while the listener thread is active
+end type persistent_worker_server
 
 contains
 
@@ -238,8 +238,8 @@ contains
             waited_us = waited_us + KILL_POLL_TIME_US
         end do
         call self%ipc_socket_server%kill()
-        self%port = 0  ! zero only after listener thread has been joined
-        call self%ipc_socket_client%kill()  ! close the dispatch client connection
+        self%port = 0 ! zero only after listener thread has been joined
+        call self%ipc_socket_client%kill() ! close the dispatch client connection
         ! Destroy the mutex here — ipc_tcp_socket borrows the mutex by pointer;
         ! the owner (this type) must destroy it only after the listener thread has
         ! been joined (which ipc_socket_server%kill() guarantees above).
@@ -267,10 +267,10 @@ contains
         integer                                     :: nread, expected_status_bytes
         logical                                     :: sent
         queued        = .false.
-        task%msg_type = WORKER_NEW_TASK_MSG  ! set the message type for the listener to identify this as a new task submission from the master
+        task%msg_type = WORKER_NEW_TASK_MSG ! set the message type for the listener to identify this as a new task submission from the master
         if( DEBUG ) write(logfhandle,'(A,A)') '>>> PERSISTENT_WORKER_SERVER queue_task: requested priority ', priority%to_char()
-        call task%serialise(snd_buffer)  ! serialize the task into a wire buffer for sending to the listener thread
-        call self%ipc_socket_client%send_recv_msg(snd_buffer, rcv_buffer, sent, nread)  ! send the task as a message and wait for the reply
+        call task%serialise(snd_buffer) ! serialize the task into a wire buffer for sending to the listener thread
+        call self%ipc_socket_client%send_recv_msg(snd_buffer, rcv_buffer, sent, nread) ! send the task as a message and wait for the reply
         if( .not. sent .or. nread < 1 ) then
             write(logfhandle,'(A)') '>>> PERSISTENT_WORKER_SERVER queue_task: no reply from listener; task dropped'
             return
@@ -485,7 +485,7 @@ contains
             call signal_ready(args)
             return
         end if
-        allocate(fds(status%n_workers + 10))  ! +1 for server_fd, +1 for kill-sentinel connection from ipc_socket_server%kill()
+        allocate(fds(status%n_workers + 10)) ! +1 for server_fd, +1 for kill-sentinel connection from ipc_socket_server%kill()
         allocate(workers(status%n_workers))
         fds(1)%fd     = args%fd
         fds(1)%events = POLLIN
@@ -496,7 +496,7 @@ contains
         n_low         = 0
         sweep_counter = 0
         job_count     = 0
-        allocate( character(len=TCP_BUFSZ) :: send_buffer )  ! pre-alloc; serialise reallocates if a different size is needed
+        allocate( character(len=TCP_BUFSZ) :: send_buffer ) ! pre-alloc; serialise reallocates if a different size is needed
         ! Signal the parent thread that we are ready to accept connections.
         call signal_ready(args)
 
@@ -506,14 +506,14 @@ contains
         accept_loop: do
             ! Wait for activity on any fd.
             call poll_fds(fds, nfds, POLL_TIMEOUT_MS, nready)
-            if( nready == 0 ) cycle accept_loop  ! timeout — no activity
+            if( nready == 0 ) cycle accept_loop ! timeout — no activity
             if( nready < 0 ) then
                 write(logfhandle,'(A,I0)') '>>> PERSISTENT_WORKER_SERVER worker_listener_thread: c_poll failed, rc=', nready
                 exit accept_loop
             end if
 
-                ! Rate-limited dead-fd sweep: only every SWEEP_PERIOD wakeups to amortise
-                ! the fd_is_healthy syscall cost (~poll+recv per idle fd).
+            ! Rate-limited dead-fd sweep: only every SWEEP_PERIOD wakeups to amortise
+            ! the fd_is_healthy syscall cost (~poll+recv per idle fd).
             sweep_counter = sweep_counter + 1
 
             ! ---- New incoming connection on the listening socket ----------
@@ -527,7 +527,7 @@ contains
                         fds(nfds)%fd      = conn_fd
                         fds(nfds)%events  = POLLIN
                         fds(nfds)%revents = 0_c_short
-                        call clear_stale_registry_entry()  ! evict any stale workers entry using this fd
+                        call clear_stale_registry_entry() ! evict any stale workers entry using this fd
                         if( DEBUG ) write(logfhandle,'(A,I0)') '>>> PERSISTENT_WORKER_SERVER worker_listener_thread: accepted new connection, fd=', conn_fd
                     end if
                 else
@@ -562,21 +562,21 @@ contains
 
                 ! Read directly from the already-accepted fd.
                 nr = c_read(conn_fd, c_loc(buf), int(TCP_BUFSZ, c_size_t))
-                if( nr == 0 ) then  ! EOF: peer closed connection gracefully
+                if( nr == 0 ) then ! EOF: peer closed connection gracefully
                     if( DEBUG ) write(logfhandle,'(A,I0)') '>>> PERSISTENT_WORKER_SERVER worker_listener_thread: EOF on fd ', conn_fd
                     call clear_registry_entry_by_fd(conn_fd)
                     rc = c_close(conn_fd)
                     fds(i) = fds(nfds)
                     nfds   = nfds - 1
-                    cycle  ! recheck slot i (now holds what was fds(nfds))
+                    cycle ! recheck slot i (now holds what was fds(nfds))
                 end if
-                if( nr > int(TCP_BUFSZ, c_size_t) ) then  ! ssize_t -1 wraps to HUGE (error)
+                if( nr > int(TCP_BUFSZ, c_size_t) ) then ! ssize_t -1 wraps to HUGE (error)
                     write(logfhandle,'(A,I0)') '>>> PERSISTENT_WORKER_SERVER worker_listener_thread: c_read error on fd ', conn_fd
                     call clear_registry_entry_by_fd(conn_fd)
                     rc = c_close(conn_fd)
                     fds(i) = fds(nfds)
                     nfds   = nfds - 1
-                    cycle  ! recheck slot i (now holds what was fds(nfds))
+                    cycle ! recheck slot i (now holds what was fds(nfds))
                 end if
                 nread     = int(nr)
                 worker_id = -1
@@ -585,18 +585,18 @@ contains
                 if( DEBUG ) write(logfhandle,'(A,I0)') '>>> PERSISTENT_WORKER_SERVER worker_listener_thread: received message of type ', buffer_type
                 select case(buffer_type)
 
-                    ! ---- Server-side TERMINATE (from kill()) ------------------
+                        ! ---- Server-side TERMINATE (from kill()) ------------------
                     case(WORKER_TERMINATE_MSG)
                         call handle_terminate_msg()
-                        exit  ! exit while loop; shutdown flag exits accept_loop below
+                        exit ! exit while loop; shutdown flag exits accept_loop below
 
-                    ! ---- Heartbeat from a remote worker -----------------------
+                        ! ---- Heartbeat from a remote worker -----------------------
                     case(WORKER_HEARTBEAT_MSG)
                         call handle_heartbeat_msg()
 
                     case(WORKER_NEW_TASK_MSG)
                         call handle_new_task_msg()
-                    ! ---- Unknown message type ---------------------------------
+                        ! ---- Unknown message type ---------------------------------
                     case default
                         call handle_unknown_msg()
                 end select
@@ -611,12 +611,12 @@ contains
                 i = 2
                 do while( i <= nfds )
                     if( iand(fds(i)%revents, POLLIN) /= 0_c_short ) then
-                        i = i + 1   ! has data — skip health check, handle below
+                        i = i + 1 ! has data — skip health check, handle below
                     else if( .not. fd_is_healthy(fds(i)%fd) ) then
                         if( DEBUG ) write(logfhandle,'(A,I0)') '>>> PERSISTENT_WORKER_SERVER worker_listener_thread: closing dead fd ', fds(i)%fd
                         call clear_registry_entry_by_fd(fds(i)%fd)
                         rc = c_close(fds(i)%fd)
-                        fds(i) = fds(nfds)   ! compact: overwrite with last entry
+                        fds(i) = fds(nfds) ! compact: overwrite with last entry
                         nfds   = nfds - 1
                     else
                         i = i + 1
@@ -973,7 +973,7 @@ contains
                         write(logfhandle,'(A,I0,A)') '>>> PERSISTENT_WORKER: WORKER ', worker_id, ' CONNECTED'
                     end if
                     workers(worker_id)    = heartbeat_msg
-                    workers(worker_id)%fd = conn_fd  ! record server-side fd; client-supplied value is ignored
+                    workers(worker_id)%fd = conn_fd ! record server-side fd; client-supplied value is ignored
                     status%launch_pending_worker_ids(worker_id) = .false.
                 end if
             else
@@ -1016,7 +1016,7 @@ contains
                 if( j > 0 ) then
                     tasks_priority_high(j)%submitted = .true.
                     dispatch_task = tasks_priority_high(j)                                      
-                    tasks_priority_high(j)%job_id = 0  ! mark slot inactive to avoid re-dispatch
+                    tasks_priority_high(j)%job_id = 0 ! mark slot inactive to avoid re-dispatch
                     has_task = .true.
                 end if
                 if( .not. has_task .and. n_high == 0 ) then
@@ -1024,7 +1024,7 @@ contains
                     if( j > 0 ) then
                         tasks_priority_norm(j)%submitted = .true.
                         dispatch_task = tasks_priority_norm(j)
-                        tasks_priority_norm(j)%job_id = 0  ! mark slot inactive to avoid re-dispatch
+                        tasks_priority_norm(j)%job_id = 0 ! mark slot inactive to avoid re-dispatch
                         has_task = .true.
                     end if
                 end if
@@ -1033,7 +1033,7 @@ contains
                     if( j > 0 ) then
                         tasks_priority_low(j)%submitted = .true.
                         dispatch_task = tasks_priority_low(j)
-                        tasks_priority_low(j)%job_id = 0  ! mark slot inactive to avoid re-dispatch
+                        tasks_priority_low(j)%job_id = 0 ! mark slot inactive to avoid re-dispatch
                         has_task = .true.
                     end if
                 end if

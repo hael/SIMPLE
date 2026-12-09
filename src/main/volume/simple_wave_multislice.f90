@@ -2,13 +2,13 @@
 ! (the sweep and its checkpoints: doc/policies/3D/wave_model_policy.md, section 3)
 module simple_wave_multislice
 use, intrinsic :: iso_c_binding, only: c_associated, c_f_pointer, c_float_complex, c_int, c_ptr, c_size_t, c_null_ptr
-use simple_defs,         only: PI
-use simple_type_defs,    only: ctfparams
-use simple_error,        only: simple_exception
-use simple_fftw3,        only: fftwf_alloc_complex, fftwf_free, fftwf_plan_many_dft, fftwf_execute_dft, &
+use simple_defs,                 only: PI
+use simple_type_defs,            only: ctfparams
+use simple_error,                only: simple_exception
+use simple_fftw3,                only: fftwf_alloc_complex, fftwf_free, fftwf_plan_many_dft, fftwf_execute_dft, &
     &fftwf_destroy_plan, FFTW_FORWARD, FFTW_BACKWARD, FFTW_ESTIMATE
-use simple_wave_field,   only: wave_field, wave_freq
-use simple_wave_imaging, only: wave_imaging, WAVE_MSLICE
+use simple_wave_field,           only: wave_field, wave_freq
+use simple_wave_imaging,         only: wave_imaging, WAVE_MSLICE
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -22,16 +22,16 @@ type :: wave_multislice
     private
     integer              :: nat = 0, R = 0, rl = 0, n = 0, osf = 0, kappa = 0, kseg = 0, nseg = 0
     complex              :: c = cmplx(0.,0.)
-    type(wave_imaging)   :: wimg        !< the lens and detector of the exit wave
-    type(wave_field)     :: fpsi        !< the wave
-    type(wave_field)     :: fw          !< work field (transmissions, tangents, cotangents)
-    complex, allocatable :: prop(:,:)   !< one-section propagator on the fine grid, FFT order
-    complex, allocatable :: pmid(:,:)   !< exit to midplane
-    complex, allocatable :: ck(:,:,:)   !< the wave entering each segment
+    type(wave_imaging)   :: wimg !< the lens and detector of the exit wave
+    type(wave_field)     :: fpsi !< the wave
+    type(wave_field)     :: fw !< work field (transmissions, tangents, cotangents)
+    complex, allocatable :: prop(:,:) !< one-section propagator on the fine grid, FFT order
+    complex, allocatable :: pmid(:,:) !< exit to midplane
+    complex, allocatable :: ck(:,:,:) !< the wave entering each segment
     complex, allocatable :: segp(:,:,:) !< a segment's waves after each transmission
     complex, allocatable :: segt(:,:,:) !< a segment's transmissions
     complex, allocatable :: dpsi(:,:), tt(:,:), sj(:,:)
-    integer, allocatable :: order(:)    !< the sections in the beam's order
+    integer, allocatable :: order(:) !< the sections in the beam's order
     ! the sections' spectra along l and z: zs(1:nat,-R:R,-R:R), transformed along the first dimension
     type(c_ptr)                                   :: zs_ptr    = c_null_ptr, zd_ptr = c_null_ptr, plan_bwd = c_null_ptr, plan_fwd = c_null_ptr
     complex(c_float_complex), pointer, contiguous :: zs(:,:,:) => null() !< of the point forward stored
@@ -51,7 +51,7 @@ type :: wave_multislice
     procedure, private :: section_field
 end type wave_multislice
 
-integer, parameter :: ZS_POINT = 1, ZS_DIR = 2   !< which spectra: the point's (zs) or the direction's (zd)
+integer, parameter :: ZS_POINT = 1, ZS_DIR = 2 !< which spectra: the point's (zs) or the direction's (zd)
 
 contains
 

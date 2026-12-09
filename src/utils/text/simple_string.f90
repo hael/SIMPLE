@@ -159,7 +159,7 @@ contains
         i1 = fromto(1)
         i2 = fromto(2)
         if (.not. allocated(self%buffer) .or. i1 < 1 .or. i2 < i1 .or. i2 > len(self%buffer)) then
-            c = ''  ! return empty
+            c = '' ! return empty
         else
             allocate(character(len(self%buffer(i1:i2))) :: c)
             c = self%buffer(i1:i2)
@@ -280,34 +280,34 @@ contains
             call rm_substr(self%buffer, substr%buffer, self_sub%buffer)
         endif
 
-        contains
+    contains
 
-            subroutine rm_substr( str, substr, str_out )
-                character(len=*),              intent(in)    :: str, substr
-                character(len=:), allocatable, intent(inout) :: str_out
-                integer :: l, lout, pos
-                str_out = str
-                l = len(substr)
-                if( l == 0 )return
-                if( index(str_out, substr) == 0 )return
-                pos = index(str_out, substr)
-                do while( pos > 0 )
-                    lout = len(str_out)
-                    if( (pos==1) .and. (lout==l) )then
-                        str_out = ''
-                        return
-                    else if( pos == 1)then
-                        str_out = str_out(pos+l:lout)
+        subroutine rm_substr( str, substr, str_out )
+            character(len=*),              intent(in)    :: str, substr
+            character(len=:), allocatable, intent(inout) :: str_out
+            integer :: l, lout, pos
+            str_out = str
+            l = len(substr)
+            if( l == 0 )return
+            if( index(str_out, substr) == 0 )return
+            pos = index(str_out, substr)
+            do while( pos > 0 )
+                lout = len(str_out)
+                if( (pos==1) .and. (lout==l) )then
+                    str_out = ''
+                    return
+                else if( pos == 1)then
+                    str_out = str_out(pos+l:lout)
+                else
+                    if( pos+l-1 == lout )then
+                        str_out = str_out(1:pos-1)
                     else
-                        if( pos+l-1 == lout )then
-                            str_out = str_out(1:pos-1)
-                        else
-                            str_out = str_out(1:pos-1)//str_out(pos+l:lout)
-                        endif
+                        str_out = str_out(1:pos-1)//str_out(pos+l:lout)
                     endif
-                    pos = index(str_out, substr)
-                end do
-            end subroutine rm_substr
+                endif
+                pos = index(str_out, substr)
+            end do
+        end subroutine rm_substr
 
     end function substr_remove
 
@@ -373,7 +373,7 @@ contains
             call rpl_substr(self%buffer, s1, s2, one, back)
         endif
 
-      contains
+    contains
 
         !>  Replace all occurrences of s1 in str with s2
         !!  Optionally one occurence (one=.true.) and
@@ -475,8 +475,8 @@ contains
         real,          intent(in)    :: val
         character(len=STDLEN) :: tmp ! temporary buffer for WRITE
         call self%kill
-        write(tmp, '(G0)') val       ! G0 = automatic-width formatting
-        self%buffer = trim(tmp)      ! assign trimmed text to allocatable string
+        write(tmp, '(G0)') val ! G0 = automatic-width formatting
+        self%buffer = trim(tmp) ! assign trimmed text to allocatable string
     end subroutine set_real
 
     elemental subroutine set_dble(self, val)
@@ -484,8 +484,8 @@ contains
         real(dp),      intent(in)    :: val
         character(len=STDLEN) :: tmp ! temporary buffer for WRITE
         call self%kill
-        write(tmp, '(G0)') val       ! G0 = automatic-width formatting
-        self%buffer = trim(tmp)      ! assign trimmed text to allocatable string
+        write(tmp, '(G0)') val ! G0 = automatic-width formatting
+        self%buffer = trim(tmp) ! assign trimmed text to allocatable string
     end subroutine set_dble
 
     elemental subroutine set_int(self, val)
@@ -493,8 +493,8 @@ contains
         integer,       intent(in)    :: val
         character(len=STDLEN) :: tmp ! temporary buffer for WRITE
         call self%kill
-        write(tmp, '(G0)') val       ! G0 = automatic-width formatting
-        self%buffer = trim(tmp)      ! assign trimmed text to allocatable string
+        write(tmp, '(G0)') val ! G0 = automatic-width formatting
+        self%buffer = trim(tmp) ! assign trimmed text to allocatable string
     end subroutine set_int
     
     ! I/O

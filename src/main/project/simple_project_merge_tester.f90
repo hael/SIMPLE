@@ -147,7 +147,7 @@ contains
         call proj%os_stk%set(1, 'stk', stkfile)
         call proj%os_ptcl2D%delete_entry(2, 'indstk')
         call proj%os_ptcl3D%delete_entry(2, 'indstk')
-        call proj%os_stk%set(1, 'top', NPTCLS + 5)   ! a stack range the tool repairs
+        call proj%os_stk%set(1, 'top', NPTCLS + 5) ! a stack range the tool repairs
         call proj%write(projfile)
         call assert_false(proj%os_stk%isthere(1, 'nptcls_stk'), 'legacy source lacks nptcls_stk')
         call fix_project_file(projfile, fixed_file)
@@ -224,7 +224,7 @@ contains
             call proj%os_ptcl2D%set_state(i, 1)
             call proj%os_ptcl3D%set_state(i, 1)
         enddo
-        call proj%os_ptcl3D%set_stkind(1, 2)   ! in range, but stack 2 does not own row 1
+        call proj%os_ptcl3D%set_stkind(1, 2) ! in range, but stack 2 does not own row 1
         call proj%update_projinfo(projfile)
         call proj%write(projfile)
         call fix_project_file(projfile, fixed_file, nerrors)

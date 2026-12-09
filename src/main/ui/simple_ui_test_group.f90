@@ -1,8 +1,8 @@
 !@descr: aggregates SIMPLE TEST ui program constructors
 module simple_ui_test_group
-use simple_ui_hash,          only: ui_hash
-use simple_test_ui_class,    only: construct_test_class_programs
-use simple_test_ui_highlevel,only: construct_test_highlevel_programs
+use simple_ui_hash,           only: ui_hash
+use simple_test_ui_class,     only: construct_test_class_programs
+use simple_test_ui_highlevel, only: construct_test_highlevel_programs
 implicit none
 
 public :: add_test_programs

@@ -8,13 +8,13 @@ private
 !>  window function stuct and operations
 type :: winfuns
     private
-    character(len=STDLEN)            :: wfun_str  = ''      !< wfun string descriptor
+    character(len=STDLEN)            :: wfun_str  = '' !< wfun string descriptor
     procedure(wfun), pointer, nopass :: apod_fun  => null() !< apodization function
     procedure(ifun), pointer, nopass :: instr_fun => null() !< instrument function
-    real                             :: Whalf     = 0.      !< window halfwidth
-    real                             :: alpha     = 0.      !< oversampling (padding) factor
-    real                             :: W         = 0.      !< window fullwidth
-    real                             :: beta      = 0.      !< KB shape factor
+    real                             :: Whalf     = 0. !< window halfwidth
+    real                             :: alpha     = 0. !< oversampling (padding) factor
+    real                             :: W         = 0. !< window fullwidth
+    real                             :: beta      = 0. !< KB shape factor
     real                             :: betasq, twooW, twoW, oneoW, piW, pioW
     real                             :: bmanc1, bmanc2, bmanc3, bmanc4, bmanc5, bmanc6, bmanc7
   contains
@@ -61,7 +61,7 @@ interface winfuns
 end interface
 
 ! parameters for the bessel function evaluaation
-double precision, parameter :: ps(7) = [1.0d0,3.5156229d0,3.0899424d0,1.2067492d0,0.2659732d0,0.360768d-1,0.45813d-2]
+double precision, parameter :: ps(7)  = [1.0d0,3.5156229d0,3.0899424d0,1.2067492d0,0.2659732d0,0.360768d-1,0.45813d-2]
 double precision, parameter :: qs(9) = [0.39894228d0,0.1328592d-1,0.225319d-2,-0.157565d-2,0.916281d-2,&
                                       &-0.2057706d-1,0.2635537d-1,-0.1647633d-1,0.392377d-2]
 double precision, parameter :: thresh = 3.75d0

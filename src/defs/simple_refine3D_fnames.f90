@@ -1,6 +1,6 @@
 !@descr: filename helpers for refine3D output artifacts
 module simple_refine3D_fnames
-use simple_defs_fname, only: BIN_EXT, MRC_EXT, TXT_EXT, JPG_EXT,&
+use simple_defs_fname,   only: BIN_EXT, MRC_EXT, TXT_EXT, JPG_EXT,&
     &FSC_FBODY, STARTVOL_FBODY, VOL_FBODY
 use simple_string,       only: string
 use simple_string_utils, only: int2str_pad

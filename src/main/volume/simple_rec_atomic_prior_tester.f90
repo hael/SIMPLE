@@ -3,35 +3,35 @@
 ! strength zero bit-identical, the term identical in both operator modes, amplitudes fitted through the data.
 ! Tolerances follow from single-precision maps (~1e-7) and the relative Gram ridge (1e-7), not from a run.
 submodule (simple_rec_atomic_prior) simple_rec_atomic_prior_tester
-use simple_oris,              only: oris
-use simple_reconstructor, only: reconstructor, REC_OP_KERNEL, REC_OP_MATRIXFREE, REC_LAMBDA
-use simple_cartesian_fourier, only: extract_native_fourier_plane
-use simple_test_utils,        only: assert_true
+use simple_oris,                      only: oris
+use simple_reconstructor,             only: reconstructor, REC_OP_KERNEL, REC_OP_MATRIXFREE, REC_LAMBDA
+use simple_cartesian_fourier,         only: extract_native_fourier_plane
+use simple_test_utils,                only: assert_true
 use simple_test_nano_density_fixture, only: notch_kernel
-use ieee_arithmetic,          only: ieee_is_finite
+use ieee_arithmetic,                  only: ieee_is_finite
 implicit none
 
-integer,  parameter :: BOX          = 32
-real,     parameter :: SMPD         = 0.4
-real,     parameter :: ATOM_RAD     = 9.0        !< px: atoms lie within this radius of the centre
-real,     parameter :: ATOM_DMIN    = 3.5        !< px: minimum atom spacing (kernels of ~1 px overlap weakly)
-integer,  parameter :: NATOMS       = 60
-real,     parameter :: SUPPORT_RAD  = 15.0       !< px: the solve support
-real(dp), parameter :: PROJ_TOL     = 1.0e-5_dp  !< projector identities, relative
-real(dp), parameter :: SYM_TOL      = 1.0e-6_dp  !< symmetry of the prior term, relative
-real(dp), parameter :: GRAM_CHECK   = 1.0e-6_dp  !< Gram solve against a known solution, relative
-real,     parameter :: WIDTH_TOL    = 0.05       !< width fit on a noise-free map, relative
+integer,  parameter :: BOX         = 32
+real,     parameter :: SMPD        = 0.4
+real,     parameter :: ATOM_RAD    = 9.0 !< px: atoms lie within this radius of the centre
+real,     parameter :: ATOM_DMIN   = 3.5 !< px: minimum atom spacing (kernels of ~1 px overlap weakly)
+integer,  parameter :: NATOMS      = 60
+real,     parameter :: SUPPORT_RAD = 15.0 !< px: the solve support
+real(dp), parameter :: PROJ_TOL    = 1.0e-5_dp !< projector identities, relative
+real(dp), parameter :: SYM_TOL     = 1.0e-6_dp !< symmetry of the prior term, relative
+real(dp), parameter :: GRAM_CHECK  = 1.0e-6_dp !< Gram solve against a known solution, relative
+real,     parameter :: WIDTH_TOL   = 0.05 !< width fit on a noise-free map, relative
 ! reconstructor fixture
 integer,  parameter :: RBOX         = 32
 real,     parameter :: RSMPD        = 0.4
-real,     parameter :: R_ATOM_RAD   = 7.0        !< atoms and their footprints stay inside the support
-real,     parameter :: R_SUPPORT    = 12.0       !< four voxels from the box edge, the interior margin of test=rec3D_solve
+real,     parameter :: R_ATOM_RAD   = 7.0 !< atoms and their footprints stay inside the support
+real,     parameter :: R_SUPPORT    = 12.0 !< four voxels from the box edge, the interior margin of test=rec3D_solve
 integer,  parameter :: R_NATOMS     = 25
-real,     parameter :: R_SIGMA_VOX  = 1.2        !< phantom atom width = kernel width of the amplitude test
-real(dp), parameter :: MODE_TOL     = 1.0e-5_dp  !< the prior term is the same in both operator modes, relative
-real,     parameter :: DS_PLAIN     = 0.02       !< shell width of the transfer T = 1 (the plain Gaussian), 1/A
-real(dp), parameter :: INTERIOR_TOL = 5.0e-2_dp  !< kernel vs matrix-free with the prior on (EPS_INTERIOR of test=rec3D_solve)
-real(dp), parameter :: AMP_CORR_MIN = 0.99_dp    !< fitted against true amplitudes, dense noise-free views
+real,     parameter :: R_SIGMA_VOX  = 1.2 !< phantom atom width = kernel width of the amplitude test
+real(dp), parameter :: MODE_TOL     = 1.0e-5_dp !< the prior term is the same in both operator modes, relative
+real,     parameter :: DS_PLAIN     = 0.02 !< shell width of the transfer T = 1 (the plain Gaussian), 1/A
+real(dp), parameter :: INTERIOR_TOL = 5.0e-2_dp !< kernel vs matrix-free with the prior on (EPS_INTERIOR of test=rec3D_solve)
+real(dp), parameter :: AMP_CORR_MIN = 0.99_dp !< fitted against true amplitudes, dense noise-free views
 
 contains
 

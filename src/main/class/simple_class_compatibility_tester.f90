@@ -2,7 +2,7 @@
 submodule (simple_class_compatibility) simple_class_compatibility_tester
 use simple_test_utils
 use simple_core_module_api
-use simple_imgarr_utils,        only: write_imgarr
+use simple_imgarr_utils, only: write_imgarr
 implicit none
 
 real, parameter :: AXIS_TOL = 1.0e-4

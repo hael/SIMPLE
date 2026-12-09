@@ -4,15 +4,15 @@
 ! Only the overloads production uses are kept: set by character key
 ! (simple_ui_utils::add_ui_program) and get by string key (simple_ui).
 module simple_ui_hash
-use simple_vrefhash,   only: vrefhash    ! core polymorphic hash
-use simple_string,     only: string      ! string helper
-use simple_ui_program, only: ui_program  ! UI type
+use simple_vrefhash,   only: vrefhash ! core polymorphic hash
+use simple_string,     only: string ! string helper
+use simple_ui_program, only: ui_program ! UI type
 implicit none
 private
 public :: ui_hash
 
 type, extends(vrefhash) :: ui_hash
-contains
+  contains
     procedure :: set_ui_program
     procedure :: get_ui_program
 end type ui_hash

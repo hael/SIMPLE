@@ -15,7 +15,7 @@ private
 
 real, parameter :: zvec(3)       = [0.,0.,1.]
 real, parameter :: POLE_COS      = 0.9999999 !< |cos e2| from which m2euler holds the whole in-plane angle in e1
-real, parameter :: EULER_DIR_TOL = 1.e-3     !< degrees: a pose within this of a cell's e1 and e2 has the cell's direction
+real, parameter :: EULER_DIR_TOL = 1.e-3 !< degrees: a pose within this of a cell's e1 and e2 has the cell's direction
 
 contains
 
@@ -378,7 +378,7 @@ contains
         rmat1 = euler2m(euls1)
         rmat2 = euler2m(euls2)
         ! the composed rotation matrix is constructed
-        rmat = matmul(rmat2,rmat1)  ! multiplication of two rotation matrices commute (n>2 not)
+        rmat = matmul(rmat2,rmat1) ! multiplication of two rotation matrices commute (n>2 not)
         ! convert to euler
         euls_out = m2euler(rmat)
     end subroutine euler_compose

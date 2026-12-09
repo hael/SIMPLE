@@ -10,7 +10,7 @@ use simple_ori,                 only: ori
 use simple_flex_pca_rounds,     only: flex_pca_rounds
 use simple_flex_pca_fit_types,  only: flex_fit, flex_probe_part, xfsc_ctx_t
 use simple_flex_pca_planes,     only: flex_plane_store
-use simple_flex_pca_coupled_op,        only: flex_support_environment
+use simple_flex_pca_coupled_op, only: flex_support_environment
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -22,25 +22,25 @@ public :: run_all_flex_probe_fit_tests
 
 !> Mean principal-angle cosine vs the previous basis at which a rank-1 fit stops early. Higher ranks
 !! run the full n_probe_iters budget (the paired merge needs the last two iterations' frames).
-real(dp), parameter :: COV_PROBE_CONV     = 0.999999d0
+real(dp), parameter :: COV_PROBE_CONV = 0.999999d0
 !> mixture width of the MCFA E-step: the deconvolution picks the macro-clusters downstream, so this
 !> is only the E-step's flexibility budget
-integer,  parameter :: COV_EM_MIX         = 16
+integer, parameter :: COV_EM_MIX = 16
 !> consensus resolution shells deflated out of every basis volume each M-step (the background and
 !> dilation templates are added on top)
-integer,  parameter :: COV_EM_DEFLATE     = 4
-integer,  parameter :: PROBE_PART_VERSION = 13
-integer,  parameter :: MIX_ZSUB_MAX       = 2000
+integer, parameter :: COV_EM_DEFLATE     = 4
+integer, parameter :: PROBE_PART_VERSION = 13
+integer, parameter :: MIX_ZSUB_MAX       = 2000
 
 type, extends(flex_fit) :: flex_probe_fit
   contains
     ! ---- the E-step contract: selection at stage begin, one batch value per batch ----
-    procedure, pass(fit) :: estep_begin_stage  => fit_estep_begin_stage   !< formulation and policy, once per stage
-    procedure, pass(fit) :: estep_bank_prepare => fit_estep_bank_prepare  !< per-iteration bank (polar), built at the first batch
-    procedure, pass(fit) :: estep_batch_begin  => fit_estep_batch_begin   !< reset the batch rows
-    procedure, pass(fit) :: estep_particle     => fit_estep_particle      !< the same for one particle (interleaved owners)
+    procedure, pass(fit) :: estep_begin_stage  => fit_estep_begin_stage !< formulation and policy, once per stage
+    procedure, pass(fit) :: estep_bank_prepare => fit_estep_bank_prepare !< per-iteration bank (polar), built at the first batch
+    procedure, pass(fit) :: estep_batch_begin  => fit_estep_batch_begin !< reset the batch rows
+    procedure, pass(fit) :: estep_particle     => fit_estep_particle !< the same for one particle (interleaved owners)
     ! ---- the M-step contract ----
-    procedure, pass(fit) :: mstep_insert_batch => fit_batch_insert        !< accumulate one batch into Y/rho (and the PCG kernels)
+    procedure, pass(fit) :: mstep_insert_batch => fit_batch_insert !< accumulate one batch into Y/rho (and the PCG kernels)
     procedure, pass(fit) :: iter_begin         => fit_iter_begin
     procedure, pass(fit) :: iter_reduce        => fit_iter_reduce
     procedure, pass(fit) :: iter_finish        => fit_iter_finish
@@ -144,7 +144,7 @@ interface
     end function polar_ring_selfpower
 
     module subroutine polar_hybrid_exact_accum( rec0, recs, ncomp, o, fpl, samples, hex, kex, npos, &
-            &Gd, bd, cd, e_mm, myv )
+        &Gd, bd, cd, e_mm, myv )
         type(flex_lattice_volume), intent(in)    :: rec0
         type(flex_lattice_volume), intent(in)    :: recs(ncomp)
         integer,                   intent(in)    :: ncomp, npos

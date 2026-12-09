@@ -113,12 +113,12 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
         call mini_stream%new(&
-        &'mini_stream',&                       ! name
-        &'validate mini-stream with the embedded 6VXX and 1JXY systems',&
-        &'runs molecular 6VXX and 1JXY suites and validates CTF recovery, picking, extraction, '//&
-        &'solve2D class averages, and shape ranking',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Mini Stream Validation')                                   ! requires sp_project
+            &'mini_stream',& ! name
+            &'validate mini-stream with the embedded 6VXX and 1JXY systems',&
+            &'runs molecular 6VXX and 1JXY suites and validates CTF recovery, picking, extraction, '//&
+            &'solve2D class averages, and shape ranking',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Mini Stream Validation') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         call mini_stream%add_input(UI_PARM, 'suite', 'str', 'Run one molecular suite', &
             &'Choose 6vxx or 1jxy for a focused run; use list to print the accepted names', &
@@ -145,14 +145,14 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
         call simulate_particles%new(&
-        &'simulate_particles',&                     ! name
-        &'quantitatively validate particle simulation from embedded 6VXX',&
-        &'checks volume and stack metadata, every image variance, orientation diversity, shifts, '//&
-        &'and CTF parameter bounds against deterministic inputs; a mixture of three states with given '//&
-        &'populations (exact counts, each image from its own state''s volume); and the multi-state test '//&
-        &'fixture in its families and modes, its cache and the point groups of its truths',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Particle Simulation Validation')                                   ! requires sp_project
+            &'simulate_particles',& ! name
+            &'quantitatively validate particle simulation from embedded 6VXX',&
+            &'checks volume and stack metadata, every image variance, orientation diversity, shifts, '//&
+            &'and CTF parameter bounds against deterministic inputs; a mixture of three states with given '//&
+            &'populations (exact counts, each image from its own state''s volume); and the multi-state test '//&
+            &'fixture in its families and modes, its cache and the point groups of its truths',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Particle Simulation Validation') ! requires sp_project
         ! add to ui_hash
         call add_ui_program('simulate_particles', simulate_particles, tsttab, UI_CATEGORY)
     end subroutine new_simulate_particles
@@ -161,12 +161,12 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
         call solve3D_addon%new(&
-        &'solve3D_addon',&                          ! name
-        &'validate solve3D_addon end to end on simulated particles',&
-        &'solve3D on a seeded subset of simulated particles of a symmetry-broken 6VXX map, then '//&
-        &'solve3D_addon on all of them, checked against the simulation truth (poses, map) and the base run',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='solve3D Add-On Validation')                                   ! requires sp_project
+            &'solve3D_addon',& ! name
+            &'validate solve3D_addon end to end on simulated particles',&
+            &'solve3D on a seeded subset of simulated particles of a symmetry-broken 6VXX map, then '//&
+            &'solve3D_addon on all of them, checked against the simulation truth (poses, map) and the base run',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='solve3D Add-On Validation') ! requires sp_project
         ! add to ui_hash
         call add_ui_program('solve3D_addon', solve3D_addon, tsttab, UI_CATEGORY)
     end subroutine new_solve3D_addon
@@ -174,11 +174,11 @@ contains
     subroutine new_solve3D_addon_snapshots( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call solve3D_addon_snapshots%new(&
-        &'solve3D_addon_snapshots',&
-        &'generate cumulative projects for solve3D_addon stream tests',&
-        &'splits all input particle images into append-only physical stacks and writes snapshot1.simple through snapshotN.simple',&
-        &'simple_test_exec',&
-        &.true., display_name='solve3D Add-On Snapshots')
+            &'solve3D_addon_snapshots',&
+            &'generate cumulative projects for solve3D_addon stream tests',&
+            &'splits all input particle images into append-only physical stacks and writes snapshot1.simple through snapshotN.simple',&
+            &'simple_test_exec',&
+            &.true., display_name='solve3D Add-On Snapshots')
         call solve3D_addon_snapshots%add_input(UI_PARM, 'nptcls_base', 'num', 'Base particle count', &
             &'Particles in snapshot1 and the parent solve3D run', 'particles', .true., 0.)
         call solve3D_addon_snapshots%add_input(UI_PARM, 'nsnapshots', 'num', 'Snapshot count', &
@@ -190,13 +190,13 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
         call cont_refine3D_1jxy%new(&
-        &'cont_refine3D_1jxy',&                     ! name
-        &'validate continuous Cartesian pose refinement end to end on simulated 1JYX particles',&
-        &'refine3D refine=cont (euclid, cc, distributed) and refine3D_local on 1 000 simulated 1JYX '//&
-        &'particles from poses perturbed by 15 degrees and 2 pixels, and as the continuation of a polar refine3D_auto, '//&
-        &'checked against the simulation truth',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Continuous Refinement Validation')                                   ! requires sp_project
+            &'cont_refine3D_1jxy',& ! name
+            &'validate continuous Cartesian pose refinement end to end on simulated 1JYX particles',&
+            &'refine3D refine=cont (euclid, cc, distributed) and refine3D_local on 1 000 simulated 1JYX '//&
+            &'particles from poses perturbed by 15 degrees and 2 pixels, and as the continuation of a polar refine3D_auto, '//&
+            &'checked against the simulation truth',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Continuous Refinement Validation') ! requires sp_project
         call cont_refine3D_1jxy%add_input(UI_PARM, 'suite', 'str', 'Run one integration case', &
             &'all (default) runs the complete gate; nu_handoff runs only verified NU-bundle continuation', '', .false., '')
         ! add to ui_hash
@@ -206,71 +206,71 @@ contains
     subroutine new_pose_student( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call pose_student%new(&
-        &'pose_student',&                           ! name
-        &'validate the pose student''s split-half protocol in miniature on simulated blob-phantom particles',&
-        &'learn_pose_student on the training half of 2 000 simulated blob-phantom particles against the truth map, '//&
-        &'predict_poses on the blank test half, refine3D refine=prob_neigh prob_neigh_mode=geom from the students'' '//&
-        &'cones and the coarse cells, the half reconstructed: the route''s and the fold''s contracts, the fallback '//&
-        &'identical to a search without student records, the reads against the truth reported',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Pose Student Validation')                                           ! requires sp_project
+            &'pose_student',& ! name
+            &'validate the pose student''s split-half protocol in miniature on simulated blob-phantom particles',&
+            &'learn_pose_student on the training half of 2 000 simulated blob-phantom particles against the truth map, '//&
+            &'predict_poses on the blank test half, refine3D refine=prob_neigh prob_neigh_mode=geom from the students'' '//&
+            &'cones and the coarse cells, the half reconstructed: the route''s and the fold''s contracts, the fallback '//&
+            &'identical to a search without student records, the reads against the truth reported',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Pose Student Validation') ! requires sp_project
         call add_ui_program('pose_student', pose_student, tsttab, UI_CATEGORY)
     end subroutine new_pose_student
 
     subroutine new_center_ptcls( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call center_ptcls%new(&
-        &'center_ptcls',&                           ! name
-        &'validate center_ptcls in miniature on simulated beta-galactosidase particles with planted shifts',&
-        &'center_ptcls on 2 000 simulated beta-galactosidase particles whose project holds no shift: every particle '//&
-        &'centred in both fields with a width, nothing else changed, every shift within the disk, the centring '//&
-        &'better than the planted error; the residual against the planted shifts reported',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Particle Centring Validation')                                    ! requires sp_project
+            &'center_ptcls',& ! name
+            &'validate center_ptcls in miniature on simulated beta-galactosidase particles with planted shifts',&
+            &'center_ptcls on 2 000 simulated beta-galactosidase particles whose project holds no shift: every particle '//&
+            &'centred in both fields with a width, nothing else changed, every shift within the disk, the centring '//&
+            &'better than the planted error; the residual against the planted shifts reported',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Particle Centring Validation') ! requires sp_project
         call add_ui_program('center_ptcls', center_ptcls, tsttab, UI_CATEGORY)
     end subroutine new_center_ptcls
 
     subroutine new_class_student( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call class_student%new(&
-        &'class_student',&                          ! name
-        &'validate the class student in miniature on simulated beta-galactosidase particles',&
-        &'validate_class_student on 2 000 simulated beta-galactosidase particles: a solve2D teacher on half, the '//&
-        &'student trained on it, center_ptcls on all, the unseen half predicted and searched densely; the model reads '//&
-        &'back, every unseen particle carries a prediction, the student agrees with the dense pass above chance; the '//&
-        &'reads reported',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Class Student Validation')                                        ! requires sp_project
+            &'class_student',& ! name
+            &'validate the class student in miniature on simulated beta-galactosidase particles',&
+            &'validate_class_student on 2 000 simulated beta-galactosidase particles: a solve2D teacher on half, the '//&
+            &'student trained on it, center_ptcls on all, the unseen half predicted and searched densely; the model reads '//&
+            &'back, every unseen particle carries a prediction, the student agrees with the dense pass above chance; the '//&
+            &'reads reported',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Class Student Validation') ! requires sp_project
         call add_ui_program('class_student', class_student, tsttab, UI_CATEGORY)
     end subroutine new_class_student
 
     subroutine new_particle_sieving_2( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call particle_sieving_2%new(&
-        &'particle_sieving_2_mini',&                ! name
-        &'particle_sieving_2 in miniature on simulated beta-galactosidase particles in 20 stacks',&
-        &'particle_sieving_2 on 2 000 simulated beta-galactosidase particles cut into 20 stacks: a seed of five, '//&
-        &'batches of 300, a greedy round every two batches, the CNN fixture at a frozen threshold; the batches, the '//&
-        &'rounds and the accepted particles gated, the junk classes per round reported; the run directory kept',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Particle Sieving 2 Validation')                                  ! requires sp_project
+            &'particle_sieving_2_mini',& ! name
+            &'particle_sieving_2 in miniature on simulated beta-galactosidase particles in 20 stacks',&
+            &'particle_sieving_2 on 2 000 simulated beta-galactosidase particles cut into 20 stacks: a seed of five, '//&
+            &'batches of 300, a greedy round every two batches, the CNN fixture at a frozen threshold; the batches, the '//&
+            &'rounds and the accepted particles gated, the junk classes per round reported; the run directory kept',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Particle Sieving 2 Validation') ! requires sp_project
         call add_ui_program('particle_sieving_2_mini', particle_sieving_2, tsttab, UI_CATEGORY)
     end subroutine new_particle_sieving_2
 
     subroutine new_pose_student_bench( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call pose_student_bench%new(&
-        &'pose_student_bench',&                     ! name
-        &'benchmark the pose student''s HHCNN kernels on synthetic tensors',&
-        &'Per ring count (12, 18, 25, 37 rings of a 160-angle half ring) and width (16, 32, 64): the forward pass '//&
-        &'split into the blocks and the readout, the backward pass, a training step of 256 samples at one thread '//&
-        &'and at the team, the team''s prediction throughput and the training step''s identity across threads; '//&
-        &'then the operation counts from the shapes, the arithmetic rates of the blocks'' products, the readout''s '//&
-        &'class products and rotation scores, the passes and the steps, and the step''s chunks against the team. '//&
-        &'A measurement with no thresholds and no CTest entry: rows to BENCH/POSE_STUDENT_KERNELS_BENCH.txt '//&
-        &'(doc/algorithms/pose_student.md)',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Pose Student Kernel Benchmark')                                     ! requires sp_project
+            &'pose_student_bench',& ! name
+            &'benchmark the pose student''s HHCNN kernels on synthetic tensors',&
+            &'Per ring count (12, 18, 25, 37 rings of a 160-angle half ring) and width (16, 32, 64): the forward pass '//&
+            &'split into the blocks and the readout, the backward pass, a training step of 256 samples at one thread '//&
+            &'and at the team, the team''s prediction throughput and the training step''s identity across threads; '//&
+            &'then the operation counts from the shapes, the arithmetic rates of the blocks'' products, the readout''s '//&
+            &'class products and rotation scores, the passes and the steps, and the step''s chunks against the team. '//&
+            &'A measurement with no thresholds and no CTest entry: rows to BENCH/POSE_STUDENT_KERNELS_BENCH.txt '//&
+            &'(doc/algorithms/pose_student.md)',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Pose Student Kernel Benchmark') ! requires sp_project
         call pose_student_bench%add_input(UI_PARM, 'nspace', 'num', 'Directions', &
             &'Directions of the student grid; the classes are its mirror pairs', '# directions{1000}', .false., 1000.)
         call pose_student_bench%add_input(UI_COMP, nthr, required_override=.false.)
@@ -281,16 +281,16 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
         call cont_refine3D_bench%new(&
-        &'cont_refine3D_bench',&                    ! name
-        &'benchmark continuous Cartesian pose refinement on simulated 1JYX particles',&
-        &'One refine3D refine=cont pass per regime and objective on simulated 1JYX particles at box 256, '//&
-        &'against the reconstruction at the truth poses: '//&
-        &'local (poses 2 degrees and 1 A from the truth, lp 3 A) and capture (15 degrees and 2.6 A, lp 8 A). '//&
-        &'A measurement with no thresholds and no CTest entry: run directories, BENCH/ and the pose errors '//&
-        &'(metrics.tsv) stay in ./cont_refine3D_bench '//&
-        &'(doc/implementation_notes/completed/cont_lm_acceleration.md, section 6.3)',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Continuous Refinement Benchmark')                                ! requires sp_project
+            &'cont_refine3D_bench',& ! name
+            &'benchmark continuous Cartesian pose refinement on simulated 1JYX particles',&
+            &'One refine3D refine=cont pass per regime and objective on simulated 1JYX particles at box 256, '//&
+            &'against the reconstruction at the truth poses: '//&
+            &'local (poses 2 degrees and 1 A from the truth, lp 3 A) and capture (15 degrees and 2.6 A, lp 8 A). '//&
+            &'A measurement with no thresholds and no CTest entry: run directories, BENCH/ and the pose errors '//&
+            &'(metrics.tsv) stay in ./cont_refine3D_bench '//&
+            &'(doc/implementation_notes/completed/cont_lm_acceleration.md, section 6.3)',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Continuous Refinement Benchmark') ! requires sp_project
         call cont_refine3D_bench%add_input(UI_PARM, 'suite', 'str', 'Regime', &
             &'Run one regime: local or capture; list prints them. Default runs both', '', .false., '')
         call cont_refine3D_bench%add_input(UI_PARM, 'objfun', 'str', 'Objective', &
@@ -310,16 +310,16 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
         call polar_matching_bench%new(&
-        &'polar_matching_bench',&                   ! name
-        &'benchmark the layouts of the dense probability table''s euclid scoring',&
-        &'Synthetic references and CTF-weighted particles at production polar sizes (box 180 at 2.055 A, '//&
-        &'crop 160, mask 270 A, lp 6 A), scored as the dense probability table scores them, per layout, '//&
-        &'case (1000 and 2500 directions; 1, 2 and 4 states) and team (1, 5 and nthr threads). '//&
-        &'A measurement with no thresholds and no CTest entry: rows are appended to ./polar_matching_bench.tsv '//&
-        &'(./polar_matching_check.tsv for suite=check) '//&
-        &'(doc/implementation_notes/completed/polar_matching_layout_bench.md)',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Polar Matching Benchmark')                                       ! requires sp_project
+            &'polar_matching_bench',& ! name
+            &'benchmark the layouts of the dense probability table''s euclid scoring',&
+            &'Synthetic references and CTF-weighted particles at production polar sizes (box 180 at 2.055 A, '//&
+            &'crop 160, mask 270 A, lp 6 A), scored as the dense probability table scores them, per layout, '//&
+            &'case (1000 and 2500 directions; 1, 2 and 4 states) and team (1, 5 and nthr threads). '//&
+            &'A measurement with no thresholds and no CTest entry: rows are appended to ./polar_matching_bench.tsv '//&
+            &'(./polar_matching_check.tsv for suite=check) '//&
+            &'(doc/implementation_notes/completed/polar_matching_layout_bench.md)',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Polar Matching Benchmark') ! requires sp_project
         call polar_matching_bench%add_input(UI_PARM, 'suite', 'str', 'Layout', &
             &'Run one layout (per_pair, replica, blocked, states_inner, matrix, matrix_t, block_prod: production''s '//&
             &'block kernel, per_pair_cc), the dense table''s shift search (shsrch: 4 references per particle, the '//&
@@ -359,18 +359,18 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
         call rec3D_accum_bench%new(&
-        &'rec3D_accum_bench',&                        ! name
-        &'time the PCG reconstructor''s batch accumulation per team',&
-        &'Synthetic planes (random complex values, one weight per plane, a noise spectrum, one CTF, random shifts, '//&
-        &'fixed seed) of one orientation fixture accumulated into the PCG reconstructor''s right-hand side and '//&
-        &'density by accumulate_batch''s batch walk by its rule (arm batch, its range count and lattice index '//&
-        &'reported); per fixture, box and point group, at the team nthr: a warm round, then niter timed rounds; each '//&
-        &'round''s bytes are compared word for word with the walk at one thread. Pin the team with taskset. A '//&
-        &'measurement with no thresholds and no '//&
-        &'CTest entry: rows are appended to ./rec3D_accum_bench.tsv '//&
-        &'(doc/implementation_notes/completed/pcg_batch_accumulation.md)',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='PCG Accumulation Benchmark')                                     ! requires sp_project
+            &'rec3D_accum_bench',& ! name
+            &'time the PCG reconstructor''s batch accumulation per team',&
+            &'Synthetic planes (random complex values, one weight per plane, a noise spectrum, one CTF, random shifts, '//&
+            &'fixed seed) of one orientation fixture accumulated into the PCG reconstructor''s right-hand side and '//&
+            &'density by accumulate_batch''s batch walk by its rule (arm batch, its range count and lattice index '//&
+            &'reported); per fixture, box and point group, at the team nthr: a warm round, then niter timed rounds; each '//&
+            &'round''s bytes are compared word for word with the walk at one thread. Pin the team with taskset. A '//&
+            &'measurement with no thresholds and no '//&
+            &'CTest entry: rows are appended to ./rec3D_accum_bench.tsv '//&
+            &'(doc/implementation_notes/completed/pcg_batch_accumulation.md)',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='PCG Accumulation Benchmark') ! requires sp_project
         call rec3D_accum_bench%add_input(UI_PARM, 'suite', 'str', 'Orientation fixture', &
             &'Run one fixture of plane normals: uniform (uniformly random), top (within 10 degrees of the third lattice '//&
             &'axis), side (within 10 degrees of the plane across it), tilt (a single-axis series from -60 to 60 degrees) '//&
@@ -394,16 +394,16 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
         call multistate_workflows%new(&
-        &'multistate_workflows',&                   ! name
-        &'validate multi-state solve3D and refine3D_states against known beta-galactosidase states',&
-        &'On 3 000 simulated particles of the tetramer, the tetramer less a chain and a dimer of '//&
-        &'beta-galactosidase (populations 50, 30 and 20 %): solve3D_cavgs then solve3D cavg_ini_ext=yes on the '//&
-        &'class averages of an oracle 2D classification, solve3D from the particles, and refine3D_states '//&
-        &'from a single-state solution; the state labels, the maps (docked in both hands) and the poses '//&
-        &'checked against the simulation truth, with shuffled-label and duplicated-maps controls; the solve3D '//&
-        &'route from the particles is held to floors, the other two are robustness profiles',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Multi-State Workflow Validation')                              ! requires sp_project
+            &'multistate_workflows',& ! name
+            &'validate multi-state solve3D and refine3D_states against known beta-galactosidase states',&
+            &'On 3 000 simulated particles of the tetramer, the tetramer less a chain and a dimer of '//&
+            &'beta-galactosidase (populations 50, 30 and 20 %): solve3D_cavgs then solve3D cavg_ini_ext=yes on the '//&
+            &'class averages of an oracle 2D classification, solve3D from the particles, and refine3D_states '//&
+            &'from a single-state solution; the state labels, the maps (docked in both hands) and the poses '//&
+            &'checked against the simulation truth, with shuffled-label and duplicated-maps controls; the solve3D '//&
+            &'route from the particles is held to floors, the other two are robustness profiles',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Multi-State Workflow Validation') ! requires sp_project
         call multistate_workflows%add_input(UI_PARM, 'suite', 'str', 'Sub-suite', &
             &'Run one workflow: cavgs, shc or states; <workflow>_identical runs it on identical states (a control), '//&
             &'hard_<workflow> on the conformational states (a robustness profile); list prints them. '//&
@@ -417,14 +417,14 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
         call state_fixture%new(&
-        &'state_fixture',&                          ! name
-        &'validate the multi-state test fixture: its modes, its cache and the point groups of its truths',&
-        &'The blob family in its search, known-pose and exact-view modes, each built twice (the second from the '//&
-        &'cache), with exact state counts and the project each mode promises; the compositional and '//&
-        &'conformational beta-galactosidase states, each truth holding its declared point group and not the next '//&
-        &'larger one',&
-        &'simple_test_exec',&                       ! executable
-        &.false., display_name='Multi-State Fixture Validation')                               ! requires sp_project
+            &'state_fixture',& ! name
+            &'validate the multi-state test fixture: its modes, its cache and the point groups of its truths',&
+            &'The blob family in its search, known-pose and exact-view modes, each built twice (the second from the '//&
+            &'cache), with exact state counts and the project each mode promises; the compositional and '//&
+            &'conformational beta-galactosidase states, each truth holding its declared point group and not the next '//&
+            &'larger one',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Multi-State Fixture Validation') ! requires sp_project
         call state_fixture%add_input(UI_COMP, nthr, required_override=.false.)
         ! add to ui_hash
         call add_ui_program('state_fixture', state_fixture, tsttab, UI_CATEGORY)
@@ -434,12 +434,12 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
         call simulated_workflow%new(&
-        &'simulated_workflow',&                          ! name
-        &'validate simulated workflows for embedded 6VXX and 1JXY systems',&
-        &'runs one molecular suite through preprocessing and initial-model reconstruction, then validates map quality and profiles pose recovery; '//&
-        &'1jxy uses a two-orbit D2-preserving fiducial reference and repeats solve3D over two worker processes from the same input and seed',&
-        &'simple_test_exec',&                            ! executable
-        &.false., display_name='Simulated Workflow Validation')                                        ! requires sp_project
+            &'simulated_workflow',& ! name
+            &'validate simulated workflows for embedded 6VXX and 1JXY systems',&
+            &'runs one molecular suite through preprocessing and initial-model reconstruction, then validates map quality and profiles pose recovery; '//&
+            &'1jxy uses a two-orbit D2-preserving fiducial reference and repeats solve3D over two worker processes from the same input and seed',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='Simulated Workflow Validation') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         !call simulated_workflow%add_input(UI_IO, )
@@ -451,7 +451,7 @@ contains
             &choices=ui_choices([character(len=15) :: '6vxx', '1jxy', 'refinement_loop', 'list']))
         call simulated_workflow%add_input(UI_PARM, 'picker', 'multi', 'Picker under test', &
             &'Particle picker used by the simulated workflow(segdiam|new){segdiam}','', .false., 'segdiam', &
-        &choices=ui_choices([character(len=7) :: 'segdiam', 'new']), preserve_default=.true.)
+            &choices=ui_choices([character(len=7) :: 'segdiam', 'new']), preserve_default=.true.)
         ! <no additional inputs>
         !call simulated_workflow%add_input(UI_PARM, )
         ! search controls
@@ -470,16 +470,16 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
         call rec3D_solve%new(&
-        &'rec3D_solve',&                               ! name
-        &'PCG reconstruction operator and solver validation',&
-        &'Single in-memory gate for the PCG reconstruction path, against a deterministic '//&
-        &'asymmetric phantom and no project, deapodized as shipped. Twelve fail-fast stages in increasing '//&
-        &'cost: operator symmetry and positive-definiteness, phantom recovery from envelope-free sections, '//&
-        &'kernel against matrix-free operator, kernel invariants and preconditioner, streaming and raw '//&
-        &'reduction, deapodization, symmetry replication, relative lambda, cropped accumulators, ML prior, '//&
-        &'cropped observations and support semantics (doc/policies/3D/reconstruct3D_policy.md, section 9).',&
-        &'simple_test_exec',&                        ! executable
-        &.false., display_name='PCG Reconstruction Validation')                                    ! requires sp_project
+            &'rec3D_solve',& ! name
+            &'PCG reconstruction operator and solver validation',&
+            &'Single in-memory gate for the PCG reconstruction path, against a deterministic '//&
+            &'asymmetric phantom and no project, deapodized as shipped. Twelve fail-fast stages in increasing '//&
+            &'cost: operator symmetry and positive-definiteness, phantom recovery from envelope-free sections, '//&
+            &'kernel against matrix-free operator, kernel invariants and preconditioner, streaming and raw '//&
+            &'reduction, deapodization, symmetry replication, relative lambda, cropped accumulators, ML prior, '//&
+            &'cropped observations and support semantics (doc/policies/3D/reconstruct3D_policy.md, section 9).',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='PCG Reconstruction Validation') ! requires sp_project
         ! add to ui_hash
         call add_ui_program('rec3D_solve', rec3D_solve, tsttab, UI_CATEGORY)
     end subroutine new_rec3D_solve
@@ -488,19 +488,19 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         ! PROGRAM SPECIFICATION
         call rec3D_precond_bench%new(&
-        &'rec3D_precond_bench',&                       ! name
-        &'benchmark the PCG preconditioner: iterates, residuals and seconds per system',&
-        &'Solves PCG reconstruction systems through the production calls (raw accumulation, kernel operator, '//&
-        &'sphere support) with 2 iterations, the production budget, and 5 from zero; the PCG overfits from about '//&
-        &'ten iterations, so no longer solve is run. Per system and iteration count: the solve''s seconds, the '//&
-        &'engine''s relative residual and preconditioned residual, the true relative residual, the distance to the '//&
-        &'synthetic system''s truth and the seconds of one preconditioner application; each iterate is written as '//&
-        &'<system>_it<k>.mrc and each synthetic system''s truth as <system>_truth.mrc. '//&
-        &'A measurement with no thresholds and no CTest entry: rows are appended to ./rec3D_precond_bench.tsv, the '//&
-        &'half pairs'' FSC to ./rec_precond_fsc.tsv and the comparisons to ./rec_precond_compare.tsv '//&
-        &'(doc/implementation_notes/planned/float32_kernels_and_pcg_precond.md, decision 9)',&
-        &'simple_test_exec',&                        ! executable
-        &.false., display_name='PCG Preconditioner Benchmark')                                     ! requires sp_project
+            &'rec3D_precond_bench',& ! name
+            &'benchmark the PCG preconditioner: iterates, residuals and seconds per system',&
+            &'Solves PCG reconstruction systems through the production calls (raw accumulation, kernel operator, '//&
+            &'sphere support) with 2 iterations, the production budget, and 5 from zero; the PCG overfits from about '//&
+            &'ten iterations, so no longer solve is run. Per system and iteration count: the solve''s seconds, the '//&
+            &'engine''s relative residual and preconditioned residual, the true relative residual, the distance to the '//&
+            &'synthetic system''s truth and the seconds of one preconditioner application; each iterate is written as '//&
+            &'<system>_it<k>.mrc and each synthetic system''s truth as <system>_truth.mrc. '//&
+            &'A measurement with no thresholds and no CTest entry: rows are appended to ./rec3D_precond_bench.tsv, the '//&
+            &'half pairs'' FSC to ./rec_precond_fsc.tsv and the comparisons to ./rec_precond_compare.tsv '//&
+            &'(doc/implementation_notes/planned/float32_kernels_and_pcg_precond.md, decision 9)',&
+            &'simple_test_exec',& ! executable
+            &.false., display_name='PCG Preconditioner Benchmark') ! requires sp_project
         call rec3D_precond_bench%add_input(UI_PARM, 'suite', 'str', 'Suite', &
             &'control: a fully covered set at box 32 (4 x box plane normals on a golden-angle spiral over the '//&
             &'hemisphere, two Gaussian blobs, CTF, no noise); systems: dense, preferred-orientation and single-axis '//&
@@ -529,29 +529,29 @@ contains
     subroutine new_rec3D_frac_update( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call rec3D_frac_update%new(&
-        &'rec3D_frac_update',&
-        &'Project-backed PCG fractional-update validation',&
-        &'Uses reconstruct3D inputs (projfile=, or without it a project of known inputs the multi-state '//&
-        &'test fixture builds: 600 blob particles at their true poses, objfun=cc) and internally partitions '//&
-        &'every populated state/half into two '//&
-        &'deterministic complementary subsets. Validates raw (B,D) additivity, u/f continuation '//&
-        &'weighting, full-mass ensemble preservation, and continuation artifact replay.',&
-        &'simple_test_exec',&
-        &.false., display_name='PCG Fractional Update Validation')
+            &'rec3D_frac_update',&
+            &'Project-backed PCG fractional-update validation',&
+            &'Uses reconstruct3D inputs (projfile=, or without it a project of known inputs the multi-state '//&
+            &'test fixture builds: 600 blob particles at their true poses, objfun=cc) and internally partitions '//&
+            &'every populated state/half into two '//&
+            &'deterministic complementary subsets. Validates raw (B,D) additivity, u/f continuation '//&
+            &'weighting, full-mass ensemble preservation, and continuation artifact replay.',&
+            &'simple_test_exec',&
+            &.false., display_name='PCG Fractional Update Validation')
         call rec3D_frac_update%add_input(UI_PARM, 'box_crop', 'num', 'Reconstruction box', &
-        &'Even Fourier-cropped reconstruction box; native project geometry remains authoritative', &
-        &'pixels{native box}', .false., 0.0)
+            &'Even Fourier-cropped reconstruction box; native project geometry remains authoritative', &
+            &'pixels{native box}', .false., 0.0)
         call rec3D_frac_update%add_input(UI_SRCH, trs)
         call rec3D_frac_update%add_input(UI_SRCH, pgrp, required_override=.false.)
         call rec3D_frac_update%add_input(UI_SRCH, objfun)
         call rec3D_frac_update%add_input(UI_FILT, ml_reg)
         call rec3D_frac_update%add_input(UI_FILT, 'postprocess', 'binary', 'Postprocess final map', &
-        &'Accepted for reconstruct3D command compatibility; no production maps are written by this test', &
-        &'', .false., 'no', choices=ui_choices([character(len=3) :: 'yes', 'no']))
+            &'Accepted for reconstruct3D command compatibility; no production maps are written by this test', &
+            &'', .false., 'no', choices=ui_choices([character(len=3) :: 'yes', 'no']))
         call rec3D_frac_update%add_input(UI_FILT, 'maxits_rec', 'num', 'PCG maximum iterations', &
-        &'Iterations used for the continuation replay comparison', 'iterations{2}', .false., 2.)
+            &'Iterations used for the continuation replay comparison', 'iterations{2}', .false., 2.)
         call rec3D_frac_update%add_input(UI_FILT, 'rtol', 'num', 'PCG relative residual tolerance', &
-        &'Tolerance used for the continuation replay comparison', 'tolerance{0}', .false., 0.0)
+            &'Tolerance used for the continuation replay comparison', 'tolerance{0}', .false., 0.0)
         call rec3D_frac_update%add_input(UI_MASK, mskdiam, required_override=.false.)
         call rec3D_frac_update%add_input(UI_COMP, nparts, required_override=.false.)
         call rec3D_frac_update%add_input(UI_COMP, nthr)
@@ -562,27 +562,27 @@ contains
     subroutine new_automask_modes( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call automask_modes%new(&
-        &'automask_modes',&
-        &'Compare the density, nu and order 3D automask modes on one half-map pair',&
-        &'Runs the refinement''s nonuniform filter of volume assembly on one even/odd pair once per automsk mode '//&
-        &'(density, nu, order), each in its own subdirectory of a numbered execution directory, and measures each '//&
-        &'mode''s mask: volume, soft edge, half-map signal capture and enrichment, half-map correlation inside and '//&
-        &'outside the mask, the masked FSC with and without phase randomization, cFAR, the NU handoff low-pass and '//&
-        &'the Dice overlap of the modes. Writes automask_modes_stats.txt. Measurement only, no thresholds.',&
-        &'simple_test_exec',&
-        &.false., display_name='Automask Mode Comparison')
+            &'automask_modes',&
+            &'Compare the density, nu and order 3D automask modes on one half-map pair',&
+            &'Runs the refinement''s nonuniform filter of volume assembly on one even/odd pair once per automsk mode '//&
+            &'(density, nu, order), each in its own subdirectory of a numbered execution directory, and measures each '//&
+            &'mode''s mask: volume, soft edge, half-map signal capture and enrichment, half-map correlation inside and '//&
+            &'outside the mask, the masked FSC with and without phase randomization, cFAR, the NU handoff low-pass and '//&
+            &'the Dice overlap of the modes. Writes automask_modes_stats.txt. Measurement only, no thresholds.',&
+            &'simple_test_exec',&
+            &.false., display_name='Automask Mode Comparison')
         call automask_modes%add_input(UI_IMG, 'vol1', 'file', 'Odd volume',  'Odd half-map',  'e.g. vol_odd.mrc',  .true., '')
         call automask_modes%add_input(UI_IMG, 'vol2', 'file', 'Even volume', 'Even half-map', 'e.g. vol_even.mrc', .true., '')
         call automask_modes%add_input(UI_PARM, smpd)
         call automask_modes%add_input(UI_PARM, 'box_crop', 'num', 'Working box', &
-        &'Even Fourier-cropped box the modes run at, as refinement downscales; native box by default', &
-        &'pixels{native box}', .false., 0.0)
+            &'Even Fourier-cropped box the modes run at, as refinement downscales; native box by default', &
+            &'pixels{native box}', .false., 0.0)
         call automask_modes%add_input(UI_MASK, mskdiam)
         call automask_modes%add_input(UI_MASK, envmsklp)
         call automask_modes%add_input(UI_MASK, nu_msk_sig)
         call automask_modes%add_input(UI_FILT, 'amsklp', 'num', 'NU envelope evidence scale',&
-        &'Physical scale for smoothing the NU evidence margin, in Angstroms{8}', &
-        &'evidence scale in Angstroms{8}', .false., 8.)
+            &'Physical scale for smoothing the NU evidence margin, in Angstroms{8}', &
+            &'evidence scale in Angstroms{8}', .false., 8.)
         call automask_modes%add_input(UI_COMP, nthr)
         call add_ui_program('automask_modes', automask_modes, tsttab, UI_CATEGORY)
     end subroutine new_automask_modes
@@ -590,26 +590,26 @@ contains
     subroutine new_single_atoms_stats( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call single_atoms_stats%new(&
-        &'single_atoms_stats',&
-        &'SINGLE nanoparticle atom statistics',&
-        &'validates species-free atom detection, the products of the atomic density model and the statistics of atoms_stats with the element against a simulated nanoparticle',&
-        &'simple_test_exec',&
-        &.false., display_name='SINGLE Atom Statistics Test')
+            &'single_atoms_stats',&
+            &'SINGLE nanoparticle atom statistics',&
+            &'validates species-free atom detection, the products of the atomic density model and the statistics of atoms_stats with the element against a simulated nanoparticle',&
+            &'simple_test_exec',&
+            &.false., display_name='SINGLE Atom Statistics Test')
         call single_atoms_stats%add_input(UI_PARM, 'smpd', 'num', 'Sampling distance', &
-        &'Distance between neighbouring pixels in Angstroms', 'pixel size in Angstroms{0.358}', .false., 0.358)
+            &'Distance between neighbouring pixels in Angstroms', 'pixel size in Angstroms{0.358}', .false., 0.358)
         call single_atoms_stats%add_input(UI_FILT, 'element', 'str', 'Atom element name: Au, Pt etc.', &
-        &'Atom element name: Au, Pt etc.', 'atom composition{Pt}', .false., 'Pt')
+            &'Atom element name: Au, Pt etc.', 'atom composition{Pt}', .false., 'Pt')
         call add_ui_program('single_atoms_stats', single_atoms_stats, tsttab, UI_CATEGORY)
     end subroutine new_single_atoms_stats
 
     subroutine new_species_discovery( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call species_discovery%new(&
-        &'species_discovery',&
-        &'species discovery in atom detection',&
-        &'validates detect_atoms and then detect_atomic_species (the residual recovery of weak atoms, the species list and the class call) on Pt, Pt/Ni and Pt/Al nanoparticles rendered with element kernels and surface B factors, and the atomic density model of detect_atoms on a Pt particle rendered by the model',&
-        &'simple_test_exec',&
-        &.false., display_name='Species Discovery Test')
+            &'species_discovery',&
+            &'species discovery in atom detection',&
+            &'validates detect_atoms and then detect_atomic_species (the residual recovery of weak atoms, the species list and the class call) on Pt, Pt/Ni and Pt/Al nanoparticles rendered with element kernels and surface B factors, and the atomic density model of detect_atoms on a Pt particle rendered by the model',&
+            &'simple_test_exec',&
+            &.false., display_name='Species Discovery Test')
         call species_discovery%add_input(UI_COMP, nthr)
         call add_ui_program('species_discovery', species_discovery, tsttab, UI_CATEGORY)
     end subroutine new_species_discovery
@@ -617,19 +617,19 @@ contains
     subroutine new_single_workflow( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call single_workflow%new(&
-        &'single_workflow',&
-        &'validate SINGLE reconstruction for FCC Pt, FCC Pt/Ni and wurtzite CdSe',&
-        &'runs focused Pt, random-site Pt/Ni and CdSeW nanoparticle suites and validates each final map against its known truth; fcc runs '//&
-        &'trajectory_solve3D and checks that its gates lose at most 5% of the frames, '//&
-        &'alloy and wurtzite run the stages by hand with the atomicity-prior refinement',&
-        &'simple_test_exec',&
-        &.false., display_name='SINGLE Workflow Validation')
+            &'single_workflow',&
+            &'validate SINGLE reconstruction for FCC Pt, FCC Pt/Ni and wurtzite CdSe',&
+            &'runs focused Pt, random-site Pt/Ni and CdSeW nanoparticle suites and validates each final map against its known truth; fcc runs '//&
+            &'trajectory_solve3D and checks that its gates lose at most 5% of the frames, '//&
+            &'alloy and wurtzite run the stages by hand with the atomicity-prior refinement',&
+            &'simple_test_exec',&
+            &.false., display_name='SINGLE Workflow Validation')
         call single_workflow%add_input(UI_PARM, 'suite', 'multi', 'Nanoparticle suite', &
-        &'The simulated nanoparticle: fcc (platinum), alloy (FCC with a random quarter Ni), or wurtzite (CdSe); '//&
-        &'list prints the accepted names(fcc|alloy|wurtzite|list)', '', .true., '', &
-        &choices=ui_choices([character(len=9) :: 'fcc', 'alloy', 'wurtzite', 'list']))
+            &'The simulated nanoparticle: fcc (platinum), alloy (FCC with a random quarter Ni), or wurtzite (CdSe); '//&
+            &'list prints the accepted names(fcc|alloy|wurtzite|list)', '', .true., '', &
+            &choices=ui_choices([character(len=9) :: 'fcc', 'alloy', 'wurtzite', 'list']))
         call single_workflow%add_input(UI_PARM, 'smpd', 'num', 'Sampling distance', &
-        &'Distance between neighbouring pixels in Angstroms', 'pixel size in Angstroms{0.358}', .false., 0.358)
+            &'Distance between neighbouring pixels in Angstroms', 'pixel size in Angstroms{0.358}', .false., 0.358)
         call add_ui_program('single_workflow', single_workflow, tsttab, UI_CATEGORY)
     end subroutine new_single_workflow
 
@@ -655,16 +655,16 @@ contains
     subroutine new_flex_pca_blobs( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call flex_pca_blobs%new(&
-        &'flex_pca_blobs',&
-        &'FLEX PCA shared/distributed workflow validation',&
-        &'runs one deterministic two-state phantom through shared memory and two real local workers, '//&
-        &'then checks each result against truth and records cross-mode agreement; then refines each '//&
-        &'truth-matched state with refine3D_auto state=X, with the frozen FLEX weights and with the hard labels; '//&
-        &'then runs cls_expansion and refine3D_states_cavgs on three beta-galactosidase states in exact views '//&
-        &'and checks the class-average '//&
-        &'states against truth',&
-        &'simple_test_exec',&
-        &.false., display_name='FLEX PCA Workflow Validation')
+            &'flex_pca_blobs',&
+            &'FLEX PCA shared/distributed workflow validation',&
+            &'runs one deterministic two-state phantom through shared memory and two real local workers, '//&
+            &'then checks each result against truth and records cross-mode agreement; then refines each '//&
+            &'truth-matched state with refine3D_auto state=X, with the frozen FLEX weights and with the hard labels; '//&
+            &'then runs cls_expansion and refine3D_states_cavgs on three beta-galactosidase states in exact views '//&
+            &'and checks the class-average '//&
+            &'states against truth',&
+            &'simple_test_exec',&
+            &.false., display_name='FLEX PCA Workflow Validation')
         call flex_pca_blobs%add_input(UI_COMP, nthr)
         call add_ui_program('flex_pca_blobs', flex_pca_blobs, tsttab, UI_CATEGORY)
     end subroutine new_flex_pca_blobs
@@ -673,21 +673,21 @@ contains
     subroutine new_write_state_weights( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call write_state_weights_labels%new(&
-        &'write_state_weights_labels',&
-        &'state weight set equal to the hard labels',&
-        &'publishes a 0/1 state weight set equal to the project''s hard state labels, for weighted '//&
-        &'reconstruct3D comparisons against hard runs',&
-        &'simple_test_exec',&
-        &.true., display_name='Write Hard-Label State Weights')
+            &'write_state_weights_labels',&
+            &'state weight set equal to the hard labels',&
+            &'publishes a 0/1 state weight set equal to the project''s hard state labels, for weighted '//&
+            &'reconstruct3D comparisons against hard runs',&
+            &'simple_test_exec',&
+            &.true., display_name='Write Hard-Label State Weights')
         call write_state_weights_labels%add_input(UI_SRCH, nstates)
         call add_ui_program('write_state_weights_labels', write_state_weights_labels, tsttab, UI_CATEGORY)
         call write_state_weights_mixed%new(&
-        &'write_state_weights_mixed',&
-        &'fractional state weight set from the hard labels',&
-        &'publishes a fractional state weight set: 0.7 on each particle''s labelled state and 0.3 spread over '//&
-        &'the other states, for fractional reconstruct3D tests',&
-        &'simple_test_exec',&
-        &.true., display_name='Write Mixed State Weights')
+            &'write_state_weights_mixed',&
+            &'fractional state weight set from the hard labels',&
+            &'publishes a fractional state weight set: 0.7 on each particle''s labelled state and 0.3 spread over '//&
+            &'the other states, for fractional reconstruct3D tests',&
+            &'simple_test_exec',&
+            &.true., display_name='Write Mixed State Weights')
         call write_state_weights_mixed%add_input(UI_SRCH, nstates)
         call add_ui_program('write_state_weights_mixed', write_state_weights_mixed, tsttab, UI_CATEGORY)
     end subroutine new_write_state_weights
@@ -695,14 +695,14 @@ contains
     subroutine new_nightly( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call nightly%new(&
-        &'nightly',&
-        &'the whole high-level suite, packed by CPU reservation',&
-        &'runs every correctness entry of the test registry once, each in its own directory under dir= as a child '//&
-        &'process in its own session with its deadline, packed so that the peak CPU reservations of the running '//&
-        &'entries stay within ncunits= cores; writes nightly_report.tsv (one row per entry and gate metric, with '//&
-        &'outcome, wall time and peak CPU use) and fails if an entry or a gate failed',&
-        &'simple_test_exec',&
-        &.false., display_name='Nightly Test Suite')
+            &'nightly',&
+            &'the whole high-level suite, packed by CPU reservation',&
+            &'runs every correctness entry of the test registry once, each in its own directory under dir= as a child '//&
+            &'process in its own session with its deadline, packed so that the peak CPU reservations of the running '//&
+            &'entries stay within ncunits= cores; writes nightly_report.tsv (one row per entry and gate metric, with '//&
+            &'outcome, wall time and peak CPU use) and fails if an entry or a gate failed',&
+            &'simple_test_exec',&
+            &.false., display_name='Nightly Test Suite')
         call nightly%add_input(UI_PARM, 'ncunits', 'num', 'Core budget', &
             &'Cores the running entries may reserve together{the processors of the machine}', '# cores', .false., 0.)
         call nightly%add_input(UI_PARM, 'dir', 'dir', 'Output directory', &
@@ -713,14 +713,14 @@ contains
     subroutine new_profile( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call profile%new(&
-        &'profile',&
-        &'robustness profile of high-level test entries over seeds and thread counts',&
-        &'runs a registry entry (or all) at seed offsets 0 to nseeds-1 and each thread count of nthr=, as children '//&
-        &'of the test dispatcher packed within ncunits= cores, and writes per entry and thread count the '//&
-        &'distribution of every gate metric (runs, median, robust spread, worst, failure rate against its floor); '//&
-        &'with dir1= and dir2= it compares two profile directories instead',&
-        &'simple_test_exec',&
-        &.false., display_name='Test Robustness Profile')
+            &'profile',&
+            &'robustness profile of high-level test entries over seeds and thread counts',&
+            &'runs a registry entry (or all) at seed offsets 0 to nseeds-1 and each thread count of nthr=, as children '//&
+            &'of the test dispatcher packed within ncunits= cores, and writes per entry and thread count the '//&
+            &'distribution of every gate metric (runs, median, robust spread, worst, failure rate against its floor); '//&
+            &'with dir1= and dir2= it compares two profile directories instead',&
+            &'simple_test_exec',&
+            &.false., display_name='Test Robustness Profile')
         call profile%add_input(UI_PARM, 'target', 'str', 'Registry entry', &
             &'The registry entries to profile, comma-separated, or all', 'entry', .false., '')
         call profile%add_input(UI_PARM, 'suite', 'str', 'Sub-suite', &
@@ -747,15 +747,15 @@ contains
     subroutine new_identity( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call identity%new(&
-        &'identity',&
-        &'byte identity of two run directories of a high-level entry',&
-        &'compares the outputs the test registry declares for the entry in two run directories byte for byte, '//&
-        &'ignoring the declared run-specific fields (the run identifier, path digests and checksum of '//&
-        &'solve3D_manifest.txt and the paths of its artifacts, the layout digest of sigma2_state.bin; project '//&
-        &'files by the records of their particle and class segments); writes identity_report.txt and fails on '//&
-        &'any difference',&
-        &'simple_test_exec',&
-        &.false., display_name='Test Run Identity')
+            &'identity',&
+            &'byte identity of two run directories of a high-level entry',&
+            &'compares the outputs the test registry declares for the entry in two run directories byte for byte, '//&
+            &'ignoring the declared run-specific fields (the run identifier, path digests and checksum of '//&
+            &'solve3D_manifest.txt and the paths of its artifacts, the layout digest of sigma2_state.bin; project '//&
+            &'files by the records of their particle and class segments); writes identity_report.txt and fails on '//&
+            &'any difference',&
+            &'simple_test_exec',&
+            &.false., display_name='Test Run Identity')
         call identity%add_input(UI_PARM, 'target', 'str', 'Registry entry', &
             &'The registry entry whose declared outputs are compared', 'entry', .true., '')
         call identity%add_input(UI_PARM, 'dir1', 'dir', 'First run directory', &

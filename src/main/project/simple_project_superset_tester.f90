@@ -322,8 +322,8 @@ contains
         logical                :: l_ok
         write(*,'(A)') 'test_mask_and_restore'
         call make_current(cur)
-        call cur%os_ptcl2D%set_state(9, 0)    ! a previously frozen row is retired
-        call cur%os_ptcl2D%set_state(20, 0)   ! a row the user deselected stays deselected
+        call cur%os_ptcl2D%set_state(9, 0) ! a previously frozen row is retired
+        call cur%os_ptcl2D%set_state(20, 0) ! a row the user deselected stays deselected
         call make_frozen(cur, frozen, 1)
         call superset%new(cur, frozen, 1, status, msg)
         call assert_int(0, status, 'the relation to mask is valid: '//trim(msg))

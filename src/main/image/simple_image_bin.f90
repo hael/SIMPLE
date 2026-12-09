@@ -11,10 +11,10 @@ private
 
 type, extends(image) :: image_bin
     private
-    integer, allocatable :: bimat(:,:,:)           ! Integer version, no extra Fourier pixels
-    integer              :: bldim(3)     = 0       ! Logical dimension
-    real                 :: bsmpd        = 0.      ! Sampling distance
-    integer              :: nccs         = 0       ! # connected components
+    integer, allocatable :: bimat(:,:,:) ! Integer version, no extra Fourier pixels
+    integer              :: bldim(3)     = 0 ! Logical dimension
+    real                 :: bsmpd        = 0. ! Sampling distance
+    integer              :: nccs         = 0 ! # connected components
     logical              :: bimat_is_set = .false. ! bimat set flag
   contains
     ! CONSTRUCTORS
@@ -90,7 +90,7 @@ contains
         self%bimat_is_set = self_in%bimat_is_set
         self%nccs = self_in%nccs
         call self%copy(self_in) ! as an image
-     end subroutine copy_bimg
+    end subroutine copy_bimg
 
     subroutine transfer2bimg( self, self_in )
         class(image_bin), intent(inout) :: self
@@ -200,7 +200,7 @@ contains
         if( l_black ) self%bimat = -1 * (self%bimat - 1)
         call ccimage%update_img_rmat
 
-      contains
+    contains
 
         subroutine enqueue( i,j,k,iVal )
             integer, intent(in) :: i,j,k,iVal
@@ -344,7 +344,7 @@ contains
     ! must invoke order_ccs() and update_img_rmat() manually afterwards.
     subroutine elim_cc( self, n_cc, update )
         class(image_bin),  intent(inout) :: self
-        integer,           intent(in)    :: n_cc   ! 1-based label of the CC to remove
+        integer,           intent(in)    :: n_cc ! 1-based label of the CC to remove
         logical, optional, intent(in)    :: update ! re-label and sync rmat (default .true.)
         integer, allocatable :: bimat_copy(:,:,:)
         logical :: l_update
@@ -358,7 +358,7 @@ contains
         where( bimat_copy == n_cc ) bimat_copy = 0
         call self%set_imat(bimat_copy)
         if( l_update ) then
-            call self%order_ccs()       ! re-label remaining CCs contiguously and update nccs
+            call self%order_ccs() ! re-label remaining CCs contiguously and update nccs
             call self%update_img_rmat() ! sync real-valued rmat with the updated bimat
         end if
     end subroutine elim_cc
@@ -377,9 +377,9 @@ contains
         endif
         cnt = 0
         allocate(imat_aux(self%bldim(1),self%bldim(2),self%bldim(3)), source = self%bimat)
-        do i = 1, maxval(self%bimat)    ! for each cc
+        do i = 1, maxval(self%bimat) ! for each cc
             if(any(imat_aux == i)) then ! there is cc labelled i
-                cnt = cnt + 1           ! increasing order cc
+                cnt = cnt + 1 ! increasing order cc
                 where(imat_aux == i) self%bimat = cnt
             endif
         enddo
@@ -394,9 +394,9 @@ contains
         class(image_bin), intent(inout) :: self
         integer,          intent(in)    :: n_cc
         real,             intent(out)   :: diam
-        integer, allocatable :: pos(:,:)       ! position of the pixels of a fixed cc
+        integer, allocatable :: pos(:,:) ! position of the pixels of a fixed cc
         integer, allocatable :: imat_cc(:,:,:) ! auxiliary
-        logical, allocatable :: msk(:)         ! For using function pixels_dist
+        logical, allocatable :: msk(:) ! For using function pixels_dist
         real :: center_of_mass(3) ! geometrical center of mass
         real :: radius
         if(.not. any(self%bimat > 0)) then
@@ -405,7 +405,7 @@ contains
             return
         endif
         allocate(imat_cc(self%bldim(1),self%bldim(2),self%bldim(3)), source=self%bimat)
-        where(imat_cc .ne. n_cc) imat_cc = 0   ! keep just the considered cc
+        where(imat_cc .ne. n_cc) imat_cc = 0 ! keep just the considered cc
         ! Find center of mass of the cc
         call get_pixel_pos(imat_cc,pos)
         if( size(pos, dim=2) == 0 )then
@@ -441,7 +441,7 @@ contains
             enddo
         enddo
         xy = real(pxy) / real(n) ! average position
-        xy = xy - real(cen)      ! with respect to image center
+        xy = xy - real(cen) ! with respect to image center
     end subroutine masscen_cc
 
     subroutine feret_minmax( self, min_feret, max_feret, ntheta )
@@ -629,7 +629,7 @@ contains
         if(self%bldim(3) /= 1) THROW_HARD('Non implemented for volumes!; dilatate')
         do i = 1, self%bldim(1)
             do j = 1, self%bldim(2)
-                if(self_copy%bimat(i,j,1) == 1) then  ! just for white pixels
+                if(self_copy%bimat(i,j,1) == 1) then ! just for white pixels
                     call neigh_8(self%bldim, [i,j,1], neigh_8_inds, nsz)
                     do k = 1, nsz
                         self%bimat(neigh_8_inds(1,k),neigh_8_inds(2,k),1) = 1
@@ -827,7 +827,7 @@ contains
                         win(3,1) = k - nlayers
                         win(3,2) = k + nlayers
                         add_pixels(win(1,1):win(1,2), win(2,1):win(2,2), win(3,1):win(3,2)) =&
-                        &add_pixels(win(1,1):win(1,2), win(2,1):win(2,2), win(3,1):win(3,2)).or.template
+                            &add_pixels(win(1,1):win(1,2), win(2,1):win(2,2), win(3,1):win(3,2)).or.template
                     enddo
                 enddo
             enddo
@@ -839,7 +839,7 @@ contains
                     win(1:2,2) = [i, j] + nlayers
                     if (self%bimat(i,j,1) < 1) cycle
                     add_pixels(win(1,1):win(1,2), win(2,1):win(2,2), 1) =&
-                    &add_pixels(win(1,1):win(1,2), win(2,1):win(2,2), 1).or.template(:,:,1)
+                        &add_pixels(win(1,1):win(1,2), win(2,1):win(2,2), 1).or.template(:,:,1)
                 enddo
             enddo
         endif
@@ -852,7 +852,7 @@ contains
 
     !>  \brief cos_edge applies cosine squared edge to a binary image
     subroutine cos_edge( self, falloff, cos_img )
-        class(image_bin),       intent(inout) :: self    ! input
+        class(image_bin),       intent(inout) :: self ! input
         integer,                intent(in)    :: falloff
         class(image), optional, intent(inout) :: cos_img ! output
         real, allocatable :: rmat(:,:,:)
@@ -876,11 +876,11 @@ contains
         if( self%bldim(3) == 1 )then
             ! 2d
             do i=1,self%bldim(1)
-                is = max(1,i-1)                   ! left neighbour
-                ie = min(i+1,self%bldim(1))       ! right neighbour
-                il = max(1,i-falloff)             ! left bounding box limit
+                is = max(1,i-1) ! left neighbour
+                ie = min(i+1,self%bldim(1)) ! right neighbour
+                il = max(1,i-falloff) ! left bounding box limit
                 ir = min(i+falloff,self%bldim(1)) ! right bounding box limit
-                if( .not. any(is_equal(rmat(i,:,1),1.)) ) cycle  ! no values equal to one
+                if( .not. any(is_equal(rmat(i,:,1),1.)) ) cycle ! no values equal to one
                 do j=1,self%bldim(2)
                     if(.not. is_equal(rmat(i,j,1), 1.) )cycle ! cycle if equal to one
                     js = max(1,j-1)
@@ -895,11 +895,11 @@ contains
         else
             ! 3d
             do i=1,self%bldim(1)
-                is = max(1,i-1)                   ! left neighbour
-                ie = min(i+1,self%bldim(1))       ! right neighbour
-                il = max(1,i-falloff)             ! left bounding box limit
+                is = max(1,i-1) ! left neighbour
+                ie = min(i+1,self%bldim(1)) ! right neighbour
+                il = max(1,i-falloff) ! left bounding box limit
                 ir = min(i+falloff,self%bldim(1)) ! right bounding box limit
-                if( .not. any(is_equal(rmat(i,:,:),1.)) ) cycle  ! no values equal to one
+                if( .not. any(is_equal(rmat(i,:,:),1.)) ) cycle ! no values equal to one
                 do j=1,self%bldim(2)
                     js = max(1,j-1)
                     je = min(j+1,self%bldim(2))
@@ -922,43 +922,43 @@ contains
             end do
         endif
         prmat(:self%bldim(1),:self%bldim(2),:self%bldim(3)) = rmat
-        contains
+    contains
 
-            !> updates neighbours with cosine weight
-            subroutine update_mask_2d
-                integer :: ii, jj, di_sq, dist_sq
-                do ii=il,ir
-                    di_sq = (ii-i)**2                 ! 1D squared distance in x dim
-                    do jj=jl,jr
-                        dist_sq = di_sq + (jj-j)**2   ! 2D squared distance in x & y dim
-                        if(dist_sq > falloff_sq)cycle
-                        ! masked neighbour
-                        if( rmat(ii,jj,1)<1 ) rmat(ii,jj,1) = max(local_versine(real(dist_sq)), rmat(ii,jj,1))
+        !> updates neighbours with cosine weight
+        subroutine update_mask_2d
+            integer :: ii, jj, di_sq, dist_sq
+            do ii=il,ir
+                di_sq = (ii-i)**2 ! 1D squared distance in x dim
+                do jj=jl,jr
+                    dist_sq = di_sq + (jj-j)**2 ! 2D squared distance in x & y dim
+                    if(dist_sq > falloff_sq)cycle
+                    ! masked neighbour
+                    if( rmat(ii,jj,1)<1 ) rmat(ii,jj,1) = max(local_versine(real(dist_sq)), rmat(ii,jj,1))
+                enddo
+            enddo
+        end subroutine update_mask_2d
+
+        !> updates neighbours with cosine weight
+        subroutine update_mask_3d
+            integer :: ii, jj, kk, di_sq, dij_sq, dist_sq
+            do ii=il,ir
+                di_sq = (ii-i)**2
+                do jj=jl,jr
+                    dij_sq = di_sq+(jj-j)**2
+                    do kk=kl,kr
+                        dist_sq = dij_sq + (kk-k)**2
+                        if(dist_sq > falloff_sq) cycle
+                        if( rmat(ii,jj,kk)<1 ) rmat(ii,jj,kk) = max(local_versine(real(dist_sq)), rmat(ii,jj,kk))
                     enddo
                 enddo
-            end subroutine update_mask_2d
+            enddo
+        end subroutine update_mask_3d
 
-            !> updates neighbours with cosine weight
-            subroutine update_mask_3d
-                integer :: ii, jj, kk, di_sq, dij_sq, dist_sq
-                do ii=il,ir
-                    di_sq = (ii-i)**2
-                    do jj=jl,jr
-                        dij_sq = di_sq+(jj-j)**2
-                        do kk=kl,kr
-                            dist_sq = dij_sq + (kk-k)**2
-                            if(dist_sq > falloff_sq) cycle
-                            if( rmat(ii,jj,kk)<1 ) rmat(ii,jj,kk) = max(local_versine(real(dist_sq)), rmat(ii,jj,kk))
-                        enddo
-                    enddo
-                enddo
-            end subroutine update_mask_3d
-
-            !> Local elemental cosine edge function
-            elemental real function local_versine( r_sq )result( c )
-                real, intent(in) :: r_sq
-                c = 0.5 * (1. - cos(scalefactor*(sqrt(r_sq)-rfalloff)) )
-            end function local_versine
+        !> Local elemental cosine edge function
+        elemental real function local_versine( r_sq )result( c )
+            real, intent(in) :: r_sq
+            c = 0.5 * (1. - cos(scalefactor*(sqrt(r_sq)-rfalloff)) )
+        end function local_versine
 
     end subroutine cos_edge
 

@@ -22,22 +22,22 @@ private
 #include "simple_local_flags.inc"
 
 real(dp), parameter :: TAUS(10)  = [0.d0, 0.25d0, 0.5d0, 1.d0, 2.d0, 4.d0, 8.d0, 16.d0, 32.d0, -1.d0] !< noise units; < 0: none
-integer,  parameter :: RANKS(8)  = [1, 2, 4, 8, 16, 32, 64, 128]                                      !< latent ranks tried, up to the models'
-real(dp), parameter :: HS(8)     = [2.d0, 4.d0, 8.d0, 16.d0, 32.d0, 64.d0, 128.d0, -1.d0]             !< frames; < 0: none
-integer,  parameter :: BLOCKSZ   = 10                                                                 !< frames per block when the sets are windows
-integer,  parameter :: NVMAX     = 1000                                                               !< validation frames per set, at most
-integer,  parameter :: NQMAX     = 1000                                                               !< held-out coefficients per coefficient set, at most
-integer,  parameter :: NMIN      = 12                                                                 !< fewest frames a set needs for the models
-real(dp), parameter :: RIDGE     = 1.d-6                                                              !< ridge of the ML latent system, relative to its largest diagonal
-real(dp), parameter :: WIENER    = 0.1d0                                                              !< CV prediction denominator + this
-real(dp), parameter :: LWMIN     = -46.d0                                                             !< log weights this far below the largest are zero
-real(dp), parameter :: SNR_BAND  = 0.1d0                                                              !< derived fit band: up to the last shell whose spectral SNR reaches this
-integer,  parameter :: KBAND_MIN = 6                                                                  !< derived fit band: at least this many shells
-integer,  parameter :: CHUNK     = 128                                                                !< coefficients per matrix product of the pre-images (one per thread)
-integer,  parameter :: NVB_MIN   = 16                                                                 !< validation frames per CV block, at least (one block per thread)
-integer,  parameter :: NVB_MAX   = 64                                                                 !< and at most (bounds a thread's kernel block)
-integer,  parameter :: LIBCOLS   = 1024                                                               !< threaded BLAS: columns of a CV product (validation frames x bandwidths)
-integer,  parameter :: LIBCHUNK  = 512                                                                !< threaded BLAS: coefficients per pre-image product
+integer,  parameter :: RANKS(8)  = [1, 2, 4, 8, 16, 32, 64, 128] !< latent ranks tried, up to the models'
+real(dp), parameter :: HS(8)     = [2.d0, 4.d0, 8.d0, 16.d0, 32.d0, 64.d0, 128.d0, -1.d0] !< frames; < 0: none
+integer,  parameter :: BLOCKSZ   = 10 !< frames per block when the sets are windows
+integer,  parameter :: NVMAX     = 1000 !< validation frames per set, at most
+integer,  parameter :: NQMAX     = 1000 !< held-out coefficients per coefficient set, at most
+integer,  parameter :: NMIN      = 12 !< fewest frames a set needs for the models
+real(dp), parameter :: RIDGE     = 1.d-6 !< ridge of the ML latent system, relative to its largest diagonal
+real(dp), parameter :: WIENER    = 0.1d0 !< CV prediction denominator + this
+real(dp), parameter :: LWMIN     = -46.d0 !< log weights this far below the largest are zero
+real(dp), parameter :: SNR_BAND  = 0.1d0 !< derived fit band: up to the last shell whose spectral SNR reaches this
+integer,  parameter :: KBAND_MIN = 6 !< derived fit band: at least this many shells
+integer,  parameter :: CHUNK     = 128 !< coefficients per matrix product of the pre-images (one per thread)
+integer,  parameter :: NVB_MIN   = 16 !< validation frames per CV block, at least (one block per thread)
+integer,  parameter :: NVB_MAX   = 64 !< and at most (bounds a thread's kernel block)
+integer,  parameter :: LIBCOLS   = 1024 !< threaded BLAS: columns of a CV product (validation frames x bandwidths)
+integer,  parameter :: LIBCHUNK  = 512 !< threaded BLAS: coefficients per pre-image product
 
 ! whether the linked BLAS threads one product (probe_blas, once per run). A serial BLAS is called inside the OpenMP
 ! team, one product per thread; a threaded one (an OpenMP OpenBLAS, MKL, a pthreads OpenBLAS) from the serial region
@@ -70,7 +70,7 @@ contains
     !! parity (the even/odd halves stay independent). block: side of the Fourier blocks of the coefficient split
     !! (the tighter the mask, the more it correlates neighbouring coefficients, the larger the blocks)
     subroutine flex_traj_denoise( ym, yu, hidx, kidx, shell, wq, ncomp, kfit, halfwin, l_eo, seed, block, &
-                                  &yden, ess, choice, kband )
+        &yden, ess, choice, kband )
         complex(sp), intent(in)  :: ym(:,:), yu(:,:)
         integer,     intent(in)  :: hidx(:), kidx(:), shell(:)
         real(sp),    intent(in)  :: wq(:)
@@ -202,7 +202,7 @@ contains
     !! on each coefficient set of the fit band with the set mean as the one nuisance column (contrast; the pose stays
     !! in the latent), noise-whitened latents, the CV over rank x tau x h, the targets' pre-images
     subroutine denoise_set( y, yu, w, wq, fitmask, seta, setb, times, ncomp, l_eo, seed, targets, yden, ess, choice, iset, &
-                            &l_verbose )
+        &l_verbose )
         complex(sp), intent(in)  :: y(:,:), yu(:,:) !< the masked frames (similarity), the frames (averages)
         real(sp),    intent(in)  :: w(:), wq(:)
         logical,     intent(in)  :: fitmask(:), seta(:), setb(:)
@@ -346,7 +346,7 @@ contains
             end do
         end do
         !$omp end parallel do
-        z = matmul(S(1:nk,:), bvec)                         ! (nk,m)
+        z = matmul(S(1:nk,:), bvec) ! (nk,m)
         ! whiten by the common covariance S_zz = L L^T, then the directions of decreasing scatter
         allocate(l(nk,nk), linv(nk,nk), e(nk))
         call cholesky(S(1:nk,1:nk), l, nk, ok)
@@ -356,7 +356,7 @@ contains
             e(q) = 1.d0
             call chol_forward(l, e, linv(:,q), nk)
         end do
-        u    = matmul(linv, z)                              ! (nk,m), unit noise
+        u    = matmul(linv, z) ! (nk,m), unit noise
         ubar = sum(u, dim=2) / real(m,dp)
         allocate(scat(nk,nk), source=0.d0)
         do i = 1, m
@@ -367,8 +367,8 @@ contains
         scat = 0.5d0 * (scat + transpose(scat))
         allocate(v(nk,nk), d(nk))
         call jacobi(scat, nk, nk, d, v, nrot)
-        v = v(:,nk:1:-1)                                    ! decreasing scatter
-        lat%zeta = transpose(matmul(transpose(v), u))       ! (m,nk)
+        v = v(:,nk:1:-1) ! decreasing scatter
+        lat%zeta = transpose(matmul(transpose(v), u)) ! (m,nk)
         lat%ok   = .true.
     end subroutine latents
 
@@ -378,7 +378,7 @@ contains
     !! latents the temporal kernel alone predicts every fit-band coefficient. Sets the optimum (r = 0: the temporal
     !! kernel alone), the CV error there and of the parity mean (tau, h < 0), and the z-score of the paired gain
     subroutine cross_validate( y, w, wq, fitmask, seta, setb, times, even, l_lat, lata, latb, kset, &
-                               r, tau, h, cv_best, cv_mean, zscore, l_verbose )
+        r, tau, h, cv_best, cv_mean, zscore, l_verbose )
         complex(sp),            intent(in)  :: y(:,:)
         real(sp),               intent(in)  :: w(:), wq(:)
         logical,                intent(in)  :: fitmask(:), seta(:), setb(:), even(:)
@@ -512,7 +512,7 @@ contains
             !$omp end parallel do
         endif
 
-      contains
+    contains
 
         !> validation frames v0+1..v0+nb through the whole grid; l_par: their kernels and errors in parallel
         subroutine cv_block( v0, nb, l_par )
@@ -621,8 +621,8 @@ contains
         allocate(ka(m,nt), kb(m,nt), ko(m,nt), source=0.)
         !$omp parallel do default(shared) private(ti,wa,wb) schedule(dynamic,8)
         do ti = 1, nt
-            call kernel_row(latb, targets(ti), wa)          ! for the set-A coefficients
-            call kernel_row(lata, targets(ti), wb)          ! for the set-B coefficients
+            call kernel_row(latb, targets(ti), wa) ! for the set-A coefficients
+            call kernel_row(lata, targets(ti), wb) ! for the set-B coefficients
             ka(:,ti) = real(wa, sp)
             kb(:,ti) = real(wb, sp)
             ko(:,ti) = real(0.5d0 * (wa + wb), sp)
@@ -636,7 +636,7 @@ contains
         call kernel_means(y, kb, ib, yden)
         call kernel_means(y, ko, io, yden)
 
-      contains
+    contains
 
         !> one target's normalised weights over the frames, from the latents lat
         subroutine kernel_row( lat, i, wk )
@@ -700,7 +700,7 @@ contains
             !$omp end parallel do
         endif
 
-      contains
+    contains
 
         !> the coefficients idx(c0:c1); l_par: their gather and scatter in parallel
         subroutine mean_chunk( c0, c1, l_par )

@@ -2,23 +2,23 @@
 module simple_solve3D_symmetry_tester
 use simple_test_utils
 !$ use omp_lib,             only: omp_get_max_threads, omp_set_num_threads
-use simple_string,           only: string
-use simple_cmdline,          only: cmdline
-use simple_parameters,       only: parameters
-use simple_sp_project,       only: sp_project
-use simple_ori,              only: ori
-use simple_image,            only: image
-use simple_commanders_rec,   only: commander_rec3D
-use simple_syslib,           only: simple_chdir, simple_mkdir, file_exists
-use simple_fileio,           only: simple_copy_file, files_identical
-use simple_type_defs,        only: lp_crop_inf
-use simple_refine3D_fnames,  only: refine3D_state_vol_fname, refine3D_rec_trail_manifest_fname, &
+use simple_string,                    only: string
+use simple_cmdline,                   only: cmdline
+use simple_parameters,                only: parameters
+use simple_sp_project,                only: sp_project
+use simple_ori,                       only: ori
+use simple_image,                     only: image
+use simple_commanders_rec,            only: commander_rec3D
+use simple_syslib,                    only: simple_chdir, simple_mkdir, file_exists
+use simple_fileio,                    only: simple_copy_file, files_identical
+use simple_type_defs,                 only: lp_crop_inf
+use simple_refine3D_fnames,           only: refine3D_state_vol_fname, refine3D_rec_trail_manifest_fname, &
     &refine3D_rec_trail_accum_fname
-use simple_trail_chain_manifest, only: trail_chain_manifest, TRAIL_MANIFEST_OK
-use simple_refine3D_provenance,  only: reuse_provenance_matches
-use simple_solve3D_utils, only: symmetrize, lpinfo, cline_refine3D, cline_reconstruct3D, cline_symmap, &
+use simple_trail_chain_manifest,      only: trail_chain_manifest, TRAIL_MANIFEST_OK
+use simple_refine3D_provenance,       only: reuse_provenance_matches
+use simple_solve3D_utils,             only: symmetrize, lpinfo, cline_refine3D, cline_reconstruct3D, cline_symmap, &
     &l_srch4symaxis, l_symran, l_cavgs_mode, nptcls_eff
-use simple_test_truth_metrics, only: axis_operator
+use simple_test_truth_metrics,        only: axis_operator
 use simple_test_flex_phantom_fixture, only: create_flex_pca_phantom_fixture, build_flex_pca_phantom_project, &
     &FLEX_PHANTOM_BOX, FLEX_PHANTOM_SMPD, FLEX_PHANTOM_MSKDIAM
 implicit none

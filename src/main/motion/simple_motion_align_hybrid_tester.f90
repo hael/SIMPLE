@@ -1,9 +1,9 @@
 !@descr: unit tests for geometry and undefined-energy handling in hybrid motion alignment
 module simple_motion_align_hybrid_tester
-use simple_type_defs, only: CORRW_CRIT, UNIFORM_CRIT
-use simple_parameters, only: parameters
-use simple_image, only: image
-use simple_ft_expanded, only: ftexp_transfmat_init, ftexp_transfmat_kill
+use simple_type_defs,           only: CORRW_CRIT, UNIFORM_CRIT
+use simple_parameters,          only: parameters
+use simple_image,               only: image
+use simple_ft_expanded,         only: ftexp_transfmat_init, ftexp_transfmat_kill
 use simple_motion_align_hybrid, only: motion_align_hybrid
 use simple_test_utils
 implicit none

@@ -6,23 +6,23 @@
 ! The masked FSC is the production compare_volpair (simple_volpair_metrics).
 module simple_test_truth_metrics
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_defs,            only: dp, logfhandle
-use simple_error,           only: simple_exception
-use simple_string,          only: string
-use simple_linalg,          only: deg2rad, rad2deg
-use simple_srch_sort_loc,   only: hpsort
-use simple_stat,            only: median
-use simple_estimate_ssnr,   only: get_resolution
-use simple_syslib,          only: file_exists
-use simple_fileio,          only: simple_copy_file
-use simple_image,           only: image
-use simple_ori,             only: ori
-use simple_oris,            only: oris
-use simple_dock_vols,       only: dock_vols
-use simple_imghead,         only: find_ldim_nptcls, find_img_smpd
-use simple_volpair_metrics, only: compare_volpair
-use simple_test_utils,      only: set_fixed_seed
-use simple_test_gate,       only: test_gate
+use simple_defs,                   only: dp, logfhandle
+use simple_error,                  only: simple_exception
+use simple_string,                 only: string
+use simple_linalg,                 only: deg2rad, rad2deg
+use simple_srch_sort_loc,          only: hpsort
+use simple_stat,                   only: median
+use simple_estimate_ssnr,          only: get_resolution
+use simple_syslib,                 only: file_exists
+use simple_fileio,                 only: simple_copy_file
+use simple_image,                  only: image
+use simple_ori,                    only: ori
+use simple_oris,                   only: oris
+use simple_dock_vols,              only: dock_vols
+use simple_imghead,                only: find_ldim_nptcls, find_img_smpd
+use simple_volpair_metrics,        only: compare_volpair
+use simple_test_utils,             only: set_fixed_seed
+use simple_test_gate,              only: test_gate
 implicit none
 
 public :: dock_both_hands, compare_to_truth, validate_reconstructed_volume, pair_pose_error, add_gaussian_blob
@@ -258,7 +258,7 @@ contains
         character(len=*),  intent(in)  :: tag
         real,              intent(out) :: cc_direct, cc_mirror
         real, optional,    intent(out) :: eul(3), shift(3) !< the transformation of the better hand
-        logical, optional, intent(out) :: mirrored         !< the better hand is the x-mirror
+        logical, optional, intent(out) :: mirrored !< the better hand is the x-mirror
         type(dock_vols) :: docker
         type(image)     :: vol
         type(string)    :: mirror, docked_direct, docked_mirror
@@ -622,7 +622,7 @@ contains
             if( map(i) > ntrue ) map(i) = 0
         enddo
 
-      contains
+    contains
 
         recursive subroutine try( pos, score )
             integer, intent(in) :: pos, score
@@ -791,7 +791,7 @@ contains
             if( map(i) > nt ) map(i) = 0
         enddo
 
-      contains
+    contains
 
         recursive subroutine try( pos, score )
             integer, intent(in) :: pos

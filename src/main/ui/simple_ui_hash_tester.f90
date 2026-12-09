@@ -64,7 +64,7 @@ contains
         write(*,'(A)') 'test_missing_key_is_a_typed_miss'
         call make_prg(prg1, 'solve2D')
         call tab%set_ui_program('solve2D', prg1)
-        p => prg1   ! must be reset by the call, intent(out)
+        p => prg1 ! must be reset by the call, intent(out)
         found = .true.
         call tab%get_ui_program(string('nonexistent'), p, found)
         call assert_false(found, 'absent key gives found=.false.')

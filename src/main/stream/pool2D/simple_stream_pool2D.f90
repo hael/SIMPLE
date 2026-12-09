@@ -36,8 +36,8 @@ use simple_qsys_async_job,        only: qsys_async_job, ASYNC_JOB_DONE, ASYNC_JO
 use simple_imgarr_utils,          only: rank_cavgs_stk
 use simple_optics_maps,           only: import_latest_optics_map
 use simple_stream_refine2D_utils, only: tidy_2Dstream_iter, build_pool_publication, pool_publication_names,&
-                                       &snapshot_cavgs_meta, draw_new_classes, append_project_sets,&
-                                       &pool_publication_nselected
+    &snapshot_cavgs_meta, draw_new_classes, append_project_sets,&
+    &pool_publication_nselected
 use simple_stream_utils,          only: log_rss
 use simple_refine2D_fnames,       only: refine2D_cavgs_fname
 implicit none
@@ -47,61 +47,61 @@ public :: run_all_stream_pool2D_tests
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: POOL_NHISTORY  = 5               ! the completed iterations kept for snapshots
+integer,          parameter :: POOL_NHISTORY  = 5 ! the completed iterations kept for snapshots
 character(len=*), parameter :: POOL_JOB_LABEL = 'refine2D_pool' ! names its script, log and exit status as POOL_* do
 logical,          parameter :: DEBUG_HERE     = .false.
 
 !> What the GUI shows of the pool (stats)
 type :: stream_pool2D_stats
-    integer              :: last_complete_iter = 0    ! the latest iteration whose results are back
-    integer              :: nassigned          = 0    ! particles assigned
-    integer              :: nrejected          = 0    ! particles rejected
+    integer              :: last_complete_iter = 0 ! the latest iteration whose results are back
+    integer              :: nassigned          = 0 ! particles assigned
+    integer              :: nrejected          = 0 ! particles rejected
     real                 :: resolution         = 999. ! the current estimated resolution (A)
-    real                 :: mskdiam            = 0.   ! the mask the next iteration uses: diameter (A)
-    real                 :: msk_crop           = 0.   ! and radius at the working dimensions (px)
-    type(string)         :: cavgs_jpeg                ! the class averages' sprite sheet, absolute ('' before the first)
-    type(string)         :: cavgs_mrc                 ! the class averages, absolute ('' before the first)
+    real                 :: mskdiam            = 0. ! the mask the next iteration uses: diameter (A)
+    real                 :: msk_crop           = 0. ! and radius at the working dimensions (px)
+    type(string)         :: cavgs_jpeg ! the class averages' sprite sheet, absolute ('' before the first)
+    type(string)         :: cavgs_mrc ! the class averages, absolute ('' before the first)
     integer              :: jpeg_ntilesx       = 0
     integer              :: jpeg_ntilesy       = 0
-    integer, allocatable :: jpeg_map(:)               ! per tile: class index, population and resolution;
-    integer, allocatable :: jpeg_pop(:)               ! not allocated before the first
+    integer, allocatable :: jpeg_map(:) ! per tile: class index, population and resolution;
+    integer, allocatable :: jpeg_pop(:) ! not allocated before the first
     real, allocatable    :: jpeg_res(:)
 end type stream_pool2D_stats
 
 type :: stream_pool2D
     private
     ! allocatable (compile-time policy), allocated in new and released in kill
-    type(cmdline), allocatable            :: cline_refine2D                  ! the iterations' command line
-    type(sp_project), allocatable         :: proj                            ! the pool: every imported particle
-    type(sp_project), allocatable         :: history(:)                      ! the last POOL_NHISTORY completed iterations, a ring (history_slot)
-    type(qsys_env), allocatable           :: qenv                            ! the iterations' queue environment
-    type(starproject_stream), allocatable :: starproj_stream                 ! the final project's STAR files
-    type(qsys_async_job)                  :: job                             ! the current iteration's job (its files: POOL_EXIT_CODE...)
+    type(cmdline), allocatable            :: cline_refine2D ! the iterations' command line
+    type(sp_project), allocatable         :: proj ! the pool: every imported particle
+    type(sp_project), allocatable         :: history(:) ! the last POOL_NHISTORY completed iterations, a ring (history_slot)
+    type(qsys_env), allocatable           :: qenv ! the iterations' queue environment
+    type(starproject_stream), allocatable :: starproj_stream ! the final project's STAR files
+    type(qsys_async_job)                  :: job ! the current iteration's job (its files: POOL_EXIT_CODE...)
     integer                               :: history_iter(POOL_NHISTORY) = 0 ! the iteration each history slot holds (0: none)
     ! dimensions, mask and resolution; none is a parameter (they are known at the first import)
-    type(scaled_dims) :: dims                               ! the working dimensions, downscaled from the native ones
-    integer           :: native_box                  = 0    ! particle box of the imported sets (px)
-    real              :: native_smpd                 = 0.   ! their pixel size (A)
-    real              :: mskdiam                     = 0.   ! the mask diameter (A)
-    real              :: user_lpstop                 = 0.   ! the user's low-pass stop (A), 0 when none was given
-    real              :: lpstop_hard                 = 0.   ! the hard low-pass limit (A): the user's, never below Nyquist
-    real              :: lpstart                     = 0.   ! the low-pass ramp, from (A)
-    real              :: lpstop                      = 0.   ! to (A)
-    real              :: lpcen                       = 0.   ! the centering low-pass limit (A)
+    type(scaled_dims) :: dims ! the working dimensions, downscaled from the native ones
+    integer           :: native_box                  = 0 ! particle box of the imported sets (px)
+    real              :: native_smpd                 = 0. ! their pixel size (A)
+    real              :: mskdiam                     = 0. ! the mask diameter (A)
+    real              :: user_lpstop                 = 0. ! the user's low-pass stop (A), 0 when none was given
+    real              :: lpstop_hard                 = 0. ! the hard low-pass limit (A): the user's, never below Nyquist
+    real              :: lpstart                     = 0. ! the low-pass ramp, from (A)
+    real              :: lpstop                      = 0. ! to (A)
+    real              :: lpcen                       = 0. ! the centering low-pass limit (A)
     real              :: resolution                  = 999. ! the current estimated resolution (A)
     real              :: resolutions(POOL_NPREV_RES) = 999. ! its history
     logical           :: l_scaling                   = .false.
     ! the iterations
-    integer              :: iter                = 0       ! the latest iteration dispatched
+    integer              :: iter                = 0 ! the latest iteration dispatched
     integer              :: last_complete_iter  = 0
     integer              :: ncls                = 0
     integer              :: numlen              = 0
-    integer              :: nattempts           = 0       ! submissions of the current iteration: a failed first is retried once
-    integer              :: lim_ufrac_nptcls    = 0       ! selected particles beyond which an iteration samples stacks
-    logical, allocatable :: stacks_mask(:)                ! the stacks of the current iteration
-    type(string)         :: center                        ! the centering (yes|no) on a full update
-    type(string)         :: refs                          ! the latest class averages, relative to the stage's folder
-    type(string)         :: orig_projfile                 ! the stage's project file
+    integer              :: nattempts           = 0 ! submissions of the current iteration: a failed first is retried once
+    integer              :: lim_ufrac_nptcls    = 0 ! selected particles beyond which an iteration samples stacks
+    logical, allocatable :: stacks_mask(:) ! the stacks of the current iteration
+    type(string)         :: center ! the centering (yes|no) on a full update
+    type(string)         :: refs ! the latest class averages, relative to the stage's folder
+    type(string)         :: orig_projfile ! the stage's project file
     logical              :: l_active            = .false. ! started
     logical              :: l_available         = .false. ! no iteration running
     logical              :: l_failed            = .false. ! the current iteration failed twice: the pool stops
@@ -115,14 +115,14 @@ type :: stream_pool2D
     real    :: conv_mi_class   = 0.
     real    :: conv_score      = 0.
     ! the GUI's class averages
-    type(string)         :: jpeg             ! the current class-average JPEG ('' before the first)
+    type(string)         :: jpeg ! the current class-average JPEG ('' before the first)
     integer              :: jpeg_ntiles  = 0
     integer              :: jpeg_ntilesx = 0
     integer              :: jpeg_ntilesy = 0
     integer              :: stats_iter   = 0 ! the iteration write_stats wrote last
     integer, allocatable :: jpeg_map(:), jpeg_pop(:)
     real, allocatable    :: jpeg_res(:)
-contains
+  contains
     ! what p06 calls
     procedure          :: new
     procedure          :: start
@@ -304,7 +304,7 @@ contains
         call get_environment_variable(SIMPLE_STREAM_POOL_PARTITION, pool_part_env, envlen)
         if(envlen > 0) then
             call self%qenv%new(params, params%nparts, stream=.true., exec_bin=string('simple_private_exec'),qsys_name=string('local'),&
-            &qsys_partition=string(trim(pool_part_env)))
+                &qsys_partition=string(trim(pool_part_env)))
         else
             call self%qenv%new(params, params%nparts, stream=.true., exec_bin=string('simple_private_exec'),qsys_name=string('local'))
         end if
@@ -437,7 +437,7 @@ contains
         self%iter = self%iter + 1 ! Global iteration counter update
         call self%cline_refine2D%set('ncls',     self%ncls)
         call self%cline_refine2D%set('startit', self%iter)
-        call self%cline_refine2D%set('maxits',   1)          ! one iteration per round (maxits counts from startit)
+        call self%cline_refine2D%set('maxits',   1) ! one iteration per round (maxits counts from startit)
         call self%cline_refine2D%set('frcs',     FRCS_FILE)
         call self%cline_refine2D%set('refs', self%refs)
         if( self%iter==1 )then
@@ -532,14 +532,14 @@ contains
         self%nattempts = 0
         call self%submit_iteration(params)
         write(logfhandle,'(A,I6,A,I8,A3,I8,A)')'>>> POOL         INITIATED ITERATION ',self%iter,' WITH ',nptcls_sel,&
-        &' / ', sum(nptcls_per_stk),' PARTICLES'
+            &' / ', sum(nptcls_per_stk),' PARTICLES'
         if( L_BENCH ) print *,'timer analyze2D_pool tot : ',toc(t_tot)
         ! cleanup
         if( allocated(nptcls_per_stk) )      deallocate(nptcls_per_stk)
         ! the files of the iteration that has just left the history
         call tidy_2Dstream_iter(self%iter - 1 - POOL_NHISTORY)
 
-      contains
+    contains
 
         subroutine uniform_stack_sampling
             use simple_ran_tabu
@@ -1191,28 +1191,28 @@ contains
             call qsys_cleanup(params)
         endif
 
-        contains
+    contains
 
-            ! no complete pool iteration: the pool's imported micrographs, stacks and particles as they
-            ! came (no 2D parameters but their shifts), with the newest optics map's groups, applied
-            ! to the project as written (not before it is assembled, nor from a stub)
-            subroutine write_raw_project
-                type(string) :: projfile
-                if( self%proj%os_ptcl2D%get_noris() == 0 ) return
-                self%proj%os_ptcl3D = self%proj%os_ptcl2D
-                call self%proj%os_ptcl3D%clean_entry('updatecnt', 'sampled')
-                if( present(optics_dir) ) lastmap = import_latest_optics_map(self%proj, optics_dir)
-                projfile = get_fbody(self%orig_projfile, METADATA_EXT, separator=.false.)//METADATA_EXT
-                call self%proj%projinfo%set(1, 'projname', get_fbody(self%orig_projfile, METADATA_EXT, separator=.false.))
-                call self%proj%projinfo%set(1, 'projfile', projfile)
-                call self%starproj_stream%stream_export_micrographs(params, self%proj, params%cwd, optics_set=.true.)
-                call self%starproj_stream%stream_export_particles_2D(params, self%proj, params%cwd, optics_set=.true.)
-                call log_rss('finalise/raw STAR written')
-                call self%proj%write(projfile)
-                write(logfhandle,'(A,A,A,I8,A)') '>>> NO COMPLETE POOL ITERATION; RAW PROJECT ', projfile%to_char(), ' WITH ',&
-                    &self%proj%os_ptcl2D%count_state_gt_zero(), ' SELECTED PARTICLES'
-                call self%proj%os_ptcl3D%kill
-            end subroutine write_raw_project
+        ! no complete pool iteration: the pool's imported micrographs, stacks and particles as they
+        ! came (no 2D parameters but their shifts), with the newest optics map's groups, applied
+        ! to the project as written (not before it is assembled, nor from a stub)
+        subroutine write_raw_project
+            type(string) :: projfile
+            if( self%proj%os_ptcl2D%get_noris() == 0 ) return
+            self%proj%os_ptcl3D = self%proj%os_ptcl2D
+            call self%proj%os_ptcl3D%clean_entry('updatecnt', 'sampled')
+            if( present(optics_dir) ) lastmap = import_latest_optics_map(self%proj, optics_dir)
+            projfile = get_fbody(self%orig_projfile, METADATA_EXT, separator=.false.)//METADATA_EXT
+            call self%proj%projinfo%set(1, 'projname', get_fbody(self%orig_projfile, METADATA_EXT, separator=.false.))
+            call self%proj%projinfo%set(1, 'projfile', projfile)
+            call self%starproj_stream%stream_export_micrographs(params, self%proj, params%cwd, optics_set=.true.)
+            call self%starproj_stream%stream_export_particles_2D(params, self%proj, params%cwd, optics_set=.true.)
+            call log_rss('finalise/raw STAR written')
+            call self%proj%write(projfile)
+            write(logfhandle,'(A,A,A,I8,A)') '>>> NO COMPLETE POOL ITERATION; RAW PROJECT ', projfile%to_char(), ' WITH ',&
+                &self%proj%os_ptcl2D%count_state_gt_zero(), ' SELECTED PARTICLES'
+            call self%proj%os_ptcl3D%kill
+        end subroutine write_raw_project
 
     end subroutine finalise
 
@@ -1293,7 +1293,7 @@ contains
         call self%proj%os_ptcl3D%kill
         call self%proj%os_cls2D%delete_entry('stk')
 
-        contains
+    contains
 
         ! rescale classes to original scale
         subroutine rescale_refs( cavgs_fname )
@@ -1319,7 +1319,7 @@ contains
     !! iteration is no longer kept or its files are missing, and then nothing is written.
     !! @p cavgs_* report the selected class averages' sprite sheet for the GUI.
     subroutine write_snapshot( self, iteration, selection, projfile, starfile_base, optics_dir, optics_offset,&
-            &nptcls, cavgs_jpeg, cavgs_mrc, cavgs_ntilesx, cavgs_ntilesy, cavgs_idx, cavgs_pop, cavgs_res )
+        &nptcls, cavgs_jpeg, cavgs_mrc, cavgs_ntilesx, cavgs_ntilesy, cavgs_idx, cavgs_pop, cavgs_res )
         class(stream_pool2D), intent(inout) :: self
         integer,              intent(in)    :: iteration
         integer,              intent(in)    :: selection(:)

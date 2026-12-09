@@ -1,17 +1,17 @@
 !@descr: dose manifest round trips, interval selection, recoverable metadata errors and actual MRC header validation
 module simple_dose_series_manifest_tester
-use simple_defs,                 only: dp
-use simple_string,               only: string
-use simple_image,                only: image
-use simple_dose_series_manifest, only: dose_series_manifest
-use simple_syslib,               only: simple_mkdir, simple_rename, file_exists, del_file
-use simple_test_utils,           only: assert_true, assert_false, assert_int, assert_char, enter_fixture, leave_fixture, tests_failed
+use simple_defs,                   only: dp
+use simple_string,                 only: string
+use simple_image,                  only: image
+use simple_dose_series_manifest,   only: dose_series_manifest
+use simple_syslib,                 only: simple_mkdir, simple_rename, file_exists, del_file
+use simple_test_utils,             only: assert_true, assert_false, assert_int, assert_char, enter_fixture, leave_fixture, tests_failed
 use, intrinsic :: iso_fortran_env, only: int8
 use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
 implicit none
 private
 public :: run_all_dose_series_manifest_tests
-integer,  parameter :: BOX  = 8
+integer,  parameter :: BOX = 8
 real(dp), parameter :: SMPD = 1.5_dp, DPF = 1.25_dp
 
 contains

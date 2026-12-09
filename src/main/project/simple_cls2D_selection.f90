@@ -16,23 +16,23 @@ public :: cls2D_selection, SEL_SORT_RES, SEL_SORT_POP, SEL_SORT_CLASS
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: SEL_SORT_RES   = 1   ! resolution ascending (the start)
-integer,          parameter :: SEL_SORT_POP   = 2   ! population descending
-integer,          parameter :: SEL_SORT_CLASS = 3   ! class index ascending
-character(len=*), parameter :: SELECTION_DIR_SUFFIX = 'selection'   ! the program name prg=selection gives its run folder
+integer,          parameter :: SEL_SORT_RES         = 1 ! resolution ascending (the start)
+integer,          parameter :: SEL_SORT_POP         = 2 ! population descending
+integer,          parameter :: SEL_SORT_CLASS       = 3 ! class index ascending
+character(len=*), parameter :: SELECTION_DIR_SUFFIX = 'selection' ! the program name prg=selection gives its run folder
 
 type :: cls2D_selection
     private
-    type(string)          :: projfile       ! the input project, never written
-    type(string)          :: rootdir        ! the workspace root, where the selection folder is made
+    type(string)          :: projfile ! the input project, never written
+    type(string)          :: rootdir ! the workspace root, where the selection folder is made
     type(string)          :: saved_projfile ! the project the saves write (empty before the first)
-    type(chash)           :: job_descr      ! recorded in the saved project's jobproc
+    type(chash)           :: job_descr ! recorded in the saved project's jobproc
     real(dp), allocatable :: pop(:), res(:)
     logical, allocatable  :: l_pop(:), l_res(:), visible(:), selected(:)
-    integer, allocatable  :: order(:)       ! the visible classes in display order
+    integer, allocatable  :: order(:) ! the visible classes in display order
     integer               :: ncls     = 0
     integer               :: nvis     = 0
-    integer               :: anchor   = 0   ! the last clicked class (0: none)
+    integer               :: anchor   = 0 ! the last clicked class (0: none)
     integer               :: sort_key = SEL_SORT_RES
     logical               :: dirty    = .false.
     logical               :: l_saved  = .false.

@@ -35,7 +35,7 @@ contains
         real(dp)      :: r
         integer       :: i
         write(*,'(A)') 'test_set_and_get_numeric'
-        call cl%kill()   ! start from clean state
+        call cl%kill() ! start from clean state
         ! set_1: real(dp)
         call cl%set('alpha', 1.5_dp)
         call assert_true(cl%defined('alpha'), 'set_1: alpha defined')
@@ -160,7 +160,7 @@ contains
         call cl1%kill()
         call cl1%set('a', 1.0_dp)
         call cl1%set('b', 'foo')
-        cl2 = cl1   ! uses assignment(=) => assign => copy
+        cl2 = cl1 ! uses assignment(=) => assign => copy
         call assert_int(cl1%get_argcnt(), cl2%get_argcnt(), 'copy: argcnt preserved')
         r = cl2%get_rarg('a')
         call assert_double(1.0_dp, real(r,dp),              'copy: value a')
@@ -211,7 +211,7 @@ contains
         call assert_true(h%isthere('prg'), 'gen_job_descr: prg in chash')
         v = h%get('a')
         s = realdp2str(1.0_dp)
-        call assert_string_eq(s%to_char(), v,    'gen_job_descr: a value (real2str)')  ! exact text depends on real2str
+        call assert_string_eq(s%to_char(), v,    'gen_job_descr: a value (real2str)') ! exact text depends on real2str
         call v%kill
         v = h%get('b')
         call assert_string_eq('foo', v,    'gen_job_descr: b value')
@@ -295,7 +295,7 @@ contains
         call assert_string_eq('/abs/refs/startvol_state01.mrc', sval, 'set_from_text: a path keeps its slashes')
         call dst%copy_arg(cl, 'lpstop')
         call dst%copy_arg(cl, 'pgrp')
-        call dst%copy_arg(cl, 'nsample')   ! not defined in cl
+        call dst%copy_arg(cl, 'nsample') ! not defined in cl
         call assert_real(6.5, dst%get_rarg('lpstop'), 1.e-6, 'copy_arg: a real value stays real')
         sval = dst%get_carg('pgrp')
         call assert_string_eq('c3', sval, 'copy_arg: a character value stays character')

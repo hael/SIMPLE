@@ -1,57 +1,57 @@
 !@descr: analysis of class averages
 module simple_commanders_cavgs
 use simple_commanders_api
-use simple_cavg_quality_analysis, only: evaluate_cavg_quality, evaluate_cavg_quality_for_analysis, &
+use simple_cavg_quality_analysis,  only: evaluate_cavg_quality, evaluate_cavg_quality_for_analysis, &
     evaluate_cavg_quality_hard_reject, write_cavg_quality_training_table, write_cavg_quality_feature_table
-use simple_cavg_quality_learn,    only: evaluate_cavg_quality_model, evaluate_cavg_quality_result, learn_cavg_quality_model
-use simple_cavg_quality_model,    only: CAVG_QUALITY_MODEL_CHUNK_DEFAULT, CAVG_QUALITY_BUILTIN_MODELS, &
+use simple_cavg_quality_learn,     only: evaluate_cavg_quality_model, evaluate_cavg_quality_result, learn_cavg_quality_model
+use simple_cavg_quality_model,     only: CAVG_QUALITY_MODEL_CHUNK_DEFAULT, CAVG_QUALITY_BUILTIN_MODELS, &
     cavg_quality_model, cavg_quality_model_spec, write_cavg_quality_model_builtin_code
 use simple_cavg_quality_relations, only: cavg_quality_relation_analysis
 use simple_cavg_quality_selection, only: write_cavg_selection_stacks
-use simple_cavg_quality_types,    only: CAVG_RELATIONAL_DEFAULT_KNN, CAVG_RELATIONAL_DEFAULT_CORR_HP, &
+use simple_cavg_quality_types,     only: CAVG_RELATIONAL_DEFAULT_KNN, CAVG_RELATIONAL_DEFAULT_CORR_HP, &
     CAVG_RELATIONAL_DEFAULT_CORR_LP, CAVG_RELATIONAL_DEFAULT_CORR_TRS, CAVG_RELATIONAL_NANO_CORR_HP, &
     CAVG_RELATIONAL_NANO_CORR_LP, CAVG_RELATIONAL_NANO_CORR_TRS, CAVG_QUALITY_CONTEXT_NANO, cavg_quality_result
-use simple_cavg_quality_lattice,  only: LAT_SPOT_DIAM, LAT_LATTICE_PEAK
-use simple_cavg_cnn_predict,      only: cavg_cnn_predict_exec
+use simple_cavg_quality_lattice,   only: LAT_SPOT_DIAM, LAT_LATTICE_PEAK
+use simple_cavg_cnn_predict,       only: cavg_cnn_predict_exec
 use simple_strategy2D_utils
 use simple_imgarr_utils, only: read_cavgs_into_imgarr, dealloc_imgarr, write_imgarr, extract_imgarr, write_selected_cavgs, join_imgarrs, read_stk_into_imgarr,&
-                               &rank_cavgs_stk
+    &rank_cavgs_stk
 implicit none
 #include "simple_local_flags.inc"
 
 type, extends(commander_base) :: commander_rank_cavgs
-    contains
-        procedure :: execute      => exec_rank_cavgs
+  contains
+    procedure :: execute      => exec_rank_cavgs
 end type commander_rank_cavgs
 
 type, extends(commander_base) :: commander_cluster_cavgs
-    contains
-        procedure :: execute      => exec_cluster_cavgs
+  contains
+    procedure :: execute      => exec_cluster_cavgs
 end type commander_cluster_cavgs
 
 type, extends(commander_base) :: commander_model_cavgs_rejection
-    contains
-        procedure :: execute      => exec_model_cavgs_rejection
+  contains
+    procedure :: execute      => exec_model_cavgs_rejection
 end type commander_model_cavgs_rejection
 
 type, extends(commander_base) :: commander_cavg_cnn_predict
-    contains
-        procedure :: execute      => exec_cavg_cnn_predict
+  contains
+    procedure :: execute      => exec_cavg_cnn_predict
 end type commander_cavg_cnn_predict
 
 type, extends(commander_base) :: commander_cluster_cavgs_selection
-    contains
-        procedure :: execute      => exec_cluster_cavgs_selection
+  contains
+    procedure :: execute      => exec_cluster_cavgs_selection
 end type commander_cluster_cavgs_selection
 
 type, extends(commander_base) :: commander_select_clusters
-    contains
-        procedure :: execute      => exec_select_clusters
+  contains
+    procedure :: execute      => exec_select_clusters
 end type commander_select_clusters
 
 type, extends(commander_base) :: commander_match_cavgs
-    contains
-        procedure :: execute      => exec_match_cavgs
+  contains
+    procedure :: execute      => exec_match_cavgs
 end type commander_match_cavgs
 
 type, extends(commander_base) :: commander_map_cavgs_selection
@@ -234,14 +234,14 @@ contains
                 do icls = 1,ncls
                     if( (states(icls) == 1) .and. (.not.l_non_junk(icls)) ) then
                         cnt      = cnt + 1
-                        tmp(cnt) = icls         ! update clsinds to include junk
+                        tmp(cnt) = icls ! update clsinds to include junk
                     end if
                 enddo
                 clust_info_junk%pop = cnt - ncls_sel
                 call move_alloc(tmp, clsinds)
                 allocate(tmp(cnt), source=0)
                 tmp(1:ncls_sel)     = labels(:)
-                tmp(ncls_sel+1:cnt) = nclust    ! update labels to include junk
+                tmp(ncls_sel+1:cnt) = nclust ! update labels to include junk
                 call move_alloc(tmp, labels)
                 clust_info_arr = [clust_info_arr, clust_info_junk]
                 clust_info_arr(:)%good_bad  = 1 ! no rejection
@@ -249,9 +249,9 @@ contains
             endif
             do iclust = 1, nclust
                 write(logfhandle,'(A,A,f5.1,A,f5.1,A,I5)') 'Cluster '//int2str_pad(iclust,2),&
-                &' resolution(A) ',  clust_info_arr(iclust)%res,&
-                &' homogeneity(%) ', clust_info_arr(iclust)%homogeneity,&
-                &' population ',     clust_info_arr(iclust)%pop
+                    &' resolution(A) ',  clust_info_arr(iclust)%res,&
+                    &' homogeneity(%) ', clust_info_arr(iclust)%homogeneity,&
+                    &' population ',     clust_info_arr(iclust)%pop
             end do
             ! update project
             if( .not. l_stack_input_mode ) call update_project
@@ -288,12 +288,12 @@ contains
             ! report cluster info
             do iclust = 1, nclust
                 write(logfhandle,'(A,A,f5.1,A,f5.1,A,f5.1,A,f5.1,A,f5.1,A,I3)') 'cluster_ranked'//int2str_pad(iclust,2)//'.mrc',&
-                &' resolution(A) ',   clust_info_arr(iclust)%res,&
-                &' resscore(%) ',     clust_info_arr(iclust)%resscore,&
-                &' homogeneity(%) ',  clust_info_arr(iclust)%homogeneity,&
-                &' clustscore(%) ',   clust_info_arr(iclust)%clustscore,&
-                &' jointscore(%) ',   clust_info_arr(iclust)%jointscore,&
-                &' good_bad_assign ', clust_info_arr(iclust)%good_bad
+                    &' resolution(A) ',   clust_info_arr(iclust)%res,&
+                    &' resscore(%) ',     clust_info_arr(iclust)%resscore,&
+                    &' homogeneity(%) ',  clust_info_arr(iclust)%homogeneity,&
+                    &' clustscore(%) ',   clust_info_arr(iclust)%clustscore,&
+                    &' jointscore(%) ',   clust_info_arr(iclust)%jointscore,&
+                    &' good_bad_assign ', clust_info_arr(iclust)%good_bad
             end do
             ! check number of particles selected
             nptcls      = sum(clust_info_arr(:)%nptcls)
@@ -335,7 +335,7 @@ contains
         ! end gracefully
         call simple_end('**** SIMPLE_CLUSTER_CAVGS NORMAL STOP ****', verbose_exit=trim(params%verbose_exit).eq.'yes', verbose_exit_fname=params%verbose_exit_fname)
 
-      contains
+    contains
 
         subroutine build_temp_project_from_stack()
             type(image), allocatable :: tmp_imgs(:)
@@ -405,12 +405,12 @@ contains
             do iclust = 1, nclust
                 do icls = 1, ncls_sel
                     if( labels(icls) == iclust )then
-                        call spproj%os_cls2D%set(clsinds(icls),'cluster',    iclust)                           ! 2D class field
-                        call spproj%os_cls3D%set(clsinds(icls),'cluster',    iclust)                           ! 3D class field
-                        call spproj%os_cls2D%set(clsinds(icls),'jointscore', clust_info_arr(iclust)%jointscore)! 2D joint score field
-                        call spproj%os_cls2D%set(clsinds(icls), 'pop',       clust_info_arr(iclust)%pop)       ! 2D individual pop field
-                        call spproj%os_cls2D%set(clsinds(icls),'accept',     clust_info_arr(iclust)%good_bad)  ! 2D class accepted field
-                        call spproj%os_cls3D%set(clsinds(icls),'accept',     clust_info_arr(iclust)%good_bad)  ! 3D class accepted field
+                        call spproj%os_cls2D%set(clsinds(icls),'cluster',    iclust) ! 2D class field
+                        call spproj%os_cls3D%set(clsinds(icls),'cluster',    iclust) ! 3D class field
+                        call spproj%os_cls2D%set(clsinds(icls),'jointscore', clust_info_arr(iclust)%jointscore) ! 2D joint score field
+                        call spproj%os_cls2D%set(clsinds(icls), 'pop',       clust_info_arr(iclust)%pop) ! 2D individual pop field
+                        call spproj%os_cls2D%set(clsinds(icls),'accept',     clust_info_arr(iclust)%good_bad) ! 2D class accepted field
+                        call spproj%os_cls3D%set(clsinds(icls),'accept',     clust_info_arr(iclust)%good_bad) ! 3D class accepted field
                         call spproj%os_ptcl2D%set_field2single('class',      clsinds(icls), 'cluster', iclust) ! 2D particle field
                         call spproj%os_ptcl3D%set_field2single('class',      clsinds(icls), 'cluster', iclust) ! 3D particle field
                     endif
@@ -962,10 +962,10 @@ contains
         do iclust = 1, nclust
             do icls = 1, ncls
                 if( labels(icls) == iclust )then
-                    call spproj%os_cls2D%set(clsinds(icls),'cluster',iclust)                          ! 2D class field
-                    call spproj%os_cls3D%set(clsinds(icls),'cluster',iclust)                          ! 3D class field
-                    call spproj%os_cls2D%set(clsinds(icls),'accept', states(clsinds(icls)))           ! 2D class accepted field
-                    call spproj%os_cls3D%set(clsinds(icls),'accept', states(clsinds(icls)))           ! 3D class accepted field
+                    call spproj%os_cls2D%set(clsinds(icls),'cluster',iclust) ! 2D class field
+                    call spproj%os_cls3D%set(clsinds(icls),'cluster',iclust) ! 3D class field
+                    call spproj%os_cls2D%set(clsinds(icls),'accept', states(clsinds(icls))) ! 2D class accepted field
+                    call spproj%os_cls3D%set(clsinds(icls),'accept', states(clsinds(icls))) ! 3D class accepted field
                     call spproj%os_ptcl2D%set_field2single('class', clsinds(icls), 'cluster', iclust) ! 2D particle field
                     call spproj%os_ptcl3D%set_field2single('class', clsinds(icls), 'cluster', iclust) ! 3D particle field
                 endif
@@ -1107,9 +1107,9 @@ contains
         ! identify medoids in reference set
         inds         = (/(i,i=1,nrefs)/)
         medoid_inds  = spprojfile_ref%os_cls2D%get_all_asint('medoid_ind') ! all medoid_inds
-        medoid_inds  = pack(medoid_inds, mask=l_non_junk_ref)              ! all included medoid_inds after junk rejection
-        medoid_map   = pack(inds,        mask=medoid_inds > 0)             ! mapping the medoids to physical class indices
-        medoid_inds  = pack(medoid_inds, mask=medoid_inds > 0)             ! making medoid_inds congruent with medoid_map
+        medoid_inds  = pack(medoid_inds, mask=l_non_junk_ref) ! all included medoid_inds after junk rejection
+        medoid_map   = pack(inds,        mask=medoid_inds > 0) ! mapping the medoids to physical class indices
+        medoid_inds  = pack(medoid_inds, mask=medoid_inds > 0) ! making medoid_inds congruent with medoid_map
         call unique(medoid_inds, medoid_inds_unique)
         if( minval(medoid_inds) < 1            ) THROW_HARD('medoid_inds does not meet expectation (<1)')
         if( maxval(medoid_inds) > nclust       ) THROW_HARD('medoid_inds does not meet expectation (>nclust)')
@@ -1154,12 +1154,12 @@ contains
         do iclust = 1, nclust
             do icls = 1, nmatch
                 if( labels_match(icls) == iclust )then
-                    call spproj_match%os_cls2D%set(clsinds_match(icls),'cluster',iclust)                               ! 2D class field
-                    call spproj_match%os_cls3D%set(clsinds_match(icls),'cluster',iclust)                               ! 3D class field
+                    call spproj_match%os_cls2D%set(clsinds_match(icls),'cluster',iclust) ! 2D class field
+                    call spproj_match%os_cls3D%set(clsinds_match(icls),'cluster',iclust) ! 3D class field
                     call spproj_match%os_cls2D%set(clsinds_match(icls),'accept', find_label_state(labels_match(icls))) ! 2D class accepted field
                     call spproj_match%os_cls3D%set(clsinds_match(icls),'accept', find_label_state(labels_match(icls))) ! 3D class accepted field
-                    call spproj_match%os_ptcl2D%set_field2single('class', clsinds_match(icls), 'cluster', iclust)      ! 2D particle field
-                    call spproj_match%os_ptcl3D%set_field2single('class', clsinds_match(icls), 'cluster', iclust)      ! 3D particle field
+                    call spproj_match%os_ptcl2D%set_field2single('class', clsinds_match(icls), 'cluster', iclust) ! 2D particle field
+                    call spproj_match%os_ptcl3D%set_field2single('class', clsinds_match(icls), 'cluster', iclust) ! 3D particle field
                     ! update states_match
                     if( find_label_state(labels_match(icls)) > 0) states_match(clsinds_match(icls)) = 1
                 endif
@@ -1457,18 +1457,18 @@ contains
         if( allocated(pops)       ) deallocate(pops)
         call simple_end('**** SIMPLE_SHAPE_RANK_CAVGS NORMAL STOP ****')
 
-        contains
+    contains
 
-            function p1_lt_p2( p1, p2 ) result( val )
-                integer, intent(in) :: p1, p2
-                logical :: val
-                val = .false.
-                if( ints(p1) < ints(p2) )then
-                    val = .true.
-                else if( diams(p1) < diams(p2) )then
-                    val = .true.
-                endif
-            end function p1_lt_p2
+        function p1_lt_p2( p1, p2 ) result( val )
+            integer, intent(in) :: p1, p2
+            logical :: val
+            val = .false.
+            if( ints(p1) < ints(p2) )then
+                val = .true.
+            else if( diams(p1) < diams(p2) )then
+                val = .true.
+            endif
+        end function p1_lt_p2
 
     end subroutine exec_shape_rank_cavgs
 

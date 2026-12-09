@@ -299,17 +299,17 @@ contains
                 call clsdoc_ranked%set(rank, 'class', i)
                 call clsdoc_ranked%set(rank, 'rank',  rank)
                 select case(trim(flag))
-                case('corr')
-                    call clsdoc_ranked%set(rank, 'corr', os_cls%get(i, 'corr'))
-                    write(logfhandle,'(a,1x,i5,1x,a,1x,i5,1x,a,1x,f6.2)') 'CLASS:', i,&
-                    &'RANK:', rank ,'CORR:', os_cls%get(i, 'corr')
-                case DEFAULT
-                    call clsdoc_ranked%set(rank, 'pop',  os_cls%get(i, 'pop'))
-                    call clsdoc_ranked%set(rank, 'res',  os_cls%get(i, 'res'))
-                    call clsdoc_ranked%set(rank, 'corr', os_cls%get(i, 'corr'))
-                    write(logfhandle,'(a,1x,i5,1x,a,1x,i5,1x,a,i5,1x,a,1x,f6.2)') 'CLASS:', i,&
-                    &'RANK:', rank ,'POP:', os_cls%get_int(i, 'pop'),&
-                    &'RES:', os_cls%get(i, 'res')
+                    case('corr')
+                        call clsdoc_ranked%set(rank, 'corr', os_cls%get(i, 'corr'))
+                        write(logfhandle,'(a,1x,i5,1x,a,1x,i5,1x,a,1x,f6.2)') 'CLASS:', i,&
+                            &'RANK:', rank ,'CORR:', os_cls%get(i, 'corr')
+                    case DEFAULT
+                        call clsdoc_ranked%set(rank, 'pop',  os_cls%get(i, 'pop'))
+                        call clsdoc_ranked%set(rank, 'res',  os_cls%get(i, 'res'))
+                        call clsdoc_ranked%set(rank, 'corr', os_cls%get(i, 'corr'))
+                        write(logfhandle,'(a,1x,i5,1x,a,1x,i5,1x,a,i5,1x,a,1x,f6.2)') 'CLASS:', i,&
+                            &'RANK:', rank ,'POP:', os_cls%get_int(i, 'pop'),&
+                            &'RES:', os_cls%get(i, 'res')
                 end select
                 call flush(logfhandle)
             endif

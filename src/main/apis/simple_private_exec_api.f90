@@ -14,25 +14,25 @@
 !!     SELECT CASE(prg).
 module simple_private_exec_api
 use simple_core_module_api
-use simple_cmdline,        only: cmdline, cmdline_err
-use simple_jiffys,         only: simple_print_timer
-use simple_private_prgs,   only: make_private_ui
-use simple_symanalyzer,    only: print_subgroups
-use simple_syslib,         only: print_slurm_env
-use simple_ui,             only: make_ui, print_ui_json, write_ui_json, print_stream_ui_json
+use simple_cmdline,      only: cmdline, cmdline_err
+use simple_jiffys,       only: simple_print_timer
+use simple_private_prgs, only: make_private_ui
+use simple_symanalyzer,  only: print_subgroups
+use simple_syslib,       only: print_slurm_env
+use simple_ui,           only: make_ui, print_ui_json, write_ui_json, print_stream_ui_json
 
 ! pick commanders, picking routines
 use simple_commanders_pick, only: commander_extract, commander_reextract, commander_pick_extract,&
-commander_pick, commander_make_pickrefs
+    commander_pick, commander_make_pickrefs
 
 ! preprocess commanders,  pre-processing routines
 use simple_commanders_preprocess, only: commander_preprocess, commander_motion_correct,&
-commander_gen_pspecs_and_thumbs, commander_ctf_estimate
+    commander_gen_pspecs_and_thumbs, commander_ctf_estimate
 
 ! refine2D commanders, for simultanous 2D alignment and clustering of single-particle images
 use simple_commanders_refine2D, only: commander_refine2D_distr_worker, commander_refine2D
 use simple_commanders_mkcavgs,  only: commander_make_cavgs, commander_cavgassemble
-use simple_commanders_denoise, only: commander_cls_expansion
+use simple_commanders_denoise,  only: commander_cls_expansion
 
 ! cavgs commanders, for operations on class averages
 use simple_commanders_cavgs, only: commander_rank_cavgs, commander_shape_rank_cavgs, commander_assign_cavgs_states
@@ -44,21 +44,21 @@ use simple_commanders_project_ptcl, only: commander_prune_project, commander_sca
 
 ! refine3D commanders, low-level methods for refine3D for solve3D (de novo map determination) and 3D refinement
 use simple_commanders_refine3D, only: commander_refine3D_distr_worker
-use simple_commanders_flex_pca,          only: commander_flex_pca_worker
+use simple_commanders_flex_pca, only: commander_flex_pca_worker
 ! pose student commanders, the learned pose assignment's teacher rows
-use simple_commanders_pose_student,      only: commander_learn_pose_student, commander_predict_poses
+use simple_commanders_pose_student, only: commander_learn_pose_student, commander_predict_poses
 ! class student commanders, the learned class assignment's teacher rows and prediction
-use simple_commanders_class_student,     only: commander_learn_class_student, commander_predict_classes
+use simple_commanders_class_student, only: commander_learn_class_student, commander_predict_classes
 ! euclid commanders, for obtaining signal statistics for noise normalized Euclidean distance functiuon evalutaion
 use simple_commanders_euclid,       only: commander_calc_pspec,commander_commit_sigma2
 use simple_commanders_euclid_distr, only: commander_calc_pspec_assemble
 
 ! rec commanders, the 3D reconstruction worker
-use simple_commanders_rec,        only: commander_rec3D_worker
+use simple_commanders_rec, only: commander_rec3D_worker
 
 ! check commanders, check number of and dimensions of images
 use simple_commanders_checks, only: commander_check_box, commander_check_nptcls, commander_check_stoch_update,&
-commander_check_update_frac
+    commander_check_update_frac
 
 ! volops commanders, operations on volumes
 use simple_commanders_volops, only: commander_postprocess

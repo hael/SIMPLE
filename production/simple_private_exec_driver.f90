@@ -1,7 +1,7 @@
 !@descr: callable driver for simple_private_exec private commander dispatch
 module simple_private_exec_driver
 use simple_private_exec_api
-use simple_syslib, only: redirect_stdout_stderr, restore_stdout_stderr
+use simple_syslib,         only: redirect_stdout_stderr, restore_stdout_stderr
 use simple_memory_monitor, only: mem_monitor_init, mem_monitor_finish
 implicit none
 private
@@ -255,7 +255,7 @@ contains
         type(commander_split) :: xsplit
         l_silent = .false.
         select case(trim(prg))
-            ! PRIVATE UTILITY PROGRAMS
+                ! PRIVATE UTILITY PROGRAMS
             case( 'print_ui_json' )
                 call print_ui_json
                 l_silent = .true.
@@ -267,7 +267,7 @@ contains
             case( 'print_ui_stream' )
                 call print_stream_ui_json
                 l_silent = .true.
-            ! PRE-PROCESSING PROGRAMS
+                ! PRE-PROCESSING PROGRAMS
             case( 'preprocess' )
                 call xpreprocess%execute(cline)
             case( 'extract' )
@@ -290,7 +290,7 @@ contains
                 call xshape_rank_cavgs%execute(cline)
             case( 'make_pickrefs' )
                 call xmake_pickrefs%execute(cline)
-            ! REFINE2D PROGRAMS
+                ! REFINE2D PROGRAMS
             case( 'make_cavgs' )
                 call xmake_cavgs%execute(cline)
             case( 'refine2D' )
@@ -307,7 +307,7 @@ contains
                 call xcls_expansion%execute(cline)
             case( 'assign_cavgs_states' )
                 call xassign_cavgs_states%execute(cline)
-            ! REFINE3D PROGRAMS
+                ! REFINE3D PROGRAMS
             case( 'refine3D' )
                 call xrefine3D_worker%execute(cline)
             case( 'calc_pspec' )
@@ -326,10 +326,10 @@ contains
                 call xlearn_class_student%execute(cline)
             case( 'predict_classes' )
                 call xpredict_classes%execute(cline)
-            ! RECONSTRUCTION PROGRAMS
+                ! RECONSTRUCTION PROGRAMS
             case( 'reconstruct3D' )
                 call xrec3D%execute(cline)
-            ! CHECKER PROGRAMS
+                ! CHECKER PROGRAMS
             case( 'check_box' )
                 call xcheck_box%execute(cline)
             case( 'check_nptcls' )
@@ -338,40 +338,40 @@ contains
                 call xcheck_stoch_update%execute(cline)
             case( 'check_update_frac' )
                 call xcheck_update_frac%execute(cline)
-            ! VOLOPS PROGRAMS
+                ! VOLOPS PROGRAMS
             case( 'postprocess' )
                 call xpostprocess%execute(cline)
             case( 'automask' )
                 call xautomask%execute(cline)
-            ! GENERAL IMAGE PROCESSING PROGRAMS
+                ! GENERAL IMAGE PROCESSING PROGRAMS
             case( 'scale' )
                 call xscale%execute(cline)
             case( 'binarize' )
                 call xbinarize%execute(cline)
-            ! MISCELLANOUS PROGRAMS
+                ! MISCELLANOUS PROGRAMS
             case( 'aggregate_chunks' )
                 call xaggregate_chunks%execute(cline)
             case( 'kstest' )
                 call xkstst%execute(cline)
             case( 'pearsn' )
                 call xpearsn%execute(cline)
-            ! ORIENTATION DATA MANAGEMENT PROGRAMS
+                ! ORIENTATION DATA MANAGEMENT PROGRAMS
             case( 'rotmats2oris' )
                 call xrotmats2oris%execute(cline)
             case( 'print_project_vals' )
                 call xprint_project_vals%execute(cline)
                 l_silent = .true.
-            ! DATA MANAGEMENT PROGRAMS
+                ! DATA MANAGEMENT PROGRAMS
             case( 'prune_project' )
                 call xprune_project%execute(cline)
             case( 'scale_project' )
                 call xscale_project%execute(cline)
-            ! TIME-SERIES ANALYSIS PROGRAMS
+                ! TIME-SERIES ANALYSIS PROGRAMS
             case( 'tseries_motion_correct' )
                 call xtseries_mcorr%execute(cline)
             case( 'tseries_track_particles' )
                 call xtseries_track_particles%execute(cline)
-            ! PARALLEL PROCESSING PROGRAMS
+                ! PARALLEL PROCESSING PROGRAMS
             case( 'split' )
                 call xsplit%execute(cline)
             case DEFAULT

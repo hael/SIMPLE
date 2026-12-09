@@ -3,10 +3,10 @@ module simple_strategy3D_shc
 use simple_core_module_api
 use simple_strategy3D_alloc, only: s3D, ref_state_from_index
 use simple_strategy3D_utils, only: extract_peak_ori
-use simple_parameters,      only: parameters
-use simple_oris,            only: oris
+use simple_parameters,       only: parameters
+use simple_oris,             only: oris
 use simple_strategy3D_pftc,  only: strategy3D_pftc
-use simple_strategy3D_srch, only: strategy3D_spec
+use simple_strategy3D_srch,  only: strategy3D_spec
 implicit none
 
 public :: strategy3D_shc
@@ -14,7 +14,7 @@ private
 #include "simple_local_flags.inc"
 
 type, extends(strategy3D_pftc) :: strategy3D_shc
-contains
+  contains
     procedure :: new         => new_shc
     procedure :: srch        => srch_shc
     procedure :: oris_assign => oris_assign_shc
@@ -51,7 +51,7 @@ contains
             self%s%nrefs_eval = 0
             ! search
             do isample=1,self%s%nrefs
-                iref = s3D%srch_order(isample,self%s%ithr)  ! set the stochastic reference index
+                iref = s3D%srch_order(isample,self%s%ithr) ! set the stochastic reference index
                 if( s3D%state_exists(ref_state_from_index(iref,self%s%nprojs)) )then
                     ! identify the top scoring in-plane angle
                     if( self%s%l_sh_first )then

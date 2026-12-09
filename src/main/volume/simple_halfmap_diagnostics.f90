@@ -1,8 +1,8 @@
 !@descr: half-map FSC, cFAR and resolution diagnostics of the reconstruction, and the support-provenance sidecar
 module simple_halfmap_diagnostics
 use simple_core_module_api
-use simple_image,      only: image
-use simple_fsc,        only: fsc_area_score_result
+use simple_image,        only: image
+use simple_fsc,          only: fsc_area_score_result
 use simple_string_utils, only: fmt_dec, log_item
 implicit none
 
@@ -14,11 +14,11 @@ private
 #include "simple_local_flags.inc"
 
 ! cFAR cone construction shared by every half-map diagnostic site
-integer, parameter :: CFAR_NDIRS               = 256
-real,    parameter :: CFAR_CONE_HALF_ANGLE_DEG = 20.
-real,    parameter :: CFAR_FSC_THRESHOLD       = 0.143
-integer, parameter :: CFAR_MIN_COUNT           = 1
-character(len=*), parameter :: FSC_MODE_UNKNOWN = 'support=unknown'
+integer,          parameter :: CFAR_NDIRS               = 256
+real,             parameter :: CFAR_CONE_HALF_ANGLE_DEG = 20.
+real,             parameter :: CFAR_FSC_THRESHOLD       = 0.143
+integer,          parameter :: CFAR_MIN_COUNT           = 1
+character(len=*), parameter :: FSC_MODE_UNKNOWN         = 'support=unknown'
 
 type :: halfmap_diagnostics_result
     real, allocatable  :: fsc(:), res(:)
@@ -37,7 +37,7 @@ contains
     !! eligible curve to the bytes the spherical PCG solve wrote and to its state and grid.
     subroutine certify_spherical_fsc(file,state,box,smpd,diameter,iteration,radius,nu_lp)
         use simple_file_digest, only: file_digest
-        use simple_syslib, only: simple_atomic_replace
+        use simple_syslib,      only: simple_atomic_replace
         class(string),  intent(in) :: file
         integer,        intent(in) :: state,box,iteration
         real,           intent(in) :: smpd,diameter
@@ -90,7 +90,7 @@ contains
     end subroutine read_sphere_record
 
     logical function spherical_fsc_valid(file,state,box,smpd,diameter,radius,require_nu,nu_lp) result(valid)
-        use simple_file_digest, only: file_digest
+        use simple_file_digest,            only: file_digest
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         class(string),     intent(in)  :: file
         integer,           intent(in)  :: state,box

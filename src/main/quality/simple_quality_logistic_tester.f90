@@ -162,7 +162,7 @@ contains
         seed = 12345
         do i = 1, N
             seed  = mod(seed * 16807, 2147483647)
-            v(i)  = real(mod(seed, 50)) * 0.1          ! coarse values: many exact ties
+            v(i)  = real(mod(seed, 50)) * 0.1 ! coarse values: many exact ties
             seed  = mod(seed * 16807, 2147483647)
             st(i) = merge(1, 0, mod(seed, 3) == 0)
         end do

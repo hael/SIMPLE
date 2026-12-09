@@ -9,7 +9,7 @@ use simple_strategy3D_srch,    only: strategy3D_spec, view_solve
 use simple_ori_utils,          only: euler2m
 use simple_ori,                only: ori
 use simple_oris,               only: oris
-use simple_eul_prob_tab_neigh,  only: eul_prob_tab_neigh
+use simple_eul_prob_tab_neigh, only: eul_prob_tab_neigh
 implicit none
 
 public :: strategy3D_prob
@@ -19,7 +19,7 @@ private
 
 type, extends(strategy3D_pftc) :: strategy3D_prob
     logical :: assignment_valid = .false.
-contains
+  contains
     procedure          :: new         => new_prob
     procedure          :: srch        => srch_prob
     procedure          :: kill        => kill_prob

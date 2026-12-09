@@ -25,9 +25,9 @@ contains
         real(dp), intent(out) :: centroids(ncomp,nstates)
         logical,  intent(out) :: ok
         integer,  parameter   :: NNODE_MAX = 20000 ! graph nodes; kd-tree kNN keeps this affordable
-        integer,  parameter   :: KNN       = 24    ! neighbours per node in the affinity graph
-        integer,  parameter   :: NDIFF     = 2     ! non-trivial diffusion coordinates retained
-        integer,  parameter   :: NPOW      = 300   ! orthogonal-iteration sweeps
+        integer,  parameter   :: KNN       = 24 ! neighbours per node in the affinity graph
+        integer,  parameter   :: NDIFF     = 2 ! non-trivial diffusion coordinates retained
+        integer,  parameter   :: NPOW      = 300 ! orthogonal-iteration sweeps
         real(dp), parameter   :: RHO_FLOOR = 0.1d0
         real,     allocatable :: feats(:,:)
         integer,  allocatable :: nodes(:), er(:), ec(:), sel(:), cell(:), ccnt(:)
@@ -42,7 +42,7 @@ contains
         if( nstates < 2 .or. nptcls < 100 ) return
         nnode = min(nptcls, NNODE_MAX)
         if( nnode <= KNN + 2 ) return
-        m = NDIFF + 1                                  ! + the trivial eigenvector
+        m = NDIFF + 1 ! + the trivial eigenvector
         allocate(nodes(nnode), rw(ncomp), zbar(ncomp), sdv(ncomp))
         ! deterministic stride subsample: it already carries the data's density, and is reproducible run to run
         do i = 1, nnode
@@ -104,7 +104,7 @@ contains
             ddeg(i) = 1.d0 / sqrt(max(ddeg(i), DTINY))
         end do
         do e = 1, nedge
-            ev(e) = ev(e) * ddeg(er(e)) * ddeg(ec(e))       ! S = D^-1/2 W D^-1/2, symmetric
+            ev(e) = ev(e) * ddeg(er(e)) * ddeg(ec(e)) ! S = D^-1/2 W D^-1/2, symmetric
         end do
         ! leading eigenvectors of S by orthogonal iteration (deterministic start)
         allocate(V(nnode,m), W(nnode,m), lam(m))
@@ -162,7 +162,7 @@ contains
             if( ccnt(c) > 0 )then
                 centroids(:,c) = centroids(:,c) / real(ccnt(c),dp)
             else
-                centroids(:,c) = z(nodes(sel(c)),:)     ! degenerate cell: keep the node itself
+                centroids(:,c) = z(nodes(sel(c)),:) ! degenerate cell: keep the node itself
             endif
         end do
         write(logfhandle,'(A,I0,A,I0)') '>>> FLEX_PCA diffusion cell occupancy: min=',minval(ccnt), &

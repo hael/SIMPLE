@@ -7,7 +7,7 @@ implicit none
 public :: qsys_local
 private
 
-integer, parameter :: MAXENVITEMS=100
+integer, parameter :: MAXENVITEMS = 100
 
 type, extends(qsys_base) :: qsys_local
     private

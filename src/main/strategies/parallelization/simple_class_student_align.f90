@@ -19,12 +19,12 @@ type :: class_student_align
     private
     class(builder), pointer :: b_ptr  => null()
     type(shiftmap_srch)     :: smap
-    real, allocatable       :: vals(:)    !< a class's objective over the rotations at the stored shift
-    real, allocatable       :: corrs0(:)  !< per class of the list: the stored shift's best score
-    integer, allocatable    :: irots0(:)  !< and its rotation
+    real, allocatable       :: vals(:) !< a class's objective over the rotations at the stored shift
+    real, allocatable       :: corrs0(:) !< per class of the list: the stored shift's best score
+    integer, allocatable    :: irots0(:) !< and its rotation
     integer                 :: nmax   = 0 !< the longest list align takes
     logical                 :: exists = .false.
-contains
+  contains
     procedure :: new
     procedure :: align
     procedure :: kill

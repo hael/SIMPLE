@@ -1,7 +1,7 @@
 !@descr: flex_pca: the mean and its scale, the data-free basis initialiser and its calibration, probe-state and basis I/O, basis pooling, deflation and cross-half angles
 module simple_flex_pca_basis
 !$ use omp_lib, only: omp_get_max_threads, omp_get_thread_num, omp_set_max_active_levels, omp_get_max_active_levels
-use simple_core_module_api, only: arr2file, dp, dtiny, eigsrt, fclose, fdim, file2rarr, file_exists, fileiochk, &
+use simple_core_module_api,               only: arr2file, dp, dtiny, eigsrt, fclose, fdim, file2rarr, file_exists, fileiochk, &
     &fopen, fplane_type, int2str_pad, jacobi, logfhandle, maximgbatchsz, mrc_ext, ori, osmpl_pad_fac, &
     &simple_exception, simple_rename, string, tic, timer_int_kind, tiny, toc
 use simple_defs_flex,                     only: FLEX_ACCUM_BYTE_BUDGET
@@ -15,7 +15,7 @@ use simple_linalg,                        only: jacobi, eigsrt
 use simple_math,                          only: ceil_div, floor_div
 use simple_flex_reconstructor_latent_ops, only: project_fplanes_mean_basis, prep_imgs4projected_model, &
     &planes_batch_load
-use simple_flex_pca_coupled_op,                  only: flex_support_environment
+use simple_flex_pca_coupled_op,           only: flex_support_environment
 use simple_ori,                           only: ori
 use simple_flex_pca_rounds,               only: flex_pca_rounds
 use simple_flex_pca_util,                 only: cov_signal_rank, cov_stage_subsample, cov_accum_bytes, &
@@ -34,11 +34,11 @@ public :: covariance_kfromto, orthonormalize_representatives, align_basis_to_ref
 public :: basis_vols_from_images, deflate_against_basis, cross_half_subspace_angles, COV_EIG_REL_FLOOR, COV_MAX_DTILDE
 public :: COV_DEFAULT_DTILDE, COV_SAMPLES_PER_PARAM, COV_UNIT_CONTRAST, COV_PROBE_META
 
-real(dp),         parameter :: COV_EIG_REL_FLOOR     = 1.0d-6
+real(dp), parameter :: COV_EIG_REL_FLOOR = 1.0d-6
 ! Calibration estimates two global scalars; 20k particles keeps the master-only pass bounded.
-integer,          parameter :: COV_CALIB_MAX_PTCLS   = 20000
+integer, parameter :: COV_CALIB_MAX_PTCLS = 20000
 ! Rank cap on the orthonormalised representative subspace (orthonormalize_representatives).
-integer,          parameter :: COV_MAX_DTILDE        = 320
+integer, parameter :: COV_MAX_DTILDE = 320
 ! Default column-subspace dimension, applied as a min against the memory budget so the rank follows
 ! the data rather than free RAM.
 integer,          parameter :: COV_DEFAULT_DTILDE    = 128
@@ -46,7 +46,7 @@ real(dp),         parameter :: COV_SAMPLES_PER_PARAM = 10.0d0
 logical,          parameter :: COV_UNIT_CONTRAST     = .true.
 character(len=*), parameter :: COV_PROBE_META        = 'flex_pca_probe.txt'
 
-character(len=*), parameter :: MEAN_SCALE_FNAME      = 'flex_pca_mean_scale.bin'
+character(len=*), parameter :: MEAN_SCALE_FNAME = 'flex_pca_mean_scale.bin'
 
 
 contains
@@ -341,7 +341,7 @@ contains
         hmax = min(ubound(fpl%cmplx_plane,1), floor_div(nyq_eff,pf))
         kmin = max(lbound(fpl%cmplx_plane,2), ceil_div(-nyq_eff,pf))
         kmax = min(0, floor_div(nyq_eff,pf))
-        nyq_disk = nyq_eff * (nyq_eff + 1)   ! see cov_herm_inner for why this replaces nint(sqrt(.))
+        nyq_disk = nyq_eff * (nyq_eff + 1) ! see cov_herm_inner for why this replaces nint(sqrt(.))
         do k = kmin, kmax
             h_hi = hmax
             if( k == 0 ) h_hi = 0
@@ -818,7 +818,7 @@ contains
             end do
         end do
         call jacobi(gram, nreal, nreal, eval, evec, nrot)
-        call eigsrt(eval, evec, nreal, nreal)              ! descending
+        call eigsrt(eval, evec, nreal, nreal) ! descending
         lam_max = max(eval(1), DTINY)
         keep = 0
         do q = 1, nreal

@@ -19,90 +19,90 @@ private
 logical :: DEBUG = .false.
 
 ! module global constants
-integer,          parameter :: NBIN_THRESH         = 20      ! number of thresholds for binarization
-integer,          parameter :: NVOX_THRESH         = 3       ! min # voxels per atom is 3
-logical,          parameter :: WRITE_OUTPUT        = .false. ! for figures generation
-logical,          parameter :: ATOMS_STATS_OMIT    = .false. ! omit = shorter atoms stats output
-integer,          parameter :: SOFT_EDGE           = 6
-integer,          parameter :: CNMIN               = 3
-integer,          parameter :: CNMAX               = 13
-integer,          parameter :: NSTRAIN_COMPS       = 7
-character(len=*), parameter :: ATOMS_STATS_FILE    = 'atoms_stats.csv'
-character(len=*), parameter :: NP_STATS_FILE       = 'nanoparticle_stats.csv'
-character(len=*), parameter :: CN_STATS_FILE       = 'cn_dependent_stats.csv'
-real,             parameter :: MSKDIAM_OVER_DIAM   = 1.2     ! estimated mask diameter over the particle diameter
+integer,          parameter :: NBIN_THRESH       = 20 ! number of thresholds for binarization
+integer,          parameter :: NVOX_THRESH       = 3 ! min # voxels per atom is 3
+logical,          parameter :: WRITE_OUTPUT      = .false. ! for figures generation
+logical,          parameter :: ATOMS_STATS_OMIT  = .false. ! omit = shorter atoms stats output
+integer,          parameter :: SOFT_EDGE         = 6
+integer,          parameter :: CNMIN             = 3
+integer,          parameter :: CNMAX             = 13
+integer,          parameter :: NSTRAIN_COMPS     = 7
+character(len=*), parameter :: ATOMS_STATS_FILE  = 'atoms_stats.csv'
+character(len=*), parameter :: NP_STATS_FILE     = 'nanoparticle_stats.csv'
+character(len=*), parameter :: CN_STATS_FILE     = 'cn_dependent_stats.csv'
+real,             parameter :: MSKDIAM_OVER_DIAM = 1.2 ! estimated mask diameter over the particle diameter
 ! detection is species-free for every project: pseudo-atom template, length scales from the nearest-neighbour
 ! distance d_NN and the contact-score ceiling from the data; an element serves the lattice analyses of atoms_stats only
-real,             parameter :: B_REF_PSEUDO        = 13.9    ! B factor of the pseudo-atom template, A**2 (sigma 0.42 A)
-real,             parameter :: RADIUS_NN_FRAC      = 0.4     ! atom radius in units of d_NN
-real,             parameter :: SPLIT_EXCL_NN_FRAC  = 0.21    ! exclusion radius of atom splitting in units of d_NN
-real,             parameter :: CSCORE_INNER_FRAC   = 0.3     ! the contact ceiling is the median score of this inner fraction
+real, parameter :: B_REF_PSEUDO       = 13.9 ! B factor of the pseudo-atom template, A**2 (sigma 0.42 A)
+real, parameter :: RADIUS_NN_FRAC     = 0.4 ! atom radius in units of d_NN
+real, parameter :: SPLIT_EXCL_NN_FRAC = 0.21 ! exclusion radius of atom splitting in units of d_NN
+real, parameter :: CSCORE_INNER_FRAC  = 0.3 ! the contact ceiling is the median score of this inner fraction
 
 character(len=*), parameter :: ATOM_STATS_HEAD = 'INDEX'//CSV_DELIM//'NVOX'//CSV_DELIM//&
-&'CN_STD'//CSV_DELIM//'NN_BONDL'//CSV_DELIM//'CN_GEN'//CSV_DELIM//'DIAM'//CSV_DELIM//&
-&'ADJ_CN13'//CSV_DELIM//'AVG_INT'//CSV_DELIM//'MAX_INT'//CSV_DELIM//'CENDIST'//CSV_DELIM//'VALID_CORR'&
-&//CSV_DELIM//'U_ISO'//CSV_DELIM//'U_MAJ'//CSV_DELIM//'U_MED'//CSV_DELIM//'U_MIN'//CSV_DELIM//'AZIMUTH'//&
-&CSV_DELIM//'POLAR'//CSV_DELIM//'DOI'//CSV_DELIM//'DOI_MIN'//CSV_DELIM//'ISO_CORR'//CSV_DELIM//'ANISO_CORR'//CSV_DELIM//'X'//CSV_DELIM&
-&//'Y'//CSV_DELIM//'Z'//CSV_DELIM//'EXX_STRAIN'//CSV_DELIM//'EYY_STRAIN'//CSV_DELIM//'EZZ_STRAIN'//&
-&CSV_DELIM//'EXY_STRAIN'//CSV_DELIM//'EYZ_STRAIN'//CSV_DELIM//'EXZ_STRAIN'//CSV_DELIM//'RADIAL_STRAIN'
+    &'CN_STD'//CSV_DELIM//'NN_BONDL'//CSV_DELIM//'CN_GEN'//CSV_DELIM//'DIAM'//CSV_DELIM//&
+    &'ADJ_CN13'//CSV_DELIM//'AVG_INT'//CSV_DELIM//'MAX_INT'//CSV_DELIM//'CENDIST'//CSV_DELIM//'VALID_CORR'&
+    &//CSV_DELIM//'U_ISO'//CSV_DELIM//'U_MAJ'//CSV_DELIM//'U_MED'//CSV_DELIM//'U_MIN'//CSV_DELIM//'AZIMUTH'//&
+    &CSV_DELIM//'POLAR'//CSV_DELIM//'DOI'//CSV_DELIM//'DOI_MIN'//CSV_DELIM//'ISO_CORR'//CSV_DELIM//'ANISO_CORR'//CSV_DELIM//'X'//CSV_DELIM&
+    &//'Y'//CSV_DELIM//'Z'//CSV_DELIM//'EXX_STRAIN'//CSV_DELIM//'EYY_STRAIN'//CSV_DELIM//'EZZ_STRAIN'//&
+    &CSV_DELIM//'EXY_STRAIN'//CSV_DELIM//'EYZ_STRAIN'//CSV_DELIM//'EXZ_STRAIN'//CSV_DELIM//'RADIAL_STRAIN'
 
 character(len=*), parameter :: ATOM_STATS_HEAD_OMIT = 'INDEX'//CSV_DELIM//'NVOX'//CSV_DELIM//&
-&'CN_STD'//CSV_DELIM//'NN_BONDL'//CSV_DELIM//'CN_GEN'//CSV_DELIM//'DIAM'//CSV_DELIM//'ADJ_CN13'//&
-&CSV_DELIM//'AVG_INT'//CSV_DELIM//'MAX_INT'//CSV_DELIM//'CENDIST'//CSV_DELIM//'VALID_CORR'//CSV_DELIM//&
-&'U_ISO'//CSV_DELIM//'U_MAJ'//CSV_DELIM//'U_MED'//CSV_DELIM//&
-&'U_MIN'//CSV_DELIM//'AZIMUTH'//CSV_DELIM//'POLAR'//CSV_DELIM//'DOI'//CSV_DELIM//'DOI_MIN'//CSV_DELIM//'ISO_CORR'&
-&//CSV_DELIM//'ANISO_CORR'//CSV_DELIM//'RADIAL_STRAIN'
+    &'CN_STD'//CSV_DELIM//'NN_BONDL'//CSV_DELIM//'CN_GEN'//CSV_DELIM//'DIAM'//CSV_DELIM//'ADJ_CN13'//&
+    &CSV_DELIM//'AVG_INT'//CSV_DELIM//'MAX_INT'//CSV_DELIM//'CENDIST'//CSV_DELIM//'VALID_CORR'//CSV_DELIM//&
+    &'U_ISO'//CSV_DELIM//'U_MAJ'//CSV_DELIM//'U_MED'//CSV_DELIM//&
+    &'U_MIN'//CSV_DELIM//'AZIMUTH'//CSV_DELIM//'POLAR'//CSV_DELIM//'DOI'//CSV_DELIM//'DOI_MIN'//CSV_DELIM//'ISO_CORR'&
+    &//CSV_DELIM//'ANISO_CORR'//CSV_DELIM//'RADIAL_STRAIN'
 
 character(len=*), parameter :: NP_STATS_HEAD = 'NATOMS'//CSV_DELIM//'NANISO'//CSV_DELIM//'DIAM'//&
-&CSV_DELIM//'AVG_NVOX'//CSV_DELIM//'MED_NVOX'//CSV_DELIM//'SDEV_NVOX'//&
-&CSV_DELIM//'AVG_CN_STD'//CSV_DELIM//'MED_CN_STD'//CSV_DELIM//'SDEV_CN_STD'//&
-&CSV_DELIM//'AVG_NN_BONDL'//CSV_DELIM//'MED_NN_BONDL'//CSV_DELIM//'SDEV_NN_BONDL'//&
-&CSV_DELIM//'AVG_CN_GEN'//CSV_DELIM//'MED_CN_GEN'//CSV_DELIM//'SDEV_CN_GEN'//&
-&CSV_DELIM//'AVG_DIAM'//CSV_DELIM//'MED_DIAM'//CSV_DELIM//'SDEV_DIAM'//&
-&CSV_DELIM//'AVG_AVG_INT'//CSV_DELIM//'MED_AVG_INT'//CSV_DELIM//'SDEV_AVG_INT'//&
-&CSV_DELIM//'AVG_MAX_INT'//CSV_DELIM//'MED_MAX_INT'//CSV_DELIM//'SDEV_MAX_INT'//&
-&CSV_DELIM//'AVG_VALID_CORR'//CSV_DELIM//'MED_VALID_CORR'//CSV_DELIM//'SDEV_VALID_CORR'//&
-&CSV_DELIM//'AVG_U_ISO'//CSV_DELIM//'MED_U_ISO'//CSV_DELIM//'SDEV_U_ISO'//&
-&CSV_DELIM//'AVG_U_MAJ'//CSV_DELIM//'MED_U_MAJ'//CSV_DELIM//'SDEV_U_MAJ'//&
-&CSV_DELIM//'AVG_U_MED'//CSV_DELIM//'MED_U_MED'//CSV_DELIM//'SDEV_U_MED'//&
-&CSV_DELIM//'AVG_U_MIN'//CSV_DELIM//'MED_U_MIN'//CSV_DELIM//'SDEV_U_MIN'//&
-&CSV_DELIM//'AVG_AZIMUTH'//CSV_DELIM//'MED_AZIMUTH'//CSV_DELIM//'SDEV_AZIMUTH'//&
-&CSV_DELIM//'AVG_POLAR'//CSV_DELIM//'MED_POLAR'//CSV_DELIM//'SDEV_POLAR'//&
-&CSV_DELIM//'AVG_DOI'//CSV_DELIM//'MED_DOI'//CSV_DELIM//'SDEV_DOI'//&
-&CSV_DELIM//'AVG_DOI_MIN'//CSV_DELIM//'MED_DOI_MIN'//CSV_DELIM//'SDEV_DOI_MIN'//&
-&CSV_DELIM//'AVG_ISO_CORR'//CSV_DELIM//'MED_ISO_CORR'//CSV_DELIM//'SDEV_ISO_CORR'//&
-&CSV_DELIM//'AVG_ANISO_CORR'//CSV_DELIM//'MED_ANISO_CORR'//CSV_DELIM//'SDEV_ANISO_CORR'//&
-&CSV_DELIM//'AVG_RADIAL_STRAIN'//CSV_DELIM//'MED_RADIAL_STRAIN'//CSV_DELIM//'SDEV_RADIAL_STRAIN'//&
-&CSV_DELIM//'MIN_RADIAL_STRAIN'//CSV_DELIM//'MAX_RADIAL_STRAIN'
+    &CSV_DELIM//'AVG_NVOX'//CSV_DELIM//'MED_NVOX'//CSV_DELIM//'SDEV_NVOX'//&
+    &CSV_DELIM//'AVG_CN_STD'//CSV_DELIM//'MED_CN_STD'//CSV_DELIM//'SDEV_CN_STD'//&
+    &CSV_DELIM//'AVG_NN_BONDL'//CSV_DELIM//'MED_NN_BONDL'//CSV_DELIM//'SDEV_NN_BONDL'//&
+    &CSV_DELIM//'AVG_CN_GEN'//CSV_DELIM//'MED_CN_GEN'//CSV_DELIM//'SDEV_CN_GEN'//&
+    &CSV_DELIM//'AVG_DIAM'//CSV_DELIM//'MED_DIAM'//CSV_DELIM//'SDEV_DIAM'//&
+    &CSV_DELIM//'AVG_AVG_INT'//CSV_DELIM//'MED_AVG_INT'//CSV_DELIM//'SDEV_AVG_INT'//&
+    &CSV_DELIM//'AVG_MAX_INT'//CSV_DELIM//'MED_MAX_INT'//CSV_DELIM//'SDEV_MAX_INT'//&
+    &CSV_DELIM//'AVG_VALID_CORR'//CSV_DELIM//'MED_VALID_CORR'//CSV_DELIM//'SDEV_VALID_CORR'//&
+    &CSV_DELIM//'AVG_U_ISO'//CSV_DELIM//'MED_U_ISO'//CSV_DELIM//'SDEV_U_ISO'//&
+    &CSV_DELIM//'AVG_U_MAJ'//CSV_DELIM//'MED_U_MAJ'//CSV_DELIM//'SDEV_U_MAJ'//&
+    &CSV_DELIM//'AVG_U_MED'//CSV_DELIM//'MED_U_MED'//CSV_DELIM//'SDEV_U_MED'//&
+    &CSV_DELIM//'AVG_U_MIN'//CSV_DELIM//'MED_U_MIN'//CSV_DELIM//'SDEV_U_MIN'//&
+    &CSV_DELIM//'AVG_AZIMUTH'//CSV_DELIM//'MED_AZIMUTH'//CSV_DELIM//'SDEV_AZIMUTH'//&
+    &CSV_DELIM//'AVG_POLAR'//CSV_DELIM//'MED_POLAR'//CSV_DELIM//'SDEV_POLAR'//&
+    &CSV_DELIM//'AVG_DOI'//CSV_DELIM//'MED_DOI'//CSV_DELIM//'SDEV_DOI'//&
+    &CSV_DELIM//'AVG_DOI_MIN'//CSV_DELIM//'MED_DOI_MIN'//CSV_DELIM//'SDEV_DOI_MIN'//&
+    &CSV_DELIM//'AVG_ISO_CORR'//CSV_DELIM//'MED_ISO_CORR'//CSV_DELIM//'SDEV_ISO_CORR'//&
+    &CSV_DELIM//'AVG_ANISO_CORR'//CSV_DELIM//'MED_ANISO_CORR'//CSV_DELIM//'SDEV_ANISO_CORR'//&
+    &CSV_DELIM//'AVG_RADIAL_STRAIN'//CSV_DELIM//'MED_RADIAL_STRAIN'//CSV_DELIM//'SDEV_RADIAL_STRAIN'//&
+    &CSV_DELIM//'MIN_RADIAL_STRAIN'//CSV_DELIM//'MAX_RADIAL_STRAIN'
 
 character(len=*), parameter :: CN_STATS_HEAD = 'CN_STD'//CSV_DELIM//'NATOMS'//CSV_DELIM//'NANISO'//&
-&CSV_DELIM//'AVG_NVOX'//CSV_DELIM//'MED_NVOX'//CSV_DELIM//'SDEV_NVOX'//&
-&CSV_DELIM//'AVG_NN_BONDL'//CSV_DELIM//'MED_NN_BONDL'//CSV_DELIM//'SDEV_NN_BONDL'//&
-&CSV_DELIM//'AVG_CN_GEN'//CSV_DELIM//'MED_CN_GEN'//CSV_DELIM//'SDEV_CN_GEN'//&
-&CSV_DELIM//'AVG_DIAM'//CSV_DELIM//'MED_DIAM'//CSV_DELIM//'SDEV_DIAM'//&
-&CSV_DELIM//'AVG_AVG_INT'//CSV_DELIM//'MED_AVG_INT'//CSV_DELIM//'SDEV_AVG_INT'//&
-&CSV_DELIM//'AVG_MAX_INT'//CSV_DELIM//'MED_MAX_INT'//CSV_DELIM//'SDEV_MAX_INT'//&
-&CSV_DELIM//'AVG_VALID_CORR'//CSV_DELIM//'MED_VALID_CORR'//CSV_DELIM//'SDEV_VALID_CORR'//&
-&CSV_DELIM//'AVG_U_ISO'//CSV_DELIM//'MED_U_ISO'//CSV_DELIM//'SDEV_U_ISO'//&
-&CSV_DELIM//'AVG_U_MAJ'//CSV_DELIM//'MED_U_MAJ'//CSV_DELIM//'SDEV_U_MAJ'//&
-&CSV_DELIM//'AVG_U_MED'//CSV_DELIM//'MED_U_MED'//CSV_DELIM//'SDEV_U_MED'//&
-&CSV_DELIM//'AVG_U_MIN'//CSV_DELIM//'MED_U_MIN'//CSV_DELIM//'SDEV_U_MIN'//&
-&CSV_DELIM//'AVG_AZIMUTH'//CSV_DELIM//'MED_AZIMUTH'//CSV_DELIM//'SDEV_AZIMUTH'//&
-&CSV_DELIM//'AVG_POLAR'//CSV_DELIM//'MED_POLAR'//CSV_DELIM//'SDEV_POLAR'//&
-&CSV_DELIM//'AVG_DOI'//CSV_DELIM//'MED_DOI'//CSV_DELIM//'SDEV_DOI'//&
-&CSV_DELIM//'AVG_DOI_MIN'//CSV_DELIM//'MED_DOI_MIN'//CSV_DELIM//'SDEV_DOI_MIN'//&
-&CSV_DELIM//'AVG_ISO_CORR'//CSV_DELIM//'MED_ISO_CORR'//CSV_DELIM//'SDEV_ISO_CORR'//&
-&CSV_DELIM//'AVG_ANISO_CORR'//CSV_DELIM//'MED_ANISO_CORR'//CSV_DELIM//'SDEV_ANISO_CORR'//&
-&CSV_DELIM//'AVG_RADIAL_STRAIN'//CSV_DELIM//'MED_RADIAL_STRAIN'//CSV_DELIM//'SDEV_RADIAL_STRAIN'//&
-&CSV_DELIM//'MIN_RADIAL_STRAIN'//CSV_DELIM//'MAX_RADIAL_STRAIN'
+    &CSV_DELIM//'AVG_NVOX'//CSV_DELIM//'MED_NVOX'//CSV_DELIM//'SDEV_NVOX'//&
+    &CSV_DELIM//'AVG_NN_BONDL'//CSV_DELIM//'MED_NN_BONDL'//CSV_DELIM//'SDEV_NN_BONDL'//&
+    &CSV_DELIM//'AVG_CN_GEN'//CSV_DELIM//'MED_CN_GEN'//CSV_DELIM//'SDEV_CN_GEN'//&
+    &CSV_DELIM//'AVG_DIAM'//CSV_DELIM//'MED_DIAM'//CSV_DELIM//'SDEV_DIAM'//&
+    &CSV_DELIM//'AVG_AVG_INT'//CSV_DELIM//'MED_AVG_INT'//CSV_DELIM//'SDEV_AVG_INT'//&
+    &CSV_DELIM//'AVG_MAX_INT'//CSV_DELIM//'MED_MAX_INT'//CSV_DELIM//'SDEV_MAX_INT'//&
+    &CSV_DELIM//'AVG_VALID_CORR'//CSV_DELIM//'MED_VALID_CORR'//CSV_DELIM//'SDEV_VALID_CORR'//&
+    &CSV_DELIM//'AVG_U_ISO'//CSV_DELIM//'MED_U_ISO'//CSV_DELIM//'SDEV_U_ISO'//&
+    &CSV_DELIM//'AVG_U_MAJ'//CSV_DELIM//'MED_U_MAJ'//CSV_DELIM//'SDEV_U_MAJ'//&
+    &CSV_DELIM//'AVG_U_MED'//CSV_DELIM//'MED_U_MED'//CSV_DELIM//'SDEV_U_MED'//&
+    &CSV_DELIM//'AVG_U_MIN'//CSV_DELIM//'MED_U_MIN'//CSV_DELIM//'SDEV_U_MIN'//&
+    &CSV_DELIM//'AVG_AZIMUTH'//CSV_DELIM//'MED_AZIMUTH'//CSV_DELIM//'SDEV_AZIMUTH'//&
+    &CSV_DELIM//'AVG_POLAR'//CSV_DELIM//'MED_POLAR'//CSV_DELIM//'SDEV_POLAR'//&
+    &CSV_DELIM//'AVG_DOI'//CSV_DELIM//'MED_DOI'//CSV_DELIM//'SDEV_DOI'//&
+    &CSV_DELIM//'AVG_DOI_MIN'//CSV_DELIM//'MED_DOI_MIN'//CSV_DELIM//'SDEV_DOI_MIN'//&
+    &CSV_DELIM//'AVG_ISO_CORR'//CSV_DELIM//'MED_ISO_CORR'//CSV_DELIM//'SDEV_ISO_CORR'//&
+    &CSV_DELIM//'AVG_ANISO_CORR'//CSV_DELIM//'MED_ANISO_CORR'//CSV_DELIM//'SDEV_ANISO_CORR'//&
+    &CSV_DELIM//'AVG_RADIAL_STRAIN'//CSV_DELIM//'MED_RADIAL_STRAIN'//CSV_DELIM//'SDEV_RADIAL_STRAIN'//&
+    &CSV_DELIM//'MIN_RADIAL_STRAIN'//CSV_DELIM//'MAX_RADIAL_STRAIN'
 
 ! container for per-atom statistics
 type :: atom_stats
     ! various per-atom parameters                                                                   ! csv file labels
-    integer :: cc_ind        = 0  ! index of the connected component                            INDEX
-    integer :: size          = 0  ! number of voxels in connected component                     NVOX
-    integer :: cn_std        = 0  ! standard coordination number                                CN_STD
-    integer :: adjacent_cn13 = 0  ! number of neighboring atoms w/ cn > 12                      ADJ_CN13
+    integer :: cc_ind        = 0 ! index of the connected component                            INDEX
+    integer :: size          = 0 ! number of voxels in connected component                     NVOX
+    integer :: cn_std        = 0 ! standard coordination number                                CN_STD
+    integer :: adjacent_cn13 = 0 ! number of neighboring atoms w/ cn > 12                      ADJ_CN13
     real    :: bondl         = 0. ! nearest neighbor bond length in A                           NN_BONDL
     real    :: cn_gen        = 0. ! generalized coordination number                             CN_GEN
     real    :: diam          = 0. ! atom diameter                                               DIAM
@@ -128,13 +128,13 @@ type :: atom_stats
     real :: exz_strain    = 0. ! -"-                                                         EXZ_STRAIN
     real :: radial_strain = 0. ! -"-                                                         RADIAL_STRAIN
     ! Auxiliary (non-output)
-    real    :: aniso(3,3) = 0.      ! ADP Matrix for ANISOU PDB file                              N/A
+    real    :: aniso(3,3) = 0. ! ADP Matrix for ANISOU PDB file                              N/A
     logical :: tossADP    = .false. ! true if atom inadequate for ADP calculations           N/A
     ! the weak atoms of the residual recovery
-    real    :: aper_int  = 0.      ! aperture intensity, the cross-check of the fitted intensity
-    real    :: det_z     = 0.      ! detection z of a weak atom
-    integer :: det_stage = 0       ! 0 strong (level 1), 1 weak of residual stage A, 2 weak of stage B
-    integer :: det_level = 0       ! residual level that accepted the atom
+    real    :: aper_int  = 0. ! aperture intensity, the cross-check of the fitted intensity
+    real    :: det_z     = 0. ! detection z of a weak atom
+    integer :: det_stage = 0 ! 0 strong (level 1), 1 weak of residual stage A, 2 weak of stage B
+    integer :: det_level = 0 ! residual level that accepted the atom
     logical :: gate_used = .false. ! accepted through the neighbour gate
     ! the atomic density model (atomic_density_model.md), written to _ATMS.pdb and _atoms.csv
     real    :: int_fit       = 0. ! integrated intensity I
@@ -142,35 +142,35 @@ type :: atom_stats
     real    :: sd_lnint      = 0. ! measurement spread of ln I
     real    :: sd_lnbfac     = 0. ! measurement spread of ln B
     real    :: center_fit(3) = 0. ! fitted position, voxels
-    integer :: cn_fit        = 0  ! coordination number on the fitted positions
+    integer :: cn_fit        = 0 ! coordination number on the fitted positions
 end type atom_stats
 
 type :: nanoparticle
     private
     type(image)     :: img, img_raw
-    type(image_bin) :: img_bin, img_cc              ! binary and connected component images
-    integer         :: ldim(3)            = 0       ! logical dimension of image
-    integer         :: n_cc               = 0       ! number of atoms (connected components)                NATOMS
-    integer         :: n_aniso            = 0       ! number of atoms with aniso calculations               NANISO
-    integer         :: n4stats            = 0       ! number of atoms in subset used for stats calc
-    real            :: smpd               = 0.      ! sampling distance
-    real            :: NPcen(3)           = 0.      ! coordinates of the center of mass of the nanoparticle
-    real            :: NPdiam             = 0.      ! diameter of the nanoparticle                          DIAM
-    real            :: theoretical_radius = 0.      ! theoretical atom radius in A
-    real            :: d_nn               = 0.      ! median nearest-neighbour distance in A
-    real            :: int_scale          = 0.      ! intensity scale S of the density model, the occupancy unit
-    real            :: int_noise          = 0.      ! measurement spread of an intensity at fixed width (s_int)
+    type(image_bin) :: img_bin, img_cc ! binary and connected component images
+    integer         :: ldim(3)            = 0 ! logical dimension of image
+    integer         :: n_cc               = 0 ! number of atoms (connected components)                NATOMS
+    integer         :: n_aniso            = 0 ! number of atoms with aniso calculations               NANISO
+    integer         :: n4stats            = 0 ! number of atoms in subset used for stats calc
+    real            :: smpd               = 0. ! sampling distance
+    real            :: NPcen(3)           = 0. ! coordinates of the center of mass of the nanoparticle
+    real            :: NPdiam             = 0. ! diameter of the nanoparticle                          DIAM
+    real            :: theoretical_radius = 0. ! theoretical atom radius in A
+    real            :: d_nn               = 0. ! median nearest-neighbour distance in A
+    real            :: int_scale          = 0. ! intensity scale S of the density model, the occupancy unit
+    real            :: int_noise          = 0. ! measurement spread of an intensity at fixed width (s_int)
     logical         :: l_noise_resid      = .false. ! the model's noise is the residual between the atoms
     ! the pruning policy of discard_atoms, kept for the weak atoms: centre of mass (voxels), the radius beyond which
     ! atoms are subject to deletion (A) and the contact-score threshold
     real         :: prune_cen(3)    = 0.
     real         :: prune_rad_thres = 0.
     integer      :: prune_cs_thres  = 0
-    integer      :: cscore_ceil     = 0       ! contact-score ceiling discard_atoms derived from the data
+    integer      :: cscore_ceil     = 0 ! contact-score ceiling discard_atoms derived from the data
     logical      :: l_species_free  = .false. ! no element given: atoms written as X1, no lattice analyses
-    integer      :: min_nbrs        = 3       ! gated weak atoms need this many found neighbours, 0 = no gate
-    real         :: msk_rad         = 0.      ! radius of the soft spherical mask in voxels
-    type(string) :: transfer_tab              ! a transfer table to use instead of measuring it (_transfer.tsv)
+    integer      :: min_nbrs        = 3 ! gated weak atoms need this many found neighbours, 0 = no gate
+    real         :: msk_rad         = 0. ! radius of the soft spherical mask in voxels
+    type(string) :: transfer_tab ! a transfer table to use instead of measuring it (_transfer.tsv)
     ! GLOBAL NP STATS
     type(stats_struct) :: map_stats
     ! -- the rest
@@ -220,7 +220,7 @@ type :: nanoparticle
     type(atom_stats), allocatable :: atominfo(:)
     real, allocatable             :: coords4stats(:,:)
     ! OTHER
-    character(len=2) :: element     = '  '    ! symbol of the first species: radii, templates, atom names
+    character(len=2) :: element     = '  ' ! symbol of the first species: radii, templates, atom names
     character(len=5) :: element_key = '     ' ! element as given (a compound selector): lattice lookups
     character(len=4) :: atom_name   = '    '
     type(string)     :: npname
@@ -350,9 +350,9 @@ contains
     end subroutine get_ldim
 
     function get_natoms(self) result(n)
-       class(nanoparticle), intent(inout) :: self
-       integer :: n
-       call self%img_cc%get_nccs(n)
+        class(nanoparticle), intent(inout) :: self
+        integer :: n
+        call self%img_cc%get_nccs(n)
     end function get_natoms
 
     ! returning center positions alongside valid corr to 
@@ -641,7 +641,7 @@ contains
 
     subroutine identify_atomic_pos( self, a, l_atom_thres, split_fname, l_print )
         class(nanoparticle),     intent(inout) :: self
-        real,                    intent(inout) :: a(3)         ! lattice parameters
+        real,                    intent(inout) :: a(3) ! lattice parameters
         logical,                 intent(in)    :: l_atom_thres ! do atomic thresholding or not
         class(string), optional, intent(in)    :: split_fname
         logical, optional,       intent(in)    :: l_print
@@ -740,20 +740,20 @@ contains
         !         endif
         !     enddo
         ! else
-            low  = 1
-            high = NBIN_THRESH
-            do while( low <= high )
-                mid  = (low + high) / 2
-                corr = t2c(ts(mid))
-                if( ll_print ) write(logfhandle,*) 'threshold: ', ts(mid), 'corr: ', corr
-                if( corr > max_corr )then
-                    max_corr   = corr
-                    thresh_opt = ts(mid)
-                    low        = mid + 1
-                else
-                    high       = mid - 1
-                endif
-            enddo
+        low  = 1
+        high = NBIN_THRESH
+        do while( low <= high )
+            mid  = (low + high) / 2
+            corr = t2c(ts(mid))
+            if( ll_print ) write(logfhandle,*) 'threshold: ', ts(mid), 'corr: ', corr
+            if( corr > max_corr )then
+                max_corr   = corr
+                thresh_opt = ts(mid)
+                low        = mid + 1
+            else
+                high       = mid - 1
+            endif
+        enddo
         ! endif
         rt_tot = toc(t_tot)
         if( L_BENCH )then
@@ -772,7 +772,7 @@ contains
             write(fnr,'(a,1x,f9.2)') 'real_corr      : ', (rt_real_corr/rt_tot)    * 100.
             write(fnr,'(a,1x,f9.2)') 'total time     : ', rt_tot
             write(fnr,'(a,1x,f9.2)') '% accounted for: ',&
-            &((rt_find_ccs+rt_find_centers+rt_gen_sim+rt_real_corr)/rt_tot)     * 100.
+                &((rt_find_ccs+rt_find_centers+rt_gen_sim+rt_real_corr)/rt_tot)     * 100.
             call fclose(fnr)
         endif
         if( ll_print ) write(logfhandle,*) 'optimal threshold: ', thresh_opt, 'max_corr: ', max_corr
@@ -995,7 +995,7 @@ contains
 
         subroutine split_atom( new_centers, cnt )
             real,    intent(inout) :: new_centers(:,:) ! updated coordinates of the centers
-            integer, intent(inout) :: cnt              ! atom counter, to update the center coords
+            integer, intent(inout) :: cnt ! atom counter, to update the center coords
             integer :: new_center1(3), new_center2(3), new_center3(3)
             if( allocated(claimed) ) deallocate(claimed)
             allocate(claimed(first(icc):first(icc+1)-1), source=.false.)
@@ -1024,7 +1024,7 @@ contains
             if( any(new_center3 > 0) )then ! if anything was found
                 ! Validate third center
                 if(sum(real(new_center3 - new_center1)**2.) * self%smpd <= split_excl .or. &
-                &  sum(real(new_center3 - new_center2)**2.) * self%smpd <= split_excl )then
+                    &  sum(real(new_center3 - new_center2)**2.) * self%smpd <= split_excl )then
                     ! the new_center3 is within the diameter of the atom position at new_center1 or new_center2
                     ! therefore, it is not another atom and should be removed
                     call release_unclaimed
@@ -1066,7 +1066,7 @@ contains
             integer :: iv
             do iv = lbound(claimed,1), ubound(claimed,1)
                 if( ((real(vox(1,iv) - cen(1)))**2 + (real(vox(2,iv) - cen(2)))**2 + &
-                &    (real(vox(3,iv) - cen(3)))**2) * self%smpd <= split_excl ) claimed(iv) = .true.
+                    &    (real(vox(3,iv) - cen(3)))**2) * self%smpd <= split_excl ) claimed(iv) = .true.
             enddo
         end subroutine claim
 
@@ -1084,7 +1084,7 @@ contains
         class(nanoparticle), intent(inout) :: self
         class(image),        intent(in)    :: simatms
         logical,             intent(in)    :: l_print
-        real, allocatable :: centers(:,:)           ! coordinates of the atoms in PIXELS
+        real, allocatable :: centers(:,:) ! coordinates of the atoms in PIXELS
         real, allocatable :: pixels1(:), pixels2(:) ! pixels extracted around the center
         real               :: maxrad
         integer            :: ijk(3), npix_in, npix_out1, npix_out2, i, winsz
@@ -1330,16 +1330,16 @@ contains
         use simple_nano_density, only: nano_density, gauss_filter3D, read_transfer_tsv
         use simple_nano_species, only: calibrate_threshold, expected_false_count, local_maxima
         class(nanoparticle), intent(inout) :: self
-        integer,             parameter   :: NREGION_MIN      = 20000                                         ! smallest noise region, voxels
-        real,                parameter   :: REGION_NN_FRAC   = 1.5                                           ! noise region: farther than this from every atom, in d_NN
-        real,                parameter   :: ENVELOPE_NN_FRAC = 1.                                            ! envelope: within this of an atom, in d_NN
-        real,                parameter   :: NOISELESS_FRAC   = 1.e-3                                         ! a region spread below this of the envelope's is no noise
-        real,                parameter   :: TARGET_FALSE     = 0.2                                           ! expected noise maxima above k_A in the stage A search volume
+        integer,             parameter   :: NREGION_MIN      = 20000 ! smallest noise region, voxels
+        real,                parameter   :: REGION_NN_FRAC   = 1.5 ! noise region: farther than this from every atom, in d_NN
+        real,                parameter   :: ENVELOPE_NN_FRAC = 1. ! envelope: within this of an atom, in d_NN
+        real,                parameter   :: NOISELESS_FRAC   = 1.e-3 ! a region spread below this of the envelope's is no noise
+        real,                parameter   :: TARGET_FALSE     = 0.2 ! expected noise maxima above k_A in the stage A search volume
         real,                parameter   :: CAL_LEVELS(3)    = [2.5, 3.0, 3.5]
-        real,                parameter   :: NMS_NN_FRAC      = 0.35                                          ! non-maximum suppression and centroid radius, in d_NN
-        real,                parameter   :: EXCL_A_NN_FRAC   = 0.7                                           ! stage A (and ungated stage B): no atom closer, in d_NN
-        real,                parameter   :: EXCL_B_NN_FRAC   = 0.85                                          ! gate: no atom closer, in d_NN
-        real,                parameter   :: GATE_NN_FRAC     = 1.15                                          ! gate: at least min_nbrs found atoms within, in d_NN
+        real,                parameter   :: NMS_NN_FRAC      = 0.35 ! non-maximum suppression and centroid radius, in d_NN
+        real,                parameter   :: EXCL_A_NN_FRAC   = 0.7 ! stage A (and ungated stage B): no atom closer, in d_NN
+        real,                parameter   :: EXCL_B_NN_FRAC   = 0.85 ! gate: no atom closer, in d_NN
+        real,                parameter   :: GATE_NN_FRAC     = 1.15 ! gate: at least min_nbrs found atoms within, in d_NN
         integer,             parameter   :: MAX_LEVELS       = 8
         real,                parameter   :: BANDS(2,3)       = reshape([5., 3.3, 2.5, 2.0, 2.0, 1.6], [2,3]) ! correlation bands, A
         class(nano_density), allocatable :: dens
@@ -2130,112 +2130,112 @@ contains
         call simatms%kill
         write(logfhandle, '(A)') '>>> EXTRACTING ATOM STATISTICS, COMPLETED'
 
-        contains
+    contains
 
-            subroutine calc_zscore( arr )
-                real, intent(inout) :: arr(:)
-                arr = (arr - self%map_stats%avg) / self%map_stats%sdev
-            end subroutine calc_zscore
+        subroutine calc_zscore( arr )
+            real, intent(inout) :: arr(:)
+            arr = (arr - self%map_stats%avg) / self%map_stats%sdev
+        end subroutine calc_zscore
 
-            subroutine calc_cn_stats( cn )
-                integer, intent(in) :: cn ! calculate stats for given std cn
-                integer :: n
-                logical :: cn_mask(self%n_cc), size_mask(self%n_cc), adp_mask(self%n_cc)
-                ! generate masks
-                cn_mask   = self%atominfo(:)%cn_std == cn
-                size_mask = self%atominfo(:)%size >= NVOX_THRESH .and. cn_mask
-                adp_mask  = (.not. self%atominfo(:)%tossADP) .and. cn_mask
-                n         = count(cn_mask)
-                if( n == 0 ) return
-                ! -- # atoms
-                self%natoms_cns(cn) = real(n)
-                self%natoms_aniso_cns(cn) = count(adp_mask)
-                if( n < 2 ) return
-                ! -- the rest
-                call calc_stats( real(self%atominfo(:)%size),    self%size_stats_cns(cn),          mask=size_mask )
-                call calc_stats( self%atominfo(:)%bondl,         self%bondl_stats_cns(cn),         mask=cn_mask   )
-                call calc_stats( self%atominfo(:)%cn_gen,        self%cn_gen_stats_cns(cn),        mask=cn_mask   )
-                call calc_stats( self%atominfo(:)%diam,          self%diam_stats_cns(cn),          mask=size_mask )
-                call calc_stats( self%atominfo(:)%avg_int,       self%avg_int_stats_cns(cn),       mask=cn_mask   )
-                call calc_stats( self%atominfo(:)%max_int,       self%max_int_stats_cns(cn),       mask=cn_mask   )
-                call calc_stats( self%atominfo(:)%valid_corr,    self%valid_corr_stats_cns(cn),    mask=cn_mask   )
-                call calc_stats( self%atominfo(:)%u_iso,         self%u_iso_stats_cns(cn),         mask=cn_mask   )
-                call calc_stats( self%atominfo(:)%u_evals(1),    self%u_maj_stats_cns(cn),         mask=adp_mask  )
-                call calc_stats( self%atominfo(:)%u_evals(2),    self%u_med_stats_cns(cn),         mask=adp_mask  )
-                call calc_stats( self%atominfo(:)%u_evals(3),    self%u_min_stats_cns(cn),         mask=adp_mask  )
-                call calc_stats( self%atominfo(:)%azimuth,       self%azimuth_stats_cns(cn),       mask=adp_mask  )
-                call calc_stats( self%atominfo(:)%polar,         self%polar_stats_cns(cn),         mask=adp_mask  )
-                call calc_stats( self%atominfo(:)%doi,           self%doi_stats_cns(cn),           mask=adp_mask  )
-                call calc_stats( self%atominfo(:)%doi_min,       self%doi_min_stats_cns(cn),       mask=adp_mask  )
-                call calc_stats( self%atominfo(:)%isocorr,       self%isocorr_stats_cns(cn),       mask=cn_mask   )
-                call calc_stats( self%atominfo(:)%anisocorr,     self%anisocorr_stats_cns(cn),     mask=adp_mask  )
-                call calc_stats( self%atominfo(:)%radial_strain, self%radial_strain_stats_cns(cn), mask=cn_mask   )
-            end subroutine calc_cn_stats
+        subroutine calc_cn_stats( cn )
+            integer, intent(in) :: cn ! calculate stats for given std cn
+            integer :: n
+            logical :: cn_mask(self%n_cc), size_mask(self%n_cc), adp_mask(self%n_cc)
+            ! generate masks
+            cn_mask   = self%atominfo(:)%cn_std == cn
+            size_mask = self%atominfo(:)%size >= NVOX_THRESH .and. cn_mask
+            adp_mask  = (.not. self%atominfo(:)%tossADP) .and. cn_mask
+            n         = count(cn_mask)
+            if( n == 0 ) return
+            ! -- # atoms
+            self%natoms_cns(cn) = real(n)
+            self%natoms_aniso_cns(cn) = count(adp_mask)
+            if( n < 2 ) return
+            ! -- the rest
+            call calc_stats( real(self%atominfo(:)%size),    self%size_stats_cns(cn),          mask=size_mask )
+            call calc_stats( self%atominfo(:)%bondl,         self%bondl_stats_cns(cn),         mask=cn_mask   )
+            call calc_stats( self%atominfo(:)%cn_gen,        self%cn_gen_stats_cns(cn),        mask=cn_mask   )
+            call calc_stats( self%atominfo(:)%diam,          self%diam_stats_cns(cn),          mask=size_mask )
+            call calc_stats( self%atominfo(:)%avg_int,       self%avg_int_stats_cns(cn),       mask=cn_mask   )
+            call calc_stats( self%atominfo(:)%max_int,       self%max_int_stats_cns(cn),       mask=cn_mask   )
+            call calc_stats( self%atominfo(:)%valid_corr,    self%valid_corr_stats_cns(cn),    mask=cn_mask   )
+            call calc_stats( self%atominfo(:)%u_iso,         self%u_iso_stats_cns(cn),         mask=cn_mask   )
+            call calc_stats( self%atominfo(:)%u_evals(1),    self%u_maj_stats_cns(cn),         mask=adp_mask  )
+            call calc_stats( self%atominfo(:)%u_evals(2),    self%u_med_stats_cns(cn),         mask=adp_mask  )
+            call calc_stats( self%atominfo(:)%u_evals(3),    self%u_min_stats_cns(cn),         mask=adp_mask  )
+            call calc_stats( self%atominfo(:)%azimuth,       self%azimuth_stats_cns(cn),       mask=adp_mask  )
+            call calc_stats( self%atominfo(:)%polar,         self%polar_stats_cns(cn),         mask=adp_mask  )
+            call calc_stats( self%atominfo(:)%doi,           self%doi_stats_cns(cn),           mask=adp_mask  )
+            call calc_stats( self%atominfo(:)%doi_min,       self%doi_min_stats_cns(cn),       mask=adp_mask  )
+            call calc_stats( self%atominfo(:)%isocorr,       self%isocorr_stats_cns(cn),       mask=cn_mask   )
+            call calc_stats( self%atominfo(:)%anisocorr,     self%anisocorr_stats_cns(cn),     mask=adp_mask  )
+            call calc_stats( self%atominfo(:)%radial_strain, self%radial_strain_stats_cns(cn), mask=cn_mask   )
+        end subroutine calc_cn_stats
 
-            ! work around with imat
-            subroutine write_cn_atoms( cn_std )
-                integer, intent(in) :: cn_std
-                integer, allocatable :: imat(:,:,:), imat_atom(:,:,:)
-                type(image_bin) :: img_atom
-                type(image)     :: simatms
-                type(atoms)     :: atoms_obj
-                logical         :: cn_mask(self%n_cc)
-                integer         :: i
-                ! make cn mask
-                cn_mask = self%atominfo(:)%cn_std == cn_std
-                call self%simulate_atoms(simatms, mask=cn_mask, atoms_obj=atoms_obj)
-                call atoms_obj%writepdb(string('atoms_cn'//int2str_pad(cn_std,2)//'.pdb'))
-                call simatms%write(string('simvol_cn'//int2str_pad(cn_std,2)//'.mrc'))
-                ! make binary image of atoms with given cn_std
-                call img_atom%copy_bimg(self%img_cc)
-                allocate(imat_atom(self%ldim(1),self%ldim(2),self%ldim(3)), source = 0)
-                call img_atom%get_imat(imat)
-                do i = 1, self%n_cc
-                    if( cn_mask(i) )then
-                        where( imat == i ) imat_atom = 1
+        ! work around with imat
+        subroutine write_cn_atoms( cn_std )
+            integer, intent(in) :: cn_std
+            integer, allocatable :: imat(:,:,:), imat_atom(:,:,:)
+            type(image_bin) :: img_atom
+            type(image)     :: simatms
+            type(atoms)     :: atoms_obj
+            logical         :: cn_mask(self%n_cc)
+            integer         :: i
+            ! make cn mask
+            cn_mask = self%atominfo(:)%cn_std == cn_std
+            call self%simulate_atoms(simatms, mask=cn_mask, atoms_obj=atoms_obj)
+            call atoms_obj%writepdb(string('atoms_cn'//int2str_pad(cn_std,2)//'.pdb'))
+            call simatms%write(string('simvol_cn'//int2str_pad(cn_std,2)//'.mrc'))
+            ! make binary image of atoms with given cn_std
+            call img_atom%copy_bimg(self%img_cc)
+            allocate(imat_atom(self%ldim(1),self%ldim(2),self%ldim(3)), source = 0)
+            call img_atom%get_imat(imat)
+            do i = 1, self%n_cc
+                if( cn_mask(i) )then
+                    where( imat == i ) imat_atom = 1
+                endif
+            enddo
+            call img_atom%set_imat(imat_atom)
+            call img_atom%write_bimg(string('binvol_cn'//int2str_pad(cn_std,2)//'.mrc'))
+            deallocate(imat,imat_atom)
+            call img_atom%kill_bimg
+            call simatms%kill
+            call atoms_obj%kill
+        end subroutine write_cn_atoms
+
+        ! Outputs the intensities of a 2D slice containing the center of the largest CC
+        ! as a CSV file for visualization in Python/Matlab. Output positions are the voxel
+        ! positions with respect to the CC center.
+        subroutine write_2D_slice()
+            character(len=*), parameter :: fn_slice = 'cc_2D_slice.csv'
+            character(len=*), parameter :: header   = 'X'//CSV_DELIM//'Y'//CSV_DELIM//'INTENSITY'
+            integer :: cc, cc_largest, max_size, center(3), i, j, funit
+            ! Find largest CC for best visualization
+            max_size   = 0
+            cc_largest = 0
+            do cc = 1, self%n_cc
+                if( self%atominfo(cc)%size > max_size )then
+                    cc_largest = cc
+                    max_size   = self%atominfo(cc)%size
+                endif
+            enddo
+            center(:) = int(self%atominfo(cc_largest)%center(:))
+            ! Write output as CSV file with the cc center at the origin for easy analysis
+            call fopen(funit, file=string(fn_slice), status='replace')
+            write(funit, '(A)') 'X'//CSV_DELIM//'Y'//CSV_DELIM//'INTENSITY'
+            601 format(F10.6,A2)
+            602 format(F10.6)
+            do i = 1, self%ldim(1)
+                do j = 1, self%ldim(2)
+                    if( imat_cc(i, j, center(3)) == cc_largest )then
+                        write(funit,601,advance='no') real(i-center(1)),    CSV_DELIM ! X
+                        write(funit,601,advance='no') real(j-center(2)),    CSV_DELIM ! Y
+                        write(funit,602) rmat_raw(i,j,center(3)) ! Intensity
                     endif
                 enddo
-                call img_atom%set_imat(imat_atom)
-                call img_atom%write_bimg(string('binvol_cn'//int2str_pad(cn_std,2)//'.mrc'))
-                deallocate(imat,imat_atom)
-                call img_atom%kill_bimg
-                call simatms%kill
-                call atoms_obj%kill
-            end subroutine write_cn_atoms
-
-            ! Outputs the intensities of a 2D slice containing the center of the largest CC 
-            ! as a CSV file for visualization in Python/Matlab. Output positions are the voxel
-            ! positions with respect to the CC center.
-            subroutine write_2D_slice()
-                character(len=*), parameter :: fn_slice = 'cc_2D_slice.csv'
-                character(len=*), parameter :: header   = 'X'//CSV_DELIM//'Y'//CSV_DELIM//'INTENSITY'
-                integer :: cc, cc_largest, max_size, center(3), i, j, funit
-                ! Find largest CC for best visualization
-                max_size   = 0
-                cc_largest = 0
-                do cc = 1, self%n_cc
-                    if( self%atominfo(cc)%size > max_size )then
-                        cc_largest = cc
-                        max_size   = self%atominfo(cc)%size
-                    endif
-                enddo
-                center(:) = int(self%atominfo(cc_largest)%center(:))
-                ! Write output as CSV file with the cc center at the origin for easy analysis
-                call fopen(funit, file=string(fn_slice), status='replace')
-                write(funit, '(A)') 'X'//CSV_DELIM//'Y'//CSV_DELIM//'INTENSITY'
-                601 format(F10.6,A2)
-                602 format(F10.6)
-                do i = 1, self%ldim(1)
-                    do j = 1, self%ldim(2)
-                        if( imat_cc(i, j, center(3)) == cc_largest )then
-                            write(funit,601,advance='no') real(i-center(1)),    CSV_DELIM ! X
-                            write(funit,601,advance='no') real(j-center(2)),    CSV_DELIM ! Y
-                            write(funit,602) rmat_raw(i,j,center(3))                      ! Intensity
-                        endif
-                    enddo
-                enddo
-                call fclose(funit)
-            end subroutine write_2D_slice
+            enddo
+            call fclose(funit)
+        end subroutine write_2D_slice
 
     end subroutine fillin_atominfo
 
@@ -2341,7 +2341,7 @@ contains
             center     = self%atominfo(cc)%center(:)
             maxrad     = sqrt(2.) * output_rad
         else
-            output_rad = (sum(a)/3)/(2.*sqrt(2.))/self%smpd  ! 1/2 FCC nearest neighbor dist
+            output_rad = (sum(a)/3)/(2.*sqrt(2.))/self%smpd ! 1/2 FCC nearest neighbor dist
             fit_rad    = 0.75 * output_rad ! 0.75 prevents fitting tails of other atoms
             ! Create search window containing sphere of fit rad to speed up loops.
             center     = self%atominfo(cc)%center(:)
@@ -2381,7 +2381,7 @@ contains
         XTWX(2,1) = XTWX(1,2)
         call matinv(XTWX, XTWX_inv, 2, errflg)
         B   = matmul(XTWX_inv, XTWY)
-        amp = exp(B(1,1))   ! Best fit peak
+        amp = exp(B(1,1)) ! Best fit peak
         var = -0.5 / B(2,1) ! Best fit variance
 
         ! Sample fit for goodness of fit and visualization
@@ -2434,7 +2434,7 @@ contains
             center     = self%atominfo(cc)%center(:)
             maxrad     = sqrt(2.) * output_rad / self%smpd
         else
-            output_rad = ( sum(a) / 3 ) / ( 2. * sqrt(2.) )  ! 1/2 FCC nearest neighbor dist
+            output_rad = ( sum(a) / 3 ) / ( 2. * sqrt(2.) ) ! 1/2 FCC nearest neighbor dist
             fit_rad    = 0.75 * output_rad ! 0.75 prevents fitting tails of other atoms
             ! Create search window containing sphere of fit rad to speed up loops.
             center  = self%atominfo(cc)%center(:)
@@ -2578,7 +2578,7 @@ contains
         real, optional,                intent(in)    :: betas(self%n_cc) ! in pdb file b-factor
         logical, optional,             intent(in)    :: mask(self%n_cc)
         type(atoms), optional, target, intent(inout) :: atoms_obj
-        logical, optional,             intent(in)    :: l_pseudo         ! detection: pseudo-atoms at the template width
+        logical, optional,             intent(in)    :: l_pseudo ! detection: pseudo-atoms at the template width
         type(atoms), target  :: atms_here
         type(atoms), pointer :: atms_ptr => null()
         logical :: betas_present, mask_present, atoms_obj_present, l_pseudo_here
@@ -2617,28 +2617,28 @@ contains
         call atms_ptr%convolve(simatms, cutoff = 8.*self%smpd)
         if( .not. atoms_obj_present ) call atms_ptr%kill
 
-        contains
+    contains
 
-            subroutine set_atom( atms_obj_ind, ainfo_ind )
-                integer, intent(in) :: atms_obj_ind, ainfo_ind
-                call atms_ptr%set_name(     atms_obj_ind, self%atom_name)
-                call atms_ptr%set_element(  atms_obj_ind, self%element)
-                call atms_ptr%set_coord(    atms_obj_ind, (self%atominfo(i)%center(:)-1.)*self%smpd)
-                call atms_ptr%set_num(      atms_obj_ind, atms_obj_ind)
-                call atms_ptr%set_resnum(   atms_obj_ind, atms_obj_ind)
-                call atms_ptr%set_chain(    atms_obj_ind, 'A')
-                call atms_ptr%set_occupancy(atms_obj_ind, 1.)
-                if( betas_present )then
-                    call atms_ptr%set_beta(atms_obj_ind, betas(ainfo_ind))
-                else
-                    call atms_ptr%set_beta(atms_obj_ind, self%atominfo(ainfo_ind)%cn_gen) ! use generalised coordination number
-                endif
-                ! a pseudo-atom is rendered at the template width
-                if( l_pseudo_here )then
-                    call atms_ptr%set_element(atms_obj_ind, 'X1')
-                    call atms_ptr%set_beta(atms_obj_ind, B_REF_PSEUDO)
-                endif
-            end subroutine set_atom
+        subroutine set_atom( atms_obj_ind, ainfo_ind )
+            integer, intent(in) :: atms_obj_ind, ainfo_ind
+            call atms_ptr%set_name(     atms_obj_ind, self%atom_name)
+            call atms_ptr%set_element(  atms_obj_ind, self%element)
+            call atms_ptr%set_coord(    atms_obj_ind, (self%atominfo(i)%center(:)-1.)*self%smpd)
+            call atms_ptr%set_num(      atms_obj_ind, atms_obj_ind)
+            call atms_ptr%set_resnum(   atms_obj_ind, atms_obj_ind)
+            call atms_ptr%set_chain(    atms_obj_ind, 'A')
+            call atms_ptr%set_occupancy(atms_obj_ind, 1.)
+            if( betas_present )then
+                call atms_ptr%set_beta(atms_obj_ind, betas(ainfo_ind))
+            else
+                call atms_ptr%set_beta(atms_obj_ind, self%atominfo(ainfo_ind)%cn_gen) ! use generalised coordination number
+            endif
+            ! a pseudo-atom is rendered at the template width
+            if( l_pseudo_here )then
+                call atms_ptr%set_element(atms_obj_ind, 'X1')
+                call atms_ptr%set_beta(atms_obj_ind, B_REF_PSEUDO)
+            endif
+        end subroutine set_atom
 
     end subroutine simulate_atoms
 
@@ -2673,26 +2673,26 @@ contains
             write(logfhandle,'(A)') 'output, atomic coordinates:       '//self%fbody%to_char()//'_ATMS.pdb'
         endif
 
-        contains
+    contains
 
-            subroutine set_atm_info
-                call centers_pdb%set_name(cc,self%atom_name)
-                call centers_pdb%set_element(cc,self%element)
-                call centers_pdb%set_coord(cc,(self%atominfo(cc)%center(:)-1.)*self%smpd)
-                call centers_pdb%set_beta(cc,self%atominfo(cc)%valid_corr) ! use per atom valid corr
-                call centers_pdb%set_resnum(cc,cc)
-            end subroutine set_atm_info
+        subroutine set_atm_info
+            call centers_pdb%set_name(cc,self%atom_name)
+            call centers_pdb%set_element(cc,self%element)
+            call centers_pdb%set_coord(cc,(self%atominfo(cc)%center(:)-1.)*self%smpd)
+            call centers_pdb%set_beta(cc,self%atominfo(cc)%valid_corr) ! use per atom valid corr
+            call centers_pdb%set_resnum(cc,cc)
+        end subroutine set_atm_info
 
-            ! _ATMS.pdb: occupancy I / S and B of the density model; chain A the strong atoms, B the weak ones
-            subroutine set_model_info
-                call centers_pdb%set_beta(cc, self%atominfo(cc)%bfac_fit)
-                call centers_pdb%set_occupancy(cc, self%atominfo(cc)%int_fit / self%int_scale)
-                if( self%atominfo(cc)%det_stage > 0 )then
-                    call centers_pdb%set_chain(cc, 'B')
-                else
-                    call centers_pdb%set_chain(cc, 'A')
-                endif
-            end subroutine set_model_info
+        ! _ATMS.pdb: occupancy I / S and B of the density model; chain A the strong atoms, B the weak ones
+        subroutine set_model_info
+            call centers_pdb%set_beta(cc, self%atominfo(cc)%bfac_fit)
+            call centers_pdb%set_occupancy(cc, self%atominfo(cc)%int_fit / self%int_scale)
+            if( self%atominfo(cc)%det_stage > 0 )then
+                call centers_pdb%set_chain(cc, 'B')
+            else
+                call centers_pdb%set_chain(cc, 'A')
+            endif
+        end subroutine set_model_info
 
     end subroutine write_centers_1
 
@@ -2709,19 +2709,19 @@ contains
             call centers_pdb%set_coord(cc,(self%atominfo(cc)%center(:)-1.)*self%smpd)
             select case(which)
                 case('cn_gen')
-                    call centers_pdb%set_beta(cc,self%atominfo(cc)%cn_gen)       ! use generalised coordination number
+                    call centers_pdb%set_beta(cc,self%atominfo(cc)%cn_gen) ! use generalised coordination number
                 case('cn_std')
                     call centers_pdb%set_beta(cc,real(self%atominfo(cc)%cn_std)) ! use standard coordination number
                 case('max_int')
-                    call centers_pdb%set_beta(cc,self%atominfo(cc)%max_int)      ! use z-score of maximum intensity
+                    call centers_pdb%set_beta(cc,self%atominfo(cc)%max_int) ! use z-score of maximum intensity
                 case('doi')
-                    call centers_pdb%set_beta(cc,self%atominfo(cc)%doi)          ! use isotropic b-factor
+                    call centers_pdb%set_beta(cc,self%atominfo(cc)%doi) ! use isotropic b-factor
                 case('doi_min')
-                    call centers_pdb%set_beta(cc,self%atominfo(cc)%doi_min)      ! use isotropic b-factor
+                    call centers_pdb%set_beta(cc,self%atominfo(cc)%doi_min) ! use isotropic b-factor
                 case('u_iso')
-                    call centers_pdb%set_beta(cc,self%atominfo(cc)%u_iso)        ! use isotropic b-factor
+                    call centers_pdb%set_beta(cc,self%atominfo(cc)%u_iso) ! use isotropic b-factor
                 case DEFAULT
-                    call centers_pdb%set_beta(cc,self%atominfo(cc)%valid_corr)   ! use per-atom validation correlation
+                    call centers_pdb%set_beta(cc,self%atominfo(cc)%valid_corr) ! use per-atom validation correlation
             end select
             call centers_pdb%set_resnum(cc,cc)
         enddo
@@ -2851,9 +2851,9 @@ contains
             write(funit,601,advance='no') self%atominfo(cc)%exz_strain,             CSV_DELIM ! EXZ_STRAIN
         endif
         if( .not. omit_here )then
-            write(funit,602)              self%atominfo(cc)%radial_strain                     ! RADIAL_STRAIN
+            write(funit,602)              self%atominfo(cc)%radial_strain ! RADIAL_STRAIN
         else
-            write(funit,602)              self%atominfo(cc)%radial_strain                     ! RADIAL_STRAIN
+            write(funit,602)              self%atominfo(cc)%radial_strain ! RADIAL_STRAIN
         endif
     end subroutine write_atominfo
 
@@ -2944,7 +2944,7 @@ contains
         write(funit,601,advance='no') self%radial_strain_stats%med,  CSV_DELIM ! MED_RADIAL_STRAIN    (59)
         write(funit,601,advance='no') self%radial_strain_stats%sdev, CSV_DELIM ! SDEV_RADIAL_STRAIN   (60)
         write(funit,601,advance='no') self%radial_strain_stats%minv, CSV_DELIM ! MIN_RADIAL_STRAIN    (61)
-        write(funit,602)              self%radial_strain_stats%maxv            ! MAX_RADIAL_STRAIN    (62)
+        write(funit,602)              self%radial_strain_stats%maxv ! MAX_RADIAL_STRAIN    (62)
     end subroutine write_np_stats
 
     subroutine write_cn_stats( self, cn, funit )
@@ -3031,7 +3031,7 @@ contains
         write(funit,601,advance='no') self%radial_strain_stats_cns(cn)%med,  CSV_DELIM ! MED_RADIAL_STRAIN
         write(funit,601,advance='no') self%radial_strain_stats_cns(cn)%sdev, CSV_DELIM ! SDEV_RADIAL_STRAIN
         write(funit,601,advance='no') self%radial_strain_stats_cns(cn)%minv, CSV_DELIM ! MIN_RADIAL_STRAIN
-        write(funit,602)              self%radial_strain_stats_cns(cn)%maxv            ! MAX_RADIAL_STRAIN
+        write(funit,602)              self%radial_strain_stats_cns(cn)%maxv ! MAX_RADIAL_STRAIN
     end subroutine write_cn_stats
 
     subroutine kill( self )

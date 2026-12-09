@@ -13,7 +13,7 @@ interface otsu
 end interface otsu
 
 interface pixels_dist
-   module procedure pixels_dist_int, pixels_dist_real
+    module procedure pixels_dist_int, pixels_dist_real
 end interface
 
 interface cross
@@ -24,7 +24,7 @@ interface vis_mat
     module procedure vis_2Dreal_mat, vis_2Dinteger_mat, vis_3Dreal_mat, vis_3Dinteger_mat
 end interface vis_mat
 
-logical, parameter, private :: warn=.false.
+logical, parameter, private :: warn = .false.
 
 contains
 
@@ -111,7 +111,7 @@ contains
     !>   to put the which element (if it exists) last in the array,
     !!         swapping it with its present position
     subroutine put_last( which, arr )
-        integer, intent(in)    :: which  !< index
+        integer, intent(in)    :: which !< index
         integer, intent(inout) :: arr(:) !< array for modification
         integer :: pos, i, sz
         sz = size(arr)
@@ -274,9 +274,9 @@ contains
 
     !>   implements the sortmeans algorithm
     subroutine sortmeans( dat, maxits, means, labels )
-        real,                 intent(in)  :: dat(:)    !< array for input
-        integer,              intent(in)  :: maxits    !< limit sort
-        real,                 intent(out) :: means(:)  !< array for output
+        real,                 intent(in)  :: dat(:) !< array for input
+        integer,              intent(in)  :: maxits !< limit sort
+        real,                 intent(out) :: means(:) !< array for output
         integer, allocatable, intent(out) :: labels(:) !< labels for output
         logical, allocatable :: mask(:)
         real,    allocatable :: dat_sorted(:)
@@ -406,10 +406,10 @@ contains
     ! Source https://www.mathworks.com/help/stats/hierarchical-clustering.html#bq_679x-10
     subroutine hac_med_thres( distmat, distthres, labels, medoids, pops )
         real,                 intent(in)    :: distmat(:,:) ! distance matrix
-        real,                 intent(in)    :: distthres    ! distance threshold for class merging
-        integer, allocatable, intent(inout) :: labels(:)    ! cluster labels
-        integer, allocatable, intent(inout) :: medoids(:)   ! cluster medoids
-        integer, allocatable, intent(inout) :: pops(:)      ! cluster populations
+        real,                 intent(in)    :: distthres ! distance threshold for class merging
+        integer, allocatable, intent(inout) :: labels(:) ! cluster labels
+        integer, allocatable, intent(inout) :: medoids(:) ! cluster medoids
+        integer, allocatable, intent(inout) :: pops(:) ! cluster populations
         logical, allocatable :: available(:), outliers(:)
         integer :: N, i, icls, jcls, cnt, ncls, sz_dim1, sz_dim2, loc(1)
         real    :: d
@@ -454,9 +454,9 @@ contains
         ! reorder labels
         cnt = 0
         do icls = 1, ncls
-           if( any(labels== icls) )then 
-              cnt = cnt + 1
-              where(labels == icls) labels = cnt
+            if( any(labels== icls) )then
+                cnt = cnt + 1
+                where(labels == icls) labels = cnt
             endif
         enddo
         call find_medoids
@@ -503,10 +503,10 @@ contains
 
     ! Source https://www.mathworks.com/help/stats/hierarchical-clustering.html#bq_679x-10
     subroutine hac_1d( vec, thresh, labels, centroids, populations )
-        real,                 intent(in)  :: vec(:)         ! input vector
-        real,                 intent(in)  :: thresh         ! threshold for class merging
-        integer,              intent(out) :: labels(:)      ! labels of the elements in vec
-        real, allocatable,    intent(out) :: centroids(:)   ! centroids of the classes
+        real,                 intent(in)  :: vec(:) ! input vector
+        real,                 intent(in)  :: thresh ! threshold for class merging
+        integer,              intent(out) :: labels(:) ! labels of the elements in vec
+        real, allocatable,    intent(out) :: centroids(:) ! centroids of the classes
         integer, allocatable, intent(out) :: populations(:) ! number of elements belonging to each class
         real,    allocatable :: mat(:,:) ! matrix that contains the distances
         logical, allocatable :: mask(:), outliers(:)
@@ -574,7 +574,7 @@ contains
         cnt = 0
         do i = 1, ncls
             if(any(labels== i)) then ! there is a class labelled i
-                cnt = cnt + 1        ! increasing order
+                cnt = cnt + 1 ! increasing order
                 where(labels == i) labels = cnt
             endif
         enddo
@@ -814,25 +814,25 @@ contains
         ic = i+hxc
         jc = j+hyc
         if(ic .gt. nx)then
-           ic = ic-nx
+            ic = ic-nx
         elseif (ic .lt. 1)then
-           ic = ic+nx
+            ic = ic+nx
         endif
         if(jc .gt. ny)then
-           jc = jc-ny
+            jc = jc-ny
         elseif (jc .lt. 1)then
-           jc = jc+ny
+            jc = jc+ny
         endif
         c5 = ((fdata(ic,jc)-f0-hxc*c1-(hxc*(hxc-1.0))&
-        *c2-hyc*c3-(hyc*(hyc-1.0))*c4)*(hxc*hyc))
+            *c2-hyc*c3-(hyc*(hyc-1.0))*c4)*(hxc*hyc))
         q = f0+dx0*(c1+dxb*c2+dy0*c5)+dy0*(c3+dyb*c4)
     end function quadri
 
     subroutine create_hist_vector( x, n, xhist, yhist )
-        real,    intent(in)    :: x(:)         ! data
-        integer, intent(in)    :: n            ! number of intervals
+        real,    intent(in)    :: x(:) ! data
+        integer, intent(in)    :: n ! number of intervals
         real,    intent(inout) :: xhist(0:n-1) ! discretization of the values
-        integer, intent(inout) :: yhist(n)     ! number of occurences
+        integer, intent(inout) :: yhist(n) ! number of occurences
         integer :: i, j
         real    :: xmin, xmax, dx
         xmin  = minval(x)
@@ -891,39 +891,39 @@ contains
         enddo
         sigma  = HUGE(sigma) ! initialisation, to get into the loop
         thresh = real(MIN_VAL) ! a two-valued input is already optimally split at the first bin,
-                               ! so the loop below never assigns thresh
+        ! so the loop below never assigns thresh
         do T = MIN_VAL, MAX_VAL - 1
-          q1   = q1 + p(T)
-          q2   = q2 - p(T)
-          sum1 = sum1 + T*p(T)
-          sum2 = sum2 - T*p(T)
-          m1   = sum1/q1
-          m2   = sum2/q2
-          sigma1 = 0.
-          if( T > MIN_VAL )then ! do not know if it is necessary
-              do i = MIN_VAL, T
-                  sigma1 = sigma1 + (i - m1)**2 * p(i)
-              enddo
-          else
-              sigma1 = 0.
-          endif
-          sigma1 = sigma1 / q1
-          sigma2 = 0.
-          if( T < MAX_VAL - 1 )then
-              do i = T + 1, MAX_VAL
-                  sigma2 = sigma2 + (i - m2)**2 * p(i)
-              enddo
-          else
-              sigma2 = 0.
-          endif
-          sigma2 = sigma2 / q2
-          sigma_next = q1 * sigma1 + q2 * sigma2
-          if( sigma_next < sigma .and. T > MIN_VAL )then
-              thresh = T ! keep the minimum
-              sigma  = sigma_next
-          elseif( T == MIN_VAL )then
-              sigma = sigma_next
-          endif
+            q1   = q1 + p(T)
+            q2   = q2 - p(T)
+            sum1 = sum1 + T*p(T)
+            sum2 = sum2 - T*p(T)
+            m1   = sum1/q1
+            m2   = sum2/q2
+            sigma1 = 0.
+            if( T > MIN_VAL )then ! do not know if it is necessary
+                do i = MIN_VAL, T
+                    sigma1 = sigma1 + (i - m1)**2 * p(i)
+                enddo
+            else
+                sigma1 = 0.
+            endif
+            sigma1 = sigma1 / q1
+            sigma2 = 0.
+            if( T < MAX_VAL - 1 )then
+                do i = T + 1, MAX_VAL
+                    sigma2 = sigma2 + (i - m2)**2 * p(i)
+                enddo
+            else
+                sigma2 = 0.
+            endif
+            sigma2 = sigma2 / q2
+            sigma_next = q1 * sigma1 + q2 * sigma2
+            if( sigma_next < sigma .and. T > MIN_VAL )then
+                thresh = T ! keep the minimum
+                sigma  = sigma_next
+            elseif( T == MIN_VAL )then
+                sigma = sigma_next
+            endif
         enddo
         ! T is the last bin of the lower class; bin T holds the values that round to T,
         ! i.e. [T-0.5, T+0.5), so the class boundary in value space is T+0.5
@@ -998,23 +998,23 @@ contains
         if(size(mask,1) .ne. size(vec, dim = 2)) write(logfhandle,*)'Error! Incompatible sizes mask and input vector; pixels_dist_int'
         if((any(mask .eqv. .false.)) .and. which .eq. 'sum') write(logfhandle,*) 'Attention! Not considering mask for sum; pixels_dist_int'
         select case(which)
-        case('max')
-            dist =  maxval(sqrt((real(px(1)-vec(1,:)))**2+(real(px(2)-vec(2,:)))**2+(real(px(3)-vec(3,:)))**2), mask)
-            if(present(location)) location =  maxloc(sqrt((real(px(1)-vec(1,:)))**2+(real(px(2)-vec(2,:)))**2+(real(px(3)-vec(3,:)))**2), mask)
-        case('min')
-            !to calculation of the 'min' excluding the pixel itself, otherwise it d always be 0
-            do i = 1, size(vec, dim = 2)
-                if( px(1)==vec(1,i) .and. px(2)==vec(2,i) .and. px(3)==vec(3,i) )then
-                    if(which .ne. 'sum') mask(i) = .false.
-                endif
-            enddo
-            dist =  minval(sqrt((real(px(1)-vec(1,:)))**2+(real(px(2)-vec(2,:)))**2+(real(px(3)-vec(3,:)))**2), mask)
-            if(present(location)) location =  minloc(sqrt((real(px(1)-vec(1,:)))**2+(real(px(2)-vec(2,:)))**2+(real(px(3)-vec(3,:)))**2), mask)
-        case('sum')
-            if(present(location))   write(logfhandle,*)'Error! Unsupported location parameter with sum mode; pixels_dist_int'
-            dist =  sum   (sqrt((real(px(1)-vec(1,:)))**2+(real(px(2)-vec(2,:)))**2+(real(px(3)-vec(3,:)))**2))
-        case DEFAULT
-            call simple_exception('Unsupported pixels_dist kind: '//trim(which)//'; pixels_dist_int', 'simple_math.f90', __LINE__)
+            case('max')
+                dist =  maxval(sqrt((real(px(1)-vec(1,:)))**2+(real(px(2)-vec(2,:)))**2+(real(px(3)-vec(3,:)))**2), mask)
+                if(present(location)) location =  maxloc(sqrt((real(px(1)-vec(1,:)))**2+(real(px(2)-vec(2,:)))**2+(real(px(3)-vec(3,:)))**2), mask)
+            case('min')
+                !to calculation of the 'min' excluding the pixel itself, otherwise it d always be 0
+                do i = 1, size(vec, dim = 2)
+                    if( px(1)==vec(1,i) .and. px(2)==vec(2,i) .and. px(3)==vec(3,i) )then
+                        if(which .ne. 'sum') mask(i) = .false.
+                    endif
+                enddo
+                dist =  minval(sqrt((real(px(1)-vec(1,:)))**2+(real(px(2)-vec(2,:)))**2+(real(px(3)-vec(3,:)))**2), mask)
+                if(present(location)) location =  minloc(sqrt((real(px(1)-vec(1,:)))**2+(real(px(2)-vec(2,:)))**2+(real(px(3)-vec(3,:)))**2), mask)
+            case('sum')
+                if(present(location))   write(logfhandle,*)'Error! Unsupported location parameter with sum mode; pixels_dist_int'
+                dist =  sum   (sqrt((real(px(1)-vec(1,:)))**2+(real(px(2)-vec(2,:)))**2+(real(px(3)-vec(3,:)))**2))
+            case DEFAULT
+                call simple_exception('Unsupported pixels_dist kind: '//trim(which)//'; pixels_dist_int', 'simple_math.f90', __LINE__)
         end select
     end function pixels_dist_int
 
@@ -1046,7 +1046,7 @@ contains
                     ! to calculation of the 'min' excluding the pixel itself, otherwise it d always be 0
                     do i = 1, size(vec, dim = 2)
                         if(      abs(px(1)-vec(1,i)) < TINY .and. abs(px(2)-vec(2,i)) < TINY  &
-                        &  .and. abs(px(3)-vec(3,i)) < TINY )then
+                            &  .and. abs(px(3)-vec(3,i)) < TINY )then
                             mask(i) = .false.
                             exit
                         endif
@@ -1074,16 +1074,16 @@ contains
         allocate(pos(3,count(imat(:s(1),:s(2),:s(3)) > 0.5)), source = 0)
         cnt = 0
         do i = 1, s(1)
-              do j = 1, s(2)
-                  do k = 1, s(3)
-                      if(imat(i,j,k) > 0.5) then
-                          cnt = cnt + 1
-                          pos(:3,cnt) = [i,j,k]
-                      endif
-                  enddo
-              enddo
-          enddo
-      end subroutine get_pixel_pos
+            do j = 1, s(2)
+                do k = 1, s(3)
+                    if(imat(i,j,k) > 0.5) then
+                        cnt = cnt + 1
+                        pos(:3,cnt) = [i,j,k]
+                    endif
+                enddo
+            enddo
+        enddo
+    end subroutine get_pixel_pos
 
     ! helpers
 
@@ -1123,9 +1123,9 @@ contains
 
     !>   4 shifting variables
     subroutine shft(a,b,c,d)
-        real, intent(out)   :: a   !< new pos 1
+        real, intent(out)   :: a !< new pos 1
         real, intent(inout) :: b,c !< pos 2 and 3
-        real, intent(in)    :: d   !< pos4
+        real, intent(in)    :: d !< pos4
         a = b
         b = c
         c = d
@@ -1302,51 +1302,51 @@ contains
             end do
         enddo
 
-        contains
+    contains
 
-            subroutine savgol(np_here,ld)
-                integer, intent(in) :: np_here, ld
-                integer, parameter :: MMAX = 6
-                integer :: icode,imj,ipj,j,k,kk,mm
-                real    :: fac,sum,a(MMAX+1,MMAX+1),a_fit(m+1,m+1),a_inv(m+1,m+1),b(MMAX+1)
-                if(np_here.lt.nl+nr+1.or.nl.lt.0.or.nr.lt.0.or.ld.gt.m.or.m.gt.MMAX  &
+        subroutine savgol(np_here,ld)
+            integer, intent(in) :: np_here, ld
+            integer, parameter :: MMAX = 6
+            integer :: icode,imj,ipj,j,k,kk,mm
+            real    :: fac,sum,a(MMAX+1,MMAX+1),a_fit(m+1,m+1),a_inv(m+1,m+1),b(MMAX+1)
+            if(np_here.lt.nl+nr+1.or.nl.lt.0.or.nr.lt.0.or.ld.gt.m.or.m.gt.MMAX  &
                 .or.nl+nr.lt.m) stop ' Bad args in savgol'
-                do ipj=0,2*m        !Set up the normal equations of the desired leastsquares fit.
-                    sum=0.
-                    if(ipj.eq.0) sum=1.
-                    do k=1,nr
-                        sum=sum+float(k)**ipj
-                    end do
-                    do k=1,nl
-                        sum=sum+float(-k)**ipj
-                    end do
-                    mm=min(ipj,2*m-ipj)
-                    do imj=-mm,mm,2
-                        a(1+(ipj+imj)/2,1+(ipj-imj)/2)=sum
-                    end do
+            do ipj=0,2*m !Set up the normal equations of the desired leastsquares fit.
+                sum=0.
+                if(ipj.eq.0) sum=1.
+                do k=1,nr
+                    sum=sum+float(k)**ipj
                 end do
-                a_fit = a(1:m+1,1:m+1)
-                call matinv(a_fit, a_inv, m+1, icode)    !Solve with LAPACK LU factorization.
-                if(icode /= 0) stop ' Singular matrix in savgol'
-                do j=1,m+1
-                    b(j)=0.
+                do k=1,nl
+                    sum=sum+float(-k)**ipj
                 end do
-                b(ld+1)=1.      !Right-hand side vector is unit vector, depending on which derivative we want.
-                b(1:m+1)=a_inv(1:m+1,ld+1)
-                do kk=1,np_here                    !Zero the output array (it may be bigger than the number
-                    c(kk)=0.                         !of coefficients).
+                mm=min(ipj,2*m-ipj)
+                do imj=-mm,mm,2
+                    a(1+(ipj+imj)/2,1+(ipj-imj)/2)=sum
                 end do
-                do k=-nl,nr                        !Each Savitzky-Golay coefficient is the dot product
-                    sum=b(1)                         !of powers of an integer with the inverse matrix row.
-                    fac=1.
-                    do mm=1,m
-                        fac=fac*k
-                        sum=sum+b(mm+1)*fac
-                    end do
-                    kk=mod(np_here-k,np_here)+1                !Store in wrap-around order.
-                    c(kk)=sum
+            end do
+            a_fit = a(1:m+1,1:m+1)
+            call matinv(a_fit, a_inv, m+1, icode) !Solve with LAPACK LU factorization.
+            if(icode /= 0) stop ' Singular matrix in savgol'
+            do j=1,m+1
+                b(j)=0.
+            end do
+            b(ld+1)=1. !Right-hand side vector is unit vector, depending on which derivative we want.
+            b(1:m+1)=a_inv(1:m+1,ld+1)
+            do kk=1,np_here !Zero the output array (it may be bigger than the number
+                c(kk)=0. !of coefficients).
+            end do
+            do k=-nl,nr !Each Savitzky-Golay coefficient is the dot product
+                sum=b(1) !of powers of an integer with the inverse matrix row.
+                fac=1.
+                do mm=1,m
+                    fac=fac*k
+                    sum=sum+b(mm+1)*fac
                 end do
-            end subroutine savgol
+                kk=mod(np_here-k,np_here)+1 !Store in wrap-around order.
+                c(kk)=sum
+            end do
+        end subroutine savgol
 
     end subroutine SavitzkyGolay_filter
 

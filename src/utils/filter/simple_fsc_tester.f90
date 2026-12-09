@@ -16,7 +16,7 @@ implicit none
 private
 public :: run_all_fsc_tests
 integer,        parameter :: BOX=48, NSH=BOX/2, TEST_THREADS=3, NSPREAD=20
-integer(int64), parameter :: FIXED_SEED=20261124_int64
+integer(int64), parameter :: FIXED_SEED = 20261124_int64
 real,           parameter :: TOL=2.e-6, SMALL_RADIUS=6., SMALL_CENTRE(3)=[0.,0.,10.]
 
 type :: fsc_curves
@@ -239,7 +239,7 @@ contains
         t(25:27) = 0.5
         n = 0.
         u = t
-        u(19:) = 0.05                                   ! the unmasked curve crosses at 18
+        u(19:) = 0.05 ! the unmasked curve crosses at 18
         call correct_phase_rand_fsc(u,t,n,5,c,status,warning)
         call assert_int(FSC_CORR_PHASE_RANDOMIZATION,status,'twice-crossing curve: corrected')
         call assert_int(20,crossing(c),'twice-crossing curve: the reported shell is the one before the first fall')

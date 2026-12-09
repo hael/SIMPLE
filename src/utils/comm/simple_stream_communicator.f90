@@ -24,7 +24,7 @@ type :: stream_http_communicator
     logical                   :: stop   = .false.
     type(json_core)           :: json
     type(json_value), pointer :: job_json, heartbeat_json, update_arguments
- contains
+  contains
     ! LIFECYCLE
     procedure           :: create
     procedure           :: term

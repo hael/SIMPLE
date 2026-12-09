@@ -17,7 +17,7 @@
 !==============================================================================
 module simple_cavg_quality_selection
 use simple_defs,                  only: logfhandle, nthr_glob, CWD_GLOB, part_glob, l_distr_worker_glob, &
-                                        &worker_projfile_glob
+    &worker_projfile_glob
 use simple_rnd,                   only: get_rnd_state, put_rnd_state
 use simple_error,                 only: simple_exception
 use simple_string,                only: string

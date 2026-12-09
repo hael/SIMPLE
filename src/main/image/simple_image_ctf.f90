@@ -1,8 +1,8 @@
 !@descr: for applying CTF to images
 submodule (simple_image) simple_image_ctf
 use simple_memoize_ft_maps
-use simple_math_ctf,      only: ft_map_ctf_kernel
-use simple_parameters,    only: parameters
+use simple_math_ctf,   only: ft_map_ctf_kernel
+use simple_parameters, only: parameters
 implicit none
 #include "simple_local_flags.inc"
 
@@ -10,14 +10,14 @@ contains
  
     !>  \brief  is for applying CTF to an image
     module subroutine apply_ctf_wpad( self, tfun, dfx, mode, phshift, dfy, angast, bfac )
-        class(image),     intent(inout) :: self    !< instance
-        class(ctf),       intent(inout) :: tfun    !< CTF object
-        real,             intent(in)    :: dfx     !< defocus x-axis
-        character(len=*), intent(in)    :: mode    !< abs, ctf, flip, flipneg, neg, square
+        class(image),     intent(inout) :: self !< instance
+        class(ctf),       intent(inout) :: tfun !< CTF object
+        real,             intent(in)    :: dfx !< defocus x-axis
+        character(len=*), intent(in)    :: mode !< abs, ctf, flip, flipneg, neg, square
         real,             intent(in)    :: phshift !< additive phase shift (radians)
-        real, optional,   intent(in)    :: dfy     !< defocus y-axis
-        real, optional,   intent(in)    :: angast  !< angle of astigmatism
-        real, optional,   intent(in)    :: bfac    !< bfactor
+        real, optional,   intent(in)    :: dfy !< defocus y-axis
+        real, optional,   intent(in)    :: angast !< angle of astigmatism
+        real, optional,   intent(in)    :: bfac !< bfactor
         integer         :: ldim(3), ldim_pd(3)
         type(ctfparams) :: ctfparms
         type(image)     :: img_pd
@@ -54,15 +54,15 @@ contains
     !>  \brief  is for optimised serial application of CTF
     !!          modes: abs, ctf, flip, flipneg, neg, square
     module subroutine apply_ctf( self, tfun, mode, ctfparms )
-        class(image),     intent(inout) :: self     !< instance
-        class(ctf),       intent(inout) :: tfun     !< CTF object
-        character(len=*), intent(in)    :: mode     !< abs, ctf, flip, flipneg, neg, square
+        class(image),     intent(inout) :: self !< instance
+        class(ctf),       intent(inout) :: tfun !< CTF object
+        character(len=*), intent(in)    :: mode !< abs, ctf, flip, flipneg, neg, square
         type(ctfparams),  intent(in)    :: ctfparms !< CTF parameters
-        real, parameter :: ZERO = 0., ONE = 1.0, MIN_SQUARE = 0.001
         type(ctfvars) :: ctfvals
-        integer       :: h,k,physh,physk
-        real          :: sum_df, diff_df, angast, amp_contr_const, wl, half_wl2_cs, tval, t
-        logical       :: is_abs,is_ctf,is_flip,is_flipneg,is_neg,is_square
+        real, parameter :: ZERO = 0., ONE = 1.0, MIN_SQUARE = 0.001
+        integer :: h,k,physh,physk
+        real    :: sum_df, diff_df, angast, amp_contr_const, wl, half_wl2_cs, tval, t
+        logical :: is_abs,is_ctf,is_flip,is_flipneg,is_neg,is_square
         ! Convert mode string to logical flags (SIMD-compatible)
         is_abs     = (mode == 'abs')
         is_ctf     = (mode == 'ctf')
@@ -198,7 +198,7 @@ contains
     !! spectra resampled to it); half selects the particle's spectrum and switches the whitening on.
     module subroutine gen_fplane4rec( self, smpd_crop, ctfparms, shift, fplane, grid, half, &
         &store_transfer, observation_model )
-        use simple_math,          only: ceil_div, floor_div
+        use simple_math, only: ceil_div, floor_div
         class(image),      intent(inout) :: self
         real,              intent(in)    :: smpd_crop
         class(ctfparams),  intent(in)    :: ctfparms
@@ -215,7 +215,6 @@ contains
         logical                  :: l_ml_reg, l_store_transfer, l_observation_model
         type(ftiter)             :: fiterator
         ! CTF kernel scalars (precomputed)
-        character(len=:), allocatable :: msg
         real    :: sum_df, diff_df, angast, amp_contr_const, wl, half_wl2_cs, ker, tval, tvalsq
         integer :: physh, physk, h, k, shell, hmin, hmax, kmin, kmax, ih
         integer :: box_croppd
@@ -223,6 +222,7 @@ contains
         integer :: hlo_nat, hhi_nat, klo_nat
         logical :: l_ctf, l_flip
         integer :: r2
+        character(len=:), allocatable :: msg
         l_ml_reg = present(half)
         l_store_transfer = .false.
         if( present(store_transfer) ) l_store_transfer = store_transfer
@@ -261,7 +261,7 @@ contains
         hhi_nat = floor_div(hmax, OSMPL_PAD_FAC)
         klo_nat = ceil_div (kmin, OSMPL_PAD_FAC)
         allocate(fplane%cmplx_plane(hlo_nat:hhi_nat, klo_nat:0), &
-        fplane%ctfsq_plane(hlo_nat:hhi_nat, klo_nat:0))
+            fplane%ctfsq_plane(hlo_nat:hhi_nat, klo_nat:0))
         if( l_store_transfer ) allocate(fplane%transfer_plane(hlo_nat:hhi_nat, klo_nat:0))
         fplane%cmplx_plane = cmplx(0.,0.)
         fplane%ctfsq_plane = 0.

@@ -12,12 +12,12 @@ public :: init_volanalyzer, calc_volpair_corrmat, dock_compare_volumes
 private
 #include "simple_local_flags.inc"
 
-class(parameters), pointer     :: p_ptr => null()  !> parameters pointer
-type(string),      allocatable :: volnames(:)      !< names of volumes to analyze
+class(parameters), pointer     :: p_ptr => null() !> parameters pointer
+type(string),      allocatable :: volnames(:) !< names of volumes to analyze
 type(string),      allocatable :: volnames_mirr(:) !< names of mirrored volumes to analyze
-real,              allocatable :: corrmat(:,:)     !< similarity matrix
-type(dock_vols)                :: dvols
-integer                        :: nvols = 0, ldim(3) = 0
+real,              allocatable :: corrmat(:,:) !< similarity matrix
+type(dock_vols) :: dvols
+integer         :: nvols = 0, ldim(3) = 0
 
 contains
 
@@ -67,13 +67,13 @@ contains
                 call progress_gfortran(ipair, npairs)
                 ! evaluate un-mirrored version
                 call dvols%new(volnames(i), volnames(j), p_ptr%smpd,&
-                &p_ptr%hp, p_ptr%lp, p_ptr%mskdiam)
+                    &p_ptr%hp, p_ptr%lp, p_ptr%mskdiam)
                 call dvols%srch()
                 call dvols%get_dock_info(eul, shift, cc)
                 call dvols%kill
                 ! evaluate mirrored version
                 call dvols%new(volnames(i), volnames_mirr(j), p_ptr%smpd,&
-                &p_ptr%hp, p_ptr%lp, p_ptr%mskdiam)
+                    &p_ptr%hp, p_ptr%lp, p_ptr%mskdiam)
                 call dvols%srch()
                 call dvols%get_dock_info(eul_mirr, shift_mirr, cc_mirr)
                 call dvols%kill
@@ -101,14 +101,14 @@ contains
             call progress_gfortran(i, nvols)
             ! evaluate un-mirrored version
             call dvols%new(volnames(i_medoid), volnames(i), p_ptr%smpd,&
-            &p_ptr%hp, p_ptr%lp, p_ptr%mskdiam)
+                &p_ptr%hp, p_ptr%lp, p_ptr%mskdiam)
             call dvols%srch()
             call dvols%get_dock_info(eul, shift, cc)
             call dvols%rotate_target(volnames(i), string('vol_tmp1.mrc'))
             call dvols%kill
             ! evaluate mirrored version
             call dvols%new(volnames(i_medoid), volnames_mirr(i), p_ptr%smpd,&
-            &p_ptr%hp, p_ptr%lp, p_ptr%mskdiam)
+                &p_ptr%hp, p_ptr%lp, p_ptr%mskdiam)
             call dvols%srch()
             call dvols%get_dock_info(eul_mirr, shift_mirr, cc_mirr)
             call dvols%rotate_target(volnames_mirr(i), string('vol_tmp2.mrc'))

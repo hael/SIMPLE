@@ -14,7 +14,7 @@ real,     parameter :: TRUE_DFX       = 2.0, TRUE_DFY = 2.3, TRUE_ANGAST = 27., 
 real(dp), parameter :: ORACLE_RTOL    = 1.d-3 !< guessed: the ftexp gradient check's relative tolerance
 real,     parameter :: ANGLE_KEEP_TOL = 1.e-4 !< degrees, guessed: single-precision radians-degrees round trip
 ! starts inside the cost's capture basin, as the grid search leaves them: at CLP the phase moves about 25 rad per um
-real,     parameter :: ISO_OFFSET     = 0.02  !< um
+real, parameter :: ISO_OFFSET = 0.02 !< um
 
 contains
 
@@ -222,30 +222,30 @@ contains
             sum_ang = 0.
             ntimed  = 0
             do irep = 1, NTIME
-            do istart = 1, size(ASTART)
-                call set_parms(parms, TRUE_DFX + DSTART(1,istart), TRUE_DFY + DSTART(2,istart), &
-                    &TRUE_ANGAST + ASTART(istart), 0., .false.)
-                call fit_limits(3, parms%angast, 0., limits)
-                call cost%init(pspec, parms, inds, 3, limits, CASTIGTOL, solver=trim(SOLVERS(isolver)))
-                call system_clock(c0, crate)
-                call cost%minimize(parms, cc)
-                call system_clock(c1)
-                csum    = csum + (c1 - c0)
-                ntimed  = ntimed + 1
-                times(ntimed) = real(c1 - c0, 8) / real(crate, 8)
-                if( irep > 1 )then
+                do istart = 1, size(ASTART)
+                    call set_parms(parms, TRUE_DFX + DSTART(1,istart), TRUE_DFY + DSTART(2,istart), &
+                        &TRUE_ANGAST + ASTART(istart), 0., .false.)
+                    call fit_limits(3, parms%angast, 0., limits)
+                    call cost%init(pspec, parms, inds, 3, limits, CASTIGTOL, solver=trim(SOLVERS(isolver)))
+                    call system_clock(c0, crate)
+                    call cost%minimize(parms, cc)
+                    call system_clock(c1)
+                    csum    = csum + (c1 - c0)
+                    ntimed  = ntimed + 1
+                    times(ntimed) = real(c1 - c0, 8) / real(crate, 8)
+                    if( irep > 1 )then
+                        call cost%kill
+                        cycle
+                    endif
+                    nevals  = nevals + cost%ospec%nevals
+                    niter   = niter  + cost%ospec%niter
+                    err_df  = max(abs(parms%dfx - TRUE_DFX), abs(parms%dfy - TRUE_DFY))
+                    err_ang = abs(modulo(parms%angast - TRUE_ANGAST + 90., 180.) - 90.)
+                    sum_df  = sum_df + err_df
+                    max_df  = max(max_df, err_df)
+                    sum_ang = sum_ang + err_ang
                     call cost%kill
-                    cycle
-                endif
-                nevals  = nevals + cost%ospec%nevals
-                niter   = niter  + cost%ospec%niter
-                err_df  = max(abs(parms%dfx - TRUE_DFX), abs(parms%dfy - TRUE_DFY))
-                err_ang = abs(modulo(parms%angast - TRUE_ANGAST + 90., 180.) - 90.)
-                sum_df  = sum_df + err_df
-                max_df  = max(max_df, err_df)
-                sum_ang = sum_ang + err_ang
-                call cost%kill
-            enddo
+                enddo
             enddo
             write(*,'(A,A6,A,F7.2,A,F6.2,A,ES10.3,A,ES10.3,A,F8.5,A,F8.5,A,F8.4)') '  LM_COMPARE ctf_cost4Dcont ', &
                 &SOLVERS(isolver), ' evals/solve ', real(nevals)/8., ' iters/solve ', real(niter)/8., &

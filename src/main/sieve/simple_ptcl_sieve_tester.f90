@@ -4,7 +4,7 @@ use simple_test_utils
 use simple_test_image_fixture, only: draw_square
 use simple_core_module_api
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
-use simple_optics_maps, only: publish_optics_map
+use simple_optics_maps,    only: publish_optics_map
 implicit none
 
 ! the completed coarse chunk of test_collect_and_reject_hard_gates and test_hand_off_applies_optics_map
@@ -18,7 +18,7 @@ integer,          parameter :: NPER_CLASS = NPARTICLES / NCLASSES
 
 !> chunks a record list whose included records are not a prefix, which must stop
 type, extends(forked_process) :: gapped_chunker
-contains
+  contains
     procedure :: execute => chunk_gapped_list
 end type gapped_chunker
 
@@ -720,7 +720,7 @@ contains
     ! the learned model off; with l_extracted the micrograph has import index 1 and the chunk a
     ! stack, as chunks built from extracted micrographs have
     subroutine make_completed_coarse_chunk( tag, ws_dir, cwd_saved, chunk_dir, completed_path, chunk_projfile,&
-            &cline_sieve, l_extracted )
+        &cline_sieve, l_extracted )
         type(string),      intent(in)    :: tag
         type(string),      intent(inout) :: ws_dir, cwd_saved, chunk_dir, completed_path, chunk_projfile
         type(cmdline),     intent(inout) :: cline_sieve
@@ -818,7 +818,7 @@ contains
     end subroutine make_completed_coarse_chunk
 
     subroutine init_test_params(params, single_pass, lpstart, lpstop_coarse, lpstop_fine, box_coarse, box_fine, &
-                                nsample_coarse, nsample_fine, ncls_coarse, ncls_fine)
+        nsample_coarse, nsample_fine, ncls_coarse, ncls_fine)
         type(parameters),           intent(inout) :: params
         character(len=*), optional, intent(in)    :: single_pass
         real, optional,             intent(in)    :: lpstart, lpstop_coarse, lpstop_fine

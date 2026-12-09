@@ -1,14 +1,14 @@
 !@descr: execution of the simple_viewer commanders
 module simple_viewer_views
-use simple_cmdline,             only: cmdline
-use simple_commanders_select2D, only: commander_select2D
+use simple_cmdline,                   only: cmdline
+use simple_commanders_select2D,       only: commander_select2D
 use simple_commanders_pick_positions, only: commander_pick_positions
 implicit none
 
 public :: exec_viewer_commander
 private
 
-type(commander_select2D) :: xselect2D
+type(commander_select2D)       :: xselect2D
 type(commander_pick_positions) :: xpick_positions
 
 contains

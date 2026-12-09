@@ -12,8 +12,8 @@ public :: automask2D_mskdiam, density_inoutside_mask
 private
 #include "simple_local_flags.inc"
 
-logical, parameter :: DEBUG         = .false.
-logical, parameter :: L_WRITE       = .false.
+logical, parameter :: DEBUG   = .false.
+logical, parameter :: L_WRITE = .false.
 
 !> What 2D automasking reads: the low-pass limit (A) before binarisation, the layers grown, the
 !> median filter window (px), the soft edge (px), tight (positive) Otsu, the mask radius (px; 0:
@@ -44,9 +44,9 @@ type, extends(image_bin) :: image_msk
     real    :: msk       = 0. !< maximum circular mask
     real    :: amsklp    = 0. !< low-pass limit
     real    :: pix_thres = 0. !< binarisation threshold
-    integer :: edge      = 6  !< edge width
-    integer :: binwidth  = 1  !< additional layers to grow
-    integer :: idim(3)   = 0  !< image dimension
+    integer :: edge      = 6 !< edge width
+    integer :: binwidth  = 1 !< additional layers to grow
+    integer :: idim(3)   = 0 !< image dimension
   contains
     procedure          :: automask3D
     procedure          :: apply_3Dmask
@@ -74,7 +74,7 @@ contains
         class(image), optional, intent(inout) :: vol_masked
         real, optional,         intent(in)    :: lp_override
         logical, optional,      intent(in)    :: l_report
-        class(image), optional, intent(inout) :: core    !< binary core before dilation
+        class(image), optional, intent(inout) :: core !< binary core before dilation
         class(image), optional, intent(inout) :: dilated !< binary envelope after dilation, before the skirt
         integer, optional,      intent(in)    :: binwidth_override, edge_override
         logical :: l_rep
@@ -252,8 +252,8 @@ contains
     !>  \brief  volume mask projector
     subroutine env_rproject(self, e, img)
         class(image_msk), intent(inout) :: self !< projector instance
-        class(ori),       intent(inout) :: e    !< Euler angle
-        type(image),      intent(inout) :: img  !< resulting projection image
+        class(ori),       intent(inout) :: e !< Euler angle
+        type(image),      intent(inout) :: img !< resulting projection image
         real, allocatable :: rmat(:,:,:)
         real    :: out_coos(3), maxrad, rad(3), thresh
         real    :: incr_k(3), rvec(3), rvec_k(3)
@@ -332,7 +332,7 @@ contains
         ccsizes = cc_img%size_ccs()
         loc     = maxloc(ccsizes,dim=1)
         ! turn it into a binary image for mask creation
-        call cc_img%cc2bin(loc)     ! the cc's label is now "1"
+        call cc_img%cc2bin(loc) ! the cc's label is now "1"
         call cc_img%masscen_cc(1, cccen)
         call cc_img%density_inoutside(msk, nin, nout, nmsk)
         call img_bin%kill_bimg

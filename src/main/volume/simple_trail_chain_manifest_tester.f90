@@ -4,7 +4,7 @@
 ! identity of each half. A manifest or header of any other version is refused and re-seeded.
 submodule (simple_trail_chain_manifest) simple_trail_chain_manifest_tester
 use simple_test_utils
-use simple_reconstructor,    only: reconstructor, rec_raw_accum_compatible, read_rec_raw_accum_header
+use simple_reconstructor, only: reconstructor, rec_raw_accum_compatible, read_rec_raw_accum_header
 implicit none
 
 contains

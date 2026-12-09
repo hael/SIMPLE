@@ -9,8 +9,8 @@ implicit none
 public :: init_graphene_subtr, calc_peaks, remove_lattices, kill_graphene_subtr
 private
 
-real, parameter :: angular_threshold = 3.0      ! Degrees
-real, parameter :: REMOVAL_HWIDTH1   = 3.       ! pixels, obscuring half-width 1
+real, parameter :: angular_threshold = 3.0 ! Degrees
+real, parameter :: REMOVAL_HWIDTH1   = 3. ! pixels, obscuring half-width 1
 real, parameter :: REMOVAL_HWIDTH2   = sqrt(6.) ! obscuring half-width 2
 real, parameter :: REMOVAL_HWIDTH3   = sqrt(3.) ! obscuring half-width 3
 
@@ -194,35 +194,35 @@ contains
             ang2 = ang
         endif
         if( allocated(pft) ) deallocate(pft)
-        contains
+    contains
 
-            subroutine range_convention( ang )
-                real, intent(inout) :: ang
-                ang = -(ang + 30.)
-                do while( ang < 0. )
-                    ang = ang+360.
-                end do
-                do while( ang > 60. )
-                    ang = ang-60.
-                end do
-            end subroutine range_convention
+        subroutine range_convention( ang )
+            real, intent(inout) :: ang
+            ang = -(ang + 30.)
+            do while( ang < 0. )
+                ang = ang+360.
+            end do
+            do while( ang > 60. )
+                ang = ang-60.
+            end do
+        end subroutine range_convention
 
-            subroutine interp_peak(ang, corr)
-                real, intent(out) :: ang, corr
-                real    :: alpha, beta, gamma, drot
-                integer :: maxind, ind
-                maxind = maxloc(corrs,dim=1,mask=corrs_mask)
-                beta   = corrs(maxind)
-                ind    = merge(nrots, maxind-1, maxind==1)
-                alpha  = corrs(ind)
-                ind    = merge(1, maxind+1, maxind==pftc%get_nrots())
-                gamma  = corrs(ind)
-                corr   = beta
-                ang    = 360.-pftc%get_rot(maxind)
-                drot   = parabolic_peak_offset(alpha, beta, gamma)
-                corr = beta -0.25*(alpha-gamma)*drot
-                ang  = ang + drot*angstep
-            end subroutine interp_peak
+        subroutine interp_peak(ang, corr)
+            real, intent(out) :: ang, corr
+            real    :: alpha, beta, gamma, drot
+            integer :: maxind, ind
+            maxind = maxloc(corrs,dim=1,mask=corrs_mask)
+            beta   = corrs(maxind)
+            ind    = merge(nrots, maxind-1, maxind==1)
+            alpha  = corrs(ind)
+            ind    = merge(1, maxind+1, maxind==pftc%get_nrots())
+            gamma  = corrs(ind)
+            corr   = beta
+            ang    = 360.-pftc%get_rot(maxind)
+            drot   = parabolic_peak_offset(alpha, beta, gamma)
+            corr = beta -0.25*(alpha-gamma)*drot
+            ang  = ang + drot*angstep
+        end subroutine interp_peak
 
     end subroutine calc_peaks
 
@@ -243,61 +243,61 @@ contains
         call remove_lattice(deg2rad(ang1))
         call remove_lattice(deg2rad(ang2))
         call img%ifft
-        contains
+    contains
 
-            subroutine remove_lattice(ang)
-                real, intent(in) :: ang
-                real, parameter :: pionsix   = PI/6.
-                real, parameter :: pionthree = PI/3.
-                real    :: b1(2), b1b2(2), rp, r, angp, rot, rxy(2), Rm(2,2)
-                integer :: rot_ind
-                rp   = real(band_inds(2))
-                r    = rp / (2.*cos(pionsix))
-                angp = ang+pionsix
-                b1b2 = rp*[cos(ang),sin(ang)]
-                ! lattice parameters (eg, band 1)
-                b1   = r*[cos(angp),sin(angp)]
-                ! remove peaks
-                !$omp parallel do default(shared) private(rot_ind,rot,Rm,rxy) schedule(static) proc_bind(close)
-                do rot_ind = 0,6
-                    rot = real(rot_ind)*pionthree
-                    Rm(1,:) = [cos(rot), -sin(rot)]
-                    Rm(2,:) = [-Rm(1,2), Rm(1,1)]
-                    ! band 1 (=b1); resolution ~ 2.14 angs
-                    rxy = matmul(Rm,b1) + real(cen)
-                    call obscure_peak(rxy, REMOVAL_HWIDTH1)
-                    ! 2. * band 1 (=2*b1); resolution ~ 1.06; generally the weaker peak
-                    rxy = matmul(Rm,2.*b1) + real(cen)
-                    call obscure_peak(rxy, REMOVAL_HWIDTH3)
-                    ! band 2 (=b1+b2); resolution ~ 1.23
-                    rxy = matmul(Rm,b1b2) + real(cen)
-                    call obscure_peak(rxy, REMOVAL_HWIDTH2)
-                enddo
-                !$omp end parallel do
-            end subroutine remove_lattice
+        subroutine remove_lattice(ang)
+            real, intent(in) :: ang
+            real, parameter :: pionsix   = PI/6.
+            real, parameter :: pionthree = PI/3.
+            real    :: b1(2), b1b2(2), rp, r, angp, rot, rxy(2), Rm(2,2)
+            integer :: rot_ind
+            rp   = real(band_inds(2))
+            r    = rp / (2.*cos(pionsix))
+            angp = ang+pionsix
+            b1b2 = rp*[cos(ang),sin(ang)]
+            ! lattice parameters (eg, band 1)
+            b1   = r*[cos(angp),sin(angp)]
+            ! remove peaks
+            !$omp parallel do default(shared) private(rot_ind,rot,Rm,rxy) schedule(static) proc_bind(close)
+            do rot_ind = 0,6
+                rot = real(rot_ind)*pionthree
+                Rm(1,:) = [cos(rot), -sin(rot)]
+                Rm(2,:) = [-Rm(1,2), Rm(1,1)]
+                ! band 1 (=b1); resolution ~ 2.14 angs
+                rxy = matmul(Rm,b1) + real(cen)
+                call obscure_peak(rxy, REMOVAL_HWIDTH1)
+                ! 2. * band 1 (=2*b1); resolution ~ 1.06; generally the weaker peak
+                rxy = matmul(Rm,2.*b1) + real(cen)
+                call obscure_peak(rxy, REMOVAL_HWIDTH3)
+                ! band 2 (=b1+b2); resolution ~ 1.23
+                rxy = matmul(Rm,b1b2) + real(cen)
+                call obscure_peak(rxy, REMOVAL_HWIDTH2)
+            enddo
+            !$omp end parallel do
+        end subroutine remove_lattice
 
-            subroutine obscure_peak(vec, hwidth)
-                real, intent(in) :: vec(2), hwidth
-                real    :: dist, w
-                integer :: lims(2,2),phys(3),i,j,h,k
-                lims(:,1) = floor(vec-hwidth)
-                lims(:,2) = ceiling(vec+hwidth)
-                do i=lims(1,1),lims(1,2)
-                    if( i <  1 .or. i > ldim(1) )cycle
-                    do j=lims(2,1),lims(2,2)
-                        if( j < 1 .or. j > ldim(2) )cycle
-                        if( i < cen(1) ) cycle
-                        dist = sqrt(sum((real([i,j])-vec)**2.)) / hwidth
-                        if( dist > 1. ) cycle
-                        h = i - cen(1)
-                        k = j - cen(2)
-                        phys = img%comp_addr_phys(h,k,0)
-                        ! quartic kernel (Epanechnikov squared)
-                        w = 1.-(1.-dist**2.)**2.
-                        call img%mul_cmat_at(phys(1), phys(2), phys(3), w)
-                    enddo
+        subroutine obscure_peak(vec, hwidth)
+            real, intent(in) :: vec(2), hwidth
+            real    :: dist, w
+            integer :: lims(2,2),phys(3),i,j,h,k
+            lims(:,1) = floor(vec-hwidth)
+            lims(:,2) = ceiling(vec+hwidth)
+            do i=lims(1,1),lims(1,2)
+                if( i <  1 .or. i > ldim(1) )cycle
+                do j=lims(2,1),lims(2,2)
+                    if( j < 1 .or. j > ldim(2) )cycle
+                    if( i < cen(1) ) cycle
+                    dist = sqrt(sum((real([i,j])-vec)**2.)) / hwidth
+                    if( dist > 1. ) cycle
+                    h = i - cen(1)
+                    k = j - cen(2)
+                    phys = img%comp_addr_phys(h,k,0)
+                    ! quartic kernel (Epanechnikov squared)
+                    w = 1.-(1.-dist**2.)**2.
+                    call img%mul_cmat_at(phys(1), phys(2), phys(3), w)
                 enddo
-            end subroutine obscure_peak
+            enddo
+        end subroutine obscure_peak
 
     end subroutine remove_lattices
 

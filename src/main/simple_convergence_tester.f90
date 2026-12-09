@@ -16,7 +16,7 @@ use simple_test_utils
 implicit none
 
 integer, parameter :: NPTCLS = 6
-integer, parameter :: NCONT  = 10   !< particles of the refine=cont rule fixture (90% is nine)
+integer, parameter :: NCONT  = 10 !< particles of the refine=cont rule fixture (90% is nine)
 real,    parameter :: TOL    = 1.e-5
 
 contains
@@ -252,7 +252,7 @@ contains
         logical           :: conv_at(8)
         integer           :: it
         call del_file(STATS_FILE)
-        res05  = [7.5, 7.0, 7.0, 6.9, 6.9, 6.9, 6.9, 6.9]  ! gain at 2, flat at 3 (stall), a late gain inside the tail
+        res05  = [7.5, 7.0, 7.0, 6.9, 6.9, 6.9, 6.9, 6.9] ! gain at 2, flat at 3 (stall), a late gain inside the tail
         res143 = [6.5, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.0]
         allocate(params)
         params%nstates          = 1
@@ -263,7 +263,7 @@ contains
         params%prob_beta_end    = 1.
         params%startit          = 1
         params%maxits           = 25
-        params%topk             = 1   ! the single draw's rules; the margin under topk > 1 has its own test
+        params%topk             = 1 ! the single draw's rules; the margin under topk > 1 has its own test
         call cline%set('trs',      5.)
         call cline%set('overlap',  0.99)
         call cline%set('fracsrch', 99.)

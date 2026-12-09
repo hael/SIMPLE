@@ -2,7 +2,7 @@
 module simple_opt_simplex
 use simple_core_module_api
 use simple_optimizer, only: optimizer
-use simple_opt_spec, only: opt_spec
+use simple_opt_spec,  only: opt_spec
 implicit none
 
 public :: opt_simplex
@@ -11,10 +11,10 @@ private
 
 type, extends(optimizer) :: opt_simplex
     private
-    real, allocatable :: p(:,:)           !< vertices of the simplex
-    real, allocatable :: y(:)             !< cost function vals
-    real, allocatable :: pb(:)            !< best point
-    real              :: yb     = 0.      !< best cost function value
+    real, allocatable :: p(:,:) !< vertices of the simplex
+    real, allocatable :: y(:) !< cost function vals
+    real, allocatable :: pb(:) !< best point
+    real              :: yb     = 0. !< best cost function value
     logical           :: exists = .false. !< to indicate existence
   contains
     procedure :: new      => new_opt_simplex
@@ -39,15 +39,15 @@ contains
     !> \brief  restarted simplex minimization
     subroutine simplex_minimize( self, spec, fun_self, lowest_cost )
         use simple_opt_subs, only: amoeba
-        class(opt_simplex), intent(inout) :: self        !< instance
-        class(opt_spec),    intent(inout) :: spec        !< specification
-        class(*),           intent(inout) :: fun_self    !< self-pointer for cost function
+        class(opt_simplex), intent(inout) :: self !< instance
+        class(opt_spec),    intent(inout) :: spec !< specification
+        class(*),           intent(inout) :: fun_self !< self-pointer for cost function
         real,               intent(out)   :: lowest_cost !< lowest cost
         real, allocatable :: lims_dyn(:,:)
         integer :: i, avgniter
         integer :: niters(spec%nrestarts)
         if( .not. associated(spec%costfun) )then
-           THROW_HARD('cost function not associated in opt_spec; simplex_minimize')
+            THROW_HARD('cost function not associated in opt_spec; simplex_minimize')
         end if
         ! initialise nevals counter
         spec%nevals = 0
@@ -91,28 +91,28 @@ contains
         spec%x      = self%pb
         lowest_cost = self%yb
 
-        contains
+    contains
 
-             !> \brief  initializes the simplex using randomized bounds
-            subroutine init( limits )
-                real, intent(in) :: limits(spec%ndim,2)
-                real    :: vtx(spec%ndim)
-                integer :: i, j
-                ! first vertex is the best-so-far solution solution
-                self%p(1,:) = self%pb
-                ! the others are obtained by randomized bounds
-                do i=2,spec%ndim + 1
-                    do j=1,spec%ndim
-                        self%p(i,j) = limits(j,1) + ran3() * (limits(j,2) - limits(j,1))
-                    end do
+        !> \brief  initializes the simplex using randomized bounds
+        subroutine init( limits )
+            real, intent(in) :: limits(spec%ndim,2)
+            real    :: vtx(spec%ndim)
+            integer :: i, j
+            ! first vertex is the best-so-far solution solution
+            self%p(1,:) = self%pb
+            ! the others are obtained by randomized bounds
+            do i=2,spec%ndim + 1
+                do j=1,spec%ndim
+                    self%p(i,j) = limits(j,1) + ran3() * (limits(j,2) - limits(j,1))
                 end do
-                ! calculate costs
-                do i=1,spec%ndim + 1
-                    vtx       = self%p(i,:) ! a row of p is strided
-                    self%y(i) = spec%costfun(fun_self, vtx, spec%ndim)
-                    spec%nevals = spec%nevals + 1
-                end do
-            end subroutine init
+            end do
+            ! calculate costs
+            do i=1,spec%ndim + 1
+                vtx       = self%p(i,:) ! a row of p is strided
+                self%y(i) = spec%costfun(fun_self, vtx, spec%ndim)
+                spec%nevals = spec%nevals + 1
+            end do
+        end subroutine init
 
     end subroutine simplex_minimize
 

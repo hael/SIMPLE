@@ -63,11 +63,11 @@ contains
             THROW_HARD ('only even logical dims supported; new')
         endif
         ! set constants
-        self%nptcls = self%pfromto(2) - self%pfromto(1) + 1   !< the total number of particles in partition
-        self%nrefs  = nrefs                                   !< the number of references (logically indexded [1,nrefs])
+        self%nptcls = self%pfromto(2) - self%pfromto(1) + 1 !< the total number of particles in partition
+        self%nrefs  = nrefs !< the number of references (logically indexded [1,nrefs])
         if( params%pftsz < 1 ) THROW_HARD('Illegal value for params%pftsz')
-        self%pftsz  = params%pftsz                            !< size of reference (number of vectors used for matching,determined by radius of molecule)
-        self%nrots  = 2 * self%pftsz                          !< number of in-plane rotations for one pft  (pftsz*2)
+        self%pftsz  = params%pftsz !< size of reference (number of vectors used for matching,determined by radius of molecule)
+        self%nrots  = 2 * self%pftsz !< number of in-plane rotations for one pft  (pftsz*2)
         ! generate polar coordinates
         allocate( self%polar(2,self%kfromto(1):self%interpklim,self%nrots),&
                     &self%angtab(self%nrots), polar_here(2*self%nrots))
@@ -97,8 +97,8 @@ contains
         self%argtransf_shellone(:self%pftsz  ) = real(polar_here(:self%pftsz),dp)                        * A(1) ! x-part
         self%argtransf_shellone(self%pftsz+1:) = real(polar_here(self%nrots+1:self%nrots+self%pftsz),dp) * A(2) ! y-part
         ! all shells in resolution range
-        self%argtransf(:self%pftsz,:)     = transpose(real(self%polar(1,self%kfromto(1):self%interpklim,:self%pftsz),dp)) * A(1)  ! h-part
-        self%argtransf(self%pftsz + 1:,:) = transpose(real(self%polar(2,self%kfromto(1):self%interpklim,:self%pftsz),dp)) * A(2)  ! k-part
+        self%argtransf(:self%pftsz,:)     = transpose(real(self%polar(1,self%kfromto(1):self%interpklim,:self%pftsz),dp)) * A(1) ! h-part
+        self%argtransf(self%pftsz + 1:,:) = transpose(real(self%polar(2,self%kfromto(1):self%interpklim,:self%pftsz),dp)) * A(2) ! k-part
         ! allocate others
         allocate(self%pfts_refs(self%pftsz,self%kfromto(1):self%interpklim,self%nrefs,N_REF_PARITIES),&
                 &self%pfts_ptcls(self%pftsz,self%kfromto(1):self%interpklim,1:self%nptcls),&

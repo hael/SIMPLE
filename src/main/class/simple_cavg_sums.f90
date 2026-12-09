@@ -15,15 +15,15 @@ public :: run_all_cavg_sums_tests
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: CAVG_SUMS_STATE    = 1
-integer,          parameter :: CAVG_SUMS_CONTRIB  = 2
-integer,          parameter :: CAVG_SUMS_OK       = 0       ! read status
-integer,          parameter :: CAVG_SUMS_MISSING  = 1
-integer,          parameter :: CAVG_SUMS_CORRUPT  = 2
-integer,          parameter :: CAVG_SUMS_MISMATCH = 3
-integer,          parameter :: FORMAT_VERSION     = 1
-character(len=16),parameter :: MAGIC              = 'SIMPLE_CAVGSUMS1'
-character(len=*), parameter :: TMP_SUFFIX         = '.tmp'
+integer,           parameter :: CAVG_SUMS_STATE    = 1
+integer,           parameter :: CAVG_SUMS_CONTRIB  = 2
+integer,           parameter :: CAVG_SUMS_OK       = 0 ! read status
+integer,           parameter :: CAVG_SUMS_MISSING  = 1
+integer,           parameter :: CAVG_SUMS_CORRUPT  = 2
+integer,           parameter :: CAVG_SUMS_MISMATCH = 3
+integer,           parameter :: FORMAT_VERSION     = 1
+character(len=16), parameter :: MAGIC              = 'SIMPLE_CAVGSUMS1'
+character(len=*),  parameter :: TMP_SUFFIX         = '.tmp'
 
 type :: cavg_sums
     private
@@ -34,10 +34,10 @@ type :: cavg_sums
     integer                  :: part      = 0
     real                     :: smpd_crop = 0.
     logical                  :: l_frac    = .false.
-    real, allocatable        :: mrep(:)        ! STATE: represented population M(c)
-    real, allocatable        :: offsets(:,:)   ! CONTRIBUTION: centering offsets (2,ncls)
-    integer, allocatable     :: eo_pops(:,:)   ! CONTRIBUTION: accumulated even/odd counts (2,ncls)
-    complex(sp), allocatable :: cmat(:,:,:,:)  ! numerators (cshape(1),cshape(2),ncls,even:odd)
+    real, allocatable        :: mrep(:) ! STATE: represented population M(c)
+    real, allocatable        :: offsets(:,:) ! CONTRIBUTION: centering offsets (2,ncls)
+    integer, allocatable     :: eo_pops(:,:) ! CONTRIBUTION: accumulated even/odd counts (2,ncls)
+    complex(sp), allocatable :: cmat(:,:,:,:) ! numerators (cshape(1),cshape(2),ncls,even:odd)
     real, allocatable        :: ctfsq(:,:,:,:) ! CTF^2 sums, same shape
     logical                  :: exists    = .false.
   contains
@@ -429,9 +429,9 @@ contains
         integer, intent(in) :: ncls, cshape(2)
         integer(kind=8) :: nvox
         nvox = int(cshape(1),8) * int(cshape(2),8) * int(ncls,8)
-        payload_bytes = 4_8 * int(ncls,8) * 5_8 &   ! mrep, offsets(2,:), eo_pops(2,:)
-            &         + 8_8 * nvox * 2_8        &   ! cmat even/odd
-            &         + 4_8 * nvox * 2_8            ! ctfsq even/odd
+        payload_bytes = 4_8 * int(ncls,8) * 5_8 & ! mrep, offsets(2,:), eo_pops(2,:)
+            &         + 8_8 * nvox * 2_8        & ! cmat even/odd
+            &         + 4_8 * nvox * 2_8 ! ctfsq even/odd
     end function payload_bytes
 
 end module simple_cavg_sums

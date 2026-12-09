@@ -69,8 +69,8 @@ contains
     end subroutine exec_rec3D
 
     subroutine exec_rec3D_distr_worker( self, cline )
-        use simple_rec3D_exec, only: rec3D_worker_exec
-        use simple_state_weight_set,   only: state_weight_set
+        use simple_rec3D_exec,       only: rec3D_worker_exec
+        use simple_state_weight_set, only: state_weight_set
         class(commander_rec3D_worker), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
         integer, allocatable :: pinds(:)

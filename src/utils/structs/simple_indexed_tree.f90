@@ -175,7 +175,7 @@ contains
         call grow(self%first_child)
         call grow(self%last_child)
         call grow(self%next_sibling)
-      contains
+    contains
         subroutine grow( values )
             integer, allocatable, intent(inout) :: values(:)
             integer, allocatable :: tmp(:)

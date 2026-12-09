@@ -5,10 +5,10 @@
 !
 module simple_extract_strategy
 use simple_commanders_api
-use simple_parameters, only: parameters
-use simple_cmdline,    only: cmdline
-use simple_qsys_env,   only: qsys_env
-use simple_sp_project, only: sp_project
+use simple_parameters,   only: parameters
+use simple_cmdline,      only: cmdline
+use simple_qsys_env,     only: qsys_env
+use simple_sp_project,   only: sp_project
 use simple_imgarr_utils, only: dealloc_imgarr
 use simple_image,        only: window_inside
 implicit none
@@ -25,7 +25,7 @@ private
 ! Strategy interface
 ! --------------------------------------------------------------------
 type, abstract :: extract_strategy
-contains
+  contains
     procedure(apply_defaults_interface), deferred :: apply_defaults
     procedure(init_interface),           deferred :: initialize
     procedure(exec_interface),           deferred :: execute
@@ -36,7 +36,7 @@ end type extract_strategy
 
 ! Shared-memory / distributed-worker strategy
 type, extends(extract_strategy) :: extract_inmem_strategy
-contains
+  contains
     procedure :: apply_defaults => inmem_apply_defaults
     procedure :: initialize     => inmem_initialize
     procedure :: execute        => inmem_execute
@@ -52,7 +52,7 @@ type, extends(extract_strategy) :: extract_distr_strategy
     type(chash)               :: job_descr
     type(string), allocatable :: boxfiles(:)
     integer                   :: nmics_tot = 0
-contains
+  contains
     procedure :: apply_defaults => distr_apply_defaults
     procedure :: initialize     => distr_initialize
     procedure :: execute        => distr_execute
@@ -171,7 +171,7 @@ contains
         class(cmdline),                intent(inout) :: cline
         call set_extract_defaults(cline)
         call cline%set('oritype', 'mic')
-        call cline%set('mkdir',   'no')  ! keep worker behavior (avoid nested dirs)
+        call cline%set('mkdir',   'no') ! keep worker behavior (avoid nested dirs)
     end subroutine inmem_apply_defaults
 
     subroutine inmem_initialize(self, params, cline)
@@ -182,8 +182,8 @@ contains
     end subroutine inmem_initialize
 
     subroutine inmem_execute(self, params, cline)
-        use simple_ctf_estimate_fit,    only: ctf_estimate_fit
-        use simple_particle_extractor,  only: ptcl_extractor
+        use simple_ctf_estimate_fit,   only: ctf_estimate_fit
+        use simple_particle_extractor, only: ptcl_extractor
         class(extract_inmem_strategy), intent(inout) :: self
         type(parameters),              intent(inout) :: params
         class(cmdline),                intent(inout) :: cline
@@ -473,28 +473,28 @@ contains
         call os_mic%kill
         call spproj%kill
 
-        contains
+    contains
 
-            subroutine prepimgbatch( batchsz )
-                integer, intent(in) :: batchsz
-                integer :: i
-                logical :: doprep
-                doprep = .false.
-                if( .not. allocated(imgs) )then
-                    doprep = .true.
-                else
-                    if( batchsz > size(imgs) ) doprep = .true.
-                    if( doprep ) call dealloc_imgarr(imgs)
-                endif
-                if( doprep )then
-                    allocate(imgs(batchsz))
-                    !$omp parallel do default(shared) private(i) schedule(static) proc_bind(close)
-                    do i = 1,batchsz
-                        call imgs(i)%new([params%box, params%box, 1], params%smpd, wthreads=.false.)
-                    end do
-                    !$omp end parallel do
-                endif
-            end subroutine prepimgbatch
+        subroutine prepimgbatch( batchsz )
+            integer, intent(in) :: batchsz
+            integer :: i
+            logical :: doprep
+            doprep = .false.
+            if( .not. allocated(imgs) )then
+                doprep = .true.
+            else
+                if( batchsz > size(imgs) ) doprep = .true.
+                if( doprep ) call dealloc_imgarr(imgs)
+            endif
+            if( doprep )then
+                allocate(imgs(batchsz))
+                !$omp parallel do default(shared) private(i) schedule(static) proc_bind(close)
+                do i = 1,batchsz
+                    call imgs(i)%new([params%box, params%box, 1], params%smpd, wthreads=.false.)
+                end do
+                !$omp end parallel do
+            endif
+        end subroutine prepimgbatch
 
     end subroutine inmem_execute
 

@@ -26,16 +26,16 @@
 !   restored before execute returns.
 !==============================================================================
 module simple_commanders_stream_p07_solve3D_multistate
-use simple_defs,                    only: logfhandle
-use simple_error,                   only: simple_exception
-use simple_defs_fname,              only: METADATA_EXT
-use simple_jiffys,                  only: simple_end
-use simple_cmdline,                 only: cmdline
-use simple_commander_base,          only: commander_base
-use simple_stream_stage_solve3D, only: stream_stage_solve3D
-use simple_stream_sigterm,          only: install_sigterm_handler, restore_sigterm_handler, sigterm_received
+use simple_defs,                                   only: logfhandle
+use simple_error,                                  only: simple_exception
+use simple_defs_fname,                             only: METADATA_EXT
+use simple_jiffys,                                 only: simple_end
+use simple_cmdline,                                only: cmdline
+use simple_commander_base,                         only: commander_base
+use simple_stream_stage_solve3D,                   only: stream_stage_solve3D
+use simple_stream_sigterm,                         only: install_sigterm_handler, restore_sigterm_handler, sigterm_received
 use simple_gui_metadata_stream_solve3D_multistate, only: MAX_STATES_SOLVE3D_MULTISTATE
-use simple_defs_stream_commanders,  only: P07_NSTATES, P07_NPARTS3D, P07_NTHR3D
+use simple_defs_stream_commanders,                 only: P07_NSTATES, P07_NPARTS3D, P07_NTHR3D
 implicit none
 #include "simple_local_flags.inc"
 

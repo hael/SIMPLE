@@ -1,16 +1,16 @@
 !@descr: instantiable class-average quality decision model
 module simple_cavg_quality_model
-use simple_defs,               only: LONGSTRLEN, XLONGSTRLEN
-use simple_error,              only: simple_exception
-use simple_string_utils,       only: lowercase, uppercase, fortran_symbol_from_string, fortran_quote
-use simple_cavg_quality_types, only: CAVG_QUALITY_NFEATS, CAVG_QUALITY_MAX_INTERACTIONS, EPS, &
+use simple_defs,                 only: LONGSTRLEN, XLONGSTRLEN
+use simple_error,                only: simple_exception
+use simple_string_utils,         only: lowercase, uppercase, fortran_symbol_from_string, fortran_quote
+use simple_cavg_quality_types,   only: CAVG_QUALITY_NFEATS, CAVG_QUALITY_MAX_INTERACTIONS, EPS, &
     CAVG_QUALITY_CONTEXT_CHUNK, CAVG_QUALITY_CONTEXT_POOL, CAVG_QUALITY_CONTEXT_SIEVE, CAVG_QUALITY_CONTEXT_NANO, &
     CAVG_RELATIONAL_SCHEMA_NONE, &
     CAVG_RELATIONAL_SCHEMA_CORR_KNN_SIGNAL_V1, &
     CAVG_RELATIONAL_DEFAULT_KNN, CAVG_RELATIONAL_DEFAULT_CORR_HP, CAVG_RELATIONAL_DEFAULT_CORR_LP, &
     CAVG_RELATIONAL_DEFAULT_CORR_TRS, &
     cavg_quality_model_spec, cavg_quality_result, CAVG_REJECT_REASON_MODEL
-use simple_cavg_quality_feats, only: cavg_quality_feature_name, cavg_quality_bank_size
+use simple_cavg_quality_feats,   only: cavg_quality_feature_name, cavg_quality_bank_size
 use simple_cavg_quality_lattice, only: LAT_LATTICE_PEAK, LAT_PEAK_MIN
 implicit none
 private
@@ -29,14 +29,14 @@ public :: write_cavg_quality_model_builtin_code
 ! Built-in presets are complete model specifications. To promote a learned
 ! model into the code, add a named preset and include it in both public and
 ! printable built-in model inventories below.
-character(len=*), parameter :: CAVG_QUALITY_MODEL_CHUNK_DEFAULT = 'chunk100mics'
-character(len=*), parameter :: CAVG_QUALITY_MODEL_SIEVE_DEFAULT = 'sieve'
-character(len=*), parameter :: CAVG_QUALITY_MODEL_POOL_DEFAULT  = 'pool'
-character(len=*), parameter :: CAVG_QUALITY_MODEL_NANO_DEFAULT  = 'nano'
+character(len=*),  parameter :: CAVG_QUALITY_MODEL_CHUNK_DEFAULT = 'chunk100mics'
+character(len=*),  parameter :: CAVG_QUALITY_MODEL_SIEVE_DEFAULT = 'sieve'
+character(len=*),  parameter :: CAVG_QUALITY_MODEL_POOL_DEFAULT  = 'pool'
+character(len=*),  parameter :: CAVG_QUALITY_MODEL_NANO_DEFAULT  = 'nano'
 character(len=64), parameter :: CAVG_QUALITY_BUILTIN_MODELS(4) = [character(len=64) :: &
     CAVG_QUALITY_MODEL_CHUNK_DEFAULT, CAVG_QUALITY_MODEL_SIEVE_DEFAULT, CAVG_QUALITY_MODEL_POOL_DEFAULT, &
     CAVG_QUALITY_MODEL_NANO_DEFAULT]
-character(len=*), parameter :: BUILTIN_MODEL_NAMES = CAVG_QUALITY_MODEL_CHUNK_DEFAULT // '|' // &
+character(len=*),  parameter :: BUILTIN_MODEL_NAMES = CAVG_QUALITY_MODEL_CHUNK_DEFAULT // '|' // &
     CAVG_QUALITY_MODEL_SIEVE_DEFAULT // '|' // CAVG_QUALITY_MODEL_POOL_DEFAULT // '|' // CAVG_QUALITY_MODEL_NANO_DEFAULT
 !> the nano preset is a threshold on lattice_peak, the log10 ratio of the strongest smoothed Fourier peak in the
 !! 3 A-Nyquist band to its ring mean, which enters the nano bank raw: LAT_PEAK_MIN by default (set for recall, see
@@ -51,7 +51,7 @@ real, parameter :: NANO_LATTICE_PEAK_SCALE = 0.1
 ! logistic artifact learned from
 ! an out-of-tree chunk training set.
 character(len=*), parameter :: CHUNK100MICS_FEATURE_POLICY = 'microchunk_plus_score_signal'
-real, parameter :: CAVG_QUALITY_LOGISTIC_WEIGHTS(CAVG_QUALITY_NFEATS) = [ &
+real,             parameter :: CAVG_QUALITY_LOGISTIC_WEIGHTS(CAVG_QUALITY_NFEATS) = [ &
     7.142857E-02, 7.142857E-02, 7.142857E-02, 7.142857E-02, &
     7.142857E-02, 7.142857E-02, 7.142857E-02, 7.142857E-02, &
     7.142857E-02, 7.142857E-02, 7.142857E-02, 7.142857E-02, &
@@ -76,7 +76,7 @@ type :: cavg_quality_model
     real              :: relational_corr_lp                                      = 0.0
     real              :: relational_corr_trs                                     = 0.0
     real              :: relational_coefficient                                  = 0.0
-contains
+  contains
     procedure :: init_preset
     procedure :: set_nano_threshold
     procedure :: init_spec
@@ -191,34 +191,34 @@ contains
         spec%weights                 = CAVG_QUALITY_LOGISTIC_WEIGHTS
         spec%intercept               = 2.802381E+00
         spec%linear_coefficients     = [ &
-           -5.841123E-01,  6.280109E-01, -2.764060E-01,  1.036179E+00, &
-           -7.276409E-01,  5.576301E-01, -1.771272E-01, -4.475693E-02, &
+            -5.841123E-01,  6.280109E-01, -2.764060E-01,  1.036179E+00, &
+            -7.276409E-01,  5.576301E-01, -1.771272E-01, -4.475693E-02, &
             2.538559E-01, -4.135939E-01,  7.407248E-01, -3.170226E-01, &
             2.768010E+00,  5.132661E-01 ]
         call set_pairwise_interactions_for_feature_count(spec, 14, [ &
-           -5.016133E-01,  2.286104E-03,  6.567349E-01, -9.844457E-01, &
+            -5.016133E-01,  2.286104E-03,  6.567349E-01, -9.844457E-01, &
             4.001724E-01,  8.693924E-01,  7.284134E-01, -2.955010E-01, &
-           -5.959087E-01,  8.986003E-01, -4.522021E-01,  5.249431E-01, &
+            -5.959087E-01,  8.986003E-01, -4.522021E-01,  5.249431E-01, &
             4.998736E-01,  7.446390E-03, -1.947948E-01,  7.215320E-02, &
-           -1.647213E-01, -1.089008E-01, -5.241460E-01,  1.061381E-01, &
-           -1.016107E-01,  2.078417E-01, -1.008714E-01,  1.364482E+00, &
-           -1.701328E-01, -5.651891E-02,  1.481122E-01, -5.923793E-01, &
+            -1.647213E-01, -1.089008E-01, -5.241460E-01,  1.061381E-01, &
+            -1.016107E-01,  2.078417E-01, -1.008714E-01,  1.364482E+00, &
+            -1.701328E-01, -5.651891E-02,  1.481122E-01, -5.923793E-01, &
             2.441176E-01,  3.966064E-01, -1.921423E-01, -3.747033E-01, &
-           -3.324885E-01,  3.396430E-01, -2.124085E-01, -2.583523E-01, &
-           -2.673632E-01, -3.769121E-01,  9.726956E-01, -8.286975E-02, &
-           -2.729041E-01, -4.568700E-01,  2.382788E-01, -6.906177E-01, &
-           -1.946201E-01, -4.144796E-01,  2.073843E-01,  4.982973E-02, &
+            -3.324885E-01,  3.396430E-01, -2.124085E-01, -2.583523E-01, &
+            -2.673632E-01, -3.769121E-01,  9.726956E-01, -8.286975E-02, &
+            -2.729041E-01, -4.568700E-01,  2.382788E-01, -6.906177E-01, &
+            -1.946201E-01, -4.144796E-01,  2.073843E-01,  4.982973E-02, &
             6.386595E-01, -3.007336E-01, -1.482573E-02,  4.862371E-02, &
             2.569429E-01, -1.767143E-01,  2.898083E-01, -9.003410E-01, &
-           -6.977128E-01,  6.913373E-02, -8.214340E-02,  5.055159E-02, &
+            -6.977128E-01,  6.913373E-02, -8.214340E-02,  5.055159E-02, &
             1.103404E-01, -4.825652E-01,  3.560530E-01,  2.035851E-01, &
-           -5.634665E-01, -5.736839E-01, -1.286691E-01, -8.029981E-01, &
-           -7.644567E-01, -4.376983E-02, -1.081729E-01, -1.196917E-02, &
-           -4.971317E-01, -3.948403E-01, -1.028552E+00,  1.349212E-01, &
+            -5.634665E-01, -5.736839E-01, -1.286691E-01, -8.029981E-01, &
+            -7.644567E-01, -4.376983E-02, -1.081729E-01, -1.196917E-02, &
+            -4.971317E-01, -3.948403E-01, -1.028552E+00,  1.349212E-01, &
             2.116886E-02,  4.029729E-01,  7.093447E-01,  6.204602E-01, &
-           -3.332528E-01,  1.358440E-02,  1.395677E-01, -5.286202E-01, &
+            -3.332528E-01,  1.358440E-02,  1.395677E-01, -5.286202E-01, &
             1.052782E-01, -6.519729E-01,  1.541351E-01, -2.955521E-01, &
-           -1.872015E-01,  2.358026E-01,  2.090225E-02 ])
+            -1.872015E-01,  2.358026E-01,  2.090225E-02 ])
         spec%prob_threshold          = 3.500000E-01
         spec%regularization_lambda   = 1.000000E-03
         spec%calibration_temperature = 1.000000E+00
@@ -689,26 +689,26 @@ contains
         class(cavg_quality_model), intent(inout) :: self
         integer :: iterm, nfeats
         select case(trim(self%context))
-        case(CAVG_QUALITY_CONTEXT_CHUNK, CAVG_QUALITY_CONTEXT_POOL, CAVG_QUALITY_CONTEXT_SIEVE, CAVG_QUALITY_CONTEXT_NANO)
-            continue
-        case default
-            THROW_HARD('normalize: model context must be chunk, pool, sieve or nano')
+            case(CAVG_QUALITY_CONTEXT_CHUNK, CAVG_QUALITY_CONTEXT_POOL, CAVG_QUALITY_CONTEXT_SIEVE, CAVG_QUALITY_CONTEXT_NANO)
+                continue
+            case default
+                THROW_HARD('normalize: model context must be chunk, pool, sieve or nano')
         end select
         select case(trim(self%relational_feature_schema))
-        case(CAVG_RELATIONAL_SCHEMA_CORR_KNN_SIGNAL_V1)
-            if( self%relational_knn < 1 ) THROW_HARD('normalize: relational_knn must be positive')
-            if( self%relational_corr_hp <= 0.0 .or. self%relational_corr_lp <= 0.0 .or. &
-                self%relational_corr_hp < self%relational_corr_lp ) &
-                THROW_HARD('normalize: invalid relational correlation limits')
-            if( self%relational_corr_trs < 0.0 ) THROW_HARD('normalize: relational shift range must be nonnegative')
-        case(CAVG_RELATIONAL_SCHEMA_NONE)
-            ! the nano context may do without the relational term (the nano preset); the cryo-EM contexts require it
-            if( trim(self%context) /= CAVG_QUALITY_CONTEXT_NANO ) &
+            case(CAVG_RELATIONAL_SCHEMA_CORR_KNN_SIGNAL_V1)
+                if( self%relational_knn < 1 ) THROW_HARD('normalize: relational_knn must be positive')
+                if( self%relational_corr_hp <= 0.0 .or. self%relational_corr_lp <= 0.0 .or. &
+                    self%relational_corr_hp < self%relational_corr_lp ) &
+                    THROW_HARD('normalize: invalid relational correlation limits')
+                if( self%relational_corr_trs < 0.0 ) THROW_HARD('normalize: relational shift range must be nonnegative')
+            case(CAVG_RELATIONAL_SCHEMA_NONE)
+                ! the nano context may do without the relational term (the nano preset); the cryo-EM contexts require it
+                if( trim(self%context) /= CAVG_QUALITY_CONTEXT_NANO ) &
+                    THROW_HARD('normalize: relational_feature_schema=corr_knn_signal_v1 is required')
+                if( abs(self%relational_coefficient) > EPS ) &
+                    THROW_HARD('normalize: a model without a relational schema cannot carry a relational coefficient')
+            case default
                 THROW_HARD('normalize: relational_feature_schema=corr_knn_signal_v1 is required')
-            if( abs(self%relational_coefficient) > EPS ) &
-                THROW_HARD('normalize: a model without a relational schema cannot carry a relational coefficient')
-        case default
-            THROW_HARD('normalize: relational_feature_schema=corr_knn_signal_v1 is required')
         end select
         self%prob_threshold          = min(1.0, max(0.0, self%prob_threshold))
         self%calibration_temperature = max(EPS, self%calibration_temperature)
@@ -959,15 +959,15 @@ contains
             call parse_model_key_value(line, key, val, ok_line)
             if( .not. ok_line ) cycle
             select case(trim(key))
-            case('model_version')
-                read(val,*,iostat=parse_ios) model_version
-            case('relational_feature_schema')
-                have_relational_schema = .true.
-            case('preset')
-                preset_name = trim(val)
-                have_preset = .true.
-            case('context')
-                file_context = trim(val)
+                case('model_version')
+                    read(val,*,iostat=parse_ios) model_version
+                case('relational_feature_schema')
+                    have_relational_schema = .true.
+                case('preset')
+                    preset_name = trim(val)
+                    have_preset = .true.
+                case('context')
+                    file_context = trim(val)
             end select
         end do
         if( have_preset ) call self%init_preset(trim(preset_name))

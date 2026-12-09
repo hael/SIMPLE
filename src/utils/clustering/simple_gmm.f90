@@ -20,15 +20,15 @@ public :: gmm
 private
 #include "simple_local_flags.inc"
 
-integer,  parameter :: GMM_MAX_RESPAWN = 8      !< respawns per fit
+integer,  parameter :: GMM_MAX_RESPAWN = 8 !< respawns per fit
 real(dp), parameter :: GMM_MERGE_D2    = 1.0_dp !< squared Mahalanobis separation below which two means are one
 
 type gmm
     private
     integer               :: n          = 0, d = 0, k = 0
     integer               :: maxits     = 0
-    integer               :: niters     = 0     !< EM iterations of the last fit
-    integer               :: nrespawn   = 0     !< respawns of the last fit
+    integer               :: niters     = 0 !< EM iterations of the last fit
+    integer               :: nrespawn   = 0 !< respawns of the last fit
     real(dp)              :: reg        = 0._dp !< ridge added to the tied covariance
     real(dp)              :: tol        = 0._dp !< relative log-likelihood change of convergence
     real(dp)              :: pi_floor   = 0._dp !< mixing-proportion floor (0: none)
@@ -36,12 +36,12 @@ type gmm
     real(dp)              :: ll         = 0._dp !< mean log-likelihood per point of the last fit
     logical               :: l_respawn  = .true.
     logical               :: l_fitted   = .false.
-    real(dp), allocatable :: X(:,:)             !< (n,d) points
-    real(dp), allocatable :: mu(:,:)            !< (d,k) component means
-    real(dp), allocatable :: S(:,:)             !< (d,d) tied covariance
-    real(dp), allocatable :: pival(:)           !< (k) mixing proportions
-    real(dp), allocatable :: resp(:,:)          !< (n,k) responsibilities
-    real(dp), allocatable :: nresp(:)           !< (k) responsibility mass
+    real(dp), allocatable :: X(:,:) !< (n,d) points
+    real(dp), allocatable :: mu(:,:) !< (d,k) component means
+    real(dp), allocatable :: S(:,:) !< (d,d) tied covariance
+    real(dp), allocatable :: pival(:) !< (k) mixing proportions
+    real(dp), allocatable :: resp(:,:) !< (n,k) responsibilities
+    real(dp), allocatable :: nresp(:) !< (k) responsibility mass
     logical               :: exists     = .false.
   contains
     procedure          :: new
@@ -66,15 +66,15 @@ contains
     !>  \brief  is a constructor
     subroutine new( self, X, k, means0, reg, tol, maxits, pi_floor, resp_floor, respawn )
         class(gmm),         intent(inout) :: self
-        real(dp),           intent(in)    :: X(:,:)      !< (n,d) points
-        integer,            intent(in)    :: k           !< nr of components
+        real(dp),           intent(in)    :: X(:,:) !< (n,d) points
+        integer,            intent(in)    :: k !< nr of components
         real(dp),           intent(in)    :: means0(:,:) !< (d,k) initial means
-        real(dp),           intent(in)    :: reg         !< ridge of the tied covariance
-        real(dp),           intent(in)    :: tol         !< relative log-likelihood change of convergence
-        integer,            intent(in)    :: maxits      !< EM iteration cap
-        real(dp), optional, intent(in)    :: pi_floor    !< mixing-proportion floor (default none)
-        real(dp), optional, intent(in)    :: resp_floor  !< responsibility floor of get_resp (default none)
-        logical, optional,  intent(in)    :: respawn     !< respawn redundant components (default yes)
+        real(dp),           intent(in)    :: reg !< ridge of the tied covariance
+        real(dp),           intent(in)    :: tol !< relative log-likelihood change of convergence
+        integer,            intent(in)    :: maxits !< EM iteration cap
+        real(dp), optional, intent(in)    :: pi_floor !< mixing-proportion floor (default none)
+        real(dp), optional, intent(in)    :: resp_floor !< responsibility floor of get_resp (default none)
+        logical, optional,  intent(in)    :: respawn !< respawn redundant components (default yes)
         call self%kill
         self%n = size(X,1)
         self%d = size(X,2)

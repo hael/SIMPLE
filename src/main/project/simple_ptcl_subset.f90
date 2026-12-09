@@ -10,11 +10,11 @@ contains
 
     subroutine select_ptcl_subset(project, nkeep, nspace, pgrp, score_key, state, selected, status, message, rebalance_eo)
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-        use simple_oris,         only: oris
-        use simple_ori,          only: ori
-        use simple_sym,          only: sym, is_valid_pointgroup
-        use simple_type_defs,    only: class_sample
-        use simple_eo_partition, only: eo_partition_status, EO_COMPLETE, repartition_selected_halves
+        use simple_oris,                   only: oris
+        use simple_ori,                    only: ori
+        use simple_sym,                    only: sym, is_valid_pointgroup
+        use simple_type_defs,              only: class_sample
+        use simple_eo_partition,           only: eo_partition_status, EO_COMPLETE, repartition_selected_halves
         class(sp_project),    intent(inout) :: project
         integer,              intent(in)    :: nkeep, nspace, state
         character(len=*),     intent(in)    :: pgrp, score_key

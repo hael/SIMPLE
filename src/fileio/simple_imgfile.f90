@@ -23,13 +23,13 @@ public :: imgfile, simple_float16_to_float32
 private
 #include "simple_local_flags.inc"
 
-integer,       parameter :: TIFF_SAMPLEFORMAT_UINT          = 1
-integer,       parameter :: TIFF_SAMPLEFORMAT_INT           = 2
-integer,       parameter :: TIFF_SAMPLEFORMAT_IEEEFP        = 3
-integer,       parameter :: TIFF_SAMPLEFORMAT_VOID          = 4
-integer,       parameter :: TIFF_SAMPLEFORMAT_COMPLEXINT    = 5
-integer,       parameter :: TIFF_SAMPLEFORMAT_COMPLEXIEEEFP = 6
-integer,       parameter :: FLOAT16_WRITE_BUFFER_ELEMS      = 1024 * 1024
+integer, parameter :: TIFF_SAMPLEFORMAT_UINT          = 1
+integer, parameter :: TIFF_SAMPLEFORMAT_INT           = 2
+integer, parameter :: TIFF_SAMPLEFORMAT_IEEEFP        = 3
+integer, parameter :: TIFF_SAMPLEFORMAT_VOID          = 4
+integer, parameter :: TIFF_SAMPLEFORMAT_COMPLEXINT    = 5
+integer, parameter :: TIFF_SAMPLEFORMAT_COMPLEXIEEEFP = 6
+integer, parameter :: FLOAT16_WRITE_BUFFER_ELEMS      = 1024 * 1024
 
 interface
 
@@ -53,15 +53,15 @@ end interface
 
 type imgfile
     private
-    class(ImgHead), allocatable  :: overall_head             !< Overall image head object
-    integer(kind=2), allocatable :: float16_write_buffer(:)  !< Reusable buffer for MRC mode-12 output
-    type(string)                 :: fname                    !< Filename
-    character(len=1)             :: head_format    = ''      !< 'M' (MRC), 'S' (SPIDER) file format
-    integer                      :: funit          = 0       !< Unit number
+    class(ImgHead), allocatable  :: overall_head !< Overall image head object
+    integer(kind=2), allocatable :: float16_write_buffer(:) !< Reusable buffer for MRC mode-12 output
+    type(string)                 :: fname !< Filename
+    character(len=1)             :: head_format    = '' !< 'M' (MRC), 'S' (SPIDER) file format
+    integer                      :: funit          = 0 !< Unit number
     logical                      :: was_written_to = .false. !< Indicates whether data was written to the file since it was opened
     logical                      :: isvol          = .false. !< Indicates if SPIDER file is volume or stack
     logical                      :: existence      = .false. !< Set to true when the object exists, false when it's closed
-contains
+  contains
     procedure          :: open
     procedure, private :: open_local
     procedure, private :: prepare_float16_write_buffer
@@ -90,14 +90,14 @@ end type imgfile
 contains
 
     subroutine open( self, fname, ldim, smpd, del_if_exists, formatchar, readhead, rwaction )
-        class(imgfile),             intent(inout) :: self          !< Imagefile object to be created
-        class(string),              intent(in)    :: fname         !< Filename
-        integer,                    intent(in)    :: ldim(3)       !< logical dimension of image/stack
-        real,                       intent(in)    :: smpd          !< Pixel size of image data (in Angstroms)
+        class(imgfile),             intent(inout) :: self !< Imagefile object to be created
+        class(string),              intent(in)    :: fname !< Filename
+        integer,                    intent(in)    :: ldim(3) !< logical dimension of image/stack
+        real,                       intent(in)    :: smpd !< Pixel size of image data (in Angstroms)
         logical, optional,          intent(in)    :: del_if_exists !< If the file already exists on disk, replace it
-        character(len=1), optional, intent(in)    :: formatchar    !< file format character flag
-        logical, optional,          intent(in)    :: readhead      !< header read indicator
-        character(len=*), optional, intent(in)    :: rwaction      !< action flag
+        character(len=1), optional, intent(in)    :: formatchar !< file format character flag
+        logical, optional,          intent(in)    :: readhead !< header read indicator
+        character(len=*), optional, intent(in)    :: rwaction !< action flag
         character(len=1) :: format_descriptor
         logical          :: rreadhead, write_enabled, l_exists
         rreadhead = .true.
@@ -168,9 +168,9 @@ contains
 
     !>  \brief open the file(s) for the imgfile
     subroutine open_local( self, del_if_exists, rwaction )
-        class(imgfile),             intent(inout) :: self          !< Imagefile object
+        class(imgfile),             intent(inout) :: self !< Imagefile object
         logical, optional,          intent(in)    :: del_if_exists !< overwrite flag
-        character(len=*), optional, intent(in)    :: rwaction      !< read/write flag
+        character(len=*), optional, intent(in)    :: rwaction !< read/write flag
         character(len=9) :: rw_str
         character(len=7) :: stat_str
         integer          :: ios
@@ -241,29 +241,29 @@ contains
         integer :: cnt, j, dims(3)
         ptr => self%overall_head
         select type(ptr)
-        type is (MrcImgHead)
-            THROW_HARD('cannot translate an image index to record indices for MRC files')
-        type is (SpiImgHead)
-            cnt  = self%overall_head%getLabrec()
-            dims = self%overall_head%getDims()
-            if( nr == 0 )then
-                hedinds(1) = 1
-                hedinds(2) = self%overall_head%getLabrec()
-                iminds     = 0 ! no image associated with the stack header
-            else
-                do j=1,nr
-                    hedinds(1) = cnt + 1 ! hed from
-                    cnt        = cnt + self%overall_head%getLabrec()
-                    hedinds(2) = cnt     ! hed to
-                    iminds(1)  = cnt + 1 ! im from
-                    cnt        = cnt + dims(2)
-                    iminds(2)  = cnt     ! im to
-                end do
-            endif
-        type is (TiffImgHead)
-            THROW_HARD('Should not be here for TIFF format; slice2recpos')
-        class DEFAULT
-            THROW_HARD('format not supported')
+            type is (MrcImgHead)
+                THROW_HARD('cannot translate an image index to record indices for MRC files')
+            type is (SpiImgHead)
+                cnt  = self%overall_head%getLabrec()
+                dims = self%overall_head%getDims()
+                if( nr == 0 )then
+                    hedinds(1) = 1
+                    hedinds(2) = self%overall_head%getLabrec()
+                    iminds     = 0 ! no image associated with the stack header
+                else
+                    do j=1,nr
+                        hedinds(1) = cnt + 1 ! hed from
+                        cnt        = cnt + self%overall_head%getLabrec()
+                        hedinds(2) = cnt ! hed to
+                        iminds(1)  = cnt + 1 ! im from
+                        cnt        = cnt + dims(2)
+                        iminds(2)  = cnt ! im to
+                    end do
+                endif
+            type is (TiffImgHead)
+                THROW_HARD('Should not be here for TIFF format; slice2recpos')
+            class DEFAULT
+                THROW_HARD('format not supported')
         end select
     end subroutine slice2recpos
 
@@ -276,8 +276,8 @@ contains
         class(ImgHead), pointer :: ptr => null()
         ptr => self%overall_head
         select type(ptr)
-        type is (TiffImgHead)
-            THROW_HARD('Should not be here for TIFF format; slice2recpos')
+            type is (TiffImgHead)
+                THROW_HARD('Should not be here for TIFF format; slice2recpos')
         end select
         if( nr < 0 )then
             THROW_HARD('cannot have negative slice indices')
@@ -297,9 +297,9 @@ contains
     !>  \brief  reads a set of contiguous slices of the image file from disk into memory.
     !!          The array of reals should have +2 elements in the first dimension.
     subroutine rSlices( self, first_slice, last_slice, rarr, is_mrc )
-        class(imgfile), target, intent(inout) :: self        !< instance  Imagefile object
+        class(imgfile), target, intent(inout) :: self !< instance  Imagefile object
         integer,                intent(in)    :: first_slice !< First slice (the first slice in the file is numbered 1)
-        integer,                intent(in)    :: last_slice  !< Last slice
+        integer,                intent(in)    :: last_slice !< Last slice
         real,                   intent(inout) :: rarr(:,:,:) !< Array of reals. Will be (re)allocated if needed
         logical,                intent(in)    :: is_mrc
         integer(kind=1), allocatable :: tmp_byte_array(:,:,:)
@@ -337,14 +337,14 @@ contains
             select case(self%head_format)
                 case('M','F')
                     first_byte = int(self%overall_head%firstDataByte(),kind=8)+int((first_slice-1),kind=8)&
-                    &*int(product(dims(1:2)),kind=8)*byteperpix
+                        &*int(product(dims(1:2)),kind=8)*byteperpix
                 case('S')
                     if( self%isvol )then
                         first_byte = int(self%overall_head%firstDataByte(),kind=8)+int((first_slice-1),kind=8)&
-                        &*int(product(dims(1:2)),kind=8)*byteperpix
+                            &*int(product(dims(1:2)),kind=8)*byteperpix
                     else
                         call self%slice2bytepos(first_slice, hedbyteinds, imbyteinds)
-                        first_byte    = imbyteinds(1)  ! first image byte
+                        first_byte    = imbyteinds(1) ! first image byte
                         first_hedbyte = hedbyteinds(1) ! first header byte
                     endif
                 case DEFAULT
@@ -405,7 +405,7 @@ contains
     !!          2-Dimensional images are assumed
     subroutine rTiffSlices( self, image_index, rarr )
         use simple_string_utils, only: int2str, to_cstring
-        class(imgfile), target, intent(inout) :: self        !< instance  Imagefile object
+        class(imgfile), target, intent(inout) :: self !< instance  Imagefile object
         integer,                intent(in)    :: image_index !<
         real,                   intent(inout) :: rarr(:,:,:) !< Array of reals. Will be (re)allocated if needed
         class(ImgHead),  pointer               :: ptr => null()
@@ -420,132 +420,132 @@ contains
         integer       :: last_strip_length, strip_length, nbytes, nrows
         ! checks have been performed in rSlices
         select case(self%head_format)
-        case('J','L')
-            ptr  => self%overall_head
-        case DEFAULT
-            THROW_HARD('format not supported; rTiffSlices')
+            case('J','L')
+                ptr  => self%overall_head
+            case DEFAULT
+                THROW_HARD('format not supported; rTiffSlices')
         end select
         ! Get the dims of the image file
         dims = self%overall_head%getDims()
         rarr = 0. ! initialize to zero
         select type(ptr)
-        type is( TiffImgHead )
-        if( self%head_format == 'L' ) call TIFFMuteWarnings
-        io_stat = TIFFSetDirectory(ptr%fhandle,int(image_index-1,kind=c_int16_t))
-        if( self%head_format == 'L' ) call TIFFUnMuteWarnings
-        if (io_stat .ne. 1) THROW_HARD('rTiffSlices; Failed to set directory to: '//int2str(image_index-1))
-        ! We don't support tiled organization, only strips
-        if (ptr%IsTiled) THROW_HARD('rTiffSlices; Tile-based TIFF files not supported')
-        ! Number of Bits/Sample Format
-        nbytes = 1
-        select case(ptr%BitsPerSample)
-            case(8)
-                ! 8-bit: unsigned
-                if(ptr%SampleFormat .ne. TIFF_SAMPLEFORMAT_UINT)then
-                    THROW_HARD('rTiffSlices; 8-bit Unsupported sample format: '//int2str(ptr%SampleFormat))
+            type is( TiffImgHead )
+                if( self%head_format == 'L' ) call TIFFMuteWarnings
+                io_stat = TIFFSetDirectory(ptr%fhandle,int(image_index-1,kind=c_int16_t))
+                if( self%head_format == 'L' ) call TIFFUnMuteWarnings
+                if (io_stat .ne. 1) THROW_HARD('rTiffSlices; Failed to set directory to: '//int2str(image_index-1))
+                ! We don't support tiled organization, only strips
+                if (ptr%IsTiled) THROW_HARD('rTiffSlices; Tile-based TIFF files not supported')
+                ! Number of Bits/Sample Format
+                nbytes = 1
+                select case(ptr%BitsPerSample)
+                    case(8)
+                        ! 8-bit: unsigned
+                        if(ptr%SampleFormat .ne. TIFF_SAMPLEFORMAT_UINT)then
+                            THROW_HARD('rTiffSlices; 8-bit Unsupported sample format: '//int2str(ptr%SampleFormat))
+                        endif
+                    case(16)
+                        ! 16-bit: signed/unsigned
+                        if((ptr%SampleFormat.ne.TIFF_SAMPLEFORMAT_UINT) .and. (ptr%SampleFormat.ne.TIFF_SAMPLEFORMAT_INT) )then
+                            THROW_HARD('rTiffSlices; 8/16-bit Unsupported sample format: '//int2str(ptr%SampleFormat))
+                        endif
+                        nbytes = 2
+                    case(32)
+                        ! 32-bit: float
+                        if(ptr%SampleFormat .ne. TIFF_SAMPLEFORMAT_IEEEFP)then
+                            THROW_HARD('rTiffSlices; Unsupported 32-bit sample format: '//int2str(ptr%SampleFormat))
+                        endif
+                        nbytes = 4
+                    case DEFAULT
+                        THROW_HARD('rTiffSlices; Unsupported combination of # bits & bit depth: '//int2str(ptr%BitsPerSample)//' & '//int2str(ptr%SampleFormat))
+                end select
+                if (ptr%SamplesPerPixel .ne. 1) then
+                    THROW_HARD('rTiffSlices; Unsupported number of samples per pixel: '//int2str(ptr%SamplesPerPixel))
                 endif
-            case(16)
-                ! 16-bit: signed/unsigned
-                if((ptr%SampleFormat.ne.TIFF_SAMPLEFORMAT_UINT) .and. (ptr%SampleFormat.ne.TIFF_SAMPLEFORMAT_INT) )then
-                    THROW_HARD('rTiffSlices; 8/16-bit Unsupported sample format: '//int2str(ptr%SampleFormat))
-                endif
-                nbytes = 2
-            case(32)
-                ! 32-bit: float
-                if(ptr%SampleFormat .ne. TIFF_SAMPLEFORMAT_IEEEFP)then
-                    THROW_HARD('rTiffSlices; Unsupported 32-bit sample format: '//int2str(ptr%SampleFormat))
-                endif
-                nbytes = 4
-            case DEFAULT
-                THROW_HARD('rTiffSlices; Unsupported combination of # bits & bit depth: '//int2str(ptr%BitsPerSample)//' & '//int2str(ptr%SampleFormat))
-        end select
-        if (ptr%SamplesPerPixel .ne. 1) then
-            THROW_HARD('rTiffSlices; Unsupported number of samples per pixel: '//int2str(ptr%SamplesPerPixel))
-        endif
-        strip_length      = nbytes*ptr%RowsPerStrip*dims(1)
-        strip_buffer_cptr = ptr%StripBuffer_cptr
-        ! Allocating buffer prior to read to circumvent overflow in versions < 4.0.9
-        strip_buffer_cptr = TIFFmalloc(strip_length)
-        do strip_counter  = 1,ptr%NumberOfStrips
-            ! Read a strip from the file
-            if( (strip_counter==ptr%NumberOfStrips) .and. (ptr%NumberOfStrips>1) )then
-                ! making sure buffer is allocated to correct size for the very last strip
-                v = real(ptr%StripSize,dp) / real(ptr%RowsPerStrip,dp) ! order is to avoid integer kind=4 overflow!!
-                v = v * real(dims(2),dp)
-                last_strip_length = nint(v) - ((strip_counter-1)*ptr%StripSize+1) + 1
-                if( last_strip_length /= ptr%StripSize )then
-                    io_stat           = TIFFfree(strip_buffer_cptr)
-                    strip_length      = nbytes*last_strip_length
-                    strip_buffer_cptr = TIFFmalloc(strip_length)
-                endif
-            endif
-            nrows = strip_length / dims(1) / nbytes ! rows to be read
-            nbytes_in_buffer = TIFFReadEncodedStrip(ptr%fhandle, int(strip_counter-1,kind=c_int32_t),&
-                              &strip_buffer_cptr, int(strip_length,kind=c_int32_t))
-            if (nbytes_in_buffer .le. 0) THROW_HARD('rTiffSlices; Failed to read from strip: '//int2str(strip_counter))
-            if (nbytes_in_buffer .ne. strip_length)then
-                string_ptr = TIFFGetVersion()
-                call c_f_pointer(string_ptr, string, [23])
-                write(logfhandle,*)string(:)
-                write(logfhandle,*)'strip_length     ',strip_length
-                write(logfhandle,*)'nbytes_in_buffer ',nbytes_in_buffer
-                write(logfhandle,*)'StripSize        ',ptr%Stripsize
-                write(logfhandle,*)'RowsPerStrip     ',ptr%RowsPerStrip
-                write(logfhandle,*)'NumberOfStrips   ',ptr%NumberOfStrips
-                write(logfhandle,*)'SampleFormat     ',ptr%SampleFormat
-                write(logfhandle,*)'BitsPerSample    ',ptr%BitsPerSample
-                THROW_HARD('rTiffSlices; Unexpected number of bytes in buffer 1')
-            endif
-            select case(ptr%BitsPerSample)
-            case(8)
-                ! Setup F pointer to the strip data
-                call c_f_pointer(strip_buffer_cptr,itemp_byte_array8,[nbytes_in_buffer])
-                ! update row counter
-                first_row = ptr%RowsPerStrip * (strip_counter-1) + 1
-                last_row  = first_row + nrows - 1
-                ! cast and copy
-                do row_counter = first_row,last_row
-                    first_byte = (row_counter-first_row)*dims(1)+1
-                    last_byte  = first_byte + dims(1) - 1
-                    rarr(1:dims(1),dims(2)-row_counter+1,1) = real(iand(int(itemp_byte_array8(first_byte:last_byte),kind=4),&
-                        &int(huge(int(1,kind=1)), kind=4)*2+1))
+                strip_length      = nbytes*ptr%RowsPerStrip*dims(1)
+                strip_buffer_cptr = ptr%StripBuffer_cptr
+                ! Allocating buffer prior to read to circumvent overflow in versions < 4.0.9
+                strip_buffer_cptr = TIFFmalloc(strip_length)
+                do strip_counter  = 1,ptr%NumberOfStrips
+                    ! Read a strip from the file
+                    if( (strip_counter==ptr%NumberOfStrips) .and. (ptr%NumberOfStrips>1) )then
+                        ! making sure buffer is allocated to correct size for the very last strip
+                        v = real(ptr%StripSize,dp) / real(ptr%RowsPerStrip,dp) ! order is to avoid integer kind=4 overflow!!
+                        v = v * real(dims(2),dp)
+                        last_strip_length = nint(v) - ((strip_counter-1)*ptr%StripSize+1) + 1
+                        if( last_strip_length /= ptr%StripSize )then
+                            io_stat           = TIFFfree(strip_buffer_cptr)
+                            strip_length      = nbytes*last_strip_length
+                            strip_buffer_cptr = TIFFmalloc(strip_length)
+                        endif
+                    endif
+                    nrows = strip_length / dims(1) / nbytes ! rows to be read
+                    nbytes_in_buffer = TIFFReadEncodedStrip(ptr%fhandle, int(strip_counter-1,kind=c_int32_t),&
+                                      &strip_buffer_cptr, int(strip_length,kind=c_int32_t))
+                    if (nbytes_in_buffer .le. 0) THROW_HARD('rTiffSlices; Failed to read from strip: '//int2str(strip_counter))
+                    if (nbytes_in_buffer .ne. strip_length)then
+                        string_ptr = TIFFGetVersion()
+                        call c_f_pointer(string_ptr, string, [23])
+                        write(logfhandle,*)string(:)
+                        write(logfhandle,*)'strip_length     ',strip_length
+                        write(logfhandle,*)'nbytes_in_buffer ',nbytes_in_buffer
+                        write(logfhandle,*)'StripSize        ',ptr%Stripsize
+                        write(logfhandle,*)'RowsPerStrip     ',ptr%RowsPerStrip
+                        write(logfhandle,*)'NumberOfStrips   ',ptr%NumberOfStrips
+                        write(logfhandle,*)'SampleFormat     ',ptr%SampleFormat
+                        write(logfhandle,*)'BitsPerSample    ',ptr%BitsPerSample
+                        THROW_HARD('rTiffSlices; Unexpected number of bytes in buffer 1')
+                    endif
+                    select case(ptr%BitsPerSample)
+                        case(8)
+                            ! Setup F pointer to the strip data
+                            call c_f_pointer(strip_buffer_cptr,itemp_byte_array8,[nbytes_in_buffer])
+                            ! update row counter
+                            first_row = ptr%RowsPerStrip * (strip_counter-1) + 1
+                            last_row  = first_row + nrows - 1
+                            ! cast and copy
+                            do row_counter = first_row,last_row
+                                first_byte = (row_counter-first_row)*dims(1)+1
+                                last_byte  = first_byte + dims(1) - 1
+                                rarr(1:dims(1),dims(2)-row_counter+1,1) = real(iand(int(itemp_byte_array8(first_byte:last_byte),kind=4),&
+                                    &int(huge(int(1,kind=1)), kind=4)*2+1))
+                            enddo
+                        case(16)
+                            call c_f_pointer(strip_buffer_cptr,itemp_byte_array16,[nbytes_in_buffer])
+                            first_row = ptr%RowsPerStrip * (strip_counter-1) + 1
+                            last_row  = first_row + strip_length/dims(1)/nbytes - 1
+                            do row_counter = first_row,last_row
+                                first_byte = (row_counter-first_row)*dims(1)+1
+                                last_byte  = first_byte + dims(1) - 1
+                                rarr(1:dims(1),dims(2)-row_counter+1,1) = real(iand(int(itemp_byte_array16(first_byte:last_byte),kind=4),&
+                                    &int(huge(int(1,kind=2)), kind=4)*2+1))
+                            enddo
+                        case(32)
+                            call c_f_pointer(strip_buffer_cptr,ftemp_byte_array32,[nbytes_in_buffer])
+                            first_row = ptr%RowsPerStrip * (strip_counter-1) + 1
+                            last_row  = first_row + nrows - 1
+                            do row_counter = first_row,last_row
+                                first_byte = (row_counter-first_row)*dims(1)+1
+                                last_byte  = first_byte + dims(1) - 1
+                                rarr(1:dims(1),dims(2)-row_counter+1,1) = real(ftemp_byte_array32(first_byte:last_byte),kind=4)
+                            enddo
+                    end select
                 enddo
-            case(16)
-                call c_f_pointer(strip_buffer_cptr,itemp_byte_array16,[nbytes_in_buffer])
-                first_row = ptr%RowsPerStrip * (strip_counter-1) + 1
-                last_row  = first_row + strip_length/dims(1)/nbytes - 1
-                do row_counter = first_row,last_row
-                    first_byte = (row_counter-first_row)*dims(1)+1
-                    last_byte  = first_byte + dims(1) - 1
-                    rarr(1:dims(1),dims(2)-row_counter+1,1) = real(iand(int(itemp_byte_array16(first_byte:last_byte),kind=4),&
-                    &int(huge(int(1,kind=2)), kind=4)*2+1))
-                enddo
-            case(32)
-                call c_f_pointer(strip_buffer_cptr,ftemp_byte_array32,[nbytes_in_buffer])
-                first_row = ptr%RowsPerStrip * (strip_counter-1) + 1
-                last_row  = first_row + nrows - 1
-                do row_counter = first_row,last_row
-                    first_byte = (row_counter-first_row)*dims(1)+1
-                    last_byte  = first_byte + dims(1) - 1
-                    rarr(1:dims(1),dims(2)-row_counter+1,1) = real(ftemp_byte_array32(first_byte:last_byte),kind=4)
-                enddo
-            end select
-        enddo
-        ! cleanup
-        io_stat = TIFFfree(strip_buffer_cptr)
+                ! cleanup
+                io_stat = TIFFfree(strip_buffer_cptr)
         end select
     end subroutine rTiffSlices
 
     !>  \brief  read/write a set of contiguous slices of the image file from disk into memory.
     !!          The array of reals should have +2 elements in the first dimension.
     subroutine wSlices( self, first_slice, last_slice, rarr, ldim, is_ft, smpd )
-        class(imgfile), target, intent(inout) :: self        !< instance  Imagefile object
+        class(imgfile), target, intent(inout) :: self !< instance  Imagefile object
         integer,                intent(in)    :: first_slice !< First slice (the first slice in the file is numbered 1)
-        integer,                intent(in)    :: last_slice  !< Last slice
+        integer,                intent(in)    :: last_slice !< Last slice
         real,                   intent(inout) :: rarr(:,:,:) !< Array of reals. Will be (re)allocated if needed
-        integer,                intent(in)    :: ldim(3)     !< Logical size of the array. This will be written to disk: rarr(1:ldim(1),:,:)
-        logical,                intent(in)    :: is_ft       !< to indicate FT status of image
-        real,                   intent(in)    :: smpd        !< sampling distance
+        integer,                intent(in)    :: ldim(3) !< Logical size of the array. This will be written to disk: rarr(1:ldim(1),:,:)
+        logical,                intent(in)    :: is_ft !< to indicate FT status of image
+        real,                   intent(in)    :: smpd !< sampling distance
         class(ImgHead), pointer     :: ptr => null()
         class(ImgHead), allocatable :: imghed
         integer         :: io_stat,itmp,dims(3) !,dims_stored(3)
@@ -559,16 +559,16 @@ contains
         ! set pointer to overall header
         ptr  => self%overall_head
         select type(ptr)
-        type is (MrcImgHead)
-            ! Redefine the file dims (to keep track of the index of the last image of the stack)
-            ! dims_stored = dims
-            dims(1)     = ldim(1)
-            dims(2)     = size(rarr,2)
-            dims(3)     = max(last_slice,dims(3))
-            call self%overall_head%setDims(dims)
-            ! dims = dims_stored ! safety
-        type is (TiffImgHead)
-            THROW_HARD('Writing is unsupported in TIFF format')
+            type is (MrcImgHead)
+                ! Redefine the file dims (to keep track of the index of the last image of the stack)
+                ! dims_stored = dims
+                dims(1)     = ldim(1)
+                dims(2)     = size(rarr,2)
+                dims(3)     = max(last_slice,dims(3))
+                call self%overall_head%setDims(dims)
+                ! dims = dims_stored ! safety
+            type is (TiffImgHead)
+                THROW_HARD('Writing is unsupported in TIFF format')
         end select
         if( is_odd(dims(1)) )then
             arr_is_ready = (size(rarr,1) .eq. dims(1) + 1) .and. size(rarr,2) .eq. dims(2)
@@ -583,42 +583,42 @@ contains
         byteperpix = int(self%overall_head%bytesPerPix(),kind=8)
         ! Work out the position of the first byte
         select case(self%head_format)
-        case('M','F')
-            first_byte = int(self%overall_head%firstDataByte(),kind=8)+int((first_slice-1),kind=8)&
-                &*int(product(dims(1:2)),kind=8)*byteperpix
-        case('S')
-            if( self%isvol )then
+            case('M','F')
                 first_byte = int(self%overall_head%firstDataByte(),kind=8)+int((first_slice-1),kind=8)&
                     &*int(product(dims(1:2)),kind=8)*byteperpix
-            else
-                call self%slice2bytepos(first_slice, hedbyteinds, imbyteinds)
-                first_byte    = imbyteinds(1)  ! first image byte
-                first_hedbyte = hedbyteinds(1) ! first header byte
-            endif
-        case DEFAULT
-            THROW_HARD('format not supported')
+            case('S')
+                if( self%isvol )then
+                    first_byte = int(self%overall_head%firstDataByte(),kind=8)+int((first_slice-1),kind=8)&
+                        &*int(product(dims(1:2)),kind=8)*byteperpix
+                else
+                    call self%slice2bytepos(first_slice, hedbyteinds, imbyteinds)
+                    first_byte    = imbyteinds(1) ! first image byte
+                    first_hedbyte = hedbyteinds(1) ! first header byte
+                endif
+            case DEFAULT
+                THROW_HARD('format not supported')
         end select
         ! find minmax
         max_val = maxval(rarr)
         min_val = minval(rarr)
         select case(self%head_format)
-        case('M','F')
-            max_val = max(max_val, self%overall_head%getMaxPixVal())
-            min_val = min(min_val, self%overall_head%getMinPixVal())
-            call self%overall_head%setMinPixVal(min_val)
-            call self%overall_head%setMaxPixVal(max_val)
-        case('S')
-            if( .not. self%isvol )then
-                ! for SPIDER stack we also need to create and write an image header
-                allocate( SpiImgHead :: imghed )
-                call imghed%new(ldim=ldim)
-                call imghed%setMinimal(ldim, is_ft, smpd)
-                call imghed%setMinPixVal(min_val)
-                call imghed%setMaxPixVal(max_val)
-                call imghed%write(self%funit, pos=first_hedbyte)
-                call imghed%kill
-                deallocate(imghed)
-            endif
+            case('M','F')
+                max_val = max(max_val, self%overall_head%getMaxPixVal())
+                min_val = min(min_val, self%overall_head%getMinPixVal())
+                call self%overall_head%setMinPixVal(min_val)
+                call self%overall_head%setMaxPixVal(max_val)
+            case('S')
+                if( .not. self%isvol )then
+                    ! for SPIDER stack we also need to create and write an image header
+                    allocate( SpiImgHead :: imghed )
+                    call imghed%new(ldim=ldim)
+                    call imghed%setMinimal(ldim, is_ft, smpd)
+                    call imghed%setMinPixVal(min_val)
+                    call imghed%setMaxPixVal(max_val)
+                    call imghed%write(self%funit, pos=first_hedbyte)
+                    call imghed%kill
+                    deallocate(imghed)
+                endif
         end select
         write(unit=self%funit,pos=first_byte,iostat=io_stat) rarr(1:dims(1),:,:)
         ! Check the write was successful
@@ -628,38 +628,38 @@ contains
         endif
         ! May need to update file dims
         select case(self%head_format)
-        case('M')
-            dims(3) = max(dims(3),last_slice)
-            call self%overall_head%setDims(dims)
-        case('S')
-            if( .not. self%isvol )then
-                itmp = self%overall_head%getMaxim()
-                call self%overall_head%setMaxim(max(itmp,last_slice))
-            endif
+            case('M')
+                dims(3) = max(dims(3),last_slice)
+                call self%overall_head%setDims(dims)
+            case('S')
+                if( .not. self%isvol )then
+                    itmp = self%overall_head%getMaxim()
+                    call self%overall_head%setMaxim(max(itmp,last_slice))
+                endif
         end select
         ! May need to update FT status in the overall header head
         select type(ptr)
-        type is (MrcImgHead)
-            if( is_ft ) call self%overall_head%setMode(4)
-        type is (SpiImgHead)
-            dims(1) = size(rarr,1)
-            dims(2) = size(rarr,2)
-            dims(3) = size(rarr,3)
-            if( .not. self%isvol .and. .not. is_ft )then
-                call self%overall_head%setIform(1)
-            else if( self%isvol .and. .not. is_ft )then
-                call self%overall_head%setIform(3)
-            else if( .not. self%isvol .and. is_ft .and. .not. is_even(dims(1:2)) )then
-                call self%overall_head%setIform(-11)
-            else if( .not. self%isvol .and. is_ft .and. is_even(dims(1:2)) )then
-                call self%overall_head%setIform(-12)
-            else if( self%isvol .and. is_ft .and. .not. is_even(dims(1:2)) )then
-                call self%overall_head%setIform(-21)
-            else if( self%isvol .and. is_ft .and. is_even(dims(1:2)) )then
-                call self%overall_head%setIform(-22)
-            else
-                THROW_HARD('undefined file type')
-            endif
+            type is (MrcImgHead)
+                if( is_ft ) call self%overall_head%setMode(4)
+            type is (SpiImgHead)
+                dims(1) = size(rarr,1)
+                dims(2) = size(rarr,2)
+                dims(3) = size(rarr,3)
+                if( .not. self%isvol .and. .not. is_ft )then
+                    call self%overall_head%setIform(1)
+                else if( self%isvol .and. .not. is_ft )then
+                    call self%overall_head%setIform(3)
+                else if( .not. self%isvol .and. is_ft .and. .not. is_even(dims(1:2)) )then
+                    call self%overall_head%setIform(-11)
+                else if( .not. self%isvol .and. is_ft .and. is_even(dims(1:2)) )then
+                    call self%overall_head%setIform(-12)
+                else if( self%isvol .and. is_ft .and. .not. is_even(dims(1:2)) )then
+                    call self%overall_head%setIform(-21)
+                else if( self%isvol .and. is_ft .and. is_even(dims(1:2)) )then
+                    call self%overall_head%setIform(-22)
+                else
+                    THROW_HARD('undefined file type')
+                endif
         end select
         ! Remember that we wrote to the file
         self%was_written_to = .true.
@@ -668,12 +668,12 @@ contains
     !>  \brief  read/write a set of contiguous slices of the image file from disk into memory.
     !!          The array of reals should have +2 elements in the first dimension.
     subroutine wmrcSlices( self, first_slice, last_slice, rarr, ldim, is_ft )
-        class(imgfile), target, intent(inout) :: self        !< instance  Imagefile object
+        class(imgfile), target, intent(inout) :: self !< instance  Imagefile object
         integer,                intent(in)    :: first_slice !< First slice (the first slice in the file is numbered 1)
-        integer,                intent(in)    :: last_slice  !< Last slice
+        integer,                intent(in)    :: last_slice !< Last slice
         real, target,           intent(inout) :: rarr(:,:,:) !< Array of reals. Will be (re)allocated if needed
-        integer,                intent(in)    :: ldim(3)     !< Logical size of the array
-        logical,                intent(in)    :: is_ft       !< to indicate FT status of image
+        integer,                intent(in)    :: ldim(3) !< Logical size of the array
+        logical,                intent(in)    :: is_ft !< to indicate FT status of image
         integer         :: io_stat,dims(3),mode,nslices
         integer         :: error_slice,error_row
         integer(kind=8) :: first_byte,byteperpix
@@ -800,15 +800,15 @@ contains
         class(imgfile), target, intent(inout) :: self !< instance  Imagefile object
         real,                   intent(in)    :: stats(4)
         select case(self%head_format)
-        case('M','F')
-            call self%setMinmax(stats(1), stats(2))
-            call self%setMean(stats(3))
-            call self%setRMSD(stats(4))
-        case('S','J','L')
-            ! this routine is for MRC only
-            return
-        case DEFAULT
-            THROW_HARD('undefined file type')
+            case('M','F')
+                call self%setMinmax(stats(1), stats(2))
+                call self%setMean(stats(3))
+                call self%setRMSD(stats(4))
+            case('S','J','L')
+                ! this routine is for MRC only
+                return
+            case DEFAULT
+                THROW_HARD('undefined file type')
         end select
         ! Remember that we wrote to the file
         self%was_written_to = .true.
@@ -843,7 +843,7 @@ contains
 
     !>  \brief  Set the format descriptor of the stack
     subroutine setIform( self, iform )
-        class(imgfile), intent(inout) :: self  !< Imagefile object
+        class(imgfile), intent(inout) :: self !< Imagefile object
         integer,        intent(in)    :: iform !< format descriptor
         call self%overall_head%setIform(iform)
         self%was_written_to = .true.
@@ -860,7 +860,7 @@ contains
     !>  \brief  Set the RMS of the stack
     subroutine setRMSD( self, dev )
         class(imgfile), intent(inout) :: self !< Imagefile object
-        real,           intent(in)    :: dev  !< rmsd
+        real,           intent(in)    :: dev !< rmsd
         call self%overall_head%setRMSD(dev)
         self%was_written_to = .true.
     end subroutine setRMSD
@@ -893,7 +893,7 @@ contains
 
     !>  \brief  for setting the logical dimensions
     subroutine setDims( self, ldim )
-        class(imgfile), intent(inout) :: self    !< Imagefile object
+        class(imgfile), intent(inout) :: self !< Imagefile object
         integer,        intent(in)    :: ldim(3) !< dimensions
         call self%overall_head%setDims(ldim)
         self%was_written_to = .true.
@@ -923,9 +923,9 @@ contains
         integer        :: shift
         ! IEEE 754 binary32 to binary16 conversion with round-to-nearest-even.
         raw    = transfer(r32, 0_int32)
-        sign16 = merge(32768_int32, 0_int32, btest(raw, 31))   ! bit 31 -> bit 15
-        exp32  = iand(ishft(raw, -23), 255_int32)              ! bits 30:23 -> 0..255
-        mant32 = iand(raw, 8388607_int32)                       ! bits 22:0
+        sign16 = merge(32768_int32, 0_int32, btest(raw, 31)) ! bit 31 -> bit 15
+        exp32  = iand(ishft(raw, -23), 255_int32) ! bits 30:23 -> 0..255
+        mant32 = iand(raw, 8388607_int32) ! bits 22:0
         select case(exp32)
             case(255) ! infinity or NaN
                 if( mant32 == 0 )then

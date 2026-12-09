@@ -15,76 +15,76 @@ private
 public :: rec_atomic_prior, rec_atomic_prior_stats
 public :: run_all_rec_atomic_prior_tests
 
-real,     parameter :: SIGMA_MIN_VOX       = 1.0        !< width of the narrowest kernel (B_min), voxels: the lattice samples it
-real,     parameter :: FOOT_NSIGMA         = 3.0        !< footprint half-width in kernel widths
-integer,  parameter :: FOOT_RAD_MIN        = 4          !< footprint half-width bounds, voxels
+real,     parameter :: SIGMA_MIN_VOX       = 1.0 !< width of the narrowest kernel (B_min), voxels: the lattice samples it
+real,     parameter :: FOOT_NSIGMA         = 3.0 !< footprint half-width in kernel widths
+integer,  parameter :: FOOT_RAD_MIN        = 4 !< footprint half-width bounds, voxels
 integer,  parameter :: FOOT_RAD_MAX        = 8
-integer,  parameter :: FOOT_RAD_MAX_T      = 16         !< the same for the atoms through the transfer, voxels
-real,     parameter :: FOOT_T_FRAC         = 0.01       !< an atom through the transfer is kept where |K_T| >= this of its peak
-real,     parameter :: FOOT_T_DR           = 0.05       !< radial step of that reach, A
-real,     parameter :: FOOT_T_RMAX         = 16.        !< largest reach searched, A
-real,     parameter :: MIN_SEP_A           = 0.5        !< an atom closer than this (A) to an earlier one is a duplicate
-real(dp), parameter :: GRAM_RIDGE_REL      = 1.0e-7_dp  !< ridge of the Gram solve relative to each diagonal entry
+integer,  parameter :: FOOT_RAD_MAX_T      = 16 !< the same for the atoms through the transfer, voxels
+real,     parameter :: FOOT_T_FRAC         = 0.01 !< an atom through the transfer is kept where |K_T| >= this of its peak
+real,     parameter :: FOOT_T_DR           = 0.05 !< radial step of that reach, A
+real,     parameter :: FOOT_T_RMAX         = 16. !< largest reach searched, A
+real,     parameter :: MIN_SEP_A           = 0.5 !< an atom closer than this (A) to an earlier one is a duplicate
+real(dp), parameter :: GRAM_RIDGE_REL      = 1.0e-7_dp !< ridge of the Gram solve relative to each diagonal entry
 real(dp), parameter :: GRAM_TOL            = 1.0e-10_dp !< relative residual of the Gram solve
 integer,  parameter :: GRAM_MAXITS         = 2000
-real,     parameter :: WIDTH_FIT_CORR      = 0.5        !< shells where model and map correlate at least this enter the width fit
+real,     parameter :: WIDTH_FIT_CORR      = 0.5 !< shells where model and map correlate at least this enter the width fit
 integer,  parameter :: WIDTH_FIT_MINSHELLS = 3
-real,     parameter :: FIT_SIGMA_VOX       = 1.5        !< width of the width fit's model: no aliasing below Nyquist
-real,     parameter :: FIT_NSIGMA          = 5.0        !< its footprint half-width in widths: no truncation plateau
-real,     parameter :: C2_MAX              = 0.98       !< cap of the explained signal fraction of the strength estimate
-real,     parameter :: SIGNAL_FLOOR        = 1.0e-3     !< signal power floor of the strength estimate, in noise units
+real,     parameter :: FIT_SIGMA_VOX       = 1.5 !< width of the width fit's model: no aliasing below Nyquist
+real,     parameter :: FIT_NSIGMA          = 5.0 !< its footprint half-width in widths: no truncation plateau
+real,     parameter :: C2_MAX              = 0.98 !< cap of the explained signal fraction of the strength estimate
+real,     parameter :: SIGNAL_FLOOR        = 1.0e-3 !< signal power floor of the strength estimate, in noise units
 
 !> what the prior was built from and the moments of its strength estimate
 type :: rec_atomic_prior_stats
-    integer :: natoms_in         = 0       !< atoms given
-    integer :: natoms            = 0       !< atoms kept
-    integer :: ndup              = 0       !< dropped as duplicates (closer than MIN_SEP_A)
-    integer :: noutside          = 0       !< dropped with their centre voxel outside the box or the support
-    integer :: nsupport          = 0       !< voxels of the solve support
-    integer :: foot_rad          = 0       !< footprint half-width, voxels
-    integer :: gram_nnz          = 0       !< non-zeros of the Gram matrix
-    integer :: nshells_fit       = 0       !< shells in the width fit
-    real    :: bfac_min          = 0.      !< B of the narrowest kernel (A^2)
-    real    :: bfac_data         = 0.      !< B added by the width fit or given (A^2)
-    real    :: sigma_vox         = 0.      !< kernel width, voxels
-    real    :: noise             = 0.      !< N, noise variance per voxel of the merged base map
-    real    :: signal            = 0.      !< S, signal power per voxel
-    real    :: explained         = 0.      !< E, power of P_G x_b per voxel
-    real    :: c2                = 0.      !< C^2, explained fraction of the signal
-    real    :: lambda_rel_merged = 0.      !< (N/S)/(1-C^2), the ratio for a solve of the merged data
-    real    :: lambda_rel_est    = 0.      !< the same with the half-map noise 2N, the ratio for a half solve
-    real    :: bfac_model_min    = 0.      !< smallest per-atom B (A^2), zero without per-atom widths
-    real    :: bfac_model_mean   = 0.      !< mean per-atom B (A^2)
-    real    :: bfac_model_max    = 0.      !< largest per-atom B (A^2)
-    real    :: occupancy_mean    = 0.      !< mean fitted occupancy
-    real    :: intensity_mean    = 0.      !< mean posterior-weighted model intensity
+    integer :: natoms_in         = 0 !< atoms given
+    integer :: natoms            = 0 !< atoms kept
+    integer :: ndup              = 0 !< dropped as duplicates (closer than MIN_SEP_A)
+    integer :: noutside          = 0 !< dropped with their centre voxel outside the box or the support
+    integer :: nsupport          = 0 !< voxels of the solve support
+    integer :: foot_rad          = 0 !< footprint half-width, voxels
+    integer :: gram_nnz          = 0 !< non-zeros of the Gram matrix
+    integer :: nshells_fit       = 0 !< shells in the width fit
+    real    :: bfac_min          = 0. !< B of the narrowest kernel (A^2)
+    real    :: bfac_data         = 0. !< B added by the width fit or given (A^2)
+    real    :: sigma_vox         = 0. !< kernel width, voxels
+    real    :: noise             = 0. !< N, noise variance per voxel of the merged base map
+    real    :: signal            = 0. !< S, signal power per voxel
+    real    :: explained         = 0. !< E, power of P_G x_b per voxel
+    real    :: c2                = 0. !< C^2, explained fraction of the signal
+    real    :: lambda_rel_merged = 0. !< (N/S)/(1-C^2), the ratio for a solve of the merged data
+    real    :: lambda_rel_est    = 0. !< the same with the half-map noise 2N, the ratio for a half solve
+    real    :: bfac_model_min    = 0. !< smallest per-atom B (A^2), zero without per-atom widths
+    real    :: bfac_model_mean   = 0. !< mean per-atom B (A^2)
+    real    :: bfac_model_max    = 0. !< largest per-atom B (A^2)
+    real    :: occupancy_mean    = 0. !< mean fitted occupancy
+    real    :: intensity_mean    = 0. !< mean posterior-weighted model intensity
     logical :: atom_widths       = .false. !< every kernel has its atom's B (amplitudes free unless fitted_model)
     logical :: fitted_model      = .false. !< B, occupancy and intensity define the active one-vector subspace
     logical :: transfer          = .false. !< the kernels are the atoms through a measured transfer (T = 1 is the Gaussian)
-    real    :: foot_reach        = 0.      !< radius (A) where an atom through the transfer falls below FOOT_T_FRAC
+    real    :: foot_reach        = 0. !< radius (A) where an atom through the transfer falls below FOOT_T_FRAC
 end type rec_atomic_prior_stats
 
 type :: rec_atomic_prior
     private
     integer                             :: box         = 0
     integer                             :: natoms      = 0
-    integer                             :: rad         = 0     !< footprint half-width
-    integer                             :: nside       = 0     !< footprint cube side, 2*rad+1
+    integer                             :: rad         = 0 !< footprint half-width
+    integer                             :: nside       = 0 !< footprint cube side, 2*rad+1
     real                                :: smpd        = 1.
-    real                                :: bfac        = 0.    !< B of the current kernels (A^2)
-    real                                :: sigma       = 0.    !< width of the current kernels (voxels)
-    real, allocatable                   :: pos(:,:)            !< (3,natoms) atom positions, voxels (1-based)
-    real, allocatable                   :: amp(:)              !< column scale of each kernel
-    real, allocatable                   :: bfac_atom(:)        !< fitted B of each retained atom (A^2)
-    real(dp), allocatable               :: model_coeff(:)      !< fitted integrated intensity converted to Gaussian peak coefficient
-    type(transfer_kernels), allocatable :: tk                  !< the measured transfer's kernel table of the density model
-    integer, allocatable                :: corner(:,:)         !< (3,natoms) lowest voxel of each footprint cube
-    real, allocatable                   :: fval(:,:)           !< (nside**3,natoms) kernel values, zero off the support and box
-    logical, allocatable                :: support(:,:,:)      !< the solve support
-    integer, allocatable                :: gptr(:)             !< CSR row pointers of G^T G
-    integer, allocatable                :: gcol(:)             !< CSR columns
-    real(dp), allocatable               :: gval(:)             !< CSR values
-    real(dp), allocatable               :: gdiag(:)            !< diagonal of G^T G
+    real                                :: bfac        = 0. !< B of the current kernels (A^2)
+    real                                :: sigma       = 0. !< width of the current kernels (voxels)
+    real, allocatable                   :: pos(:,:) !< (3,natoms) atom positions, voxels (1-based)
+    real, allocatable                   :: amp(:) !< column scale of each kernel
+    real, allocatable                   :: bfac_atom(:) !< fitted B of each retained atom (A^2)
+    real(dp), allocatable               :: model_coeff(:) !< fitted integrated intensity converted to Gaussian peak coefficient
+    type(transfer_kernels), allocatable :: tk !< the measured transfer's kernel table of the density model
+    integer, allocatable                :: corner(:,:) !< (3,natoms) lowest voxel of each footprint cube
+    real, allocatable                   :: fval(:,:) !< (nside**3,natoms) kernel values, zero off the support and box
+    logical, allocatable                :: support(:,:,:) !< the solve support
+    integer, allocatable                :: gptr(:) !< CSR row pointers of G^T G
+    integer, allocatable                :: gcol(:) !< CSR columns
+    real(dp), allocatable               :: gval(:) !< CSR values
+    real(dp), allocatable               :: gdiag(:) !< diagonal of G^T G
     real(dp)                            :: model_norm2 = 0._dp !< |G model_coeff|^2
     type(rec_atomic_prior_stats)        :: stats
     logical                             :: exists      = .false.
@@ -221,7 +221,7 @@ contains
         self%exists = .true.
         call self%build(self%stats%bfac_min)
 
-      contains
+    contains
 
         !> the largest radius (A) where an atom through the transfer, at the narrowest or the widest B, is at least
         !! FOOT_T_FRAC of its peak
@@ -424,7 +424,7 @@ contains
         self%stats%gram_nnz = size(self%gcol)
         deallocate(head, next, cnt)
 
-      contains
+    contains
 
         function cell_of( iatom ) result( cc )
             integer, intent(in) :: iatom

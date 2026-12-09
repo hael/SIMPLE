@@ -5,11 +5,11 @@
 ! calling thread inside teams, explicit loops otherwise; one forward pass runs on one thread.
 module simple_cavg_cnn
 use, intrinsic :: iso_fortran_env, only: int64, int32
-use simple_defs,   only: sp, dp
-use simple_error,  only: simple_exception
-use simple_string, only: string
-use simple_fileio, only: fopen, fclose
-use simple_syslib, only: file_exists
+use simple_defs,                   only: sp, dp
+use simple_error,                  only: simple_exception
+use simple_string,                 only: string
+use simple_fileio,                 only: fopen, fclose
+use simple_syslib,                 only: file_exists
 implicit none
 
 ! the BLAS product (the library the build links)
@@ -29,10 +29,10 @@ private
 
 integer(int64), parameter :: CAVG_CNN_MAGIC   = 7741227103_int64
 integer(int64), parameter :: CAVG_CNN_VERSION = 1_int64
-integer,        parameter :: CAVG_CNN_NBLK    = 5       !< residual blocks, each halving the map
-integer,        parameter :: CAVG_CNN_GROUPS  = 8       !< GroupNorm's groups
-integer,        parameter :: CAVG_CNN_NSYM    = 8       !< the symmetries of the square the logits are averaged over
-real(dp),       parameter :: CAVG_CNN_GN_EPS  = 1.d-5   !< GroupNorm's epsilon (PyTorch's default; the exporter checks it)
+integer,        parameter :: CAVG_CNN_NBLK    = 5 !< residual blocks, each halving the map
+integer,        parameter :: CAVG_CNN_GROUPS  = 8 !< GroupNorm's groups
+integer,        parameter :: CAVG_CNN_NSYM    = 8 !< the symmetries of the square the logits are averaged over
+real(dp),       parameter :: CAVG_CNN_GN_EPS  = 1.d-5 !< GroupNorm's epsilon (PyTorch's default; the exporter checks it)
 #ifdef SIMPLE_BLAS_TEAM_SAFE
 logical, parameter :: L_BLAS_TEAM_SAFE = .true.
 #else
@@ -56,7 +56,7 @@ type :: cavg_cnn
     integer               :: width  = 0, cin = 0, box = 0
     real(sp)              :: smpd   = 0.
     logical               :: l_blas = L_BLAS_TEAM_SAFE
-    real(sp), allocatable :: w0(:,:)        !< the stem's 3x3 convolution (9 cin, width)
+    real(sp), allocatable :: w0(:,:) !< the stem's 3x3 convolution (9 cin, width)
     type(cnn_gn)          :: n0
     type(cnn_block)       :: blk(CAVG_CNN_NBLK)
     real(sp), allocatable :: wh(:,:), bh(:) !< the head (channels of the last block, 2) and its bias
@@ -145,7 +145,7 @@ contains
         enddo
         deallocate(lsym)
 
-      contains
+    contains
 
         subroutine one_view( xi, s, lv )
             real(sp), intent(in)  :: xi(:,:,:)
@@ -211,7 +211,7 @@ contains
             call self%kill
         endif
 
-      contains
+    contains
 
         subroutine read_all
             integer(int64) :: magic, version
@@ -258,20 +258,20 @@ contains
             if( .not. tensor([width], self%n0%b, width) ) return
             do b = 1,CAVG_CNN_NBLK
                 associate( bk => self%blk(b) )
-                bk%cin  = ch(b-1)
-                bk%cout = ch(b)
-                allocate(bk%w1(9*bk%cin, bk%cout), bk%w2(9*bk%cout, bk%cout), bk%ws(bk%cin, bk%cout))
-                allocate(bk%n1%g(bk%cout), bk%n1%b(bk%cout), bk%n2%g(bk%cout), bk%n2%b(bk%cout))
-                allocate(bk%ns%g(bk%cout), bk%ns%b(bk%cout))
-                if( .not. tensor([3,3,bk%cin,bk%cout],  bk%w1,   size(bk%w1)) ) return
-                if( .not. tensor([bk%cout],             bk%n1%g, bk%cout) )     return
-                if( .not. tensor([bk%cout],             bk%n1%b, bk%cout) )     return
-                if( .not. tensor([3,3,bk%cout,bk%cout], bk%w2,   size(bk%w2)) ) return
-                if( .not. tensor([bk%cout],             bk%n2%g, bk%cout) )     return
-                if( .not. tensor([bk%cout],             bk%n2%b, bk%cout) )     return
-                if( .not. tensor([1,1,bk%cin,bk%cout],  bk%ws,   size(bk%ws)) ) return
-                if( .not. tensor([bk%cout],             bk%ns%g, bk%cout) )     return
-                if( .not. tensor([bk%cout],             bk%ns%b, bk%cout) )     return
+                    bk%cin  = ch(b-1)
+                    bk%cout = ch(b)
+                    allocate(bk%w1(9*bk%cin, bk%cout), bk%w2(9*bk%cout, bk%cout), bk%ws(bk%cin, bk%cout))
+                    allocate(bk%n1%g(bk%cout), bk%n1%b(bk%cout), bk%n2%g(bk%cout), bk%n2%b(bk%cout))
+                    allocate(bk%ns%g(bk%cout), bk%ns%b(bk%cout))
+                    if( .not. tensor([3,3,bk%cin,bk%cout],  bk%w1,   size(bk%w1)) ) return
+                    if( .not. tensor([bk%cout],             bk%n1%g, bk%cout) )     return
+                    if( .not. tensor([bk%cout],             bk%n1%b, bk%cout) )     return
+                    if( .not. tensor([3,3,bk%cout,bk%cout], bk%w2,   size(bk%w2)) ) return
+                    if( .not. tensor([bk%cout],             bk%n2%g, bk%cout) )     return
+                    if( .not. tensor([bk%cout],             bk%n2%b, bk%cout) )     return
+                    if( .not. tensor([1,1,bk%cin,bk%cout],  bk%ws,   size(bk%ws)) ) return
+                    if( .not. tensor([bk%cout],             bk%ns%g, bk%cout) )     return
+                    if( .not. tensor([bk%cout],             bk%ns%b, bk%cout) )     return
                 end associate
             enddo
             allocate(self%wh(ch(CAVG_CNN_NBLK), 2), self%bh(2))
@@ -356,15 +356,15 @@ contains
         a = max(a, 0.)
         do b = 1,CAVG_CNN_NBLK
             associate( bk => self%blk(b) )
-            call self%conv3x3(a, na, bk%cin, bk%w1, bk%cout, 2, self%l_blas, y, ny)
-            call self%group_norm(y, bk%n1%g, bk%n1%b)
-            y = max(y, 0.)
-            call self%conv3x3(y, ny, bk%cout, bk%w2, bk%cout, 1, self%l_blas, y2, ny2)
-            call self%group_norm(y2, bk%n2%g, bk%n2%b)
-            call self%conv1x1_s2(a, na, bk%cin, bk%ws, bk%cout, self%l_blas, sk, ny2)
-            call self%group_norm(sk, bk%ns%g, bk%ns%b)
-            a  = max(y2 + sk, 0.)
-            na = ny
+                call self%conv3x3(a, na, bk%cin, bk%w1, bk%cout, 2, self%l_blas, y, ny)
+                call self%group_norm(y, bk%n1%g, bk%n1%b)
+                y = max(y, 0.)
+                call self%conv3x3(y, ny, bk%cout, bk%w2, bk%cout, 1, self%l_blas, y2, ny2)
+                call self%group_norm(y2, bk%n2%g, bk%n2%b)
+                call self%conv1x1_s2(a, na, bk%cin, bk%ws, bk%cout, self%l_blas, sk, ny2)
+                call self%group_norm(sk, bk%ns%g, bk%ns%b)
+                a  = max(y2 + sk, 0.)
+                na = ny
             end associate
         enddo
         allocate(feat(size(a,2)))

@@ -30,7 +30,7 @@ contains
         type(flex_latent),          intent(in)    :: latent
         type(flex_latent_readout),  intent(inout) :: readout
         logical,                    intent(in)    :: l_umap
-        character(len=*), optional, intent(in)    :: tag       !< suffix on the output names (e.g. '_deconv')
+        character(len=*), optional, intent(in)    :: tag !< suffix on the output names (e.g. '_deconv')
         integer, optional,          intent(in)    :: labels(:) !< per-row labels (e.g. the deconvolution's mixture component) for the figure
         real,             allocatable :: pz1(:), pz2(:)
         integer,          allocatable :: plab(:)
@@ -61,7 +61,7 @@ contains
         if( nhc < model%ncomp ) write(logfhandle,'(A,I0,A,I0,A)') '>>> FLEX_PCA delivery readouts: ', &
             &model%ncomp - nhc, ' dead/retired axis(es) excluded (', nhc, ' healthy)'
         if( vumap > 0 .and. nhc >= 3 .and. sel%nptcls > 100 )then
-            nsub = min(1000000, sel%nptcls)   ! kd-tree kNN + 200 SGD epochs: every particle, not a subsample
+            nsub = min(1000000, sel%nptcls) ! kd-tree kNN + 200 SGD epochs: every particle, not a subsample
             call umap_subsample(sel%nptcls, nsub, 1234, uinds)
             allocate(Xu(nsub,nhc))
             do q = 1, nhc

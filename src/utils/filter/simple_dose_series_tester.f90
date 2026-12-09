@@ -2,7 +2,7 @@
 ! Synthetic series on a small shell grid: the model of doc/implementation_notes/planned/dose_filter3D.md
 ! is generated exactly, so every expectation here is a closed form, not a recorded run.
 submodule (simple_dose_series) simple_dose_series_tester
-use simple_test_utils      ! assertions etc.
+use simple_test_utils ! assertions etc.
 !$ use omp_lib,         only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
 implicit none
 
@@ -195,7 +195,7 @@ contains
                 read(funit,*,iostat=ios) row
                 if( ios /= 0 ) exit
                 do i = 1, size(RES)
-                    if( row(3*i) /= row(3*i) ) cycle                ! NaN: not measured
+                    if( row(3*i) /= row(3*i) ) cycle ! NaN: not measured
                     s       = nint(1._dp / (RES(i) * kfreq(1)))
                     truth   = 2._dp / (B2 * kfreq(s)**2 * (dose(w) + dose(w+1) - 2._dp*dose(1)))
                     nfinite = nfinite + 1
@@ -362,7 +362,7 @@ contains
             if( ios /= 0 ) exit
             ! their curve is written as given
             if( abs(vals(6) - (0.245_dp*vals(2)**(-1.665_dp) + 2.81_dp)) < 1.e-6_dp*vals(6) ) ngg = ngg + 1
-            if( vals(3) /= vals(3) ) cycle                               ! no measured decay in this shell
+            if( vals(3) /= vals(3) ) cycle ! no measured decay in this shell
             nrow = nrow + 1
             dev(nrow) = abs(vals(3) - vals(6)) / vals(6)
         enddo
@@ -433,9 +433,9 @@ contains
                     atten(iw,s) = exp(-10._dp*(iw-1) * kfreq(s)**2 / 4._dp)
                 enddo
                 if( kind == 1 )then
-                    atten(5,s) = 0._dp                                    ! no signal at all
+                    atten(5,s) = 0._dp ! no signal at all
                 else
-                    atten(5,s) = exp(150._dp * kfreq(s)**2 / 4._dp)       ! sharper than window 1
+                    atten(5,s) = exp(150._dp * kfreq(s)**2 / 4._dp) ! sharper than window 1
                 endif
             enddo
             wdead = 0._dp; wsharp = 1._dp; l_finite = .true.
@@ -777,7 +777,7 @@ contains
         allocate(em(ncoeff,nwin), om(ncoeff,nwin))
         do i = 1, ncoeff
             s   = shell(i)
-            pwr = exp(-real(s,dp)/10._dp)            ! protein-like falling shell power
+            pwr = exp(-real(s,dp)/10._dp) ! protein-like falling shell power
             sig = sqrt(pwr) * next_z(seed)
             do w = 1, nwin
                 em(i,w) = cmplx(atten(w,s)*sig + sigma(w)*next_z(seed), kind=sp)
@@ -972,7 +972,7 @@ contains
         write(*,'(A)') 'test_band_follows_the_best_window'
         call shell_grid(shell, kfreq)
         cw    = 1._dp
-        bw    = [0._dp, 200._dp, 400._dp]      ! windows 2 and 3 are dead at high resolution
+        bw    = [0._dp, 200._dp, 400._dp] ! windows 2 and 3 are dead at high resolution
         sigma = [0.02_dp, 0.02_dp, 0.02_dp]
         seed  = 5150_8
         call synth(3, cw, bw, sigma, kfreq, shell, seed, em, om)

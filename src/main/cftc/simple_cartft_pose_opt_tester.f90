@@ -7,10 +7,10 @@ submodule (simple_cartft_pose_opt) simple_cartft_pose_opt_tester
 use simple_test_cftc_fixture, only: objective_gradient
 use simple_lm_solver,         only: lm_scale_system
 use simple_linalg,            only: spd_solve_rel
-use simple_defs,            only: DPI
-use simple_defs_ori,        only: I_E1, I_E2, I_E3, I_X, I_Y, N_PTCL_ORIPARAMS
-use simple_core_module_api, only: euler2m
-use simple_type_defs,       only: ctfparams, CTFFLAG_NO, OBJFUN_CC, OBJFUN_EUCLID
+use simple_defs,              only: DPI
+use simple_defs_ori,          only: I_E1, I_E2, I_E3, I_X, I_Y, N_PTCL_ORIPARAMS
+use simple_core_module_api,   only: euler2m
+use simple_type_defs,         only: ctfparams, CTFFLAG_NO, OBJFUN_CC, OBJFUN_EUCLID
 use simple_test_utils
 implicit none
 
@@ -22,7 +22,7 @@ real(dp), parameter :: SHIFT_TOL      = 2.e-3_dp
 ! the seed rotations come from single-precision Euler angles, orthonormal to ~1e-7; the
 ! trace form of the geodesic distance used as the expected value then carries an error of
 ! about 1e-7*3/sin(angle), 3e-6 rad at the 1.8 degree pose update of the fixture
-real(dp), parameter :: POSE_UPDATE_TOL     = 1.e-4_dp
+real(dp), parameter :: POSE_UPDATE_TOL = 1.e-4_dp
 
 type :: fixture_record
     real(dp) :: truth_rotation(3,3), truth_shift(2), seed_rotation(3,3), seed_shift(2)

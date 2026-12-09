@@ -394,7 +394,7 @@ contains
         call vol_even%fsc(vol_odd,input_fsc)
         if( .not.any(input_fsc >= 0.9) ) THROW_HARD('External starting halves have no spherical FSC shell at or above 0.9')
         call remove_support_provenance(new_vol) ! an imported map carries no support record
-        init_vol = new_vol  ! renaming of global filename
+        init_vol = new_vol ! renaming of global filename
         call spproj%add_vol2os_out(init_vol, init_smpd, 1, 'vol')
         call spproj%remove_entry_from_osout('fsc',1)
         call spproj%write_segment_inside('out', params%projfile)

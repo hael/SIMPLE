@@ -50,9 +50,9 @@ real,             parameter :: CAVG_RELATIONAL_DEFAULT_CORR_HP           = 100.0
 real,             parameter :: CAVG_RELATIONAL_DEFAULT_CORR_LP           = 15.0
 real,             parameter :: CAVG_RELATIONAL_DEFAULT_CORR_TRS          = 10.0
 ! nano: high-pass below the particle, low-pass at the lattice, shift range in pixels
-real,             parameter :: CAVG_RELATIONAL_NANO_CORR_HP            = 15.0
-real,             parameter :: CAVG_RELATIONAL_NANO_CORR_LP            = 1.5
-real,             parameter :: CAVG_RELATIONAL_NANO_CORR_TRS           = 3.0
+real, parameter :: CAVG_RELATIONAL_NANO_CORR_HP  = 15.0
+real, parameter :: CAVG_RELATIONAL_NANO_CORR_LP  = 1.5
+real, parameter :: CAVG_RELATIONAL_NANO_CORR_TRS = 3.0
 
 ! Class-average quality contexts select the hard gates that run before the
 ! logistic model:
@@ -60,18 +60,18 @@ real,             parameter :: CAVG_RELATIONAL_NANO_CORR_TRS           = 3.0
 ! - chunk: pre-cleaned 10-30k-particle chunks.
 ! - pool : highly cleaned merged chunk output before 3D.
 ! - nano : nanoparticle time-series class averages (validity gates, lattice bank).
-character(len=*), parameter :: CAVG_QUALITY_CONTEXT_CHUNK             = 'chunk'
-character(len=*), parameter :: CAVG_QUALITY_CONTEXT_SIEVE             = 'sieve'
-character(len=*), parameter :: CAVG_QUALITY_CONTEXT_POOL              = 'pool'
-character(len=*), parameter :: CAVG_QUALITY_CONTEXT_NANO              = 'nano'
-character(len=*), parameter :: CAVG_QUALITY_CONTEXT_HARD_GATES        = 'hard_gates'
+character(len=*), parameter :: CAVG_QUALITY_CONTEXT_CHUNK      = 'chunk'
+character(len=*), parameter :: CAVG_QUALITY_CONTEXT_SIEVE      = 'sieve'
+character(len=*), parameter :: CAVG_QUALITY_CONTEXT_POOL       = 'pool'
+character(len=*), parameter :: CAVG_QUALITY_CONTEXT_NANO       = 'nano'
+character(len=*), parameter :: CAVG_QUALITY_CONTEXT_HARD_GATES = 'hard_gates'
 
-integer, parameter :: CAVG_REJECT_REASON_NONE                  = 0
-integer, parameter :: CAVG_REJECT_REASON_POP                   = 1
-integer, parameter :: CAVG_REJECT_REASON_BAD_PIXELS            = 2
-integer, parameter :: CAVG_REJECT_REASON_NO_COMPONENT          = 3
-integer, parameter :: CAVG_REJECT_REASON_MASK_GEOMETRY         = 4
-integer, parameter :: CAVG_REJECT_REASON_MODEL                 = 5
+integer, parameter :: CAVG_REJECT_REASON_NONE          = 0
+integer, parameter :: CAVG_REJECT_REASON_POP           = 1
+integer, parameter :: CAVG_REJECT_REASON_BAD_PIXELS    = 2
+integer, parameter :: CAVG_REJECT_REASON_NO_COMPONENT  = 3
+integer, parameter :: CAVG_REJECT_REASON_MASK_GEOMETRY = 4
+integer, parameter :: CAVG_REJECT_REASON_MODEL         = 5
 
 type :: cavg_quality_feature_def
     ! Keep these fixed-width fields within the current inventory limits:
@@ -122,7 +122,7 @@ type :: cavg_quality_result
     character(len=64)    :: model_name       = ''
     character(len=32)    :: soft_decision    = ''
     character(len=64)    :: soft_reason      = ''
-contains
+  contains
     procedure :: kill => reset_cavg_quality_result
 end type cavg_quality_result
 

@@ -1,11 +1,11 @@
 !@descr: unit test routines for the oris class
 module simple_oris_tester
 use simple_core_module_api
-use simple_test_utils    ! for assert_* utilities and counters
-use simple_oris,        only: population_blend_weights, class_sample_quotas, class_sample_sweep
-use simple_rnd,         only: rnd_key, rnd_scope_key, rnd_draw_key, ran3, RND_PROG_REFINE3D, RND_PASS_ALIGN, RND_FAM_SAMPLE
+use simple_test_utils ! for assert_* utilities and counters
+use simple_oris,                   only: population_blend_weights, class_sample_quotas, class_sample_sweep
+use simple_rnd,                    only: rnd_key, rnd_scope_key, rnd_draw_key, ran3, RND_PROG_REFINE3D, RND_PASS_ALIGN, RND_FAM_SAMPLE
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_oris_utils,  only: oridist_from_oris
+use simple_oris_utils,             only: oridist_from_oris
 !$ use omp_lib,          only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
 use simple_cmdline,        only: cmdline
@@ -15,7 +15,7 @@ public :: run_all_oris_tests
 
 !> a half sum taking a row in no half (eo = -1), which must stop
 type, extends(forked_process) :: half_of_unhalved
-contains
+  contains
     procedure :: execute => take_unhalved
 end type half_of_unhalved
 
@@ -290,8 +290,8 @@ contains
         write(*,'(A)') 'test_get_pops_halves'
         call os%new(NREC, is_ptcl=.true.)
         do i = 1, NREC
-            call os%set(i, 'class', real(mod(7*i, NCLS+2)))   ! 0 and NCLS+1 included
-            call os%set(i, 'eo',    real(mod(i, 3) - 1))      ! -1, 0 and 1
+            call os%set(i, 'class', real(mod(7*i, NCLS+2))) ! 0 and NCLS+1 included
+            call os%set(i, 'eo',    real(mod(i, 3) - 1)) ! -1, 0 and 1
             call os%set_state(i, merge(0, 1, mod(i, 11) == 0))
         end do
         call os%get_pops(pops1, 'class', maxn=NCLS)
@@ -370,8 +370,8 @@ contains
             call os%set_euler(i, euls)
             sh   = [real(i), real(-i)]
             call os%set_shift(i, sh)
-            call os%set_state(i, i)         ! 1..n
-            call os%set_class(i, n+1-i)     ! n..1
+            call os%set_state(i, i) ! 1..n
+            call os%set_class(i, n+1-i) ! n..1
             call os%set(i, 'proj', real(i))
             call os%set(i, 'eo',   mod(i,2))
             call os%set(i, 'updatecnt', 0.0)
@@ -669,7 +669,7 @@ contains
         call os%set_all2single('state',     1.0)
         call os%set_all2single('updatecnt', 0.0)
         call os%set_all2single('sampled',   0.0)
-        call os%set(8,  'updatecnt', 3.)   ! unit 3 (rows 8-17): rows 8 and 9 were updated before
+        call os%set(8,  'updatecnt', 3.) ! unit 3 (rows 8-17): rows 8 and 9 were updated before
         call os%set(9,  'updatecnt', 3.)
         call make_units([2,5,10], [0,0,0], clssmp)
         call os%sample4update_class(clssmp, [1, 17], 9./17., nsamp, inds, .true.)
@@ -726,7 +726,7 @@ contains
         call os%new(16, .true.)
         call os%set_all2single('state', 1.0)
         call reset_counts()
-        call os%set(3, 'updatecnt', 1.)   ! the best row of rows 1-8 was updated before
+        call os%set(3, 'updatecnt', 1.) ! the best row of rows 1-8 was updated before
         ! none: the four best rows, the updated row 3 among them
         call os%sample4update_cnt([1, 16], 0.25, nsamp, inds, .false., scores=scores)
         call assert_int(4, nsamp, 'none, best first: sample size')
@@ -855,7 +855,7 @@ contains
         call os%set(2, 'updatecnt', 1.)
         call os%set(4, 'updatecnt', 3.)
         call os%set_state(5, 0)
-        call os%set(5, 'updatecnt', 2.)   ! inactive: never selected
+        call os%set(5, 'updatecnt', 2.) ! inactive: never selected
         call os%set_state(7, 0)
         call os%sample4rec([1, 5], nsamp, inds)
         call assert_int(2, nsamp, 'sample4rec: updated range selects its updated active rows')
@@ -928,7 +928,7 @@ contains
     ! s = u/f, w = (1-u)*N/M, mass = s*n + w*M (note Section 4.1)
     subroutine test_blend_weight_cases()
         ! note Section 3.3 example: stored sums represent 100, 10 resampled + 30 first-time
-        real, parameter :: W_NOTE   = 0.9                     ! (130-40)/100
+        real, parameter :: W_NOTE   = 0.9 ! (130-40)/100
         real, parameter :: MASS_OLD = 40. + (90./130.) * 100. ! current rule, 109.23 (the note rounds to 109)
         ! ufrac override: N = M = 100, n = 10, u = 0.5 -> s = 5, w = 0.5, current share 50/100
         real, parameter :: S_UFRAC = 5.0

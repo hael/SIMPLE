@@ -1,12 +1,12 @@
 !@descr: various stream utilities
 module simple_stream_utils
 use simple_core_module_api
-use simple_cmdline,             only: cmdline
-use simple_qsys_env,            only: qsys_env
-use simple_rec_list,            only: rec_list, project_rec
-use simple_sp_project,          only: sp_project
-use simple_parameters,          only: parameters
-use simple_syslib,              only: get_current_rss_bytes, get_peak_rss_bytes
+use simple_cmdline,    only: cmdline
+use simple_qsys_env,   only: qsys_env
+use simple_rec_list,   only: rec_list, project_rec
+use simple_sp_project, only: sp_project
+use simple_parameters, only: parameters
+use simple_syslib,     only: get_current_rss_bytes, get_peak_rss_bytes
 implicit none
 #include "simple_local_flags.inc"
 

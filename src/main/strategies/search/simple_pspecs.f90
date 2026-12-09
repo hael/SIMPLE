@@ -12,16 +12,16 @@ private
 
 type pspecs
     private
-    real, allocatable :: pspecs(:,:)          ! matrix of power spectra
-    real              :: smpd       = 0.      ! sampling distance
-    real              :: hp         = 0.      ! high-pass limit
-    real              :: lp         = 0.      ! low-pass limit
-    integer           :: box        = 0       ! box size
-    integer           :: kfromto(2) = [0,0]   ! Fourier index range
-    integer           :: sz         = 0       ! size of spectrum
-    integer           :: nspecs     = 0       ! # of spectra
+    real, allocatable :: pspecs(:,:) ! matrix of power spectra
+    real              :: smpd       = 0. ! sampling distance
+    real              :: hp         = 0. ! high-pass limit
+    real              :: lp         = 0. ! low-pass limit
+    integer           :: box        = 0 ! box size
+    integer           :: kfromto(2) = [0,0] ! Fourier index range
+    integer           :: sz         = 0 ! size of spectrum
+    integer           :: nspecs     = 0 ! # of spectra
     logical           :: exists     = .false. ! existence flag
-contains
+  contains
     ! constructor
     procedure          :: new
     ! getters & setters

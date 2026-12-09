@@ -1,10 +1,10 @@
 !@descr: indexed volume hierarchy with project, fitted-model and decision records
 module simple_flex_tree
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_indexed_tree, only: indexed_tree
-use simple_string,       only: string
-use simple_error,        only: simple_exception
-use simple_defs,         only: dp
+use simple_indexed_tree,           only: indexed_tree
+use simple_string,                 only: string
+use simple_error,                  only: simple_exception
+use simple_defs,                   only: dp
 implicit none
 private
 public :: flex_tree, flex_tree_node, flex_tree_model, flex_tree_decision
@@ -18,14 +18,14 @@ integer, parameter :: TREE_UNASSESSED = 0, TREE_SPLIT = 1, TREE_MERGE = 2, TREE_
 type :: flex_tree_model
     type(string)              :: name, project_file, embedding_file
     type(string)              :: mean_file, mask_file, noise_file
-    type(string)              :: mean_scale_file         ! optional scale applied to mean_file for this fit
+    type(string)              :: mean_scale_file ! optional scale applied to mean_file for this fit
     type(string), allocatable :: basis_files(:)
-    type(string)              :: weights_file            ! state-weight manifest, distinct from latent coefficients
-    type(string)              :: targets_file            ! state coordinates, bandwidths and effective populations
+    type(string)              :: weights_file ! state-weight manifest, distinct from latent coefficients
+    type(string)              :: targets_file ! state coordinates, bandwidths and effective populations
     type(string)              :: provenance_file
     type(string), allocatable :: diagnostics(:)
     integer                   :: ncomp         = 0, box = 0
-    real                      :: smpd          = 0.      ! working lattice; zero box/smpd means not recorded
+    real                      :: smpd          = 0. ! working lattice; zero box/smpd means not recorded
     logical                   :: unit_noise    = .false. ! true records the unit-spectrum fallback
     integer(int64)            :: layout_digest = 0_int64 ! zero means not recorded
 end type flex_tree_model
@@ -44,7 +44,7 @@ end type flex_tree_decision
 ! Explicit maps describe this node's result (including an aggregate); otherwise use the project registry.
 type :: flex_tree_node
     type(string)                          :: name, project_file
-    integer, allocatable                  :: project_states(:)     ! absent/empty selects the whole node project
+    integer, allocatable                  :: project_states(:) ! absent/empty selects the whole node project
     type(string)                          :: map_file, even_file, odd_file, mask_file, fsc_file
     type(string), allocatable             :: map_metadata_files(:) ! support/provenance sidecars
     type(flex_tree_model), allocatable    :: models(:)

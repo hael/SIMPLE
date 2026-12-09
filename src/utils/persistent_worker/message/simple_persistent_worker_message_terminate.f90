@@ -3,25 +3,25 @@
 ! The worker then cancels its running tasks and exits. The listener's own kill sentinel uses the same code.
 ! serialise() override: see simple_persistent_worker_message_base.
 module simple_persistent_worker_message_terminate
-    use simple_defs,                            only: STDLEN
-    use simple_persistent_worker_message_base,  only: qsys_persistent_worker_message_base
-    use simple_persistent_worker_message_types, only: WORKER_TERMINATE_MSG
-    implicit none
+use simple_defs,                            only: STDLEN
+use simple_persistent_worker_message_base,  only: qsys_persistent_worker_message_base
+use simple_persistent_worker_message_types, only: WORKER_TERMINATE_MSG
+implicit none
 
-    public  :: qsys_persistent_worker_message_terminate
-    private
+public  :: qsys_persistent_worker_message_terminate
+private
 
-    !> Terminate wire message sent by the server to a persistent worker to command shutdown.
-    !> Carries the shutdown timestamp and a human-readable reason; the worker
-    !> cancels in-flight tasks and exits upon receipt.
-    type, extends(qsys_persistent_worker_message_base) :: qsys_persistent_worker_message_terminate
-        integer               :: terminate_time = 0  !< UNIX timestamp at time of transmission
-        character(len=STDLEN) :: reason         = '' !< human-readable terminate reason
-    contains
-        procedure :: new       => new_qsys_persistent_worker_message_terminate       !< constructor
-        procedure :: kill      => kill_qsys_persistent_worker_message_terminate      !< destructor
-        procedure :: serialise => serialise_qsys_persistent_worker_message_terminate !< byte-buffer serialiser
-    end type qsys_persistent_worker_message_terminate
+!> Terminate wire message sent by the server to a persistent worker to command shutdown.
+!> Carries the shutdown timestamp and a human-readable reason; the worker
+!> cancels in-flight tasks and exits upon receipt.
+type, extends(qsys_persistent_worker_message_base) :: qsys_persistent_worker_message_terminate
+    integer               :: terminate_time = 0 !< UNIX timestamp at time of transmission
+    character(len=STDLEN) :: reason         = '' !< human-readable terminate reason
+  contains
+    procedure :: new       => new_qsys_persistent_worker_message_terminate !< constructor
+    procedure :: kill      => kill_qsys_persistent_worker_message_terminate !< destructor
+    procedure :: serialise => serialise_qsys_persistent_worker_message_terminate !< byte-buffer serialiser
+end type qsys_persistent_worker_message_terminate
 
 contains
 

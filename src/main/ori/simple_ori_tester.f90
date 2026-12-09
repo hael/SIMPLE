@@ -1,7 +1,7 @@
 !@descr: unit test routines for the ori class
 module simple_ori_tester
 use simple_test_utils ! assertions etc.
-use simple_defs       ! dp, STDLEN, etc.
+use simple_defs ! dp, STDLEN, etc.
 use simple_ori,       only: ori
 use simple_ori_utils, only: euler2m, m2euler, euler_compose, geodesic_frobdev, genfire2euler, euler2genfire, &
     &euler_inplrotdist, euler_about_ref, euler_inpl_closest, euler_about_cell
@@ -17,8 +17,8 @@ implicit none
 private
 public :: run_all_ori_tests
 
-real, parameter :: DEG_TOL = 1.0e-3      ! loose angle tolerance in degrees
-real, parameter :: EPS     = 1.0e-5      ! small numeric tolerance
+real, parameter :: DEG_TOL = 1.0e-3 ! loose angle tolerance in degrees
+real, parameter :: EPS     = 1.0e-5 ! small numeric tolerance
 
 contains
 
@@ -208,9 +208,9 @@ contains
         call assert_int(1,  nint(v(1)), 'round_shifts x')
         call assert_int(-3, nint(v(2)), 'round_shifts y')
         ! calc_offset2D must be consistent with phi
-        call o%set_euler([0.0, 0.1, 90.0])  ! 90° in-plane, need slight tilt for correct angle order
-                                            ! when the tilt is zero, e1/e3 is ambiguous
-        call o%set_shift([1.0, 0.0])        ! shift along x
+        call o%set_euler([0.0, 0.1, 90.0]) ! 90° in-plane, need slight tilt for correct angle order
+        ! when the tilt is zero, e1/e3 is ambiguous
+        call o%set_shift([1.0, 0.0]) ! shift along x
         call o%calc_offset2D(off)
         call assert_real(0.0, off(1), 1.0e-5, 'calc_offset2D offset(1)')
         call assert_real(1.0, off(2), 1.0e-5, 'calc_offset2D offset(2)')
@@ -284,7 +284,7 @@ contains
         call a%set('corr', 0.77)
         call a%set('tag',  'XYZ')
         call b%new_ori(.true.)
-        b = a   ! uses copy via assignment interface
+        b = a ! uses copy via assignment interface
         call assert_true( b%is_particle(),     'copy: target still particle')
         call assert_int(3, b%get_state(),      'copy: state copied')
         call assert_int(7, b%get_class(),      'copy: class copied')
@@ -307,7 +307,7 @@ contains
         call c%set('corr', 0.77)
         call c%set('tag',  'XYZ')
         call d%new_ori(.true.)
-        d = c   ! uses copy via assignment interface
+        d = c ! uses copy via assignment interface
         call assert_true( d%is_particle(),     'copy: target still particle')
         call assert_int(3, d%get_state(),      'copy: state copied')
         call assert_int(7, d%get_class(),      'copy: class copied')

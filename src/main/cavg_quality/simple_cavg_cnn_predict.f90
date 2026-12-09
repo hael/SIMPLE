@@ -67,7 +67,7 @@ contains
         call spproj%kill
         deallocate(empty, pclass, group)
 
-      contains
+    contains
 
         !> a number without blanks, for a key=value field
         function fmt_real( v, f ) result( str )

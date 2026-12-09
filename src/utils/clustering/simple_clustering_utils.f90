@@ -73,23 +73,23 @@ contains
                 THROW_HARD('unsupported algorithm flag: '//trim(algorithm))
         end select
 
-        contains
+    contains
 
-            subroutine merge_if_necessary
-                if( present(nclust_max) )then
-                    if( nclust > nclust_max )then
-                        call kmed%new(labels, dmat)
-                        nclust = nclust_max
-                        call kmed%merge(nclust)
-                        if( allocated(i_medoids) ) deallocate(i_medoids)
-                        if( allocated(labels)    ) deallocate(labels) 
-                        allocate(i_medoids(nclust), labels(n), source=0)
-                        call kmed%get_labels(labels)
-                        call kmed%get_medoids(i_medoids)
-                        call kmed%kill
-                    endif
+        subroutine merge_if_necessary
+            if( present(nclust_max) )then
+                if( nclust > nclust_max )then
+                    call kmed%new(labels, dmat)
+                    nclust = nclust_max
+                    call kmed%merge(nclust)
+                    if( allocated(i_medoids) ) deallocate(i_medoids)
+                    if( allocated(labels)    ) deallocate(labels)
+                    allocate(i_medoids(nclust), labels(n), source=0)
+                    call kmed%get_labels(labels)
+                    call kmed%get_medoids(i_medoids)
+                    call kmed%kill
                 endif
-            end subroutine merge_if_necessary
+            endif
+        end subroutine merge_if_necessary
 
     end subroutine cluster_dmat
 
@@ -134,8 +134,8 @@ contains
     !!          hpsort) are cut into k consecutive blocks of (nearly) equal size, and means(:,c) is the mean of
     !!          block c, the lowest keys first
     subroutine equal_mass_quantile_start( X, key, k, means )
-        real(dp), intent(in)  :: X(:,:)     !< (n,d)
-        real(dp), intent(in)  :: key(:)     !< (n) sort key, e.g. the projection on a dominant axis
+        real(dp), intent(in)  :: X(:,:) !< (n,d)
+        real(dp), intent(in)  :: key(:) !< (n) sort key, e.g. the projection on a dominant axis
         integer,  intent(in)  :: k
         real(dp), intent(out) :: means(:,:) !< (d,k)
         real,    allocatable :: skey(:)

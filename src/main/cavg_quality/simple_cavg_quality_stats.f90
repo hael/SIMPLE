@@ -72,41 +72,41 @@ contains
         auc_for_values = real(wins / (real(ngood, dp) * real(nbad, dp)))
         deallocate(bad)
 
-        contains
+    contains
 
-            ! number of bad values strictly below v
-            integer function count_below( v )
-                real, intent(in) :: v
-                integer :: lo, hi, mid
-                lo = 0
-                hi = nbad
-                do while( lo < hi )
-                    mid = lo + (hi - lo) / 2 + 1
-                    if( bad(mid) < v )then
-                        lo = mid
-                    else
-                        hi = mid - 1
-                    endif
-                end do
-                count_below = lo
-            end function count_below
+        ! number of bad values strictly below v
+        integer function count_below( v )
+            real, intent(in) :: v
+            integer :: lo, hi, mid
+            lo = 0
+            hi = nbad
+            do while( lo < hi )
+                mid = lo + (hi - lo) / 2 + 1
+                if( bad(mid) < v )then
+                    lo = mid
+                else
+                    hi = mid - 1
+                endif
+            end do
+            count_below = lo
+        end function count_below
 
-            ! number of bad values below v or at most EPS above it
-            integer function count_within_eps( v )
-                real, intent(in) :: v
-                integer :: lo, hi, mid
-                lo = 0
-                hi = nbad
-                do while( lo < hi )
-                    mid = lo + (hi - lo) / 2 + 1
-                    if( bad(mid) - v <= EPS )then
-                        lo = mid
-                    else
-                        hi = mid - 1
-                    endif
-                end do
-                count_within_eps = lo
-            end function count_within_eps
+        ! number of bad values below v or at most EPS above it
+        integer function count_within_eps( v )
+            real, intent(in) :: v
+            integer :: lo, hi, mid
+            lo = 0
+            hi = nbad
+            do while( lo < hi )
+                mid = lo + (hi - lo) / 2 + 1
+                if( bad(mid) - v <= EPS )then
+                    lo = mid
+                else
+                    hi = mid - 1
+                endif
+            end do
+            count_within_eps = lo
+        end function count_within_eps
 
     end function auc_for_values
 

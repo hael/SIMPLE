@@ -21,8 +21,8 @@ use simple_jiffys,             only: simple_end
 use simple_cmdline,            only: cmdline
 use simple_commander_base,     only: commander_base
 use simple_ptcl_sieve,         only: DEFAULT_COARSE_POP_THRESHOLD, DEFAULT_FINE_POP_THRESHOLD, DEFAULT_COARSE_BOX,&
-                                    &DEFAULT_FINE_BOX, DEFAULT_COARSE_NSAMPLE, DEFAULT_FINE_NSAMPLE, DEFAULT_LPSTART,&
-                                    &DEFAULT_COARSE_LP, DEFAULT_FINE_LP, DEFAULT_NCLS
+    &DEFAULT_FINE_BOX, DEFAULT_COARSE_NSAMPLE, DEFAULT_FINE_NSAMPLE, DEFAULT_LPSTART,&
+    &DEFAULT_COARSE_LP, DEFAULT_FINE_LP, DEFAULT_NCLS
 use simple_stream_stage_sieve, only: stream_stage_sieve
 use simple_stream_sigterm,     only: install_sigterm_handler, restore_sigterm_handler, sigterm_received
 implicit none

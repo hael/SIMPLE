@@ -161,10 +161,10 @@ contains
     end subroutine test_selection
 
     subroutine test_export(project, rebalance_eo)
-        use simple_image,   only: image
-        use simple_oris,    only: oris
-        use simple_imghead, only: find_ldim_nptcls
-        use simple_syslib,  only: simple_abspath
+        use simple_image,        only: image
+        use simple_oris,         only: oris
+        use simple_imghead,      only: find_ldim_nptcls
+        use simple_syslib,       only: simple_abspath
         use simple_eo_partition, only: eo_partition_status, EO_COMPLETE
         class(sp_project), intent(inout) :: project
         logical,           intent(in)    :: rebalance_eo

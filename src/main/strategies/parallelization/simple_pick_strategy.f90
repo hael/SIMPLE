@@ -30,7 +30,7 @@ private
 ! Strategy interface
 ! --------------------------------------------------------------------
 type, abstract :: pick_strategy
-contains
+  contains
     procedure(init_interface),           deferred :: initialize
     procedure(exec_interface),           deferred :: execute
     procedure(finalize_interface),       deferred :: finalize_run
@@ -40,7 +40,7 @@ end type pick_strategy
 
 ! Shared-memory / distributed-worker strategy
 type, extends(pick_strategy) :: pick_inmem_strategy
-contains
+  contains
     procedure :: initialize     => inmem_initialize
     procedure :: execute        => inmem_execute
     procedure :: finalize_run   => inmem_finalize_run
@@ -55,7 +55,7 @@ type, extends(pick_strategy) :: pick_distr_strategy
     type(chash)      :: job_descr
     integer          :: nmics              = 0
     logical          :: templates_provided = .false.
-contains
+  contains
     procedure :: initialize     => distr_initialize
     procedure :: execute        => distr_execute
     procedure :: finalize_run   => distr_finalize_run
@@ -178,10 +178,10 @@ contains
     ! Integrated make_pickrefs implementation (NO simple_end inside)
     ! --------------------------------------------------------------------
     subroutine make_pickrefs_impl(cline)
-        use simple_image_msk, only: automask2D, automask2D_mskdiam
-        use simple_imghead,   only: find_img_smpd
+        use simple_image_msk,        only: automask2D, automask2D_mskdiam
+        use simple_imghead,          only: find_img_smpd
         use simple_commanders_cavgs, only: commander_cluster_cavgs
-        use simple_syslib, only: simple_getcwd
+        use simple_syslib,           only: simple_getcwd
         class(cmdline), intent(inout) :: cline
         type(image), allocatable :: projs(:), masks(:)
         real,        allocatable :: diams(:), shifts(:,:)

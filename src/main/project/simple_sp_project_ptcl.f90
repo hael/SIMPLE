@@ -299,8 +299,8 @@ contains
         do iptcl = 1,noris_ptcl2D
             if( .not.self%os_ptcl2D%isthere(iptcl, 'state') .or.&
                 &.not.self%os_ptcl3D%isthere(iptcl, 'state') )then
-                 call self%os_ptcl2D%set_state(iptcl, 0)
-                 call self%os_ptcl3D%set_state(iptcl, 0)
+                call self%os_ptcl2D%set_state(iptcl, 0)
+                call self%os_ptcl3D%set_state(iptcl, 0)
             endif
         end do
         !$omp end parallel do
@@ -796,9 +796,9 @@ contains
             ! endif
         enddo
         ! if( cnt_s_gt_zero_ptcl2D == cnt_s_gt_zero_ptcl3D )then
-            count_state_gt_zero = cnt_s_gt_zero_ptcl2D
+        count_state_gt_zero = cnt_s_gt_zero_ptcl2D
         ! else
-            ! THROW_HARD('state labelling inconsistent between PTCL2D/PTCL3D segments')
+        ! THROW_HARD('state labelling inconsistent between PTCL2D/PTCL3D segments')
         ! endif
     end function count_state_gt_zero
 

@@ -7,7 +7,7 @@ implicit none
 public :: qsys_slurm
 private
 
-integer, parameter    :: MAXENVITEMS=100
+integer, parameter :: MAXENVITEMS = 100
 character(len=STDLEN) :: stderrout
 
 type, extends(qsys_base) :: qsys_slurm

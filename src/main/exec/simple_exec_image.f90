@@ -9,14 +9,14 @@ implicit none
 public :: exec_image_commander
 private
 
-type(commander_binarize)      :: xbinarize
-type(commander_convert)       :: xconvert
-type(commander_ctf_correct)   :: xctf_correct
-type(commander_ctfops)        :: xctfops
-type(commander_normalize)     :: xnormalize
-type(commander_scale)         :: xscale
-type(commander_stack)         :: xstack
-type(commander_stackops)      :: xstackops
+type(commander_binarize)    :: xbinarize
+type(commander_convert)     :: xconvert
+type(commander_ctf_correct) :: xctf_correct
+type(commander_ctfops)      :: xctfops
+type(commander_normalize)   :: xnormalize
+type(commander_scale)       :: xscale
+type(commander_stack)       :: xstack
+type(commander_stackops)    :: xstackops
 
 contains
 

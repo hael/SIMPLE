@@ -186,12 +186,12 @@ contains
                     if( l_hp )then
                         hpa  = sum(hp_halfinvsigsq * real([h,k,l]**2))
                         self%cmat(phys(1),phys(2),phys(3)) =&
-                        &self%cmat(phys(1),phys(2),phys(3)) * (1.0-exp(-hpa))
+                            &self%cmat(phys(1),phys(2),phys(3)) * (1.0-exp(-hpa))
                     endif
                     if( l_lp )then
                         lpa  = sum(lp_halfinvsigsq * real([h,k,l]**2))
                         self%cmat(phys(1),phys(2),phys(3)) =&
-                        &self%cmat(phys(1),phys(2),phys(3)) * exp(-lpa)
+                            &self%cmat(phys(1),phys(2),phys(3)) * exp(-lpa)
                     endif
                 enddo
             enddo
@@ -447,8 +447,8 @@ contains
                     sh   = nint(hyp(h,k,l))
                     if( sh == 0 .or. sh > filtsz ) cycle
                     if( dspec(sh) > DTINY )then
-                                            self_even%cmat(phys(1),phys(2),phys(3)) = &
-                                           &self_even%cmat(phys(1),phys(2),phys(3)) / real(dsqrt(dspec(sh)),kind=sp)
+                        self_even%cmat(phys(1),phys(2),phys(3)) = &
+                            &self_even%cmat(phys(1),phys(2),phys(3)) / real(dsqrt(dspec(sh)),kind=sp)
                         if( .not. is_ptcl ) self_odd%cmat( phys(1),phys(2),phys(3)) = &
                                            &self_odd%cmat( phys(1),phys(2),phys(3)) / real(dsqrt(dspec(sh)),kind=sp)
                     endif
@@ -524,98 +524,98 @@ contains
         ! filter
         if( self%ldim(3) == 1 )then
             select case(which)
-            case('median')
-                !$omp parallel do collapse(2) default(shared) private(i,j,pixels) schedule(static) proc_bind(close)
-                do i=1,self%ldim(1)
-                    do j=1,self%ldim(2)
-                        pixels = self%win2arr(i, j, 1, winsz)
-                        img_filt%rmat(i,j,1) = median_nocopy(pixels)
+                case('median')
+                    !$omp parallel do collapse(2) default(shared) private(i,j,pixels) schedule(static) proc_bind(close)
+                    do i=1,self%ldim(1)
+                        do j=1,self%ldim(2)
+                            pixels = self%win2arr(i, j, 1, winsz)
+                            img_filt%rmat(i,j,1) = median_nocopy(pixels)
+                        end do
                     end do
-                end do
-                !$omp end parallel do
-            case('average')
-                !$omp parallel do collapse(2) default(shared) private(i,j,pixels) schedule(static) proc_bind(close)
-                do i=1,self%ldim(1)
-                    do j=1,self%ldim(2)
-                        pixels = self%win2arr(i, j, 1, winsz)
-                        img_filt%rmat(i,j,1) = sum(pixels)/rn
+                    !$omp end parallel do
+                case('average')
+                    !$omp parallel do collapse(2) default(shared) private(i,j,pixels) schedule(static) proc_bind(close)
+                    do i=1,self%ldim(1)
+                        do j=1,self%ldim(2)
+                            pixels = self%win2arr(i, j, 1, winsz)
+                            img_filt%rmat(i,j,1) = sum(pixels)/rn
+                        end do
                     end do
-                end do
-                !$omp end parallel do
-            case('stdev')
-                !$omp parallel do collapse(2) default(shared) private(i,j,pixels,avg,sdev) schedule(static) proc_bind(close)
-                do i=1,self%ldim(1)
-                    do j=1,self%ldim(2)
-                        pixels = self%win2arr(i, j, 1, winsz)
-                        call avg_sdev(pixels, avg, sdev)
-                        img_filt%rmat(i,j,1) = sdev
+                    !$omp end parallel do
+                case('stdev')
+                    !$omp parallel do collapse(2) default(shared) private(i,j,pixels,avg,sdev) schedule(static) proc_bind(close)
+                    do i=1,self%ldim(1)
+                        do j=1,self%ldim(2)
+                            pixels = self%win2arr(i, j, 1, winsz)
+                            call avg_sdev(pixels, avg, sdev)
+                            img_filt%rmat(i,j,1) = sdev
+                        end do
                     end do
-                end do
-                !$omp end parallel do
-            case('bman')
-                !$omp parallel do collapse(2) default(shared) private(i,j,pixels) schedule(static) proc_bind(close)
-                do i=1,self%ldim(1)
-                    do j=1,self%ldim(2)
-                        pixels = self%win2arr(i, j, 1, winsz)
-                        img_filt%rmat(i,j,1) = sum(pixels * wfvals) / norm
+                    !$omp end parallel do
+                case('bman')
+                    !$omp parallel do collapse(2) default(shared) private(i,j,pixels) schedule(static) proc_bind(close)
+                    do i=1,self%ldim(1)
+                        do j=1,self%ldim(2)
+                            pixels = self%win2arr(i, j, 1, winsz)
+                            img_filt%rmat(i,j,1) = sum(pixels * wfvals) / norm
+                        end do
                     end do
-                end do
-                !$omp end parallel do
-            case('NLmean')
-                call self%NLmean2D()
-                img_filt%rmat = self%rmat
-            case DEFAULT
-                THROW_HARD('unknown filter type; real_space_filter')
+                    !$omp end parallel do
+                case('NLmean')
+                    call self%NLmean2D()
+                    img_filt%rmat = self%rmat
+                case DEFAULT
+                    THROW_HARD('unknown filter type; real_space_filter')
             end select
         else !3D
             select case(which)
-            case('median')
-                !$omp parallel do collapse(3) default(shared) private(i,j,k,pixels) schedule(static) proc_bind(close)
-                do i=1,self%ldim(1)
-                    do j=1,self%ldim(2)
-                        do k=1,self%ldim(3)
-                            pixels = self%win2arr(i, j, k, winsz)
-                            img_filt%rmat(i,j,k) = median_nocopy(pixels)
+                case('median')
+                    !$omp parallel do collapse(3) default(shared) private(i,j,k,pixels) schedule(static) proc_bind(close)
+                    do i=1,self%ldim(1)
+                        do j=1,self%ldim(2)
+                            do k=1,self%ldim(3)
+                                pixels = self%win2arr(i, j, k, winsz)
+                                img_filt%rmat(i,j,k) = median_nocopy(pixels)
+                            end do
                         end do
                     end do
-                end do
-                !$omp end parallel do
-            case('average')
-                !$omp parallel do collapse(3) default(shared) private(i,j,k,pixels) !schedule(static) proc_bind(close)
-                do i=1,self%ldim(1)
-                    do j=1,self%ldim(2)
-                        do k=1,self%ldim(3)
-                            pixels = self%win2arr(i, j, k, winsz)
-                            img_filt%rmat(i,j,k) = sum(pixels)/rn
+                    !$omp end parallel do
+                case('average')
+                    !$omp parallel do collapse(3) default(shared) private(i,j,k,pixels) !schedule(static) proc_bind(close)
+                    do i=1,self%ldim(1)
+                        do j=1,self%ldim(2)
+                            do k=1,self%ldim(3)
+                                pixels = self%win2arr(i, j, k, winsz)
+                                img_filt%rmat(i,j,k) = sum(pixels)/rn
+                            end do
                         end do
                     end do
-                end do
-                !$omp end parallel do
-            case('stdev')
-                !$omp parallel do collapse(3) default(shared) private(i,j,k,pixels,avg,sdev) schedule(static) proc_bind(close)
-                do i=1,self%ldim(1)
-                    do j=1,self%ldim(2)
-                        do k=1,self%ldim(3)
-                            pixels = self%win2arr(i, j, k, winsz)
-                            call avg_sdev(pixels, avg, sdev)
-                            img_filt%rmat(i,j,k) = sdev
+                    !$omp end parallel do
+                case('stdev')
+                    !$omp parallel do collapse(3) default(shared) private(i,j,k,pixels,avg,sdev) schedule(static) proc_bind(close)
+                    do i=1,self%ldim(1)
+                        do j=1,self%ldim(2)
+                            do k=1,self%ldim(3)
+                                pixels = self%win2arr(i, j, k, winsz)
+                                call avg_sdev(pixels, avg, sdev)
+                                img_filt%rmat(i,j,k) = sdev
+                            end do
                         end do
                     end do
-                end do
-                !$omp end parallel do
-            case('bman')
-                !$omp parallel do collapse(3) default(shared) private(i,j,k,pixels) schedule(static) proc_bind(close)
-                do i=1,self%ldim(1)
-                    do j=1,self%ldim(2)
-                        do k=1,self%ldim(3)
-                            pixels = self%win2arr(i, j, k, winsz)
-                            img_filt%rmat(i,j,k) = sum(pixels * wfvals) / norm
+                    !$omp end parallel do
+                case('bman')
+                    !$omp parallel do collapse(3) default(shared) private(i,j,k,pixels) schedule(static) proc_bind(close)
+                    do i=1,self%ldim(1)
+                        do j=1,self%ldim(2)
+                            do k=1,self%ldim(3)
+                                pixels = self%win2arr(i, j, k, winsz)
+                                img_filt%rmat(i,j,k) = sum(pixels * wfvals) / norm
+                            end do
                         end do
                     end do
-                end do
-                !$omp end parallel do
-            case DEFAULT
-                THROW_HARD('unknown filter type; real_space_filter')
+                    !$omp end parallel do
+                case DEFAULT
+                    THROW_HARD('unknown filter type; real_space_filter')
             end select
         endif
         call self%copy(img_filt)
@@ -704,11 +704,11 @@ contains
         do c = 1,self%array_shape(3)
             do b = 1,self%array_shape(2)
                 do a = 1,self%array_shape(1)
-        ! 2. map each pixel/voxel to the corresponding Fourier address indices
+                    ! 2. map each pixel/voxel to the corresponding Fourier address indices
                     logi = self%fit%comp_addr_logi(a,b,c)
-        ! 3. calculate the shell from these h,k,l
+                    ! 3. calculate the shell from these h,k,l
                     sh   = nint(sqrt(real(dot_product(logi,logi))))
-        ! 4. derive filter value from this shell
+                    ! 4. derive filter value from this shell
                     if( sh > nyq )then
                         fwght = 0.
                     else if( sh == 0 )then
@@ -716,7 +716,7 @@ contains
                     else
                         fwght = filter(sh)
                     endif
-        ! 5. multiply pixel/voxel by the corresponding filter shell value
+                    ! 5. multiply pixel/voxel by the corresponding filter shell value
                     self%cmat(a,b,c) = fwght * self%cmat(a,b,c)
                 end do
             end do
@@ -801,7 +801,7 @@ contains
         real, optional,    intent(in)    :: sdev_noise
         logical, optional, intent(in)    :: gaussian_patch
         real,    allocatable :: rmat_pad(:,:), rmat_filt(:,:), patch_means(:,:), patch_weights(:,:)
-        integer, parameter   :: DEFAULT_PATCH_SIZE    = 3  ! current default
+        integer, parameter   :: DEFAULT_PATCH_SIZE    = 3 ! current default
         integer, parameter   :: DEFAULT_SEARCH_RADIUS = 10 ! current default, gives a 21x21 search box
         real,    parameter   :: DEFAULT_WEIGHT_THRESH = 1.e-3
         real,    parameter   :: MEAN_GATE_NSIGMA      = 3.
@@ -950,7 +950,7 @@ contains
         call avg%mul(0.5)
         pad     = CFR_BOX + 2
         pix_avg = sum(avg%rmat(:avg%ldim(1),:avg%ldim(2),1)) / real(product(avg%ldim))
-        nthr_team = 1   ! one sum per thread of the team in use
+        nthr_team = 1 ! one sum per thread of the team in use
         !$ nthr_team = omp_get_max_threads()
         allocate(rmat_threads(nthr_team,avg%ldim(1),avg%ldim(2),1),   source=0.)
         allocate(rmat_pad(-pad:avg%ldim(1)+pad,-pad:avg%ldim(2)+pad), source=pix_avg)
@@ -963,9 +963,9 @@ contains
                 sigma2t2     = 2. * noise_var%rmat(m,n,1)
                 do j = -CFR_BOX,CFR_BOX
                     do i = -CFR_BOX,CFR_BOX
-                      exponentials(i,j) = &
-                      & exp( -sum( (sw_px - rmat_pad(m+i:m+i+DIM_SW-1, n+j:n+j+DIM_SW-1))**2. )/sigma2t2) ! Euclidean norm
-                  enddo
+                        exponentials(i,j) = &
+                            & exp( -sum( (sw_px - rmat_pad(m+i:m+i+DIM_SW-1, n+j:n+j+DIM_SW-1))**2. )/sigma2t2) ! Euclidean norm
+                    enddo
                 enddo
                 z = sum(exponentials)
                 if( z < 0.0000001 ) cycle
@@ -1004,7 +1004,7 @@ contains
         h    = 4.*sigma
         h_sq = h**2.
         avg  = sum(self%rmat(:self%ldim(1),:self%ldim(2),:self%ldim(3))) / real(product(self%ldim))
-        nthr_team = 1   ! one sum per thread of the team in use
+        nthr_team = 1 ! one sum per thread of the team in use
         !$ nthr_team = omp_get_max_threads()
         allocate(rmat_threads(nthr_team,self%ldim(1),self%ldim(2),self%ldim(3)), source=0.)
         allocate(rmat_pad(-pad:self%ldim(1)+pad,-pad:self%ldim(2)+pad,-pad:self%ldim(3)+pad), source=avg)
@@ -1021,7 +1021,7 @@ contains
                         do j = -CFR_BOX,CFR_BOX
                             do i = -CFR_BOX,CFR_BOX
                                 exponentials(i,j,k) = &
-                                & exp(-sum((sw_px - rmat_pad(m+i:m+i+DIM_SW-1,n+j:n+j+DIM_SW-1,o+k:o+k+DIM_SW-1))**2.)/h_sq) ! euclidean norm
+                                    & exp(-sum((sw_px - rmat_pad(m+i:m+i+DIM_SW-1,n+j:n+j+DIM_SW-1,o+k:o+k+DIM_SW-1))**2.)/h_sq) ! euclidean norm
                             enddo
                         enddo
                     enddo
@@ -1055,7 +1055,7 @@ contains
         call avg%mul(0.5)
         pad     = CFR_BOX + 2
         pixavg  = sum(avg%rmat(:avg%ldim(1),:avg%ldim(2),:avg%ldim(3))) / real(product(avg%ldim))
-        nthr_team = 1   ! one sum per thread of the team in use
+        nthr_team = 1 ! one sum per thread of the team in use
         !$ nthr_team = omp_get_max_threads()
         allocate(rmat_threads(nthr_team,avg%ldim(1),avg%ldim(2),avg%ldim(3)), source=0.)
         allocate(rmat_pad(-pad:avg%ldim(1)+pad,-pad:avg%ldim(2)+pad,-pad:avg%ldim(3)+pad), source=pixavg)
@@ -1073,7 +1073,7 @@ contains
                         do j = -CFR_BOX,CFR_BOX
                             do i = -CFR_BOX,CFR_BOX
                                 exponentials(i,j,k) = &
-                                & exp(-sum((sw_px - rmat_pad(m+i:m+i+DIM_SW-1,n+j:n+j+DIM_SW-1,o+k:o+k+DIM_SW-1))**2.)/sigma2t2) ! euclidean norm
+                                    & exp(-sum((sw_px - rmat_pad(m+i:m+i+DIM_SW-1,n+j:n+j+DIM_SW-1,o+k:o+k+DIM_SW-1))**2.)/sigma2t2) ! euclidean norm
                             enddo
                         enddo
                     enddo

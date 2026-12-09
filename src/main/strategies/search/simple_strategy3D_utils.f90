@@ -2,7 +2,7 @@
 module simple_strategy3D_utils
 use simple_core_module_api
 use simple_strategy3D_alloc, only: s3D, ref_state_from_index, ref_proj_from_index
-use simple_strategy3D_srch, only: strategy3D_srch
+use simple_strategy3D_srch,  only: strategy3D_srch
 use simple_polarft_calc,     only: shift_ref2ptcl
 implicit none
 
@@ -13,7 +13,7 @@ private
 contains
 
     pure real function resolve_inplane_e3( inpl, continuous_coord, continuous_valid, &
-            &continuous_active, dang ) result(e3)
+        &continuous_active, dang ) result(e3)
         integer, intent(in) :: inpl
         real,    intent(in) :: continuous_coord, dang
         logical, intent(in) :: continuous_valid, continuous_active

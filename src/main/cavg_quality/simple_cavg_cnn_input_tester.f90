@@ -8,16 +8,16 @@ implicit none
 
 ! the operator in double precision on Gaussians whose tails at the box edge and spectra at Nyquist are below 1e-10
 real(dp), parameter :: TOL_RESAMPLE = 1.d-9
-integer,  parameter :: TBOX         = 48       !< the output box: the 35-37 px images are padded, the 49 px cropped
+integer,  parameter :: TBOX         = 48 !< the output box: the 35-37 px images are padded, the 49 px cropped
 
 contains
 
     module subroutine run_all_cavg_cnn_input_tests()
         write(*,'(A)') '**** running all cavg_cnn_input tests ****'
-        call test_resampling_exact(56, 1.3, 5.d0)   ! even to even, padded
-        call test_resampling_exact(54, 1.3, 5.d0)   ! even to odd
-        call test_resampling_exact(57, 1.3, 5.d0)   ! odd to odd
-        call test_resampling_exact(38, 2.6, 7.d0)   ! up to an odd size, cropped
+        call test_resampling_exact(56, 1.3, 5.d0) ! even to even, padded
+        call test_resampling_exact(54, 1.3, 5.d0) ! even to odd
+        call test_resampling_exact(57, 1.3, 5.d0) ! odd to odd
+        call test_resampling_exact(38, 2.6, 7.d0) ! up to an odd size, cropped
         call test_centre_pixel()
         call test_scaling()
         call test_empty()
@@ -55,7 +55,7 @@ contains
         err = 0.d0
         do j = 1,BOX
             do i = 1,BOX
-                if( abs(i - 1 - BOX/2) > m/2 - 1 .or. abs(j - 1 - BOX/2) > m/2 - 1 ) cycle   ! the pad's zeros
+                if( abs(i - 1 - BOX/2) > m/2 - 1 .or. abs(j - 1 - BOX/2) > m/2 - 1 ) cycle ! the pad's zeros
                 expected = test_fun(real(i - 1 - BOX/2, dp) * eff, real(j - 1 - BOX/2, dp) * eff, sigma) * (real(n, dp) / real(m, dp))**2
                 err = max(err, abs(out(i,j) - expected))
             enddo

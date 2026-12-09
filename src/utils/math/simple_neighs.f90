@@ -105,7 +105,7 @@ contains
         i       = px(1)
         j       = px(2) ! 2-dim matrix asssumed
         neigh_8 = 0
-        if( i-1 < 1 .and. j-1 < 1 )then                  ! NW corner
+        if( i-1 < 1 .and. j-1 < 1 )then ! NW corner
             neigh_8(1) = imat(i+1,j,1)
             neigh_8(2) = imat(i+1,j+1,1)
             neigh_8(3) = imat(i,j+1,1)
@@ -117,19 +117,19 @@ contains
             neigh_8(3) = imat(i,j-1,1)
             neigh_8(4) = imat(i,j,1)
             nsz = 4
-        else if (j-1 < 1  .and. i+1 >ldim(1)) then       ! SW corner
+        else if (j-1 < 1  .and. i+1 >ldim(1)) then ! SW corner
             neigh_8(3) = imat(i-1,j,1)
             neigh_8(2) = imat(i-1,j+1,1)
             neigh_8(1) = imat(i,j+1,1)
             neigh_8(4) = imat(i,j,1)
             nsz = 4
-        else if (j+1 > ldim(2) .and. i-1 < 1) then       ! NE corner
+        else if (j+1 > ldim(2) .and. i-1 < 1) then ! NE corner
             neigh_8(1) = imat(i,j-1,1)
             neigh_8(2) = imat(i+1,j-1,1)
             neigh_8(3) = imat(i+1,j,1)
             neigh_8(4) = imat(i,j,1)
             nsz = 4
-        else if( j-1 < 1 ) then                          ! N border
+        else if( j-1 < 1 ) then ! N border
             neigh_8(5) = imat(i-1,j,1)
             neigh_8(4) = imat(i-1,j+1,1)
             neigh_8(3) = imat(i,j+1,1)
@@ -137,7 +137,7 @@ contains
             neigh_8(1) = imat(i+1,j,1)
             neigh_8(6) = imat(i,j,1)
             nsz = 6
-        else if ( j+1 > ldim(2) ) then                   ! S border
+        else if ( j+1 > ldim(2) ) then ! S border
             neigh_8(1) = imat(i-1,j,1)
             neigh_8(2) = imat(i-1,j-1,1)
             neigh_8(3) = imat(i,j-1,1)
@@ -145,7 +145,7 @@ contains
             neigh_8(5) = imat(i+1,j,1)
             neigh_8(6) = imat(i,j,1)
             nsz = 6
-        else if ( i-1 < 1 ) then                         ! W border
+        else if ( i-1 < 1 ) then ! W border
             neigh_8(1) = imat(i,j-1,1)
             neigh_8(2) = imat(i+1,j-1,1)
             neigh_8(3) = imat(i+1,j,1)
@@ -153,7 +153,7 @@ contains
             neigh_8(5) = imat(i,j+1,1)
             neigh_8(6) = imat(i,j,1)
             nsz = 6
-        else if ( i+1 > ldim(1) ) then                   ! E border
+        else if ( i+1 > ldim(1) ) then ! E border
             neigh_8(1) = imat(i,j+1,1)
             neigh_8(2) = imat(i-1,j+1,1)
             neigh_8(3) = imat(i-1,j,1)
@@ -161,7 +161,7 @@ contains
             neigh_8(5) = imat(i,j-1,1)
             neigh_8(6) = imat(i,j,1)
             nsz = 6
-        else                                              ! DEFAULT
+        else ! DEFAULT
             neigh_8(1) = imat(i-1,j-1,1)
             neigh_8(2) = imat(i,j-1,1)
             neigh_8(3) = imat(i+1,j-1,1)
@@ -187,7 +187,7 @@ contains
         i       = px(1)
         j       = px(2) ! 2-dim matrix asssumed
         neigh_8 = 0.
-        if( i-1 < 1 .and. j-1 < 1 )then                  ! NW corner
+        if( i-1 < 1 .and. j-1 < 1 )then ! NW corner
             neigh_8(1) = rmat(i+1,j,1)
             neigh_8(2) = rmat(i+1,j+1,1)
             neigh_8(3) = rmat(i,j+1,1)
@@ -199,19 +199,19 @@ contains
             neigh_8(3) = rmat(i,j-1,1)
             neigh_8(4) = rmat(i,j,1)
             nsz = 4
-        else if (j-1 < 1  .and. i+1 >ldim(1)) then       ! SW corner
+        else if (j-1 < 1  .and. i+1 >ldim(1)) then ! SW corner
             neigh_8(3) = rmat(i-1,j,1)
             neigh_8(2) = rmat(i-1,j+1,1)
             neigh_8(1) = rmat(i,j+1,1)
             neigh_8(4) = rmat(i,j,1)
             nsz = 4
-        else if (j+1 > ldim(2) .and. i-1 < 1) then       ! NE corner
+        else if (j+1 > ldim(2) .and. i-1 < 1) then ! NE corner
             neigh_8(1) = rmat(i,j-1,1)
             neigh_8(2) = rmat(i+1,j-1,1)
             neigh_8(3) = rmat(i+1,j,1)
             neigh_8(4) = rmat(i,j,1)
             nsz = 4
-        else if( j-1 < 1 ) then                          ! N border
+        else if( j-1 < 1 ) then ! N border
             neigh_8(5) = rmat(i-1,j,1)
             neigh_8(4) = rmat(i-1,j+1,1)
             neigh_8(3) = rmat(i,j+1,1)
@@ -219,7 +219,7 @@ contains
             neigh_8(1) = rmat(i+1,j,1)
             neigh_8(6) = rmat(i,j,1)
             nsz = 6
-        else if ( j+1 > ldim(2) ) then                   ! S border
+        else if ( j+1 > ldim(2) ) then ! S border
             neigh_8(1) = rmat(i-1,j,1)
             neigh_8(2) = rmat(i-1,j-1,1)
             neigh_8(3) = rmat(i,j-1,1)
@@ -227,7 +227,7 @@ contains
             neigh_8(5) = rmat(i+1,j,1)
             neigh_8(6) = rmat(i,j,1)
             nsz = 6
-        else if ( i-1 < 1 ) then                         ! W border
+        else if ( i-1 < 1 ) then ! W border
             neigh_8(1) = rmat(i,j-1,1)
             neigh_8(2) = rmat(i+1,j-1,1)
             neigh_8(3) = rmat(i+1,j,1)
@@ -235,7 +235,7 @@ contains
             neigh_8(5) = rmat(i,j+1,1)
             neigh_8(6) = rmat(i,j,1)
             nsz = 6
-        else if ( i+1 > ldim(1) ) then                   ! E border
+        else if ( i+1 > ldim(1) ) then ! E border
             neigh_8(1) = rmat(i,j+1,1)
             neigh_8(2) = rmat(i-1,j+1,1)
             neigh_8(3) = rmat(i-1,j,1)
@@ -243,7 +243,7 @@ contains
             neigh_8(5) = rmat(i,j-1,1)
             neigh_8(6) = rmat(i,j,1)
             nsz = 6
-        else                                              ! DEFAULT
+        else ! DEFAULT
             neigh_8(1) = rmat(i-1,j-1,1)
             neigh_8(2) = rmat(i,j-1,1)
             neigh_8(3) = rmat(i+1,j-1,1)

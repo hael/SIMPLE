@@ -4,37 +4,37 @@ use, intrinsic :: iso_fortran_env, only: int64, real64
 use simple_pftc_srch_api
 use simple_matcher_refvol_utils
 use simple_matcher_ptcl_batch
-use simple_strategy3D_alloc,           only: clean_strategy3D, prep_strategy3D
-use simple_binoris_io,                 only: binwrite_oritab
-use simple_builder,                    only: builder
-use simple_eo_partition,               only: ensure_field_halves
-use simple_eul_prob_tab,               only: eul_prob_tab
-use simple_eul_prob_tab_neigh,         only: eul_prob_tab_neigh
-use simple_eul_prob_tab_utils,         only: prob_insert_poses, insert_cone_from_fsc, prob_readout, prob_readout_fname, &
+use simple_strategy3D_alloc,        only: clean_strategy3D, prep_strategy3D
+use simple_binoris_io,              only: binwrite_oritab
+use simple_builder,                 only: builder
+use simple_eo_partition,            only: ensure_field_halves
+use simple_eul_prob_tab,            only: eul_prob_tab
+use simple_eul_prob_tab_neigh,      only: eul_prob_tab_neigh
+use simple_eul_prob_tab_utils,      only: prob_insert_poses, insert_cone_from_fsc, prob_readout, prob_readout_fname, &
     &prob_fill_profile, write_fill_profile_bench, &
     &write_prob_readout, PROB_READOUT_3D_DENSE, PROB_READOUT_3D_NEIGH
-use simple_rec3D_exec,         only: rec3D_worker_exec
-use simple_matcher_smpl_and_lplims,    only: sample_ptcls4iter3D, master_draws_sample3D, sample_ptcls4prob3D
-use simple_qsys_funs,                  only: qsys_declare_part_finished
-use simple_bench_io,                   only: open_bench_report
-use simple_syslib,                     only: get_peak_rss_bytes, get_current_rss_bytes, get_node_mem_in_use_bytes
-use simple_matcher_ptcl_io,            only: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, &
+use simple_rec3D_exec,              only: rec3D_worker_exec
+use simple_matcher_smpl_and_lplims, only: sample_ptcls4iter3D, master_draws_sample3D, sample_ptcls4prob3D
+use simple_qsys_funs,               only: qsys_declare_part_finished
+use simple_bench_io,                only: open_bench_report
+use simple_syslib,                  only: get_peak_rss_bytes, get_current_rss_bytes, get_node_mem_in_use_bytes
+use simple_matcher_ptcl_io,         only: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, &
     &write_ptcl_read_bench_context, ptcl_read_session, ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, &
     &pass_buffer_status_name, pass_buffer_bytes, open_record_buffer, seal_record_buffer
-use simple_strategy3D_eval,            only: strategy3D_eval
-use simple_strategy3D_greedy_sub,      only: strategy3D_greedy_sub
-use simple_strategy3D_greedy,          only: strategy3D_greedy
-use simple_strategy3D_greedy_inpl,     only: strategy3D_greedy_inpl
-use simple_strategy3D_prob,            only: strategy3D_prob
-use simple_strategy3D_cont,            only: strategy3D_cont
-use simple_cartft_pose_opt,            only: cartft_pose_work
-use simple_strategy3D_shc,             only: strategy3D_shc
-use simple_strategy3D_srch,            only: strategy3D_spec, view_solve
-use simple_shiftmap_srch,              only: setup_shiftmap_srch
-use simple_matcher_2Dprep,             only: ptcl_on_disk
-use simple_strategy3D,                 only: strategy3D
-use simple_type_defs,                  only: OBJFUN_EUCLID
-use simple_matcher_memory,             only: matcher_memory_terms, matcher_batch_capacity, matcher_block_kernel_bytes
+use simple_strategy3D_eval,         only: strategy3D_eval
+use simple_strategy3D_greedy_sub,   only: strategy3D_greedy_sub
+use simple_strategy3D_greedy,       only: strategy3D_greedy
+use simple_strategy3D_greedy_inpl,  only: strategy3D_greedy_inpl
+use simple_strategy3D_prob,         only: strategy3D_prob
+use simple_strategy3D_cont,         only: strategy3D_cont
+use simple_cartft_pose_opt,         only: cartft_pose_work
+use simple_strategy3D_shc,          only: strategy3D_shc
+use simple_strategy3D_srch,         only: strategy3D_spec, view_solve
+use simple_shiftmap_srch,           only: setup_shiftmap_srch
+use simple_matcher_2Dprep,          only: ptcl_on_disk
+use simple_strategy3D,              only: strategy3D
+use simple_type_defs,               only: OBJFUN_EUCLID
+use simple_matcher_memory,          only: matcher_memory_terms, matcher_batch_capacity, matcher_block_kernel_bytes
 implicit none
 
 public :: refine3D_exec
@@ -72,7 +72,7 @@ contains
         class(parameters),       pointer             :: p_ptr
         class(builder),          pointer             :: b_ptr
         class(eul_prob_tab),     allocatable, target :: eulprob_obj_part !< the part's assignment (a neighbourhood table on the pipeline's prob_neigh route)
-        type(prob_insert_poses), target              :: extra_poses      !< the weighted insertion's poses of this part (topk > 1)
+        type(prob_insert_poses), target              :: extra_poses !< the weighted insertion's poses of this part (topk > 1)
         type :: strategy3D_per_ptcl
             class(strategy3D), pointer :: ptr => null()
         end type strategy3D_per_ptcl
@@ -88,7 +88,7 @@ contains
         real,              allocatable         :: view_wc(:)
         logical,           allocatable         :: view_counted(:)
         integer,           allocatable         :: disk_njoint_b(:) !< per particle of the batch: continuous solves the disk demoted
-        type(cartft_calc), allocatable, target :: cftc_view        !< the B-spline references of the view refinement (cont_view)
+        type(cartft_calc), allocatable, target :: cftc_view !< the B-spline references of the view refinement (cont_view)
         integer(int64)      :: view_counts(6) !< view solves, sections cut, cost evaluations, extras solved, inserted, merged
         integer             :: view_nptcls_ins
         integer(int64)      :: disk_njoint

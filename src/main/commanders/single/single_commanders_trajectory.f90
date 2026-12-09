@@ -276,9 +276,9 @@ contains
         allocate(angles1(nptcls),angles2(nptcls),source=0.)
         call init_graphene_subtr(params)
         ! init images
-        call build%img%new(ldim,params%smpd)       ! particle
+        call build%img%new(ldim,params%smpd) ! particle
         call img_tmp%new(ldim,params%smpd)
-        call img_tmp2%new(ldim,params%smpd)   ! nn background
+        call img_tmp2%new(ldim,params%smpd) ! nn background
         call img_tmp3%new(ldim,params%smpd)
         call ave_pre%new(ldim,params%smpd)
         call ave_post%new(ldim,params%smpd)
@@ -381,7 +381,7 @@ contains
         class(commander_trajectory_denoise), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
         integer,     parameter   :: SEED  = 20261026
-        integer,     parameter   :: BATCH = 256                 !< frames read (written) one by one, then processed in parallel
+        integer,     parameter   :: BATCH = 256 !< frames read (written) one by one, then processed in parallel
         type(image), allocatable :: imgs(:)
         complex(sp), allocatable :: ym(:,:), yu(:,:), yden(:,:) !< masked frames (similarity), frames, pre-images
         real(dp),    allocatable :: ess(:), choice(:,:)
@@ -394,7 +394,7 @@ contains
         if( .not. cline%defined('mkdir')   ) call cline%set('mkdir',   'no')
         if( .not. cline%defined('outstk')  ) call cline%set('outstk',  'trajectory_denoised'//STK_EXT)
         if( .not. cline%defined('neigs')   ) call cline%set('neigs',   32)
-        if( cline%get_iarg('neigs') <= 0   ) call cline%set('neigs',   32)   ! 0 => auto
+        if( cline%get_iarg('neigs') <= 0   ) call cline%set('neigs',   32) ! 0 => auto
         if( .not. cline%defined('halfwin') ) call cline%set('halfwin', 0)
         if( .not. cline%defined('eo_pool') ) call cline%set('eo_pool', 'yes')
         call params%new(cline)
@@ -433,7 +433,7 @@ contains
                 hidx(j)  = h
                 kidx(j)  = k
                 shell(j) = sh
-                wq(j)    = 2.      ! each listed coefficient stands for itself and its conjugate (as flex_class_planes)
+                wq(j)    = 2. ! each listed coefficient stands for itself and its conjugate (as flex_class_planes)
             end do
         end do
         ! the frames, mean removed: their half-plane coefficients, unmasked (yu) and soft-masked (ym)

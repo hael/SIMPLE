@@ -4,37 +4,37 @@
 !        thread builds its sub-table independently and flushes in file order via !$omp ordered.
 !        String fields are read, converted, and stored inside !$omp critical regions.
 module simple_starfile
-    use simple_core_module_api
-    use simple_starfile_wrappers
-    use simple_fileio, only: get_relative_path
-    implicit none
+use simple_core_module_api
+use simple_starfile_wrappers
+use simple_fileio, only: get_relative_path
+implicit none
 
-    public :: starfile
-    private
+public :: starfile
+private
 #include "simple_local_flags.inc"
 
-    ! -------------------------------------------------------------------------
-    ! starfile: atomic writer for RELION/STAR-format metadata files.
-    !   fname   – final output path
-    !   ftmp    – staging path (fname // '.tmp'); atomically renamed on complete()
-    !   relroot – basename of the working-directory stem; used to relativise
-    !             absolute file paths stored in oris string fields
-    !   verbose – enable per-table wall-clock timing diagnostics
-    ! -------------------------------------------------------------------------
-    type starfile
-        type(string) :: fname
-        type(string) :: ftmp
-        type(string) :: relroot
-        integer      :: optics_offset = 0
-        logical      :: verbose       = .false.
-      contains
-        procedure :: init
-        procedure :: complete
-        procedure :: write_optics_table
-        procedure :: write_mics_table
-        procedure :: write_ptcl2D_table
-        procedure :: write_ptcl2D_table_parallel
-    end type starfile
+! -------------------------------------------------------------------------
+! starfile: atomic writer for RELION/STAR-format metadata files.
+!   fname   – final output path
+!   ftmp    – staging path (fname // '.tmp'); atomically renamed on complete()
+!   relroot – basename of the working-directory stem; used to relativise
+!             absolute file paths stored in oris string fields
+!   verbose – enable per-table wall-clock timing diagnostics
+! -------------------------------------------------------------------------
+type starfile
+    type(string) :: fname
+    type(string) :: ftmp
+    type(string) :: relroot
+    integer      :: optics_offset = 0
+    logical      :: verbose       = .false.
+  contains
+    procedure :: init
+    procedure :: complete
+    procedure :: write_optics_table
+    procedure :: write_mics_table
+    procedure :: write_ptcl2D_table
+    procedure :: write_ptcl2D_table_parallel
+end type starfile
 
 contains
 
@@ -252,7 +252,7 @@ contains
             call starfile_table__new(part_table)
             call starfile_table__setIsList(part_table, .false.)
             call starfile_table__setname(part_table, 'micrographs')
-            pathtrim = 0  ! reset relative-path cache for each partition
+            pathtrim = 0 ! reset relative-path cache for each partition
             nobj = 0
             do imic = part_boundaries(ipart,1), part_boundaries(ipart,2)
                 if( mics_oris%get_state(imic) == 0 ) cycle
@@ -358,7 +358,7 @@ contains
             if( ptcl2d_oris%get_state(iptcl) == 0 ) cycle
             stkind = ptcl2d_oris%get_int(iptcl, 'stkind')
             if( stkind <= 0 ) cycle
-            indstk = ptcl2d_oris%get_int(iptcl, 'indstk')   ! physical index in the stack
+            indstk = ptcl2d_oris%get_int(iptcl, 'indstk') ! physical index in the stack
             call starfile_table__addObject(ptcl_table)
             half_boxsize = floor(stk_oris%get(stkind, 'box') / 2.0)
             ! ints
@@ -460,13 +460,13 @@ contains
             call starfile_table__new(part_table)
             call starfile_table__setIsList(part_table, .false.)
             call starfile_table__setname(part_table, 'particles')
-            pathtrim = 0  ! reset relative-path cache for each partition
+            pathtrim = 0 ! reset relative-path cache for each partition
             nobj = 0
             do iptcl = part_boundaries(ipart,1), part_boundaries(ipart,2)
                 if( ptcl2d_oris%get_state(iptcl) == 0 ) cycle
                 stkind = ptcl2d_oris%get_int(iptcl, 'stkind')
                 if( stkind <= 0 ) cycle
-                indstk = ptcl2d_oris%get_int(iptcl, 'indstk')   ! physical index in the stack
+                indstk = ptcl2d_oris%get_int(iptcl, 'indstk') ! physical index in the stack
                 call starfile_table__addObject(part_table)
                 nobj = nobj + 1
                 half_boxsize = floor(stk_oris%get(stkind, 'box') / 2.0)

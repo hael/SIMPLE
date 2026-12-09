@@ -25,13 +25,13 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call solve3D%new(&
-        &'solve3D',&                                                                       ! name
-        &'De novo 3D map determination from particle images',&                             ! summary
-        &'is a distributed workflow for de novo map determination from particles that '//&
-        &'couples ab initio 3D reconstruction with initial 3D refinement',&                ! help
-        &'simple_exec',&                                                                   ! executable
-        &.true.,&                                                                          ! requires sp_project
-        &visibility=UI_VIS_STANDARD, display_name='Solve 3D Map Determination')
+            &'solve3D',& ! name
+            &'De novo 3D map determination from particle images',& ! summary
+            &'is a distributed workflow for de novo map determination from particles that '//&
+            &'couples ab initio 3D reconstruction with initial 3D refinement',& ! help
+            &'simple_exec',& ! executable
+            &.true.,& ! requires sp_project
+            &visibility=UI_VIS_STANDARD, display_name='Solve 3D Map Determination')
         ! INPUT PARAMETER SPECIFICATIONS
         call add_solve3D_base_inputs(solve3D, l_stream_compatible=.false., l_include_nsample=.true., l_include_rec=.true.)
         call solve3D%add_input(UI_SRCH, 'sigma2_anneal', 'binary', 'Anneal bootstrap noise for matching', &
@@ -59,26 +59,26 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call validate_pose_student%new(&
-        &'validate_pose_student',&                                                               ! name
-        &'Validate the pose student: solve3D teacher, training, prediction and alignment',&      ! summary
-        &'is a developer workflow that draws a class-balanced greedy sample of nsample particles from the 2D '//&
-        &'solution, runs solve3D on every sampled particle in every iteration (or takes the frozen teacher of '//&
-        &'dir_refine), trains the pose student on the resulting poses and map, predicts the other selected '//&
-        &'particles at their 2D shifts and aligns them over the predicted cone, and reports their agreement '//&
-        &'with the physical posterior''s best pose, the maps and the timings of the phases',&   ! help
-        &'simple_exec',&                                                                         ! executable
-        &.true., visibility=UI_VIS_DEVELOPER, display_name='Validate Pose Student')              ! requires sp_project
+            &'validate_pose_student',& ! name
+            &'Validate the pose student: solve3D teacher, training, prediction and alignment',& ! summary
+            &'is a developer workflow that draws a class-balanced greedy sample of nsample particles from the 2D '//&
+            &'solution, runs solve3D on every sampled particle in every iteration (or takes the frozen teacher of '//&
+            &'dir_refine), trains the pose student on the resulting poses and map, predicts the other selected '//&
+            &'particles at their 2D shifts and aligns them over the predicted cone, and reports their agreement '//&
+            &'with the physical posterior''s best pose, the maps and the timings of the phases',& ! help
+            &'simple_exec',& ! executable
+            &.true., visibility=UI_VIS_DEVELOPER, display_name='Validate Pose Student') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         call validate_pose_student%add_input(UI_SRCH, 'nsample', 'num', 'Training particles', &
-        &'Size of the class-balanced greedy sample of the 2D solution (best class scores first) that trains the pose '//&
-        &'student; solve3D runs on all of it every iteration, the rest of the selected particles are predicted unseen', &
-        &'# particles', .true., 0., group='search', visibility=UI_VIS_STANDARD)
+            &'Size of the class-balanced greedy sample of the 2D solution (best class scores first) that trains the pose '//&
+            &'student; solve3D runs on all of it every iteration, the rest of the selected particles are predicted unseen', &
+            &'# particles', .true., 0., group='search', visibility=UI_VIS_STANDARD)
         call add_solve3D_base_inputs(validate_pose_student, l_stream_compatible=.false., l_include_nsample=.false., &
             &l_include_rec=.true.)
         call validate_pose_student%add_input(UI_FILE, 'dir_refine', 'file', 'Frozen teacher', &
-        &'A solve3D directory of an earlier validation on the same sample (its training_set.simple and map), used '//&
-        &'instead of a new solve3D; its pose_reference.txt, when present, replaces the reference pass', &
-        &'e.g. 1_validate_pose_student/1_solve3D', .false., '', group='data', visibility=UI_VIS_DEVELOPER)
+            &'A solve3D directory of an earlier validation on the same sample (its training_set.simple and map), used '//&
+            &'instead of a new solve3D; its pose_reference.txt, when present, replaces the reference pass', &
+            &'e.g. 1_validate_pose_student/1_solve3D', .false., '', group='data', visibility=UI_VIS_DEVELOPER)
         ! add to ui_hash
         call add_ui_program('validate_pose_student', validate_pose_student, prgtab, UI_CATEGORY)
     end subroutine new_validate_pose_student
@@ -95,36 +95,36 @@ contains
         if( .not. l_stream_compatible )then
             call prg%add_input(UI_IMG, 'vol1', 'file', 'Starting template volume', 'Starting reference volume &
             & for particle matching', 'input starting volume e.g. vol.mrc', .false., '', &
-            &visibility=UI_VIS_ADVANCED)
+                &visibility=UI_VIS_ADVANCED)
         endif
         ! parameter input/output
         if( l_include_rec )then
             call prg%add_input(UI_PARM, 'maxits_rec', 'num', 'PCG maximum iterations', &
-            &'Maximum kernel PCG iterations per refinement iteration; the cold original-sampling final reconstruction uses at least 5', &
-            &'iterations{2}', .false., 2., group="search", visibility=UI_VIS_ADVANCED)
+                &'Maximum kernel PCG iterations per refinement iteration; the cold original-sampling final reconstruction uses at least 5', &
+                &'iterations{2}', .false., 2., group="search", visibility=UI_VIS_ADVANCED)
             call prg%add_input(UI_PARM, 'maxits_ml', 'num', 'Regularized-solve PCG iterations', &
-            &'Coupled PCG iterations of the ML-regularized system from the closed-form Wiener start; 0 = closed form only', 'iterations{0}', &
-            &.false., 0., group="search", visibility=UI_VIS_ADVANCED)
+                &'Coupled PCG iterations of the ML-regularized system from the closed-form Wiener start; 0 = closed form only', 'iterations{0}', &
+                &.false., 0., group="search", visibility=UI_VIS_ADVANCED)
         endif
         if( .not. l_stream_compatible )then
             call prg%add_input(UI_PARM, 'cavg_ini', 'binary', '3D initialization on class averages', '3D initialization on class averages(yes|no){no}','', .false., 'no', group="model", &
-            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-            &visibility=UI_VIS_ADVANCED)
+                &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+                &visibility=UI_VIS_ADVANCED)
             call prg%add_input(UI_PARM, 'cavg_ini_ext', 'binary', 'External class-average 3D initialization', &
                 &'Use existing ptcl3D orientations and state assignments from a prior solve3D_cavgs run that searched the symmetry axis; starts at stage 4 in pgrp(yes|no){no}','', .false., 'no', group="model", visibility=UI_VIS_ADVANCED, &
-            &choices=ui_choices([character(len=3) :: 'yes', 'no']))
+                &choices=ui_choices([character(len=3) :: 'yes', 'no']))
         endif
         ! <no additional inputs>
         ! <empty>
         ! search controls
         call prg%add_input(UI_SRCH, 'center', 'binary', 'Center reference volume(s)', 'Center reference volume(s) by their &
         &center of gravity and map shifts back to the particles(yes|no){no}','', .false., 'no', group="model", &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_SRCH, pgrp, group="model", visibility=UI_VIS_STANDARD)
         call prg%add_input(UI_SRCH, mirr_proj, group='search', visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_SRCH, pgrp_start, group="model", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         if( l_include_nsample )then
             call prg%add_input(UI_SRCH, nsample, group="search", visibility=UI_VIS_STANDARD)
         endif
@@ -135,44 +135,44 @@ contains
                 &group="search", visibility=UI_VIS_ADVANCED)
         endif
         call prg%add_input(UI_SRCH, 'balance', 'multi', 'Fractional-update sampling units', &
-        &'Units every fractional-update sample is balanced over: none draws globally from the lowest update-count '//&
-        &'particles; class shares every sample over the selected 2D classes in proportion to the square root of '//&
-        &'their populations, so rare views are sampled more often without one small class dominating; cavg first '//&
-        &'shares it the same way over groups of similar class averages, then over the classes inside a '//&
-        &'group(none|class|cavg){class}', &
-        &'', .false., 'class', group="search", choices=ui_choices([character(len=5) :: 'none', 'class', 'cavg']), &
-        &visibility=UI_VIS_ADVANCED, preserve_default=.true.)
+            &'Units every fractional-update sample is balanced over: none draws globally from the lowest update-count '//&
+            &'particles; class shares every sample over the selected 2D classes in proportion to the square root of '//&
+            &'their populations, so rare views are sampled more often without one small class dominating; cavg first '//&
+            &'shares it the same way over groups of similar class averages, then over the classes inside a '//&
+            &'group(none|class|cavg){class}', &
+            &'', .false., 'class', group="search", choices=ui_choices([character(len=5) :: 'none', 'class', 'cavg']), &
+            &visibility=UI_VIS_ADVANCED, preserve_default=.true.)
         call prg%add_input(UI_SRCH, 'nclust', 'num', 'Number of class-average groups', &
-        &'Number of groups of similar class averages formed with balance=cavg, by average linkage on their aligned '//&
-        &'correlation; a group with fewer than 2.5% of the particles joins its nearest group; with no more selected '//&
-        &'classes than this, none that small, every class is its own group{20}', '# groups{20}', &
-        &.false., 20., group="search", visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('balance', [character(len=4) :: 'cavg']))
+            &'Number of groups of similar class averages formed with balance=cavg, by average linkage on their aligned '//&
+            &'correlation; a group with fewer than 2.5% of the particles joins its nearest group; with no more selected '//&
+            &'classes than this, none that small, every class is its own group{20}', '# groups{20}', &
+            &.false., 20., group="search", visibility=UI_VIS_ADVANCED, &
+            &activation=ui_activation_equals_any('balance', [character(len=4) :: 'cavg']))
         call prg%add_input(UI_SRCH, 'nstages', 'num', 'Last solve3D stage to run',&
             &'Last solve3D stage to run; default is 5 for nstates>1 and 8 otherwise; &
             &a multi-state run writes final volumes at its last stage',&
             &'last stage', .false., 8., group="search", visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_SRCH, 'topk', 'num', 'Poses per particle in the reconstruction', &
-        &'Probabilistic modes (refine=prob|prob_neigh): the poses a particle enters each iteration''s reconstruction at, '//&
-        &'its committed draw and up to topk-1 extras, the refined entries of its row of highest posterior at the '//&
-        &'particle''s own temperature within the cone about the committed pose where a rotation and shift move the '//&
-        &'rim by less than the map''s FSC=0.5 resolution, each with its share of that posterior (an extra below 1% is '//&
-        &'not inserted); the search and the final reconstruction use the committed pose alone; 1 is the committed '//&
-        &'pose alone, the single-draw run; gridding backend{1}', 'poses{1}', .false., 1., group="search", visibility=UI_VIS_ADVANCED)
+            &'Probabilistic modes (refine=prob|prob_neigh): the poses a particle enters each iteration''s reconstruction at, '//&
+            &'its committed draw and up to topk-1 extras, the refined entries of its row of highest posterior at the '//&
+            &'particle''s own temperature within the cone about the committed pose where a rotation and shift move the '//&
+            &'rim by less than the map''s FSC=0.5 resolution, each with its share of that posterior (an extra below 1% is '//&
+            &'not inserted); the search and the final reconstruction use the committed pose alone; 1 is the committed '//&
+            &'pose alone, the single-draw run; gridding backend{1}', 'poses{1}', .false., 1., group="search", visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_SRCH, 'shift_prior', 'binary', 'Shift prior in the probability tables', &
-        &'The tables'' shift refinements and seed estimates carry a Gaussian prior on the shift''s distance from the '//&
-        &'seed, with the previous iteration''s shift variance as its width and the particle''s temperature converting '//&
-        &'it to loss units; the row holds the MAP loss, so a refinement does not wander onto a noise optimum far '//&
-        &'from its seed(yes|no){yes}', '', .false., 'yes', group="search", &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_ADVANCED)
+            &'The tables'' shift refinements and seed estimates carry a Gaussian prior on the shift''s distance from the '//&
+            &'seed, with the previous iteration''s shift variance as its width and the particle''s temperature converting '//&
+            &'it to loss units; the row holds the MAP loss, so a refinement does not wander onto a noise optimum far '//&
+            &'from its seed(yes|no){yes}', '', .false., 'yes', group="search", &
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_SRCH, 'shift_sigma', 'num', 'Polar shift map prior width', &
-        &'Sigma (in A) of the Gaussian prior on each particle''s shift from its current origin (the picking error''s width); in every stage '//&
-        &'with shifts the probability tables centre each particle as it needs: one not yet centred in this workflow, '//&
-        &'or whose shift posterior is wider than a third of the stage''s window, locates its likely directions over the '//&
-        &'disk of 3 sigma with a coarse polar shift map under the box''s mask and refines from the map''s optimum, the '//&
-        &'others refine from the map over the window; 0 is the window search in every stage{10}', &
-        &'sigma in A{10}', .false., 10., group="search", visibility=UI_VIS_ADVANCED)
+            &'Sigma (in A) of the Gaussian prior on each particle''s shift from its current origin (the picking error''s width); in every stage '//&
+            &'with shifts the probability tables centre each particle as it needs: one not yet centred in this workflow, '//&
+            &'or whose shift posterior is wider than a third of the stage''s window, locates its likely directions over the '//&
+            &'disk of 3 sigma with a coarse polar shift map under the box''s mask and refines from the map''s optimum, the '//&
+            &'others refine from the map over the window; 0 is the window search in every stage{10}', &
+            &'sigma in A{10}', .false., 10., group="search", visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_SRCH, nstates, group="search", visibility=UI_VIS_STANDARD)
         if( .not. l_stream_compatible )then
             call prg%add_input(UI_SRCH, 'state', 'num', 'Continuation state label', &
@@ -180,34 +180,34 @@ contains
                 &'state label', .false., 1., group="search", visibility=UI_VIS_ADVANCED)
         endif
         call prg%add_input(UI_SRCH, 'overlap', 'num', 'Convergence overlap target', &
-        &'Required overlap of particle assignments for solve3D stage convergence', 'overlap fraction', .false., .95, &
-        &group="search", visibility=UI_VIS_DEVELOPER)
+            &'Required overlap of particle assignments for solve3D stage convergence', 'overlap fraction', .false., .95, &
+            &group="search", visibility=UI_VIS_DEVELOPER)
         ! filter controls
         call prg%add_input(UI_FILT, hp, group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, 'cenlp', 'num', 'Centering low-pass limit', 'Limit for low-pass filter used in binarisation &
         &prior to determination of the center of gravity of the reference volume(s) and centering', 'centering low-pass limit in &
         &Angstroms{30}', .false., 30., group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, 'lpstart',     'num', 'Starting low-pass limit', 'Starting low-pass limit, &
             &default mskdiam/8 within 10-30 A, never finer than the last limit; the ladder is linear in A',&
             &'low-pass limit for the initial stage in Angstroms',  .false., 20., group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, 'lpstop',     'num', 'Final low-pass limit', 'Final low-pass limit; &
             &a value coarser than the size rule sets the last stage, any value caps the limits FSC=0.5 sets',&
             &'low-pass limit for the final stage in Angstroms; default is 6 for nstates>1 &
             &and mskdiam/26.7 within 4.5-6 otherwise',    .false., 8., group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, lp, group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, 'force_lp_range', 'binary', 'Force low-pass range', &
             &'Use lpstart/lpstop directly for solve3D low-pass stages instead of the size-derived limits(yes|no){no}','', .false., 'no', group="filter", visibility=UI_VIS_ADVANCED, &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']))
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']))
         call prg%add_input(UI_FILT, 'filt_mode', 'multi', 'Filtering mode', &
             &'Filtering mode(none|nonuniform|nonuniform_lpset){nonuniform}; nonuniform_lpset promotes the &
             &NU frontier into an explicit merged-reference LP-set matching run','', .false., 'nonuniform', &
             &group="filter", visibility=UI_VIS_ADVANCED, &
-        &choices=ui_choices([character(len=16) :: 'none', 'nonuniform', 'nonuniform_lpset']))
+            &choices=ui_choices([character(len=16) :: 'none', 'nonuniform', 'nonuniform_lpset']))
         call prg%add_input(UI_FILT, 'gold_std_stage', 'num', 'Stage gold-standard refinement starts at', &
             &'First stage with half-specific references (0: stage 6); single-state particles only. '//&
             &'The matching band becomes adaptive; use lpstop for an explicit ceiling. '//&
@@ -219,10 +219,10 @@ contains
             &'NU start stage', .false., 0., group="filter", visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, 'lpstart_ini3D',     'num', 'Starting low-pass limit ini3D', 'Starting low-pass limit ini3D',&
             &'low-pass limit for the initial stage of ini3D in Angstroms',  .false., 20., group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, 'lpstop_ini3D',     'num', 'Final low-pass limit ini3D', 'Final low-pass limit ini3D',&
             &'low-pass limit for the final stage of ini3D in Angstroms',    .false., 8., group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! mask controls
         call prg%add_input(UI_MASK, mskdiam, group="mask", visibility=UI_VIS_STANDARD)
         ! computer controls
@@ -242,49 +242,49 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call solve3D_addon%new(&
-        &'solve3D_addon',&                                                                     ! name
-        &'Extend a solve3D solution with the particles of a superset project',&                ! summary
-        &'is a distributed workflow that searches the particles a superset project adds '//&
-        &'against a frozen solve3D solution whose particles contribute unsearched; '//&
-        &'when the run completes, its project replaces the superset project file',&            ! help
-        &'simple_exec',&                                                                       ! executable
-        &.true., visibility=UI_VIS_ADVANCED, display_name='Extend Solve 3D Map')             ! requires sp_project
+            &'solve3D_addon',& ! name
+            &'Extend a solve3D solution with the particles of a superset project',& ! summary
+            &'is a distributed workflow that searches the particles a superset project adds '//&
+            &'against a frozen solve3D solution whose particles contribute unsearched; '//&
+            &'when the run completes, its project replaces the superset project file',& ! help
+            &'simple_exec',& ! executable
+            &.true., visibility=UI_VIS_ADVANCED, display_name='Extend Solve 3D Map') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         call solve3D_addon%add_input(UI_FILE, projfile, &
-        &label_override       = 'Superset project', &
-        &help_override        = 'SIMPLE project file whose particles are a superset of the frozen set in projfile_frozen; '//&
-        &'the particles it adds are searched and, when the run completes, it is replaced by the run''s project', &
-        &required_override    = .true., visibility=UI_VIS_STANDARD)
+            &label_override       = 'Superset project', &
+            &help_override        = 'SIMPLE project file whose particles are a superset of the frozen set in projfile_frozen; '//&
+            &'the particles it adds are searched and, when the run completes, it is replaced by the run''s project', &
+            &required_override    = .true., visibility=UI_VIS_STANDARD)
         call solve3D_addon%add_input(UI_FILE, 'projfile_frozen', 'file', 'Frozen solution project', &
-        &'Project of a completed solve3D run (its run directory copy) whose particles are frozen', &
-        &'e.g. 1_solve3D/myproject.simple', .true., '')
+            &'Project of a completed solve3D run (its run directory copy) whose particles are frozen', &
+            &'e.g. 1_solve3D/myproject.simple', .true., '')
         ! parameter input/output
         call solve3D_addon%add_input(UI_PARM, 'addon_diag', 'binary', 'Cohort-only diagnostic map', &
-        &'Also reconstruct the searched particles alone, without the frozen term, into addon_diag/(yes|no){no}', &
-        &'', .false., 'no', choices=ui_choices([character(len=3) :: 'yes', 'no']), visibility=UI_VIS_ADVANCED)
+            &'Also reconstruct the searched particles alone, without the frozen term, into addon_diag/(yes|no){no}', &
+            &'', .false., 'no', choices=ui_choices([character(len=3) :: 'yes', 'no']), visibility=UI_VIS_ADVANCED)
         ! search controls
         call solve3D_addon%add_input(UI_SRCH, nsample, group="search", visibility=UI_VIS_STANDARD)
         call solve3D_addon%add_input(UI_SRCH, mirr_proj, group='search', visibility=UI_VIS_ADVANCED)
         call solve3D_addon%add_input(UI_SRCH, 'overlap', 'num', 'Convergence overlap target', &
-        &'Required overlap of the searched particles'' assignments for early stopping when the last stage is stage 3{0.95}', &
-        &'overlap fraction', .false., .95, group="search", visibility=UI_VIS_ADVANCED)
+            &'Required overlap of the searched particles'' assignments for early stopping when the last stage is stage 3{0.95}', &
+            &'overlap fraction', .false., .95, group="search", visibility=UI_VIS_ADVANCED)
         ! overridable settings of the frozen run: how the added particles are sampled and masked
         call solve3D_addon%add_input(UI_SRCH, 'balance', 'multi', 'Fractional-update sampling units', &
-        &'Units every fractional-update sample of the searched particles is balanced over (see solve3D); '//&
-        &'default is the frozen run''s value; none needs no 2D solution in the superset project, class and cavg '//&
-        &'need its 2D classes(none|class|cavg)', &
-        &'', .false., 'class', group="search", choices=ui_choices([character(len=5) :: 'none', 'class', 'cavg']), &
-        &visibility=UI_VIS_ADVANCED)
+            &'Units every fractional-update sample of the searched particles is balanced over (see solve3D); '//&
+            &'default is the frozen run''s value; none needs no 2D solution in the superset project, class and cavg '//&
+            &'need its 2D classes(none|class|cavg)', &
+            &'', .false., 'class', group="search", choices=ui_choices([character(len=5) :: 'none', 'class', 'cavg']), &
+            &visibility=UI_VIS_ADVANCED)
         call solve3D_addon%add_input(UI_SRCH, 'nclust', 'num', 'Number of class-average groups', &
-        &'Number of groups of similar class averages formed with balance=cavg; default is the frozen run''s value', &
-        &'# groups', .false., 20., group="search", visibility=UI_VIS_ADVANCED, &
-        &activation=ui_activation_equals_any('balance', [character(len=4) :: 'cavg']))
+            &'Number of groups of similar class averages formed with balance=cavg; default is the frozen run''s value', &
+            &'# groups', .false., 20., group="search", visibility=UI_VIS_ADVANCED, &
+            &activation=ui_activation_equals_any('balance', [character(len=4) :: 'cavg']))
         ! mask controls
         call solve3D_addon%add_input(UI_MASK, mskdiam, required_override=.false., &
-        &help_override='Mask diameter in A of the searched particles and the union maps; default is the frozen run''s '//&
-        &'value (the frozen accumulators are mask-free, so it may differ from the frozen run''s)', &
-        &group="mask", visibility=UI_VIS_ADVANCED)
+            &help_override='Mask diameter in A of the searched particles and the union maps; default is the frozen run''s '//&
+            &'value (the frozen accumulators are mask-free, so it may differ from the frozen run''s)', &
+            &group="mask", visibility=UI_VIS_ADVANCED)
         ! computer controls
         call solve3D_addon%add_input(UI_COMP, nparts, required_override=.false., group="compute", visibility=UI_VIS_STANDARD)
         call solve3D_addon%add_input(UI_COMP, nthr,                                 group="compute", visibility=UI_VIS_STANDARD)
@@ -296,12 +296,12 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call solve3D_cavgs%new(&
-        &'solve3D_cavgs',&                                                                      ! name
-        &'De novo 3D map determination from 2D class averages',&                                ! summary
-        &'is a distributed workflow for de novo map determination from class averages that '//&
-        &'couples ab initio 3D reconstruction with initial 3D refinement',&                     ! help
-        &'simple_exec',&                                                                        ! executable
-        &.true., visibility=UI_VIS_STANDARD, display_name='Solve 3D Map from Class Averages') ! requires sp_project
+            &'solve3D_cavgs',& ! name
+            &'De novo 3D map determination from 2D class averages',& ! summary
+            &'is a distributed workflow for de novo map determination from class averages that '//&
+            &'couples ab initio 3D reconstruction with initial 3D refinement',& ! help
+            &'simple_exec',& ! executable
+            &.true., visibility=UI_VIS_STANDARD, display_name='Solve 3D Map from Class Averages') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
@@ -311,34 +311,34 @@ contains
         ! search controls
         call solve3D_cavgs%add_input(UI_SRCH, 'center', 'binary', 'Center reference volume(s)', 'Center reference volume(s) by their &
         &center of gravity and map shifts back to the particles(yes|no){yes}','', .false., 'yes', &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_ADVANCED)
         call solve3D_cavgs%add_input(UI_SRCH, pgrp, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call solve3D_cavgs%add_input(UI_SRCH, pgrp_start, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call solve3D_cavgs%add_input(UI_SRCH, nstates, group="search", visibility=UI_VIS_STANDARD)
         call solve3D_cavgs%add_input(UI_SRCH, mirr_proj, group='search', visibility=UI_VIS_ADVANCED)
         call solve3D_cavgs%add_input(UI_SRCH, 'reseed_states', 'binary', 'Reseed emptied states', &
-        &'Between stages, a state left (nearly) empty takes the worst-fitting class averages of the most populated state, &
+            &'Between stages, a state left (nearly) empty takes the worst-fitting class averages of the most populated state, &
         &so a state cannot collapse for good; with nstates>1(yes|no){no}', '', .false., 'no', &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), group="search", visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), group="search", visibility=UI_VIS_ADVANCED)
         call solve3D_cavgs%add_input(UI_SRCH, 'overlap', 'num', 'Convergence overlap target', &
-        &'Required overlap of class-average assignments for solve3D stage convergence', 'overlap fraction', .false., .95, &
-        &group="search", visibility=UI_VIS_DEVELOPER)
+            &'Required overlap of class-average assignments for solve3D stage convergence', 'overlap fraction', .false., .95, &
+            &group="search", visibility=UI_VIS_DEVELOPER)
         ! filter controls
         call solve3D_cavgs%add_input(UI_FILT, hp, group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call solve3D_cavgs%add_input(UI_FILT, 'cenlp', 'num', 'Centering low-pass limit', 'Limit for low-pass filter used in binarisation &
         &prior to determination of the center of gravity of the reference volume(s) and centering', 'centering low-pass limit in &
         &Angstroms{30}', .false., 30., group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call solve3D_cavgs%add_input(UI_FILT, 'lpstart',     'num', 'Starting low-pass limit', 'Starting low-pass limit',&
             &'low-pass limit for the initial stage in Angstroms', .false., 20., group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call solve3D_cavgs%add_input(UI_FILT, 'lpstop',     'num', 'Final low-pass limit', 'Final low-pass limit',&
             &'low-pass limit for the final stage in Angstroms', .false., 8., group="filter", &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! mask controls
         call solve3D_cavgs%add_input(UI_MASK, mskdiam, group="mask", visibility=UI_VIS_STANDARD)
         ! computer controls
@@ -352,22 +352,22 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call noisevol%new(&
-        &'noisevol',&                         ! name
-        &'Generate one or more white-noise volumes',& ! summary
-        &'is a program for generating noise volume(s)',&
-        &'simple_exec',&                      ! executable
-        &.false., &
-        &visibility=UI_VIS_ADVANCED, display_name='Generate Noise Volumes')                             ! requires sp_project
+            &'noisevol',& ! name
+            &'Generate one or more white-noise volumes',& ! summary
+            &'is a program for generating noise volume(s)',&
+            &'simple_exec',& ! executable
+            &.false., &
+            &visibility=UI_VIS_ADVANCED, display_name='Generate Noise Volumes') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call noisevol%add_input(UI_PARM, smpd, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call noisevol%add_input(UI_PARM, box, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call noisevol%add_input(UI_PARM, 'nstates', 'num', 'Number states', 'Number states', '# states', .false., 1.0, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! <no additional inputs>
         ! <empty>
         ! search controls

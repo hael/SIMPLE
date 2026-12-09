@@ -11,22 +11,22 @@ private
 type strategy2D_alloc
     ! global parameters
     real    :: power              = EXTR_POWER ! power for the sampling function
-    integer :: snhc_nrefs_bound   = 0          ! refine=snhc
-    integer :: snhc_smpl_ncls     = 0          !       =snhc_smpl
-    integer :: snhc_smpl_ninpl    = 0          !       =snhc_smpl
-    integer :: smpl_ninpl         = 0          !       =greedy_smpl
-    integer :: smpl_ncls          = 0          !       =greedy_smpl
-    real    :: shift_prior_sigma2 = 0.         ! the shift prior's variance per axis (shift_prior=yes, the prob modes' refinement)
+    integer :: snhc_nrefs_bound   = 0 ! refine=snhc
+    integer :: snhc_smpl_ncls     = 0 !       =snhc_smpl
+    integer :: snhc_smpl_ninpl    = 0 !       =snhc_smpl
+    integer :: smpl_ninpl         = 0 !       =greedy_smpl
+    integer :: smpl_ncls          = 0 !       =greedy_smpl
+    real    :: shift_prior_sigma2 = 0. ! the shift prior's variance per axis (shift_prior=yes, the prob modes' refinement)
     ! per class
     integer, allocatable :: cls_pops(:)
     ! per particle
     integer, allocatable :: srch_order(:,:)
     logical, allocatable :: do_inplsrch(:)
     ! per thread
-    real, allocatable    :: class_space_corrs(:,:)    !< class vs. particle correlations
-    real, allocatable    :: class_space_best0(:,:)    !< the stored shift's best over the rotations (the map's origin)
+    real, allocatable    :: class_space_corrs(:,:) !< class vs. particle correlations
+    real, allocatable    :: class_space_best0(:,:) !< the stored shift's best over the rotations (the map's origin)
     integer, allocatable :: class_space_inplinds(:,:) !< in-plane rotation indices
-    complex, allocatable :: inpl_bank(:,:,:)          !< shifted-particle memo of the in-plane insertion's row
+    complex, allocatable :: inpl_bank(:,:,:) !< shifted-particle memo of the in-plane insertion's row
 end type strategy2D_alloc
 
 type(strategy2D_alloc) :: s2D
@@ -112,13 +112,13 @@ contains
         s2D%snhc_smpl_ncls  = neighfrac2nsmpl(neigh_frac, params%ncls)
         s2D%snhc_smpl_ninpl = neighfrac2nsmpl(neigh_frac, nrots)
         select case(trim(params%refine))
-        case('greedy_smpl','inpl_smpl')
-            overlap        = spproj%os_ptcl2D%get_avg('mi_class', state=1)
-            avg_dist_inpl  = calc_athres(os=spproj%os_ptcl2D, field_str='dist_inpl', prob_athres=params%prob_athres, state=1)
-            avg_dist_inpl  = avg_dist_inpl * (1.-overlap)
-            s2D%smpl_ninpl = max(2,nint(avg_dist_inpl*real(nrots)/180.))
-            s2D%smpl_ncls  = nint(real(params%ncls) * (1.-overlap)**2)
-            s2D%smpl_ncls  = max(1,min(s2D%smpl_ncls, ceiling(params%prob_athres/180.*real(params%ncls))))
+            case('greedy_smpl','inpl_smpl')
+                overlap        = spproj%os_ptcl2D%get_avg('mi_class', state=1)
+                avg_dist_inpl  = calc_athres(os=spproj%os_ptcl2D, field_str='dist_inpl', prob_athres=params%prob_athres, state=1)
+                avg_dist_inpl  = avg_dist_inpl * (1.-overlap)
+                s2D%smpl_ninpl = max(2,nint(avg_dist_inpl*real(nrots)/180.))
+                s2D%smpl_ncls  = nint(real(params%ncls) * (1.-overlap)**2)
+                s2D%smpl_ncls  = max(1,min(s2D%smpl_ncls, ceiling(params%prob_athres/180.*real(params%ncls))))
         end select
         ! Sampling function power parameter
         if( (trim(params%stream2d)=='yes') )then
@@ -149,10 +149,10 @@ contains
         class(parameters), intent(in) :: params
         type(sp_project),  intent(in) :: spproj
         integer,           intent(in) :: which_iter
-        integer,           intent(in) :: nptcls  ! # of particles in batch
+        integer,           intent(in) :: nptcls ! # of particles in batch
         integer,           intent(in) :: pinds(nptcls)
         logical, optional, intent(in) :: l_order !< draw the stochastic search order (default); the probabilistic
-                                                        !! routes never read it and pass .false., so it is not drawn
+        !! routes never read it and pass .false., so it is not drawn
         type(ran_tabu) :: rt
         integer        :: i,iptcl,prev_class,k
         logical        :: l_alloc, l_fresh_start, l_draw

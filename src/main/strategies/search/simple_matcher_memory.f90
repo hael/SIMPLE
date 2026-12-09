@@ -1,8 +1,8 @@
 !@descr: phase-local estimates and bounded particle-batch capacity for the matchers
 module simple_matcher_memory
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_parameters, only: parameters
-use simple_type_defs,  only: ptcl_ref
+use simple_parameters,             only: parameters
+use simple_type_defs,              only: ptcl_ref
 implicit none
 private
 public :: matcher_memory_terms, matcher_batch_capacity, matcher_block_kernel_bytes

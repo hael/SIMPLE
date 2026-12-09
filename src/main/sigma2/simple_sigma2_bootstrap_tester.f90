@@ -11,19 +11,19 @@
 ! invalid record included) equal the means of the valid records.
 module simple_sigma2_bootstrap_tester
 use, intrinsic :: iso_fortran_env, only: int64, real32, real64
-use simple_defs,              only: STDLEN, DTINY
-use simple_string,            only: string
-use simple_cmdline,           only: cmdline
-use simple_fileio,            only: del_file
-use simple_syslib,            only: simple_getcwd, simple_mkdir, simple_chdir, simple_rmdir
-use simple_sp_project,        only: sp_project
-use simple_ptcl_layout,       only: ptcl_layout_digest
-use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_init_header, &
+use simple_defs,                   only: STDLEN, DTINY
+use simple_string,                 only: string
+use simple_cmdline,                only: cmdline
+use simple_fileio,                 only: del_file
+use simple_syslib,                 only: simple_getcwd, simple_mkdir, simple_chdir, simple_rmdir
+use simple_sp_project,             only: sp_project
+use simple_ptcl_layout,            only: ptcl_layout_digest
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, &
     &sigma2_state_create_candidate, sigma2_state_write_particles, sigma2_state_write_global, &
     &sigma2_state_publish, SIGMA2_PROV_PSPEC
-use simple_sigma2_pspec_sums, only: pspec_part_sums_fname, write_pspec_part_sums, read_pspec_part_sums, &
+use simple_sigma2_pspec_sums,      only: pspec_part_sums_fname, write_pspec_part_sums, read_pspec_part_sums, &
     &bootstrap_seed_spectra, sum_valid_records
-use simple_sigma2_bootstrap,  only: prepare_pspec_cline, prepare_residual_sigma2_pass_cline, &
+use simple_sigma2_bootstrap,       only: prepare_pspec_cline, prepare_residual_sigma2_pass_cline, &
     &sigma2_estimate_available, ensure_sigma2_for_iteration
 use simple_test_utils
 use simple_test_sigma2_fixture, only: patch_sigma2_header_word

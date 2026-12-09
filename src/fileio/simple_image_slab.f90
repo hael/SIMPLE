@@ -21,7 +21,7 @@ type :: image_slab
     real(c_float), allocatable :: pix(:,:,:) !< box x box x n decoded pixels
     integer                    :: box      = 0, n = 0
     logical                    :: l_sealed = .false.
-contains
+  contains
     procedure          :: new
     procedure          :: put
     procedure          :: seal

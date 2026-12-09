@@ -14,8 +14,8 @@ private
 public :: calibrate_noise_scale, deconvolve_latent
 
 integer,  parameter :: XD_MAXIT  = 150
-real(dp), parameter :: XD_TOL    = 1.d-6      !< relative log-likelihood change
-integer,  parameter :: XD_CV_MAX = 20000      !< particles in the K-selection ladder (both halves together)
+real(dp), parameter :: XD_TOL    = 1.d-6 !< relative log-likelihood change
+integer,  parameter :: XD_CV_MAX = 20000 !< particles in the K-selection ladder (both halves together)
 real(dp), parameter :: XD_PI_MIN = 1.d-4
 integer,  parameter :: XD_KMAX   = 16
 
@@ -38,7 +38,7 @@ contains
         !$omp& reduction(+:num,den,num_q,den_q)
         do i = 1, nptcls
             dvec = zhalf(i,:,1) - zhalf(i,:,2)
-            if( all(abs(dvec) < DTINY) ) cycle          ! no half solve for this particle
+            if( all(abs(dvec) < DTINY) ) cycle ! no half solve for this particle
             Dm = precision(:,:,i)
             do q = 1, ncomp
                 Dm(q,q) = Dm(q,q) - prior(q)
@@ -85,8 +85,8 @@ contains
         integer,                        intent(in)    :: kmax_in
         integer,                        intent(out)   :: k_out
         character(len=*), optional,     intent(in)    :: prior_fname
-        character(len=*), optional,     intent(in)    :: labels_fname  !< per-particle argmax component + its responsibility
-        integer, optional,              intent(in)    :: pinds(:)      !< project rows for that file
+        character(len=*), optional,     intent(in)    :: labels_fname !< per-particle argmax component + its responsibility
+        integer, optional,              intent(in)    :: pinds(:) !< project rows for that file
         integer, allocatable, optional, intent(out)   :: labels_out(:) !< argmax component per particle
         real(dp), allocatable :: R(:,:,:), Nz(:,:,:), mu(:,:), Sig(:,:,:), pik(:), xhat(:,:), xcov(:,:,:)
         real(dp), allocatable :: score(:), resp(:,:)

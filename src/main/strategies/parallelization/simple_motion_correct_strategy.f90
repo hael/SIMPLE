@@ -29,7 +29,7 @@ private
 ! --------------------------------------------------------------------
 
 type, abstract :: motion_correct_strategy
-contains
+  contains
     procedure(init_interface),     deferred :: initialize
     procedure(exec_interface),     deferred :: execute
     procedure(finalize_interface), deferred :: finalize_run
@@ -40,7 +40,7 @@ end type motion_correct_strategy
 
 ! Worker/shared-memory implementation
 type, extends(motion_correct_strategy) :: motion_correct_inmem_strategy
-contains
+  contains
     procedure :: initialize     => inmem_initialize
     procedure :: execute        => inmem_execute
     procedure :: finalize_run   => inmem_finalize_run
@@ -54,7 +54,7 @@ type, extends(motion_correct_strategy) :: motion_correct_distr_strategy
     type(sp_project) :: spproj
     type(qsys_env)   :: qenv
     type(chash)      :: job_descr
-contains
+  contains
     procedure :: initialize     => distr_initialize
     procedure :: execute        => distr_execute
     procedure :: finalize_run   => distr_finalize_run

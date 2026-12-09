@@ -91,10 +91,10 @@ contains
         logical :: err
         cnt  = 0
         do i=1,self%n-1
-           do j=i+1,self%n
-              cnt = cnt+1
-              dists(cnt) = self%o(i).euldist.self%o(j)
-           end do
+            do j=i+1,self%n
+                cnt = cnt+1
+                dists(cnt) = self%o(i).euldist.self%o(j)
+            end do
         end do
         mind = minval(dists)
         maxd = maxval(dists)
@@ -120,7 +120,7 @@ contains
         onormals2 = self2%get_all_normals()
         !$omp parallel do default(shared) private(i) proc_bind(close) schedule(static)&
         !$omp reduction(+:sumd) reduction(min:mind) reduction(max:maxd)
-         do i=1,self1%n
+        do i=1,self1%n
             dists(i) = vector_angle_norm(onormals1(i,:),onormals2(i,:))
             if( dists(i) < mind ) mind = dists(i)
             if( dists(i) > maxd ) maxd = dists(i)

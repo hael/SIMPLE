@@ -51,11 +51,11 @@ contains
         endif
         ! updates oris_objects
         call self%os_stk%set(n_os_stk, 'stk',       stk_relpath) ! Physical relative location
-        call self%os_stk%set(n_os_stk, 'box',       ldim(1))     ! square dimension
-        call self%os_stk%set(n_os_stk, 'nptcls',    nptcls)      ! number of particles of this stack in the document
-        call self%os_stk%set(n_os_stk, 'nptcls_stk',nptcls)      ! number of physical particles in the stack
-        call self%os_stk%set(n_os_stk, 'fromp',     fromp)       ! global particles range within document (start)
-        call self%os_stk%set(n_os_stk, 'top',       top)         ! global particles range within document (end)
+        call self%os_stk%set(n_os_stk, 'box',       ldim(1)) ! square dimension
+        call self%os_stk%set(n_os_stk, 'nptcls',    nptcls) ! number of particles of this stack in the document
+        call self%os_stk%set(n_os_stk, 'nptcls_stk',nptcls) ! number of physical particles in the stack
+        call self%os_stk%set(n_os_stk, 'fromp',     fromp) ! global particles range within document (start)
+        call self%os_stk%set(n_os_stk, 'top',       top) ! global particles range within document (end)
         call self%os_stk%set(n_os_stk, 'stkkind',   'split')
         call self%os_stk%set(n_os_stk, 'imgkind',   'ptcl')
         call self%os_stk%set(n_os_stk, 'state',   1) ! default on import
@@ -76,8 +76,8 @@ contains
             call o%set('phshift', ctfvars%phshift)
             call o%set('stkind', n_os_stk)
             call o%set('indstk', i)
-            call o%set('state',  1)         ! default on import
-            call o%set('pind',   pind)      ! to keep track of particle indices
+            call o%set('state',  1) ! default on import
+            call o%set('pind',   pind) ! to keep track of particle indices
             call self%os_ptcl2D%set_ori(n_os_ptcl2D+i, o)
             call self%os_ptcl3D%set_ori(n_os_ptcl3D+i, o)
             pind = pind + 1
@@ -89,7 +89,7 @@ contains
         class(sp_project), intent(inout) :: self
         class(string),     intent(in)    :: stk
         type(ctfparams),   intent(in)    :: ctfvars ! CTF parameters associated with stk
-        class(oris),       intent(inout) :: os      ! parameters associated with stk (dfx,dfy,angast,phshift)
+        class(oris),       intent(inout) :: os ! parameters associated with stk (dfx,dfy,angast,phshift)
         type(string) :: stk_abspath, projname, fbody
         integer      :: n_os_stk, n_os_ptcl2D, n_os_ptcl3D, ldim(3), nptcls, pind
         real         :: stack_phase
@@ -311,7 +311,7 @@ contains
             pind = fromp
             do i=1,nptcls_arr(istk)
                 call o_ptcl%set('pind',   pind) ! to keep track of particle indices
-                call o_ptcl%set('indstk', i)    ! physical particle index in stack
+                call o_ptcl%set('indstk', i) ! physical particle index in stack
                 call self%os_ptcl2D%set_ori(fromp+i-1, o_ptcl)
                 call self%os_ptcl3D%set_ori(fromp+i-1, o_ptcl)
                 pind = pind + 1
@@ -456,7 +456,7 @@ contains
                 call os%get_ori(os_ind+i, o_ptcl)
                 call o_ptcl%set_stkind(stk_ind)
                 call o_ptcl%set('pind',   pind) ! to keep track of particle indices
-                call o_ptcl%set('indstk', i)    ! physical particle index in stack
+                call o_ptcl%set('indstk', i) ! physical particle index in stack
                 if( .not. l_phase_from_os ) call o_ptcl%set('phshift', default_phase)
                 istate = 1
                 if( o_ptcl%isthere('state') ) istate = o_ptcl%get_state()
@@ -547,9 +547,9 @@ contains
         call img%kill
         call self%os_stk%new(nparts, is_ptcl=.false.)
         if( present(dir) )then
-           call simple_mkdir(filepath(dir,STKPARTSDIR))
+            call simple_mkdir(filepath(dir,STKPARTSDIR))
         else
-           call simple_mkdir(STKPARTSDIR)
+            call simple_mkdir(STKPARTSDIR)
         endif
         do istk = 1,nparts
             ! file stuff

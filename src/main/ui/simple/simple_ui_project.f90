@@ -61,18 +61,18 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call consolidate_particles%new(&
-        &'consolidate_particles',&                                      ! name
-        &'Copies the active particles into one stack',&                 ! summary
-        &'is a program that drops deselected particles and copies the images of the rest, byte for byte, &
+            &'consolidate_particles',& ! name
+            &'Copies the active particles into one stack',& ! summary
+            &'is a program that drops deselected particles and copies the images of the rest, byte for byte, &
         &into one stack in the execution directory; every stack row of the new project points at it',& ! help
-        &'simple_exec',&                                                ! executable
-        &.true., visibility=UI_VIS_DEVELOPER, display_name='Consolidate Particles') ! requires sp_project
+            &'simple_exec',& ! executable
+            &.true., visibility=UI_VIS_DEVELOPER, display_name='Consolidate Particles') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call consolidate_particles%add_input(UI_FILE, projfile, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! <empty>
         ! search controls
         ! <empty>
@@ -86,34 +86,34 @@ contains
         call add_ui_program('consolidate_particles', consolidate_particles, prgtab, UI_CATEGORY)
     end subroutine new_consolidate_particles
 
-subroutine new_export_relion( prgtab )
+    subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call export_relion%new(&
-        &'export_relion',&                                              ! name
-        &'Export a SIMPLE project for use in RELION',& ! summary
-        &'is a program to export simple project to relion',&
-        &'simple_exec',&                                                ! executable
-        &.true., display_name='Export to RELION')                                                        ! requires sp_project
+            &'export_relion',& ! name
+            &'Export a SIMPLE project for use in RELION',& ! summary
+            &'is a program to export simple project to relion',&
+            &'simple_exec',& ! executable
+            &.true., display_name='Export to RELION') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call export_relion%add_input(UI_PARM, 'tiltgroupmax', 'num', 'Max movies in a tilt/optics group', &
             'Sub-divide beamtilt/optics groups', '0', .false., 0.0, &
-        &visibility=UI_VIS_DEVELOPER)
+            &visibility=UI_VIS_DEVELOPER)
         call export_relion%add_input(UI_PARM, 'reliongroups', 'num', 'Number of Relion groups based on defocus', &
             'Divide particles into X groups based on defocus for relion', '# micrographs', .false., 0.0, &
-        &visibility=UI_VIS_DEVELOPER)
+            &visibility=UI_VIS_DEVELOPER)
         call export_relion%add_input(UI_FILE, 'xmlloc', 'file', 'Pathname of EPU XML files',&
             'Pathname of EPU XML files ', 'e.g. /data/xml', .false., 'NONE', &
-        &visibility=UI_VIS_DEVELOPER)
+            &visibility=UI_VIS_DEVELOPER)
         call export_relion%add_input(UI_PARM, 'tilt_thres', 'num', 'Distance threshold',&
             'Distance threshold for hierarchical clustering of beamtilt/shift groups ', '{0.05}', .false., 0.05, &
-        &visibility=UI_VIS_DEVELOPER)
+            &visibility=UI_VIS_DEVELOPER)
         call export_relion%add_input(UI_PARM, 'optics_offset', 'num', 'Offset to apply to optics group numbering', &
             'Offset to apply to optics group numbering', '{0}', .false., 0.0, &
-        &visibility=UI_VIS_DEVELOPER)
+            &visibility=UI_VIS_DEVELOPER)
         ! <empty>
         ! search controls
         ! <empty>
@@ -131,12 +131,12 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call export_starproject%new(&
-        &'export_starproject', &                                                ! name
-        &'Export a SIMPLE project and its metadata in STAR format',&             ! summary
-        &'is a program to export a SIMPLE projectfile in star format',&         ! descr long
-        &'simple_exec',&                                                        ! executable
-        &.true., &
-        &visibility=UI_VIS_STANDARD, display_name='Export Project to STAR') ! requires sp_project
+            &'export_starproject', & ! name
+            &'Export a SIMPLE project and its metadata in STAR format',& ! summary
+            &'is a program to export a SIMPLE projectfile in star format',& ! descr long
+            &'simple_exec',& ! executable
+            &.true., &
+            &visibility=UI_VIS_STANDARD, display_name='Export Project to STAR') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! call export_starproject%set_input('parm_ios', 1, projfile)
@@ -158,29 +158,29 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call extract_subproj%new(&
-        &'extract_subproj',&                                                                                     ! name
-        &'extraction of a subproject of time-series of metallic nanoparticles',&                                 ! summary
-        &'is a shared-memory workflow for extraction of a subproject of time-series of metallic nanoparticles',& ! help
-        &'simple_exec',&                                                                                         ! executable
-        &.true., visibility=UI_VIS_ADVANCED, &
-        &display_name='Extract a Time-Series Subproject') ! requires sp_project
+            &'extract_subproj',& ! name
+            &'extraction of a subproject of time-series of metallic nanoparticles',& ! summary
+            &'is a shared-memory workflow for extraction of a subproject of time-series of metallic nanoparticles',& ! help
+            &'simple_exec',& ! executable
+            &.true., visibility=UI_VIS_ADVANCED, &
+            &display_name='Extract a Time-Series Subproject') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call extract_subproj%add_input(UI_FILE, projfile, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call extract_subproj%add_input(UI_PARM, 'subprojname', 'str', 'Subproject name', 'Name of subproject to create ./myproject/myproject.simple',&
-        &'e.g. to create ./myproject/myproject.simple', .true., '', &
-        &visibility=UI_VIS_STANDARD)
+            &'e.g. to create ./myproject/myproject.simple', .true., '', &
+            &visibility=UI_VIS_STANDARD)
         call extract_subproj%add_input(UI_PARM, 'fromp',    'num', 'From index',     'Start index for extraction', 'start index', .false., 1.0, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call extract_subproj%add_input(UI_PARM, 'top',      'num', 'To index',       'Stop index for extraction',  'stop index',  .false., 1.0, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call extract_subproj%add_input(UI_PARM, 'clustind', 'num', 'Cluster index',  'Cluster index',              'e.g. 5',      .false., 0., &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call extract_subproj%add_input(UI_PARM, 'class',    'num', '2D class index', '2D classs index',            'e.g. 5',      .false., 0., &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! search controls
         ! <empty>
         ! filter controls
@@ -197,19 +197,19 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call import_boxes%new(&
-        &'import_boxes',&                                  ! name
-        &'Import EMAN box coordinates into a SIMPLE project',& ! summary
-        &'is a program for importing EMAN1.9 box coordinates to the project. The *box (text) files should be listed in boxtab',&
-        &'simple_exec',&                                   ! executable
-        &.true., &
-        &visibility=UI_VIS_STANDARD, display_name='Import Particle Coordinates') ! requires sp_project
+            &'import_boxes',& ! name
+            &'Import EMAN box coordinates into a SIMPLE project',& ! summary
+            &'is a program for importing EMAN1.9 box coordinates to the project. The *box (text) files should be listed in boxtab',&
+            &'simple_exec',& ! executable
+            &.true., &
+            &visibility=UI_VIS_STANDARD, display_name='Import Particle Coordinates') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call import_boxes%add_input(UI_FILE, 'boxtab', 'file', 'List of box files', &
             'List of per-micrograph box files (*.box) to import', 'e.g. boxes.txt', .false., '', &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! <no additional inputs>
         ! <empty>
         ! search controls
@@ -228,18 +228,18 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call import_cavgs%new(&
-        &'import_cavgs',&                                        ! name
-        &'Import 2D class averages into a SIMPLE project',&       ! summary
-        &'is a program for importing class averages movies to the project',&
-        &'simple_exec',&                                         ! executable
-        &.true., &
-        &visibility=UI_VIS_STANDARD, display_name='Import 2D Class Averages') ! requires sp_project
+            &'import_cavgs',& ! name
+            &'Import 2D class averages into a SIMPLE project',& ! summary
+            &'is a program for importing class averages movies to the project',&
+            &'simple_exec',& ! executable
+            &.true., &
+            &visibility=UI_VIS_STANDARD, display_name='Import 2D Class Averages') ! requires sp_project
         call import_cavgs%add_input(UI_IMG, 'stk', 'file', 'Stack of class averages',&
-        &'Stack of class average images to import', 'e.g. cavgs.mrcs', .true., '', &
-        &visibility=UI_VIS_STANDARD)
+            &'Stack of class average images to import', 'e.g. cavgs.mrcs', .true., '', &
+            &visibility=UI_VIS_STANDARD)
         ! parameter input/output
         call import_cavgs%add_input(UI_PARM, smpd, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! add to ui_hash
         call add_ui_program('import_cavgs', import_cavgs, prgtab, UI_CATEGORY)
     end subroutine new_import_cavgs
@@ -248,36 +248,36 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call import_movies%new(&
-        &'import_movies',&                                       ! name
-        &'Add movie data and optional box coordinates to a SIMPLE project',& ! summary
-        &'is a program for importing DDD movies to the project. The movies can be located in any read-only location&
+            &'import_movies',& ! name
+            &'Add movie data and optional box coordinates to a SIMPLE project',& ! summary
+            &'is a program for importing DDD movies to the project. The movies can be located in any read-only location&
         & accessible to the project. If the movies contain only a single frame, they will be interpreted as motion-corrected&
         & and integrated. Box files (in EMAN format) can be imported along with the movies',&
-        &'simple_exec',&                                         ! executable
-        &.true., &
-        &visibility=UI_VIS_STANDARD, display_name='Import Movie Data') ! requires sp_project
+            &'simple_exec',& ! executable
+            &.true., &
+            &visibility=UI_VIS_STANDARD, display_name='Import Movie Data') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         call import_movies%add_input(UI_FILE, 'filetab',    'file', 'List of movie files',    'List of movie files (*.mrcs) to import', 'e.g. movies.txt', .false., '', &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call import_movies%add_input(UI_FILE, 'dir_movies', 'dir',  'Input movies directory', 'Where the movies to process are located or will squentially appear', 'e.g. /cryodata/', .false., 'preprocess/', &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! parameter input/output
         call import_movies%add_input(UI_PARM, smpd, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call import_movies%add_input(UI_PARM, kv,    required_override=.true., &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call import_movies%add_input(UI_PARM, cs,    required_override=.true., &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call import_movies%add_input(UI_PARM, fraca, required_override=.true., &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call import_movies%add_input(UI_PARM, ctf_yes, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call import_movies%add_input(UI_FILE, 'boxtab', 'file', 'List of box files', 'List of per-micrograph box files (*.box) to import', 'e.g. boxes.txt', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call import_movies%add_input(UI_FILE, 'deftab', 'file','Pre-determined per-micrograph CTF parameters',&
-        &'List of CTF parmeters for micrographs import only', 'e.g. deftab.txt', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            &'List of CTF parmeters for micrographs import only', 'e.g. deftab.txt', .false., '', &
+            &visibility=UI_VIS_ADVANCED)
         ! <no additional inputs>
         ! <empty>
         ! search controls
@@ -296,50 +296,50 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call import_particles%new(&
-        &'import_particles',&                                       ! name
-        &'Add extracted particle images and metadata to a SIMPLE project',& ! summary
-        &'is a program for importing extracted particle images to the project',&
-        &'simple_exec',&                                            ! executable
-        &.true., &
-        &visibility=UI_VIS_STANDARD, display_name='Import Particle Images') ! requires sp_project
+            &'import_particles',& ! name
+            &'Add extracted particle images and metadata to a SIMPLE project',& ! summary
+            &'is a program for importing extracted particle images to the project',&
+            &'simple_exec',& ! executable
+            &.true., &
+            &visibility=UI_VIS_STANDARD, display_name='Import Particle Images') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call import_particles%add_input(UI_PARM, smpd, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call import_particles%add_input(UI_PARM, kv,    required_override=.true., &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call import_particles%add_input(UI_PARM, cs,    required_override=.true., &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call import_particles%add_input(UI_PARM, fraca, required_override=.true., &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call import_particles%add_input(UI_PARM, ctf_yes, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call import_particles%add_input(UI_FILE, oritab, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call import_particles%add_input(UI_FILE, deftab, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call import_particles%add_input(UI_FILE, 'plaintexttab', 'file', 'Plain text file of input parameters',&
-        'Plain text file of tabulated per-particle input parameters: dfx, dfy, angast, phshift', 'e.g. params.txt', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            'Plain text file of tabulated per-particle input parameters: dfx, dfy, angast, phshift', 'e.g. params.txt', .false., '', &
+            &visibility=UI_VIS_ADVANCED)
         call import_particles%add_input(UI_PARM, 'dfunit', 'multi', 'Underfocus unit', 'Underfocus unit(A|microns){microns}','', .false., 'microns', &
-        &choices=ui_choices([character(len=7) :: 'A', 'microns']), &
-        &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=7) :: 'A', 'microns']), &
+            &visibility=UI_VIS_ADVANCED)
         call import_particles%add_input(UI_PARM, 'angastunit', 'multi', 'Angle of astigmatism unit', 'Angle of astigmatism unit(radians|degrees){degrees}','', .false., 'degrees', &
-        &choices=ui_choices([character(len=7) :: 'radians', 'degrees']), &
-        &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=7) :: 'radians', 'degrees']), &
+            &visibility=UI_VIS_ADVANCED)
         call import_particles%add_input(UI_PARM, 'phshiftunit', 'multi', 'Phase-shift unit', 'Phase-shift unit(radians|degrees){radians}','', .false., 'degrees', &
-        &choices=ui_choices([character(len=7) :: 'radians', 'degrees']), &
-        &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=7) :: 'radians', 'degrees']), &
+            &visibility=UI_VIS_ADVANCED)
         call import_particles%add_input(UI_FILE, 'stktab', 'file', 'List of per-micrograph particle stacks',&
-        &'List of per-micrograph particle image stacks to import', 'per-micrograph stack list; e.g. stktab.txt', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            &'List of per-micrograph particle image stacks to import', 'per-micrograph stack list; e.g. stktab.txt', .false., '', &
+            &visibility=UI_VIS_ADVANCED)
         call import_particles%add_input(UI_IMG, 'stk', 'file', 'Stack of particles',&
-        &'Stack of particle images to import', 'e.g. stk.mrcs', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            &'Stack of particle images to import', 'e.g. stk.mrcs', .false., '', &
+            &visibility=UI_VIS_ADVANCED)
         call import_particles%add_input(UI_FILE, 'starfile', 'file', 'Particles Metadata starfile', 'Path to starfile containing particle metadata',&
-        &'e.g. shiny.star', .false., '', group="data", visibility=UI_VIS_STANDARD)
+            &'e.g. shiny.star', .false., '', group="data", visibility=UI_VIS_STANDARD)
         call import_particles%add_requirement('particle_input', 'Particle data', &
             'Supply one particle stack source or a STAR metadata file.', &
             [character(len=8) :: 'stktab', 'stk', 'starfile'], max_selected=1)
@@ -359,12 +359,12 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call import_starproject%new(&
-        &'import_starproject', &                                                ! name
-        &'Import project metadata from a STAR file into a SIMPLE project',&     ! summary
-        &'is a program to import a SIMPLE projectfile from star format',&       ! descr long
-        &'simple_exec',&                                                        ! executable
-        &.false.,&                                                              ! requires sp_project
-        &visibility=UI_VIS_STANDARD, display_name='Import Project from STAR')
+            &'import_starproject', & ! name
+            &'Import project metadata from a STAR file into a SIMPLE project',& ! summary
+            &'is a program to import a SIMPLE projectfile from star format',& ! descr long
+            &'simple_exec',& ! executable
+            &.false.,& ! requires sp_project
+            &visibility=UI_VIS_STANDARD, display_name='Import Project from STAR')
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! parameter input/output
@@ -374,7 +374,7 @@ subroutine new_export_relion( prgtab )
         &required when not using auto mode', 'e.g. micrographs.star', .false., '', group="data", visibility=UI_VIS_STANDARD)
         call import_starproject%add_input(UI_PARM, 'import_type', 'multi', 'Import type', 'Type of data contained in starfile (auto|mic|ptcl2D|ptcl3D){auto}. &
         &Auto mode (default) will attempt to determine this automatically','', .false., 'auto', group="data", visibility=UI_VIS_STANDARD, &
-        &choices=ui_choices([character(len=6) :: 'auto', 'mic', 'ptcl2D', 'ptcl3D']))
+            &choices=ui_choices([character(len=6) :: 'auto', 'mic', 'ptcl2D', 'ptcl3D']))
         ! <empty>
         ! search controls
         ! <empty>
@@ -392,24 +392,24 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call merge_projects%new(&
-        &'merge_projects', &                                            ! name
-        &'Merge selected SIMPLE projects with compatible fields',& ! summary
-        &'is a program to merge a file table of SIMPLE projects with matching populated project fields', & ! help
-        &'simple_exec',&                                                ! executable
-        &.false., &
-        &visibility=UI_VIS_ADVANCED, &
-        &display_name='Merge Projects')                                                       ! requires sp_project
+            &'merge_projects', & ! name
+            &'Merge selected SIMPLE projects with compatible fields',& ! summary
+            &'is a program to merge a file table of SIMPLE projects with matching populated project fields', & ! help
+            &'simple_exec',& ! executable
+            &.false., &
+            &visibility=UI_VIS_ADVANCED, &
+            &display_name='Merge Projects') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         call merge_projects%add_input(UI_FILE, projtab,&
-        &help_override        = 'Text file listing SIMPLE project files (*.simple) to merge',&
-        &placeholder_override = 'e.g. projtab.txt',&
-        &required_override          = .true.,&
-        &group="data", visibility=UI_VIS_STANDARD)
+            &help_override        = 'Text file listing SIMPLE project files (*.simple) to merge',&
+            &placeholder_override = 'e.g. projtab.txt',&
+            &required_override          = .true.,&
+            &group="data", visibility=UI_VIS_STANDARD)
         ! parameter input/output
         call merge_projects%add_input(UI_FILE, projfile_merged,&
-        &required_override          = .true.,&
-        &group="data", visibility=UI_VIS_STANDARD)
+            &required_override          = .true.,&
+            &group="data", visibility=UI_VIS_STANDARD)
         ! <no additional inputs>
         ! <empty>
         ! search controls
@@ -428,22 +428,22 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call fix_projfile%new(&
-        &'fix_projfile', &                                              ! name
-        &'Bring a project from an earlier release to the current stack-index contract',& ! summary
-        &'is a program to fix the stack indexing of a SIMPLE project written by an earlier release. It repairs &
+            &'fix_projfile', & ! name
+            &'Bring a project from an earlier release to the current stack-index contract',& ! summary
+            &'is a program to fix the stack indexing of a SIMPLE project written by an earlier release. It repairs &
         &stack ranges and particle stack assignments, takes a missing physical image count (nptcls_stk) from the &
         &stack file header, and sets the physical image index (indstk) from the project rows where the stack holds &
         &exactly one image per row. Anything it cannot prove is reported and the input is left unchanged; otherwise it &
         &replaces the input project after writing the repaired project successfully', & ! help
-        &'simple_exec',&                                                ! executable
-        &.true., display_name='Fix Project Stack Indices')              ! requires sp_project
+            &'simple_exec',& ! executable
+            &.true., display_name='Fix Project Stack Indices') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call fix_projfile%add_input(UI_FILE, projfile,&
-        &required_override          = .true.,&
-        &group="data", visibility=UI_VIS_STANDARD)
+            &required_override          = .true.,&
+            &group="data", visibility=UI_VIS_STANDARD)
         ! <no additional inputs>
         ! <empty>
         ! search controls
@@ -462,29 +462,29 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call new_project%new(&
-        &'new_project',&                     ! name
-        &'Create a project directory and initialize its SIMPLE metadata file',& ! summary
-        &'is a program for creating a new project. SIMPLE relies on a monolithic project file for controlling &
+            &'new_project',& ! name
+            &'Create a project directory and initialize its SIMPLE metadata file',& ! summary
+            &'is a program for creating a new project. SIMPLE relies on a monolithic project file for controlling &
         &execution on distributed and shared-memory systems and for unified meta-data management. This program &
         &creates a directory named projname and a file projname.simple inside that directory that contains all &
         &information about the project as well as all meta data generated by the different SIMPLE programs. This &
         &file is mirrored by an abstract data type in the back-end, which manages the parameters and &
         &meta-data I/O required for execution of SIMPLE',& ! help
-        &'simple_exec',&                     ! executable
-        &.false., &
-        &visibility=UI_VIS_STANDARD, display_name='Create SIMPLE Project') ! requires sp_project
+            &'simple_exec',& ! executable
+            &.false., &
+            &visibility=UI_VIS_STANDARD, display_name='Create SIMPLE Project') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call new_project%add_input(UI_PARM, user_email, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call new_project%add_input(UI_FILE, projfile, required_override=.false., &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call new_project%add_input(UI_PARM, projname, required_override=.false., &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call new_project%add_input(UI_FILE, 'dir', 'dir', 'Project directory', 'Project directory', 'e.g. project/', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call new_project%add_requirement('project_location', 'Project location', &
             'Supply a project name, a project directory, or both.', &
             [character(len=8) :: 'projname', 'dir'], max_selected=2)
@@ -497,23 +497,23 @@ subroutine new_export_relion( prgtab )
         ! <empty>
         ! computer controls
         call new_project%add_input(UI_COMP, time_per_image, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call new_project%add_input(UI_COMP, user_account, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call new_project%add_input(UI_COMP, user_project, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call new_project%add_input(UI_COMP, qsys_partition, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call new_project%add_input(UI_COMP, qsys_qos, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call new_project%add_input(UI_COMP, qsys_reservation, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call new_project%add_input(UI_COMP, job_memory_per_task, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call new_project%add_input(UI_COMP, qsys_name, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call new_project%add_input(UI_COMP, walltime, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! add to ui_hash
         call add_ui_program('new_project', new_project, prgtab, UI_CATEGORY)
     end subroutine new_new_project
@@ -522,28 +522,28 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call print_project_field%new(&
-        &'print_project_field', &                                             ! name
-        &'Print a selected orientation field from a SIMPLE project',& ! summary
-        &'is a program for printing an orientation field in the project data structure (segment in *.simple project file)',&  ! help
-        &'simple_exec',&                                                      ! executable
-        &.true., &
-        &display_name='Print a Project Field')                                                              ! requires sp_project
+            &'print_project_field', & ! name
+            &'Print a selected orientation field from a SIMPLE project',& ! summary
+            &'is a program for printing an orientation field in the project data structure (segment in *.simple project file)',& ! help
+            &'simple_exec',& ! executable
+            &.true., &
+            &display_name='Print a Project Field') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call print_project_field%add_input(UI_PARM, oritype, required_override=.true., &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call print_project_field%add_input(UI_PARM, 'json',     'binary', 'output in JSON format', 'output in JSON format','', .false., 'no', &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_DEVELOPER)
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_DEVELOPER)
         call print_project_field%add_input(UI_PARM, 'boxes',    'binary', 'output coordinates in JSON format', 'output coordinates in JSON format','', .false., 'no', &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_DEVELOPER)
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_DEVELOPER)
         call print_project_field%add_input(UI_PARM, 'sort',     'string', 'sort oris on key', 'sort oris on key', 'e.g. ctfres', .false., '', &
-        &visibility=UI_VIS_DEVELOPER)
+            &visibility=UI_VIS_DEVELOPER)
         call print_project_field%add_input(UI_PARM, 'plot_key', 'string', 'plot plot_key on , sort on x', 'plot plot_key on , sort on x', 'e.g. dfx', .false., '', &
-        &visibility=UI_VIS_DEVELOPER)
+            &visibility=UI_VIS_DEVELOPER)
         ! <no additional inputs>
         ! <empty>
         ! search controls
@@ -562,12 +562,12 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call print_project_info%new(&
-        &'print_project_info', &                                           ! name
-        &'Print metadata and contents of a SIMPLE project',& ! summary
-        &'is a program prints information about a *.simple project file',& ! help
-        &'simple_exec',&                                                   ! executable
-        &.true., &
-        &display_name='Print Project Information')                                                           ! requires sp_project
+            &'print_project_info', & ! name
+            &'Print metadata and contents of a SIMPLE project',& ! summary
+            &'is a program prints information about a *.simple project file',& ! help
+            &'simple_exec',& ! executable
+            &.true., &
+            &display_name='Print Project Information') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         call print_project_info%add_input(UI_FILE, projfile, required_override=.true., visibility=UI_VIS_STANDARD)
@@ -591,17 +591,17 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call prune_project%new(&
-        &'prune_project',&                            ! name
-        &'discards deselected data from a project',&  ! summary
-        &'is a program for discarding deselected data (particles,stacks) from a project',& ! help
-        &'simple_exec',&                              ! executable
-        &.true., display_name='Prune Deselected Data')                                      ! requires sp_project
+            &'prune_project',& ! name
+            &'discards deselected data from a project',& ! summary
+            &'is a program for discarding deselected data (particles,stacks) from a project',& ! help
+            &'simple_exec',& ! executable
+            &.true., display_name='Prune Deselected Data') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call prune_project%add_input(UI_PARM, 'state', 'num', 'State index', 'Index of state to extract', 'give state index', .false., 1., &
-        &visibility=UI_VIS_DEVELOPER)
+            &visibility=UI_VIS_DEVELOPER)
         ! <no additional inputs>
         ! <empty>
         ! search controls
@@ -612,7 +612,7 @@ subroutine new_export_relion( prgtab )
         ! <empty>
         ! computer controls
         call prune_project%add_input(UI_COMP, nparts, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! add to ui_hash
         call add_ui_program('prune_project', prune_project, prgtab, UI_CATEGORY)
     end subroutine new_prune_project
@@ -621,21 +621,21 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call replace_project_field%new(&
-        &'replace_project_field',&                    ! name
-        &'hard substitution of project field',&       ! summary
-        &'is a program for hard substitution of project field, for development purposes',& ! help
-        &'simple_exec',&                              ! executable
-        &.false., display_name='Replace a Project Field')                                     ! requires sp_project
+            &'replace_project_field',& ! name
+            &'hard substitution of project field',& ! summary
+            &'is a program for hard substitution of project field, for development purposes',& ! help
+            &'simple_exec',& ! executable
+            &.false., display_name='Replace a Project Field') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call replace_project_field%add_input(UI_FILE, projfile, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call replace_project_field%add_input(UI_FILE, projfile_target, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call replace_project_field%add_input(UI_PARM, oritype, required_override=.true., &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! <no additional inputs>
         ! <empty>
         ! search controls
@@ -721,46 +721,46 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call selection%new(&
-        &'selection',&                                                                  ! name
-        &'Reports external selection through state 0/1 tags to project',&               ! summary
-        &'is a program for reporting external (GUI) selections to the SIMPLE project',& ! help
-        &'simple_exec',&                                                                ! executable
-        &.true., &
-        &visibility=UI_VIS_ADVANCED, &
-        &display_name='Apply an External Selection') ! requires sp_project
+            &'selection',& ! name
+            &'Reports external selection through state 0/1 tags to project',& ! summary
+            &'is a program for reporting external (GUI) selections to the SIMPLE project',& ! help
+            &'simple_exec',& ! executable
+            &.true., &
+            &visibility=UI_VIS_ADVANCED, &
+            &display_name='Apply an External Selection') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call selection%add_input(UI_FILE, projfile, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call selection%add_input(UI_PARM, oritype, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call selection%add_input(UI_PARM, 'state',           'num',    'State number', 'Map selection to oris with this state only', '{1}', .false., 1.0, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call selection%add_input(UI_PARM, 'states',          'str',    'State numbers to select and merge', 'Comma-separated list of states to select and merge', 'e.g. 1,3,4', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call selection%add_input(UI_PARM, prune, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call selection%add_input(UI_PARM, 'append',          'binary', 'Append selection to existing', 'Previously deselected particles will stay deselected(yes|no){no}','', .false., 'no', &
-        &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-        &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
+            &visibility=UI_VIS_ADVANCED)
         call selection%add_input(UI_PARM, dfmin, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call selection%add_input(UI_FILE, 'infile', 'file', 'File with selection state (0/1) flags', 'Plain text file (.txt) with selection state (0/1) flags',&
-        &'e.g. selection.txt', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            &'e.g. selection.txt', .false., '', &
+            &visibility=UI_VIS_ADVANCED)
         call selection%add_input(UI_FILE, 'deselfile', 'file', 'File with deselection indices', 'Plain text file (.txt) with deselection indices',&
-        &'e.g. deselected.txt', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            &'e.g. deselected.txt', .false., '', &
+            &visibility=UI_VIS_ADVANCED)
         call selection%add_input(UI_PARM, nran, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call selection%add_input(UI_PARM, ctfresthreshold, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call selection%add_input(UI_PARM, icefracthreshold, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call selection%add_input(UI_PARM, 'res_threshold',   'num',    'Class resolution threshold', 'Select classes based on resolution threshold(oritype=cls2D only)', '{-1}', .false., -1.0, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call selection%add_requirement('selection_source', 'Selection source', &
             'Supply a selection method or one or more states to select.', &
             [character(len=16) :: 'infile', 'deselfile', 'nran', 'ctfresthreshold', 'icefracthreshold', &
@@ -782,20 +782,20 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call update_project%new(&
-        &'update_project',&                  ! name
-        &'Update project settings or relocate project data',& ! summary
-        &'updates project identity/computer settings or writes a new project with relocated dataset paths',& ! help
-        &'simple_exec',&                     ! executable
-        &.true., &
-        &visibility=UI_VIS_ADVANCED, display_name='Update Project Settings')                             ! requires sp_project
+            &'update_project',& ! name
+            &'Update project settings or relocate project data',& ! summary
+            &'updates project identity/computer settings or writes a new project with relocated dataset paths',& ! help
+            &'simple_exec',& ! executable
+            &.true., &
+            &visibility=UI_VIS_ADVANCED, display_name='Update Project Settings') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call update_project%add_input(UI_FILE, projfile, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         call update_project%add_input(UI_PARM, user_email, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call update_project%add_input(UI_PARM, 'old_root', 'string', 'Old dataset root', &
             'Existing path prefix stored in the project', 'e.g. /old/data', .false., '', &
             visibility=UI_VIS_ADVANCED)
@@ -838,23 +838,23 @@ subroutine new_export_relion( prgtab )
         ! <empty>
         ! computer controls
         call update_project%add_input(UI_COMP, time_per_image, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call update_project%add_input(UI_COMP, user_account, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call update_project%add_input(UI_COMP, user_project, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call update_project%add_input(UI_COMP, qsys_partition, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call update_project%add_input(UI_COMP, qsys_qos, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call update_project%add_input(UI_COMP, qsys_reservation, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call update_project%add_input(UI_COMP, job_memory_per_task, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call update_project%add_input(UI_COMP, qsys_name, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call update_project%add_input(UI_COMP, walltime, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! add to ui_hash
         call add_ui_program('update_project', update_project, prgtab, UI_CATEGORY)
     end subroutine new_update_project
@@ -863,11 +863,11 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call zero_project_shifts%new(&
-        &'zero_project_shifts', &                                       ! name
-        &'Zero particle shifts in a SIMPLE project',& ! summary
-        &'is a program that zeroes the shifts in the ptcl2D/ptcl3D fields in the project',& ! help
-        &'simple_exec',&                                                ! executable
-        &.true., display_name='Zero Particle Shifts')                                                        ! requires sp_project
+            &'zero_project_shifts', & ! name
+            &'Zero particle shifts in a SIMPLE project',& ! summary
+            &'is a program that zeroes the shifts in the ptcl2D/ptcl3D fields in the project',& ! help
+            &'simple_exec',& ! executable
+            &.true., display_name='Zero Particle Shifts') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
@@ -891,19 +891,19 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call write_mic_filetab%new(&
-        &'write_mic_filetab',&                                            ! name
-        &'Writes a filetable of state > 0 micrographs',&                  ! summary
-        &'is a program for writing a filetable of selected micrographs',& ! help
-        &'simple_exec',&                                                  ! executable
-        &.true., &
-        &display_name='Write Micrograph File Table')                                                          ! requires sp_project
+            &'write_mic_filetab',& ! name
+            &'Writes a filetable of state > 0 micrographs',& ! summary
+            &'is a program for writing a filetable of selected micrographs',& ! help
+            &'simple_exec',& ! executable
+            &.true., &
+            &display_name='Write Micrograph File Table') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         call write_mic_filetab%add_input(UI_FILE, 'fname', 'file', 'Filename micrograph list', 'Filename for list of micrograph files (*.mrc)', 'e.g. mics.txt', .true., '', &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! parameter input/output
         call write_mic_filetab%add_input(UI_FILE, projfile, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! <no additional inputs>
         ! <empty>
         ! search controls
@@ -922,17 +922,17 @@ subroutine new_export_relion( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call reimport_particles%new(&
-        &'reimport_particles',&                                    ! name
-        &'Re-import denoised particle stack',&                     ! summary
-        &'is a program for replacing the project particle stack while preserving particle/class metadata',&
-        &'simple_exec',&                                           ! executable
-        &.true., display_name='Re-Import Particles')                                                   ! requires sp_project
+            &'reimport_particles',& ! name
+            &'Re-import denoised particle stack',& ! summary
+            &'is a program for replacing the project particle stack while preserving particle/class metadata',&
+            &'simple_exec',& ! executable
+            &.true., display_name='Re-Import Particles') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         call reimport_particles%add_input(UI_IMG, 'stk', 'file', 'Denoised particle stack',&
-        &'Denoised particle stack to replace the project stack', 'e.g. denoised.mrcs', .true., '', &
-        &visibility=UI_VIS_STANDARD)
+            &'Denoised particle stack to replace the project stack', 'e.g. denoised.mrcs', .true., '', &
+            &visibility=UI_VIS_STANDARD)
         call reimport_particles%add_input(UI_PARM, ctf_yes, &
-        &visibility=UI_VIS_DEVELOPER)
+            &visibility=UI_VIS_DEVELOPER)
         ! add to ui_hash
         call add_ui_program('reimport_particles', reimport_particles, prgtab, UI_CATEGORY)
     end subroutine new_reimport_particles

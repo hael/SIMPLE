@@ -5,7 +5,7 @@ use simple_sp_project, only: sp_project
 use simple_cmdline,    only: cmdline
 use simple_parameters, only: parameters
 use simple_starfile_wrappers
-use simple_fileio,     only: get_relative_path
+use simple_fileio, only: get_relative_path
 use CPlot2D_wrapper_module
 implicit none
 
@@ -20,7 +20,7 @@ type starproject_stream
     type(string)              :: rootpath
     logical                   :: nicestream = .false.
     logical                   :: verbose    = .false.
-contains
+  contains
     ! export
     procedure          :: stream_export_micrographs
     procedure          :: stream_write_optics
@@ -368,7 +368,7 @@ contains
         end do
         do i=1, spproj_src%os_mic%get_noris()
             if(spproj_src%os_mic%isthere(i, 'importind') .and. spproj_src%os_mic%isthere(i, 'ogid') .and. .not. spproj_src%os_mic%get_int(i, 'importind') .gt. max_importind) then
-               ogmap(spproj_src%os_mic%get_int(i, 'importind')) = spproj_src%os_mic%get_int(i, 'ogid')
+                ogmap(spproj_src%os_mic%get_int(i, 'importind')) = spproj_src%os_mic%get_int(i, 'ogid')
             end if
         end do
         do i=1, spproj%os_mic%get_noris()

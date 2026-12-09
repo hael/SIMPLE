@@ -17,7 +17,7 @@ character(len=2), parameter :: FLIP_MODES(5) = ['no', 'x ', 'y ', 'xy', 'yx']
 
 !> a motion correction of a movie with nframesgrp outside a time series, which must stop
 type, extends(forked_process) :: grouped_movie
-contains
+  contains
     procedure :: execute => correct_grouped_movie
 end type grouped_movie
 
@@ -100,9 +100,9 @@ contains
     end subroutine test_flipgain_lifecycle
 
     subroutine test_movie_geometry()
-        use simple_image, only: image
+        use simple_image,                only: image
         use simple_motion_correct_utils, only: eer_scale_movie_convention
-        use simple_starfile_wrappers, only: starfile_table_type, starfile_table__new, starfile_table__delete,&
+        use simple_starfile_wrappers,    only: starfile_table_type, starfile_table__new, starfile_table__delete,&
             &starfile_table__read, starfile_table__firstobject, starfile_table__nextobject,&
             &starfile_table__getValue_int, starfile_table__getValue_double, EMDL_IMAGE_SIZE_X, EMDL_IMAGE_SIZE_Y,&
             &EMDL_MICROGRAPH_ORIGINAL_PIXEL_SIZE, EMDL_MICROGRAPH_BINNING, EMDL_MICROGRAPH_SHIFT_X

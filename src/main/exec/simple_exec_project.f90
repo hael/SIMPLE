@@ -4,11 +4,11 @@ use simple_cmdline,                 only: cmdline
 use simple_commanders_relion,       only: commander_export_relion
 use simple_commanders_starproject,  only: commander_import_starproject, commander_export_starproject
 use simple_commanders_project_core, only: commander_new_project, commander_update_project, commander_print_project_info,&
-commander_print_project_field, commander_replace_project_field, commander_selection, commander_merge_projects,&
-commander_extract_subproj, commander_fix_projfile, commander_ptcl3D_state_consensus
+    commander_print_project_field, commander_replace_project_field, commander_selection, commander_merge_projects,&
+    commander_extract_subproj, commander_fix_projfile, commander_ptcl3D_state_consensus
 use simple_commanders_project_mov,  only: commander_import_movies, commander_write_mic_filetab
 use simple_commanders_project_ptcl, only: commander_zero_project_shifts, commander_import_boxes,&
-commander_import_particles, commander_reimport_particles, commander_prune_project_distr, commander_consolidate_particles
+    commander_import_particles, commander_reimport_particles, commander_prune_project_distr, commander_consolidate_particles
 use simple_commanders_project_cls,  only: commander_import_cavgs
 use simple_commanders_mic_subset,   only: commander_select_micrographs
 use simple_commanders_ptcl_subset,  only: commander_select_particles

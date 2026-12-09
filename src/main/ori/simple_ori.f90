@@ -9,9 +9,9 @@ private
 
 type :: ori
     private
-    real        :: pparms(N_PTCL_ORIPARAMS) = 0.      !< hardcoded per-particle parameters (see simple_defs_ori)
-    type(hash)  :: htab                               !< hash table for dynamic parameters
-    type(chash) :: chtab                              !< hash table for filenames etc.
+    real        :: pparms(N_PTCL_ORIPARAMS) = 0. !< hardcoded per-particle parameters (see simple_defs_ori)
+    type(hash)  :: htab !< hash table for dynamic parameters
+    type(chash) :: chtab !< hash table for filenames etc.
     logical     :: is_ptcl                  = .false. !< to indicate whether the info is of particle kind
     logical     :: existence                = .false. !< to indicate existence
   contains
@@ -586,9 +586,9 @@ contains
 
     !>  \brief  for generating a random Euler angle neighbour to o_prev
     subroutine rnd_euler_near( self, o_prev, athres, eullims )
-        class(ori), intent(inout) :: self         !< instance
-        class(ori), intent(in)    :: o_prev       !< template ori
-        real,       intent(in)    :: athres       !< Euler angle threshold in degrees
+        class(ori), intent(inout) :: self !< instance
+        class(ori), intent(in)    :: o_prev !< template ori
+        real,       intent(in)    :: athres !< Euler angle threshold in degrees
         real,       intent(inout) :: eullims(3,2) !< Euler angle limits
         real :: euls(3)
         euls(1) = o_prev%e1get()
@@ -607,10 +607,10 @@ contains
     end subroutine rnd_euler_near
 
     subroutine rnd_euler_near_projinpl( self, o_prev, athres_proj, athres_inpl, eullims )
-        class(ori), intent(inout) :: self                     !< instance
-        class(ori), intent(in)    :: o_prev                   !< template ori
+        class(ori), intent(inout) :: self !< instance
+        class(ori), intent(in)    :: o_prev !< template ori
         real,       intent(in)    :: athres_proj, athres_inpl !< Euler angle thresholds in degrees
-        real,       intent(inout) :: eullims(3,2)             !< Euler angle limits
+        real,       intent(inout) :: eullims(3,2) !< Euler angle limits
         real :: euls(3)
         euls(1) = o_prev%e1get()
         euls(2) = o_prev%e2get()
@@ -628,7 +628,7 @@ contains
     end subroutine rnd_euler_near_projinpl
 
     subroutine rnd_euler_offset( self, uni_thres, eullims )
-        class(ori), intent(inout) :: self         !< instance
+        class(ori), intent(inout) :: self !< instance
         real,       intent(in)    :: uni_thres(3)
         real,       intent(inout) :: eullims(3,2) !< Euler angle limits
         real :: euls(3)
@@ -650,7 +650,7 @@ contains
     !>  \brief  for generating random ori
     subroutine rnd_ori( self, trs, eullims )
         class(ori),     intent(inout) :: self
-        real, optional, intent(in)    :: trs          !< threshold
+        real, optional, intent(in)    :: trs !< threshold
         real, optional, intent(inout) :: eullims(3,2) !< Euler angles
         real :: x, y, z
         if( present(trs) )then
@@ -709,7 +709,7 @@ contains
         endif
     end subroutine gau_rnd_shift
 
-     subroutine str2ori( self, line, is_ptcl )
+    subroutine str2ori( self, line, is_ptcl )
         use simple_sauron, only: sauron_ori_parser
         class(ori),       intent(inout) :: self
         character(len=*), intent(in)    :: line
@@ -1075,8 +1075,8 @@ contains
 
     pure integer function pparms_strlen( self )
         class(ori), intent(in) :: self
-         character(len=XLONGSTRLEN) :: str_tmp
-        integer :: i, n
+        character(len=XLONGSTRLEN) :: str_tmp
+        integer                    :: i, n
         pparms_strlen = 0
         n = I_LAST_NAMED_ORIPARAM ! named slots (the padding slots are not written)
         write(str_tmp,*)(trim(get_oriparam_flag(i)), self%pparms(i), i=1,I_LAST_NAMED_ORIPARAM)
@@ -1084,7 +1084,7 @@ contains
             if( str_tmp(i:i) == ' ' ) cycle
             pparms_strlen = pparms_strlen + 1
         enddo
-        pparms_strlen = pparms_strlen + n     ! for '=' separator
+        pparms_strlen = pparms_strlen + n ! for '=' separator
         pparms_strlen = pparms_strlen + n - 1 ! for ' ' separator
     end function pparms_strlen
 
@@ -1213,14 +1213,14 @@ contains
     end subroutine ori2json
 
     pure subroutine ori2prec( self, prec )
-        class(ori), intent(in) :: self
-        real, intent(inout)    :: prec(N_PTCL_ORIPARAMS)
+        class(ori), intent(in)    :: self
+        real,       intent(inout) :: prec(N_PTCL_ORIPARAMS)
         prec = self%pparms
     end subroutine ori2prec
 
     pure subroutine prec2ori( self, prec )
         class(ori), intent(inout) :: self
-        real, intent(in)          :: prec(N_PTCL_ORIPARAMS)
+        real,       intent(in)    :: prec(N_PTCL_ORIPARAMS)
         self%pparms = prec
         self%pparms(I_PHSHIFT) = canonical_phshift(self%pparms(I_PHSHIFT))
     end subroutine prec2ori
@@ -1229,7 +1229,7 @@ contains
     !!          joined by single spaces; binoris sizes its records with the maximum over an oris
     pure integer function ori_strlen_trim( self )
         class(ori), intent(in) :: self
-        integer                :: chashlen, pprmslen, hashlen, nparts
+        integer :: chashlen, pprmslen, hashlen, nparts
         chashlen = self%chtab%chash_strlen()
         hashlen  = self%htab%hash_strlen()
         pprmslen = 0
@@ -1241,10 +1241,10 @@ contains
     ! used by qsys_env, pparms omitted deliberatly
     function ori2chash( self ) result( ch )
         class(ori), intent(in) :: self
-        type(chash)            :: ch
-        type(hash)             :: h
-        type(string)           :: key
-        integer                :: i
+        type(chash)  :: ch
+        type(hash)   :: h
+        type(string) :: key
+        integer      :: i
         ch = self%chtab
         h  = self%htab
         if( h%size_of() >= 1 )then
@@ -1257,9 +1257,9 @@ contains
     end function ori2chash
 
     subroutine chash2ori( self, ch )
-        class(ori), intent(inout)     :: self
-        class(chash), intent(in)      :: ch
-        type(string)                  :: line
+        class(ori),   intent(inout) :: self
+        class(chash), intent(in)    :: ch
+        type(string) :: line
         character(len=:), allocatable :: line_buffer
         line = ch%chash2str()
         line_buffer = line%to_char()
@@ -1270,8 +1270,8 @@ contains
     !>  \brief  converts euler angles into BILD Chimera readable format
     subroutine write2bild( self, fnr )
         class(ori), intent(inout) :: self
-        integer, intent(in)       :: fnr
-        real                      :: xyz_start(3), xyz_end(3), radius
+        integer,    intent(in)    :: fnr
+        real :: xyz_start(3), xyz_end(3), radius
         xyz_start = self%get_normal()
         xyz_end   = 1.1 * xyz_start
         radius    = 0.05
@@ -1280,8 +1280,8 @@ contains
 
     function get_ctfvars( self ) result( ctfvars )
         class(ori), intent(in) :: self
-        type(ctfparams)        :: ctfvars
-        type(string)           :: ctfstr
+        type(ctfparams) :: ctfvars
+        type(string)    :: ctfstr
         if( self%isthere('ctf') )then
             ctfstr = self%get_str('ctf')
             ctfvars%ctfflag = CTFFLAG_YES
@@ -1306,8 +1306,8 @@ contains
     end function get_ctfvars
 
     subroutine set_ctfvars( self, ctfvars )
-        class(ori), intent(inout)    :: self
-        class(ctfparams), intent(in) :: ctfvars
+        class(ori),       intent(inout) :: self
+        class(ctfparams), intent(in)    :: ctfvars
         call self%set('smpd', ctfvars%smpd)
         select case( ctfvars%ctfflag )
             case(CTFFLAG_NO)
@@ -1330,8 +1330,8 @@ contains
     !> the first key of a particle record that no named slot holds ('' when none): a project write drops it
     function nonslot_key( self ) result( key )
         class(ori), intent(in) :: self
-        type(string)           :: key
-        integer                :: i
+        type(string) :: key
+        integer      :: i
         key = ''
         if( .not. self%is_ptcl ) return
         if( self%chtab%size_of() > 0 )then
@@ -1348,7 +1348,7 @@ contains
     !> removes the keys of a particle record that no named slot holds (a project write would drop them)
     subroutine strip_nonslot_keys( self )
         class(ori), intent(inout) :: self
-        type(string)              :: key
+        type(string) :: key
         if( .not. self%is_ptcl ) return
         do
             key = self%nonslot_key()
@@ -1362,9 +1362,9 @@ contains
     end subroutine strip_nonslot_keys
 
     function get_keys( self ) result( keys )
-        class(ori), intent(in)    :: self
+        class(ori), intent(in) :: self
         type(string), allocatable :: hkeys(:), keys(:)
-        integer                   :: sz_chash, sz_hash, i, j
+        integer :: sz_chash, sz_hash, i, j
         sz_chash = self%chtab%size_of()
         if( self%is_ptcl )then
             sz_hash = 0
@@ -1399,7 +1399,7 @@ contains
     !<  \brief  to print the rotation matrix
     subroutine print_mat( self )
         class(ori), intent(inout) :: self
-        real                      :: euls(3), rmat(3,3)
+        real :: euls(3), rmat(3,3)
         euls = self%get_euler()
         rmat = euler2m(euls)
         write(logfhandle,*) rmat(1,1), rmat(1,2), rmat(1,3), &
@@ -1409,8 +1409,8 @@ contains
 
     subroutine print_ori( self )
         class(ori), intent(in) :: self
-        character(len=KEYLEN)  :: flag
-        integer                :: i
+        character(len=KEYLEN) :: flag
+        integer               :: i
         if( self%is_ptcl )then
             do i=1,I_LAST_NAMED_ORIPARAM
                 if( oriparam_is_spare(i) ) cycle
@@ -1426,15 +1426,15 @@ contains
 
     subroutine write( self, fhandle ) 
         class(ori), intent(in) :: self
-        integer, intent(in)    :: fhandle
-        type(string)           :: str
+        integer,    intent(in) :: fhandle
+        type(string) :: str
         str = self%ori2str()
         if( str%is_allocated() ) write(fhandle,'(a)') str%to_char()
     end subroutine write
 
     subroutine read( self, fhandle )
-        class(ori), intent(inout)  :: self
-        integer, intent(in)        :: fhandle
+        class(ori), intent(inout) :: self
+        integer,    intent(in)    :: fhandle
         character(len=XLONGSTRLEN) :: buffer_static
         logical                    :: is_ptcl
         read(fhandle,'(A)') buffer_static
@@ -1456,15 +1456,15 @@ contains
     !! the composed rotation matrix is constructed
     !! \param self1,self2 ori class type rotational matrices
     subroutine compeuler( self1, self2, self_out )
-        class(ori), intent(in)   :: self1, self2
-        type(ori), intent(inout) :: self_out
-        real                     :: euls(3), euls1(3), euls2(3), rmat(3,3), rmat1(3,3), rmat2(3,3)
+        class(ori), intent(in)    :: self1, self2
+        type(ori),  intent(inout) :: self_out
+        real :: euls(3), euls1(3), euls2(3), rmat(3,3), rmat1(3,3), rmat2(3,3)
         call self_out%new_ori(self1%is_ptcl)
         euls1 = self1%get_euler()
         euls2 = self2%get_euler()
         rmat1 = euler2m(euls1)
         rmat2 = euler2m(euls2)
-        rmat = matmul(rmat2,rmat1)  ! multiplication of two rotation matrices commute (n>2 not)
+        rmat = matmul(rmat2,rmat1) ! multiplication of two rotation matrices commute (n>2 not)
         ! the composed rotation matrix is constructed
         ! convert to euler
         euls = m2euler(rmat)
@@ -1475,9 +1475,9 @@ contains
     !! \param ori3d,ori2d,o_out ori class type rotational matrices
     subroutine compose3d2d( ori3d, ori2d, o_out )
         class(ori), intent(inout) :: ori3d, ori2d, o_out
-        real                      :: ori3dx, ori3dy, x, y, e3, euls(3)
-        real                      :: R3d(3,3), R2d(3,3), R(3,3)
-        logical                   :: mirr
+        real    :: ori3dx, ori3dy, x, y, e3, euls(3)
+        real    :: R3d(3,3), R2d(3,3), R(3,3)
+        logical :: mirr
         ! inpl from 3D
         ori3dx = ori3d%get('x')
         ori3dy = ori3d%get('y')
@@ -1507,17 +1507,17 @@ contains
         euls(3) = e3
         call o_out%set_euler(euls)
 
-        contains
+    contains
 
-            !>  extracts in-plane parameters from transformation matrix
-            subroutine transfmat2inpls( R, psi, tx, ty )
-                real,intent(inout) :: psi, tx, ty
-                real,intent(in)    :: R(3,3)
-                psi = rad2deg( myacos( R(1,1) ))
-                if( R(1,2) < 0. ) psi = 360. - psi
-                tx = R(1,3)
-                ty = R(2,3)
-            end subroutine transfmat2inpls
+        !>  extracts in-plane parameters from transformation matrix
+        subroutine transfmat2inpls( R, psi, tx, ty )
+            real, intent(inout) :: psi, tx, ty
+            real, intent(in)    :: R(3,3)
+            psi = rad2deg( myacos( R(1,1) ))
+            if( R(1,2) < 0. ) psi = 360. - psi
+            tx = R(1,3)
+            ty = R(2,3)
+        end subroutine transfmat2inpls
 
     end subroutine compose3d2d
 

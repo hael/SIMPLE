@@ -346,24 +346,24 @@ contains
     end function get_updatecnt
 
     module subroutine get_tseries_neighs( self, nsz, ptcls2neigh )
-       class(oris),          intent(in)    :: self
-       integer,              intent(in)    :: nsz
-       integer, allocatable, intent(inout) :: ptcls2neigh(:,:)
-       integer :: i, j, cls1, cls2
-       if( allocated(ptcls2neigh) ) deallocate(ptcls2neigh)
-       allocate(ptcls2neigh(self%n,2), source=0)
-       do i=1,self%n-nsz
-           cls1 = self%o(i)%get_class()
-           cls2 = self%o(i+1)%get_class()
-           if( cls2 == cls1 )then
-               cycle
-           else
-               do j=max(1,i-nsz+1),min(self%n,i+nsz)
-                   ptcls2neigh(j,1) = cls1
-                   ptcls2neigh(j,2) = cls2
-               end do
-           endif
-       end do
+        class(oris),          intent(in)    :: self
+        integer,              intent(in)    :: nsz
+        integer, allocatable, intent(inout) :: ptcls2neigh(:,:)
+        integer :: i, j, cls1, cls2
+        if( allocated(ptcls2neigh) ) deallocate(ptcls2neigh)
+        allocate(ptcls2neigh(self%n,2), source=0)
+        do i=1,self%n-nsz
+            cls1 = self%o(i)%get_class()
+            cls2 = self%o(i+1)%get_class()
+            if( cls2 == cls1 )then
+                cycle
+            else
+                do j=max(1,i-nsz+1),min(self%n,i+nsz)
+                    ptcls2neigh(j,1) = cls1
+                    ptcls2neigh(j,2) = cls2
+                end do
+            endif
+        end do
     end subroutine get_tseries_neighs
 
     module pure function isthere_any( self, key ) result( is )

@@ -2,14 +2,14 @@
 module simple_strategy2D_srch
 use simple_core_module_api, only: dp
 use simple_pftc_srch_api
-use simple_strategy2D_alloc, only: prep_strategy2D_thread, s2D, is_fresh_2D_start
-use simple_eul_prob_tab2D,   only: eul_prob_tab2D
+use simple_strategy2D_alloc,   only: prep_strategy2D_thread, s2D, is_fresh_2D_start
+use simple_eul_prob_tab2D,     only: eul_prob_tab2D
 use simple_eul_prob_tab_utils, only: posterior_temperature, record_shift_state, shift_box_radius, shift_needs_disk, prob_rnd_scope, &
     &prob_insert_inpl
-use simple_rnd,              only: rnd_keyed_int, rnd_draw_key, RND_FAM_ASSIGN
-use simple_pftc_shsrch_grad, only: pftc_shsrch_grad
-use simple_shiftmap_srch,    only: shiftmap_srch
-use simple_builder,          only: builder
+use simple_rnd,                only: rnd_keyed_int, rnd_draw_key, RND_FAM_ASSIGN
+use simple_pftc_shsrch_grad,   only: pftc_shsrch_grad
+use simple_shiftmap_srch,      only: shiftmap_srch
+use simple_builder,            only: builder
 implicit none
 
 public :: strategy2D_srch, strategy2D_spec
@@ -26,47 +26,47 @@ type strategy2D_spec
     type(eul_prob_tab2D), pointer   :: eulprob_obj_part2D => null()
     type(prob_insert_inpl), pointer :: inpl_ins           => null() !< the batch's posterior-weighted in-plane insertion, else null
     real                            :: stoch_bound        = 0.
-    integer                         :: iptcl              = 0       ! global particle index
-    integer                         :: iptcl_batch        = 0       ! maps to index in batch
-    integer                         :: iptcl_map          = 0       ! index in all contiguous batches
+    integer                         :: iptcl              = 0 ! global particle index
+    integer                         :: iptcl_batch        = 0 ! maps to index in batch
+    integer                         :: iptcl_map          = 0 ! index in all contiguous batches
 end type strategy2D_spec
 
 type strategy2D_srch
-    class(parameters), pointer       :: p_ptr                    => null()                  ! pointer to parameters
-    class(builder), pointer          :: b_ptr                    => null()                  !< build handle for access to pftc
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj                                     !< origin shift search object, L-BFGS with gradient
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj2                                    !< fixed-angle origin shift search object
-    type(pftc_shsrch_grad)           :: grad_shsrch_first_obj                               !< initial shift search on the previous reference
-    type(pftc_shsrch_grad)           :: joint_inpl_optimizer                                !< continuous joint (sx,sy,rotind_frac) refinement
-    type(shiftmap_srch), allocatable :: smap                                                !< the polar shift map under the key (l_map_run)
-    integer                          :: nrefs                    = 0                        !< number of references
-    integer                          :: nrots                    = 0                        !< number of in-plane rotations in polar representation
-    integer                          :: nrefs_eval               = 0                        !< nr of references evaluated
-    integer                          :: nsolns                   = 0                        !< # distinct refs with a stored solution this search
-    integer                          :: prev_class               = 0                        !< previous class index
-    integer                          :: prev_class_mi            = 0                        !< previous class used for overlap reporting
-    integer                          :: best_class               = 0                        !< best class index found by search
-    integer                          :: best_rot                 = 0                        !< best in-plane rotation found by search
-    integer                          :: prev_rot                 = 0                        !< previous in-plane rotation found by search
-    integer                          :: iptcl                    = 0                        !< global particle index
-    integer                          :: iptcl_batch              = 0                        !< index in pre-allocated batch array
-    integer                          :: iptcl_map                = 0                        !< index in all contiguous batches combined
-    integer                          :: ithr                     = 0                        !< current thread
-    real                             :: prev_shvec(2)            = 0.                       !< previous origin shift vector
-    real                             :: best_shvec(2)            = 0.                       !< best shift vector found by search
-    real                             :: xy_first(2)              = 0.                       !< initial shifts identified by searching the previous best reference
-    real                             :: xy_first_rot(2)          = 0.                       !< initial shifts identified by searching the previous best reference, rotated
-    real                             :: prev_corr                = -1.                      !< previous best correlation
-    real                             :: best_corr                = -1.                      !< best corr found by search
-    real                             :: trs                      = 0.                       !< shift boundary
-    logical                          :: l_sh_first               = .false.                  !< Whether to search the shifts on previous best reference
-    logical                          :: l_fresh_start            = .false.                  !< Whether previous alignment parameters are intentionally ignored
-    logical                          :: l_map_run                = .false.                  !< the classic search centres with the polar shift map (shift_sigma)
-    logical                          :: l_map                    = .false.                  !< ... and searches this particle's shifts this iteration
-    logical                          :: l_peaks_mapped           = .false.                  !< the peaks' screen refined the classes this search
-    logical                          :: continuous_active        = .false.                  !< selected candidates receive continuous refinement
-    logical                          :: has_continuous_e3        = .false.                  !< whether continuous_e3 is valid
-    real                             :: continuous_e3            = 0.                       !< continuous e3 angle for the selected candidate
+    class(parameters), pointer       :: p_ptr                    => null() ! pointer to parameters
+    class(builder), pointer          :: b_ptr                    => null() !< build handle for access to pftc
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj !< origin shift search object, L-BFGS with gradient
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj2 !< fixed-angle origin shift search object
+    type(pftc_shsrch_grad)           :: grad_shsrch_first_obj !< initial shift search on the previous reference
+    type(pftc_shsrch_grad)           :: joint_inpl_optimizer !< continuous joint (sx,sy,rotind_frac) refinement
+    type(shiftmap_srch), allocatable :: smap !< the polar shift map under the key (l_map_run)
+    integer                          :: nrefs                    = 0 !< number of references
+    integer                          :: nrots                    = 0 !< number of in-plane rotations in polar representation
+    integer                          :: nrefs_eval               = 0 !< nr of references evaluated
+    integer                          :: nsolns                   = 0 !< # distinct refs with a stored solution this search
+    integer                          :: prev_class               = 0 !< previous class index
+    integer                          :: prev_class_mi            = 0 !< previous class used for overlap reporting
+    integer                          :: best_class               = 0 !< best class index found by search
+    integer                          :: best_rot                 = 0 !< best in-plane rotation found by search
+    integer                          :: prev_rot                 = 0 !< previous in-plane rotation found by search
+    integer                          :: iptcl                    = 0 !< global particle index
+    integer                          :: iptcl_batch              = 0 !< index in pre-allocated batch array
+    integer                          :: iptcl_map                = 0 !< index in all contiguous batches combined
+    integer                          :: ithr                     = 0 !< current thread
+    real                             :: prev_shvec(2)            = 0. !< previous origin shift vector
+    real                             :: best_shvec(2)            = 0. !< best shift vector found by search
+    real                             :: xy_first(2)              = 0. !< initial shifts identified by searching the previous best reference
+    real                             :: xy_first_rot(2)          = 0. !< initial shifts identified by searching the previous best reference, rotated
+    real                             :: prev_corr                = -1. !< previous best correlation
+    real                             :: best_corr                = -1. !< best corr found by search
+    real                             :: trs                      = 0. !< shift boundary
+    logical                          :: l_sh_first               = .false. !< Whether to search the shifts on previous best reference
+    logical                          :: l_fresh_start            = .false. !< Whether previous alignment parameters are intentionally ignored
+    logical                          :: l_map_run                = .false. !< the classic search centres with the polar shift map (shift_sigma)
+    logical                          :: l_map                    = .false. !< ... and searches this particle's shifts this iteration
+    logical                          :: l_peaks_mapped           = .false. !< the peaks' screen refined the classes this search
+    logical                          :: continuous_active        = .false. !< selected candidates receive continuous refinement
+    logical                          :: has_continuous_e3        = .false. !< whether continuous_e3 is valid
+    real                             :: continuous_e3            = 0. !< continuous e3 angle for the selected candidate
     integer                          :: continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED !< joint-route outcome for the selected candidate
   contains
     procedure          :: new
@@ -133,9 +133,9 @@ contains
         if( trim(self%p_ptr%tseries).eq.'yes' )then
             ! shift only search
             call self%grad_shsrch_obj%new_fixed(self%b_ptr, lims, lims_init=lims_init,&
-            maxits=self%p_ptr%maxits_sh)
+                maxits=self%p_ptr%maxits_sh)
             call self%grad_shsrch_first_obj%new_fixed(self%b_ptr, lims, lims_init=lims_init,&
-            maxits=self%p_ptr%maxits_sh, coarse_init=.true.)
+                maxits=self%p_ptr%maxits_sh, coarse_init=.true.)
         else
             ! selection parity: candidate scoring and shift-seed estimation
             ! always use the legacy objects; the joint optimizer only
@@ -146,7 +146,7 @@ contains
                 &lims_init=lims_init, maxits=self%p_ptr%maxits_sh, coarse_init=.true.)
         endif
         call self%grad_shsrch_obj2%new_fixed(self%b_ptr, lims, lims_init=lims_init,&
-        &maxits=self%p_ptr%maxits_sh)
+            &maxits=self%p_ptr%maxits_sh)
         if( self%continuous_active )then
             joint_lims(1:2,:) = lims
             joint_lims(3,:) = [1.-2., real(self%nrots)+2.]
@@ -176,12 +176,12 @@ contains
             self%prev_rot      = 1
             self%prev_shvec    = 0.
         else
-            self%prev_class_mi = nint(os%get(self%iptcl,'class'))            ! class index before any fallback
+            self%prev_class_mi = nint(os%get(self%iptcl,'class')) ! class index before any fallback
             self%prev_class    = self%prev_class_mi
             self%prev_rot      = self%b_ptr%pftc%get_roind(360.-os%e3get(self%iptcl)) ! in-plane angle index
             if( self%prev_rot < 1 .or. self%prev_rot > self%nrots ) &
                 THROW_HARD('Invalid previous in-plane rotation index')
-            self%prev_shvec = os%get_2Dshift(self%iptcl)                  ! shift vector
+            self%prev_shvec = os%get_2Dshift(self%iptcl) ! shift vector
         endif
         self%best_shvec = 0.
         if( self%prev_class > 0 )then
@@ -420,54 +420,54 @@ contains
         call rotmat2d(self%b_ptr%pftc%get_rot(self%best_rot), rotmat)
         xy_native = matmul(self%best_shvec, transpose(rotmat))
         block
-        real     :: cxy(3), joint_lims(3,2), rbox, rdisk
-        real(dp) :: rotind_frac
-        integer  :: irot
-        logical  :: evaluation_valid, improved
-        ! the joint domain contains the particle's box (its disk under the key) and the incoming shift, so the solve
-        ! starts at, and is judged against, the pose it refines
-        rbox  = self%trs
-        rdisk = 0.
-        if( self%p_ptr%l_centring )then
-            rbox = shift_box_radius(self%b_ptr%spproj_field%get(self%iptcl, 'shsig'),&
-                &self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box, self%trs)
-            if( shift_needs_disk(self%b_ptr%spproj_field%get(self%iptcl, 'shsig'), self%trs) ) rdisk = rbox
-        endif
-        rbox = max(rbox, maxval(abs(xy_native)))
-        joint_lims(1,:) = [-rbox, rbox]
-        joint_lims(2,:) = [-rbox, rbox]
-        if( .not. l_sh )then
-            ! pin the shifts and refine the angle only
-            joint_lims(1,:) = xy_native(1)
-            joint_lims(2,:) = xy_native(2)
-        endif
-        joint_lims(3,:) = [1.-2., real(self%nrots)+2.]
-        call self%joint_inpl_optimizer%set_indices(self%best_class, self%iptcl)
-        call self%joint_inpl_optimizer%set_limits(joint_lims)
-        cxy = self%joint_inpl_optimizer%minimize_joint(irot, xy_native, &
-            &sh_rot=.true., rotind_frac=rotind_frac, &
-            &evaluation_valid=evaluation_valid, improved=improved, irot_in=self%best_rot, disk_radius=rdisk)
-        if( .not. evaluation_valid )then
-            ! retain the incoming assignment untouched
-            self%continuous_route_outcome = CONT_ROUTE_INVALID
-            return
-        endif
-        if( irot < 1 .or. irot > self%nrots )then
-            self%continuous_route_outcome = CONT_ROUTE_INVALID
-            return
-        endif
-        self%best_rot   = irot
-        self%best_corr  = cxy(1)
-        self%best_shvec = cxy(2:3)
-        if( improved )then
-            call store_continuous_e3(self, rotind_frac)
-            self%continuous_route_outcome = CONT_ROUTE_IMPROVED
-        else
-            ! the seed is the incoming cell re-scored at its own shift, so this
-            ! commit retains the incoming pose with a consistent objective value;
-            ! has_continuous_e3 stays false so assign_ori writes the grid angle
-            self%continuous_route_outcome = CONT_ROUTE_NO_IMPROVEMENT
-        endif
+            real     :: cxy(3), joint_lims(3,2), rbox, rdisk
+            real(dp) :: rotind_frac
+            integer  :: irot
+            logical  :: evaluation_valid, improved
+            ! the joint domain contains the particle's box (its disk under the key) and the incoming shift, so the solve
+            ! starts at, and is judged against, the pose it refines
+            rbox  = self%trs
+            rdisk = 0.
+            if( self%p_ptr%l_centring )then
+                rbox = shift_box_radius(self%b_ptr%spproj_field%get(self%iptcl, 'shsig'),&
+                    &self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box, self%trs)
+                if( shift_needs_disk(self%b_ptr%spproj_field%get(self%iptcl, 'shsig'), self%trs) ) rdisk = rbox
+            endif
+            rbox = max(rbox, maxval(abs(xy_native)))
+            joint_lims(1,:) = [-rbox, rbox]
+            joint_lims(2,:) = [-rbox, rbox]
+            if( .not. l_sh )then
+                ! pin the shifts and refine the angle only
+                joint_lims(1,:) = xy_native(1)
+                joint_lims(2,:) = xy_native(2)
+            endif
+            joint_lims(3,:) = [1.-2., real(self%nrots)+2.]
+            call self%joint_inpl_optimizer%set_indices(self%best_class, self%iptcl)
+            call self%joint_inpl_optimizer%set_limits(joint_lims)
+            cxy = self%joint_inpl_optimizer%minimize_joint(irot, xy_native, &
+                &sh_rot=.true., rotind_frac=rotind_frac, &
+                &evaluation_valid=evaluation_valid, improved=improved, irot_in=self%best_rot, disk_radius=rdisk)
+            if( .not. evaluation_valid )then
+                ! retain the incoming assignment untouched
+                self%continuous_route_outcome = CONT_ROUTE_INVALID
+                return
+            endif
+            if( irot < 1 .or. irot > self%nrots )then
+                self%continuous_route_outcome = CONT_ROUTE_INVALID
+                return
+            endif
+            self%best_rot   = irot
+            self%best_corr  = cxy(1)
+            self%best_shvec = cxy(2:3)
+            if( improved )then
+                call store_continuous_e3(self, rotind_frac)
+                self%continuous_route_outcome = CONT_ROUTE_IMPROVED
+            else
+                ! the seed is the incoming cell re-scored at its own shift, so this
+                ! commit retains the incoming pose with a consistent objective value;
+                ! has_continuous_e3 stays false so assign_ori writes the grid angle
+                self%continuous_route_outcome = CONT_ROUTE_NO_IMPROVEMENT
+            endif
         end block
     end subroutine refine_selected_continuously
 

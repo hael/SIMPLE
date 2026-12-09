@@ -1,7 +1,7 @@
 !@descr: utilities for convolution interpolation (gridding)
 module simple_gridding
 use simple_core_module_api
-use simple_image,     only: image
+use simple_image, only: image
 implicit none
 
 public :: prep2D_inv_instrfun4mul, kb_stencil_envelope_1d, kb_stencil_centered_crop_inv_envelope_1d

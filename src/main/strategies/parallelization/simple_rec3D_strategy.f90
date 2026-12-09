@@ -4,11 +4,11 @@
 ! and registers the state maps.
 module simple_rec3D_strategy
 use simple_core_module_api
-use simple_builder,           only: builder
-use simple_parameters,        only: parameters
-use simple_cmdline,           only: cmdline
-use simple_eo_partition,      only: ensure_field_halves
-use simple_rec3D_service,     only: rec3D_service, rec3D_request, REC3D_DISPATCH_INPROC, REC3D_DISPATCH_QUEUE, &
+use simple_builder,       only: builder
+use simple_parameters,    only: parameters
+use simple_cmdline,       only: cmdline
+use simple_eo_partition,  only: ensure_field_halves
+use simple_rec3D_service, only: rec3D_service, rec3D_request, REC3D_DISPATCH_INPROC, REC3D_DISPATCH_QUEUE, &
     &REC3D_WEIGHTS_HARD, REC3D_WEIGHTS_SET
 implicit none
 
@@ -25,7 +25,7 @@ private
 
 type, abstract :: rec3D_strategy
     type(rec3D_service), allocatable :: service
-contains
+  contains
     procedure(init_interface),    deferred :: initialize
     procedure(exec_interface),    deferred :: execute
     procedure(cleanup_interface), deferred :: cleanup
@@ -33,7 +33,7 @@ end type rec3D_strategy
 
 ! Shared memory: the distributed route in one process (this process is the only worker, then the master)
 type, extends(rec3D_strategy) :: rec3D_inmem_strategy
-contains
+  contains
     procedure :: initialize => inmem_initialize
     procedure :: execute    => inmem_execute
     procedure :: cleanup    => inmem_cleanup
@@ -42,7 +42,7 @@ end type rec3D_inmem_strategy
 ! Distributed-memory master
 type, extends(rec3D_strategy) :: rec3D_distr_strategy
     integer :: nthr_master = 1
-contains
+  contains
     procedure :: initialize => distr_initialize
     procedure :: execute    => distr_execute
     procedure :: cleanup    => distr_cleanup
@@ -253,7 +253,7 @@ contains
         type(parameters) :: params
         type(builder)    :: build
         if( .not. cline%defined('mkdir')       ) call cline%set('mkdir', 'yes')
-        if( .not. cline%defined('trs')         ) call cline%set('trs', 5.)     ! to assure that shifts are being used
+        if( .not. cline%defined('trs')         ) call cline%set('trs', 5.) ! to assure that shifts are being used
         call cline%set('oritype', 'ptcl3D')
         call cline%delete('refine')
         strategy = create_rec3D_strategy(cline)

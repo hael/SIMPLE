@@ -1,8 +1,8 @@
 !@descr: bounded BLAS-backed Pearson correlation for reference picking
 module simple_pickref_corr_batch
-use simple_defs,  only: dp, TINY, logfhandle
-use simple_image, only: image
-use simple_linalg, only: gemm_tn
+use simple_defs,      only: dp, TINY, logfhandle
+use simple_image,     only: image
+use simple_linalg,    only: gemm_tn
 use simple_timer_omp, only: tic_omp, toc_omp
 implicit none
 private
@@ -23,7 +23,7 @@ type :: pickref_corr_batch
     integer(kind=8)       :: candidates_scored = 0_8
     logical, allocatable  :: ref_valid(:)
     logical               :: exists            = .false.
-contains
+  contains
     procedure :: new
     procedure :: score_positions
     procedure :: report_stats

@@ -1,9 +1,9 @@
 !@descr: module defining the ui_param type, which is used to define input parameters for the simple_ui_program interface
 module simple_ui_param
-use simple_string, only: string
-use simple_error,  only: simple_exception
+use simple_string,              only: string
+use simple_error,               only: simple_exception
 use simple_ui_descriptor_types, only: ui_choice, ui_choices_are_valid
-use simple_string_utils, only: lowercase
+use simple_string_utils,        only: lowercase
 implicit none
 #include "simple_local_flags.inc"
 
@@ -25,7 +25,7 @@ type ui_param
     logical                      :: required     = .true.
     logical                      :: has_default  = .false.
     type(ui_choice), allocatable :: choices(:)
-contains
+  contains
     procedure, private :: set_param_1
     procedure, private :: set_param_2
     generic            :: set_param => set_param_1, set_param_2

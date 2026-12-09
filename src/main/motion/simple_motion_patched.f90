@@ -1,14 +1,14 @@
 !@descr: patched-based anisotropic motion correction
 module simple_motion_patched
 use simple_core_module_api
-use simple_parameters,          only: parameters
-use simple_opt_factory,         only: opt_factory
-use simple_opt_spec,            only: opt_spec
-use simple_opt_lbfgsb,          only: PRINT_NEVALS
-use simple_optimizer,           only: optimizer
-use simple_image,               only: image, image_stack
-use simple_ft_expanded,         only: ftexp_transfmat_init, ftexp_transfmat_kill
-use simple_motion_align_hybrid, only: motion_align_hybrid
+use simple_parameters,           only: parameters
+use simple_opt_factory,          only: opt_factory
+use simple_opt_spec,             only: opt_spec
+use simple_opt_lbfgsb,           only: PRINT_NEVALS
+use simple_optimizer,            only: optimizer
+use simple_image,                only: image, image_stack
+use simple_ft_expanded,          only: ftexp_transfmat_init, ftexp_transfmat_kill
+use simple_motion_align_hybrid,  only: motion_align_hybrid
 use simple_motion_correct_utils, only: pix2polycoords, patch_poly, apply_patch_poly
 use CPlot2D_wrapper_module
 implicit none
@@ -17,9 +17,9 @@ public :: motion_patched
 #include "simple_local_flags.inc"
 
 ! module global constants
-real,    parameter :: TOL            = 1e-6 !< tolerance parameter
-real,    parameter :: TRS_DEFAULT    = 5.
-integer, parameter :: PATCH_PDIM     = 18   ! dimension of fitted polynomial
+real,    parameter :: TOL         = 1e-6 !< tolerance parameter
+real,    parameter :: TRS_DEFAULT = 5.
+integer, parameter :: PATCH_PDIM  = 18 ! dimension of fitted polynomial
 
 type :: motion_patched
     private
@@ -28,29 +28,29 @@ type :: motion_patched
     type(image_stack), allocatable :: frame_patches(:,:)
     real, allocatable              :: shifts_patches(:,:,:,:)
     real, allocatable              :: shifts_patches_for_fit(:,:,:,:)
-    real, allocatable              :: global_shifts(:,:)        ! isotropic solution
+    real, allocatable              :: global_shifts(:,:) ! isotropic solution
     real, allocatable              :: frameweights(:)
-    real, allocatable              :: patch_centers(:,:,:)      ! patches centers
+    real, allocatable              :: patch_centers(:,:,:) ! patches centers
     integer, allocatable           :: updateres(:,:)
-    integer, allocatable           :: lims_patches(:,:,:,:)     ! patches corners
+    integer, allocatable           :: lims_patches(:,:,:,:) ! patches corners
     type(string)                   :: shift_fname
     integer                        :: nframes
-    integer                        :: ldim(3)                   ! size of entire frame, reference
-    integer                        :: ldim_patch(3)             ! size of one patch
-    integer                        :: npatch(2)                 ! # of patches in the x/y dimension
-    integer                        :: fixed_frame        = 1    ! frame of reference for alignment
-    integer                        :: interp_fixed_frame = 1    ! frame of reference for interpolation
+    integer                        :: ldim(3) ! size of entire frame, reference
+    integer                        :: ldim_patch(3) ! size of one patch
+    integer                        :: npatch(2) ! # of patches in the x/y dimension
+    integer                        :: fixed_frame        = 1 ! frame of reference for alignment
+    integer                        :: interp_fixed_frame = 1 ! frame of reference for interpolation
     real                           :: smpd               = 0.
     real                           :: bfactor            = -1.
     real(dp)                       :: poly_coeffs(PATCH_PDIM,2) ! coefficients of fitted polynomial
-    real                           :: polyfit_rmsd(2)           ! polynomial fitting goodness of fit
+    real                           :: polyfit_rmsd(2) ! polynomial fitting goodness of fit
     real                           :: trs
     real                           :: lp
     real, public                   :: hp
     logical                        :: has_global_shifts
     logical                        :: has_frameweights   = .false.
     logical                        :: fitshifts          = .false.
-contains
+  contains
     ! Constructors
     procedure                           :: new
     procedure, private                  :: allocate_patches, deallocate_patches
@@ -175,17 +175,17 @@ contains
         call self%det_shifts(frames)
         ! deals with frame of reference convention
         select case(trim(self%p_ptr%mcconvention))
-        case('first','relion')
-            self%fixed_frame        = 1
-            self%interp_fixed_frame = 1
-            do iframe = 2, self%nframes
-                self%shifts_patches(1,iframe,:,:) = self%shifts_patches(1,iframe,:,:) - self%shifts_patches(1,1,:,:)
-                self%shifts_patches(2,iframe,:,:) = self%shifts_patches(2,iframe,:,:) - self%shifts_patches(2,1,:,:)
-            enddo
-            self%shifts_patches(:,1,:,:) = 0.
-            self%shifts_patches_for_fit = self%shifts_patches
-        case DEFAULT
-            ! all good
+            case('first','relion')
+                self%fixed_frame        = 1
+                self%interp_fixed_frame = 1
+                do iframe = 2, self%nframes
+                    self%shifts_patches(1,iframe,:,:) = self%shifts_patches(1,iframe,:,:) - self%shifts_patches(1,1,:,:)
+                    self%shifts_patches(2,iframe,:,:) = self%shifts_patches(2,iframe,:,:) - self%shifts_patches(2,1,:,:)
+                enddo
+                self%shifts_patches(:,1,:,:) = 0.
+                self%shifts_patches_for_fit = self%shifts_patches
+            case DEFAULT
+                ! all good
         end select
         ! fit the polynomial model against determined shifts
         call self%fit_polynomial()
@@ -254,8 +254,8 @@ contains
 
     subroutine fit_polynomial( self )
         class(motion_patched), intent(inout) :: self
-        real(dp) :: yx(self%nframes*self%npatch(1)*self%npatch(2))  ! along x
-        real(dp) :: yy(self%nframes*self%npatch(1)*self%npatch(2))  ! along y
+        real(dp) :: yx(self%nframes*self%npatch(1)*self%npatch(2)) ! along x
+        real(dp) :: yy(self%nframes*self%npatch(1)*self%npatch(2)) ! along y
         real(dp) :: x(3,self%nframes*self%npatch(1)*self%npatch(2)) ! x,y,t
         real(dp) :: sig(self%nframes*self%npatch(1)*self%npatch(2))
         real(dp) :: v(PATCH_PDIM,PATCH_PDIM), w(PATCH_PDIM), chisq
@@ -409,8 +409,8 @@ contains
     subroutine get_poly4star( self, polycoeffs, patch_shifts, patch_centers )
         class(motion_patched), intent(inout) :: self
         real(dp), allocatable, intent(inout) :: polycoeffs(:), patch_shifts(:,:,:,:), patch_centers(:,:,:)
-        real(dp) :: yx(self%nframes*self%npatch(1)*self%npatch(2))  ! along x
-        real(dp) :: yy(self%nframes*self%npatch(1)*self%npatch(2))  ! along y
+        real(dp) :: yx(self%nframes*self%npatch(1)*self%npatch(2)) ! along x
+        real(dp) :: yy(self%nframes*self%npatch(1)*self%npatch(2)) ! along y
         real(dp) :: x(3,self%nframes*self%npatch(1)*self%npatch(2)) ! x,y,t
         real(dp) :: sig(self%nframes*self%npatch(1)*self%npatch(2))
         real(dp) :: v(PATCH_PDIM,PATCH_PDIM), w(PATCH_PDIM), chisq
@@ -467,7 +467,7 @@ contains
         real,                  intent(in)    :: weights(self%nframes)
         type(image),           intent(inout) :: mic
         call mic%warp_frames_and_sum(self%interp_fixed_frame, self%fixed_frame,&
-           &[1, self%nframes], frames, weights, PATCH_PDIM, self%poly_coeffs)
+            &[1, self%nframes], frames, weights, PATCH_PDIM, self%poly_coeffs)
     end subroutine gen_micrograph
 
     subroutine set_size_frames_ref( self )

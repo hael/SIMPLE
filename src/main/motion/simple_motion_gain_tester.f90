@@ -1,10 +1,10 @@
 !@descr: unit tests for motion gain helper and analyzer
 module simple_motion_gain_tester
 use simple_core_module_api
-use simple_image,                        only: image
-use simple_motion_gain_analysis,         only: gain_flip_analyzer
-use simple_motion_gain_helpers, only: read_movies_and_sum_frames, normalized_inverse_average_intensity,&
-                                     &add_movies_to_gain_sum, write_gain_from_sum
+use simple_image,                only: image
+use simple_motion_gain_analysis, only: gain_flip_analyzer
+use simple_motion_gain_helpers,  only: read_movies_and_sum_frames, normalized_inverse_average_intensity,&
+    &add_movies_to_gain_sum, write_gain_from_sum
 use simple_test_utils
 implicit none
 private

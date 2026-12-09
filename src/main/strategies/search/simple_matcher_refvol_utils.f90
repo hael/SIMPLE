@@ -1,11 +1,11 @@
 !@descr: shared helpers for reading, masking, filtering and reprojecting reference volumes
 module simple_matcher_refvol_utils
 use simple_core_module_api
-use simple_defs_automask,   only: ORDER_ENVMASK_FBODY
-use simple_builder,         only: builder
-use simple_parameters,      only: parameters
-use simple_cmdline,         only: cmdline
-use simple_image,           only: image
+use simple_defs_automask, only: ORDER_ENVMASK_FBODY
+use simple_builder,       only: builder
+use simple_parameters,    only: parameters
+use simple_cmdline,       only: cmdline
+use simple_image,         only: image
 !$ use omp_lib, only: omp_get_max_threads
 use simple_refine3D_fnames, only: refine3D_reproj_model_fname, refine3D_cart_refvols_fname, &
     &refine3D_reproj_model_diag_fname
@@ -350,7 +350,7 @@ contains
         call build%vol%read_and_crop(volfname, params%smpd, params%box_crop, params%smpd_crop)
         ! offset
         xyz = build%vol%calc_shiftcen(params%cenlp,params%msk_crop)
-        if( params%pgrp .ne. 'c1' ) xyz(1:2) = 0.     ! shifts only along z-axis for C2 and above
+        if( params%pgrp .ne. 'c1' ) xyz(1:2) = 0. ! shifts only along z-axis for C2 and above
         if( arg(xyz) <= CENTHRESH )then
             do_center = .false.
             xyz       = 0.
@@ -371,7 +371,7 @@ contains
     !! used for the pose-posterior diagnostic, bypassing merged LP-set and NU references.
     subroutine read_mask_filter_refvols( params, build, s, diag_halves )
         use simple_halfmap_diagnostics, only: spherical_fsc_valid
-        use simple_refine3D_fnames, only: refine3D_fsc_fname
+        use simple_refine3D_fnames,     only: refine3D_fsc_fname
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
         integer,           intent(in)    :: s
@@ -633,7 +633,7 @@ contains
     end subroutine pick_lp_est_state
 
     subroutine estimate_lp_from_refs( params, build, cline, lpstart, lpstop, state )
-        use simple_opt_filter,   only: estimate_lplim3D
+        use simple_opt_filter, only: estimate_lplim3D
         class(parameters), intent(inout) :: params
         class(builder),    intent(inout) :: build
         class(cmdline),    intent(in)    :: cline

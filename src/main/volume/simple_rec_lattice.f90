@@ -1,11 +1,11 @@
 !@descr: padded-lattice geometry, solve support and KB plane gather/scatter (flat or Ewald paraboloid) of the PCG and wave operators
 ! (reconstructor and flex_coupled_op extend it; the wave operators sample the Ewald paraboloid with it)
 module simple_rec_lattice
-use simple_core_module_api,   only: cyci_1d, fdim, KBALPHA, KBWINSZ, kbinterpol, OSMPL_PAD_FAC, simple_exception
-use simple_image,             only: image
-use simple_ftiter,            only: ftiter
-use simple_gridding,          only: kb_stencil_envelope_1d
-use simple_cartesian_fourier, only: gather_packed_window
+use simple_core_module_api,      only: cyci_1d, fdim, KBALPHA, KBWINSZ, kbinterpol, OSMPL_PAD_FAC, simple_exception
+use simple_image,                only: image
+use simple_ftiter,               only: ftiter
+use simple_gridding,             only: kb_stencil_envelope_1d
+use simple_cartesian_fourier,    only: gather_packed_window
 use, intrinsic :: iso_c_binding, only: c_float, c_float_complex
 !$ use omp_lib,               only: omp_in_parallel
 implicit none
@@ -31,29 +31,29 @@ integer, parameter :: REC_FFT_MEASURE_MIN_BOXPD = 200
 !! reads a plane through the KB window, the scatter is its literal transpose, coloured over h for threads
 !! with a serial pass over the windows that wrap, so it is reproducible at any thread count.
 type :: rec_lattice
-    integer              :: box        = 0   !< native box: the solver unknown lives here
-    integer              :: boxpd      = 0   !< padf*box: every Fourier operation happens here
-    integer              :: padf       = 1   !< oversampling factor, OSMPL_PAD_FAC
-    integer              :: pad_off    = 0   !< centred pad/crop offset, (boxpd-box)/2
-    integer              :: Rnat       = 0   !< native Nyquist radius, box/2
-    integer              :: lims2(2,2) = 0   !< (h/k, lo/hi) plane bounds, full symmetric disk
-    integer              :: sqlp       = 0   !< squared native Nyquist radius
+    integer              :: box        = 0 !< native box: the solver unknown lives here
+    integer              :: boxpd      = 0 !< padf*box: every Fourier operation happens here
+    integer              :: padf       = 1 !< oversampling factor, OSMPL_PAD_FAC
+    integer              :: pad_off    = 0 !< centred pad/crop offset, (boxpd-box)/2
+    integer              :: Rnat       = 0 !< native Nyquist radius, box/2
+    integer              :: lims2(2,2) = 0 !< (h/k, lo/hi) plane bounds, full symmetric disk
+    integer              :: sqlp       = 0 !< squared native Nyquist radius
     real                 :: padsc      = 1.0 !< padf**3, undoes fwd_ft's 1/product(ldim)
     real                 :: smpd       = 1.0
     type(kbinterpol)     :: kbwin
     integer              :: iwinsz     = 0
     integer              :: wdim       = 0
-    integer              :: stride     = 0   !< OpenMP colouring stride of the scatter
-    integer              :: lims3(3,2) = 0   !< (h/k/m, lo/hi) volume array bounds of the padded lattice
-    integer              :: cdim(3)    = 0   !< complex array shape of the padded lattice
-    integer              :: wlims(2)   = 0   !< [lo,hi] canonical period-box wrap range
-    integer              :: sq_rim     = 0   !< below this h^2+k^2 a KB window cannot wrap
-    integer, allocatable :: wrap(:)          !< cyci_1d over every index a KB window can reach
-    integer              :: hlims(2)   = 0   !< first-index bounds of a half accumulator: margin rows, h >= 0, mate, sink
-    integer, allocatable :: hrow(:)          !< a tap's h (wrap's domain) -> its row in a half accumulator, see new_lattice
-    real, allocatable    :: dep1d(:)         !< 1D deposition envelope of the padded lattice
-    real, allocatable    :: mask(:,:,:)      !< hard solve support P (window > 0)
-    real, allocatable    :: window(:,:,:)    !< soft output window; the shipped map is window*u
+    integer              :: stride     = 0 !< OpenMP colouring stride of the scatter
+    integer              :: lims3(3,2) = 0 !< (h/k/m, lo/hi) volume array bounds of the padded lattice
+    integer              :: cdim(3)    = 0 !< complex array shape of the padded lattice
+    integer              :: wlims(2)   = 0 !< [lo,hi] canonical period-box wrap range
+    integer              :: sq_rim     = 0 !< below this h^2+k^2 a KB window cannot wrap
+    integer, allocatable :: wrap(:) !< cyci_1d over every index a KB window can reach
+    integer              :: hlims(2)   = 0 !< first-index bounds of a half accumulator: margin rows, h >= 0, mate, sink
+    integer, allocatable :: hrow(:) !< a tap's h (wrap's domain) -> its row in a half accumulator, see new_lattice
+    real, allocatable    :: dep1d(:) !< 1D deposition envelope of the padded lattice
+    real, allocatable    :: mask(:,:,:) !< hard solve support P (window > 0)
+    real, allocatable    :: window(:,:,:) !< soft output window; the shipped map is window*u
     logical              :: l_mask     = .false.
   contains
     procedure :: new_lattice
@@ -384,7 +384,7 @@ contains
                         if( plane(h,k) == cmplx(0.,0.) ) cycle
                         loc = plane_loc(self, h, k, rots(:,:,g), curv)
                         i0  = nint(loc) - self%iwinsz
-                        if( win_wraps(self, i0) ) cycle   ! rim: deferred to the serial pass
+                        if( win_wraps(self, i0) ) cycle ! rim: deferred to the serial pass
                         call self%kbwin%apod_mat_3d_fast(loc, self%iwinsz, self%wdim, w)
                         call scatter_window_cmplx_nowrap(self, i0, w, self%padsc * plane(h,k), vol_accum)
                     end do
@@ -520,7 +520,7 @@ contains
                             if( cube(h,k,l) == cmplx(0.,0.) ) cycle
                             loc = real(self%padf) * matmul(real([h,k,l]), rots(:,:,g))
                             i0  = nint(loc) - self%iwinsz
-                            if( win_wraps(self, i0) ) cycle   ! rim: deferred to the serial pass
+                            if( win_wraps(self, i0) ) cycle ! rim: deferred to the serial pass
                             call self%kbwin%apod_mat_3d_fast(loc, self%iwinsz, self%wdim, w)
                             call scatter_window_cmplx_nowrap(self, i0, w, self%padsc * cube(h,k,l), vol_accum)
                         end do

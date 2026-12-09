@@ -194,7 +194,7 @@ contains
         type(flex_latent)    :: latent, latent_rd
         write(*,'(A)') 'test_embedding_cache_io'
         do i = 1, NP
-            pinds(i)    = 3*i + 1                   ! non-contiguous, as a real selection is
+            pinds(i)    = 3*i + 1 ! non-contiguous, as a real selection is
             lab(i)      = 1 + mod(i, 3)
             contrast(i) = 0.5d0 + 0.01d0*real(i,dp)
             re(i)       = real(i,dp)
@@ -385,7 +385,7 @@ contains
         real     :: w(NP), neff, neff_wide
         write(*,'(A)') 'test_kernel_bandwidth'
         do i = 1, NP
-            dist(i) = real(i,dp)                    ! squared distances 1..NP
+            dist(i) = real(i,dp) ! squared distances 1..NP
         end do
         ! h^2 = 100: exactly 99 particles strictly inside the support (dist < 100)
         call kernel_weights_at_bandwidth(dist, NP, 10.d0, 1, w, h_out, neff)
@@ -465,7 +465,7 @@ contains
         prec    = 0.d0
         do i = 1, NP
             do q = 1, NC
-                prec(q,q,i) = 1.d0                  ! identity posterior precision
+                prec(q,q,i) = 1.d0 ! identity posterior precision
             end do
         end do
         latent%z = z; latent%precision = prec; st%nstates = NST
@@ -498,7 +498,7 @@ contains
     !! the noise scale calibrates to 1, the held-out rule picks K = 2 and the posterior
     !! means are closer to the truth than the raw latents
     subroutine test_deconvolution( n, smin, smax )
-        integer,  intent(in) :: n          !< particles; the K ladder runs to min(4, n/2000)
+        integer,  intent(in) :: n !< particles; the K ladder runs to min(4, n/2000)
         real(dp), intent(in) :: smin, smax !< per-axis noise variance drawn uniformly in [smin,smax]
         integer,  parameter   :: D = 4
         real(dp), allocatable :: x(:,:), z(:,:), prec(:,:,:), zhalf(:,:,:), z0(:,:)
@@ -511,18 +511,18 @@ contains
         mu_true = 0.d0
         mu_true(1,1) = -1.5d0; mu_true(1,2) =  1.5d0
         mu_true(2,1) =  0.5d0; mu_true(2,2) = -0.5d0
-        prior = 1.d0/4.d0                           ! prior variance 4 per axis (weak)
+        prior = 1.d0/4.d0 ! prior variance 4 per axis (weak)
         call set_fixed_seed(20260924)
         do i = 1, n
-            kt = merge(1, 2, mod(i,3) == 0)         ! weights 1/3, 2/3
+            kt = merge(1, 2, mod(i,3) == 0) ! weights 1/3, 2/3
             do q = 1, D
                 x(i,q) = mu_true(q,kt) + 0.3d0*gauss()
             end do
             call random_number(u)
-            s = smin + (smax - smin)*u              ! noise variance smin..smax per axis
+            s = smin + (smax - smin)*u ! noise variance smin..smax per axis
             prec(:,:,i) = 0.d0
             do q = 1, D
-                prec(q,q,i) = 1.d0/s + prior(q)     ! posterior precision = data + prior
+                prec(q,q,i) = 1.d0/s + prior(q) ! posterior precision = data + prior
                 g(q)        = gauss()*sqrt(s)
             end do
             do q = 1, D
@@ -561,8 +561,8 @@ contains
     !! stencil as production: they guard ring algebra, indexing, half-plane and Friedel handling,
     !! but do not independently validate expansion or the interpolation model.
     subroutine test_flex_estep_former( full_pass, ring_pass, low_pass, cart_linear_pass, ring_power_pass, &
-            &full_rel, ring_rel, low_rel, linear_rel, cart_linear_rel, quad_rel, ring_fraction, &
-            &full_tol, ring_tol, low_tol, linear_tol, ring_fraction_floor )
+        &full_rel, ring_rel, low_rel, linear_rel, cart_linear_rel, quad_rel, ring_fraction, &
+        &full_tol, ring_tol, low_tol, linear_tol, ring_fraction_floor )
         logical,  intent(out) :: full_pass, ring_pass, low_pass, cart_linear_pass, ring_power_pass
         real(dp), intent(out) :: full_rel, ring_rel, low_rel, linear_rel, cart_linear_rel, quad_rel, ring_fraction
         real(dp), intent(out) :: full_tol, ring_tol, low_tol, linear_tol, ring_fraction_floor
@@ -807,7 +807,7 @@ contains
         !> the Cartesian statistics of the half-plane disc khi, one gather per lattice point (the oracle the
         !! former's ring/exact split must reproduce)
         subroutine direct_cartesian_stats( rec0, recs, ori_here, plane, khi, &
-                &Go, bo, co, eo, myo )
+            &Go, bo, co, eo, myo )
             type(flex_lattice_volume), intent(in)    :: rec0, recs(NC)
             class(ori),                intent(inout) :: ori_here
             type(fplane_type),         intent(in)    :: plane

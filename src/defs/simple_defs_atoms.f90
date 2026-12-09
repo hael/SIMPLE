@@ -19,7 +19,7 @@ contains
         Z = 0
         r = 1.
         select case(trim(element_ucase))
-            ! organic
+                ! organic
             case('H')
                 Z = 1 ; r = 0.31
             case('HE')

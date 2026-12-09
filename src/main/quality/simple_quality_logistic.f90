@@ -19,24 +19,24 @@ public :: LEARN_BALANCED_GOOD_LOSS_WEIGHT, LEARN_BALANCED_BAD_LOSS_WEIGHT
 public :: run_all_quality_logistic_tests
 public :: stable_sigmoid_8
 
-integer, parameter :: QUALITY_MAX_FEATS               = 16 !< the largest feature bank of any quality model
-integer, parameter :: QUALITY_MAX_INTERACTIONS        = (QUALITY_MAX_FEATS * (QUALITY_MAX_FEATS - 1)) / 2
-integer, parameter :: LEARN_ROLE_SKIP                 = 0
-integer, parameter :: LEARN_ROLE_BALANCED             = 1
-integer, parameter :: LEARN_ROLE_RECALL_ONLY          = 2
-integer, parameter :: LEARN_ROLE_SPECIFICITY_ONLY     = 3
-real,    parameter :: LEARN_ROBUST_TAIL_FRAC          = 0.25
-real,    parameter :: LEARN_ROBUST_TAIL_WEIGHT        = 0.50
-real,    parameter :: LEARN_BALANCED_GOOD_LOSS_WEIGHT = 0.65
-real,    parameter :: LEARN_BALANCED_BAD_LOSS_WEIGHT  = 1.0 - LEARN_BALANCED_GOOD_LOSS_WEIGHT
-real,    parameter :: LOGISTIC_LAMBDAS(7)     = [1.0e-4, 3.0e-4, 1.0e-3, 3.0e-3, &
+integer,          parameter :: QUALITY_MAX_FEATS               = 16 !< the largest feature bank of any quality model
+integer,          parameter :: QUALITY_MAX_INTERACTIONS        = (QUALITY_MAX_FEATS * (QUALITY_MAX_FEATS - 1)) / 2
+integer,          parameter :: LEARN_ROLE_SKIP                 = 0
+integer,          parameter :: LEARN_ROLE_BALANCED             = 1
+integer,          parameter :: LEARN_ROLE_RECALL_ONLY          = 2
+integer,          parameter :: LEARN_ROLE_SPECIFICITY_ONLY     = 3
+real,             parameter :: LEARN_ROBUST_TAIL_FRAC          = 0.25
+real,             parameter :: LEARN_ROBUST_TAIL_WEIGHT        = 0.50
+real,             parameter :: LEARN_BALANCED_GOOD_LOSS_WEIGHT = 0.65
+real,             parameter :: LEARN_BALANCED_BAD_LOSS_WEIGHT  = 1.0 - LEARN_BALANCED_GOOD_LOSS_WEIGHT
+real,             parameter :: LOGISTIC_LAMBDAS(7)     = [1.0e-4, 3.0e-4, 1.0e-3, 3.0e-3, &
                                                  1.0e-2, 3.0e-2, 1.0e-1]
-real,    parameter :: LOGISTIC_THRESHOLDS(20) = [0.02, 0.05, 0.075, 0.10, 0.15, 0.20, &
+real,             parameter :: LOGISTIC_THRESHOLDS(20) = [0.02, 0.05, 0.075, 0.10, 0.15, 0.20, &
                                                  0.25, 0.30, 0.35, 0.40, 0.45, 0.50, &
                                                  0.55, 0.60, 0.65, 0.70, 0.75, 0.80, &
                                                  0.85, 0.90]
-real,             parameter :: LOGISTIC_COEFF_ABS_BOUND = 20.0
-character(len=*), parameter :: LOGISTIC_SOLVER          = 'lm' !< the fit's optimiser (R6); testers pass either to new
+real,             parameter :: LOGISTIC_COEFF_ABS_BOUND        = 20.0
+character(len=*), parameter :: LOGISTIC_SOLVER                 = 'lm' !< the fit's optimiser (R6); testers pass either to new
 
 !> the design: intercept, the policy's features, their pairwise products, optionally one extra (relational) column
 type :: quality_logistic_problem
@@ -54,7 +54,7 @@ type :: quality_logistic_problem
     real(kind=8), allocatable :: design(:,:)
     real(kind=8), allocatable :: labels(:)
     real(kind=8), allocatable :: weights(:)
-contains
+  contains
     procedure :: new
     procedure :: set_row
     procedure :: finalize
@@ -274,10 +274,10 @@ contains
         real(kind=8) :: cost
         real(kind=8) :: grad(D)
         select type(problem => fun_self)
-        class is(quality_logistic_problem)
-            call problem%fdf(vec, cost, grad, D)
-        class default
-            THROW_HARD('invalid optimization context; logistic_cost_wrapper')
+            class is(quality_logistic_problem)
+                call problem%fdf(vec, cost, grad, D)
+            class default
+                THROW_HARD('invalid optimization context; logistic_cost_wrapper')
         end select
     end function logistic_cost_wrapper
 
@@ -288,10 +288,10 @@ contains
         real(kind=8), intent(out)   :: grad(D)
         real(kind=8) :: cost
         select type(problem => fun_self)
-        class is(quality_logistic_problem)
-            call problem%fdf(vec, cost, grad, D)
-        class default
-            THROW_HARD('invalid optimization context; logistic_gradient_wrapper')
+            class is(quality_logistic_problem)
+                call problem%fdf(vec, cost, grad, D)
+            class default
+                THROW_HARD('invalid optimization context; logistic_gradient_wrapper')
         end select
     end subroutine logistic_gradient_wrapper
 
@@ -301,10 +301,10 @@ contains
         real(kind=8), intent(inout) :: vec(D)
         real(kind=8), intent(out)   :: f, grad(D)
         select type(problem => fun_self)
-        class is(quality_logistic_problem)
-            call problem%fdf(vec, f, grad, D)
-        class default
-            THROW_HARD('invalid optimization context; logistic_fdf_wrapper')
+            class is(quality_logistic_problem)
+                call problem%fdf(vec, f, grad, D)
+            class default
+                THROW_HARD('invalid optimization context; logistic_fdf_wrapper')
         end select
     end subroutine logistic_fdf_wrapper
 
@@ -314,11 +314,11 @@ contains
         real(kind=8), intent(inout) :: vec(D)
         real(kind=8), intent(out)   :: f, grad(D), curv(D,D)
         select type(problem => fun_self)
-        class is(quality_logistic_problem)
-            call problem%fdf(vec, f, grad, D)
-            call problem%curvature(vec, curv, D)
-        class default
-            THROW_HARD('invalid optimization context; logistic_fdfcurv_wrapper')
+            class is(quality_logistic_problem)
+                call problem%fdf(vec, f, grad, D)
+                call problem%curvature(vec, curv, D)
+            class default
+                THROW_HARD('invalid optimization context; logistic_fdfcurv_wrapper')
         end select
     end subroutine logistic_fdfcurv_wrapper
 
@@ -356,18 +356,18 @@ contains
         good_weight = 0.0d0
         bad_weight  = 0.0d0
         select case(role)
-        case(LEARN_ROLE_BALANCED)
-            if( ngood <= 0 .or. nbad <= 0 ) THROW_HARD('invalid balanced dataset; logistic_dataset_class_weights')
-            good_weight = real(LEARN_BALANCED_GOOD_LOSS_WEIGHT, kind=8) / real(ngood, kind=8)
-            bad_weight  = real(LEARN_BALANCED_BAD_LOSS_WEIGHT,  kind=8) / real(nbad,  kind=8)
-        case(LEARN_ROLE_RECALL_ONLY)
-            if( ngood <= 0 ) THROW_HARD('invalid recall-only dataset; logistic_dataset_class_weights')
-            good_weight = 1.0d0 / real(ngood, kind=8)
-        case(LEARN_ROLE_SPECIFICITY_ONLY)
-            if( nbad <= 0 ) THROW_HARD('invalid specificity-only dataset; logistic_dataset_class_weights')
-            bad_weight = 1.0d0 / real(nbad, kind=8)
-        case default
-            THROW_HARD('unsupported dataset role; logistic_dataset_class_weights')
+            case(LEARN_ROLE_BALANCED)
+                if( ngood <= 0 .or. nbad <= 0 ) THROW_HARD('invalid balanced dataset; logistic_dataset_class_weights')
+                good_weight = real(LEARN_BALANCED_GOOD_LOSS_WEIGHT, kind=8) / real(ngood, kind=8)
+                bad_weight  = real(LEARN_BALANCED_BAD_LOSS_WEIGHT,  kind=8) / real(nbad,  kind=8)
+            case(LEARN_ROLE_RECALL_ONLY)
+                if( ngood <= 0 ) THROW_HARD('invalid recall-only dataset; logistic_dataset_class_weights')
+                good_weight = 1.0d0 / real(ngood, kind=8)
+            case(LEARN_ROLE_SPECIFICITY_ONLY)
+                if( nbad <= 0 ) THROW_HARD('invalid specificity-only dataset; logistic_dataset_class_weights')
+                bad_weight = 1.0d0 / real(nbad, kind=8)
+            case default
+                THROW_HARD('unsupported dataset role; logistic_dataset_class_weights')
         end select
     end subroutine logistic_dataset_class_weights
 

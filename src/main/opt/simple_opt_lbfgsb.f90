@@ -39,11 +39,11 @@ interface
     end subroutine dscal
 end interface
 
-logical             :: PRINT_NEVALS = .false.
+logical :: PRINT_NEVALS = .false.
 real(dp), parameter :: zero         = 0.0d0,one=1.0d0,p5=0.5d0,p66=0.66d0
 real(dp), parameter :: xtrapl       = 1.1d0,xtrapu=4.0d0
-real(dp), parameter :: big          = 1.0d+10
-real(dp), parameter :: xtol_lbfgsb  = 0.1d0
+real(dp), parameter :: big         = 1.0d+10
+real(dp), parameter :: xtol_lbfgsb = 0.1d0
 real(dp), parameter :: two          = 2.0d0,three=3.0d0
 
 type, extends(optimizer) :: opt_lbfgsb
@@ -56,7 +56,7 @@ type, extends(optimizer) :: opt_lbfgsb
     integer, allocatable  :: nbd(:), iwa(:)
     real(dp), allocatable :: l(:), u(:), g(:), wa(:)
     logical               :: exists = .false.
-contains
+  contains
     procedure :: new      => new_opt_lbfgsb
     procedure :: minimize => lbfgsb_minimize
     procedure :: kill     => kill_opt_lbfgsb
@@ -83,9 +83,9 @@ contains
     !>  \brief  nonlinear conjugate gradient minimizer
     subroutine lbfgsb_minimize( self, spec, fun_self, lowest_cost )
         use simple_opt_spec, only: opt_spec
-        class(opt_lbfgsb), intent(inout) :: self        !< instance
-        class(opt_spec),   intent(inout) :: spec        !< specification
-        class(*),          intent(inout) :: fun_self    !< self-pointer for cost function
+        class(opt_lbfgsb), intent(inout) :: self !< instance
+        class(opt_spec),   intent(inout) :: spec !< specification
+        class(*),          intent(inout) :: fun_self !< self-pointer for cost function
         real,              intent(out)   :: lowest_cost !< minimum function value
         integer :: ithr
         if ( (.not. associated(spec%costfun) ).and.( .not. associated(spec%costfun_8)) ) then
@@ -375,19 +375,19 @@ contains
                 isave(1)  = m*n
                 isave(2)  = m**2
                 isave(3)  = 4*m**2
-                isave(4)  = 1                      ! ws      m*n
-                isave(5)  = isave(4)  + isave(1)   ! wy      m*n
-                isave(6)  = isave(5)  + isave(1)   ! wsy     m**2
-                isave(7)  = isave(6)  + isave(2)   ! wss     m**2
-                isave(8)  = isave(7)  + isave(2)   ! wt      m**2
-                isave(9)  = isave(8)  + isave(2)   ! wn      4*m**2
-                isave(10) = isave(9)  + isave(3)   ! wsnd    4*m**2
-                isave(11) = isave(10) + isave(3)   ! wz      n
-                isave(12) = isave(11) + n          ! wr      n
-                isave(13) = isave(12) + n          ! wd      n
-                isave(14) = isave(13) + n          ! wt      n
-                isave(15) = isave(14) + n          ! wxp     n
-                isave(16) = isave(15) + n          ! wa      8*m
+                isave(4)  = 1 ! ws      m*n
+                isave(5)  = isave(4)  + isave(1) ! wy      m*n
+                isave(6)  = isave(5)  + isave(1) ! wsy     m**2
+                isave(7)  = isave(6)  + isave(2) ! wss     m**2
+                isave(8)  = isave(7)  + isave(2) ! wt      m**2
+                isave(9)  = isave(8)  + isave(2) ! wn      4*m**2
+                isave(10) = isave(9)  + isave(3) ! wsnd    4*m**2
+                isave(11) = isave(10) + isave(3) ! wz      n
+                isave(12) = isave(11) + n ! wr      n
+                isave(13) = isave(12) + n ! wd      n
+                isave(14) = isave(13) + n ! wt      n
+                isave(15) = isave(14) + n ! wxp     n
+                isave(16) = isave(15) + n ! wa      8*m
             end if
             lws  = isave(4)
             lwy  = isave(5)
@@ -697,7 +697,7 @@ contains
             task = 'FG_START'
             ! return to the driver to calculate f and g; reenter at 111.
             goto 1000
-111         continue
+            111         continue
             nfgv = 1
             ! Compute the infinity norm of the (-) projected gradient.
             call projgr(n,l,u,nbd,x,g,sbgnrm)
@@ -707,7 +707,7 @@ contains
                 goto 999
             end if
             ! ----------------- the beginning of the loop --------------------------
-222         continue
+            222         continue
             iword = -1
             if (.not. cnstnd .and. col .gt. 0) then
                 ! skip the search for GCP.
@@ -741,7 +741,7 @@ contains
             call freev(n,nfree,index,nenter,ileave,indx2, &
                 &           iwhere,wrk,updatd,cnstnd,iter)
             nact = n - nfree
-333         continue
+            333         continue
             ! If there are no free variables or B=theta*I, then
             ! skip the subspace minimization.
             if (nfree .eq. 0 .or. col .eq. 0) goto 555
@@ -775,7 +775,7 @@ contains
             !-jlm-jn call the direct method.
             call subsm( n, m, nfree, index, l, u, nbd, z, r, xp, ws, wy, &
                 &           theta, x, g, col, head, iword, wa, wn, info)
-444         continue
+            444         continue
             if (info .ne. 0) then
                 ! singular triangular system detected;
                 ! refresh the lbfgs memory and restart the iteration.
@@ -787,7 +787,7 @@ contains
                 updatd = .false.
                 goto 222
             end if
-555         continue
+            555         continue
             !ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
             !
             !     Line search and optimality tests.
@@ -797,7 +797,7 @@ contains
             do i = 1, n
                 d(i) = z(i) - x(i)
             end do
-666         continue
+            666         continue
             call lnsrlb(n,l,u,nbd,x,f,fold,gd,gdold,g,d,r,t,z,stp,dnorm, &
                 &            dtd,xstep,stpmx,iter,ifun,iback,nfgv,info,task, &
                 &            boxed,cnstnd,csave,isave(22),dsave(12))
@@ -841,7 +841,7 @@ contains
                 ! Print iteration information.
                 goto 1000
             end if
-777         continue
+            777         continue
             ! Test for termination.
             if (sbgnrm .le. pgtol) then
                 !  terminate the algorithm.
@@ -904,11 +904,11 @@ contains
             !     Now the inverse of the middle matrix in B is
             !       [  D^(1/2)      O ] [ -D^(1/2)  D^(-1/2)*L' ]
             !       [ -L*D^(-1/2)   J ] [  0        J'          ]
-888         continue
+            888         continue
             ! -------------------- the end of the loop -----------------------------
             goto 222
-999         continue
-1000        continue
+            999         continue
+            1000        continue
             ! Save local variables.
             lsave(1)  = prjctd
             lsave(2)  = cnstnd
@@ -1385,7 +1385,7 @@ contains
             !     The indices of the nonzero components of d are now stored
             !       in iorder(1),...,iorder(nbreak) and iorder(nfree),...,iorder(n).
             !       The smallest of the nbreak breakpoints is in t(ibkmin)=bkmin.
-            if (.not. is_equal(theta , one) ) then  !theta .ne. one
+            if (.not. is_equal(theta , one) ) then !theta .ne. one
                 !                   complete the initialization of p for theta not= one.
                 call dscal(col,theta,p(col+1),1)
             end if
@@ -1416,7 +1416,7 @@ contains
             iter = 1
             tj = zero
             !------------------- the beginning of the loop -------------------------
-777         continue
+            777         continue
             !     Find the next smallest breakpoint;
             !       compute dt = t(nleft) - t(nleft + 1).
             tj0 = tj
@@ -1509,13 +1509,13 @@ contains
                 dtm = -f1/f2
             end if
             !------------------- the end of the loop -------------------------------
-888         continue
+            888         continue
             if (dtm .le. zero) dtm = zero
             tsum = tsum + dtm
             !     Move free variables (i.e., the ones w/o breakpoints) and
             !       the variables whose breakpoints haven't been reached.
             call daxpy(n,tsum,d,1,xcp,1)
-999         continue
+            999         continue
             !     Update c = c + dtm*p = W'(x^c - x)
             !       which will be used in computing r = Z'(B(x^c - x) + g).
             if (col .gt. 0) call daxpy(col2,dtm,p,1,c,1)
@@ -2111,7 +2111,7 @@ contains
                     indxin = iorder(k)
                     ! Add ddum to the heap.
                     i = k
-10                  continue
+                    10                  continue
                     if (i.gt.1) then
                         j = i/2
                         if (ddum .lt. t(j)) then
@@ -2135,7 +2135,7 @@ contains
                 ddum  = t(n)
                 indxin  = iorder(n)
                 !        Restore the heap
-30              continue
+                30              continue
                 j = i+i
                 if (j .le. n-1) then
                     if (t(j+1) .lt. t(j)) j = j+1
@@ -2235,7 +2235,7 @@ contains
             ifun = 0
             iback = 0
             csave = 'START'
-556         continue
+            556         continue
             gd = ddot(n,g,1,d,1)
             if (ifun .eq. 0) then
                 gdold=gd
@@ -2253,7 +2253,7 @@ contains
                 ifun = ifun + 1
                 nfgv = nfgv + 1
                 iback = ifun - 1
-                if (is_equal(stp , one)) then   !stp .eq. one
+                if (is_equal(stp , one)) then !stp .eq. one
                     call dcopy(n,z,1,x,1)
                 else
                     do i = 1, n
@@ -2598,12 +2598,12 @@ contains
                 xk = x(k)
                 if ( nbd(k) .ne. 0 ) then
                     !
-                    if ( nbd(k).eq.1 ) then         ! lower bounds only
+                    if ( nbd(k).eq.1 ) then ! lower bounds only
                         x(k) = max( l(k), xk + dk )
                         if ( is_equal(x(k),l(k)) ) iword = 1
                     else
                         !
-                        if ( nbd(k).eq.2 ) then     ! upper and lower bounds
+                        if ( nbd(k).eq.2 ) then ! upper and lower bounds
                             xk   = max( l(k), xk + dk )
                             x(k) = min( u(k), xk )
                             if ( is_equal(x(k),l(k)) .or. is_equal(x(k),u(k)) ) iword = 1
@@ -2616,7 +2616,7 @@ contains
                         end if
                     end if
                     !
-                else                                ! free variables
+                else ! free variables
                     x(k) = xk + dk
                 end if
             end do
@@ -2682,7 +2682,7 @@ contains
                 k    = ind(i)
                 x(k) = x(k) + alpha*d(i)
             end do
-911         continue
+            911         continue
         end subroutine subsm
 
         subroutine dcsrch(f,g,stp,ftol,gtol,xtol,stpmin,stpmax, &
@@ -2944,7 +2944,7 @@ contains
                 &   .or. (brackt .and. stmax-stmin .le. xtol*stmax)) stp = stx
             ! Obtain another function and derivative.
             task = 'FG'
-1000        continue
+            1000        continue
             ! Save local variables.
             if (brackt) then
                 isave(1) = 1
@@ -3120,7 +3120,7 @@ contains
                 p = (gamma - dp_var) + theta
                 q = (gamma + (dx - dp_var)) + gamma
                 r = p/q
-                if (r .lt. zero .and. (.not. is_zero(gamma))) then  !gamma .ne. zero
+                if (r .lt. zero .and. (.not. is_zero(gamma))) then !gamma .ne. zero
                     stpc = stp + r*(stx - stp)
                 else if (stp .gt. stx) then
                     stpc = stpmax
@@ -3256,14 +3256,14 @@ contains
                     a(k,j) = t
                     s = s + t*t
                 end do
-20              continue
+                20              continue
                 s = a(j,j) - s
                 !     ......exit
                 if (s .le. 0.0d0) go to 40
                 a(j,j) = sqrt(s)
             end do
             info = 0
-40          continue
+            40          continue
         end subroutine dpofa
 
         subroutine dtrsl(t,ldt,n,b,job,info)
@@ -3344,50 +3344,50 @@ contains
             if (mod(job,10) .ne. 0) cas = 2
             if (mod(job,100)/10 .ne. 0) cas = cas + 2
             select  case(cas)
-            !
-            !        solve t*x=b for t lower triangular
-            !
-            case(1)
-                b(1) = b(1)/t(1,1)
-                if (n .lt. 2) return
-                do j = 2, n
-                    temp = -b(j-1)
-                    call daxpy(n-j+1,temp,t(j,j-1),1,b(j),1)
-                    b(j) = b(j)/t(j,j)
-                end do
-            !
-            !        solve t*x=b for t upper triangular.
-            !
-            case(2)
-                b(n) = b(n)/t(n,n)
-                if (n .lt. 2) return
-                do jj = 2, n
-                    j = n - jj + 1
-                    temp = -b(j+1)
-                    call daxpy(j,temp,t(1,j+1),1,b(1),1)
-                    b(j) = b(j)/t(j,j)
-                end do
-            !
-            !        solve trans(t)*x=b for t lower triangular.
-            !
-            case(3)
-                b(n) = b(n)/t(n,n)
-                if (n .lt. 2)return
-                do jj = 2, n
-                    j = n - jj + 1
-                    b(j) = b(j) - ddot(jj-1,t(j+1,j),1,b(j+1),1)
-                    b(j) = b(j)/t(j,j)
-                end do
-            !
-            !        solve trans(t)*x=b for t upper triangular.
-            !
-            case(4)
-                b(1) = b(1)/t(1,1)
-                if (n .lt. 2) return
-                do j = 2, n
-                    b(j) = b(j) - ddot(j-1,t(1,j),1,b(1),1)
-                    b(j) = b(j)/t(j,j)
-                end do
+                    !
+                    !        solve t*x=b for t lower triangular
+                    !
+                case(1)
+                    b(1) = b(1)/t(1,1)
+                    if (n .lt. 2) return
+                    do j = 2, n
+                        temp = -b(j-1)
+                        call daxpy(n-j+1,temp,t(j,j-1),1,b(j),1)
+                        b(j) = b(j)/t(j,j)
+                    end do
+                    !
+                    !        solve t*x=b for t upper triangular.
+                    !
+                case(2)
+                    b(n) = b(n)/t(n,n)
+                    if (n .lt. 2) return
+                    do jj = 2, n
+                        j = n - jj + 1
+                        temp = -b(j+1)
+                        call daxpy(j,temp,t(1,j+1),1,b(1),1)
+                        b(j) = b(j)/t(j,j)
+                    end do
+                    !
+                    !        solve trans(t)*x=b for t lower triangular.
+                    !
+                case(3)
+                    b(n) = b(n)/t(n,n)
+                    if (n .lt. 2)return
+                    do jj = 2, n
+                        j = n - jj + 1
+                        b(j) = b(j) - ddot(jj-1,t(j+1,j),1,b(j+1),1)
+                        b(j) = b(j)/t(j,j)
+                    end do
+                    !
+                    !        solve trans(t)*x=b for t upper triangular.
+                    !
+                case(4)
+                    b(1) = b(1)/t(1,1)
+                    if (n .lt. 2) return
+                    do j = 2, n
+                        b(j) = b(j) - ddot(j-1,t(1,j),1,b(1),1)
+                        b(j) = b(j)/t(j,j)
+                    end do
             end select
 
         end subroutine dtrsl

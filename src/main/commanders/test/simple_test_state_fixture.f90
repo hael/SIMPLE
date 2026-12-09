@@ -34,25 +34,25 @@ real,             parameter :: KV              = 300., CS = 2.7, FRACA = 0.1
 
 !> what to build; dir, the truths and the point groups are set by build
 type :: state_fixture
-    character(len=16)   :: family        = 'blob'     !< blob | betagal
+    character(len=16)   :: family        = 'blob' !< blob | betagal
     character(len=16)   :: kind          = 'distinct' !< blob: distinct | identical; betagal: compositional | conformational | identical
     integer             :: mode          = FIX_SEARCH
     integer             :: nstates       = 3
-    real                :: pops(8)       = 0.         !< population fractions (0: equal)
+    real                :: pops(8)       = 0. !< population fractions (0: equal)
     integer             :: nptcls        = 600
-    integer             :: nviews        = 0          !< views mode: distinct directions
-    logical             :: state_classes = .false.    !< views mode: the 2D class is the view and the true state
+    integer             :: nviews        = 0 !< views mode: distinct directions
+    logical             :: state_classes = .false. !< views mode: the 2D class is the view and the true state
     real                :: snr           = 1.
-    real                :: defocus       = 1.5        !< microns
-    real                :: dferr         = 0.5        !< defocus spread (microns)
+    real                :: defocus       = 1.5 !< microns
+    real                :: dferr         = 0.5 !< defocus spread (microns)
     real                :: astigerr      = 0.1
-    real                :: sherr         = 2.5        !< shift range (pixels) of the search and known modes
-    real                :: conf_angle    = 10.        !< betagal conformational: rotation of chain D (deg)
+    real                :: sherr         = 2.5 !< shift range (pixels) of the search and known modes
+    real                :: conf_angle    = 10. !< betagal conformational: rotation of chain D (deg)
     integer             :: seed          = 20261017
     integer             :: nthr          = 1
-    character(len=1024) :: dir           = ''         !< the cache directory, set by build
-    character(len=4)    :: pgrps(8)      = ''         !< the declared point group of each truth
-    logical             :: reused        = .false.    !< build found the dataset in the cache
+    character(len=1024) :: dir           = '' !< the cache directory, set by build
+    character(len=4)    :: pgrps(8)      = '' !< the declared point group of each truth
+    logical             :: reused        = .false. !< build found the dataset in the cache
   contains
     procedure          :: new
     procedure          :: kill
@@ -312,7 +312,7 @@ contains
         f(2,:) = y
         f(3,:) = z
 
-      contains
+    contains
 
         function unit( v ) result( u )
             real, intent(in) :: v(3)
@@ -325,9 +325,9 @@ contains
     !> the beta-galactosidase states in one frame: the D2 axes on x, y, z, the tetramer's centre on
     !! the box centre (its density centre checked and corrected once), then each state's atoms
     subroutine make_betagal_truths( self )
-        use simple_molecule_data, only: molecule_data
+        use simple_molecule_data,         only: molecule_data
         use simple_test_molecule_fixture, only: betagal_1jyx
-        use simple_atoms,         only: atoms
+        use simple_atoms,                 only: atoms
         class(state_fixture), intent(inout) :: self
         logical, allocatable :: keep(:), dmask(:)
         type(molecule_data) :: mol, sub
@@ -396,7 +396,7 @@ contains
         enddo
         call molecule%kill
 
-      contains
+    contains
 
         !> pdb2mrc centres a model with a negative coordinate on its own centre, which would move this
         !! state out of the frame the states share

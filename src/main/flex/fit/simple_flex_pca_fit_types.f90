@@ -6,7 +6,7 @@
 !! the fit's kill runs the pieces in dependency order. The probe fit (simple_flex_probe_fit) extends
 !! this type with its iteration procedures; nothing here computes.
 module simple_flex_pca_fit_types
-use simple_core_module_api, only: dp, fplane_type, simple_exception, string
+use simple_core_module_api,   only: dp, fplane_type, simple_exception, string
 use simple_image,             only: image
 use simple_rec_samples,       only: rec_samples
 use simple_flex_pca_polar,    only: flex_polar_bank
@@ -28,10 +28,10 @@ public :: cleanup_plane
 !> identity, selection and artifact namespaces
 type :: flex_fit_spec
     integer              :: id             = 0 !< 1 = fit A, 2 = fit B, 0 = single fit
-    type(string)         :: fprefix            !< eigenvolume namespace (default 'flex_pca_pc')
-    type(string)         :: meta_fname         !< probe-state file (default COV_PROBE_META)
-    type(flex_selection) :: sel                !< this fit's half of the master's selection
-    integer, allocatable :: ppinds(:)          !< probe-stage subsample; owned per fit (the banked-
+    type(string)         :: fprefix !< eigenvolume namespace (default 'flex_pca_pc')
+    type(string)         :: meta_fname !< probe-state file (default COV_PROBE_META)
+    type(flex_selection) :: sel !< this fit's half of the master's selection
+    integer, allocatable :: ppinds(:) !< probe-stage subsample; owned per fit (the banked-
     integer              :: npp            = 0
     real(dp)             :: conv_thresh    = 0.d0
     logical              :: l_mix_req      = .false.
@@ -71,7 +71,7 @@ type :: flex_fit_diag
     ! xf_invtau2 (record t-1, xfsc_prep_iter) as the operator's ridge before the solves, once.
     logical           :: l_xf_harvest = .false.
     real, allocatable :: xf_h_e(:,:), xf_h_o(:,:) !< (filtsz,ncomp) per-shell H, pre-ridge
-    real, allocatable :: xf_invtau2(:,:)          !< (ncomp,filtsz) ridge from record t-1
+    real, allocatable :: xf_invtau2(:,:) !< (ncomp,filtsz) ridge from record t-1
   contains
     procedure :: kill => flex_fit_diag_kill
 end type flex_fit_diag
@@ -102,13 +102,13 @@ end type flex_fit_iter
 type :: flex_probe_part
     integer               :: ncomp          = 0, nval = 0
     real(dp)              :: nll_sum        = 0.d0
-    real(dp), allocatable :: gam_sum(:)                                             !< Gamma numerator (summed, divided by the reduced nval)
-    real, allocatable     :: kpk_e(:,:), kpk_o(:,:)                                 !< packed PCG pair kernels
-    complex, allocatable  :: rpk_e(:,:), rpk_o(:,:)                                 !< packed PCG right-hand sides
+    real(dp), allocatable :: gam_sum(:) !< Gamma numerator (summed, divided by the reduced nval)
+    real, allocatable     :: kpk_e(:,:), kpk_o(:,:) !< packed PCG pair kernels
+    complex, allocatable  :: rpk_e(:,:), rpk_o(:,:) !< packed PCG right-hand sides
     real(dp), allocatable :: mix_sr(:), mix_sm(:,:), mix_smm(:,:,:), mix_sainv(:,:) !< MCFA additive statistics
-    real(dp), allocatable :: z_sub(:,:)                                             !< writer: this part's latent subsample; reader: the pool
-    integer               :: nz             = 0                                     !< rows of z_sub in use (the pool's fill on the reader)
-    logical               :: l_mix_borrowed = .false.                               !< restore returns the mixture buffers to the fit
+    real(dp), allocatable :: z_sub(:,:) !< writer: this part's latent subsample; reader: the pool
+    integer               :: nz             = 0 !< rows of z_sub in use (the pool's fill on the reader)
+    logical               :: l_mix_borrowed = .false. !< restore returns the mixture buffers to the fit
   contains
     procedure :: kill => probe_part_kill
 end type flex_probe_part
@@ -140,8 +140,8 @@ type :: xfsc_ctx_t
     logical                          :: l_any    = .false. !< ridge or writer live -> artifact state resident
     logical                          :: l_loaded = .false. !< artifact reloaded from disk (restart-complete series)
     logical                          :: l_paired = .false. !< this driver is the paired engine
-    integer                          :: v_reg    = 0       !< par.4 arms: 0 internal / 1 cross / 2 blend
-    integer                          :: klo      = 6       !< low-resolution exemption index (reslim_ind analog)
+    integer                          :: v_reg    = 0 !< par.4 arms: 0 internal / 1 cross / 2 blend
+    integer                          :: klo      = 6 !< low-resolution exemption index (reslim_ind analog)
     integer                          :: filtsz   = 0
     type(crossfsc_file), allocatable :: xf
   contains

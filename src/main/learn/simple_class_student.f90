@@ -5,40 +5,40 @@
 ! (doc/algorithms/class_student.md).
 module simple_class_student
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_defs,          only: sp, dp
-use simple_error,         only: simple_exception
-use simple_string,        only: string
-use simple_polar_feats,   only: polar_feat
-use simple_polar_student, only: polar_student, polar_student_header, student_train_profile, polar_student_targets, &
+use simple_defs,                   only: sp, dp
+use simple_error,                  only: simple_exception
+use simple_string,                 only: string
+use simple_polar_feats,            only: polar_feat
+use simple_polar_student,          only: polar_student, polar_student_header, student_train_profile, polar_student_targets, &
     &teacher_rot_bin
-use simple_math,          only: hpsort
-use simple_defs_hhcnn,    only: KMAX_CLASS
+use simple_math,                   only: hpsort
+use simple_defs_hhcnn,             only: KMAX_CLASS
 implicit none
 
 public :: class_student, class_pred, CLASS_STUDENT_VERSION, run_all_class_student_tests
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: CLASS_STUDENT_VERSION = 2    !< 2: the physical teacher, the log-sum-exp readout recorded
+integer,          parameter :: CLASS_STUDENT_VERSION = 2 !< 2: the physical teacher, the log-sum-exp readout recorded
 real(sp),         parameter :: CAND_MASS             = 0.99 !< the candidates hold this share of the posterior
 character(len=*), parameter :: MODEL_TITLE           = 'class student model'
 
 !> the record of one prediction: the mode, the candidates (the smallest set of classes holding CAND_MASS, at most
 !! KMAX_CLASS) and their mass
 type :: class_pred
-    integer  :: mode              = 0  !< the class of largest mass
+    integer  :: mode              = 0 !< the class of largest mass
     real(sp) :: pmax              = 0. !< its mass
-    integer  :: k99               = 0  !< classes holding CAND_MASS
-    integer  :: ncand             = 0  !< the candidates (k99 capped)
+    integer  :: k99               = 0 !< classes holding CAND_MASS
+    integer  :: ncand             = 0 !< the candidates (k99 capped)
     real(sp) :: conf              = 0. !< the mass inside the candidates
     integer  :: cands(KMAX_CLASS) = 0
 end type class_pred
 
 type :: class_student
     private
-    type(polar_student), allocatable :: core                 !< the network, the features, the band, the training, the common model file
+    type(polar_student), allocatable :: core !< the network, the features, the band, the training, the common model file
     integer                          :: ncls       = 0
-    integer, allocatable             :: states(:)            !< (ncls) the classes' states in the teacher's project (0: rejected)
+    integer, allocatable             :: states(:) !< (ncls) the classes' states in the teacher's project (0: rejected)
     integer(int64)                   :: cavgs_hash = 0_int64 !< the teacher's class averages
     logical                          :: exists     = .false.
   contains

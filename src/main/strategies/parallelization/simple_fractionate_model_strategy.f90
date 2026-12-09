@@ -23,17 +23,17 @@ public :: run_all_fractionate_model_tests, run_all_fractionate_model_lib_tests
 private
 #include "simple_local_flags.inc"
 
-real(dp),         parameter :: DOSE_FRACTION_RELTOL = 1.e-5_dp
-real(dp),         parameter :: DOSE_FRACTION_ABSTOL = 1.e-7_dp
-real(dp),         parameter :: DOSE_VOLTAGE_TOL     = 1.e-3_dp
+real(dp),         parameter :: DOSE_FRACTION_RELTOL     = 1.e-5_dp
+real(dp),         parameter :: DOSE_FRACTION_ABSTOL     = 1.e-7_dp
+real(dp),         parameter :: DOSE_VOLTAGE_TOL         = 1.e-3_dp
 integer,          parameter :: DOSE_PARTITION_ROW_WIDTH = 15 !< I12, colon, half digit, semicolon
-character(len=*), parameter :: DOSE_MANIFEST_FNAME = 'dose_series.txt'
+character(len=*), parameter :: DOSE_MANIFEST_FNAME      = 'dose_series.txt'
 
 ! --------------------------------------------------------------------
 ! Strategy interface
 ! --------------------------------------------------------------------
 type, abstract :: fractionate_model_strategy
-contains
+  contains
     procedure(init_interface),           deferred :: initialize
     procedure(exec_interface),           deferred :: execute
     procedure(finalize_interface),       deferred :: finalize_run
@@ -43,7 +43,7 @@ end type fractionate_model_strategy
 
 ! Worker/shared-memory strategy
 type, extends(fractionate_model_strategy) :: fractionate_model_inmem_strategy
-contains
+  contains
     procedure :: initialize     => inmem_initialize
     procedure :: execute        => inmem_execute
     procedure :: finalize_run   => inmem_finalize_run
@@ -60,7 +60,7 @@ type, extends(fractionate_model_strategy) :: fractionate_model_distr_strategy
     integer, allocatable     :: parts(:,:)
     integer                  :: nmovies  = 0
     logical                  :: skip_run = .false.
-contains
+  contains
     procedure :: initialize     => distr_initialize
     procedure :: execute        => distr_execute
     procedure :: finalize_run   => distr_finalize_run
@@ -414,51 +414,51 @@ contains
         call spproj%kill
         call o_mov%kill
         call o_stk%kill
-        contains
+    contains
 
-            subroutine validate_input()
-                call spproj_in%read_segment('mic', params%projfile)
-                nmovies_tot = spproj_in%os_mic%get_noris()
-                if( spproj_in%get_nmovies() == 0 ) THROW_HARD('No movie to process!')
-                if( .not.spproj_in%os_mic%isthere('mcmodel') ) THROW_HARD('No Motion model to process!')
-                call spproj_in%read_segment('stk', params%projfile)
-                if( spproj_in%get_nstks() == 0 ) THROW_HARD('No particles extracted!')
-                box_foo    = 0
-                prev_box   = 0
-                call spproj_in%get_mic2stk_inds(mic2stk_inds, stk2mic_inds)
-                allocate(mov_mask(nmovies_tot),     source=.false.)
-                movie_range = [max(1, params%fromp), min(nmovies_tot, params%top)]
-                do imov = movie_range(1), movie_range(2)
-                    stk_ind = mic2stk_inds(imov)
-                    if( stk_ind == 0 ) cycle
-                    if( spproj_in%os_stk%isthere(stk_ind,'state') )then
-                        if( spproj_in%os_stk%get_state(stk_ind) /= 1 ) cycle
-                    endif
-                    call spproj_in%os_mic%get_ori(imov, o_mov)
-                    if( o_mov%isthere('state') )then
-                        if( o_mov%get_state() == 0 )cycle
-                    endif
-                    if( .not. o_mov%isthere('movie')   ) cycle
-                    if( .not. o_mov%isthere('mcmodel') ) cycle
-                    mov_mask(imov) = .true.
-                enddo
-                nmovs = count(mov_mask)
-                if( nmovs > 0 ) then
-                    write(logfhandle,'(A,I0)') '>>> Number of movies to process: ', nmovs
-                    if( params%tof <= 0 ) then
-                        do imov = 1, nmovies_tot
-                            if( mov_mask(imov) )then
-                                call spproj_in%os_mic%get_ori(imov, o_mov)
-                                call o_mov%getter('mcmodel', str)
-                                call mcmodel%read(str, params)
-                                params%tof = mcmodel%nframes
-                                call mcmodel%kill
-                                exit
-                            endif
-                        enddo
-                    endif
+        subroutine validate_input()
+            call spproj_in%read_segment('mic', params%projfile)
+            nmovies_tot = spproj_in%os_mic%get_noris()
+            if( spproj_in%get_nmovies() == 0 ) THROW_HARD('No movie to process!')
+            if( .not.spproj_in%os_mic%isthere('mcmodel') ) THROW_HARD('No Motion model to process!')
+            call spproj_in%read_segment('stk', params%projfile)
+            if( spproj_in%get_nstks() == 0 ) THROW_HARD('No particles extracted!')
+            box_foo    = 0
+            prev_box   = 0
+            call spproj_in%get_mic2stk_inds(mic2stk_inds, stk2mic_inds)
+            allocate(mov_mask(nmovies_tot),     source=.false.)
+            movie_range = [max(1, params%fromp), min(nmovies_tot, params%top)]
+            do imov = movie_range(1), movie_range(2)
+                stk_ind = mic2stk_inds(imov)
+                if( stk_ind == 0 ) cycle
+                if( spproj_in%os_stk%isthere(stk_ind,'state') )then
+                    if( spproj_in%os_stk%get_state(stk_ind) /= 1 ) cycle
                 endif
-            end subroutine validate_input
+                call spproj_in%os_mic%get_ori(imov, o_mov)
+                if( o_mov%isthere('state') )then
+                    if( o_mov%get_state() == 0 )cycle
+                endif
+                if( .not. o_mov%isthere('movie')   ) cycle
+                if( .not. o_mov%isthere('mcmodel') ) cycle
+                mov_mask(imov) = .true.
+            enddo
+            nmovs = count(mov_mask)
+            if( nmovs > 0 ) then
+                write(logfhandle,'(A,I0)') '>>> Number of movies to process: ', nmovs
+                if( params%tof <= 0 ) then
+                    do imov = 1, nmovies_tot
+                        if( mov_mask(imov) )then
+                            call spproj_in%os_mic%get_ori(imov, o_mov)
+                            call o_mov%getter('mcmodel', str)
+                            call mcmodel%read(str, params)
+                            params%tof = mcmodel%nframes
+                            call mcmodel%kill
+                            exit
+                        endif
+                    enddo
+                endif
+            endif
+        end subroutine validate_input
 
     end subroutine inmem_execute
 
@@ -784,10 +784,10 @@ contains
 
     !> Reconstruct copied interval projects, register maps/FSCs, then export raw FSC observations.
     subroutine reconstruct_motion_fractions(params, cline, frame_projects, frame_ranges, nstates)
-        use simple_commanders_rec,         only: commander_rec3D
-        use simple_commanders_resolest,    only: commander_fsc_area_score
-        use simple_dose_series_manifest,   only: dose_series_manifest
-        use simple_refine3D_fnames,        only: refine3D_state_vol_fname, refine3D_fsc_fname, refine3D_state_halfvol_fname
+        use simple_commanders_rec,       only: commander_rec3D
+        use simple_commanders_resolest,  only: commander_fsc_area_score
+        use simple_dose_series_manifest, only: dose_series_manifest
+        use simple_refine3D_fnames,      only: refine3D_state_vol_fname, refine3D_fsc_fname, refine3D_state_halfvol_fname
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         type(parameters), intent(in)    :: params
         class(cmdline),   intent(inout) :: cline
@@ -976,8 +976,8 @@ contains
 
     !> Read the loaded interval project and its contributing saved models; prepare metadata without project I/O.
     logical function prepare_fraction_dose_manifest(params, spproj, pinds, frame_ranges, manifest, rows, halves, message) result(ok)
-        use simple_dose_series_manifest,   only: dose_series_manifest
-        use simple_refine3D_fnames,        only: refine3D_state_halfvol_fname
+        use simple_dose_series_manifest, only: dose_series_manifest
+        use simple_refine3D_fnames,      only: refine3D_state_halfvol_fname
         class(parameters), target,   intent(in)    :: params
         class(sp_project),           intent(inout) :: spproj
         integer,                     intent(in)    :: pinds(:), frame_ranges(:,:)
@@ -1117,14 +1117,14 @@ contains
 
     !> Sum saved unmasked halves per state; spherical FSC filters the sum before density-envelope masking.
     subroutine generate_fraction_totals(params, rec_dirs, populated)
-        use simple_image,                     only: image
-        use simple_image_msk,                 only: image_msk
-        use simple_estimate_ssnr,             only: fsc2cref
-        use simple_butterworth,               only: butterworth_filter
-        use simple_halfmap_diagnostics,       only: write_support_provenance
-        use simple_defs_fractionate_model,    only: FRACTIONATE_TOTAL_DIR, FRACTIONATE_MASK_LP, &
+        use simple_image,                  only: image
+        use simple_image_msk,              only: image_msk
+        use simple_estimate_ssnr,          only: fsc2cref
+        use simple_butterworth,            only: butterworth_filter
+        use simple_halfmap_diagnostics,    only: write_support_provenance
+        use simple_defs_fractionate_model, only: FRACTIONATE_TOTAL_DIR, FRACTIONATE_MASK_LP, &
             &FRACTIONATE_MASK_BINWIDTH, FRACTIONATE_MASK_EDGE, FRACTIONATE_DISTANCE_FBODY
-        use simple_refine3D_fnames,           only: refine3D_state_halfvol_fname, refine3D_state_vol_suffix_fname, &
+        use simple_refine3D_fnames,        only: refine3D_state_halfvol_fname, refine3D_state_vol_suffix_fname, &
             &refine3D_fsc_fname, refine3D_fsc_fbody
         type(parameters), intent(in) :: params
         type(string),     intent(in) :: rec_dirs(:)
@@ -1494,7 +1494,7 @@ contains
         else
             THROW_WARN('Fraction diagnostic rendering failed; TSVs retained, see '//plotlog)
         endif
-      contains
+    contains
 
         subroutine gp(command)
             character(len=*), intent(in) :: command
@@ -1516,16 +1516,16 @@ contains
         text='"'
         do n=1,len_trim(value)
             select case(iachar(value(n:n)))
-            case(34,92,96)
-                text=text//achar(92)//value(n:n)
-            case(10)
-                text=text//achar(92)//'n'
-            case(13)
-                text=text//achar(92)//'r'
-            case(9)
-                text=text//achar(92)//'t'
-            case default
-                text=text//value(n:n)
+                case(34,92,96)
+                    text=text//achar(92)//value(n:n)
+                case(10)
+                    text=text//achar(92)//'n'
+                case(13)
+                    text=text//achar(92)//'r'
+                case(9)
+                    text=text//achar(92)//'t'
+                case default
+                    text=text//value(n:n)
             end select
         enddo
         text=text//'"'

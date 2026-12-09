@@ -6,7 +6,7 @@
 !! table) and frees them once. The worker runs exactly one stage body. Distribution goes through
 !! the rounds object the strategy hands in; supported configuration comes from `parameters`.
 module simple_flex_pca_application
-use simple_core_module_api, only: del_file, dp, dtiny, fdim, int2str_pad, kbwinsz, logfhandle, mrc_ext, &
+use simple_core_module_api,          only: del_file, dp, dtiny, fdim, int2str_pad, kbwinsz, logfhandle, mrc_ext, &
     &simple_exception, string, tic, timer_int_kind, tiny, toc
 use simple_flex_pca_records,         only: flex_fit_model, flex_selection
 use simple_builder,                  only: builder
@@ -23,7 +23,7 @@ use simple_flex_pca_project_gateway, only: validate_covariance_inputs, load_and_
     &write_state_weight_set, write_discrete_state_project, deliver_state_maps, register_embedding_artifact
 use simple_flex_pca_stages,          only: flex_stage_request, PCA_STAGE_EMBED, PCA_STAGE_PROBE, PCA_STAGE_FULLSET
 use simple_flex_pca_run_types,       only: flex_run_session
-use simple_flex_pca_coupled_op,             only: flex_support_environment
+use simple_flex_pca_coupled_op,      only: flex_support_environment
 use simple_flex_pca_basis,           only: estimate_covariance_mean, &
     &align_basis_to_reference, save_probe_state
 use simple_flex_pca_embed,           only: embed_latents_with_contrast
@@ -40,7 +40,7 @@ private
 public :: flex_pca_application
 public :: run_all_flex_pca_application_tests
 
-integer,          parameter :: MIN_NSTATES = 3
+integer, parameter :: MIN_NSTATES = 3
 !> the raw state half maps the merge gate reads (simple_flex_pca_state_service: <prefix>_stateNN_{even,odd}.mrc)
 character(len=*), parameter :: TRIAL_PREFIX = 'flex_pca_trial'
 
@@ -144,7 +144,7 @@ contains
             ! the minimum effective sample size of a delivered state: the kernel bandwidth floor AND
             ! the occupancy floor that decides whether a state is reconstructed at all
             sess%min_neff = max(20, min(sess%sel%nptcls, params%min_neff))
-            sess%state_axis = params%state_axis      ! <0 path, 0 state_placement (diffusion k-center | equal_occ), >=1 single axis
+            sess%state_axis = params%state_axis ! <0 path, 0 state_placement (diffusion k-center | equal_occ), >=1 single axis
             ! nkern decouples the number of components the STATE STAGE uses from neigs, the number estimated.
             sess%nkern      = params%nkern
             if( sess%nkern <= 0 ) sess%nkern = ishft(huge(1), -1) ! clamped against ncomp once the fit is known

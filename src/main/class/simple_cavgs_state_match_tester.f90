@@ -5,8 +5,8 @@
 ! against both: each projection goes to its own volume with a positive margin, at its own pose, and
 ! the mirrored one at the opposite view (ori%mirror2d: the image mirrored about y).
 submodule (simple_cavgs_state_match) simple_cavgs_state_match_tester
-use simple_linalg,            only: rad2deg
-use simple_ori_utils,         only: euler_dist, euler_inplrotdist, euler_mirror
+use simple_linalg,    only: rad2deg
+use simple_ori_utils, only: euler_dist, euler_inplrotdist, euler_mirror
 use simple_test_utils
 implicit none
 

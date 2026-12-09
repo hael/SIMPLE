@@ -19,7 +19,7 @@ type dstack_io
     integer       :: box    = 0, nptcls = 0, mode = -1
     logical       :: ft     = .false., l_open = .false., l_threadsafe_reads = .true.
     logical       :: exists = .false.
-contains
+  contains
     procedure          :: new
     procedure          :: open    => open_1
     procedure          :: read

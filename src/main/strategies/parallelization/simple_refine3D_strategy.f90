@@ -15,7 +15,7 @@ use simple_decay_funs,          only: inv_cos_decay, cos_decay
 use simple_cluster_seed,        only: gen_labelling
 use simple_strategy_sigma2,     only: prepare_canonical_sigma_update, prepare_canonical_sigma_anchor, &
     &report_sigma2_anchor, read_sigma2_bench_counts, commit_sigma2_exec
-use simple_rec3D_exec,  only: rec3D_master_exec, rec3D_master_nthr, &
+use simple_rec3D_exec,          only: rec3D_master_exec, rec3D_master_nthr, &
     &rec_assemble_bench, write_rec_assemble_bench, remove_rec_raw_files
 use simple_halfmap_diagnostics, only: rename_support_provenance, spherical_fsc_valid
 use simple_syslib,              only: get_peak_rss_bytes
@@ -40,7 +40,7 @@ integer, parameter :: PROB_MULTISTATE_MIN_POP = 5
 !> Minimal strategy interface - only divergent operations
 type, abstract :: refine3D_strategy
     type(refine3D_startup), private :: startup
-contains
+  contains
     procedure(init_interface),          deferred :: initialize
     procedure(exec_iter_interface),     deferred :: execute_iteration
     procedure(finalize_iter_interface), deferred :: finalize_iteration
@@ -86,7 +86,7 @@ type, extends(refine3D_strategy) :: refine3D_inmem_strategy
     real, private                       :: requested_trs     = 0.
     logical, private                    :: requested_doshift = .false.
     logical                             :: l_sigma
-contains
+  contains
     procedure :: initialize         => inmem_initialize
     procedure :: execute_iteration  => inmem_execute_iteration
     procedure :: finalize_iteration => inmem_finalize_iteration
@@ -112,7 +112,7 @@ type, extends(refine3D_strategy) :: refine3D_distr_strategy
     type(convergence) :: conv
     ! the master's general toolbox, made on its builder at the first iteration's reprojection model
     logical :: l_master_tbox = .false.
-contains
+  contains
     procedure :: initialize         => distr_initialize
     procedure :: execute_iteration  => distr_execute_iteration
     procedure :: finalize_iteration => distr_finalize_iteration
@@ -475,7 +475,7 @@ contains
 
     ! Validates/stages accumulator files using the caller's project; no project-file I/O.
     logical function stage_refine3D_local_chain( params, project, source_vol, box_crop, smpd_crop ) result(valid)
-        use simple_refine3D_fnames,      only: refine3D_rec_trail_accum_fname, refine3D_rec_trail_manifest_fname
+        use simple_refine3D_fnames,        only: refine3D_rec_trail_accum_fname, refine3D_rec_trail_manifest_fname
         use simple_trail_chain_manifest,   only: trail_chain_manifest, TRAIL_MANIFEST_OK
         use simple_state_weight_set,       only: state_weight_set
         use simple_refine3D_provenance,    only: reuse_provenance_matches, provenance_file, provenance_pending_file
@@ -604,8 +604,8 @@ contains
     !> Resolve the operational FSC before a master or worker can use one. A legacy
     !! or final curve is rebuilt with particle weights and a cold spherical PCG solve.
     subroutine ensure_spherical_startup(params,cline,project,box,smpd,require_curve)
-        use simple_magic_boxes, only: cropped_mask_radius
-        use simple_commanders_rec, only: commander_rec3D
+        use simple_magic_boxes,      only: cropped_mask_radius
+        use simple_commanders_rec,   only: commander_rec3D
         use simple_sigma2_bootstrap, only: ensure_sigma2_for_iteration
         class(parameters), intent(in)    :: params
         class(cmdline),    intent(in)    :: cline
@@ -1242,9 +1242,9 @@ contains
     end subroutine inmem_initialize
 
     subroutine inmem_execute_iteration(self, params, build, cline, converged)
-        use simple_strategy3D_matcher,   only: refine3D_exec
-        use simple_rnd,                  only: seed_rnd
-        use simple_eul_prob_tab_utils,   only: prob_readout
+        use simple_strategy3D_matcher, only: refine3D_exec
+        use simple_rnd,                only: seed_rnd
+        use simple_eul_prob_tab_utils, only: prob_readout
         class(refine3D_inmem_strategy), intent(inout) :: self
         type(parameters),               intent(inout) :: params
         type(builder),                  intent(inout) :: build
@@ -1499,8 +1499,8 @@ contains
     ! ======================================================================
 
     subroutine distr_initialize(self, params, build, cline)
-        use simple_exec_helpers,   only: set_master_num_threads
-        use simple_commanders_rec, only: commander_rec3D
+        use simple_exec_helpers,            only: set_master_num_threads
+        use simple_commanders_rec,          only: commander_rec3D
         use simple_matcher_smpl_and_lplims, only: adopt_run_seed
         use simple_eul_prob_tab_utils,      only: start_shift_state
         class(refine3D_distr_strategy), intent(inout) :: self
@@ -1715,7 +1715,7 @@ contains
 
 
     subroutine distr_execute_iteration(self, params, build, cline, converged)
-        use simple_eul_prob_tab_utils,   only: merge_prob_readouts, prob_insert_cone, insert_cone_from_fsc, prob_readout
+        use simple_eul_prob_tab_utils, only: merge_prob_readouts, prob_insert_cone, insert_cone_from_fsc, prob_readout
         !$ use omp_lib,                  only: omp_get_max_threads, omp_set_num_threads
         use simple_matcher_smpl_and_lplims, only: sample_ptcls4iter3D, master_draws_sample3D, sample_ptcls4prob3D
         class(refine3D_distr_strategy), intent(inout) :: self

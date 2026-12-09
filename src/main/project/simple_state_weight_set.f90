@@ -9,15 +9,15 @@
 module simple_state_weight_set
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int8, int64, real32, real64
-use simple_error,              only: simple_exception
-use simple_fileio,             only: get_fpath
-use simple_oris,               only: oris
-use simple_ptcl_layout,        only: ptcl_layout_digest
-use simple_sp_project,         only: sp_project
-use simple_string,             only: string
-use simple_string_utils,       only: int2str
-use simple_syslib,             only: file_exists, del_file, simple_abspath
-use simple_state_weights_file, only: state_weights_manifest, state_weights_file_header, state_weights_fname, &
+use simple_error,                  only: simple_exception
+use simple_fileio,                 only: get_fpath
+use simple_oris,                   only: oris
+use simple_ptcl_layout,            only: ptcl_layout_digest
+use simple_sp_project,             only: sp_project
+use simple_string,                 only: string
+use simple_string_utils,           only: int2str
+use simple_syslib,                 only: file_exists, del_file, simple_abspath
+use simple_state_weights_file,     only: state_weights_manifest, state_weights_file_header, state_weights_fname, &
     &state_weights_write_state_file, state_weights_read_state_file, state_weights_file_checksum, &
     &state_weights_write_manifest, state_weights_read_manifest, STATE_WEIGHTS_MANIFEST_FNAME, &
     &STATE_WEIGHTS_KIND_PARTITION, STATE_WEIGHTS_KIND_KERNEL
@@ -34,9 +34,9 @@ public :: run_all_state_weight_set_tests
 real(real64), parameter :: STATE_WEIGHT_ENERGY = 0.95_real64
 !> no weight at or below this makes a member (PCG divides a member's noise spectrum by its weight); it is also
 !! the membership rule of a caller's weight table, which has no rows to rank
-real,         parameter :: STATE_WEIGHT_FLOOR  = 1.0e-2
+real, parameter :: STATE_WEIGHT_FLOOR = 1.0e-2
 !> a weighted PARTITION row sums to one across the states within this
-real(real64), parameter :: ROW_SUM_TOL    = 1.0e-3_real64
+real(real64), parameter :: ROW_SUM_TOL = 1.0e-3_real64
 !> relative agreement of the populations recomputed from the files with the manifest
 real(real64), parameter :: POPULATION_TOL = 1.0e-9_real64
 
@@ -45,12 +45,12 @@ type :: state_weight_set
     type(state_weights_manifest) :: manifest
     type(string)                 :: manifest_path
     type(string)                 :: dir
-    integer                      :: loaded = 0      !< the state whose column is held
+    integer                      :: loaded = 0 !< the state whose column is held
     real(real32), allocatable    :: column(:)
     integer(int8), allocatable   :: flags(:)
-    real(real32), allocatable    :: cutoff(:)       !< per row: the smallest weight of its member states
+    real(real32), allocatable    :: cutoff(:) !< per row: the smallest weight of its member states
     real(real64), allocatable    :: mass(:), ess(:) !< per state: of the members' weights, over every row
-    integer, allocatable         :: nmembers(:)     !< per state: member rows
+    integer, allocatable         :: nmembers(:) !< per state: member rows
     logical                      :: exists = .false.
   contains
     procedure          :: new

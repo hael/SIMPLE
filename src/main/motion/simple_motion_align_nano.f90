@@ -1,8 +1,8 @@
 !@descr: motion correction for movies of nanoparticles with aberation-corrected TEM
 module simple_motion_align_nano
 use simple_core_module_api
-use simple_image,      only: image
-use simple_parameters, only: parameters
+use simple_image,                only: image
+use simple_parameters,           only: parameters
 use simple_motion_correct_utils, only: motion_align_weights, shifts_rmsd
 use simple_math,                 only: parabolic_peak_offset
 implicit none
@@ -15,24 +15,24 @@ integer, parameter :: MINITS_DCORR  = 3, MAXITS_DCORR  = 10
 
 type :: motion_align_nano
     private
-    type(image), pointer     :: frames_orig(:)              !< pointer to stack of frames
-    type(image), allocatable :: frames(:)                   !< cropped frames
-    type(image), allocatable :: frames_sh(:)                !< shifted cropped frames
-    type(image)              :: reference                   !< reference image
-    real, allocatable        :: weights(:,:)                !< weight matrix (b-factor*band-pass)
-    real, allocatable        :: opt_shifts(:,:)             !< shifts identified
-    real, allocatable        :: frameweights(:)             !< array of frameweights
-    real                     :: hp           = -1., lp=-1.  !< high/low pass value
-    real                     :: bfactor      = -1.          !< b-factor for alignment weights
-    real                     :: smpd         = 0.           !< sampling distance
-    real                     :: trs          = 10.          !< half correlation discrete search bound
-    integer                  :: ldim(3)      = 0            !< frame dimensions
+    type(image), pointer     :: frames_orig(:) !< pointer to stack of frames
+    type(image), allocatable :: frames(:) !< cropped frames
+    type(image), allocatable :: frames_sh(:) !< shifted cropped frames
+    type(image)              :: reference !< reference image
+    real, allocatable        :: weights(:,:) !< weight matrix (b-factor*band-pass)
+    real, allocatable        :: opt_shifts(:,:) !< shifts identified
+    real, allocatable        :: frameweights(:) !< array of frameweights
+    real                     :: hp           = -1., lp=-1. !< high/low pass value
+    real                     :: bfactor      = -1. !< b-factor for alignment weights
+    real                     :: smpd         = 0. !< sampling distance
+    real                     :: trs          = 10. !< half correlation discrete search bound
+    integer                  :: ldim(3)      = 0 !< frame dimensions
     integer                  :: maxits_dcorr = MAXITS_DCORR !< maximum number of iterations for discrete search
-    integer                  :: nframes      = 0            !< number of frames
-    logical                  :: l_bfac       = .false.      !< whether to use b-factor weights
+    integer                  :: nframes      = 0 !< number of frames
+    logical                  :: l_bfac       = .false. !< whether to use b-factor weights
     logical                  :: existence    = .false.
 
-contains
+  contains
     ! Constructor
     procedure          :: new
     ! Frames & memory management

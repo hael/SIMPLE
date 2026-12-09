@@ -28,14 +28,14 @@
 !   depend on sp_project.
 !==============================================================================
 module simple_stream_job_sets
-use simple_defs_fname,   only: METADATA_EXT, STDERROUT_DIR
-use simple_string,       only: string
-use simple_string_utils, only: int2str_pad, str2int
-use simple_fileio,       only: basename, get_fbody, simple_abspath, simple_list_files_regexp, simple_rename, simple_rmdir
-use simple_syslib,       only: simple_mkdir
-use simple_cmdline,      only: cmdline
-use simple_sp_project,   only: sp_project
-use simple_qsys_env,     only: qsys_env
+use simple_defs_fname,      only: METADATA_EXT, STDERROUT_DIR
+use simple_string,          only: string
+use simple_string_utils,    only: int2str_pad, str2int
+use simple_fileio,          only: basename, get_fbody, simple_abspath, simple_list_files_regexp, simple_rename, simple_rmdir
+use simple_syslib,          only: simple_mkdir
+use simple_cmdline,         only: cmdline
+use simple_sp_project,      only: sp_project
+use simple_qsys_env,        only: qsys_env
 use simple_qsys_job_record, only: set_aside_dir
 implicit none
 
@@ -46,12 +46,12 @@ character(len=*), parameter :: SOURCE_KEY = 'stream_set_source' ! projinfo key o
 
 type :: stream_job_sets
     private
-    type(string) :: job_dir       ! absolute; sets are written and their jobs run here
+    type(string) :: job_dir ! absolute; sets are written and their jobs run here
     type(string) :: completed_dir ! absolute; finished sets are moved here
     integer      :: numlen   = 5
-    integer      :: counter  = 0  ! number of the last set
+    integer      :: counter  = 0 ! number of the last set
     logical      :: l_exists = .false.
-contains
+  contains
     procedure :: new
     procedure :: write_set
     procedure :: submit

@@ -12,7 +12,7 @@
 ! equally likely over many keys). The vectors below were produced on the Dell (GCC 15.2.1, 2026-11-04) and
 ! agree between the Debug and the Release build; they are recorded in the plan's Progress for the Mac check.
 submodule (simple_rnd) simple_rnd_tester
-use simple_math,       only: hpsort
+use simple_math,         only: hpsort
 use simple_string_utils, only: int2str
 use simple_test_utils
 implicit none
@@ -21,10 +21,10 @@ implicit none
 integer, parameter :: N = 100, NPARTIAL = 17, NDRAWS = 1000
 ! the pinned vectors of the keyed generator: seed, (version, scope, iteration, particle, family, reference,
 ! ordinal), the 64-bit word and the unit variate (scratch/keep/rnd/vectors_python.txt of the run)
-integer, parameter :: NVEC = 10
+integer,        parameter :: NVEC                   = 10
 integer(int64), parameter :: VEC_SEED(NVEC) = [0_int64, 20261103_int64, 20261103_int64, 20261103_int64, 20261103_int64, &
     &20261103_int64, -1_int64, 4611686018427400249_int64, 123456789012345_int64, 20261103_int64]
-integer, parameter :: VEC_FIELDS(7,NVEC) = reshape([ &
+integer,        parameter :: VEC_FIELDS(7,NVEC) = reshape([ &
     &1,  0, 0,      0, 0,     0,          0, &
     &1, 17, 1,      1, 2,     1,          0, &
     &1, 17, 1,      2, 2,     1,          0, &
@@ -38,11 +38,11 @@ integer, parameter :: VEC_FIELDS(7,NVEC) = reshape([ &
 integer(int64), parameter :: VEC_WORD(NVEC) = [-4131892048949355934_int64, -3402735607585271042_int64, &
     &4682640351440764835_int64, -2904353384885242822_int64, 6790283504847523914_int64, -4401584271307322743_int64, &
     &-2048942294402738840_int64, 3588558501286480495_int64, -3713091948123483349_int64, -5700306898616924037_int64]
-real(dp), parameter :: VEC_UNIT(NVEC) = [0.7760096832026763_dp, 0.8155373330931133_dp, 0.25384644210001805_dp, &
+real(dp),       parameter :: VEC_UNIT(NVEC) = [0.7760096832026763_dp, 0.8155373330931133_dp, 0.25384644210001805_dp, &
     &0.8425546875220895_dp, 0.36810200638740853_dp, 0.7613896385335287_dp, 0.8889266156555558_dp, &
     &0.19453614615930637_dp, 0.7987128821603042_dp, 0.6909857438342711_dp]
-integer, parameter :: RND_FSC_SCOPE_EXPECTED = 52 !< FSC diagnostic scope = 3*16 + 4
-integer, parameter :: RND_SCOPE_EXPECTED = 17 !< rnd_scope(RND_PROG_REFINE3D, RND_PASS_ALIGN) = 16 + 1
+integer,        parameter :: RND_FSC_SCOPE_EXPECTED = 52 !< FSC diagnostic scope = 3*16 + 4
+integer,        parameter :: RND_SCOPE_EXPECTED     = 17 !< rnd_scope(RND_PROG_REFINE3D, RND_PASS_ALIGN) = 16 + 1
 
 contains
 

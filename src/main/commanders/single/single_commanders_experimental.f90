@@ -55,9 +55,9 @@ contains
         integer                       :: ncavgs, i, j, cnt, cnt2, tmax, tmin, tstamp, funit
         real                          :: smpd
         call cline%set('mkdir', 'yes') ! because we want to create the directory X_cavgsproc_nano & copy the project file
-        call params%new(cline)         ! because the parameters class manages directory creation and project file copying, mkdir = yes
-        params%mkdir = 'no'            ! to prevent the input vol to be appended with ../
-        call cline%set('mkdir', 'no')  ! because we do not want a nested directory structure in the execution directory
+        call params%new(cline) ! because the parameters class manages directory creation and project file copying, mkdir = yes
+        params%mkdir = 'no' ! to prevent the input vol to be appended with ../
+        call cline%set('mkdir', 'no') ! because we do not want a nested directory structure in the execution directory
         ! read the project file
         call spproj%read(params%projfile)
         ! retrieve cavgs stack
@@ -130,8 +130,8 @@ contains
 
             enddo
             command_plot = "gnuplot -e "//'"'//"set pm3d map; set zrange[-.4:1]; splot " //"'"//"radial_analysis.csv"//"'"// &
-            " u 2:3:4 ; set term png; set xlabel " //"'"//"Time"//"'"// "; set ylabel " //"'"//"Radius({\305})"// &
-            "'"// "; set title " //"'"//"Radial Cross-correlation"//"'"// "; set nokey; set output 'radial_analysis.png'; replot" //'"'
+                " u 2:3:4 ; set term png; set xlabel " //"'"//"Time"//"'"// "; set ylabel " //"'"//"Radius({\305})"// &
+                "'"// "; set title " //"'"//"Radial Cross-correlation"//"'"// "; set nokey; set output 'radial_analysis.png'; replot" //'"'
             call execute_command_line(command_plot%to_char())
             close(funit)
             cnt   = 0
@@ -173,9 +173,9 @@ contains
         integer          :: ncavgs, i, j, cnt, tmax, tmin, tstamp, funit
         real             :: smpd
         call cline%set('mkdir', 'yes') ! because we want to create the directory X_cavgseoproc_nano & copy the project file
-        call params%new(cline)         ! because the parameters class manages directory creation and project file copying, mkdir = yes
-        params%mkdir = 'no'            ! to prevent the input vol to be appended with ../
-        call cline%set('mkdir', 'no')  ! because we do not want a nested directory structure in the execution directory
+        call params%new(cline) ! because the parameters class manages directory creation and project file copying, mkdir = yes
+        params%mkdir = 'no' ! to prevent the input vol to be appended with ../
+        call cline%set('mkdir', 'no') ! because we do not want a nested directory structure in the execution directory
         ! read the project file
         call spproj%read(params%projfile)
         ! retrieve even and odd cavgs stack
@@ -229,7 +229,7 @@ contains
     end subroutine exec_cavgseoproc_nano
 
     subroutine exec_ptclsproc_nano( self, cline )
-        use simple_matcher_ptcl_io,     only: prepimgbatch, ptcl_read_session
+        use simple_matcher_ptcl_io, only: prepimgbatch, ptcl_read_session
         class(commander_ptclsproc_nano), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
         integer, allocatable :: pinds(:)
@@ -243,9 +243,9 @@ contains
         real                    :: smpd, corr
         type(ptcl_read_session) :: reads
         call cline%set('mkdir', 'yes') ! because we want to create the directory X_ptclsproc_nano & copy the project file
-        call params%new(cline)         ! because the parameters class manages directory creation and project file copying, mkdir = yes
-        params%mkdir = 'no'            ! to prevent the input vol to be appended with ../
-        call cline%set('mkdir', 'no')  ! because we do not want a nested directory structure in the execution directory
+        call params%new(cline) ! because the parameters class manages directory creation and project file copying, mkdir = yes
+        params%mkdir = 'no' ! to prevent the input vol to be appended with ../
+        call cline%set('mkdir', 'no') ! because we do not want a nested directory structure in the execution directory
         ! read the project file
         call spproj%read(params%projfile)
         call build%init_params_and_build_general_tbox(cline, params)
@@ -288,7 +288,7 @@ contains
     end subroutine exec_ptclsproc_nano
 
     subroutine exec_tsegmaps_core_finder( self, cline )
-        use simple_opt_mask,  only: estimate_spher_mask
+        use simple_opt_mask, only: estimate_spher_mask
         class(commander_tsegmaps_core_finder), intent(inout) :: self
         class(cmdline),                        intent(inout) :: cline !< command line input
         real,         parameter   :: RAD_LB = 5.0 ! 5.0 A radial boundary for averaging
@@ -527,9 +527,9 @@ contains
         integer                       :: ncavgs, i, cnt
         real                          :: smpd
         call cline%set('mkdir', 'yes') ! because we want to create the directory X_cavgsproc_nano & copy the project file
-        call params%new(cline)         ! because the parameters class manages directory creation and project file copying, mkdir = yes
-        params%mkdir = 'no'            ! to prevent the input vol to be appended with ../
-        call cline%set('mkdir', 'no')  ! because we do not want a nested directory structure in the execution directory
+        call params%new(cline) ! because the parameters class manages directory creation and project file copying, mkdir = yes
+        params%mkdir = 'no' ! to prevent the input vol to be appended with ../
+        call cline%set('mkdir', 'no') ! because we do not want a nested directory structure in the execution directory
         ! read the project file
         call spproj%read(params%projfile)
         ! retrieve cavgs stack
@@ -600,4 +600,4 @@ contains
         call simple_end('**** VALIDATE_CAVGVS_MODEL NORMAL STOP ****')
     end subroutine exec_validate_cavgs_vs_model
 
-  end module single_commanders_experimental
+end module single_commanders_experimental

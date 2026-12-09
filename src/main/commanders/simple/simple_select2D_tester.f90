@@ -23,11 +23,11 @@ public :: run_all_select2D_tests
 
 integer,          parameter :: NCLS        = 6
 integer,          parameter :: NPTCLS      = 40
-integer,          parameter :: HIDDEN      = 4    ! pop 0: not shown, always written 0
-integer,          parameter :: DESELECTED  = 2    ! the class the session deselects first
-integer,          parameter :: DESELECTED2 = 5    ! and the one the second save deselects as well
-integer,          parameter :: ZERO_PTCL   = 3    ! state 0 in class 3, which stays selected
-integer,          parameter :: BOX         = 32   ! parameters refuses a box under 26 (prg=selection reads it from stk)
+integer,          parameter :: HIDDEN      = 4 ! pop 0: not shown, always written 0
+integer,          parameter :: DESELECTED  = 2 ! the class the session deselects first
+integer,          parameter :: DESELECTED2 = 5 ! and the one the second save deselects as well
+integer,          parameter :: ZERO_PTCL   = 3 ! state 0 in class 3, which stays selected
+integer,          parameter :: BOX         = 32 ! parameters refuses a box under 26 (prg=selection reads it from stk)
 real,             parameter :: SMPD        = 2.0
 integer,          parameter :: CLASSES(5)  = [1, 2, 3, 5, 6]
 character(len=*), parameter :: INPUT_NAME  = 'select2D_input.simple'
@@ -47,8 +47,8 @@ contains
     !! before the first save, the first save makes <n>_selection/ in the workspace root, the input stays
     !! byte-identical, the saved project equals prg=selection append=no's, a second save rewrites it
     subroutine test_save( run_layout )
-        use simple_ui,                       only: make_ui
-        use simple_cmdline,                  only: cmdline
+        use simple_ui,                      only: make_ui
+        use simple_cmdline,                 only: cmdline
         use simple_commanders_project_core, only: commander_selection
         logical, intent(in) :: run_layout
         class(sp_project), allocatable :: disp, saved_proj, ref_proj

@@ -53,9 +53,9 @@ contains
         character(len=*), parameter :: GATE_REJ       = 'model_gate_rejected_pairs.mrc'
         character(len=*), parameter :: GATE_KEPT      = 'model_gate_kept_pairs.mrc'
         character(len=*), parameter :: GATE_REPROJ    = 'reprojs_startvol.mrc'
-        integer,          parameter :: NCHUNKS        = 10  !< the centering's time-chunk averages
-        integer,          parameter :: NKEPT_PAIRS    = 20  !< kept classes shown beside the rejected ones
-        real,             parameter :: LP_EST_DIAM    = 3.  !< as analysis2D_nano
+        integer,          parameter :: NCHUNKS        = 10 !< the centering's time-chunk averages
+        integer,          parameter :: NKEPT_PAIRS    = 20 !< kept classes shown beside the rejected ones
+        real,             parameter :: LP_EST_DIAM    = 3. !< as analysis2D_nano
         real,             parameter :: MSK_FAC        = 1.5 !< mskdiam = MSK_FAC x the largest diameter
         type(commander_trajectory_import)         :: ximport
         type(commander_center2D_nano)             :: xcenter2D_nano
@@ -278,7 +278,7 @@ contains
         call recs%kill
         call simple_end('**** TRAJECTORY_SOLVE3D NORMAL STOP ****')
 
-      contains
+    contains
 
         !> the records of an earlier run in this directory (mkdir=no), or fresh ones
         subroutine read_records

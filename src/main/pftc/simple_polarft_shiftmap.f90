@@ -12,7 +12,7 @@
 ! magnitudes); a call's shape depends only on the map, so a pair's map depends on neither the team nor its neighbours.
 submodule (simple_polarft_calc) simple_polarft_shiftmap
 use simple_linalg, only: sgemm, SGEMM_ONE_THREAD_MNK
-use simple_math, only: exp_neg_array, sum_compensated, cumsum_compensated
+use simple_math,   only: exp_neg_array, sum_compensated, cumsum_compensated
 #include "simple_local_flags.inc"
 implicit none
 
@@ -584,7 +584,7 @@ contains
     !! the physical temperature is measured alongside: the standard deviation of the shift (the square root of the
     !! trace of its covariance, in the particle's axes, about the mean), the dynamic centring's state
     module subroutine shiftmap_draw( self, imap, temp, prior_w, lse_prior, l_greedy, logz, irot, irho, ialpha, loss,&
-            &temp_phys, sdev, width_cutoff, ordinal )
+        &temp_phys, sdev, width_cutoff, ordinal )
         use simple_rnd,  only: rnd_keyed, rnd_draw_key, RND_FAM_DISK
         use simple_math, only: rotmat2d
         class(polarft_calc), target, intent(inout) :: self

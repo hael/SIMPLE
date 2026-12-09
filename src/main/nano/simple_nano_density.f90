@@ -27,45 +27,45 @@ public :: gauss_kernel, fit_atom, regress_profile, robust_spread
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: CN_FULL          = 12     ! close-packed contact number
-real,    parameter :: CONTACT_NN_FRAC  = 1.267  ! bond cutoff, in d_NN
-real,    parameter :: FIT_NN_FRAC      = 0.5    ! radius of an atom's fit sphere, in d_NN
-real,    parameter :: MOVE_NN_FRAC     = 0.35   ! largest move of an atom from its start, in d_NN
-real,    parameter :: BSTART_NN_FRAC   = 0.2    ! start width: a Gaussian of this standard deviation, in d_NN
-real,    parameter :: BFAC_MIN         = 1.     ! range of the width search, A**2
-real,    parameter :: BFAC_MAX         = 400.
-integer, parameter :: NGRID_B          = 40     ! log-spaced grids before golden-section refinement
-integer, parameter :: NGOLD_B          = 12     ! 0.618**12 of a grid step: B to 0.3 percent
-integer, parameter :: NSWEEPS          = 3
+integer, parameter :: CN_FULL         = 12 ! close-packed contact number
+real,    parameter :: CONTACT_NN_FRAC = 1.267 ! bond cutoff, in d_NN
+real,    parameter :: FIT_NN_FRAC     = 0.5 ! radius of an atom's fit sphere, in d_NN
+real,    parameter :: MOVE_NN_FRAC    = 0.35 ! largest move of an atom from its start, in d_NN
+real,    parameter :: BSTART_NN_FRAC  = 0.2 ! start width: a Gaussian of this standard deviation, in d_NN
+real,    parameter :: BFAC_MIN        = 1. ! range of the width search, A**2
+real,    parameter :: BFAC_MAX        = 400.
+integer, parameter :: NGRID_B         = 40 ! log-spaced grids before golden-section refinement
+integer, parameter :: NGOLD_B         = 12 ! 0.618**12 of a grid step: B to 0.3 percent
+integer, parameter :: NSWEEPS         = 3
 ! rounds of the measured transfer (atomic_density_model.md, section 12, the sixth and seventh rulings): measure, hold,
 ! fit; they stop when the curve changes by CURVE_TOL or less over the reliable shells from one round to the next;
 ! NROUNDS_MAX is a safety limit only. The last round is kept unless its residual over the noise is above the best
 ! round's by more than ROUND_TOL of it
-integer, parameter :: NROUNDS_MAX      = 6
-real,    parameter :: CURVE_TOL        = 0.01
-real,    parameter :: ROUND_TOL        = 1.e-3
-integer, parameter :: NROUND_FIELDS    = 6      ! per round: residual over noise, ln S, ln B_p, beta, gamma, curve change
-real,    parameter :: TRANSFER_DS      = 0.02   ! width of the transfer's Fourier shells, 1/A
-real,    parameter :: POWER_FRAC       = 0.01   ! a shell is reliable while the atoms' power in it is above this of the peak
-real,    parameter :: TAB_DR_VOX       = 0.1    ! radial step of the kernel table, voxels
-real,    parameter :: TAB_R_MAX        = 16.    ! radial extent of the kernel table, A
-integer, parameter :: NTAB_B           = 161    ! widths of the kernel table, log-spaced over [BFAC_MIN, BFAC_MAX]
-real,    parameter :: TAB_DS_INT       = 0.002  ! step of the radial transform's integral, 1/A
-real,    parameter :: REACH_FRAC       = 1.e-4  ! a halo is rendered from the table while |K_T| is above this of its peak
-integer, parameter :: FFT_NTHR_MAX     = 16     ! threads of the halo's transforms: the system FFTW of the run machine
-                                                 ! is many times slower above 16 threads (atomic_density_model.md, phase 5)
+integer, parameter :: NROUNDS_MAX   = 6
+real,    parameter :: CURVE_TOL     = 0.01
+real,    parameter :: ROUND_TOL     = 1.e-3
+integer, parameter :: NROUND_FIELDS = 6 ! per round: residual over noise, ln S, ln B_p, beta, gamma, curve change
+real,    parameter :: TRANSFER_DS   = 0.02 ! width of the transfer's Fourier shells, 1/A
+real,    parameter :: POWER_FRAC    = 0.01 ! a shell is reliable while the atoms' power in it is above this of the peak
+real,    parameter :: TAB_DR_VOX    = 0.1 ! radial step of the kernel table, voxels
+real,    parameter :: TAB_R_MAX     = 16. ! radial extent of the kernel table, A
+integer, parameter :: NTAB_B        = 161 ! widths of the kernel table, log-spaced over [BFAC_MIN, BFAC_MAX]
+real,    parameter :: TAB_DS_INT    = 0.002 ! step of the radial transform's integral, 1/A
+real,    parameter :: REACH_FRAC    = 1.e-4 ! a halo is rendered from the table while |K_T| is above this of its peak
+integer, parameter :: FFT_NTHR_MAX  = 16 ! threads of the halo's transforms: the system FFTW of the run machine
+! is many times slower above 16 threads (atomic_density_model.md, phase 5)
 ! the gauge of the measured transfer: the map fixes the model I exp(-B s**2/4) T(s) only up to T -> T / (c exp(g s**2)),
 ! I -> c I, B -> B - 4 g; T is held at one, in scale and in Gaussian tilt, over this band, where the pooled transfer of
 ! the 66 real Pt maps is unity (atomic_density_model.md, section 12 and Progress of phase 5)
-real,    parameter :: GAUGE_RES_LO     = 3.1    ! A
-real,    parameter :: GAUGE_RES_HI     = 2.0    ! A
-real,    parameter :: PRIOR_SD_START   = 1.     ! spread of ln B around the start width before any profile
-real,    parameter :: TAU_B_MIN        = 0.1    ! floor of the spread of the width prior
-real,    parameter :: STRONG_SNR       = 10.    ! profile atoms: intensity above this many phantom intensity spreads
-integer, parameter :: NBIN_MIN         = 20     ! atoms per coordination bin of the intensity spread
-integer, parameter :: NPHANTOM         = 1000   ! phantom sites of the intensity noise
-real,    parameter :: RENDER_NSD       = 5.     ! render cutoff of a Gaussian, in standard deviations (5: the atoms
-                                                 ! rendered without the transfer match the analytic kernel to 1e-5)
+real,    parameter :: GAUGE_RES_LO   = 3.1 ! A
+real,    parameter :: GAUGE_RES_HI   = 2.0 ! A
+real,    parameter :: PRIOR_SD_START = 1. ! spread of ln B around the start width before any profile
+real,    parameter :: TAU_B_MIN      = 0.1 ! floor of the spread of the width prior
+real,    parameter :: STRONG_SNR     = 10. ! profile atoms: intensity above this many phantom intensity spreads
+integer, parameter :: NBIN_MIN       = 20 ! atoms per coordination bin of the intensity spread
+integer, parameter :: NPHANTOM       = 1000 ! phantom sites of the intensity noise
+real,    parameter :: RENDER_NSD     = 5. ! render cutoff of a Gaussian, in standard deviations (5: the atoms
+! rendered without the transfer match the analytic kernel to 1e-5)
 real(dp), parameter :: GOLD             = (sqrt(5._dp) - 1._dp) / 2._dp
 logical,  parameter :: L_CHECK_RESIDUAL = .false. ! diagnostic: every fitted atom's residual against brute force (1 thread)
 
@@ -77,10 +77,10 @@ type :: transfer_kernels
     logical           :: l_plain = .true.
     integer           :: ntr     = 0, nb = 0
     real              :: dr      = 0., ds = 0., lnb0 = 0., dlnb = 0.
-    real, allocatable :: tsh(:)                ! T at the shells
+    real, allocatable :: tsh(:) ! T at the shells
     real, allocatable :: htab(:,:), dhtab(:,:) ! (0:ntr, nb): h and dh/d ln B
-    real, allocatable :: reach(:)              ! (nb): radius (A) beyond which |K_T| < REACH_FRAC of its peak
-contains
+    real, allocatable :: reach(:) ! (nb): radius (A) beyond which |K_T| < REACH_FRAC of its peak
+  contains
     procedure          :: new  => new_kernels
     procedure, private :: is_plain
     procedure, private :: ntab
@@ -96,30 +96,30 @@ type :: nano_density
     integer                :: ldim(3)         = 0, n = 0
     real                   :: smpd            = 0., d_nn = 0., bstart = 0.
     type(transfer_kernels) :: tk
-    real                   :: t_ds            = TRANSFER_DS         ! shell width of t_smooth (1/A)
-    real                   :: t_change        = -1.                 ! largest difference of the report's curve from the one used
+    real                   :: t_ds            = TRANSFER_DS ! shell width of t_smooth (1/A)
+    real                   :: t_change        = -1. ! largest difference of the report's curve from the one used
     real                   :: gauge_scale     = 1., gauge_bfac = 0. ! the last measurement's gauge: c and 4 g (A**2)
-    integer                :: n_gauge         = 0                   ! shells of the gauge band in the last measurement
-    integer                :: n_held          = 0                   ! shells held by the measurement
-    integer                :: n_rounds        = 0, round_kept = 0   ! rounds of the transfer taken, the one kept
-    logical                :: l_rounds_capped = .false.             ! the rounds reached NROUNDS_MAX still improving
-    real, allocatable      :: round_fields(:,:)                     ! (NROUND_FIELDS, n_rounds)
-    real, allocatable      :: round_t(:,:)                          ! (shells, n_rounds): the curve each round held
-    real, allocatable      :: t_meas(:), t_smooth(:), pow_s(:)      ! the transfer per shell: measured, smoothed; |F_S|**2
-    real, allocatable      :: t_report(:)                           ! the report's measurement on the final model, smoothed
-    real, allocatable      :: tfilt(:,:,:)                          ! 1 - T at every coefficient of the halo's transform
+    integer                :: n_gauge         = 0 ! shells of the gauge band in the last measurement
+    integer                :: n_held          = 0 ! shells held by the measurement
+    integer                :: n_rounds        = 0, round_kept = 0 ! rounds of the transfer taken, the one kept
+    logical                :: l_rounds_capped = .false. ! the rounds reached NROUNDS_MAX still improving
+    real, allocatable      :: round_fields(:,:) ! (NROUND_FIELDS, n_rounds)
+    real, allocatable      :: round_t(:,:) ! (shells, n_rounds): the curve each round held
+    real, allocatable      :: t_meas(:), t_smooth(:), pow_s(:) ! the transfer per shell: measured, smoothed; |F_S|**2
+    real, allocatable      :: t_report(:) ! the report's measurement on the final model, smoothed
+    real, allocatable      :: tfilt(:,:,:) ! 1 - T at every coefficient of the halo's transform
     real                   :: sig2n           = 0., s_int = 0., f_corr = 1.
     real                   :: ln_s            = 0., beta = 0., ln_bp = 0., gamma = 0., tau_b = 0.
     logical                :: l_background    = .true., l_profiles = .false., l_noise_resid = .false.
     logical                :: l_exists        = .false.
     real, allocatable      :: map(:,:,:), model(:,:,:), backg(:,:,:)
-    real, allocatable      :: smod(:,:,:), halo(:,:,:)              ! the atoms without the transfer, their halo
+    real, allocatable      :: smod(:,:,:), halo(:,:,:) ! the atoms without the transfer, their halo
     real, allocatable      :: xyz(:,:), xyz0(:,:), ints(:), bfacs(:), var_lni(:), var_lnb(:)
-    real, allocatable      :: xyz_h(:,:), ints_h(:), bfacs_h(:)     ! the atoms as the halo was last refreshed
-    real, allocatable      :: xyz_o(:,:), ints_o(:), bfacs_o(:)     ! the atoms as the atom field was last rendered
+    real, allocatable      :: xyz_h(:,:), ints_h(:), bfacs_h(:) ! the atoms as the halo was last refreshed
+    real, allocatable      :: xyz_o(:,:), ints_o(:), bfacs_o(:) ! the atoms as the atom field was last rendered
     real, allocatable      :: tau_i(:)
     integer, allocatable   :: cn(:), bin_lo(:)
-contains
+  contains
     procedure          :: new
     procedure          :: kill
     procedure          :: set_transfer
@@ -912,7 +912,7 @@ contains
         if( self%sig2n <= 0. ) THROW_HARD('the noise is not set; sweep')
         dmax  = MOVE_NN_FRAC * self%d_nn / self%smpd
         rv    = FIT_NN_FRAC * self%d_nn / self%smpd
-        side  = ceiling(2. * (rv + 2. * dmax)) + 1   ! a fit reads within rv of a position within 2 dmax of the atom's
+        side  = ceiling(2. * (rv + 2. * dmax)) + 1 ! a fit reads within rv of a position within 2 dmax of the atom's
         ncell = max(1, (self%ldim + side - 1) / side)
         nc    = product(ncell)
         ! the atoms of each cell as linked lists, in atom order

@@ -21,11 +21,11 @@ use simple_starproject
 use simple_starproject_utils
 use simple_string
 use simple_test_utils
-use simple_type_defs, only: canonical_phshift
-use simple_image,     only: image
-use simple_oris,      only: oris
-use simple_fileio,    only: simple_getcwd
-use simple_syslib,    only: simple_rmfile
+use simple_type_defs,      only: canonical_phshift
+use simple_image,          only: image
+use simple_oris,           only: oris
+use simple_fileio,         only: simple_getcwd
+use simple_syslib,         only: simple_rmfile
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED, FORK_STATUS_STOPPED
 implicit none
 
@@ -34,15 +34,15 @@ public :: run_all_starproject_tests
 
 character(len=*), parameter :: TMPDIR = "test_star_tmp"
 ! the origins fixture: particle i alone in stack i, optics group i, at ORIGINS_SMPDS(i) A per pixel
-real,             parameter :: ORIGINS_SMPDS(2) = [1.3, 0.9]
-real,             parameter :: ORIGINS_PX(2,2)  = reshape([2., -1., -3., 0.5], [2,2]) ! (x|y, particle)
-real,             parameter :: ORIGINS_EUL(3,2) = reshape([10., 20., 30., 40., 50., 60.], [3,2])
+real, parameter :: ORIGINS_SMPDS(2) = [1.3, 0.9]
+real, parameter :: ORIGINS_PX(2,2)  = reshape([2., -1., -3., 0.5], [2,2]) ! (x|y, particle)
+real, parameter :: ORIGINS_EUL(3,2) = reshape([10., 20., 30., 40., 50., 60.], [3,2])
 
 !> a particle import in a child: 0 finalised once, 1 finalised twice, 2 exported unfinalised
 type, extends(forked_process) :: star_import_child
     integer      :: what = 0
     type(string) :: dir, fname
-contains
+  contains
     procedure :: execute => run_star_import_child
 end type star_import_child
 
@@ -227,7 +227,7 @@ contains
         t%box   = 200
     end function make_tiltinfo
 
-     !-----------------------------------------------------------------------
+    !-----------------------------------------------------------------------
     ! Helper: Verify the particles2D.star file is valid
     !-----------------------------------------------------------------------
     subroutine test_particle_export_readback(fname, nexpected)
@@ -240,14 +240,14 @@ contains
         call starfile_table__new(tbl)
         call starfile_table__read(tbl, fname, "particles")
         ! iterate objects by hand
-         obj = int(starfile_table__firstobject(tbl))
+        obj = int(starfile_table__firstobject(tbl))
         if (obj < 0) then
             call assert_true(.false., "particle readback: no first object")
             return
         end if
         do
             count = count + 1
-             obj = int(starfile_table__nextobject(tbl))
+            obj = int(starfile_table__nextobject(tbl))
             if (obj < 0) exit
         end do
         ! sanity check: must equal nexpected
@@ -347,8 +347,8 @@ contains
         ! Readback — now file contains TWO objects
         call starfile_table__new(t1)
         call starfile_table__read(t1, fname)
-         nobj1 = int(starfile_table__firstobject(t1))
-         nobj2 = int(starfile_table__nextobject(t1))
+        nobj1 = int(starfile_table__firstobject(t1))
+        nobj2 = int(starfile_table__nextobject(t1))
         call assert_true(nobj1 >= 0, "first object exists")
         call assert_true(nobj2 >= 0, "second object exists")
         call starfile_table__delete(t1)
@@ -387,13 +387,13 @@ contains
         ! Readback first (optics)
         call starfile_table__new(t)
         call starfile_table__read(t, fname, "optics")
-         ok = int(starfile_table__firstobject(t))
+        ok = int(starfile_table__firstobject(t))
         call assert_true(ok >= 0, "optics block found")
         call starfile_table__delete(t)
         ! Readback second (micrographs)
         call starfile_table__new(t)
         call starfile_table__read(t, fname, "micrographs")
-         ok = int(starfile_table__firstobject(t))
+        ok = int(starfile_table__firstobject(t))
         call assert_true(ok >= 0, "micrographs block found")
         call starfile_table__delete(t)
     end subroutine test_starfile_multiple_tables
@@ -482,7 +482,7 @@ contains
             call proj%os_mic%set(i,"intg","mic"//int2str(i)//"_frames.mrc")
             call proj%os_mic%set_state(i,1)
         end do
-        call cl%set("tiltgroupmax", 1.0)   ! force splitting after more than 1 mic/group
+        call cl%set("tiltgroupmax", 1.0) ! force splitting after more than 1 mic/group
         call rp%find_movienames(proj)
         call rp%generate_single_tiltgroup()
         call rp%allocate_opticsgroups(cl,proj)
@@ -524,7 +524,7 @@ contains
         call assert_true(file_exists("movies/mov2.eer"), "second exported movie link resolves")
         call starfile_table__new(checktbl)
         call starfile_table__read(checktbl,fname,"optics")
-         ok = int(starfile_table__firstobject(checktbl))
+        ok = int(starfile_table__firstobject(checktbl))
         call assert_true(ok >= 0,"optics block exists")
 
         call starfile_table__delete(checktbl)
@@ -576,7 +576,7 @@ contains
         call assert_true(file_exists(fname),"micrographs.star created")
         call starfile_table__new(checktbl)
         call starfile_table__read(checktbl,fname,"micrographs")
-         ok = int(starfile_table__firstobject(checktbl))
+        ok = int(starfile_table__firstobject(checktbl))
         call assert_true(ok >= 0, "micrographs table exists")
         call starfile_table__delete(checktbl)
         allocate(sp_project :: proj_without_state)
@@ -857,7 +857,7 @@ contains
         ! the STAR parser contract exercised by this suite.
         call starfile_table__new(tbl)
         call starfile_table__read(tbl, fname, "micrographs")
-         obj = int(starfile_table__firstobject(tbl))
+        obj = int(starfile_table__firstobject(tbl))
         call assert_true(obj >= 0, "micrograph readback: first row exists")
         ok = starfile_table__getValue_string(tbl, EMDL_MICROGRAPH_NAME, micname)
         call assert_true(ok, "micrograph readback: name present")
@@ -868,9 +868,9 @@ contains
         ok = starfile_table__getValue_double(tbl, EMDL_CTF_PHASESHIFT, value)
         call assert_true(ok, "micrograph readback: phase shift present")
         call assert_double(45.0_dp, value, "micrograph readback: phase shift")
-         obj = int(starfile_table__nextobject(tbl))
+        obj = int(starfile_table__nextobject(tbl))
         call assert_true(obj >= 0, "micrograph readback: second row exists")
-         obj = int(starfile_table__nextobject(tbl))
+        obj = int(starfile_table__nextobject(tbl))
         call assert_true(obj < 0, "micrograph readback: exactly two rows")
         call starfile_table__delete(tbl)
     end subroutine test_star_micrographs_readback

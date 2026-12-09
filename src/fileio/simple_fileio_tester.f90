@@ -462,7 +462,7 @@ contains
     end subroutine test_simple_copy_file
 
     subroutine test_file_digest()
-        use simple_file_digest, only: file_digest
+        use simple_file_digest,            only: file_digest
         use, intrinsic :: iso_fortran_env, only: int8, int64
         type(string) :: fname
         integer      :: unit
@@ -505,17 +505,17 @@ contains
         call f4%kill
         call missing%kill
 
-        contains
+    contains
 
-            subroutine write_bytes( fname, bytes )
-                type(string),     intent(in) :: fname
-                character(len=*), intent(in) :: bytes
-                integer :: funit, ios
-                open(newunit=funit, file=fname%to_char(), status='replace', action='write', access='stream', form='unformatted', iostat=ios)
-                call assert_int(0, ios, 'files_identical: open '//fname%to_char())
-                write(funit) bytes
-                close(funit)
-            end subroutine write_bytes
+        subroutine write_bytes( fname, bytes )
+            type(string),     intent(in) :: fname
+            character(len=*), intent(in) :: bytes
+            integer :: funit, ios
+            open(newunit=funit, file=fname%to_char(), status='replace', action='write', access='stream', form='unformatted', iostat=ios)
+            call assert_int(0, ios, 'files_identical: open '//fname%to_char())
+            write(funit) bytes
+            close(funit)
+        end subroutine write_bytes
 
     end subroutine test_files_identical
 

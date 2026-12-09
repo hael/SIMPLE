@@ -1,20 +1,20 @@
 !@descr: fraction-dose fixtures shared by testers: a saved motion model with a fraction dose, and the check of a fraction export to its dose-series manifest
 module simple_test_fraction_dose_fixture
-use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_defs,         only: dp, CWD_GLOB
-use simple_type_defs,    only: OBJFUN_CC
-use simple_string,       only: string
-use simple_string_utils, only: int2str, int2str_pad
-use simple_syslib,       only: simple_chdir, simple_mkdir
-use simple_fileio,       only: file_exists, simple_copy_file, file2rarr
-use simple_parameters,   only: parameters
-use simple_cmdline,      only: cmdline
-use simple_sp_project,   only: sp_project
-use simple_motion_model, only: motion_model
-use simple_image,        only: image
+use, intrinsic :: ieee_arithmetic,     only: ieee_is_finite
+use simple_defs,                       only: dp, CWD_GLOB
+use simple_type_defs,                  only: OBJFUN_CC
+use simple_string,                     only: string
+use simple_string_utils,               only: int2str, int2str_pad
+use simple_syslib,                     only: simple_chdir, simple_mkdir
+use simple_fileio,                     only: file_exists, simple_copy_file, file2rarr
+use simple_parameters,                 only: parameters
+use simple_cmdline,                    only: cmdline
+use simple_sp_project,                 only: sp_project
+use simple_motion_model,               only: motion_model
+use simple_image,                      only: image
 use simple_dose_series_manifest,       only: dose_series_manifest
 use simple_fractionate_model_strategy, only: reconstruct_motion_fractions
-use simple_test_utils,   only: assert_true, assert_false, assert_int, assert_char
+use simple_test_utils,                 only: assert_true, assert_false, assert_int, assert_char
 implicit none
 private
 public :: check_fraction_dose_export, write_saved_model
@@ -233,7 +233,7 @@ contains
 
     !> The complete directional export must describe the saved unfiltered pair for each state.
     subroutine check_fraction_cfar(directory, nstates, box, smpd, mskdiam)
-        use simple_fsc, only: fsc_area_score_result
+        use simple_fsc,  only: fsc_area_score_result
         use simple_math, only: round2even
         type(string), intent(in) :: directory
         integer,      intent(in) :: nstates, box

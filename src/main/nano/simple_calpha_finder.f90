@@ -10,7 +10,7 @@ public :: calpha_finder
 private
 #include "simple_local_flags.inc"
 
-real, parameter :: PI_LOCAL         = 3.14159265358979323846
+real, parameter :: PI_LOCAL = 3.14159265358979323846
 ! Ideal peptide-backbone geometry in Angstroms.
 real, parameter :: N_CA_BOND        = 1.458
 real, parameter :: CA_C_BOND        = 1.525
@@ -26,7 +26,7 @@ type :: calpha_finder
     real(kind=c_float), allocatable :: target_mean(:,:,:)
     real(kind=c_float), allocatable :: target_weight(:,:,:)
     logical                         :: existence = .false.
-contains
+  contains
     procedure :: new
     procedure :: search
     procedure :: kill

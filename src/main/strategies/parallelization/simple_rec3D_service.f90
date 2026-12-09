@@ -5,14 +5,14 @@
 ! the project; the service owns insertion, assembly, post-processing, naming and registration.
 module simple_rec3D_service
 use simple_core_module_api
-use simple_builder,              only: builder
-use simple_parameters,           only: parameters
-use simple_cmdline,              only: cmdline
-use simple_qsys_env,             only: qsys_env
-use simple_refine3D_fnames,      only: refine3D_fsc_fname, refine3D_state_vol_fname
-use simple_rec3D_exec,   only: rec3D_worker_exec, rec3D_master_exec, remove_rec_raw_files, &
+use simple_builder,          only: builder
+use simple_parameters,       only: parameters
+use simple_cmdline,          only: cmdline
+use simple_qsys_env,         only: qsys_env
+use simple_refine3D_fnames,  only: refine3D_fsc_fname, refine3D_state_vol_fname
+use simple_rec3D_exec,       only: rec3D_worker_exec, rec3D_master_exec, remove_rec_raw_files, &
     &rec_assemble_bench, write_rec_assemble_bench, filter_rec_nonuniform_maps
-use simple_state_weight_set,     only: state_weight_set, STATE_WEIGHTS_KIND_PARTITION
+use simple_state_weight_set, only: state_weight_set, STATE_WEIGHTS_KIND_PARTITION
 implicit none
 
 public :: rec3D_request, rec3D_service
@@ -22,11 +22,11 @@ private
 #include "simple_local_flags.inc"
 
 !> weight source: the hard state labels of the particle field
-integer,          parameter :: REC3D_WEIGHTS_HARD     = 1
+integer, parameter :: REC3D_WEIGHTS_HARD = 1
 !> weight source: the state weight set the project registers (m_estimator=flex; workers open it themselves)
-integer,          parameter :: REC3D_WEIGHTS_SET      = 2
+integer, parameter :: REC3D_WEIGHTS_SET = 2
 !> weight source: a transient table the caller owns (FLEX's trial weights; in-process dispatch only)
-integer,          parameter :: REC3D_WEIGHTS_TABLE    = 3
+integer, parameter :: REC3D_WEIGHTS_TABLE = 3
 !> raw: assembled half maps and merged map only; delivered: also post-processing
 integer,          parameter :: REC3D_OUTPUT_RAW       = 1
 integer,          parameter :: REC3D_OUTPUT_DELIVERED = 2
@@ -36,15 +36,15 @@ character(len=*), parameter :: PINDS_FNAME            = 'rec3D_service_pinds.txt
 
 !> What to reconstruct and how
 type :: rec3D_request
-    integer, allocatable :: pinds(:)           !< particle rows of the field, increasing
+    integer, allocatable :: pinds(:) !< particle rows of the field, increasing
     real, allocatable    :: weights_table(:,:) !< REC3D_WEIGHTS_TABLE: (size(pinds), nstates)
     integer              :: weights  = REC3D_WEIGHTS_HARD
     integer              :: output   = REC3D_OUTPUT_DELIVERED
-    type(string)         :: prefix             !< blank: the canonical recvol_stateNN names
+    type(string)         :: prefix !< blank: the canonical recvol_stateNN names
     logical              :: register = .false. !< state maps and FSCs into the project out segment
     integer              :: dispatch = REC3D_DISPATCH_INPROC
     ! settings the reconstruction takes instead of the caller's parameters, which execute restores after
-    integer :: nstates       = 0       !< states (weight columns); 0: params%nstates
+    integer :: nstates       = 0 !< states (weight columns); 0: params%nstates
     logical :: one_part      = .false. !< a single part (nparts, part, numlen 1)
     logical :: no_nonuniform = .false. !< no nonuniform filter
     logical :: no_trail_rec  = .false. !< no trailing reconstruction

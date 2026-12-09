@@ -3,39 +3,39 @@ module simple_strategy2D_matcher
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_pftc_srch_api
 use simple_classaverager
-use simple_binoris_io,               only: binwrite_oritab
-use simple_eo_partition,             only: ensure_field_halves
-use simple_strategy2D_alloc,         only: clean_strategy2D, prep_strategy2D_batch, prep_strategy2D_glob, &
-                                           s2D, set_strategy2D_stoch_bound, is_fresh_2D_start, prep_strategy2D_inpl_bank
-use simple_builder,                  only: builder
-use simple_qsys_funs,                only: qsys_declare_part_finished
-use simple_syslib,                   only: get_peak_rss_bytes, get_node_mem_in_use_bytes
-use simple_matcher_ptcl_io,          only: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, &
+use simple_binoris_io,                only: binwrite_oritab
+use simple_eo_partition,              only: ensure_field_halves
+use simple_strategy2D_alloc,          only: clean_strategy2D, prep_strategy2D_batch, prep_strategy2D_glob, &
+    s2D, set_strategy2D_stoch_bound, is_fresh_2D_start, prep_strategy2D_inpl_bank
+use simple_builder,                   only: builder
+use simple_qsys_funs,                 only: qsys_declare_part_finished
+use simple_syslib,                    only: get_peak_rss_bytes, get_node_mem_in_use_bytes
+use simple_matcher_ptcl_io,           only: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, &
     &write_ptcl_read_bench_context, ptcl_read_session, ptcl_buffer_budget
-use simple_eul_prob_tab_utils,       only: prob_readout, prob_readout_fname, write_prob_readout, PROB_READOUT_2D_DENSE, &
+use simple_eul_prob_tab_utils,        only: prob_readout, prob_readout_fname, write_prob_readout, PROB_READOUT_2D_DENSE, &
     &prob_fill_profile, write_fill_profile_bench, &
     &PROB_READOUT_2D_SPARSE, prob_insert_inpl
-use simple_matcher_memory,           only: matcher_memory_terms, matcher_batch_capacity
-use simple_strategy2D,               only: strategy2D_per_ptcl
-use simple_matcher_pftc_prep,        only: prep_pftc4align2D
-use simple_matcher_smpl_and_lplims,  only: set_bp_range2d, sample_ptcls4update2D, refine2D_requires_full_assignment, &
-                                           refine2D_blends_carryover, master_draws_sample2D, sample_ptcls4prob2D
-use simple_matcher_ptcl_batch,       only: alloc_ptcl_imgs, build_batch_particles2D, clean_batch_particles2D, &
+use simple_matcher_memory,            only: matcher_memory_terms, matcher_batch_capacity
+use simple_strategy2D,                only: strategy2D_per_ptcl
+use simple_matcher_pftc_prep,         only: prep_pftc4align2D
+use simple_matcher_smpl_and_lplims,   only: set_bp_range2d, sample_ptcls4update2D, refine2D_requires_full_assignment, &
+    refine2D_blends_carryover, master_draws_sample2D, sample_ptcls4prob2D
+use simple_matcher_ptcl_batch,        only: alloc_ptcl_imgs, build_batch_particles2D, clean_batch_particles2D, &
     &write_sigma2_bench_context, write_sigma2_bench_timings, crop_particles2D, check_pass_team
-use simple_imgarr_utils,             only: alloc_imgarr
-use simple_strategy2D_greedy,        only: strategy2D_greedy
-use simple_strategy2D_greedy_smpl,   only: strategy2D_greedy_smpl
-use simple_strategy2D_inpl,          only: strategy2D_inpl
-use simple_strategy2D_inpl_smpl,     only: strategy2D_inpl_smpl
-use simple_strategy2D_snhc,          only: strategy2D_snhc
-use simple_strategy2D_snhc_smpl,     only: strategy2D_snhc_smpl
-use simple_strategy2D_snhc_smpl_many,only: strategy2D_snhc_smpl_many
-use simple_strategy2D_prob,          only: strategy2D_prob
-use simple_strategy2D_srch,          only: strategy2D_spec
-use simple_strategy2D_tseries,       only: strategy2D_tseries
-use simple_eul_prob_tab2D,           only: eul_prob_tab2D
-use simple_shiftmap_srch,            only: setup_shiftmap_srch
-use simple_matcher_2Dprep,           only: ptcl_on_disk
+use simple_imgarr_utils,              only: alloc_imgarr
+use simple_strategy2D_greedy,         only: strategy2D_greedy
+use simple_strategy2D_greedy_smpl,    only: strategy2D_greedy_smpl
+use simple_strategy2D_inpl,           only: strategy2D_inpl
+use simple_strategy2D_inpl_smpl,      only: strategy2D_inpl_smpl
+use simple_strategy2D_snhc,           only: strategy2D_snhc
+use simple_strategy2D_snhc_smpl,      only: strategy2D_snhc_smpl
+use simple_strategy2D_snhc_smpl_many, only: strategy2D_snhc_smpl_many
+use simple_strategy2D_prob,           only: strategy2D_prob
+use simple_strategy2D_srch,           only: strategy2D_spec
+use simple_strategy2D_tseries,        only: strategy2D_tseries
+use simple_eul_prob_tab2D,            only: eul_prob_tab2D
+use simple_shiftmap_srch,             only: setup_shiftmap_srch
+use simple_matcher_2Dprep,            only: ptcl_on_disk
 implicit none
 
 public :: refine2D_exec
@@ -65,7 +65,7 @@ contains
     !!  and sigma2 rows; a distributed worker writes its class-sum contribution, shared memory returns with the sums in
     !!  the class averager for the strategy to restore. l_frac: whether this iteration blends carried class sums
     subroutine refine2D_exec( params, build, cline, which_iter, l_frac )
-        use simple_decay_funs,  only: extremal_decay2D
+        use simple_decay_funs, only: extremal_decay2D
         class(parameters), target, intent(inout) :: params
         class(builder), target,    intent(inout) :: build
         class(cmdline),            intent(inout) :: cline
@@ -260,7 +260,7 @@ contains
         call qsys_declare_part_finished(p_ptr, string('simple_strategy2D_matcher :: refine2D_exec'))
         call maybe_write_bench(which_iter)
 
-contains
+    contains
 
         subroutine init_ctrl()
             ctrl%refine_flag       = trim(p_ptr%refine)
@@ -457,16 +457,16 @@ contains
                     allocate(strategy2D_greedy :: strategy2Dsrch(iptcl_batch)%ptr)
                 else
                     select case(trim(ctrl%refine_flag))
-                    case('greedy')
-                        allocate(strategy2D_greedy         :: strategy2Dsrch(iptcl_batch)%ptr)
-                    case('greedy_smpl')
-                        allocate(strategy2D_greedy_smpl    :: strategy2Dsrch(iptcl_batch)%ptr)
-                    case('snhc_smpl')
-                        allocate(strategy2D_snhc_smpl      :: strategy2Dsrch(iptcl_batch)%ptr)
-                    case('snhc_smpl_many')
-                        allocate(strategy2D_snhc_smpl_many :: strategy2Dsrch(iptcl_batch)%ptr)
-                    case default
-                        allocate(strategy2D_snhc           :: strategy2Dsrch(iptcl_batch)%ptr)
+                        case('greedy')
+                            allocate(strategy2D_greedy         :: strategy2Dsrch(iptcl_batch)%ptr)
+                        case('greedy_smpl')
+                            allocate(strategy2D_greedy_smpl    :: strategy2Dsrch(iptcl_batch)%ptr)
+                        case('snhc_smpl')
+                            allocate(strategy2D_snhc_smpl      :: strategy2Dsrch(iptcl_batch)%ptr)
+                        case('snhc_smpl_many')
+                            allocate(strategy2D_snhc_smpl_many :: strategy2Dsrch(iptcl_batch)%ptr)
+                        case default
+                            allocate(strategy2D_snhc           :: strategy2Dsrch(iptcl_batch)%ptr)
                     end select
                 endif
             else
@@ -485,20 +485,20 @@ contains
                         endif
                     else
                         select case(trim(ctrl%refine_flag))
-                        case('greedy_smpl')
-                            allocate(strategy2D_greedy_smpl :: strategy2Dsrch(iptcl_batch)%ptr)
-                        case default
-                            allocate(strategy2D_greedy      :: strategy2Dsrch(iptcl_batch)%ptr)
+                            case('greedy_smpl')
+                                allocate(strategy2D_greedy_smpl :: strategy2Dsrch(iptcl_batch)%ptr)
+                            case default
+                                allocate(strategy2D_greedy      :: strategy2Dsrch(iptcl_batch)%ptr)
                         end select
                     endif
                 else
                     select case(trim(ctrl%refine_flag))
-                    case('snhc_smpl')
-                        allocate(strategy2D_snhc_smpl      :: strategy2Dsrch(iptcl_batch)%ptr)
-                    case('snhc_smpl_many')
-                        allocate(strategy2D_snhc_smpl_many :: strategy2Dsrch(iptcl_batch)%ptr)
-                    case default
-                        allocate(strategy2D_snhc           :: strategy2Dsrch(iptcl_batch)%ptr)
+                        case('snhc_smpl')
+                            allocate(strategy2D_snhc_smpl      :: strategy2Dsrch(iptcl_batch)%ptr)
+                        case('snhc_smpl_many')
+                            allocate(strategy2D_snhc_smpl_many :: strategy2Dsrch(iptcl_batch)%ptr)
+                        case default
+                            allocate(strategy2D_snhc           :: strategy2Dsrch(iptcl_batch)%ptr)
                     end select
                 endif
             endif
@@ -563,7 +563,7 @@ contains
 
         subroutine maybe_write_bench(which_iter)
             use, intrinsic :: iso_fortran_env, only: int64, real64
-            use simple_bench_io, only: open_bench_report
+            use simple_bench_io,               only: open_bench_report
             integer, intent(in) :: which_iter
             integer(int64) :: peak_rss
             real(real64)   :: peak_rss_gib

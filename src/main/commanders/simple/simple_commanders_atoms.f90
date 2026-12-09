@@ -2,8 +2,8 @@
 module simple_commanders_atoms
 use simple_commanders_api
 use simple_nanoparticle_utils
-use simple_nanoparticle, only: nanoparticle
-use simple_atoms,        only: atoms
+use simple_nanoparticle,  only: nanoparticle
+use simple_atoms,         only: atoms
 use simple_calpha_finder, only: calpha_finder
 implicit none
 #include "simple_local_flags.inc"
@@ -148,7 +148,7 @@ contains
         real               :: rot_mat(3,3), trans_vec(3), scale
         call params%new(cline)
         if( .not. cline%defined('maxits') )params%maxits = 5
-        addr = 1 + sizeof(scale) * 9    ! rot_mat is of size 3x3
+        addr = 1 + sizeof(scale) * 9 ! rot_mat is of size 3x3
         nl   = nlines(params%fname)
         if( nl == 0 ) return
         call fopen(fnr, FILE=params%fname, STATUS='OLD', action='READ', iostat=file_stat, iomsg=io_message)
@@ -300,7 +300,7 @@ contains
         ! end gracefully
         call simple_end('**** SIMPLE_CRYS_SCORE NORMAL STOP ****')
 
-      contains
+    contains
 
         ! compute the distribution of the dists around the reference distance points
         subroutine compute_stats(pos_mat, ref_dists, out_stats, msk)
@@ -583,7 +583,7 @@ contains
         call sim_vol%read(sim_vol_file)
         call exp_vol%read_and_crop(params%vols(1), params%smpd, box_new, smpd_new)
         call exp_vol%write(upscale_vol_file)
-        call molecule%map_validate(exp_vol, sim_vol)!, filename='map_val_coor')
+        call molecule%map_validate(exp_vol, sim_vol) !, filename='map_val_coor')
         call molecule%kill()
         call exp_vol%kill()
         call sim_vol%kill()

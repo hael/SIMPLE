@@ -29,13 +29,13 @@ use simple_string,                  only: string
 use simple_cmdline,                 only: cmdline
 use simple_commander_base,          only: commander_base
 use simple_forked_process,          only: forked_process, FORK_STATUS_RUNNING, FORK_STATUS_SKIPPED,&
-                                         &FORK_STATUS_FAILED, FORK_STATUS_STOPPED
+    &FORK_STATUS_FAILED, FORK_STATUS_STOPPED
 use simple_gui_assembler,           only: gui_stage_status, GUI_STAGE_STATUS_UNKNOWN, GUI_STAGE_STATUS_RUNNING,&
-                                         &GUI_STAGE_STATUS_FAILED, GUI_STAGE_STATUS_FINISHED, GUI_STAGE_STATUS_SKIPPED
+    &GUI_STAGE_STATUS_FAILED, GUI_STAGE_STATUS_FINISHED, GUI_STAGE_STATUS_SKIPPED
 use simple_qsys_job_record,         only: cancel_unfinished_jobs
 use simple_stream_pipe,             only: stream_pipe
 use simple_stream_master_stage_ids, only: stage_job_name, stage_label, open_stage_pipes, close_stage_pipes,&
-                                         &close_other_pipe_ends, master_fds, stage_fds
+    &close_other_pipe_ends, master_fds, stage_fds
 implicit none
 
 public :: stream_master_stage, stream_master_stage_fork, fork_gui_status
@@ -48,20 +48,20 @@ integer, parameter :: UPDATE_PARTIAL_RETRIES = 200 ! about 2 s of EAGAIN retries
 type, extends(forked_process) :: stream_master_stage_fork
     integer                            :: id = 0
     class(commander_base), allocatable :: commander
-contains
+  contains
     procedure :: execute => execute_stage
 end type stream_master_stage_fork
 
 type :: stream_master_stage
     integer                        :: id               = 0
-    type(stream_master_stage_fork) :: fork        ! holds the stage's command line (set_cline)
-    type(stream_pipe)              :: reader      ! the stage's GUI messages
-    type(stream_pipe)              :: writer      ! the GUI updates, to a stage that reads them
+    type(stream_master_stage_fork) :: fork ! holds the stage's command line (set_cline)
+    type(stream_pipe)              :: reader ! the stage's GUI messages
+    type(stream_pipe)              :: writer ! the GUI updates, to a stage that reads them
     character(len=:), allocatable  :: last_update ! the last update sent since the stage started
     logical                        :: l_updates        = .false.
     logical                        :: l_stop_requested = .false.
     logical                        :: l_exists         = .false.
-contains
+  contains
     procedure :: new
     procedure :: start
     procedure :: skip

@@ -13,7 +13,7 @@ private
 !! object belongs to strategy3D_pftc (simple_strategy3D_pftc).
 type, abstract :: strategy3D
     type(strategy3D_spec) :: spec
-contains
+  contains
     procedure(generic_new),         deferred :: new
     procedure(generic_srch),        deferred :: srch
     procedure(generic_oris_assign), deferred :: oris_assign

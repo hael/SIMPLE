@@ -47,14 +47,14 @@
 module simple_stream_stage_refpick
 use simple_defs,                        only: logfhandle, STDLEN, PATH_HERE, PATH_PARENT
 use simple_defs_fname,                  only: TERM_STREAM, PICKREFS_FBODY, STREAM_MOLDIAM, DIR_PICKER,&
-                                             &DIR_EXTRACT
+    &DIR_EXTRACT
 use simple_defs_stream,                 only: DIR_STREAM, DIR_STREAM_COMPLETED, SHORTWAIT, WAITTIME, INACTIVE_TIME,&
-                                             &STREAM_IDLE_MARKER, STREAM_FINISHED_MARKER
+    &STREAM_IDLE_MARKER, STREAM_FINISHED_MARKER
 use simple_defs_environment,            only: SIMPLE_STREAM_PICK_PARTITION
 use simple_error,                       only: simple_exception
 use simple_string,                      only: string
 use simple_fileio,                      only: del_file, file_exists, simple_abspath, simple_getcwd, simple_rmdir, simple_touch,&
-                                             &simple_rename
+    &simple_rename
 use simple_syslib,                      only: dir_exists, simple_mkdir
 use simple_timer,                       only: simple_gettime, cast_time_char
 use simple_cmdline,                     only: cmdline
@@ -72,8 +72,8 @@ use simple_ptcl_sieve,                  only: DEFAULT_COARSE_BOX
 use simple_gui_utils,                   only: mrc2jpeg_tiled
 use simple_gui_metadata_utils,          only: max_metadata_size
 use simple_gui_metadata_types,          only: GUI_METADATA_STREAM_REFERENCE_PICKING_TYPE,&
-                                             &GUI_METADATA_STREAM_REFERENCE_PICKING_MICROGRAPH_TYPE,&
-                                             &GUI_METADATA_STREAM_REFERENCE_PICKING_CLS2D_TYPE
+    &GUI_METADATA_STREAM_REFERENCE_PICKING_MICROGRAPH_TYPE,&
+    &GUI_METADATA_STREAM_REFERENCE_PICKING_CLS2D_TYPE
 use simple_gui_metadata_micrograph,     only: gui_metadata_micrograph
 use simple_gui_metadata_cavg2D,         only: gui_metadata_cavg2D
 use simple_gui_metadata_stream_picking, only: gui_metadata_stream_picking
@@ -89,42 +89,42 @@ public :: run_all_stream_stage_refpick_tests
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: NTHUMB_MAX          = 20                 ! most recent micrograph thumbnails sent to the GUI
+integer,          parameter :: NTHUMB_MAX          = 20 ! most recent micrograph thumbnails sent to the GUI
 integer,          parameter :: DEFAULT_EXTRACT_BOX = DEFAULT_COARSE_BOX ! smallest extraction box
-integer,          parameter :: STAR_EVERY_NMICS    = 1000               ! below this many micrographs the STAR file is rewritten on every import...
-integer,          parameter :: STAR_STEP_NMICS     = 100                ! ...above it, every this many new micrographs
-character(len=*), parameter :: PICKREFS_JOB_DIR    = 'make_pickrefs'    ! the folder of the make_pickrefs job
+integer,          parameter :: STAR_EVERY_NMICS    = 1000 ! below this many micrographs the STAR file is rewritten on every import...
+integer,          parameter :: STAR_STEP_NMICS     = 100 ! ...above it, every this many new micrographs
+character(len=*), parameter :: PICKREFS_JOB_DIR    = 'make_pickrefs' ! the folder of the make_pickrefs job
 
 ! Components and steps are public so simple_stream_stage_refpick_tester can assemble a stage
 ! and run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_refpick
     type(parameters), allocatable :: params
     ! allocatable (compile-time policy), allocated in init_params and released in kill
-    type(cmdline), allocatable        :: cline_exec                    ! command line of the pick_extract worker jobs
-    type(cmdline), allocatable        :: cline_pickrefs                ! make_pickrefs, run once the pixel size is known
+    type(cmdline), allocatable        :: cline_exec ! command line of the pick_extract worker jobs
+    type(cmdline), allocatable        :: cline_pickrefs ! make_pickrefs, run once the pixel size is known
     type(qsys_env), allocatable       :: qenv
-    type(qsys_env), allocatable       :: qenv_local                    ! jobs that run on this machine (make_pickrefs)
-    type(qsys_async_job)              :: pickrefs_job                  ! make_pickrefs, once
-    type(sp_project), allocatable     :: spproj                        ! every imported micrograph; stacks and particles when written
-    type(stream_job_sets)             :: sets                          ! one per upstream project, picked and extracted by one job
-    type(stream_watcher)              :: project_buff                  ! completed preprocessing projects
+    type(qsys_env), allocatable       :: qenv_local ! jobs that run on this machine (make_pickrefs)
+    type(qsys_async_job)              :: pickrefs_job ! make_pickrefs, once
+    type(sp_project), allocatable     :: spproj ! every imported micrograph; stacks and particles when written
+    type(stream_job_sets)             :: sets ! one per upstream project, picked and extracted by one job
+    type(stream_watcher)              :: project_buff ! completed preprocessing projects
     type(starproject_stream)          :: starproj_stream
-    type(stream_pipe)                 :: pipe                          ! to the master
+    type(stream_pipe)                 :: pipe ! to the master
     type(gui_metadata_stream_picking) :: meta_status
     type(gui_metadata_micrograph)     :: meta_micrograph
     type(gui_metadata_cavg2D)         :: meta_pickrefs
-    type(string), allocatable         :: set_projects(:)               ! imported sets (completed folder), in import order
-    type(string), allocatable         :: restored_sources(:)           ! restart: upstream projects for the watcher history
-    type(string)                      :: cwd                           ! absolute stage directory
-    integer                           :: n_mics_submitted    = 0       ! micrographs sent to picking
-    integer                           :: nptcls_glob         = 0       ! particles of the imported micrographs
+    type(string), allocatable         :: set_projects(:) ! imported sets (completed folder), in import order
+    type(string), allocatable         :: restored_sources(:) ! restart: upstream projects for the watcher history
+    type(string)                      :: cwd ! absolute stage directory
+    integer                           :: n_mics_submitted    = 0 ! micrographs sent to picking
+    integer                           :: nptcls_glob         = 0 ! particles of the imported micrographs
     integer                           :: n_failed_jobs       = 0
-    integer                           :: nmic_star           = 0       ! micrographs in the last STAR snapshot (above STAR_EVERY_NMICS)
+    integer                           :: nmic_star           = 0 ! micrographs in the last STAR snapshot (above STAR_EVERY_NMICS)
     integer                           :: prev_stacksz        = 0
-    integer                           :: box                 = 0       ! the extraction box make_pickrefs decided (px)
-    integer                           :: last_injection      = 0       ! time of the last import
-    integer                           :: last_watch          = 0       ! time of the last watch of the upstream folder
-    integer                           :: upstream_done_since = 0       ! when preprocessing was first seen idle or stopped; 0: it is not
+    integer                           :: box                 = 0 ! the extraction box make_pickrefs decided (px)
+    integer                           :: last_injection      = 0 ! time of the last import
+    integer                           :: last_watch          = 0 ! time of the last watch of the upstream folder
+    integer                           :: upstream_done_since = 0 ! when preprocessing was first seen idle or stopped; 0: it is not
     logical                           :: l_attached          = .false. ! the upstream completed-projects folder exists and is watched
     logical                           :: l_waiting_logged    = .false.
     logical                           :: l_pickrefs_found    = .false. ! the input picking references exist
@@ -135,8 +135,8 @@ type :: stream_stage_refpick
     logical                           :: l_exists            = .false.
     ! waits (s); tests set them to 0, and settle_s to -1 to take files written in the same second
     integer :: settle_s = SHORTWAIT ! an upstream project is taken once untouched longer than this
-    integer :: wait_s   = WAITTIME  ! pause at the end of a pass
-contains
+    integer :: wait_s   = WAITTIME ! pause at the end of a pass
+  contains
     procedure :: new
     procedure :: iterate
     procedure :: finished

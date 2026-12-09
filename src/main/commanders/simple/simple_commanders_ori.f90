@@ -297,7 +297,7 @@ contains
                 ! generate population stats
                 call build%spproj_field%get_pops(tmp, 'proj')
                 nprojs         = size(tmp)
-                pops           = pack(tmp, tmp > 0.5)                   !! realloc warning
+                pops           = pack(tmp, tmp > 0.5) !! realloc warning
                 frac_populated = real(size(pops))/real(params%nspace)
                 popmin         = minval(pops)
                 popmax         = maxval(pops)
@@ -517,7 +517,7 @@ contains
             ! output
             fname = params%fbody//'.bild'
             call fopen(funit, status='REPLACE', action='WRITE', file=fname,iostat=io_stat)
-             if(io_stat/=0)call fileiochk("simple_commanders_ori::exec_vizoris fopen failed "//fname%to_char(), io_stat)
+            if(io_stat/=0)call fileiochk("simple_commanders_ori::exec_vizoris fopen failed "//fname%to_char(), io_stat)
             ! header
             write(funit,'(A)')".translate 0.0 0.0 0.0"
             write(funit,'(A)')".scale 10"
@@ -548,7 +548,7 @@ contains
                 xyz_end   = (1.05 + scale/4.) * xyz_start
                 radius    = max(maxradius * scale, 0.002)
                 write(funit,'(A,F7.3,F7.3,F7.3,F7.3,F7.3,F7.3,F6.3)')&
-                &'.cylinder ', xyz_start, xyz_end, radius
+                    &'.cylinder ', xyz_start, xyz_end, radius
             enddo
             call fclose(funit)
         else
@@ -557,7 +557,7 @@ contains
             fname  = params%fbody//'_motion.bild'
             radius = 0.02
             call fopen(funit, status='REPLACE', action='WRITE', file=fname, iostat=io_stat)
-             if(io_stat/=0)call fileiochk("simple_commanders_ori::exec_vizoris fopen failed ", io_stat)
+            if(io_stat/=0)call fileiochk("simple_commanders_ori::exec_vizoris fopen failed ", io_stat)
             write(funit,'(A)')".translate 0.0 0.0 0.0"
             write(funit,'(A)')".scale 1"
             write(funit,'(A)')".sphere 0 0 0 0.1"
@@ -652,7 +652,7 @@ contains
         enddo
         !$omp parallel do default(shared) private(j,k,c,top3) schedule(static) proc_bind(close)
         do j = 1,n
-            top3 = -2.   ! the three largest cosines, in descending order
+            top3 = -2. ! the three largest cosines, in descending order
             do k = 1,n*nsym
                 if( (k-1)/nsym + 1 == j ) cycle
                 c = dot_product(normals(:,j), symnormals(:,k))
@@ -762,7 +762,7 @@ contains
         ! end gracefully
         call simple_end('**** SIMPLE_CHECK_STATES NORMAL STOP ****')
 
-      contains
+    contains
 
         subroutine read_state_order( fname, order )
             class(string), intent(in)  :: fname

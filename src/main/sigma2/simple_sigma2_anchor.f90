@@ -2,9 +2,9 @@
 module simple_sigma2_anchor
 use, intrinsic :: iso_fortran_env, only: int32, int64, real32, real64
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_read_header, &
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_read_header, &
     &sigma2_state_read_global, SIGMA2_PROV_PSPEC, SIGMA2_STATE_COMMITTED
-use simple_syslib, only: simple_atomic_replace
+use simple_syslib,                 only: simple_atomic_replace
 implicit none
 private
 public :: prepare_sigma2_anchor, read_sigma2_anchor, sigma2_anchor_band_stats, blend_sigma2, sigma2_flat_ceiling

@@ -5,16 +5,16 @@
 module simple_gtk_display_panel
 use, intrinsic :: iso_c_binding, only: c_ptr, c_int, c_double, c_float, c_null_char, c_null_ptr, c_funloc, c_loc, &
     c_f_pointer, c_associated
-use simple_defs,          only: dp
-use simple_defs_gtk,      only: GTKUI_BRIGHTNESS_LIM, GTKUI_CONTRAST_LIM, GTKUI_HIST_NBINS, GTKUI_HIST_W, GTKUI_HIST_H, &
+use simple_defs,                 only: dp
+use simple_defs_gtk,             only: GTKUI_BRIGHTNESS_LIM, GTKUI_CONTRAST_LIM, GTKUI_HIST_NBINS, GTKUI_HIST_W, GTKUI_HIST_H, &
     GTKUI_HIT_RADIUS, GTKUI_SLIDER_W, GTKUI_SMALL_PX, GTKUI_MESSAGE_PX, GTKUI_U_MIDDOT, GTKUI_U_TIMES, GTKUI_U_UP, &
     GTKUI_U_DOWN, GTKUI_U_LEFT, GTKUI_U_RIGHT, GTKUI_KEY_LEFT, GTKUI_KEY_UP, GTKUI_KEY_RIGHT, GTKUI_KEY_DOWN, &
     GTKUI_COLOR_FG, GTKUI_COLOR_BARS, GTKUI_COLOR_MIN, GTKUI_COLOR_MAX, GTKUI_COLOR_RANGE
-use simple_stack_display, only: stack_display
-use simple_string_utils,  only: int2str_sep, real2str_sig
-use simple_gtk_utils,     only: gtkui_event_xy, gtkui_event_keyval, gtkui_set_cursor
-use simple_gtk_draw,      only: gtkui_font_new, gtkui_font_free, gtkui_set_rgb, gtkui_draw_text
-use gtk,   only: gtk_grid_new, gtk_grid_attach, gtk_grid_set_row_spacing, gtk_grid_set_column_spacing, gtk_label_new, &
+use simple_stack_display,        only: stack_display
+use simple_string_utils,         only: int2str_sep, real2str_sig
+use simple_gtk_utils,            only: gtkui_event_xy, gtkui_event_keyval, gtkui_set_cursor
+use simple_gtk_draw,             only: gtkui_font_new, gtkui_font_free, gtkui_set_rgb, gtkui_draw_text
+use gtk,                         only: gtk_grid_new, gtk_grid_attach, gtk_grid_set_row_spacing, gtk_grid_set_column_spacing, gtk_label_new, &
     gtk_label_set_xalign, gtk_scale_new, gtk_scale_set_draw_value, gtk_spin_button_new, gtk_widget_set_size_request, &
     gtk_widget_set_hexpand, gtk_button_new_with_label, gtk_drawing_area_new, gtk_widget_set_can_focus, &
     gtk_widget_add_events, gtk_widget_queue_draw, gtk_widget_grab_focus, gtk_widget_has_focus, &
@@ -22,9 +22,9 @@ use gtk,   only: gtk_grid_new, gtk_grid_attach, gtk_grid_set_row_spacing, gtk_gr
     gtk_widget_get_display, gtk_adjustment_new, gtk_adjustment_get_value, gtk_adjustment_set_value, g_signal_connect, &
     TRUE, FALSE, GTK_ORIENTATION_HORIZONTAL, GDK_BUTTON_PRESS_MASK, GDK_BUTTON_RELEASE_MASK, GDK_POINTER_MOTION_MASK, &
     GDK_KEY_PRESS_MASK, GDK_FOCUS_CHANGE_MASK
-use g,     only: g_object_unref
-use gdk,   only: gdk_cursor_new_from_name
-use cairo, only: cairo_rectangle, cairo_fill, cairo_stroke, cairo_set_line_width, cairo_move_to, cairo_line_to, &
+use g,                           only: g_object_unref
+use gdk,                         only: gdk_cursor_new_from_name
+use cairo,                       only: cairo_rectangle, cairo_fill, cairo_stroke, cairo_set_line_width, cairo_move_to, cairo_line_to, &
     cairo_set_dash, cairo_close_path, cairo_fill_preserve
 implicit none
 
@@ -36,11 +36,11 @@ type :: gtkui_display_panel
     type(stack_display), pointer :: disp     => null()
     type(c_ptr)                  :: root = c_null_ptr, hist = c_null_ptr, adj_bright = c_null_ptr, adj_contrast = c_null_ptr
     type(c_ptr)                  :: notify = c_null_ptr, font = c_null_ptr, cursor_ew = c_null_ptr
-    real(dp)                     :: hb(4)    = 0._dp   ! histogram plot: left, top, right, bottom
+    real(dp)                     :: hb(4)    = 0._dp ! histogram plot: left, top, right, bottom
     logical                      :: hist_ok  = .false.
     logical                      :: syncing  = .false. ! adjustments set from the model, not by the user
-    integer                      :: drag     = 0       ! dragged limit: 1 Min, 2 Max, 0 none
-    integer                      :: active   = 1       ! the limit the arrow keys move
+    integer                      :: drag     = 0 ! dragged limit: 1 Min, 2 Max, 0 none
+    integer                      :: active   = 1 ! the limit the arrow keys move
     real(dp)                     :: drag_off = 0._dp
   contains
     procedure :: new

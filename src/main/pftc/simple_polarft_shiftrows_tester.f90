@@ -199,42 +199,42 @@ contains
             call pftc%shiftrows_copies(SHIFTMAP_WINDOW, ip)
             do it = 1, 2
                 do ipr = 1, 2
-                        lwmax  = -huge(1.d0)
-                        lphmax = -huge(1.d0)
-                        mo = 1
-                        ro = 1
-                        do m = 1, nsh
-                            do r = 1, nrots
-                                lw = ologa(m) - PRIORS(ipr) * orho2(m) - 0.3d0 * TPHYS(it) * oracle(r,m)
-                                if( lw > lwmax )then
-                                    lwmax = lw
-                                    mo = m
-                                    ro = r
-                                endif
-                                lphmax = max(lphmax, ologa(m) - PRIORS(ipr) * orho2(m) - TPHYS(it) * oracle(r,m))
-                            enddo
+                    lwmax  = -huge(1.d0)
+                    lphmax = -huge(1.d0)
+                    mo = 1
+                    ro = 1
+                    do m = 1, nsh
+                        do r = 1, nrots
+                            lw = ologa(m) - PRIORS(ipr) * orho2(m) - 0.3d0 * TPHYS(it) * oracle(r,m)
+                            if( lw > lwmax )then
+                                lwmax = lw
+                                mo = m
+                                ro = r
+                            endif
+                            lphmax = max(lphmax, ologa(m) - PRIORS(ipr) * orho2(m) - TPHYS(it) * oracle(r,m))
                         enddo
-                        wsum = 0.d0
-                        wx   = 0.d0
-                        wy   = 0.d0
-                        wr2  = 0.d0
-                        do m = 1, nsh
-                            do r = 1, nrots
-                                lph = ologa(m) - PRIORS(ipr) * orho2(m) - TPHYS(it) * oracle(r,m)
-                                w   = exp(lph - lphmax + omult(m))
-                                wsum = wsum + w
-                                wx   = wx  + w * osh(1,m)
-                                wy   = wy  + w * osh(2,m)
-                                wr2  = wr2 + w * orho2(m)
-                            enddo
+                    enddo
+                    wsum = 0.d0
+                    wx   = 0.d0
+                    wy   = 0.d0
+                    wr2  = 0.d0
+                    do m = 1, nsh
+                        do r = 1, nrots
+                            lph = ologa(m) - PRIORS(ipr) * orho2(m) - TPHYS(it) * oracle(r,m)
+                            w   = exp(lph - lphmax + omult(m))
+                            wsum = wsum + w
+                            wx   = wx  + w * osh(1,m)
+                            wy   = wy  + w * osh(2,m)
+                            wr2  = wr2 + w * orho2(m)
                         enddo
-                        sd = sqrt(max(0.d0, wr2 / wsum - (wx / wsum)**2 - (wy / wsum)**2))
-                        call pftc%shiftrows_screen(SHIFTMAP_WINDOW, ip, 1, [1], 0.3d0 * TPHYS(it), PRIORS(ipr), TPHYS(it),&
-                            &irot, xy, loss, sdev)
-                        xyo = shift_ptcl2ref(real(osh(:,mo),sp), pftc%get_rot(ro))
-                        if( irot(1) == ro .and. all(abs(xy - xyo) < 1.e-5) ) nmode = nmode + 1
-                        maxloss  = max(maxloss,  abs(real(loss(1),dp) - oracle(ro,mo)))
-                        maxwidth = max(maxwidth, abs(real(sdev(1),dp) - sd) / max(sd, 1.d-2))
+                    enddo
+                    sd = sqrt(max(0.d0, wr2 / wsum - (wx / wsum)**2 - (wy / wsum)**2))
+                    call pftc%shiftrows_screen(SHIFTMAP_WINDOW, ip, 1, [1], 0.3d0 * TPHYS(it), PRIORS(ipr), TPHYS(it),&
+                        &irot, xy, loss, sdev)
+                    xyo = shift_ptcl2ref(real(osh(:,mo),sp), pftc%get_rot(ro))
+                    if( irot(1) == ro .and. all(abs(xy - xyo) < 1.e-5) ) nmode = nmode + 1
+                    maxloss  = max(maxloss,  abs(real(loss(1),dp) - oracle(ro,mo)))
+                    maxwidth = max(maxwidth, abs(real(sdev(1),dp) - sd) / max(sd, 1.d-2))
                 enddo
             enddo
         enddo

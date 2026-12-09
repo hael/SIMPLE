@@ -44,7 +44,7 @@ contains
         call fit%new([120,90,80], 1.)
         call check(fit%loop_lims(2), [0,-45,-40, 60,44,39], '120x90x80: mode 2')
 
-      contains
+    contains
 
         subroutine check( lims, expected, label )
             integer,          intent(in) :: lims(3,2), expected(6)

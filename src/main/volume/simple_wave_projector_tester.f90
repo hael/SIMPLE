@@ -34,14 +34,14 @@
 ! - Thread identity as above for multislice, whose gradient passes run in chunks of one particle per thread.
 ! - specter's golden images (simple_test_wave_projector_golden_fixture) to the KB lattice's accuracy: see TOL_GOLDEN.
 submodule (simple_wave_projector) simple_wave_projector_tester
-use simple_type_defs,         only: CTFFLAG_YES
-use simple_math_ctf,          only: electron_interaction_constant
-use simple_reconstructor, only: reconstructor
-use simple_cartesian_fourier, only: center_embed_real3d
+use simple_type_defs,                          only: CTFFLAG_YES
+use simple_math_ctf,                           only: electron_interaction_constant
+use simple_reconstructor,                      only: reconstructor
+use simple_cartesian_fourier,                  only: center_embed_real3d
 use simple_test_wave_projector_golden_fixture, only: CENTRES16, CENTRES24, G16_PROJECTION_PAR, G16_PROJECTION_IMG, &
     &G16_FB_NEG_PAR, G16_FB_NEG_IMG, G16_FB_POS_PAR, G16_FB_POS_IMG, G16_RY_NEG_PAR, G16_RY_NEG_IMG, G16_RY_POS_PAR, &
     &G16_RY_POS_IMG, G24_PROJECTION_PAR, G24_PROJECTION_IMG, G24_RY_NEG_PAR, G24_RY_NEG_IMG, G24_FB_POS_PAR, G24_FB_POS_IMG
-use simple_test_utils,        only: assert_true, fix_test_seed
+use simple_test_utils,                         only: assert_true, fix_test_seed
 !$ use omp_lib,                only: omp_get_max_threads, omp_set_num_threads
 implicit none
 
@@ -51,9 +51,9 @@ integer, parameter :: BOX = 24, R = BOX/2, NP = 4
 ! Three-tap window of the PCG lattice: the largest zero-curvature (projection) interior image error of the
 ! parity campaign (box 64, 96, 128: 8.2e-3) and of the golden projection cases here (8.77e-3); seven-tap
 ! window (winsz 3): the parity campaign's 4.9e-4
-real,    parameter :: TOL_GOLDEN    = 1.10e-2
-real,    parameter :: TOL_GOLDEN_W3 = 6.1e-4
-real,    parameter :: SMPD          = 1.0, KV = 300., GAIN = 6.0
+real, parameter :: TOL_GOLDEN    = 1.10e-2
+real, parameter :: TOL_GOLDEN_W3 = 6.1e-4
+real, parameter :: SMPD          = 1.0, KV = 300., GAIN = 6.0
 
 contains
 

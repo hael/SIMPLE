@@ -22,9 +22,9 @@ type :: flex_fit_model
     real(dp), allocatable                  :: eigvals(:)
     real(dp)                               :: sig2_eff = 0.d0 !< calibrated whitened-noise level (raw)
     real(dp)                               :: sig2     = 0.d0 !< floored copy the solves consume
-    integer                                :: ncomp    = 0    !< can shrink at the M-step swap; per-fit
-    type(flex_lattice_volume)              :: mean_vol        !< per-fit mean copy carrying the per-fit mean scale
-    real(dp), allocatable                  :: z(:,:)          !< (npp,ncomp at stage entry); never reallocated
+    integer                                :: ncomp    = 0 !< can shrink at the M-step swap; per-fit
+    type(flex_lattice_volume)              :: mean_vol !< per-fit mean copy carrying the per-fit mean scale
+    real(dp), allocatable                  :: z(:,:) !< (npp,ncomp at stage entry); never reallocated
   contains
     procedure :: kill => flex_fit_model_kill
 end type flex_fit_model
@@ -32,12 +32,12 @@ end type flex_fit_model
 !> the latent product of one embedding pass: per-particle latents, contrast, posterior precision,
 !! residual energies, the even/odd half solutions, the per-component reliability and the prior
 type :: flex_latent
-    real(dp), allocatable :: z(:,:)             !< (nptcls,ncomp)
-    real(dp), allocatable :: contrast(:)        !< (nptcls)
-    real(dp), allocatable :: precision(:,:,:)   !< (ncomp,ncomp,nptcls) posterior precision per particle
+    real(dp), allocatable :: z(:,:) !< (nptcls,ncomp)
+    real(dp), allocatable :: contrast(:) !< (nptcls)
+    real(dp), allocatable :: precision(:,:,:) !< (ncomp,ncomp,nptcls) posterior precision per particle
     real(dp), allocatable :: resid_energy(:), resid_mean_energy(:)
-    real(dp), allocatable :: zhalf(:,:,:)       !< (nptcls,ncomp,2) even/odd Fourier-half solutions
-    real(dp), allocatable :: comp_rho(:)        !< (ncomp) per-component cross-half reliability
+    real(dp), allocatable :: zhalf(:,:,:) !< (nptcls,ncomp,2) even/odd Fourier-half solutions
+    real(dp), allocatable :: comp_rho(:) !< (ncomp) per-component cross-half reliability
     real(dp), allocatable :: prior_precision(:) !< (ncomp)
   contains
     procedure :: kill => latent_kill

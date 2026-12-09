@@ -8,7 +8,7 @@ use simple_fileio,       only: file_exists, simple_getcwd, simple_rmdir
 use simple_syslib,       only: simple_mkdir, get_process_id, dir_exists
 use simple_sp_project,   only: sp_project
 use simple_optics_maps,  only: publish_optics_map, import_latest_optics_map, latest_optics_map_id,&
-                               &copy_project_with_optics_map
+    &copy_project_with_optics_map
 implicit none
 private
 public :: run_all_optics_maps_tests

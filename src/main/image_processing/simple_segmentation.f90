@@ -166,37 +166,37 @@ contains
             npeaks = 0
         endif
 
-        contains
+    contains
 
-            subroutine threshold_for_npeaks( npeaks_target, lower )
-                integer, intent(in) :: npeaks_target
-                logical, intent(in) :: lower
-                integer :: ind
-                if( allocated(work) ) deallocate(work)
-                allocate(work(n), source=x)
-                call hpsort(work)
-                if( lower )then
-                    ind    = min(n, max(1, npeaks_target))
-                    t      = work(ind)
-                    npeaks = count(x <= t)
-                else
-                    ind    = max(1, n - max(1, npeaks_target) + 1)
-                    t      = work(ind)
-                    npeaks = count(x >= t)
-                endif
-            end subroutine threshold_for_npeaks
+        subroutine threshold_for_npeaks( npeaks_target, lower )
+            integer, intent(in) :: npeaks_target
+            logical, intent(in) :: lower
+            integer :: ind
+            if( allocated(work) ) deallocate(work)
+            allocate(work(n), source=x)
+            call hpsort(work)
+            if( lower )then
+                ind    = min(n, max(1, npeaks_target))
+                t      = work(ind)
+                npeaks = count(x <= t)
+            else
+                ind    = max(1, n - max(1, npeaks_target) + 1)
+                t      = work(ind)
+                npeaks = count(x >= t)
+            endif
+        end subroutine threshold_for_npeaks
 
-            subroutine threshold_for_no_peaks( lower )
-                logical, intent(in) :: lower
-                if( lower )then
-                    eps = max(TINY, spacing(minval(x)))
-                    t   = minval(x) - eps
-                else
-                    eps = max(TINY, spacing(maxval(x)))
-                    t   = maxval(x) + eps
-                endif
-                npeaks = 0
-            end subroutine threshold_for_no_peaks
+        subroutine threshold_for_no_peaks( lower )
+            logical, intent(in) :: lower
+            if( lower )then
+                eps = max(TINY, spacing(minval(x)))
+                t   = minval(x) - eps
+            else
+                eps = max(TINY, spacing(maxval(x)))
+                t   = maxval(x) + eps
+            endif
+            npeaks = 0
+        end subroutine threshold_for_no_peaks
 
     end subroutine detect_peak_thres_fdr
 
@@ -235,7 +235,7 @@ contains
         loc = minloc(abs(peak_ts(:cnt) - t))
         select case(level)
             case(1)
-                ind = loc(1)            ! fewer # peaks
+                ind = loc(1) ! fewer # peaks
             case(2)
                 ind = max(loc(1) - 1,1) ! optimal # peaks
             case(3)
@@ -248,7 +248,7 @@ contains
 
     ! classic Sobel edge detection routine
     subroutine sobel( img_in, thresh )
-        class(image), intent(inout) :: img_in    ! image input and output
+        class(image), intent(inout) :: img_in ! image input and output
         real,         intent(in)    :: thresh(1) ! threshold for Sobel algorithm
         real, allocatable :: grad(:,:,:), rmat(:,:,:)
         integer :: ldim(3)
@@ -272,26 +272,26 @@ contains
         real,    allocatable :: grad(:,:,:)
         integer, parameter   :: N_MAXIT = 100 !max number of iterations
         real    :: tthresh(1), ggoal !selected threshold and ratio nforeground/nbackground
-        real    :: t(3)              !to calculate 3 possible sobel thresholds for each iteration
-        real    :: ratio(3)          !n_foreground/nbackground for 3 different values of the thresh
-        real    :: diff(3)           !difference between the ideal ratio (= goal) and the obtained 3 ratios
+        real    :: t(3) !to calculate 3 possible sobel thresholds for each iteration
+        real    :: ratio(3) !n_foreground/nbackground for 3 different values of the thresh
+        real    :: diff(3) !difference between the ideal ratio (= goal) and the obtained 3 ratios
         integer :: n_it, ldim(3)
         logical :: DEBUG
-        real    :: r                 !random # which guarantees me not to get stuck
+        real    :: r !random # which guarantees me not to get stuck
         DEBUG  = .false.
         ggoal = 2.
         ldim = img%get_ldim()
         allocate(grad(ldim(1),ldim(2),ldim(3)), source = 0.)
         if(present(goal)) ggoal = goal
         call img%calc_gradient(grad)
-        tthresh(1) = (maxval(grad) + minval(grad))/2   !initial guessing
-        diff = 1.     !initialization
+        tthresh(1) = (maxval(grad) + minval(grad))/2 !initial guessing
+        diff = 1. !initialization
         if(DEBUG) print*, 'Initial guessing: ', tthresh
         n_it = 0
         do while(abs(minval(diff(:))) > 0.005 .and. n_it < N_MAXIT)
             n_it = n_it + 1
             call seed_rnd()
-            call random_number(r)                   !rand # in  [ 0,1 ), uniform distribution
+            call random_number(r) !rand # in  [ 0,1 ), uniform distribution
             r = r*(maxval(grad) + minval(grad))/100 !rand # in  [ 0,(max(grad)-min(grad))/100 )
             t(1) = tthresh(1) + r
             t(2) = 3./2.*tthresh(1) + r
@@ -299,19 +299,19 @@ contains
             if(t(2) > maxval(grad) .or. t(3) < minval(grad)) THROW_HARD('cannot find the threshold! automatic_thresh_sobel')
             call sobel(img,t(1))
             if(abs(real(img%nbackground())) > TINY) then !do not divide by 0
-                ratio(1) = real(img%nforeground())/real(img%nbackground())  !obtained ratio with threshold = t(1)
+                ratio(1) = real(img%nforeground())/real(img%nbackground()) !obtained ratio with threshold = t(1)
             else
                 ratio(1) = 0.
             endif
             call sobel(img,t(2))
             if(abs(real(img%nbackground())) > TINY) then !do not divide by 0
-                ratio(2) = real(img%nforeground())/real(img%nbackground())  !obtained ratio with threshold = t(2)
+                ratio(2) = real(img%nforeground())/real(img%nbackground()) !obtained ratio with threshold = t(2)
             else
                 ratio(2) = 0.
             endif
             call sobel(img,t(3))
             if(abs(real(img%nbackground())) > TINY) then !do not divide by 0
-                ratio(3) = real(img%nforeground())/real(img%nbackground())  !obtained ratio with threshold = t(3)
+                ratio(3) = real(img%nforeground())/real(img%nbackground()) !obtained ratio with threshold = t(3)
             else
                 ratio(3) = 0.
             endif
@@ -406,7 +406,7 @@ contains
         allocate(temp_mat(ldim(1),ldim(2),ldim(3)), source = mat_in)
         do i = 1, ldim(1)
             do j = 1, ldim(2)
-                if( (pi/4. + pi/8. < dir_mat(i,j,1) .and. dir_mat(i,j,1) <= pi/2.) &  !case(90), north-south
+                if( (pi/4. + pi/8. < dir_mat(i,j,1) .and. dir_mat(i,j,1) <= pi/2.) & !case(90), north-south
                     & .or.(-pi/2. <= dir_mat(i,j,1) .and. (dir_mat(i,j,1) < -pi/4.-pi/8.) )) then
                     if(j+1 > ldim(2)) then
                         if(mat_in(i,j,1) < mat_in(i,j-1,1)) temp_mat(i,j,1) = 0.
@@ -423,20 +423,20 @@ contains
                     else
                         if(mat_in(i,j,1) < mat_in(i+1,j,1) .or. mat_in(i,j,1) < mat_in(i-1,j,1)) temp_mat(i,j,1) = 0.
                     endif
-                else if(-pi/4.-pi/8. <= dir_mat(i,j,1) .and. dir_mat(i,j,1)< -pi/8.) then  !case(135) northeast - southwest
+                else if(-pi/4.-pi/8. <= dir_mat(i,j,1) .and. dir_mat(i,j,1)< -pi/8.) then !case(135) northeast - southwest
                     if( (i-1 < 1 .and. j-1 >0) .or.(j+1 > ldim(2) .and. i+1 <= ldim(1)) ) then
-                        if(mat_in(i,j,1) < mat_in(i+1,j-1,1)) temp_mat(i,j,1) = 0.       !just northeast
+                        if(mat_in(i,j,1) < mat_in(i+1,j-1,1)) temp_mat(i,j,1) = 0. !just northeast
                     else if( (i-1 >0  .and. j-1 < 1) .or. ( i+1 > ldim(1) .and. j+1 <= ldim(2)) ) then
-                        if(mat_in(i,j,1) < mat_in(i-1,j+1,1)) temp_mat(i,j,1) = 0.       !just southwest
+                        if(mat_in(i,j,1) < mat_in(i-1,j+1,1)) temp_mat(i,j,1) = 0. !just southwest
                     else if(i-1 > 0 .and. j+1 <= ldim(2) .and. i+1 <= ldim(1) .and. j-1 > 0) then
                         if(mat_in(i,j,1) < mat_in(i-1,j+1,1) .or. mat_in(i,j,1) < mat_in(i+1,j-1,1)) temp_mat(i,j,1) = 0. !northeast- southwest
                         !In the angles I decide not to to do anything
                     endif
                 else if(pi/8. < dir_mat(i,j,1) .and. dir_mat(i,j,1) <= pi/4. + pi/8.) then !case(45), northwest- southeast
                     if((j-1 < 1 .and. i+1 <= ldim(1))  .or. (i-1 < 1 .and. j+1 <= ldim(2))) then
-                        if(mat_in(i,j,1) < mat_in(i+1,j+1,1)) temp_mat(i,j,1) = 0.        !just southeast
+                        if(mat_in(i,j,1) < mat_in(i+1,j+1,1)) temp_mat(i,j,1) = 0. !just southeast
                     elseif((i+1 > ldim(1) .and. j-1 > 0) .or. (j+1 > ldim(2) .and. i-1 > 0)) then
-                        if(mat_in(i,j,1) < mat_in(i-1,j-1,1)) temp_mat(i,j,1) = 0.    !just northwest
+                        if(mat_in(i,j,1) < mat_in(i-1,j-1,1)) temp_mat(i,j,1) = 0. !just northwest
                     else if(i-1 > 0 .and. j+1 <= ldim(2) .and. i+1 <= ldim(1) .and. j-1 > 0) then
                         if(mat_in(i,j,1) < mat_in(i-1,j-1,1) .or. mat_in(i,j,1) < mat_in(i+1,j+1,1)) temp_mat(i,j,1) = 0. !northwest - southeast
                         !In the angles I decide not to to do anything
@@ -461,8 +461,8 @@ contains
         allocate(tmp(ldim(1),ldim(2),ldim(3)), source = 0.)
         do i = 1, ldim(1)
             do j = 1, ldim(2)
-                if(mat_in(i,j,1) > thresh(2))                                    tmp(i,j,1) = 1.  !strong edges
-                if(mat_in(i,j,1) < thresh(1))                                    tmp(i,j,1) = 0.  !not edges
+                if(mat_in(i,j,1) > thresh(2))                                    tmp(i,j,1) = 1. !strong edges
+                if(mat_in(i,j,1) < thresh(1))                                    tmp(i,j,1) = 0. !not edges
                 if(thresh(1) <= mat_in(i,j,1) .and. mat_in(i,j,1) <= thresh(2))  tmp(i,j,1) = 0.5 !weak edges
             enddo
         enddo
@@ -473,35 +473,35 @@ contains
     ! Canny routine for edge detection, in its classical version.
     ! It requires a double threshold.
     subroutine canny_edge( img_in, thresh, lp )
-        class(image),   intent(inout) :: img_in    ! input and output image
+        class(image),   intent(inout) :: img_in ! input and output image
         real,           intent(in)    :: thresh(2) ! low and high thresholds
-        real, optional, intent(in)    :: lp(1)     ! lp filtering
+        real, optional, intent(in)    :: lp(1) ! lp filtering
         real, allocatable :: dir_mat(:,:,:), Dc(:,:,:), Dr(:,:,:), grad(:,:,:) !derivates, gradient
-        type(image_bin) :: Gr                          !gradient image
+        type(image_bin) :: Gr !gradient image
         integer         :: ldim(3), r(3), k, i, j, nsz !just for implementation
-        integer         :: neigh_8_inds(3,8)           ! 8-neighborhoods of a pixel
+        integer         :: neigh_8_inds(3,8) ! 8-neighborhoods of a pixel
         real            :: smpd, llp(1)
         ldim = img_in%get_ldim()
         smpd = img_in%get_smpd()
         allocate(grad(ldim(1),ldim(2),ldim(3)), Dc(ldim(1),ldim(2),ldim(3)), Dr(ldim(1),ldim(2),ldim(3)), &
-        & source = 0.)
+            & source = 0.)
         if(ldim(3) /= 1) THROW_HARD("The image has to be 2D!; canny_edge")
         call Gr%new(ldim,smpd)
         !STEP 1: SMOOTHING
         !Apply a lp to reduce noise (traditionally it would be Gaussian Filter)
         llp = 8.
         if(present(lp)) llp = lp
-        call img_in%bp(0.,llp(1))   !threshold selected in order to facilitate particle picking
+        call img_in%bp(0.,llp(1)) !threshold selected in order to facilitate particle picking
         call img_in%ifft()
         !STEP 2: FINDING GRADIENTS
         allocate(dir_mat(ldim(1),ldim(2),ldim(3)), source = 0.)
         call img_in%calc_gradient(grad, Dc, Dr)
         do i = 1, ldim(1)
             do j = 1, ldim(2)
-                if(.not. is_zero(Dc(i,j,1))) then              !Do not divide by 0
+                if(.not. is_zero(Dc(i,j,1))) then !Do not divide by 0
                     dir_mat(i,j,1) = atan(Dr(i,j,1)/Dc(i,j,1)) !Output of ATAN is in radians
                 else
-                    dir_mat(i,j,1) = pi/2.                     !My choice (limit)
+                    dir_mat(i,j,1) = pi/2. !My choice (limit)
                 endif
             enddo
         enddo
@@ -516,12 +516,12 @@ contains
         do i = 1, ldim(1) !now grad is in {0,0.5,1}
             do j = 1, ldim(2)
                 if( abs( Gr%get([i,j,1]) - 0.5 ) < TINY ) then
-                    call Gr%set([i,j,1],0.)                            ! suppress this edge, later I might re-build it
+                    call Gr%set([i,j,1],0.) ! suppress this edge, later I might re-build it
                     call neigh_8(ldim, [i,j,1], neigh_8_inds, nsz)
                     do k = 1, nsz
-                        r = neigh_8_inds(1:3,k)                        ! indexes of 8 neighbourhoods
+                        r = neigh_8_inds(1:3,k) ! indexes of 8 neighbourhoods
                         if(is_equal( Gr%get([r(1),r(2),1]), 1.) ) then ! one of the 8 neigh is a strong edge
-                            call Gr%set([i,j,1], 1.)                   ! re-build edge
+                            call Gr%set([i,j,1], 1.) ! re-build edge
                             exit
                         endif
                     enddo
@@ -539,8 +539,8 @@ contains
         real, optional,    intent(inout) :: thresh
         real, optional,    intent(in)    :: mskrad
         logical, optional, intent(in)    :: positive ! consider just the positive range (specific for nanoparticles)
-        logical, optional, intent(in)    :: tight    ! for generating a tight mask in automasking
-        logical, optional, intent(in)    :: tighter  ! for generating a tighter mask
+        logical, optional, intent(in)    :: tight ! for generating a tight mask in automasking
+        logical, optional, intent(in)    :: tighter ! for generating a tighter mask
         real,    pointer     :: rmat(:,:,:)
         real,    allocatable :: x(:)
         logical, allocatable :: lmsk(:,:,:)
@@ -620,11 +620,11 @@ contains
     ! otsu_img_robust
     subroutine otsu_robust_fast( img, is2D, noneg, thresh )
         class(image), intent(inout) :: img
-        logical,      intent(in)    :: is2D  ! is it a 2D image
+        logical,      intent(in)    :: is2D ! is it a 2D image
         logical,      intent(in)    :: noneg ! is it a nanoparticle
         real,         intent(inout) :: thresh(3)
         real, allocatable :: neigh_8_pixs(:)
-        real, pointer     :: rmat(:,:,:)   ! original matrix
+        real, pointer     :: rmat(:,:,:) ! original matrix
         real, pointer     :: rmat_t(:,:,:) ! for the thresholded img
         real, pointer     :: rmat_avg(:,:,:),rmat_med(:,:,:)
         type(image) :: img_copy

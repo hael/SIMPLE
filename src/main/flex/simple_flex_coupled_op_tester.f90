@@ -7,7 +7,7 @@
 ! and the twelve-setting solve sweep at box 32.
 module simple_flex_coupled_op_tester
 use simple_flex_pca_coupled_op, only: test_flex_coupled_operator, test_flex_gather_adjoint
-use simple_test_utils,   only: assert_true
+use simple_test_utils,          only: assert_true
 implicit none
 private
 public :: run_all_flex_coupled_op_tests, run_all_flex_coupled_op_lib_tests, run_all_flex_coupled_op_sweep_tests

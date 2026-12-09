@@ -19,7 +19,7 @@ type starproject
     type(tilt_info), allocatable :: tiltinfo(:)
     logical                      :: automode = .false.
     integer                      :: rejected = 0
-contains
+  contains
     ! constructor
     procedure, private :: initialise
     ! import
@@ -680,23 +680,23 @@ contains
                     call spproj%os_stk%set(i, "cs", foundval)  
                 end if
             end if
-           if(spproj%os_stk%get_int(i, "box") == 0) then
+            if(spproj%os_stk%get_int(i, "box") == 0) then
                 datapath = spproj%os_stk%get_str(i, "stk")
                 if(file_exists(datapath)) then
                     call find_ldim_nptcls(datapath, ldim, nstk_imgs)
                     call spproj%os_stk%set(i, "box", ldim(1))
                 end if
-           end if
-           ogid   = spproj%os_stk%get_int(i, 'ogid')
-           stkbox = spproj%os_stk%get_int(i, 'box')
-           irow   = 0
-           if( allocated(optics_ids) ) irow = findloc(nint(optics_ids), ogid, 1)
-           if(ogid > 0 .and. stkbox > 0 .and. irow > 0) then
+            end if
+            ogid   = spproj%os_stk%get_int(i, 'ogid')
+            stkbox = spproj%os_stk%get_int(i, 'box')
+            irow   = 0
+            if( allocated(optics_ids) ) irow = findloc(nint(optics_ids), ogid, 1)
+            if(ogid > 0 .and. stkbox > 0 .and. irow > 0) then
                 box = spproj%os_optics%get_int(irow, 'box')
                 if(box == 0) then
                     call spproj%os_optics%set(irow, 'box', stkbox)
                 end if
-           end if
+            end if
         end do
         call self%origins_to_pixels(spproj)
         call self%coords_to_corners(spproj)
@@ -715,32 +715,32 @@ contains
         call field_to_pixels(spproj%os_ptcl3D)
         self%starfile%origins_angst = .false.
 
-        contains
+    contains
 
-            subroutine field_to_pixels( os )
-                class(oris), intent(inout) :: os
-                type(string) :: msg, stkname
-                real         :: smpd, x, y
-                integer      :: iptcl, stkind
-                do iptcl = 1, os%get_noris()
-                    x = os%get(iptcl, 'x')
-                    y = os%get(iptcl, 'y')
-                    if( x == 0. .and. y == 0. ) cycle
-                    stkind = os%get_int(iptcl, 'stkind')
-                    if( stkind < 1 .or. stkind > spproj%os_stk%get_noris() ) cycle
-                    ! the particles of a missing stack are pruned
-                    if( spproj%os_stk%get_state(stkind) == 0 ) cycle
-                    smpd = spproj%os_stk%get(stkind, 'smpd')
-                    if( smpd <= 0. )then
-                        stkname = spproj%os_stk%get_str(stkind, 'stk')
-                        msg = 'particle '//int2str(iptcl)//' of stack '//stkname%to_char()//&
-                            &' has no pixel size to convert its origin from Angstrom'
-                        THROW_HARD(msg%to_char())
-                    endif
-                    call os%set(iptcl, 'x', x / smpd)
-                    call os%set(iptcl, 'y', y / smpd)
-                end do
-            end subroutine field_to_pixels
+        subroutine field_to_pixels( os )
+            class(oris), intent(inout) :: os
+            type(string) :: msg, stkname
+            real         :: smpd, x, y
+            integer      :: iptcl, stkind
+            do iptcl = 1, os%get_noris()
+                x = os%get(iptcl, 'x')
+                y = os%get(iptcl, 'y')
+                if( x == 0. .and. y == 0. ) cycle
+                stkind = os%get_int(iptcl, 'stkind')
+                if( stkind < 1 .or. stkind > spproj%os_stk%get_noris() ) cycle
+                ! the particles of a missing stack are pruned
+                if( spproj%os_stk%get_state(stkind) == 0 ) cycle
+                smpd = spproj%os_stk%get(stkind, 'smpd')
+                if( smpd <= 0. )then
+                    stkname = spproj%os_stk%get_str(stkind, 'stk')
+                    msg = 'particle '//int2str(iptcl)//' of stack '//stkname%to_char()//&
+                        &' has no pixel size to convert its origin from Angstrom'
+                    THROW_HARD(msg%to_char())
+                endif
+                call os%set(iptcl, 'x', x / smpd)
+                call os%set(iptcl, 'y', y / smpd)
+            end do
+        end subroutine field_to_pixels
 
     end subroutine origins_to_pixels
 
@@ -754,29 +754,29 @@ contains
         call field_to_corners(spproj%os_ptcl3D)
         self%starfile%coords_centred = .false.
 
-        contains
+    contains
 
-            subroutine field_to_corners( os )
-                class(oris), intent(inout) :: os
-                type(string) :: msg, stkname
-                integer      :: iptcl, stkind, half_boxsize
-                do iptcl = 1, os%get_noris()
-                    if( .not. (os%isthere(iptcl, 'xpos') .or. os%isthere(iptcl, 'ypos')) ) cycle
-                    stkind = os%get_int(iptcl, 'stkind')
-                    if( stkind < 1 .or. stkind > spproj%os_stk%get_noris() ) cycle
-                    ! the particles of a missing stack are pruned
-                    if( spproj%os_stk%get_state(stkind) == 0 ) cycle
-                    half_boxsize = spproj%os_stk%get_int(stkind, 'box') / 2
-                    if( half_boxsize < 1 )then
-                        stkname = spproj%os_stk%get_str(stkind, 'stk')
-                        msg = 'particle '//int2str(iptcl)//' of stack '//stkname%to_char()//&
-                            &' has no box size to convert its coordinates to the box corner'
-                        THROW_HARD(msg%to_char())
-                    endif
-                    call os%set(iptcl, 'xpos', os%get(iptcl, 'xpos') - real(half_boxsize))
-                    call os%set(iptcl, 'ypos', os%get(iptcl, 'ypos') - real(half_boxsize))
-                end do
-            end subroutine field_to_corners
+        subroutine field_to_corners( os )
+            class(oris), intent(inout) :: os
+            type(string) :: msg, stkname
+            integer      :: iptcl, stkind, half_boxsize
+            do iptcl = 1, os%get_noris()
+                if( .not. (os%isthere(iptcl, 'xpos') .or. os%isthere(iptcl, 'ypos')) ) cycle
+                stkind = os%get_int(iptcl, 'stkind')
+                if( stkind < 1 .or. stkind > spproj%os_stk%get_noris() ) cycle
+                ! the particles of a missing stack are pruned
+                if( spproj%os_stk%get_state(stkind) == 0 ) cycle
+                half_boxsize = spproj%os_stk%get_int(stkind, 'box') / 2
+                if( half_boxsize < 1 )then
+                    stkname = spproj%os_stk%get_str(stkind, 'stk')
+                    msg = 'particle '//int2str(iptcl)//' of stack '//stkname%to_char()//&
+                        &' has no box size to convert its coordinates to the box corner'
+                    THROW_HARD(msg%to_char())
+                endif
+                call os%set(iptcl, 'xpos', os%get(iptcl, 'xpos') - real(half_boxsize))
+                call os%set(iptcl, 'ypos', os%get(iptcl, 'ypos') - real(half_boxsize))
+            end do
+        end subroutine field_to_corners
 
     end subroutine coords_to_corners
 
@@ -1128,7 +1128,7 @@ contains
                         THROW_HARD('failed to locate optics info for mic ' // str%to_char())
                     end if
                 else
-                   THROW_HARD('failed to locate tiltinfo index for mic ' // str%to_char())
+                    THROW_HARD('failed to locate tiltinfo index for mic ' // str%to_char())
                 end if
             end do
         end if
@@ -1210,7 +1210,7 @@ contains
         type(ori)  :: tmp_ori
         integer    :: i, old_n, maxori, ogid
         call self%import_stardata(self%starfile%optics, opticsoris, .false.)
-         maxori = int(maxval(opticsoris%get_all("ogid")))
+        maxori = int(maxval(opticsoris%get_all("ogid")))
         allocate(self%starfile%opticsmap(maxori))
         old_n = opticsoris%get_noris()
         call tmp%copy(opticsoris, .false.)
@@ -1261,7 +1261,7 @@ contains
         if( VERBOSE_OUTPUT ) write(logfhandle,*) char(9), char(9), "wrote ", fname_eps%to_char()
     end subroutine plot_opticsgroups
 
-   subroutine export_opticsgroups(self, spproj, fname_star)
+    subroutine export_opticsgroups(self, spproj, fname_star)
         class(starproject), intent(inout) :: self
         class(sp_project),  intent(inout) :: spproj
         class(string),      intent(in)    :: fname_star

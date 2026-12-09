@@ -7,7 +7,7 @@ implicit none
 
 interface swap
     module procedure swap_i,swap_r,swap_rv,swap_c, swap_cv,swap_cm,&
-    &masked_swap_rs,masked_swap_rv,masked_swap_rm
+        &masked_swap_rs,masked_swap_rv,masked_swap_rm
 end interface swap
 
 contains

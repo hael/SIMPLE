@@ -4,10 +4,10 @@ module simple_ui
 use simple_core_module_api
 use simple_ansi_ctrls
 use simple_ui_params_common
-use simple_ui_hash,         only: ui_hash
-use simple_ui_program,      only: UI_DISPLAY_NAME_MAX_LEN, UI_SUMMARY_MIN_LEN, UI_SUMMARY_MAX_LEN, &
+use simple_ui_hash,    only: ui_hash
+use simple_ui_program, only: UI_DISPLAY_NAME_MAX_LEN, UI_SUMMARY_MIN_LEN, UI_SUMMARY_MAX_LEN, &
     &category_descriptor, ui_program, ui_program_input
-use simple_ui_param,        only: UI_PLACEHOLDER_MAX_LEN, ui_placeholder_is_standard
+use simple_ui_param,   only: UI_PLACEHOLDER_MAX_LEN, ui_placeholder_is_standard
 ! program table grouping helpers
 use simple_ui_simple_group, only: add_simple_programs
 use simple_ui_stream_group, only: add_stream_programs
@@ -23,12 +23,12 @@ public :: print_stream_ui_json, validate_ui_json, validate_ui_presentation
 private
 #include "simple_local_flags.inc"
 
-character(len=26), parameter   :: UI_FNAME            = 'simple_ui.json'
-character(len=*),  parameter   :: UI_JSON_REAL_FORMAT = '(ss,G0.6)'
-logical,           parameter   :: DEBUG               = .false.
-type(ui_hash)                  :: prgtab, tsttab
-type(string),      allocatable :: prgnames(:)
-type(string),      allocatable :: tstnames(:)
+character(len=26), parameter :: UI_FNAME            = 'simple_ui.json'
+character(len=*),  parameter :: UI_JSON_REAL_FORMAT = '(ss,G0.6)'
+logical,           parameter :: DEBUG               = .false.
+type(ui_hash) :: prgtab, tsttab
+type(string), allocatable :: prgnames(:)
+type(string), allocatable :: tstnames(:)
 
 contains
     

@@ -17,11 +17,11 @@
 !   simple_stream_master_tester
 !==============================================================================
 module simple_stream_master_meta_store
-use simple_defs,             only: logfhandle
-use simple_string_utils,     only: int2str
-use simple_error,            only: simple_exception
-use simple_gui_assembler,    only: gui_assembler
-use simple_stream_master_stage_ids, only: STAGE_PREPROCESS, STAGE_ASSIGN_OPTICS, STAGE_INITIAL_ANALYSIS,&
+use simple_defs,                                   only: logfhandle
+use simple_string_utils,                           only: int2str
+use simple_error,                                  only: simple_exception
+use simple_gui_assembler,                          only: gui_assembler
+use simple_stream_master_stage_ids,                only: STAGE_PREPROCESS, STAGE_ASSIGN_OPTICS, STAGE_INITIAL_ANALYSIS,&
     &STAGE_REFERENCE_PICKING, STAGE_PARTICLE_SIEVING, STAGE_POOL2D, STAGE_SOLVE3D
 use simple_gui_metadata_micrograph,                only: gui_metadata_micrograph
 use simple_gui_metadata_histogram,                 only: gui_metadata_histogram
@@ -37,7 +37,7 @@ use simple_gui_metadata_stream_particle_sieving,   only: gui_metadata_stream_par
 use simple_gui_metadata_stream_pool2D,             only: gui_metadata_stream_pool2D
 use simple_gui_metadata_stream_snapshot,           only: gui_metadata_stream_snapshot
 use simple_gui_metadata_stream_solve3D_multistate, only: gui_metadata_stream_solve3D_multistate
-use simple_gui_metadata_types, only: &
+use simple_gui_metadata_types,                     only: &
     &GUI_METADATA_STREAM_PREPROCESS_TYPE, GUI_METADATA_STREAM_PREPROCESS_HISTOGRAM_ASTIG_TYPE,&
     &GUI_METADATA_STREAM_PREPROCESS_HISTOGRAM_CTFRES_TYPE, GUI_METADATA_STREAM_PREPROCESS_HISTOGRAM_ICEFRAC_TYPE,&
     &GUI_METADATA_STREAM_PREPROCESS_TIMEPLOT_ASTIG_TYPE, GUI_METADATA_STREAM_PREPROCESS_TIMEPLOT_CTFRES_TYPE,&
@@ -63,7 +63,7 @@ type :: stream_master_meta_store
     type(gui_metadata_stream_preprocess)       :: preprocess
     type(gui_metadata_micrograph), allocatable :: preprocess_micrographs(:)
     type(gui_metadata_histogram), allocatable  :: preprocess_histograms(:) ! astigmatism, CTF resolution, ice fraction
-    type(gui_metadata_timeplot), allocatable   :: preprocess_timeplots(:)  ! astigmatism, CTF resolution, defocus, rate
+    type(gui_metadata_timeplot), allocatable   :: preprocess_timeplots(:) ! astigmatism, CTF resolution, defocus, rate
     ! optics assignment
     type(gui_metadata_stream_optics_assignment)  :: optics_assignment
     type(gui_metadata_optics_group), allocatable :: optics_groups(:)
@@ -91,7 +91,7 @@ type :: stream_master_meta_store
     type(gui_metadata_cavg2D), allocatable       :: solve3D_reprojtiles(:)
     type(gui_metadata_stream_snapshot)           :: solve3D_snapshot
     logical                                      :: l_exists = .false.
-contains
+  contains
     procedure :: new
     procedure :: store
     procedure :: assemble
@@ -135,7 +135,7 @@ contains
         integer :: meta_type
         meta_type = transfer(buffer, meta_type)
         select case(meta_type)
-            ! a stage's status, or a fixed plot
+                ! a stage's status, or a fixed plot
             case(GUI_METADATA_STREAM_PREPROCESS_TYPE)
                 if( frame_fits(buffer, sizeof(self%preprocess), meta_type) ) self%preprocess = transfer(buffer, self%preprocess)
             case(GUI_METADATA_STREAM_PREPROCESS_HISTOGRAM_ASTIG_TYPE)
@@ -172,7 +172,7 @@ contains
                 if( frame_fits(buffer, sizeof(self%solve3D), meta_type) ) self%solve3D = transfer(buffer, self%solve3D)
             case(GUI_METADATA_STREAM_SOLVE3D_SNAPSHOT_TYPE)
                 if( frame_fits(buffer, sizeof(self%solve3D_snapshot), meta_type) ) self%solve3D_snapshot = transfer(buffer, self%solve3D_snapshot)
-            ! an item of a list
+                ! an item of a list
             case(GUI_METADATA_STREAM_PREPROCESS_MICROGRAPH_TYPE)
                 call place_micrograph(self%preprocess_micrographs, buffer, meta_type)
             case(GUI_METADATA_STREAM_INITIAL_PICKING_MICROGRAPH_TYPE)

@@ -10,19 +10,19 @@ submodule (simple_stream_stage_pool2D) simple_stream_stage_pool2D_tester
 use, intrinsic :: iso_c_binding, only: c_int
 use unix,                        only: c_pipe, c_close, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
 use simple_test_utils
-use simple_defs_fname,                          only: USER_PARAMS2D
-use simple_fileio,                              only: simple_touch
-use simple_gui_metadata_types,                  only: GUI_METADATA_STREAM_UPDATE_TYPE
-use simple_stream_refine2D_utils,              only: build_pool_publication, pool_publication_nselected
-use simple_image,                               only: image
-use simple_class_frcs,                          only: class_frcs
-use simple_imghead,                             only: find_ldim_nptcls
-use simple_optics_maps,                         only: publish_optics_map
+use simple_defs_fname,            only: USER_PARAMS2D
+use simple_fileio,                only: simple_touch
+use simple_gui_metadata_types,    only: GUI_METADATA_STREAM_UPDATE_TYPE
+use simple_stream_refine2D_utils, only: build_pool_publication, pool_publication_nselected
+use simple_image,                 only: image
+use simple_class_frcs,            only: class_frcs
+use simple_imghead,               only: find_ldim_nptcls
+use simple_optics_maps,           only: publish_optics_map
 implicit none
 
 character(len=*), parameter :: TEST_PROJFILE = 'test_pool2D.simple'
-character(len=*), parameter :: UPSTREAM      = 'sieve'  ! the sieve stage directory (dir_target)
-real,             parameter :: MSKDIAM_SIEVE = 180.     ! the mask diameter of the sieve's 2D
+character(len=*), parameter :: UPSTREAM      = 'sieve' ! the sieve stage directory (dir_target)
+real,             parameter :: MSKDIAM_SIEVE = 180. ! the mask diameter of the sieve's 2D
 
 contains
 

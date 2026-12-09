@@ -5,7 +5,7 @@ use simple_parameters,                    only: parameters
 use simple_builder,                       only: builder
 use simple_image,                         only: image
 use simple_ori,                           only: ori
-use simple_flex_pca_coupled_op,                  only: flex_coupled_op, flex_mstep_outcome_t, flex_support_environment
+use simple_flex_pca_coupled_op,           only: flex_coupled_op, flex_mstep_outcome_t, flex_support_environment
 use simple_flex_reconstructor_latent_ops, only: projected_model_kfromto
 implicit none
 
@@ -17,26 +17,26 @@ private
 !! halves and the paired-merge snapshot
 type :: flex_fit_mstep
     integer                                     :: npairs     = 0
-    logical                                     :: l_mg_stash = .false.          !< stash present (driver-gated)
+    logical                                     :: l_mg_stash = .false. !< stash present (driver-gated)
     integer                                     :: mg_ncomp   = 0, mg_npairs = 0 !< entry rank of the stashed iteration
-    real, allocatable                           :: mg_kpe(:,:), mg_kpo(:,:)      !< (npairs, npk) packed pair kernels on the band list
-    complex, allocatable                        :: mg_rpe(:,:), mg_rpo(:,:)      !< (ncomp, npk) packed right-hand sides on the band list
-    type(flex_support_environment), allocatable :: env                           !< support/window state owned by this fit
-    type(flex_coupled_op)                       :: pcg                           !< lattice, envelopes, support, finalized kernels
-    real, allocatable                           :: kacc_e(:,:), kacc_o(:,:)      !< expanded-lattice accumulators on the band list (inserting processes)
-    real, allocatable                           :: kpk_e(:,:), kpk_o(:,:)        !< packed pair kernels on the physical band list: transport, reduction and merge form
-    complex, allocatable                        :: racc_e(:,:), racc_o(:,:)      !< right-hand-side accumulators on the band list
-    complex, allocatable                        :: rpk_e(:,:), rpk_o(:,:)        !< packed right-hand sides on the physical band list
-    real, allocatable                           :: u_e(:,:,:,:), u_o(:,:,:,:)    !< (box,box,box,ncomp) the solved halves
-    type(image), allocatable                    :: mg_prev(:)                    !< entry-frame orthonormal basis images
+    real, allocatable                           :: mg_kpe(:,:), mg_kpo(:,:) !< (npairs, npk) packed pair kernels on the band list
+    complex, allocatable                        :: mg_rpe(:,:), mg_rpo(:,:) !< (ncomp, npk) packed right-hand sides on the band list
+    type(flex_support_environment), allocatable :: env !< support/window state owned by this fit
+    type(flex_coupled_op)                       :: pcg !< lattice, envelopes, support, finalized kernels
+    real, allocatable                           :: kacc_e(:,:), kacc_o(:,:) !< expanded-lattice accumulators on the band list (inserting processes)
+    real, allocatable                           :: kpk_e(:,:), kpk_o(:,:) !< packed pair kernels on the physical band list: transport, reduction and merge form
+    complex, allocatable                        :: racc_e(:,:), racc_o(:,:) !< right-hand-side accumulators on the band list
+    complex, allocatable                        :: rpk_e(:,:), rpk_o(:,:) !< packed right-hand sides on the physical band list
+    real, allocatable                           :: u_e(:,:,:,:), u_o(:,:,:,:) !< (box,box,box,ncomp) the solved halves
+    type(image), allocatable                    :: mg_prev(:) !< entry-frame orthonormal basis images
   contains
-    procedure :: begin_iteration         => mstep_begin_iteration          !< the operator and the packed sums at this rank
-    procedure :: accumulate_batch        => mstep_accumulate_batch         !< the PCG kernels and rhs += one batch
-    procedure :: reduce_local            => mstep_reduce_local             !< fold this process's accumulators into the packed sums
-    procedure :: apply_ridge             => mstep_apply_ridge              !< the cross-fit SSNR ridge on the operator
-    procedure :: solve_halves            => mstep_solve_halves             !< the coupled per-halfset solve
-    procedure :: snapshot_for_pair_merge => mstep_snapshot_for_pair_merge  !< raw statistics + entry frame for the paired merge
-    procedure :: kill_iteration          => mstep_kill_iteration           !< free the solved halves
+    procedure :: begin_iteration         => mstep_begin_iteration !< the operator and the packed sums at this rank
+    procedure :: accumulate_batch        => mstep_accumulate_batch !< the PCG kernels and rhs += one batch
+    procedure :: reduce_local            => mstep_reduce_local !< fold this process's accumulators into the packed sums
+    procedure :: apply_ridge             => mstep_apply_ridge !< the cross-fit SSNR ridge on the operator
+    procedure :: solve_halves            => mstep_solve_halves !< the coupled per-halfset solve
+    procedure :: snapshot_for_pair_merge => mstep_snapshot_for_pair_merge !< raw statistics + entry frame for the paired merge
+    procedure :: kill_iteration          => mstep_kill_iteration !< free the solved halves
     procedure :: kill                    => mstep_kill
 end type flex_fit_mstep
 

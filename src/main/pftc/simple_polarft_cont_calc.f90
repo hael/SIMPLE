@@ -6,9 +6,9 @@
 ! correlates the supplied section; cartft_calc and polarft_calc do not import each other.
 module simple_polarft_cont_calc
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_core_module_api, only: dp, sp, simple_exception
-use simple_polarft_calc,    only: polarft_calc
-use simple_cartft_calc,     only: cartft_calc
+use simple_core_module_api,        only: dp, sp, simple_exception
+use simple_polarft_calc,           only: polarft_calc
+use simple_cartft_calc,            only: cartft_calc
 !$ use omp_lib,             only: omp_get_thread_num, omp_get_max_threads
 implicit none
 private
@@ -19,10 +19,10 @@ public :: run_all_polarft_cont_calc_tests
 
 !> one thread's drawn reference and the section it last cut: reused while the view variables stay unchanged
 type :: cont_sect_cache
-    complex(sp), allocatable :: sect(:,:)           !< (pftsz, kfrom:kto) the section at the cached view
-    complex(sp), allocatable :: dsect(:,:,:)        !< (pftsz, kfrom:kto, 2) its derivatives in the two tilts
-    real(dp)                 :: rref(3,3) = 0.d0    !< the drawn reference's rotation
-    real(dp)                 :: omega(2)  = 0.d0    !< the tilts of the cached section
+    complex(sp), allocatable :: sect(:,:) !< (pftsz, kfrom:kto) the section at the cached view
+    complex(sp), allocatable :: dsect(:,:,:) !< (pftsz, kfrom:kto, 2) its derivatives in the two tilts
+    real(dp)                 :: rref(3,3) = 0.d0 !< the drawn reference's rotation
+    real(dp)                 :: omega(2)  = 0.d0 !< the tilts of the cached section
     integer                  :: state     = 0
     logical                  :: iseven    = .true.
     logical                  :: l_ref     = .false. !< a reference is set
@@ -41,7 +41,7 @@ type :: polarft_cont_calc
     real(sp), allocatable              :: q(:,:,:) !< (2, pftsz, kfrom:kto) polar sample positions in the section frame
     type(cont_sect_cache), allocatable :: cache(:) !< one per thread of the team at new
     logical                            :: exists     = .false.
-contains
+  contains
     procedure          :: new
     procedure          :: kill
     procedure          :: set_view_ref
@@ -289,9 +289,9 @@ contains
         t2 = sum(w*w)
         t  = sqrt(t2)
         if( t < 1.d-4 )then
-            s1 = 1.d0 - t2/6.d0              ! sin t/t
-            c1 = 0.5d0 - t2/24.d0            ! (1 - cos t)/t^2
-            a1 = 1.d0/6.d0 - t2/120.d0       ! (t - sin t)/t^3
+            s1 = 1.d0 - t2/6.d0 ! sin t/t
+            c1 = 0.5d0 - t2/24.d0 ! (1 - cos t)/t^2
+            a1 = 1.d0/6.d0 - t2/120.d0 ! (t - sin t)/t^3
         else
             s1 = sin(t)/t
             c1 = (1.d0 - cos(t))/t2

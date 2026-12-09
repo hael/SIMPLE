@@ -32,9 +32,9 @@ contains
         ! Split box_width asymmetrically into left/right extents for the first pass,
         ! then mirror those extents for the second pass. The mirror ensures that the
         ! combined response is symmetric around each output sample.
-        lext1 = (box_width - 1) / 2     ! floor half-width on the left
+        lext1 = (box_width - 1) / 2 ! floor half-width on the left
         rext1 = (box_width - 1) - lext1 ! ceiling half-width on the right
-        lext2 = rext1                   ! swap left/right for the second pass
+        lext2 = rext1 ! swap left/right for the second pass
         rext2 = lext1
         ! Smooth along X: two successive box passes produce a tent-shaped kernel
         call box_filter_x(vol, tmp, nx, ny, nz, lext1, rext1)

@@ -2,23 +2,23 @@
 module simple_eul_prob_tab_utils
 use, intrinsic :: iso_fortran_env, only: int64
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_defs,      only: TINY, dp, DPI, PI, logfhandle
-use simple_linalg,    only: rad2deg
-use simple_error,     only: simple_exception
-use simple_math,      only: hpsort, exp_neg_array, sum_compensated, cumsum_compensated
-use simple_oris,      only: oris
-use simple_sym,       only: sym
-use simple_ori_utils, only: euler2m
-use simple_rnd,       only: ran3, rnd_key, rnd_scope_key, rnd_draw_key, rnd_run_seed, rnd_keyed_partial_shuffle, &
+use simple_defs,                   only: TINY, dp, DPI, PI, logfhandle
+use simple_linalg,                 only: rad2deg
+use simple_error,                  only: simple_exception
+use simple_math,                   only: hpsort, exp_neg_array, sum_compensated, cumsum_compensated
+use simple_oris,                   only: oris
+use simple_sym,                    only: sym
+use simple_ori_utils,              only: euler2m
+use simple_rnd,                    only: ran3, rnd_key, rnd_scope_key, rnd_draw_key, rnd_run_seed, rnd_keyed_partial_shuffle, &
     &RND_PROG_REFINE3D, RND_PROG_REFINE2D, RND_PASS_ALIGN, RND_FAM_CAND
-use simple_type_defs, only: OBJFUN_CC, OBJFUN_EUCLID, ptcl_ref
-use simple_string,    only: string
-use simple_string_utils, only: int2str, int2str_pad, fmt_dec, log_item
-use simple_fileio,    only: fopen, fclose, fileiochk, del_file, del_files, file2rarr
-use simple_syslib,    only: file_exists
-use simple_math_ft,   only: get_resarr
-use simple_estimate_ssnr,   only: get_resolution
-use simple_refine3D_fnames, only: refine3D_fsc_fname
+use simple_type_defs,              only: OBJFUN_CC, OBJFUN_EUCLID, ptcl_ref
+use simple_string,                 only: string
+use simple_string_utils,           only: int2str, int2str_pad, fmt_dec, log_item
+use simple_fileio,                 only: fopen, fclose, fileiochk, del_file, del_files, file2rarr
+use simple_syslib,                 only: file_exists
+use simple_math_ft,                only: get_resarr
+use simple_estimate_ssnr,          only: get_resolution
+use simple_refine3D_fnames,        only: refine3D_fsc_fname
 implicit none
 
 public :: angle_sampling, calc_athres, calc_num2sample
@@ -80,16 +80,16 @@ end type prob_candidate
 !! rank offset in the sample); the master merges the parts' sums in part order. A readout, not a control: a factor
 !! solved to pin n_eff cancels the data's own annealing at the band entries (the schedule is prob_beta flat with
 !! the tail)
-integer, parameter :: PROB_NEFF_ROWS     = 1000  !< rows of the subsample
-integer, parameter :: PROB_NEFF_NMIN     = 6     !< valid candidates a row needs to be kept
-integer, parameter :: PROB_NEFF_MIN_ROWS = 50    !< below which nothing is reported
+integer, parameter :: PROB_NEFF_ROWS     = 1000 !< rows of the subsample
+integer, parameter :: PROB_NEFF_NMIN     = 6 !< valid candidates a row needs to be kept
+integer, parameter :: PROB_NEFF_MIN_ROWS = 50 !< below which nothing is reported
 
 type :: prob_neff_readout
     private
     integer              :: stride = 1, nmax = 0, nmin = 2, nrows = 0, nvals = 0, rank0 = 0
     integer, allocatable :: offs(:)
     real, allocatable    :: dists(:), temps(:)
-contains
+  contains
     procedure :: new       => neff_readout_new
     procedure :: wanted    => neff_readout_wanted
     procedure :: offer     => neff_readout_offer
@@ -106,16 +106,16 @@ end type prob_neff_readout
 !! Sums and counts, so the parts' records add in part order (doc/implementation_notes/planned/
 !! multistate_posterior_state_draw.md, section 7)
 type :: prob_state_readout
-    integer               :: nstates       = 0    !< the requested states (indexed as the particles' labels); 0: no readout
-    integer               :: nrows         = 0    !< rows of the n_eff subsample offered
-    integer               :: ndraws        = 0    !< draws counted
-    integer               :: nmode         = 0    !< draws in the state of the row mode
+    integer               :: nstates       = 0 !< the requested states (indexed as the particles' labels); 0: no readout
+    integer               :: nrows         = 0 !< rows of the n_eff subsample offered
+    integer               :: ndraws        = 0 !< draws counted
+    integer               :: nmode         = 0 !< draws in the state of the row mode
     real(dp)              :: sum_neff_draw = 0.d0 !< sum over the rows of the state n_eff at the draw's factor
     real(dp)              :: sum_neff_phys = 0.d0 !< the same at factor 1
     real(dp)              :: sum_maxp      = 0.d0 !< sum over the rows of the largest state posterior at the draw's factor
-    real(dp), allocatable :: unref_sum(:)         !< (nstates) the blocks' unrefined-mass shares summed over the rows
-    integer, allocatable  :: unref_n(:)           !< (nstates) the rows each sum holds
-contains
+    real(dp), allocatable :: unref_sum(:) !< (nstates) the blocks' unrefined-mass shares summed over the rows
+    integer, allocatable  :: unref_n(:) !< (nstates) the rows each sum holds
+  contains
     procedure :: new         => state_readout_new
     procedure :: offer       => state_readout_offer
     procedure :: count_draw  => state_readout_count_draw
@@ -133,34 +133,34 @@ end type prob_state_readout
 !! prob_readout_part<NN>.txt, read and summed by the master in part order, then reported as the owner reports its own
 integer, parameter :: PROB_READOUT_3D_DENSE = 1, PROB_READOUT_3D_NEIGH = 2, PROB_READOUT_2D_DENSE = 3, PROB_READOUT_2D_SPARSE = 4
 type :: prob_readout
-    integer                  :: route         = 0                                   !< PROB_READOUT_*
-    integer                  :: nptcls        = 0                                   !< particles assigned (3D: the part's sampled particles; 2D: assigned)
-    integer                  :: nrefs         = 0                                   !< references or classes (the same on every part)
-    integer                  :: nmode         = 0                                   !< draws that landed on the row mode
-    integer                  :: ntemp_missing = 0                                   !< particles without a temperature
-    integer                  :: nbad          = 0                                   !< rows without a valid distance (3D dense)
-    integer                  :: nflat         = 0                                   !< rows with a flat distance (3D dense)
-    integer                  :: nkept         = 0                                   !< particles with nothing committed (no valid candidate or distance), orientation or class kept
-    integer                  :: kmax          = 1                                   !< topk
-    logical                  :: l_extras      = .false.                             !< the insertion table was filled (a cone was open)
+    integer                  :: route         = 0 !< PROB_READOUT_*
+    integer                  :: nptcls        = 0 !< particles assigned (3D: the part's sampled particles; 2D: assigned)
+    integer                  :: nrefs         = 0 !< references or classes (the same on every part)
+    integer                  :: nmode         = 0 !< draws that landed on the row mode
+    integer                  :: ntemp_missing = 0 !< particles without a temperature
+    integer                  :: nbad          = 0 !< rows without a valid distance (3D dense)
+    integer                  :: nflat         = 0 !< rows with a flat distance (3D dense)
+    integer                  :: nkept         = 0 !< particles with nothing committed (no valid candidate or distance), orientation or class kept
+    integer                  :: kmax          = 1 !< topk
+    logical                  :: l_extras      = .false. !< the insertion table was filled (a cone was open)
     integer                  :: ins_nptcls    = 0, ins_npose = 0, ins_ncapped = 0
     integer(int64)           :: ins_nelig     = 0_int64
-    real(dp)                 :: ins_wc_sum    = 0.d0                                !< the committed weights' sum
+    real(dp)                 :: ins_wc_sum    = 0.d0 !< the committed weights' sum
     integer                  :: view_nptcls   = 0, view_npose = 0, view_nmerged = 0 !< cont_view's extras: particles, basins inserted, extras merged
-    real(dp)                 :: view_wc_sum   = 0.d0                                !< the committed basins' weights' sum
+    real(dp)                 :: view_wc_sum   = 0.d0 !< the committed basins' weights' sum
     integer                  :: neff_nrows    = 0
-    real(dp)                 :: neff_sum_draw = 0.d0                                !< sum over the kept rows of exp(entropy) at the draw's factor
-    real(dp)                 :: neff_sum_phys = 0.d0                                !< the same at factor 1
-    type(prob_state_readout) :: states                                              !< the dense 3D table's state readout (nstates 0: none)
-    integer                  :: inpl_kmax     = 1                                   !< in-plane posterior quadrature budget (2D)
-    integer                  :: inpl_mmax     = 0                                   !< the band's highest angular harmonic at the rim, pi mskdiam / lp
-    integer(int64)           :: inpl_nptcls   = 0_int64                             !< particles whose row was evaluated
-    integer(int64)           :: inpl_npose    = 0_int64                             !< entries inserted (a collapsed particle counts one)
-    integer(int64)           :: inpl_nsingle  = 0_int64                             !< particles whose quadrature collapsed to one angle
-    real(dp)                 :: inpl_neff_sum = 0.d0                                !< sum over those particles of exp(entropy) of the row
-    logical                  :: l_disk        = .false.                             !< the dynamic centring's disk was in force (3D)
-    integer(int64)           :: disk_ntable   = 0_int64                             !< table cell refinements the disk rejected
-    integer(int64)           :: disk_njoint   = 0_int64                             !< continuous solves the disk demoted to their seed
+    real(dp)                 :: neff_sum_draw = 0.d0 !< sum over the kept rows of exp(entropy) at the draw's factor
+    real(dp)                 :: neff_sum_phys = 0.d0 !< the same at factor 1
+    type(prob_state_readout) :: states !< the dense 3D table's state readout (nstates 0: none)
+    integer                  :: inpl_kmax     = 1 !< in-plane posterior quadrature budget (2D)
+    integer                  :: inpl_mmax     = 0 !< the band's highest angular harmonic at the rim, pi mskdiam / lp
+    integer(int64)           :: inpl_nptcls   = 0_int64 !< particles whose row was evaluated
+    integer(int64)           :: inpl_npose    = 0_int64 !< entries inserted (a collapsed particle counts one)
+    integer(int64)           :: inpl_nsingle  = 0_int64 !< particles whose quadrature collapsed to one angle
+    real(dp)                 :: inpl_neff_sum = 0.d0 !< sum over those particles of exp(entropy) of the row
+    logical                  :: l_disk        = .false. !< the dynamic centring's disk was in force (3D)
+    integer(int64)           :: disk_ntable   = 0_int64 !< table cell refinements the disk rejected
+    integer(int64)           :: disk_njoint   = 0_int64 !< continuous solves the disk demoted to their seed
 end type prob_readout
 
 !> One extra pose of a particle for the weighted insertion (topk > 1): the reference (the full index over the states), its in-plane index, its
@@ -184,7 +184,7 @@ type :: prob_insert_table
     integer, allocatable                :: pinds(:), nextra(:), first(:)
     real, allocatable                   :: wc(:)
     type(prob_insert_pose), allocatable :: poses(:)
-contains
+  contains
     procedure :: new          => insert_table_new
     procedure :: add          => insert_table_add
     procedure :: report       => insert_table_report
@@ -203,14 +203,14 @@ end type prob_insert_table
 !! particle count as without the extras
 type :: prob_insert_poses
     integer              :: nptcls = 0, npose = 0
-    integer, allocatable :: loc(:)     !< global particle index -> local index (0: no entry)
-    real, allocatable    :: wc(:)      !< (nptcls) the committed pose's weight
-    integer, allocatable :: nextra(:)  !< (nptcls)
-    integer, allocatable :: first(:)   !< (nptcls) first extra in euler/shift/w
+    integer, allocatable :: loc(:) !< global particle index -> local index (0: no entry)
+    real, allocatable    :: wc(:) !< (nptcls) the committed pose's weight
+    integer, allocatable :: nextra(:) !< (nptcls)
+    integer, allocatable :: first(:) !< (nptcls) first extra in euler/shift/w
     real, allocatable    :: euler(:,:) !< (3,npose)
     real, allocatable    :: shift(:,:) !< (2,npose) absolute stored shifts
-    real, allocatable    :: w(:)       !< (npose), 0 until the search fills the slot
-contains
+    real, allocatable    :: w(:) !< (npose), 0 until the search fills the slot
+  contains
     procedure :: setup_range => insert_poses_setup_range
     procedure :: has         => insert_poses_has
     procedure :: kill        => insert_poses_kill
@@ -227,12 +227,12 @@ type :: prob_insert_inpl
     integer              :: kmax     = 1, nslots = 0
     integer(int64)       :: n_rows   = 0_int64, n_pose = 0_int64, n_single = 0_int64
     real(dp)             :: neff_sum = 0.d0
-    integer, allocatable :: nent(:)   !< (nslots) entries of the slot's particle, 0: the committed pose alone
+    integer, allocatable :: nent(:) !< (nslots) entries of the slot's particle, 0: the committed pose alone
     integer, allocatable :: status(:) !< (nslots) 0 no row, 1 spread over entries, 2 collapsed to one angle
-    real, allocatable    :: e3(:,:)   !< (kmax,nslots) the entries' in-plane angles, degrees
-    real, allocatable    :: w(:,:)    !< (kmax,nslots) their weights, summing to 1 per particle
-    real, allocatable    :: neff(:)   !< (nslots) exp(entropy) of the particle's row
-contains
+    real, allocatable    :: e3(:,:) !< (kmax,nslots) the entries' in-plane angles, degrees
+    real, allocatable    :: w(:,:) !< (kmax,nslots) their weights, summing to 1 per particle
+    real, allocatable    :: neff(:) !< (nslots) exp(entropy) of the particle's row
+  contains
     procedure :: new          => inpl_insert_new
     procedure :: begin_batch  => inpl_insert_begin_batch
     procedure :: set_spread   => inpl_insert_set_spread
@@ -255,14 +255,14 @@ end type prob_insert_inpl
 !! at the committed pose alone
 type :: prob_insert_cone
     private
-    real, allocatable :: res(:)      !< (nstates) the resolution, Angstrom; not positive: no cone
+    real, allocatable :: res(:) !< (nstates) the resolution, Angstrom; not positive: no cone
     real, allocatable :: dmat(:,:,:) !< (3,3,nspace) the directions' rotation matrices, in-plane angle zero
-    real, allocatable :: rz(:,:,:)   !< (3,3,nrots) the rotation grid's in-plane matrices
+    real, allocatable :: rz(:,:,:) !< (3,3,nrots) the rotation grid's in-plane matrices
     real, allocatable :: rsym(:,:,:) !< (3,3,nsym) the point group's matrices
-    real              :: diam = 0.   !< the mask diameter, Angstrom
-    real              :: smpd = 0.   !< the sampling distance the stored shifts are measured in, Angstrom per pixel
+    real              :: diam = 0. !< the mask diameter, Angstrom
+    real              :: smpd = 0. !< the sampling distance the stored shifts are measured in, Angstrom per pixel
     integer           :: nspace = 0, nrots = 0, nsym = 0
-contains
+  contains
     procedure :: new          => insert_cone_new
     procedure :: set_space    => insert_cone_set_space
     procedure :: is_open      => insert_cone_is_open
@@ -287,8 +287,8 @@ end type prob_dense_entry
 type :: prob_row_record
     integer              :: iptcl     = 0
     integer              :: nvalid    = 0
-    integer              :: imin      = 0  !< the mode's compact reference
-    integer              :: k99       = 0  !< the references holding 99% of the mass
+    integer              :: imin      = 0 !< the mode's compact reference
+    integer              :: k99       = 0 !< the references holding 99% of the mass
     integer              :: nkept     = 0
     integer              :: inpl_mode = 0
     real                 :: temp      = 0. !< the posterior's temperature (the tempering factor times the particle's own)
@@ -300,7 +300,7 @@ type :: prob_row_record
     logical              :: has_sh    = .false.
     integer, allocatable :: inds(:)
     real, allocatable    :: w(:)
-contains
+  contains
     procedure :: kill => row_record_kill
 end type prob_row_record
 
@@ -316,9 +316,9 @@ type :: prob_row_marginal
     real(dp), allocatable :: lnz(:)
     real(dp), allocatable :: pen(:)
     real, allocatable     :: dmin(:)
-    integer, allocatable  :: refs(:)   !< (nin) compact references
+    integer, allocatable  :: refs(:) !< (nin) compact references
     real, allocatable     :: rows(:,:) !< (nrots, nin)
-contains
+  contains
     procedure :: kill => row_marginal_kill
 end type prob_row_marginal
 
@@ -335,7 +335,7 @@ type :: prob_row_file
     integer :: ndone   = 0
     logical :: l_open  = .false.
     logical :: l_write = .false.
-contains
+  contains
     procedure :: open_write => row_file_open_write
     procedure :: open_read  => row_file_open_read
     procedure :: put        => row_file_put
@@ -404,13 +404,13 @@ end type prob_posterior_stat
 ! Cost record of a partition's table fill for the bench file: wall time outside the parallel region,
 ! thread-seconds summed over threads.
 type :: prob_fill_profile
-    real(dp)       :: wall_region       = 0.d0    !< wall time of the parallel region, summed over batches
-    real(dp)       :: ts_seed           = 0.d0    !< thread-seconds in the shift-seed estimation
-    real(dp)       :: ts_score          = 0.d0    !< thread-seconds in the all-reference score loop
-    real(dp)       :: ts_refine         = 0.d0    !< thread-seconds in the refinement of the best references
-    integer        :: nthr              = 1       !< threads of the parallel region
-    integer        :: nrefs             = 0       !< references scored per particle
-    integer        :: projs_ns          = 0       !< references refined per particle (largest over batches)
+    real(dp)       :: wall_region       = 0.d0 !< wall time of the parallel region, summed over batches
+    real(dp)       :: ts_seed           = 0.d0 !< thread-seconds in the shift-seed estimation
+    real(dp)       :: ts_score          = 0.d0 !< thread-seconds in the all-reference score loop
+    real(dp)       :: ts_refine         = 0.d0 !< thread-seconds in the refinement of the best references
+    integer        :: nthr              = 1 !< threads of the parallel region
+    integer        :: nrefs             = 0 !< references scored per particle
+    integer        :: projs_ns          = 0 !< references refined per particle (largest over batches)
     integer(int64) :: nptcls            = 0_int64 !< particles filled
     integer(int64) :: nrefined          = 0_int64 !< references handed to the shift search
     integer(int64) :: objective_evals   = 0_int64 !< objective evaluations of the search objects (rotations count nrots)
@@ -418,17 +418,17 @@ type :: prob_fill_profile
     integer(int64) :: alternations      = 0_int64 !< L-BFGS-B / in-plane alternations
     integer(int64) :: grid_points       = 0_int64 !< coarse-grid points scored
     integer(int64) :: minimize_calls    = 0_int64 !< shift searches started
-    integer        :: nrots             = 0       !< in-plane rotations of one scan
+    integer        :: nrots             = 0 !< in-plane rotations of one scan
     integer(int64) :: scans(2)          = 0_int64 !< all-rotation scans of the searches: all, those the optimiser's callback asked for
-    real(dp)       :: scan_times(3)     = 0.d0    !< thread-seconds: the scans, the callback's of them, the optimiser with its callback
+    real(dp)       :: scan_times(3)     = 0.d0 !< thread-seconds: the scans, the callback's of them, the optimiser with its callback
     integer(int64) :: bank_builds       = 0_int64 !< shifted particle memos built
     integer(int64) :: nscored           = 0_int64 !< references scored, summed over particles (neighbourhood tables; 0 in the full table, which scores nrefs per particle)
     integer(int64) :: screens           = 0_int64 !< coarse maps over either search domain
     integer(int64) :: disk_ptcls        = 0_int64 !< particles that searched the disk (shift_sigma > 0, the centring stage)
-    real(dp)       :: map_times(6)      = 0.d0    !< construction, two reserved slots, selection, posterior reduction, setup wall time
+    real(dp)       :: map_times(6)      = 0.d0 !< construction, two reserved slots, selection, posterior reduction, setup wall time
     integer(int64) :: map_counts(8)     = 0_int64
-    integer        :: map_geometry(3,3) = 0       !< radius/direction/order counts of full/disk/window maps
-    real(dp)       :: rows_times(4)     = 0.d0    !< the screen by rows: copies, products, transforms, reductions (thread-seconds)
+    integer        :: map_geometry(3,3) = 0 !< radius/direction/order counts of full/disk/window maps
+    real(dp)       :: rows_times(4)     = 0.d0 !< the screen by rows: copies, products, transforms, reductions (thread-seconds)
     integer(int64) :: rows_counts(3)    = 0_int64 !< and its copies made, rows reduced, pairs screened
     integer(int64) :: rows_map_pairs(3) = 0_int64 !< the pairs screened on the full/disk/window map's lattice
     integer(int64) :: fit_counts(0:5)   = 0_int64 !< quadratic grid step: (0) fits kept, (1:5) fallbacks per reason; all zero in a single-state table
@@ -446,7 +446,7 @@ type :: prob_candidate_buffer
     integer, allocatable              :: particle_indices(:)
     type(prob_candidate), allocatable :: candidates(:)
     integer                           :: nused = 0
-contains
+  contains
     procedure :: append            => append_candidate
     procedure :: append_or_replace => append_or_replace_candidate
     procedure :: get_inpl          => get_buffer_candidate_inpl
@@ -459,7 +459,7 @@ type :: prob_candidate_store
     type(prob_candidate), allocatable :: candidates(:)
     real, allocatable                 :: seed_shifts(:,:)
     logical, allocatable              :: seed_has_sh(:)
-contains
+  contains
     procedure :: new_fixed  => new_fixed_candidate_store
     procedure :: new_ragged => new_ragged_candidate_store
     procedure :: kill       => kill_candidate_store
@@ -1068,7 +1068,7 @@ contains
         self%sum_neff_phys = self%sum_neff_phys + exp(entropy(m_phys))
         self%sum_maxp      = self%sum_maxp      + maxval(m_draw) / sum(m_draw)
 
-      contains
+    contains
 
         !> a finite distance below the invalid marker, of a state in range
         logical function valid( r_loc )
@@ -1549,44 +1549,44 @@ contains
         endif
         call fclose(funit)
 
-        contains
+    contains
 
-            !> one line: its key checked against the one expected (a stale or foreign file is refused)
-            subroutine read_key( expected )
-                character(len=*), intent(in) :: expected
-                character(len=32) :: key
-                read(funit,*,iostat=io_stat) key, line_value
-                if( io_stat /= 0 ) THROW_HARD('readout record '//fname%to_char()//' ends before '//trim(expected))
-                if( trim(key) /= trim(expected) ) THROW_HARD('readout record '//fname%to_char()//' holds '//trim(key)//' where '//trim(expected)//' is expected')
-            end subroutine read_key
+        !> one line: its key checked against the one expected (a stale or foreign file is refused)
+        subroutine read_key( expected )
+            character(len=*), intent(in) :: expected
+            character(len=32) :: key
+            read(funit,*,iostat=io_stat) key, line_value
+            if( io_stat /= 0 ) THROW_HARD('readout record '//fname%to_char()//' ends before '//trim(expected))
+            if( trim(key) /= trim(expected) ) THROW_HARD('readout record '//fname%to_char()//' holds '//trim(key)//' where '//trim(expected)//' is expected')
+        end subroutine read_key
 
-            subroutine read_int( expected, val )
-                character(len=*), intent(in)  :: expected
-                integer,          intent(out) :: val
-                call read_key(expected)
-                read(line_value,*) val
-            end subroutine read_int
+        subroutine read_int( expected, val )
+            character(len=*), intent(in)  :: expected
+            integer,          intent(out) :: val
+            call read_key(expected)
+            read(line_value,*) val
+        end subroutine read_int
 
-            subroutine read_i8( expected, val )
-                character(len=*), intent(in)  :: expected
-                integer(int64),   intent(out) :: val
-                call read_key(expected)
-                read(line_value,*) val
-            end subroutine read_i8
+        subroutine read_i8( expected, val )
+            character(len=*), intent(in)  :: expected
+            integer(int64),   intent(out) :: val
+            call read_key(expected)
+            read(line_value,*) val
+        end subroutine read_i8
 
-            subroutine read_dp( expected, val )
-                character(len=*), intent(in)  :: expected
-                real(dp),         intent(out) :: val
-                call read_key(expected)
-                read(line_value,*) val
-            end subroutine read_dp
+        subroutine read_dp( expected, val )
+            character(len=*), intent(in)  :: expected
+            real(dp),         intent(out) :: val
+            call read_key(expected)
+            read(line_value,*) val
+        end subroutine read_dp
 
-            subroutine read_log( expected, val )
-                character(len=*), intent(in)  :: expected
-                logical,          intent(out) :: val
-                call read_key(expected)
-                read(line_value,*) val
-            end subroutine read_log
+        subroutine read_log( expected, val )
+            character(len=*), intent(in)  :: expected
+            logical,          intent(out) :: val
+            call read_key(expected)
+            read(line_value,*) val
+        end subroutine read_log
 
     end subroutine read_prob_readout
 
@@ -2607,7 +2607,7 @@ contains
     end function angle_sampling_1
 
     function angle_sampling_2( pvec, pvec_sorted, sorted_inds, athres_ub_in, prob_athres ) result( which )
-        real,    intent(in)    :: pvec(:)        !< probabilities/distances, lower is better
+        real,    intent(in)    :: pvec(:) !< probabilities/distances, lower is better
         real,    intent(inout) :: pvec_sorted(:) !< work buffer, size >= size(pvec)
         integer, intent(inout) :: sorted_inds(:)
         real,    intent(in)    :: athres_ub_in
@@ -2918,7 +2918,7 @@ contains
     !! The rim limits are reported unless l_report is false (a distributed part, whose log the next schedule wipes;
     !! its master reports the same cone from the same files)
     function insert_cone_from_fsc( params, lp, l_report ) result( cone )
-        use simple_parameters, only: parameters
+        use simple_parameters,          only: parameters
         use simple_halfmap_diagnostics, only: spherical_fsc_valid
         class(parameters), intent(in) :: params
         real,              intent(in) :: lp
@@ -3022,7 +3022,7 @@ contains
     !! Each seed carries the incoming pose's closest symmetry/mirror representative about its selected cell.
     subroutine nearest_cone_views( eulspace, pgrpsyms, seed, cone, l_mirror, k, refs, eulers, nkept )
         use simple_srch_sort_loc, only: scores2order_stable
-        use simple_ori_utils,    only: euler_mirror, euler_about_cell
+        use simple_ori_utils,     only: euler_mirror, euler_about_cell
         class(oris), intent(in)  :: eulspace
         class(sym),  intent(in)  :: pgrpsyms
         real,        intent(in)  :: seed(3), cone

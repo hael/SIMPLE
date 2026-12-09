@@ -7,7 +7,7 @@ use json_module
 use simple_defs
 use simple_defs_ori
 use simple_type_defs
-use simple_ori_utils        ! appropriate to use everything here
+use simple_ori_utils ! appropriate to use everything here
 use simple_chash,           only: chash
 use simple_error,           only: simple_exception
 use simple_fileio,          only: fopen, fname2ext, fclose, fileiochk, file_exists

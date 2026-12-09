@@ -7,15 +7,15 @@
 !! state labels (ptcl3D), and the state maps reconstructed from that set as vol and FSC entries (out).
 module simple_flex_pca_project_gateway
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_core_module_api, only: fclose, file_exists, fileiochk, fopen, logfhandle, nlines, simple_exception, string, tiny
-use simple_builder,            only: builder
-use simple_cmdline,            only: cmdline
-use simple_parameters,         only: parameters
-use simple_sp_project,         only: sp_project
-use simple_sigma2_files,       only: load_sigma2
-use simple_flex_pca_rounds,    only: flex_pca_rounds
-use simple_state_weight_set,   only: state_weight_set, STATE_WEIGHTS_KIND_PARTITION
-use simple_eo_partition,       only: ensure_field_halves
+use simple_core_module_api,        only: fclose, file_exists, fileiochk, fopen, logfhandle, nlines, simple_exception, string, tiny
+use simple_builder,                only: builder
+use simple_cmdline,                only: cmdline
+use simple_parameters,             only: parameters
+use simple_sp_project,             only: sp_project
+use simple_sigma2_files,           only: load_sigma2
+use simple_flex_pca_rounds,        only: flex_pca_rounds
+use simple_state_weight_set,       only: state_weight_set, STATE_WEIGHTS_KIND_PARTITION
+use simple_eo_partition,           only: ensure_field_halves
 implicit none
 private
 #include "simple_local_flags.inc"

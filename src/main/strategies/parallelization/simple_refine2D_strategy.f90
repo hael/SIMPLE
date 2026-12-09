@@ -2,25 +2,25 @@
 module simple_refine2D_strategy
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_core_module_api
-use simple_builder,     only: builder
-use simple_parameters,  only: parameters
-use simple_cmdline,     only: cmdline
-use simple_eo_partition, only: ensure_field_halves
-use simple_qsys_env,    only: qsys_env
-use simple_convergence, only: convergence
+use simple_builder,                 only: builder
+use simple_parameters,              only: parameters
+use simple_cmdline,                 only: cmdline
+use simple_eo_partition,            only: ensure_field_halves
+use simple_qsys_env,                only: qsys_env
+use simple_convergence,             only: convergence
 use simple_matcher_smpl_and_lplims, only: refine2D_requires_full_assignment, all_active_ptcls_2D_assigned, &
     &refine2D_blends_carryover, master_draws_sample2D, sample_ptcls4update2D, adopt_run_seed, sample_ptcls4prob2D
-use simple_eul_prob_tab_utils, only: merge_prob_readouts
-use simple_cavg_sums,   only: cavg_sums, cavg_contrib_fname, CAVG_SUMS_STATE, CAVG_SUMS_OK
-use simple_classaverager, only: cavger_commit_carryover, cavger_restore_cavgs, cavger_gen2Dclassdoc, &
+use simple_eul_prob_tab_utils,      only: merge_prob_readouts
+use simple_cavg_sums,               only: cavg_sums, cavg_contrib_fname, CAVG_SUMS_STATE, CAVG_SUMS_OK
+use simple_classaverager,           only: cavger_commit_carryover, cavger_restore_cavgs, cavger_gen2Dclassdoc, &
     &cavger_write_merged, cavger_write_eo, cavger_kill
-use simple_gui_utils,   only: mrc2jpeg_tiled
-use simple_progress,    only: progressfile_update
-use simple_euclid_sigma2, only: sigma2_commit_iter
-use simple_strategy_sigma2, only: prepare_canonical_sigma_update, prepare_canonical_sigma_anchor, &
+use simple_gui_utils,               only: mrc2jpeg_tiled
+use simple_progress,                only: progressfile_update
+use simple_euclid_sigma2,           only: sigma2_commit_iter
+use simple_strategy_sigma2,         only: prepare_canonical_sigma_update, prepare_canonical_sigma_anchor, &
     &report_sigma2_anchor, read_sigma2_bench_counts, commit_sigma2_exec
-use simple_refine2D_fnames, only: refine2D_cavgs_fname, refine2D_cavgs_half_fname
-use simple_string_utils, only: fmt_dec, log_item
+use simple_refine2D_fnames,         only: refine2D_cavgs_fname, refine2D_cavgs_half_fname
+use simple_string_utils,            only: fmt_dec, log_item
 implicit none
 
 public :: refine2D_strategy, refine2D_inmem_strategy, refine2D_distr_strategy, create_refine2D_strategy
@@ -29,7 +29,7 @@ private
 
 !> Minimal strategy interface - only divergent operations
 type, abstract :: refine2D_strategy
-contains
+  contains
     procedure(init_interface),          deferred :: initialize
     procedure(exec_iter_interface),     deferred :: execute_iteration
     procedure(finalize_iter_interface), deferred :: finalize_iteration
@@ -43,7 +43,7 @@ type :: refine2D_bench_state
     integer(timer_int_kind) :: t_tot         = 0
     integer(timer_int_kind) :: t_sigma_prep  = 0
     integer(timer_int_kind) :: t_sigma       = 0
-    integer(timer_int_kind) :: t             = 0  !< start of the phase being timed
+    integer(timer_int_kind) :: t             = 0 !< start of the phase being timed
     real(timer_int_kind)    :: rt_tot        = 0.
     real(timer_int_kind)    :: rt_sigma_prep = 0.
     real(timer_int_kind)    :: rt_sigma      = 0.
@@ -66,7 +66,7 @@ end type refine2D_bench_state
 type, extends(refine2D_strategy) :: refine2D_inmem_strategy
     type(convergence)                   :: conv
     type(refine2D_bench_state), private :: bench
-contains
+  contains
     procedure :: initialize         => inmem_initialize
     procedure :: execute_iteration  => inmem_execute_iteration
     procedure :: finalize_iteration => inmem_finalize_iteration
@@ -81,7 +81,7 @@ type, extends(refine2D_strategy) :: refine2D_distr_strategy
     type(convergence)                   :: conv
     integer                             :: nthr_master
     type(refine2D_bench_state), private :: bench
-contains
+  contains
     procedure :: initialize         => distr_initialize
     procedure :: execute_iteration  => distr_execute_iteration
     procedure :: finalize_iteration => distr_finalize_iteration
@@ -254,7 +254,7 @@ contains
             if( L_BENCH_GLOB )then
                 self%bench%rt_sigma = toc(self%bench%t_sigma)
                 call read_sigma2_bench_counts(build, self%bench%sigma2_nptcls, self%bench%sigma2_nshells,&
-                &self%bench%sigma2_nbytes, self%bench%sigma2_nrows_updated)
+                    &self%bench%sigma2_nbytes, self%bench%sigma2_nrows_updated)
             endif
         endif
         ! Write starfile
@@ -341,7 +341,7 @@ contains
     end subroutine distr_initialize
 
     subroutine distr_execute_iteration( self, params, build, cline, converged )
-        use simple_stream_utils,         only: terminate_stream
+        use simple_stream_utils, only: terminate_stream
         !$ use omp_lib,                  only: omp_get_max_threads, omp_set_num_threads
         class(refine2D_distr_strategy), intent(inout) :: self
         type(parameters),               intent(inout) :: params
@@ -458,7 +458,7 @@ contains
             if( L_BENCH_GLOB )then
                 self%bench%rt_sigma = toc(self%bench%t_sigma)
                 call read_sigma2_bench_counts(build, self%bench%sigma2_nptcls, self%bench%sigma2_nshells,&
-                &self%bench%sigma2_nbytes, self%bench%sigma2_nrows_updated)
+                    &self%bench%sigma2_nbytes, self%bench%sigma2_nrows_updated)
             endif
         endif
         ! Check convergence

@@ -22,15 +22,15 @@ type(bspline_smoother), allocatable :: bs(:)
 real,                   allocatable :: particle_locations(:,:)
 class(parameters),      pointer     :: p_ptr => null()
 type(string),           pointer     :: intg_names(:), frame_names(:)
-type(string)                        :: dir, fbody, fbody_raw
-type(image)                         :: frame_img      ! individual frame image
-type(image)                         :: frame_avg      ! average over time window
-type(image)                         :: reference, ptcl_target, pspec, pspec_nn, tester_img
-type(image)                         :: neigh_imgs(NNN), backgr_imgs(NNN), tmp_imgs(NNN)
-type(string)                        :: neighstknames(NNN), stkname, stkframes_name
-real                                :: msk
-integer                             :: ldim(3), nframes, track_freq
-logical                             :: l_neg
+type(string) :: dir, fbody, fbody_raw
+type(image)  :: frame_img ! individual frame image
+type(image)  :: frame_avg ! average over time window
+type(image)  :: reference, ptcl_target, pspec, pspec_nn, tester_img
+type(image)  :: neigh_imgs(NNN), backgr_imgs(NNN), tmp_imgs(NNN)
+type(string) :: neighstknames(NNN), stkname, stkframes_name
+real         :: msk
+integer      :: ldim(3), nframes, track_freq
+logical      :: l_neg
 
 contains
 
@@ -330,34 +330,34 @@ contains
         do i=1,NNN
             if( .not. outside(i) ) call pspec_nn%add(tmp_imgs(i), 1./real(neigh_cnt))
         end do
-        contains
+    contains
 
-            subroutine identify_neighbours
-                ! neigh east
-                neigh(1,1) = pos(1) + p_ptr%box
-                neigh(1,2) = pos(2)
-                ! neigh west
-                neigh(2,1) = pos(1) - p_ptr%box
-                neigh(2,2) = pos(2)
-                ! neigh north
-                neigh(3,1) = pos(1)
-                neigh(3,2) = pos(2) + p_ptr%box
-                ! neigh south
-                neigh(4,1) = pos(1)
-                neigh(4,2) = pos(2) - p_ptr%box
-                ! neigh north/east
-                neigh(5,1) = pos(1) + p_ptr%box
-                neigh(5,2) = pos(2) + p_ptr%box
-                ! neigh north/west
-                neigh(6,1) = pos(1) - p_ptr%box
-                neigh(6,2) = pos(2) + p_ptr%box
-                ! neigh south/east
-                neigh(7,1) = pos(1) + p_ptr%box
-                neigh(7,2) = pos(2) - p_ptr%box
-                ! neigh south/west
-                neigh(8,1) = pos(1) - p_ptr%box
-                neigh(8,2) = pos(2) - p_ptr%box
-            end subroutine identify_neighbours
+        subroutine identify_neighbours
+            ! neigh east
+            neigh(1,1) = pos(1) + p_ptr%box
+            neigh(1,2) = pos(2)
+            ! neigh west
+            neigh(2,1) = pos(1) - p_ptr%box
+            neigh(2,2) = pos(2)
+            ! neigh north
+            neigh(3,1) = pos(1)
+            neigh(3,2) = pos(2) + p_ptr%box
+            ! neigh south
+            neigh(4,1) = pos(1)
+            neigh(4,2) = pos(2) - p_ptr%box
+            ! neigh north/east
+            neigh(5,1) = pos(1) + p_ptr%box
+            neigh(5,2) = pos(2) + p_ptr%box
+            ! neigh north/west
+            neigh(6,1) = pos(1) - p_ptr%box
+            neigh(6,2) = pos(2) + p_ptr%box
+            ! neigh south/east
+            neigh(7,1) = pos(1) + p_ptr%box
+            neigh(7,2) = pos(2) - p_ptr%box
+            ! neigh south/west
+            neigh(8,1) = pos(1) - p_ptr%box
+            neigh(8,2) = pos(2) - p_ptr%box
+        end subroutine identify_neighbours
 
     end subroutine update_background_pspec
 
@@ -436,13 +436,13 @@ contains
         ! cleanup
         call cleanup_centering_images
 
-        contains
+    contains
 
-            subroutine cleanup_centering_images
-                call tmp%kill_bimg
-                call tmpcc%kill_bimg
-                call img%kill_bimg
-            end subroutine cleanup_centering_images
+        subroutine cleanup_centering_images
+            call tmp%kill_bimg
+            call tmpcc%kill_bimg
+            call img%kill_bimg
+        end subroutine cleanup_centering_images
 
     end function center_reference
 

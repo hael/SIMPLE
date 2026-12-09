@@ -1,9 +1,9 @@
 !@descr: versioned dose-series manifest and validation of its unmasked real-space half maps
 module simple_dose_series_manifest
-use simple_defs,   only: dp, logfhandle
-use simple_string, only: string
-use simple_syslib, only: simple_abspath, file_exists, simple_atomic_replace, simple_sync_file
-use simple_imghead, only: MrcImgHead, MRCHEADSZ, MRC_MODE_FLOAT32, MRC_MODE_FLOAT16
+use simple_defs,                   only: dp, logfhandle
+use simple_string,                 only: string
+use simple_syslib,                 only: simple_abspath, file_exists, simple_atomic_replace, simple_sync_file
+use simple_imghead,                only: MrcImgHead, MRCHEADSZ, MRC_MODE_FLOAT32, MRC_MODE_FLOAT16
 use, intrinsic :: iso_fortran_env, only: iostat_end, iostat_eor, int8, int64
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 implicit none

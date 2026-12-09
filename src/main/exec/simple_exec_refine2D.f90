@@ -1,30 +1,30 @@
 !@descr: execution of refine2D commanders
 module simple_exec_refine2D
-use simple_cmdline,                         only: cmdline
-use simple_string,                          only: string
-use simple_exec_helpers,                    only: restarted_exec
-use simple_commanders_project_cls,          only: commander_sample_classes
-use simple_commanders_refine2D,             only: commander_refine2D
-use simple_commanders_mkcavgs,              only: commander_make_cavgs_distr, commander_write_classes
-use simple_commanders_solve2D,              only: commander_solve2D, commander_solve2D_chunks
-use simple_commanders_cavgs,                only: commander_map_cavgs_selection
-use simple_commanders_center_ptcls,         only: commander_center_ptcls
-use simple_commanders_class_student,        only: commander_validate_class_student
+use simple_cmdline,                  only: cmdline
+use simple_string,                   only: string
+use simple_exec_helpers,             only: restarted_exec
+use simple_commanders_project_cls,   only: commander_sample_classes
+use simple_commanders_refine2D,      only: commander_refine2D
+use simple_commanders_mkcavgs,       only: commander_make_cavgs_distr, commander_write_classes
+use simple_commanders_solve2D,       only: commander_solve2D, commander_solve2D_chunks
+use simple_commanders_cavgs,         only: commander_map_cavgs_selection
+use simple_commanders_center_ptcls,  only: commander_center_ptcls
+use simple_commanders_class_student, only: commander_validate_class_student
 
 implicit none
 
 public :: exec_refine2D_commander
 private
 
-type(commander_solve2D)                     :: xsolve2D
-type(commander_refine2D)                    :: xrefine2D
-type(commander_solve2D_chunks)              :: xsolve2D_chunks
-type(commander_make_cavgs_distr)            :: xmake_cavgs_distr
-type(commander_map_cavgs_selection)         :: xmap_cavgs_selection
-type(commander_sample_classes)              :: xsample_classes
-type(commander_write_classes)               :: xwrite_classes
-type(commander_center_ptcls)                :: xcenter_ptcls
-type(commander_validate_class_student)      :: xvalidate_class_student
+type(commander_solve2D)                :: xsolve2D
+type(commander_refine2D)               :: xrefine2D
+type(commander_solve2D_chunks)         :: xsolve2D_chunks
+type(commander_make_cavgs_distr)       :: xmake_cavgs_distr
+type(commander_map_cavgs_selection)    :: xmap_cavgs_selection
+type(commander_sample_classes)         :: xsample_classes
+type(commander_write_classes)          :: xwrite_classes
+type(commander_center_ptcls)           :: xcenter_ptcls
+type(commander_validate_class_student) :: xvalidate_class_student
 
 contains
 
@@ -54,7 +54,7 @@ contains
             case( 'sample_classes' )
                 call xsample_classes%execute(cline)
             case( 'write_classes' )
-                 call xwrite_classes%execute(cline)
+                call xwrite_classes%execute(cline)
             case( 'center_ptcls' )
                 call xcenter_ptcls%execute(cline)
             case( 'validate_class_student' )

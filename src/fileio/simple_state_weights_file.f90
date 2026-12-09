@@ -5,11 +5,11 @@
 ! and per-state populations, and the set it was derived from (a work project's single-state set). Policy (selection, thresholds, publication order) is in simple_state_weight_set.
 module simple_state_weights_file
 use, intrinsic :: iso_fortran_env, only: int8, int64, real32, real64
-use simple_fileio,            only: fopen, fclose, get_fpath
-use simple_string,            only: string
-use simple_string_utils,      only: int2str_pad
-use simple_syslib,            only: file_exists, simple_sync_file, simple_sync_dir, simple_atomic_replace
-use simple_sigma2_state_file, only: sigma2_state_digest_file
+use simple_fileio,                 only: fopen, fclose, get_fpath
+use simple_string,                 only: string
+use simple_string_utils,           only: int2str_pad
+use simple_syslib,                 only: file_exists, simple_sync_file, simple_sync_dir, simple_atomic_replace
+use simple_sigma2_state_file,      only: sigma2_state_digest_file
 implicit none
 private
 
@@ -19,17 +19,17 @@ public :: state_weights_write_state_file, state_weights_read_state_file, state_w
 public :: state_weights_write_manifest, state_weights_read_manifest
 public :: STATE_WEIGHTS_MANIFEST_FNAME, STATE_WEIGHTS_KIND_PARTITION, STATE_WEIGHTS_KIND_KERNEL
 
-character(len=*),  parameter :: STATE_WEIGHTS_MANIFEST_FNAME       = 'state_weights.txt'
-character(len=*),  parameter :: STATE_WEIGHTS_FBODY                = 'state_weights_g'
-character(len=16), parameter :: FILE_MAGIC                         = 'SIMPLE_STWGT_V01'
-character(len=*),  parameter :: MANIFEST_FORMAT                    = 'simple_state_weights'
-integer,           parameter :: MANIFEST_VERSION                   = 2
-integer,           parameter :: NHEADER_WORDS                      = 8
-integer(int64),    parameter :: HEADER_BYTES                       = 16_int64 + 8_int64 * NHEADER_WORDS
+character(len=*),  parameter :: STATE_WEIGHTS_MANIFEST_FNAME = 'state_weights.txt'
+character(len=*),  parameter :: STATE_WEIGHTS_FBODY          = 'state_weights_g'
+character(len=16), parameter :: FILE_MAGIC                   = 'SIMPLE_STWGT_V01'
+character(len=*),  parameter :: MANIFEST_FORMAT              = 'simple_state_weights'
+integer,           parameter :: MANIFEST_VERSION             = 2
+integer,           parameter :: NHEADER_WORDS                = 8
+integer(int64),    parameter :: HEADER_BYTES                 = 16_int64 + 8_int64 * NHEADER_WORDS
 !> rows are mixture responsibilities: every weighted row sums to one across the states
-integer,           parameter :: STATE_WEIGHTS_KIND_PARTITION = 1
+integer, parameter :: STATE_WEIGHTS_KIND_PARTITION = 1
 !> rows are kernel coefficients in [0,1] that need not sum to one
-integer,           parameter :: STATE_WEIGHTS_KIND_KERNEL    = 2
+integer, parameter :: STATE_WEIGHTS_KIND_KERNEL = 2
 
 !> The header of one state file; the manifest's identity is repeated so a mixed delivery is detected
 type :: state_weights_file_header
@@ -58,9 +58,9 @@ type :: state_weights_manifest
     type(string), allocatable   :: fnames(:) !< state file names, relative to the manifest's directory
     integer(int64), allocatable :: nbytes(:)
     integer(int64), allocatable :: checksums(:)
-    real(real64), allocatable   :: mass(:)   !< sum of the weights
-    real(real64), allocatable   :: ess(:)    !< effective sample size, mass**2 / sum of squared weights
-    integer, allocatable        :: pop(:)    !< hard population (flagged rows)
+    real(real64), allocatable   :: mass(:) !< sum of the weights
+    real(real64), allocatable   :: ess(:) !< effective sample size, mass**2 / sum of squared weights
+    integer, allocatable        :: pop(:) !< hard population (flagged rows)
 end type state_weights_manifest
 
 contains

@@ -7,8 +7,8 @@ module simple_nu_filter
 use simple_core_module_api
 use simple_image, only: image
 use simple_butterworth
-use simple_tent_smooth, only: tent_smooth_3d
-use simple_neighs,      only: neigh_8_3D
+use simple_tent_smooth,            only: tent_smooth_3d
+use simple_neighs,                 only: neigh_8_3D
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 ! the filter's working state, kept in its own module because only the submodules use it: declared
 ! here it would be unused private module state (gfortran -Wunused-value); imported whole so the
@@ -43,78 +43,78 @@ end type nu_display_field
 ! Static-bank cap: with fsc_res, keep rungs at or coarser than fsc_res/NU_BANK_FSC_HEADROOM (>= 2);
 ! without it (nu_filt3D) the bank is uncapped. Above the two-rung floor the cap bounds the
 ! handoff's lead over the FSC; rationale in doc/policies/NU/nonuniform_filtering_policy.md sections 8, 12.
-real,             parameter   :: NU_BANK_FSC_HEADROOM = 1.5
+real, parameter :: NU_BANK_FSC_HEADROOM = 1.5
 ! Hard cap on mask-packed distance-matrix columns retained for NU optimization.
-integer,          parameter   :: NU_DMAT_CANDIDATE_CAP                = 24
+integer, parameter :: NU_DMAT_CANDIDATE_CAP = 24
 ! Candidate-scale objective smoothing. The normalized unary objective for a
 ! candidate with low-pass L is averaged over an AWF-like local support:
 ! radius_A = 0.5 * NU_OBJECTIVE_SMOOTH_AWF * L, capped below. Increasing AWF
 ! makes local evidence more collective; lowering it makes assignments more
 ! voxel-local. The cap prevents very coarse candidates from washing out the
 ! objective over an unrealistically large support.
-real,             parameter   :: NU_OBJECTIVE_SMOOTH_AWF          = 3.0
-real,             parameter   :: NU_OBJECTIVE_SMOOTH_RADIUS_FRAC  = 0.5
-real,             parameter   :: NU_OBJECTIVE_SMOOTH_MAX_RADIUS_A = 30.0
+real, parameter :: NU_OBJECTIVE_SMOOTH_AWF          = 3.0
+real, parameter :: NU_OBJECTIVE_SMOOTH_RADIUS_FRAC  = 0.5
+real, parameter :: NU_OBJECTIVE_SMOOTH_MAX_RADIUS_A = 30.0
 ! Largest representable NU unary with useful relative precision. The image
 ! objective uses the same bound before its single-precision smoothing volume
 ! is formed. This is still overwhelmingly unfavorable relative to ordinary
 ! noise-normalized squared-error costs, without behaving like a numeric sentinel.
-real,             parameter   :: NU_OBJECTIVE_UNARY_CAP           = 1. / epsilon(1.)
+real, parameter :: NU_OBJECTIVE_UNARY_CAP = 1. / epsilon(1.)
 ! Report continuity health using the same hinge as the ordered-label prior:
 ! one-step retained-bank transitions are tolerated, larger jumps are penalized.
-integer,          parameter   :: DISCONT_STEP_THRESH         = 1
-integer,          parameter   :: NU_LABEL_SMOOTH_MAXITS      = 6
+integer, parameter :: DISCONT_STEP_THRESH    = 1
+integer, parameter :: NU_LABEL_SMOOTH_MAXITS = 6
 ! Adjacent ladder-coordinate jumps are tolerated by the ordered-label Potts prior; the linear-quadratic
 ! hinge prices larger ones. The auxiliary label shares the finest rung's coordinate (setup_nu_candidate_coords).
-integer,          parameter   :: NU_LABEL_SMOOTH_STEP_TOL    = 1
-integer,          parameter   :: NU_LABEL_SMOOTH_NNEIGH      = 26
-integer,          parameter   :: NU_LABEL_SMOOTH_NCOLORS     = 8
-real,             parameter   :: NU_LABEL_SMOOTH_BETA_FRAC   = 2.0
-real,             parameter   :: NU_LABEL_SMOOTH_QUAD_FRAC   = 1.0
-real,             parameter   :: NU_LABEL_SMOOTH_TIE_EPS     = 1.e-6
+integer, parameter :: NU_LABEL_SMOOTH_STEP_TOL  = 1
+integer, parameter :: NU_LABEL_SMOOTH_NNEIGH    = 26
+integer, parameter :: NU_LABEL_SMOOTH_NCOLORS   = 8
+real,    parameter :: NU_LABEL_SMOOTH_BETA_FRAC = 2.0
+real,    parameter :: NU_LABEL_SMOOTH_QUAD_FRAC = 1.0
+real,    parameter :: NU_LABEL_SMOOTH_TIE_EPS   = 1.e-6
 ! Fixed standalone NU-envelope policy. Only the evidence threshold and scale
 ! remain user-tunable; morphology lengths are physical and converted to pixels
 ! by nu_filt3D at the input-map sampling distance.
 ! Binary MRF boundary smoothness; higher values give smoother boundaries.
-real,             parameter   :: NU_ENVMASK_BETA              = 1.0
+real, parameter :: NU_ENVMASK_BETA = 1.0
 ! Weight of local density evidence, which can retain strong but poorly ordered density.
-real,             parameter   :: NU_ENVMASK_DENS_WEIGHT       = 0.0
+real, parameter :: NU_ENVMASK_DENS_WEIGHT = 0.0
 ! A scale-free ratio can stop a high-contrast core outvoting weak, ordered density.
-logical,          parameter   :: NU_ENVMASK_RELATIVE          = .false.
+logical, parameter :: NU_ENVMASK_RELATIVE = .false.
 ! Smallest connected component kept, expressed as a fraction of the largest.
-real,             parameter   :: NU_ENVMASK_MINVOL_FRAC       = 0.1
+real, parameter :: NU_ENVMASK_MINVOL_FRAC = 0.1
 ! Physical binary growth applied before the soft edge. Callers floor the pixel
 ! conversion at one layer, so at any sampling coarser than ~1 A this is a
 ! single-voxel dilation rather than a true 1 A margin. Raise it if envelopes are
 ! observed to clip flexible periphery: reference masking suppresses whatever it
 ! excludes, so a slightly generous margin is much cheaper than a clipped domain.
-real,             parameter   :: NU_ENVMASK_GROW_A            = 1.0
+real, parameter :: NU_ENVMASK_GROW_A = 1.0
 ! Physical cosine-edge width used to soften the molecular envelope.
-real,             parameter   :: NU_ENVMASK_EDGE_A            = 6.0
+real, parameter :: NU_ENVMASK_EDGE_A = 6.0
 !> score, in null MADs, assigned to voxels outside the evidence calibration
 !! domain: a fixed solvent label the ICM boundary term (beta ~ 1) cannot flip
-real,             parameter   :: NU_ENVMASK_EXCLUDED_SCORE    = -1.0e3
+real, parameter :: NU_ENVMASK_EXCLUDED_SCORE = -1.0e3
 !> a Euclidean null shell must carry at least this many voxels, and this
 !! fraction of the label domain, for its median/MAD to be trusted
-integer,          parameter   :: NU_ENVMASK_MIN_NULL_VOX      = 1000
-real,             parameter   :: NU_ENVMASK_MIN_NULL_FRAC     = 0.02
+integer, parameter :: NU_ENVMASK_MIN_NULL_VOX  = 1000
+real,    parameter :: NU_ENVMASK_MIN_NULL_FRAC = 0.02
 ! Order envelope (automsk=order): the ordered set keeps NU_ORDER_KEEP of the dense set's cross-half signal finer than
 ! the coarsest candidate, the band a micelle hardly carries; the outline takes the evidence envelope's morphology
 ! (NU_ENVMASK_MINVOL_FRAC, _GROW_A, _EDGE_A) at the volume's sampling.
-real,             parameter   :: NU_ORDER_KEEP                = 0.95
-integer,          parameter   :: NU_ORDER_MIN_VOX             = 1000
-real,             parameter   :: NU_ORDER_FRAC_STEP           = 0.01
+real,    parameter :: NU_ORDER_KEEP      = 0.95
+integer, parameter :: NU_ORDER_MIN_VOX   = 1000
+real,    parameter :: NU_ORDER_FRAC_STEP = 0.01
 ! Sentinel floor above which a mask-packed unary entry is treated as unpopulated.
 ! Columns are allocated with huge() and compaction can leave stale members behind,
 ! so evidence comparisons must ignore anything at that magnitude.
-real,             parameter   :: NU_EVIDENCE_INVALID         = 0.5 * huge(1.)
+real, parameter :: NU_EVIDENCE_INVALID = 0.5 * huge(1.)
 !> Default gate of get_nu_filtmap_finest_selected_lp: the finest cutoff selected (it or finer) by at
 !! least this percentage of the assigned voxels. Diagnostic.
-real,             parameter   :: NU_ALIGN_LP_MIN_ASSIGNED_PCT = 5.0
+real, parameter :: NU_ALIGN_LP_MIN_ASSIGNED_PCT = 5.0
 ! Diagnostic only: finest label whose cumulative population reaches this % of the signal voxels
 ! (mask minus the background clamp), quoted on the NU HANDOFF line.
 ! The handoff itself is the finest bank member (get_nu_filter_bank_finest_lp).
-real,             parameter   :: NU_ALIGN_LP_MIN_SIGNAL_PCT    = 1.0
+real, parameter :: NU_ALIGN_LP_MIN_SIGNAL_PCT = 1.0
 ! Opt-in diagnostics for NU-filter development. Keep normal runs concise; this
 ! flag restores the detailed candidate, smoothing, and continuity logs.
 logical :: NU_DEV_OUTPUT = .false.
@@ -162,15 +162,15 @@ type :: nu_envmask_stats
     logical :: l_relative  = .false.
     ! label domain (observed density envelope, or the observed support) and null set
     integer :: n_calib          = 0
-    real    :: pct_calib        = 0.      !< domain as a percentage of the support
-    real    :: pct_signal_calib = 0.      !< signal as a percentage of the domain
-    logical :: l_null_majority  = .true.  !< solvent held the majority of the domain (mixture regime validity)
+    real    :: pct_calib        = 0. !< domain as a percentage of the support
+    real    :: pct_signal_calib = 0. !< signal as a percentage of the domain
+    logical :: l_null_majority  = .true. !< solvent held the majority of the domain (mixture regime validity)
     logical :: l_null_shell     = .false. !< null designated by the Euclidean shell rather than estimated from the mixture
-    integer :: n_null           = 0       !< voxels the null statistics were estimated on
-    real    :: pct_null         = 0.      !< null set as a percentage of the domain
-    real    :: core_med         = 0.      !< median margin inside the core (domain minus shell), separation diagnostic
-    real    :: pct_signal_null  = 0.      !< signal as a percentage of the null shell: the dilation ring carrying evidence
-    logical :: l_null_valid     = .true.  !< the null is trusted: majority (mixture) or sufficient shell (Euclidean)
+    integer :: n_null           = 0 !< voxels the null statistics were estimated on
+    real    :: pct_null         = 0. !< null set as a percentage of the domain
+    real    :: core_med         = 0. !< median margin inside the core (domain minus shell), separation diagnostic
+    real    :: pct_signal_null  = 0. !< signal as a percentage of the null shell: the dilation ring carrying evidence
+    logical :: l_null_valid     = .true. !< the null is trusted: majority (mixture) or sufficient shell (Euclidean)
 end type nu_envmask_stats
 
 interface

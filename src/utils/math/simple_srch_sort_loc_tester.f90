@@ -3,8 +3,8 @@
 ! reversal, selection, unique, orderings and reordering, each against a brute-force reference on small
 ! fixed arrays with ties and duplicates.
 module simple_srch_sort_loc_tester
-use simple_test_utils    ! assertions etc.
-use simple_defs          ! dp
+use simple_test_utils ! assertions etc.
+use simple_defs ! dp
 use simple_string_utils, only: int2str
 use simple_srch_sort_loc
 implicit none

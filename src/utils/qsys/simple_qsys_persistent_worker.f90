@@ -3,36 +3,36 @@
 ! simple_persistent_worker_server; its shared handle persistent_worker%server is allocated by
 ! simple_qsys_env and never touched here.
 module simple_qsys_persistent_worker
-    use simple_core_module_api
-    use simple_persistent_worker_server, only: persistent_worker_server
-    use simple_qsys_base,                only: qsys_base
-    implicit none
+use simple_core_module_api
+use simple_persistent_worker_server, only: persistent_worker_server
+use simple_qsys_base,                only: qsys_base
+implicit none
 
-    public :: qsys_persistent_worker
+public :: qsys_persistent_worker
+private
+
+! ------------------------------------------------------------------
+! Module-level constants
+! ------------------------------------------------------------------
+integer, parameter :: MAXENVITEMS = 100 !< chash capacity for env vars
+
+! ------------------------------------------------------------------
+! qsys_persistent_worker type definition
+! ------------------------------------------------------------------
+
+!> Submission/environment manager for the worker backend, extends qsys_base.
+!> Holds a key-value store mapping job-description keys to script header
+!> directives.  Initialise with new(); write headers with write_instr().
+type, extends(qsys_base) :: qsys_persistent_worker
     private
-
-    ! ------------------------------------------------------------------
-    ! Module-level constants
-    ! ------------------------------------------------------------------
-    integer, parameter :: MAXENVITEMS = 100   !< chash capacity for env vars
-
-    ! ------------------------------------------------------------------
-    ! qsys_persistent_worker type definition
-    ! ------------------------------------------------------------------
-
-    !> Submission/environment manager for the worker backend, extends qsys_base.
-    !> Holds a key-value store mapping job-description keys to script header
-    !> directives.  Initialise with new(); write headers with write_instr().
-    type, extends(qsys_base) :: qsys_persistent_worker
-        private
-        type(chash) :: env !< submission environment key-value store
-    contains
-        procedure :: new               => new_worker_env
-        procedure :: submit_cmd        => get_worker_submit_cmd
-        procedure :: write_instr       => write_worker_header
-        procedure :: write_array_instr => write_worker_array_header
-        procedure :: kill              => kill_worker_env
-    end type qsys_persistent_worker
+    type(chash) :: env !< submission environment key-value store
+  contains
+    procedure :: new               => new_worker_env
+    procedure :: submit_cmd        => get_worker_submit_cmd
+    procedure :: write_instr       => write_worker_header
+    procedure :: write_array_instr => write_worker_array_header
+    procedure :: kill              => kill_worker_env
+end type qsys_persistent_worker
 
 contains
 
@@ -103,7 +103,7 @@ contains
         class(chash),                  intent(in) :: q_descr
         integer,                       intent(in) :: parts_fromto(2) !< reserved: array partition range
         integer, optional,             intent(in) :: fhandle
-        integer, optional,             intent(in) :: nactive         !< reserved: active array element count
+        integer, optional,             intent(in) :: nactive !< reserved: active array element count
         type(string) :: key, sbatch_cmd, sbatch_val
         integer      :: i, which
         logical      :: write2file

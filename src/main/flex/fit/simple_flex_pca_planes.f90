@@ -3,7 +3,7 @@
 !! a held batch by copy because passes modify planes in place; rows fill 0.25*MemAvailable at most.
 !! A resident store (enable resident) holds every row, with no cache and no budget; held is readable in place.
 module simple_flex_pca_planes
-use simple_core_module_api, only: dp, fplane_type, logfhandle, simple_exception, tic, timer_int_kind, toc
+use simple_core_module_api,      only: dp, fplane_type, logfhandle, simple_exception, tic, timer_int_kind, toc
 use simple_builder,              only: builder
 use simple_image,                only: image
 use simple_parameters,           only: parameters
@@ -16,7 +16,7 @@ public :: flex_plane_store
 
 type :: flex_plane_store
     private
-    type(fplane_type), allocatable, public  :: held(:)                !< by project row; held when cmplx_plane is allocated
+    type(fplane_type), allocatable, public  :: held(:) !< by project row; held when cmplx_plane is allocated
     type(flex_pca_plane_cache), allocatable :: cache
     logical                                 :: l_on         = .false.
     logical                                 :: l_resident   = .false. !< every row held: no cache, no budget
@@ -24,8 +24,8 @@ type :: flex_plane_store
     logical                                 :: l_key_set    = .false.
     logical                                 :: l_cached_key = .false. !< read path the held planes came from
     integer                                 :: nheld        = 0
-    integer                                 :: nserved      = 0       !< batches served from the store
-    integer                                 :: nprepped     = 0       !< batches read and prepped
+    integer                                 :: nserved      = 0 !< batches served from the store
+    integer                                 :: nprepped     = 0 !< batches read and prepped
     real(dp)                                :: gb_held      = 0.d0
     real(dp)                                :: gb_budget    = 0.d0
   contains

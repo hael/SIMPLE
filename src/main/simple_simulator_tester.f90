@@ -8,13 +8,13 @@
 module simple_simulator_tester
 use simple_core_module_api
 use simple_test_utils
-use simple_image,          only: image
-use simple_projector,      only: projector
-use simple_ctf,            only: ctf
-use simple_simulator,      only: simimg, simimg_wave
-use simple_math_ctf,       only: electron_scale_link, electron_interaction_constant
-use simple_wave_imaging,   only: WAVE_PROJECTION, WAVE_FIRST_BORN
-use simple_wave_projector, only: wave_projector
+use simple_image,           only: image
+use simple_projector,       only: projector
+use simple_ctf,             only: ctf
+use simple_simulator,       only: simimg, simimg_wave
+use simple_math_ctf,        only: electron_scale_link, electron_interaction_constant
+use simple_wave_imaging,    only: WAVE_PROJECTION, WAVE_FIRST_BORN
+use simple_wave_projector,  only: wave_projector
 use simple_memoize_ft_maps, only: memoize_ft_maps
 use simple_kbinterpol,      only: kbinterpol
 use simple_gridding,        only: kb_stencil_centered_crop_inv_envelope_1d
@@ -27,7 +27,7 @@ integer, parameter :: BOX    = 64
 real,    parameter :: SMPD   = 1.0, KV = 300., CS = 2.7, FRACA = 0.1, DOSE = 40.
 real,    parameter :: S_BLOB = 2.0
 ! the lattice's interpolation error against an exact reference (TOL_GOLDEN of the wave projector tests)
-real,    parameter :: TOL_LATTICE = 1.10e-2
+real, parameter :: TOL_LATTICE = 1.10e-2
 
 contains
 

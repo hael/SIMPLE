@@ -7,13 +7,13 @@
 ! Picking, extraction, solve2D/3D, the sieve and the reprojection of the references need real
 ! micrographs and jobs; they are left to the high-level stream tests.
 submodule (simple_stream_stage_initial_analysis) simple_stream_stage_initial_analysis_tester
-use unix,                        only: c_pipe, c_close, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
+use unix, only: c_pipe, c_close, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
 use simple_test_utils
-use simple_image,                         only: unmemoize_mask_coords
-use simple_gui_metadata_types,            only: GUI_METADATA_STREAM_UPDATE_TYPE
-use simple_pick_strategy,                 only: template_lowpass
+use simple_image,                                  only: unmemoize_mask_coords
+use simple_gui_metadata_types,                     only: GUI_METADATA_STREAM_UPDATE_TYPE
+use simple_pick_strategy,                          only: template_lowpass
 use simple_commanders_stream_p03_initial_analysis, only: set_initial_analysis_cline
-use simple_default_clines,                only: AUTOMASK2D_NGROW, AUTOMASK2D_WINSZ, AUTOMASK2D_AMSKLP, AUTOMASK2D_EDGE
+use simple_default_clines,                         only: AUTOMASK2D_NGROW, AUTOMASK2D_WINSZ, AUTOMASK2D_AMSKLP, AUTOMASK2D_EDGE
 implicit none
 
 character(len=*), parameter :: TEST_PROJFILE                  = 'test_initial_analysis.simple'
@@ -21,8 +21,8 @@ character(len=*), parameter :: UPSTREAM                       = 'preproc' ! the 
 real,             parameter :: SMPD                           = 1.3
 integer,          parameter :: NPTCLS_PER_MIC                 = 10
 integer,          parameter :: BOX_CAVG                       = 16
-real,             parameter :: GRADIENT                       = 0.001     ! per pixel along x, so no image is constant
-real,             parameter :: PIXEL_TOL                      = 0.01      ! pixel (1,1) is the class value + GRADIENT
+real,             parameter :: GRADIENT                       = 0.001 ! per pixel along x, so no image is constant
+real,             parameter :: PIXEL_TOL                      = 0.01 ! pixel (1,1) is the class value + GRADIENT
 integer,          parameter :: ALL_ACCEPTED(STREAM_NMOVS_SET) = 1
 
 contains

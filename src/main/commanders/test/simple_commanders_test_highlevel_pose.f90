@@ -58,9 +58,9 @@ contains
         !$ use omp_lib,      only: omp_get_max_threads, omp_set_num_threads
         class(commander_test_pose_student_bench), intent(inout) :: self
         class(cmdline),                           intent(inout) :: cline
-        integer, parameter :: PFTSZ_BENCH     = 160              !< the half ring of a 270 A mask at 2 A
+        integer, parameter :: PFTSZ_BENCH     = 160 !< the half ring of a 270 A mask at 2 A
         integer, parameter :: NKS_BENCH(4)    = [12, 18, 25, 37] !< rings of the band at 20, 15, 12 and 8 A of a 300 A box
-        integer, parameter :: WIDTHS_BENCH(3) = [16, 32, 64]     !< the designs learn_pose_student tries
+        integer, parameter :: WIDTHS_BENCH(3) = [16, 32, 64] !< the designs learn_pose_student tries
         integer, parameter :: NREP_BENCH      = 5
         integer :: fnr, nthr, nspace
         logical :: ok_identity
@@ -88,7 +88,7 @@ contains
     end subroutine exec_test_pose_student_bench
 
     subroutine run_pose_student_gate( nthr, metrics_file, all_ok )
-        use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+        use, intrinsic :: ieee_arithmetic,  only: ieee_is_finite
         use simple_test_state_fixture,      only: state_fixture, FIX_KNOWN
         use simple_ui,                      only: make_ui
         use simple_image,                   only: image
@@ -110,14 +110,14 @@ contains
         character(len=*),   parameter   :: MODEL                     = 'student.txt'
         character(len=*),   parameter   :: PRED_TABLE                = 'student_pred.txt'
         character(len=*),   parameter   :: WEIGHTS                   = 'student_weights.bin'
-        integer,            parameter   :: NPARTS_CHK                = 4        !< the parts' check: uneven ranges, the third of one unselected row
+        integer,            parameter   :: NPARTS_CHK                = 4 !< the parts' check: uneven ranges, the third of one unselected row
         integer,            parameter   :: PART_RANGES(2,NPARTS_CHK) = reshape([1,700, 701,1998, 1999,1999, 2000,2000], [2,NPARTS_CHK])
-        integer,            parameter   :: NPTCLS                    = 2000     !< 1 000 training rows (100 held out), 1 000 test rows
+        integer,            parameter   :: NPTCLS                    = 2000 !< 1 000 training rows (100 held out), 1 000 test rows
         integer,            parameter   :: NSPACE                    = NSPACE_STUDENT
         integer,            parameter   :: GATE_SEED                 = 20261108 !< the classic generator's seed before every search (in-process identity)
-        real,               parameter   :: SNR                       = 1.       !< the fixture's phantom SNR
-        real,               parameter   :: LP                        = 8.       !< the band: 16 rings at the blob box (64 at 2 A), two ring bands in the readout
-        real,               parameter   :: SHIFT_SIGMA               = 2.       !< the centring width of the training's shift disk (3 widths): the 2 px of the measurements, not the 10 px default
+        real,               parameter   :: SNR                       = 1. !< the fixture's phantom SNR
+        real,               parameter   :: LP                        = 8. !< the band: 16 rings at the blob box (64 at 2 A), two ring bands in the readout
+        real,               parameter   :: SHIFT_SIGMA               = 2. !< the centring width of the training's shift disk (3 widths): the 2 px of the measurements, not the 10 px default
         class(cmdline),     allocatable :: cl
         class(sp_project),  allocatable :: proj, pred, searched, control, dense
         real,               allocatable :: corrs(:), res(:)
@@ -168,7 +168,7 @@ contains
         call vol%mask3D_soft(mskrad, backgr=0.)
         call vol%write(string(TRUTH_VOL))
         truth_abs = simple_abspath(string(TRUTH_VOL))
-        call vol%fft                               ! the FSC reads the transforms
+        call vol%fft ! the FSC reads the transforms
         call proj%read(fix%project_fname())
         if( proj%os_ptcl3D%get_noris() /= NPTCLS ) THROW_HARD('the fixture holds another particle count; test_pose_student')
         call truth%new(NPTCLS, is_ptcl=.true.)
@@ -177,7 +177,7 @@ contains
             call truth%set_ori(i, o_truth)
             call proj%os_ptcl3D%set_shift(i, [0.,0.])
             call proj%os_ptcl3D%set_state(i, 1)
-            call proj%os_ptcl3D%set(i, 'eo', real(mod((i+1)/2, 2)))   ! the halves' own even/odd partition, in both fields
+            call proj%os_ptcl3D%set(i, 'eo', real(mod((i+1)/2, 2))) ! the halves' own even/odd partition, in both fields
             call proj%os_ptcl2D%set(i, 'eo', real(mod((i+1)/2, 2)))
         enddo
         call o_truth%kill
@@ -306,7 +306,7 @@ contains
             call cl%set('infile',   model_abs)
             call cl%set('mskdiam',  mskdiam)
             call cl%set('nthr',     nthr)
-            call cl%set('fname',    MODEL)   ! shared by the parts, as a master hands it: the tables carry the part
+            call cl%set('fname',    MODEL) ! shared by the parts, as a master hands it: the tables carry the part
             call cl%set('part',     ipart)
             call cl%set('nparts',   NPARTS_CHK)
             call cl%set('fromp',    PART_RANGES(1,ipart))

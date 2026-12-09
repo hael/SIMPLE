@@ -19,14 +19,14 @@ contains
         integer,          intent(in) :: state
         type(string) :: fname
         select case(kind)
-        case('nu')
-            fname = NU_ENVMASK_FBODY//int2str_pad(state,2)//MRC_EXT
-        case('order')
-            fname = ORDER_ENVMASK_FBODY//int2str_pad(state,2)//MRC_EXT
-        case('density')
-            fname = AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT
-        case default
-            THROW_HARD('no state envelope for support kind '//trim(kind))
+            case('nu')
+                fname = NU_ENVMASK_FBODY//int2str_pad(state,2)//MRC_EXT
+            case('order')
+                fname = ORDER_ENVMASK_FBODY//int2str_pad(state,2)//MRC_EXT
+            case('density')
+                fname = AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT
+            case default
+                THROW_HARD('no state envelope for support kind '//trim(kind))
         end select
     end function state_envelope_fname
 
@@ -364,7 +364,7 @@ contains
     !! the ladder cut from the corrected cutoff and an auxiliary member at that cutoff, here the halves under the
     !! corrected curve (the shell weight of a half, the FSC itself). Where that member wins a voxel, Q is P
     subroutine write_final_displays( stem, even, odd, mask, l_mask, fsc, mskdiam, explicit_bfac, bfac_in, mirror, &
-            &bfac, source, fit_from, fit_to )
+        &bfac, source, fit_from, fit_to )
         use simple_image,        only: image
         use simple_string_utils, only: fmt_dec, log_item
         use simple_defs_solve3D, only: FINAL_PPROC_UNMASKED_SUFFIX, FINAL_PPROC_NU_UNMASKED_SUFFIX, &

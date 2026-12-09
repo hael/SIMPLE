@@ -5,7 +5,7 @@ use simple_strategy3D_alloc, only: s3D, ref_state_from_index
 use simple_strategy3D_utils, only: extract_peak_ori
 use simple_parameters,       only: parameters
 use simple_oris,             only: oris
-use simple_strategy3D_pftc,   only: strategy3D_pftc
+use simple_strategy3D_pftc,  only: strategy3D_pftc
 use simple_strategy3D_srch,  only: strategy3D_spec
 implicit none
 
@@ -14,7 +14,7 @@ private
 #include "simple_local_flags.inc"
 
 type, extends(strategy3D_pftc) :: strategy3D_greedy
-contains
+  contains
     procedure :: new         => new_greedy
     procedure :: srch        => srch_greedy
     procedure :: kill        => kill_greedy
@@ -44,7 +44,7 @@ contains
             self%s%ithr = ithr
             ! prep
             call self%s%prep4srch
-             ! shift search on previous best reference
+            ! shift search on previous best reference
             call self%s%inpl_srch_first
             ! search
             do isample=1,self%s%nrefs

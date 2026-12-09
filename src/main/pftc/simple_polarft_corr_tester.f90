@@ -6,11 +6,11 @@
 ! (+60, -60 and 180 degrees) cover each branch of rotate_ref_8.
 module simple_polarft_corr_tester
 use simple_core_module_api
-use simple_cmdline,      only: cmdline
-use simple_parameters,   only: parameters
-use simple_polarft_calc, only: polarft_calc, shift_ptcl2ref, PFTC_BLOCK_NB, PFTC_BLOCK_NR
-use simple_image,        only: image
-use simple_rnd,          only: rnd_scope_key, ran3, RND_PROG_REFINE3D, RND_PASS_ALIGN
+use simple_cmdline,                only: cmdline
+use simple_parameters,             only: parameters
+use simple_polarft_calc,           only: polarft_calc, shift_ptcl2ref, PFTC_BLOCK_NB, PFTC_BLOCK_NR
+use simple_image,                  only: image
+use simple_rnd,                    only: rnd_scope_key, ran3, RND_PROG_REFINE3D, RND_PASS_ALIGN
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_test_utils
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
@@ -25,7 +25,7 @@ integer, parameter :: ORDER_NO_WEIGHTS = 1, ORDER_STALE_SPECTRA = 2, ORDER_STALE
 integer, parameter :: POLAR_BOX        = 4, POLAR_MODE = 5, POLAR_PDIM = 6
 type, extends(forked_process) :: order_violation
     integer :: what = ORDER_NO_WEIGHTS
-contains
+  contains
     procedure :: execute => score_out_of_order
 end type order_violation
 
@@ -277,7 +277,7 @@ contains
             real(dp) :: wsum
             real     :: lmin, p_mode, f_mode, dist_loc
             integer  :: irot_loc, idraw_loc, dstep, nmode_loc, nnear_loc
-            call pftc%gen_objfun_vals(1, 1, [0.,0.], vals)  ! exp(-L_r)
+            call pftc%gen_objfun_vals(1, 1, [0.,0.], vals) ! exp(-L_r)
             lmin = -log(max(maxval(vals), 1.e-30))
             wsum = 0.d0
             do irot_loc = 1,nrots
@@ -1116,7 +1116,7 @@ contains
         call pftc%kill
         deallocate(cc)
 
-      contains
+    contains
 
         ! the reference against its own image, unrotated: every shell correlates perfectly
         subroutine check_frc_identity()

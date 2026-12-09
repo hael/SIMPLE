@@ -64,9 +64,9 @@ integer,  parameter :: GTKUI_TILE_MAX       = 1000
 real(dp), parameter :: GTKUI_ZOOM_FACTOR    = 1.15_dp
 
 ! display panel (select2d.py): histogram size and the pick distance of its limit lines (pixels)
-integer, parameter :: GTKUI_HIST_W      = 400
-integer, parameter :: GTKUI_HIST_H      = 175
-integer, parameter :: GTKUI_HIT_RADIUS  = 7
-integer, parameter :: GTKUI_SLIDER_W    = 175
+integer, parameter :: GTKUI_HIST_W     = 400
+integer, parameter :: GTKUI_HIST_H     = 175
+integer, parameter :: GTKUI_HIT_RADIUS = 7
+integer, parameter :: GTKUI_SLIDER_W   = 175
 
 end module simple_defs_gtk

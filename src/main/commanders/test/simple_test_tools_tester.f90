@@ -3,14 +3,14 @@
 ! and removed at the end of each test.
 module simple_test_tools_tester
 use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
-use simple_string,             only: string
-use simple_syslib,             only: simple_mkdir, simple_rmdir, del_file
-use simple_test_utils,         only: assert_true, assert_false, assert_int, assert_real
-use simple_test_profile_stats, only: gate_row, metric_dist, read_gate_table, robust_spread, summarize_metric, profile_table, &
-                                    &meets_success_floor
-use simple_test_dispatch,      only: next_to_start
-use simple_test_identity,      only: compare_run_dirs, same_bytes, same_manifest, manifest_line_kept, SIGMA2_DIGEST_BYTES
-use simple_test_registry,      only: test_entry, get_test_registry, find_test_entry
+use simple_string,                 only: string
+use simple_syslib,                 only: simple_mkdir, simple_rmdir, del_file
+use simple_test_utils,             only: assert_true, assert_false, assert_int, assert_real
+use simple_test_profile_stats,     only: gate_row, metric_dist, read_gate_table, robust_spread, summarize_metric, profile_table, &
+    &meets_success_floor
+use simple_test_dispatch,          only: next_to_start
+use simple_test_identity,          only: compare_run_dirs, same_bytes, same_manifest, manifest_line_kept, SIGMA2_DIGEST_BYTES
+use simple_test_registry,          only: test_entry, get_test_registry, find_test_entry
 implicit none
 
 public :: run_all_test_tools_tests

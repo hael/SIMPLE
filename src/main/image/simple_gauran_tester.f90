@@ -5,17 +5,17 @@
 ! between calls. Tolerances are statistical (24^3 = 13824 samples), never exact pins,
 ! because the stream behind random_number is compiler-specific.
 module simple_gauran_tester
-use simple_defs,       only: dp
-use simple_image,      only: image
+use simple_defs,  only: dp
+use simple_image, only: image
 use simple_test_utils
-use ieee_arithmetic,   only: ieee_is_finite
+use ieee_arithmetic, only: ieee_is_finite
 implicit none
 private
 public :: run_all_gauran_tests
 
-integer,  parameter :: BOX  = 24
-real,     parameter :: SMPD = 1.5
-integer,  parameter :: SEED = 20260812
+integer, parameter :: BOX  = 24
+real,    parameter :: SMPD = 1.5
+integer, parameter :: SEED = 20260812
 ! standard error of the mean of N unit-variance samples is 1/sqrt(N) = 0.0085, of the
 ! variance sqrt(2/N) = 0.012: the tolerances below are 5-6 sigma
 real(dp), parameter :: MEAN_TOL = 0.05_dp

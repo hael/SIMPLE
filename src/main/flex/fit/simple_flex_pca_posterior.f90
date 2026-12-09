@@ -355,11 +355,11 @@ contains
             Amat(ii,ii) = Amat(ii,ii) + prior(ii)
         end do
         Awork = Gtil
-        call jacobi(Awork, n, n, ev, Vmat, nrot)   ! symmetric eigendecomposition (LAPACK dsyev)
+        call jacobi(Awork, n, n, ev, Vmat, nrot) ! symmetric eigendecomposition (LAPACK dsyev)
         thresh = COV_PINV_RCOND * maxval(abs(ev))
         Gpinv  = 0.d0
         do kk = 1, n
-            if( abs(ev(kk)) <= thresh ) cycle      ! drop the null space, as pinv does
+            if( abs(ev(kk)) <= thresh ) cycle ! drop the null space, as pinv does
             do jj = 1, n
                 do ii = 1, n
                     Gpinv(ii,jj) = Gpinv(ii,jj) + Vmat(ii,kk)*Vmat(jj,kk)/ev(kk)
@@ -367,7 +367,7 @@ contains
             end do
         end do
         Qout = matmul(Amat, matmul(Gpinv, Amat))
-        Qout = 0.5d0*(Qout + transpose(Qout))      ! symmetrise away round-off
+        Qout = 0.5d0*(Qout + transpose(Qout)) ! symmetrise away round-off
     end subroutine map_sampling_precision
 
 end module simple_flex_pca_posterior

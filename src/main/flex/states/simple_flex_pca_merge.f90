@@ -5,14 +5,14 @@
 !        distance never merges.
 !        Invoked by the application when preimage_auto=yes.
 module simple_flex_pca_merge
-use simple_core_module_api, only: dp, dtiny, file_exists, int2str_pad, logfhandle, mrc_ext, simple_exception, string
-use simple_defs_flex,        only: FLEX_FSC_SIGNAL_THRESHOLD
-use simple_flex_pca_records, only: flex_state_set
-use simple_image,            only: image
-use simple_parameters,       only: parameters
-use simple_flex_pca_coupled_op,     only: flex_support_environment
-use simple_stat,             only: median, mad
-use simple_hac,              only: hac
+use simple_core_module_api,     only: dp, dtiny, file_exists, int2str_pad, logfhandle, mrc_ext, simple_exception, string
+use simple_defs_flex,           only: FLEX_FSC_SIGNAL_THRESHOLD
+use simple_flex_pca_records,    only: flex_state_set
+use simple_image,               only: image
+use simple_parameters,          only: parameters
+use simple_flex_pca_coupled_op, only: flex_support_environment
+use simple_stat,                only: median, mad
+use simple_hac,                 only: hac
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -21,19 +21,19 @@ public :: two_gate_state_merge
 
 !> Viewing-axis second moments are symmetric 3x3 with unit trace (v is a unit vector), leaving
 !! five free parameters.
-integer,  parameter :: VIEW_DOF        = 5
+integer, parameter :: VIEW_DOF = 5
 !> Upper tail of chi^2_5 at p = 0.001. Necessary but not sufficient: at realistic neff the test is
 !! over-powered and every state clears it, since no experimental view distribution is exactly the
 !! global one. It only guards the sparse states, where a departure really could be sampling.
-real(dp), parameter :: VIEW_CHI2_CRIT  = 20.515d0
+real(dp), parameter :: VIEW_CHI2_CRIT = 20.515d0
 !> The decision is therefore made on effect size, chi2/neff, which does not grow with N. The cut is
 !! robust and relative to this dataset's own states (median + k*MAD): a specimen with preferred
 !! orientation gives every state a non-global view distribution, so what marks a view cluster is
 !! standing out from its peers. Gate 2 covers the case where every state is a view cluster and
 !! there are no outliers to find.
-real(dp), parameter :: VIEW_MAD_K      = 3.0d0
+real(dp), parameter :: VIEW_MAD_K = 3.0d0
 !> MAD -> sigma for a normal, so VIEW_MAD_K is read in familiar units.
-real(dp), parameter :: MAD2SIGMA       = 1.4826d0
+real(dp), parameter :: MAD2SIGMA = 1.4826d0
 !> A view-clustered state is folded into its best map match only if it substantially resembles it.
 !! Without the floor gate 1 folds on the best available match however poor it is, tipping particles
 !! into maps they do not resemble. Below the floor the state is reported and kept: a component that
@@ -108,7 +108,7 @@ contains
             Tk          = Tk / wsum
             d = 0.d0
             do q = 1, 3
-                do r = q, 3          ! symmetric: upper triangle only, else every off-diagonal counts twice
+                do r = q, 3 ! symmetric: upper triangle only, else every off-diagonal counts twice
                     if( Vvar(q,r) <= DTINY ) cycle
                     d = d + (Tk(q,r) - Tbar(q,r))**2 / Vvar(q,r)
                 end do
@@ -164,7 +164,7 @@ contains
                     nval  = nval + 1
                 end do
                 if( nval < 2 .or. den <= DTINY )then
-                    ratio   = 0.d0      ! no shared resolution range: not evidence to merge
+                    ratio   = 0.d0 ! no shared resolution range: not evidence to merge
                     ratio_a = 0.d0
                     ratio_b = 0.d0
                 else
@@ -224,7 +224,7 @@ contains
             return
         endif
         if( .not. file_exists(half_prefix//'_state'//int2str_pad(1,2)//'_even'//MRC_EXT) .or. &
-           &.not. file_exists(half_prefix//'_state'//int2str_pad(1,2)//'_odd' //MRC_EXT) )then
+            &.not. file_exists(half_prefix//'_state'//int2str_pad(1,2)//'_odd' //MRC_EXT) )then
             write(logfhandle,'(A)') '>>> FLEX_PCA merge skipped: no half maps on disk'
             call flush(logfhandle)
             return
@@ -366,7 +366,7 @@ contains
             do t = s + 1, states%nstates
                 if( .not. l_live(t) ) cycle
                 if( abs(R(s,t) - MERGE_R_DEFAULT) <= 0.01d0 .or. &
-                   &(R(s,t) >= MERGE_R_DEFAULT .and. Rmin(s,t) < MERGE_R_DEFAULT) )then
+                    &(R(s,t) >= MERGE_R_DEFAULT .and. Rmin(s,t) < MERGE_R_DEFAULT) )then
                     nnear = nnear + 1
                     if( nnear <= 5 ) write(logfhandle,'(A,I3,A,I3,A,F7.4,A,F7.4,A)') &
                         &'>>> FLEX_PCA MERGE gate 2 NEAR-GATE: pair ',s,',',t,'  ratio=',R(s,t), &
@@ -402,8 +402,8 @@ contains
             rbest = -1.d0; tbest = 0
             do t = 1, states%nstates
                 if( t == s ) cycle
-                if( .not. l_live(t) ) cycle            ! never fold into a zero-mass placeholder
-                if( view_bad(t) ) cycle                ! do not fold one bad state into another
+                if( .not. l_live(t) ) cycle ! never fold into a zero-mass placeholder
+                if( view_bad(t) ) cycle ! do not fold one bad state into another
                 if( R(s,t) > rbest )then
                     rbest = R(s,t); tbest = t
                 endif

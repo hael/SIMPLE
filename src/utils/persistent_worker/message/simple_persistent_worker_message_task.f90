@@ -4,32 +4,32 @@
 ! queue_time, start_time, end_time and exit_code are never set.
 ! serialise() override: see simple_persistent_worker_message_base.
 module simple_persistent_worker_message_task
-    use simple_defs,                            only: STDLEN
-    use simple_persistent_worker_message_base,  only: qsys_persistent_worker_message_base
-    use simple_persistent_worker_message_types, only: WORKER_TASK_MSG
-    implicit none
+use simple_defs,                            only: STDLEN
+use simple_persistent_worker_message_base,  only: qsys_persistent_worker_message_base
+use simple_persistent_worker_message_types, only: WORKER_TASK_MSG
+implicit none
 
-    public  :: qsys_persistent_worker_message_task
-    private
+public  :: qsys_persistent_worker_message_task
+private
 
-    !> Task wire payload for queueing and dispatch.
-    !> Carries job identity, lifecycle timestamps, scheduling hints,
-    !> required thread count, and executable script path.
-    type, extends(qsys_persistent_worker_message_base) :: qsys_persistent_worker_message_task
-        integer               :: job_id      = 0       !< unique job counter (>0 when active)
-        integer               :: queue_time  = 0       !< UNIX time of enqueue
-        integer               :: start_time  = 0       !< UNIX time worker started execution
-        integer               :: end_time    = 0       !< UNIX time of completion (0 = pending)
-        integer               :: exit_code   = 0       !< script exit status after completion
-        integer               :: nthr        = 0       !< thread slots required
-        logical               :: submitted   = .false. !< .true. once dispatched to a persistent worker
-        logical               :: priority    = .false. !< .true. if this task should be prioritised over others in the queue
-        character(len=STDLEN) :: script_path = ''      !< absolute path to the bash script
-    contains
-        procedure :: new       => new_qsys_persistent_worker_message_task       !< constructor
-        procedure :: kill      => kill_qsys_persistent_worker_message_task      !< destructor
-        procedure :: serialise => serialise_qsys_persistent_worker_message_task !< byte-buffer serialiser
-    end type qsys_persistent_worker_message_task
+!> Task wire payload for queueing and dispatch.
+!> Carries job identity, lifecycle timestamps, scheduling hints,
+!> required thread count, and executable script path.
+type, extends(qsys_persistent_worker_message_base) :: qsys_persistent_worker_message_task
+    integer               :: job_id      = 0 !< unique job counter (>0 when active)
+    integer               :: queue_time  = 0 !< UNIX time of enqueue
+    integer               :: start_time  = 0 !< UNIX time worker started execution
+    integer               :: end_time    = 0 !< UNIX time of completion (0 = pending)
+    integer               :: exit_code   = 0 !< script exit status after completion
+    integer               :: nthr        = 0 !< thread slots required
+    logical               :: submitted   = .false. !< .true. once dispatched to a persistent worker
+    logical               :: priority    = .false. !< .true. if this task should be prioritised over others in the queue
+    character(len=STDLEN) :: script_path = '' !< absolute path to the bash script
+  contains
+    procedure :: new       => new_qsys_persistent_worker_message_task !< constructor
+    procedure :: kill      => kill_qsys_persistent_worker_message_task !< destructor
+    procedure :: serialise => serialise_qsys_persistent_worker_message_task !< byte-buffer serialiser
+end type qsys_persistent_worker_message_task
 
 contains
 

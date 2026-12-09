@@ -6,39 +6,39 @@
 ! map beats the perturbed one, and the floors declared below. Fixture files are removed.
 module simple_strategy3D_cont_1jyx_tester
 use simple_test_cftc_fixture, only: objective_gradient
-use ieee_arithmetic,            only: ieee_is_finite
+use ieee_arithmetic,          only: ieee_is_finite
 !$  use omp_lib, only: omp_get_max_threads, omp_get_thread_num
-use simple_atoms,               only: atoms
-use simple_cartft_calc,         only: cartft_calc
-use simple_builder,             only: builder
-use simple_cartft_pose_opt,     only: right_increment_rotation, CARTFT_ACCEPTED, CARTFT_NO_IMPROVEMENT
-use simple_cmdline,             only: cmdline
-use simple_commanders_sim,      only: commander_simulate_particles
-use simple_type_defs,           only: ctfparams, OBJFUN_CC, OBJFUN_EUCLID, CTFFLAG_YES
-use simple_defs,                only: dp, logfhandle, PI
-use simple_estimate_ssnr,       only: get_resolution
-use simple_error,               only: simple_exception
-use simple_string,              only: string
-use simple_ori_utils,           only: dm2euler
-use simple_imghead,             only: find_ldim_nptcls
-use simple_stat,                only: median
-use simple_image,               only: image
-use simple_memoize_ft_maps,     only: forget_ft_maps, memoize_ft_maps
-use simple_molecule_data,       only: molecule_data
+use simple_atoms,                 only: atoms
+use simple_cartft_calc,           only: cartft_calc
+use simple_builder,               only: builder
+use simple_cartft_pose_opt,       only: right_increment_rotation, CARTFT_ACCEPTED, CARTFT_NO_IMPROVEMENT
+use simple_cmdline,               only: cmdline
+use simple_commanders_sim,        only: commander_simulate_particles
+use simple_type_defs,             only: ctfparams, OBJFUN_CC, OBJFUN_EUCLID, CTFFLAG_YES
+use simple_defs,                  only: dp, logfhandle, PI
+use simple_estimate_ssnr,         only: get_resolution
+use simple_error,                 only: simple_exception
+use simple_string,                only: string
+use simple_ori_utils,             only: dm2euler
+use simple_imghead,               only: find_ldim_nptcls
+use simple_stat,                  only: median
+use simple_image,                 only: image
+use simple_memoize_ft_maps,       only: forget_ft_maps, memoize_ft_maps
+use simple_molecule_data,         only: molecule_data
 use simple_test_molecule_fixture, only: betagal_1jyx
-use simple_ori,                 only: ori
-use simple_oris,                only: oris
-use simple_parameters,          only: parameters
-use simple_matcher_2Dprep,      only: prepimg4align_cart
-use simple_strategy3D,          only: strategy3D
-use simple_strategy3D_cont,     only: strategy3D_cont
-use simple_strategy3D_srch,     only: strategy3D_spec
-use simple_reconstructor,   only: reconstructor, REC_OP_KERNEL, REC_LAMBDA
-use simple_cartesian_fourier,   only: extract_native_fourier_plane
-use simple_syslib,              only: del_file
-use simple_ui,                  only: make_ui
-use simple_test_utils,          only: assert_false, assert_int, assert_true, set_fixed_seed, tests_failed, tests_run
-use simple_test_sigma2_fixture, only: write_test_sigma2_store
+use simple_ori,                   only: ori
+use simple_oris,                  only: oris
+use simple_parameters,            only: parameters
+use simple_matcher_2Dprep,        only: prepimg4align_cart
+use simple_strategy3D,            only: strategy3D
+use simple_strategy3D_cont,       only: strategy3D_cont
+use simple_strategy3D_srch,       only: strategy3D_spec
+use simple_reconstructor,         only: reconstructor, REC_OP_KERNEL, REC_LAMBDA
+use simple_cartesian_fourier,     only: extract_native_fourier_plane
+use simple_syslib,                only: del_file
+use simple_ui,                    only: make_ui
+use simple_test_utils,            only: assert_false, assert_int, assert_true, set_fixed_seed, tests_failed, tests_run
+use simple_test_sigma2_fixture,   only: write_test_sigma2_store
 implicit none
 private
 
@@ -55,7 +55,7 @@ real,    parameter :: TEST_SMPD         = 1.3
 real,    parameter :: TEST_MSKDIAM      = 120.
 real,    parameter :: TEST_MSKRAD       = 46.
 real,    parameter :: TEST_SNR          = 1.
-real,    parameter :: TEST_LPS(2)       = [8., 4.]    !< the E25 band and its high-resolution case
+real,    parameter :: TEST_LPS(2)       = [8., 4.] !< the E25 band and its high-resolution case
 real,    parameter :: TEST_KV           = 300.
 real,    parameter :: TEST_CS           = 2.7
 real,    parameter :: TEST_FRACA        = 0.1
@@ -81,9 +81,9 @@ integer,           parameter :: NOBJFUNS               = 2
 integer,           parameter :: TEST_OBJFUNS(NOBJFUNS) = [OBJFUN_CC, OBJFUN_EUCLID]
 character(len=6),  parameter :: OBJFUN_NAMES(NOBJFUNS) = ['cc    ', 'euclid']
 ! floors (section 10.1), declared before the first run of the Phase 3 code
-real(dp), parameter :: TRUTH_FACTOR            = 0.1_dp             !< median error / injected error
+real(dp), parameter :: TRUTH_FACTOR            = 0.1_dp !< median error / injected error
 real(dp), parameter :: BASIN_FRACTION_FLOOR(2) = [0.95_dp, 0.90_dp] !< per band
-real(dp), parameter :: MAP_CORR_MARGIN         = 0.01_dp            !< below the exact-pose map
+real(dp), parameter :: MAP_CORR_MARGIN         = 0.01_dp !< below the exact-pose map
 
 contains
 
@@ -122,7 +122,7 @@ contains
         call make_ui
         call cleanup_1jyx_fixture()
         nworkers = 1
-!$      nworkers = omp_get_max_threads()
+        !$      nworkers = omp_get_max_threads()
 
         ! Stage 1: build the Cartesian references from a centered atomic truth.
         ! The simulator masks ATOM_VOLUME_FILE once;
@@ -409,15 +409,15 @@ contains
         call memoize_mask_coords_of_box()
         call new_work_images(nworkers, raw_work, fourier_work)
         call calc%set_sigma2(0, spread(unit_sigma2, 2, 2))
-!$omp parallel default(shared)
+        !$omp parallel default(shared)
         block
             real, allocatable :: sigma_contrib(:), ref_pow(:), ptcl_pow(:)
             real    :: v
             integer :: iparticle, thread_index
 
             thread_index = 1
-!$          thread_index = omp_get_thread_num() + 1
-!$omp do schedule(dynamic,1)
+            !$          thread_index = omp_get_thread_num() + 1
+            !$omp do schedule(dynamic,1)
             do iparticle = 1, size(particles, 3)
                 call prepare_particle(calc, particles(:, :, iparticle:iparticle), ctf_parameters(iparticle), &
                     &noise_mask, taper, initial_shifts(:, iparticle), OBJFUN_EUCLID, upper_shell, &
@@ -429,9 +429,9 @@ contains
                 ref_sum(:, thread_index) = ref_sum(:, thread_index) + real(ref_pow, dp)
                 ptcl_sum(:, thread_index) = ptcl_sum(:, thread_index) + real(ptcl_pow, dp)
             end do
-!$omp end do
+            !$omp end do
         end block
-!$omp end parallel
+        !$omp end parallel
         call kill_work_images(raw_work, fourier_work)
         call forget_ft_maps()
         ! per-shell means per sample over all particles: |X - CM|^2 = 2 residual, so
@@ -510,7 +510,7 @@ contains
         call memoize_ft_maps([TEST_BOX, TEST_BOX, 1], TEST_SMPD)
         call memoize_mask_coords_of_box()
         call new_work_images(nworkers, raw_work, fourier_work)
-!$omp parallel default(shared)
+        !$omp parallel default(shared)
         block
             class(strategy3D), pointer :: strat
             type(strategy3D_spec) :: spec
@@ -519,8 +519,8 @@ contains
             integer               :: iparticle, thread_index
 
             thread_index = 1
-!$          thread_index = omp_get_thread_num() + 1
-!$omp do schedule(dynamic,1)
+            !$          thread_index = omp_get_thread_num() + 1
+            !$omp do schedule(dynamic,1)
             do iparticle = 1, size(particles, 3)
                 call prepare_particle(b%cftc, particles(:, :, iparticle:iparticle), ctf_parameters(iparticle), &
                     &noise_mask, taper, initial_shifts(:, iparticle), objfun, upper_shell, &
@@ -545,10 +545,10 @@ contains
                 call objective_gradient(b%cftc, 1, .true., iparticle, truth_rotations(:, :, iparticle), &
                     &truth_shifts(:, iparticle) - real(seed%get_2Dshift(), dp), objectives_truth(iparticle), gradient)
             end do
-!$omp end do
+            !$omp end do
             call seed%kill
         end block
-!$omp end parallel
+        !$omp end parallel
         call kill_work_images(raw_work, fourier_work)
         call forget_ft_maps()
         if (objfun == OBJFUN_EUCLID)then
@@ -607,7 +607,7 @@ contains
         real(dp),        intent(in) :: initial_rotations(:, :, :), initial_shifts(:, :)
         real(dp),        intent(in) :: terminal_rotations(:, :, :, :), terminal_shifts(:, :, :)
         integer, parameter   :: NMAPS      = 2 + NOBJFUNS !< exact, perturbed, refined per objective
-        integer, parameter   :: REC_MAXITS = 2            !< the production budget
+        integer, parameter   :: REC_MAXITS = 2 !< the production budget
         complex, allocatable :: planes(:, :, :)
         real,    allocatable :: map_array(:, :, :), truth_array(:, :, :), fsc(:), resolutions(:), vol(:, :, :)
         type(image)       :: particle, maps(NMAPS), truth_metric, metric

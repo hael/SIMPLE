@@ -2,14 +2,14 @@
 module simple_image_msk_tester
 use simple_test_utils ! assertions etc.
 use simple_test_image_fixture, only: draw_square
-use simple_defs       ! COSMSKHALFWIDTH, GRAPHENE_BAND1/2/3, TINY
-use simple_image,     only: image, unmemoize_mask_coords
-use simple_image_bin, only: image_bin
-use simple_image_msk, only: image_msk, automask2D, automask2D_mskdiam
-use simple_parameters,only: parameters
-use simple_syslib,    only: del_file
-use simple_math,      only: bounds_from_mask3D
-use simple_math_ft,   only: get_resarr, calc_graphene_mask
+use simple_defs ! COSMSKHALFWIDTH, GRAPHENE_BAND1/2/3, TINY
+use simple_image,      only: image, unmemoize_mask_coords
+use simple_image_bin,  only: image_bin
+use simple_image_msk,  only: image_msk, automask2D, automask2D_mskdiam
+use simple_parameters, only: parameters
+use simple_syslib,     only: del_file
+use simple_math,       only: bounds_from_mask3D
+use simple_math_ft,    only: get_resarr, calc_graphene_mask
 implicit none
 private
 public :: run_all_mask_tests, run_all_nano_mask_tests, run_all_image_bin_tests
@@ -146,7 +146,7 @@ contains
         real,              parameter   :: SMPD       = 1.5
         real,              parameter   :: CTRS(3,NB) = reshape([-5., 3., 2., 6., -4., -3.], [3,NB]) !< A from the box centre
         real,              parameter   :: SIGS(NB)   = [2.5, 2.0], AMPS(NB) = [1.0, 0.7]
-        real,              parameter   :: SHIFT_X    = 60.                                          !< A, the negative control's displacement
+        real,              parameter   :: SHIFT_X    = 60. !< A, the negative control's displacement
         real,              parameter   :: MASS_FLOOR = 0.999, CONTROL_CEIL = 0.5
         class(parameters), allocatable :: params
         real,              allocatable :: rho(:,:,:), sup(:,:,:), cor(:,:,:)
@@ -197,7 +197,7 @@ contains
         call vol%kill
         deallocate(params)
 
-      contains
+    contains
 
         !> the phantom displaced by dx A along x
         function blobs( dx ) result( r )
@@ -245,7 +245,7 @@ contains
         end do
         call unmemoize_mask_coords
 
-      contains
+    contains
 
         subroutine fill( ldim )
             integer, intent(in) :: ldim(3)
@@ -288,10 +288,10 @@ contains
             call fill([BOX2,BOX2,1])
             do j = 1,NIMGS
                 call ref(j)%copy(stk(j))
-                call mask_2d(ref(j), which, mskrad)   ! serial reference
+                call mask_2d(ref(j), which, mskrad) ! serial reference
             end do
             call unmemoize_mask_coords
-            call stk(1)%memoize_mask_coords          ! once, outside the parallel region
+            call stk(1)%memoize_mask_coords ! once, outside the parallel region
             !$omp parallel do num_threads(NTEAM) default(shared) private(j) schedule(static)
             do j = 1,NIMGS
                 call mask_2d(stk(j), which, mskrad)
@@ -387,29 +387,29 @@ contains
         call cube%kill
         deallocate(mask)
 
-        contains
+    contains
 
-            subroutine brute_force_bounds( m, lo, hi )
-                logical, intent(in)  :: m(:,:,:)
-                integer, intent(out) :: lo(3), hi(3)
-                integer :: i
-                lo = huge(1); hi = 0
-                do i = 1,size(m,1)
-                    if( any(m(i,:,:)) )then
-                        lo(1) = min(lo(1), i); hi(1) = max(hi(1), i)
-                    endif
-                end do
-                do i = 1,size(m,2)
-                    if( any(m(:,i,:)) )then
-                        lo(2) = min(lo(2), i); hi(2) = max(hi(2), i)
-                    endif
-                end do
-                do i = 1,size(m,3)
-                    if( any(m(:,:,i)) )then
-                        lo(3) = min(lo(3), i); hi(3) = max(hi(3), i)
-                    endif
-                end do
-            end subroutine brute_force_bounds
+        subroutine brute_force_bounds( m, lo, hi )
+            logical, intent(in)  :: m(:,:,:)
+            integer, intent(out) :: lo(3), hi(3)
+            integer :: i
+            lo = huge(1); hi = 0
+            do i = 1,size(m,1)
+                if( any(m(i,:,:)) )then
+                    lo(1) = min(lo(1), i); hi(1) = max(hi(1), i)
+                endif
+            end do
+            do i = 1,size(m,2)
+                if( any(m(:,i,:)) )then
+                    lo(2) = min(lo(2), i); hi(2) = max(hi(2), i)
+                endif
+            end do
+            do i = 1,size(m,3)
+                if( any(m(:,:,i)) )then
+                    lo(3) = min(lo(3), i); hi(3) = max(hi(3), i)
+                endif
+            end do
+        end subroutine brute_force_bounds
 
     end subroutine test_bounds_from_mask3D
 
@@ -421,13 +421,13 @@ contains
     subroutine test_graphene_mask()
         integer, parameter :: BOX         = 160
         real,    parameter :: SMPD        = 0.358 ! Nyquist 0.716 A: all three bands inside
-        real,    parameter :: SMPD_COARSE = 0.7   ! Nyquist 1.4 A: only band 1 (2.14 A) inside
+        real,    parameter :: SMPD_COARSE = 0.7 ! Nyquist 1.4 A: only band 1 (2.14 A) inside
         write(*,'(A)') 'test_graphene_mask'
         call check_bands(SMPD, [GRAPHENE_BAND1, GRAPHENE_BAND2], 6, 'two bands inside Nyquist')
         call check_bands(SMPD, [GRAPHENE_BAND1, GRAPHENE_BAND2, GRAPHENE_BAND3], 9, 'three bands inside Nyquist')
         call check_bands(SMPD_COARSE, [GRAPHENE_BAND1, GRAPHENE_BAND2, GRAPHENE_BAND3], 3, 'two bands beyond Nyquist')
 
-      contains
+    contains
 
         subroutine check_bands( smpd_here, bands, nexcluded, label )
             real,             intent(in) :: smpd_here, bands(:)
@@ -879,9 +879,9 @@ contains
         write(*,'(A)') 'test_cc_voxels'
         call bimg%new_bimg([NX,NY,NZ], 1.0)
         imat = 0
-        imat(2,1,1) = 1; imat(5,4,3) = 1; imat(1,3,2) = 1   ! label 1 scattered over the box
-        imat(3:4,2:3,2) = 2                                 ! label 2: a 2x2 block
-        imat(1,1,3) = 4                                     ! label 4 is above nlabels; label 3 is absent
+        imat(2,1,1) = 1; imat(5,4,3) = 1; imat(1,3,2) = 1 ! label 1 scattered over the box
+        imat(3:4,2:3,2) = 2 ! label 2: a 2x2 block
+        imat(1,1,3) = 4 ! label 4 is above nlabels; label 3 is absent
         call bimg%set_imat(imat)
         call bimg%get_cc_voxels(NLAB, first, vox)
         call assert_int(NLAB+1, size(first),           'get_cc_voxels: nlabels+1 offsets')
@@ -927,9 +927,9 @@ contains
         write(*,'(A)') 'test_cc_bookkeeping'
         call bimg%new_bimg([BOX,BOX,1], SMPD)
         allocate(imat(BOX,BOX,1), source=0)
-        imat( 5: 6,  5: 6, 1) = 1     ! A: 2x2 = 4 pixels
-        imat(10:14, 20:24, 1) = 1     ! B: 5x5 = 25 pixels, centre (12,22)
-        imat(30:39, 30:39, 1) = 1     ! C: 10x10 = 100 pixels
+        imat( 5: 6,  5: 6, 1) = 1 ! A: 2x2 = 4 pixels
+        imat(10:14, 20:24, 1) = 1 ! B: 5x5 = 25 pixels, centre (12,22)
+        imat(30:39, 30:39, 1) = 1 ! C: 10x10 = 100 pixels
         call bimg%set_imat(imat)
         call bimg%find_ccs(ccimg)
         call ccimg%get_nccs(nccs)

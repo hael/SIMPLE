@@ -2,17 +2,17 @@
 module simple_polar_feats_tester
 use simple_test_utils
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_defs,               only: sp, dp, DPI, DTWOPI
-use simple_string,             only: string
-use simple_cmdline,            only: cmdline
-use simple_parameters,         only: parameters
-use simple_polarft_calc,       only: polarft_calc
-use simple_polar_feats,        only: polar_feats, polar_feat, polar_feat_work, polar_feats_cache, polar_feats_contract, &
+use simple_defs,                   only: sp, dp, DPI, DTWOPI
+use simple_string,                 only: string
+use simple_cmdline,                only: cmdline
+use simple_parameters,             only: parameters
+use simple_polarft_calc,           only: polarft_calc
+use simple_polar_feats,            only: polar_feats, polar_feat, polar_feat_work, polar_feats_cache, polar_feats_contract, &
     &POLAR_FEATS_NHEAD, &
     &polar_feats_net_pftsz
-use simple_rnd,                only: gasdev
-use simple_syslib,             only: file_exists
-use simple_test_polar_fixture, only: rotate_half_ring
+use simple_rnd,                    only: gasdev
+use simple_syslib,                 only: file_exists
+use simple_test_polar_fixture,     only: rotate_half_ring
 implicit none
 private
 public :: run_all_polar_feats_tests
@@ -474,7 +474,7 @@ contains
         call fin%kill
         call fnet%kill
 
-      contains
+    contains
 
         subroutine sample( n, pft )
             integer,     intent(in)  :: n

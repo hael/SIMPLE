@@ -3,20 +3,20 @@
 ! Messages travel as their raw memory image. Each subtype overrides serialise() with its own
 ! copy of the transfer body; do not send extended types through this routine.
 module simple_persistent_worker_message_base
-    implicit none
+implicit none
 
-    public  :: qsys_persistent_worker_message_base
-    private
+public  :: qsys_persistent_worker_message_base
+private
 
-    !> Base type for all persistent-worker wire messages.
-    !> Holds only the leading msg_type discriminator that all messages share.
-    type :: qsys_persistent_worker_message_base
-        integer :: msg_type = 0 !< wire message type; 0 = uninitialised/invalid
-    contains
-        procedure :: new         => new_qsys_persistent_worker_message_base  !< default constructor
-        procedure :: kill        => kill_qsys_persistent_worker_message_base !< default destructor
-        procedure :: serialise                                               !< serialise to raw byte buffer (must override in subtypes)
-    end type qsys_persistent_worker_message_base
+!> Base type for all persistent-worker wire messages.
+!> Holds only the leading msg_type discriminator that all messages share.
+type :: qsys_persistent_worker_message_base
+    integer :: msg_type = 0 !< wire message type; 0 = uninitialised/invalid
+  contains
+    procedure :: new         => new_qsys_persistent_worker_message_base !< default constructor
+    procedure :: kill        => kill_qsys_persistent_worker_message_base !< default destructor
+    procedure :: serialise !< serialise to raw byte buffer (must override in subtypes)
+end type qsys_persistent_worker_message_base
 
 contains
 

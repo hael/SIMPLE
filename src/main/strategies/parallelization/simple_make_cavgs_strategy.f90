@@ -1,16 +1,16 @@
 !@descr: make_cavgs execution strategies: shared memory, distributed master and distributed worker
 module simple_make_cavgs_strategy
 use simple_core_module_api
-use simple_parameters, only: parameters
-use simple_cmdline,    only: cmdline
-use simple_builder,    only: builder
-use simple_eo_partition, only: ensure_field_halves
+use simple_parameters,    only: parameters
+use simple_cmdline,       only: cmdline
+use simple_builder,       only: builder
+use simple_eo_partition,  only: ensure_field_halves
 use simple_classaverager, only: cavger_new, cavger_transf_oridat, cavger_read_euclid_sigma2, cavger_assemble_sums, &
-                              cavger_restore_cavgs, cavger_gen2Dclassdoc, cavger_write_all, cavger_kill, &
-                              cavger_write_contribution
-use simple_qsys_env,   only: qsys_env
-use simple_qsys_funs,  only: qsys_declare_part_finished, qsys_cleanup
-use simple_exec_helpers, only: set_shmem_flag, set_master_num_threads
+    cavger_restore_cavgs, cavger_gen2Dclassdoc, cavger_write_all, cavger_kill, &
+    cavger_write_contribution
+use simple_qsys_env,      only: qsys_env
+use simple_qsys_funs,     only: qsys_declare_part_finished, qsys_cleanup
+use simple_exec_helpers,  only: set_shmem_flag, set_master_num_threads
 implicit none
 
 public :: make_cavgs_hooks
@@ -44,7 +44,7 @@ type, abstract :: make_cavgs_strategy
     type(make_cavgs_hooks) :: hooks
     logical                :: l_from_distr_cmd = .false. ! entrypoint was exec_make_cavgs_distr
     logical                :: l_touch_async    = .false. ! touch MAKECAVGS_FINISHED when async=yes
-contains
+  contains
     procedure(apply_defaults_interface), deferred :: apply_defaults
     procedure(init_interface),           deferred :: initialize
     procedure(exec_interface),           deferred :: execute
@@ -56,7 +56,7 @@ end type make_cavgs_strategy
 
 type, extends(make_cavgs_strategy) :: make_cavgs_shmem_strategy
     type(builder) :: build
-contains
+  contains
     procedure :: apply_defaults => shmem_apply_defaults
     procedure :: initialize     => shmem_initialize
     procedure :: execute        => shmem_execute
@@ -67,7 +67,7 @@ end type make_cavgs_shmem_strategy
 
 type, extends(make_cavgs_strategy) :: make_cavgs_worker_strategy
     type(builder) :: build
-contains
+  contains
     procedure :: apply_defaults => worker_apply_defaults
     procedure :: initialize     => worker_initialize
     procedure :: execute        => worker_execute
@@ -80,7 +80,7 @@ type, extends(make_cavgs_strategy) :: make_cavgs_master_strategy
     type(qsys_env) :: qenv
     type(chash)    :: job_descr
     integer        :: nthr_master = 1
-contains
+  contains
     procedure :: apply_defaults => master_apply_defaults
     procedure :: initialize     => master_initialize
     procedure :: execute        => master_execute
@@ -442,7 +442,7 @@ contains
         ! made it would differ (class expansion draws random splits) and could only hand it on through the file
         call generate_cluster_centers(build_tmp, params, cline)
         call build_tmp%spproj%write_segment_inside(params%oritype, params%projfile)
-        call cline%set('mkdir', 'no')  ! avoid nested dirs in workers
+        call cline%set('mkdir', 'no') ! avoid nested dirs in workers
         call self%qenv%new(params, params%nparts)
         call cline%gen_job_descr(self%job_descr)
         call build_tmp%spproj%kill

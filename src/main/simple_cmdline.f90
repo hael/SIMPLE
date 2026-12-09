@@ -31,7 +31,7 @@ type cmdline
     private
     type(cmdarg)               :: cmds(MAX_CMDARGS)
     character(len=KEYLEN)      :: checker(MAX_CMDARGS)
-    character(len=XLONGSTRLEN) :: entire_line        !! PATH_MAX is 4096 https://github.com/torvalds/linux/blob/master/include/uapi/linux/limits.h
+    character(len=XLONGSTRLEN) :: entire_line !! PATH_MAX is 4096 https://github.com/torvalds/linux/blob/master/include/uapi/linux/limits.h
     integer                    :: argcnt=0, ncheck=0 !! max system args `getconf ARG_MAX`
   contains
     procedure          :: parse
@@ -638,8 +638,8 @@ contains
         allocate( cmderr(self%ncheck) )
         cmderr = .false.
         do i=1,self%ncheck
-           cmderr(i) = .not. self%defined(self%checker(i))
-           if( cmderr(i) ) write(logfhandle,'(a,a)') 'Missing key on command line: ', trim(self%checker(i))
+            cmderr(i) = .not. self%defined(self%checker(i))
+            if( cmderr(i) ) write(logfhandle,'(a,a)') 'Missing key on command line: ', trim(self%checker(i))
         end do
         ! to take care of the case where the first state has vanished (eg vol1 key absent)
         if( self%defined('nstates') )then
@@ -742,8 +742,8 @@ contains
     end function lookup
 
     integer function get_argcnt( self )
-         class(cmdline), intent(in) :: self
-         get_argcnt = self%argcnt
+        class(cmdline), intent(in) :: self
+        get_argcnt = self%argcnt
     end function  get_argcnt
     !> \brief for getting the keys
     function get_keys( self ) result( keys )

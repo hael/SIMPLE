@@ -73,7 +73,7 @@ contains
         else
             call self_out%new([box,box,1], self_in%smpd)
         endif
-        fromc = coord+1       ! compensate for the c-range that starts at 0
+        fromc = coord+1 ! compensate for the c-range that starts at 0
         toc   = fromc+(box-1) ! the lower left corner is 1,1
         if( .not. window_inside(self_in%ldim, coord, box) )then
             if( present(noutside) )then
@@ -146,7 +146,7 @@ contains
         else
             allocate(fromc(2), toc(2))
         endif
-        fromc         = coord + 1         ! compensate for the c-range that starts at 0
+        fromc         = coord + 1 ! compensate for the c-range that starts at 0
         toc           = fromc + (box - 1) ! the lower left corner is 1,1
         self_out%rmat = 0.
         self_out%ft   = .false.
@@ -177,12 +177,12 @@ contains
         integer :: fromc(2), toc(2), ld(3), box
         ld    = imgwin%get_ldim()
         box   = ld(1)
-        fromc = coord + 1         ! compensate for the c-range that starts at 0
+        fromc = coord + 1 ! compensate for the c-range that starts at 0
         toc   = fromc + (box - 1) ! the lower left corner is 1,1
         if( fromc(1) < 1 .or. fromc(2) < 1 .or. toc(1) > self%ldim(1) .or. toc(2) > self%ldim(2) )then
-          return
+            return
         endif
-        if(present(offset)) then  !no sovrapposition
+        if(present(offset)) then !no sovrapposition
             if(offset == int(box/2)) THROW_HARD("invalid offset choice; add_window") ! box is supposet to be even
             if (offset > int(box/2)) then
                 self%rmat(fromc(1)+box-offset-1:offset,fromc(2)+box-offset-1:offset,1) = &
@@ -449,7 +449,7 @@ contains
         l_antialiasing = .true.
         if( present(antialiasing) ) l_antialiasing = antialiasing
         if( self_out%ldim(1) >= self_in%ldim(1) .and. self_out%ldim(2) >= self_in%ldim(2)&
-        .and. self_out%ldim(3) >= self_in%ldim(3) )then
+            .and. self_out%ldim(3) >= self_in%ldim(3) )then
             if( self_in%ft )then
                 self_out = cmplx(0.,0.)
                 lims = self_in%fit%loop_lims(2)
@@ -464,7 +464,7 @@ contains
                                 phys_out = self_out%fit%comp_addr_phys(h,k,l)
                                 phys_in  = self_in%fit%comp_addr_phys(h,k,l)
                                 self_out%cmat(phys_out(1),phys_out(2),phys_out(3))=&
-                                self_in%cmat(phys_in(1),phys_in(2),phys_in(3))*w
+                                    self_in%cmat(phys_in(1),phys_in(2),phys_in(3))*w
                             end do
                         end do
                     end do
@@ -497,7 +497,7 @@ contains
                 self_out%rmat = 0.
                 if( present(backgr) ) self_out%rmat(:self_out%ldim(1),:self_out%ldim(2),:self_out%ldim(3)) = backgr
                 self_out%rmat(starts(1):stops(1),starts(2):stops(2),starts(3):stops(3)) =&
-                self_in%rmat(:self_in%ldim(1),:self_in%ldim(2),:self_in%ldim(3))
+                    self_in%rmat(:self_in%ldim(1),:self_in%ldim(2),:self_in%ldim(3))
                 self_out%ft = .false.
             endif
         endif
@@ -606,7 +606,7 @@ contains
         integer :: starts(3), stops(3), lims(3,2)
         integer :: phys_out(3), phys_in(3), h,k,l,kpi,kpo,hp
         if( self_out%ldim(1) <= self_in%ldim(1) .and. self_out%ldim(2) <= self_in%ldim(2)&
-        .and. self_out%ldim(3) <= self_in%ldim(3) )then
+            .and. self_out%ldim(3) <= self_in%ldim(3) )then
             if( self_in%ft )then
                 lims = self_out%fit%loop_lims(2)
                 if( self_in%is_2d() )then
@@ -625,7 +625,7 @@ contains
                                 phys_out = self_out%fit%comp_addr_phys(h,k,l)
                                 phys_in = self_in%fit%comp_addr_phys(h,k,l)
                                 self_out%cmat(phys_out(1),phys_out(2),phys_out(3)) =&
-                                self_in%cmat(phys_in(1),phys_in(2),phys_in(3))
+                                    self_in%cmat(phys_in(1),phys_in(2),phys_in(3))
                             end do
                         end do
                     end do
@@ -641,7 +641,7 @@ contains
                     stops(3)  = 1
                 endif
                 self_out%rmat(:self_out%ldim(1),:self_out%ldim(2),:self_out%ldim(3))&
-                &= self_in%rmat(starts(1):stops(1),starts(2):stops(2),starts(3):stops(3))
+                    &= self_in%rmat(starts(1):stops(1),starts(2):stops(2),starts(3):stops(3))
                 self_out%ft = .false.
                 call self_out%zero_padding
             endif
@@ -693,33 +693,33 @@ contains
         real    :: val
         if( self%ldim(3) > 1 )THROW_HARD('for 2D images only; flip')
         select case(upperCase(trim(mode)))
-        case('X')
-            !$omp parallel do private(i,j,ii,val) proc_bind(close) default(shared) schedule(static)
-            do i = 1,self%ldim(1)/2
-                ii = self%ldim(1) - i + 1
-                do j = 1,self%ldim(2)
-                    val               = self%rmat(i,j,1)
-                    self%rmat(i,j,1)  = self%rmat(ii,j,1)
-                    self%rmat(ii,j,1) = val
+            case('X')
+                !$omp parallel do private(i,j,ii,val) proc_bind(close) default(shared) schedule(static)
+                do i = 1,self%ldim(1)/2
+                    ii = self%ldim(1) - i + 1
+                    do j = 1,self%ldim(2)
+                        val               = self%rmat(i,j,1)
+                        self%rmat(i,j,1)  = self%rmat(ii,j,1)
+                        self%rmat(ii,j,1) = val
+                    enddo
                 enddo
-            enddo
-            !$omp end parallel do
-        case('Y')
-            !$omp parallel do private(i,j,jj,val) proc_bind(close) default(shared) schedule(static)
-            do j = 1,self%ldim(2)/2
-                jj = self%ldim(2) - j + 1
-                do i = 1,self%ldim(1)
-                    val               = self%rmat(i,j,1)
-                    self%rmat(i,j,1)  = self%rmat(i,jj,1)
-                    self%rmat(i,jj,1) = val
+                !$omp end parallel do
+            case('Y')
+                !$omp parallel do private(i,j,jj,val) proc_bind(close) default(shared) schedule(static)
+                do j = 1,self%ldim(2)/2
+                    jj = self%ldim(2) - j + 1
+                    do i = 1,self%ldim(1)
+                        val               = self%rmat(i,j,1)
+                        self%rmat(i,j,1)  = self%rmat(i,jj,1)
+                        self%rmat(i,jj,1) = val
+                    enddo
                 enddo
-            enddo
-            !$omp end parallel do
-        case('XY','YX')
-            call self%flip('X')
-            call self%flip('Y')
-        case DEFAULT
-            THROW_HARD('Unsupported flip mode')
+                !$omp end parallel do
+            case('XY','YX')
+                call self%flip('X')
+                call self%flip('Y')
+            case DEFAULT
+                THROW_HARD('Unsupported flip mode')
         end select
     end subroutine flip
 
@@ -1107,7 +1107,7 @@ contains
                 do l=lims(3,1),lims(3,2)
                     phys = self%fit%comp_addr_phys(h,k,l)
                     self%cmat(phys(1),phys(2),phys(3)) = self%cmat(phys(1),phys(2),phys(3))*&
-                    self%oshift([h,k,l], shvec_here)
+                        self%oshift([h,k,l], shvec_here)
                 end do
             end do
         end do
@@ -1241,7 +1241,7 @@ contains
     !>  Warps weighted frames according to inputted polynomial deformation model
     !   (bilinear interpolation) and sums them into self (micrograph)
     module subroutine warp_frames_and_sum( self, interp_fixed_frame, fixed_frame, fromtof,&
-                                            &frames, weights, poly_coeffs_dim, poly_coeffs )
+        &frames, weights, poly_coeffs_dim, poly_coeffs )
         class(image), intent(inout) :: self
         integer,      intent(in)    :: interp_fixed_frame, fixed_frame
         integer,      intent(in)    :: fromtof(2)
@@ -1262,23 +1262,23 @@ contains
         ti = real(interp_fixed_frame-fixed_frame, dp)
         do iframe = fromtof(1),fromtof(2)
             w = weights(iframe)
-            if( abs(w) < TINY ) cycle          ! skip zero-weight frames
+            if( abs(w) < TINY ) cycle ! skip zero-weight frames
             t      = real(iframe-fixed_frame, dp)
             dt     = ti - t
             dt2    = ti*ti - t*t
             dt3    = ti*ti*ti - t*t*t
             dtvec  = [dt, dt2, dt3]
-            A1_c0 = dot_product(poly_coeffs( 1:3, 1), dtvec)  ! constant y-term for A1
+            A1_c0 = dot_product(poly_coeffs( 1:3, 1), dtvec) ! constant y-term for A1
             B1x   = dot_product(poly_coeffs( 4:6, 1), dtvec)
             B1x2  = dot_product(poly_coeffs( 7:9, 1), dtvec)
-            A1_c1 = dot_product(poly_coeffs(10:12,1), dtvec)  ! linear y-term for A1
-            A1_c2 = dot_product(poly_coeffs(13:15,1), dtvec)  ! quadratic y-term for A1
+            A1_c1 = dot_product(poly_coeffs(10:12,1), dtvec) ! linear y-term for A1
+            A1_c2 = dot_product(poly_coeffs(13:15,1), dtvec) ! quadratic y-term for A1
             B1xy  = dot_product(poly_coeffs(16:18,1), dtvec)
-            A2_c0 = dot_product(poly_coeffs( 1:3, 2), dtvec)  ! constant y-term for A2
+            A2_c0 = dot_product(poly_coeffs( 1:3, 2), dtvec) ! constant y-term for A2
             B2x   = dot_product(poly_coeffs( 4:6, 2), dtvec)
             B2x2  = dot_product(poly_coeffs( 7:9, 2), dtvec)
-            A2_c1 = dot_product(poly_coeffs(10:12,2), dtvec)  ! linear y-term for A2
-            A2_c2 = dot_product(poly_coeffs(13:15,2), dtvec)  ! quadratic y-term for A2
+            A2_c1 = dot_product(poly_coeffs(10:12,2), dtvec) ! linear y-term for A2
+            A2_c2 = dot_product(poly_coeffs(13:15,2), dtvec) ! quadratic y-term for A2
             B2xy  = dot_product(poly_coeffs(16:18,2), dtvec)
             !$omp parallel do default(shared) private(i,j,x,y,A1,A2,D1,D2,pixx,pixy)&
             !$omp proc_bind(close) schedule(static)
@@ -1301,30 +1301,30 @@ contains
             end do
             !$omp end parallel do
         enddo
-        contains
+    contains
 
-            pure real function interp_bilin( xval, yval )
-                real, intent(in) :: xval, yval
-                integer :: x1_h, x2_h, y1_h, y2_h
-                real    :: t, u, t1, u1
-                x1_h = floor(xval)
-                y1_h = floor(yval)
-                x2_h = x1_h + 1
-                y2_h = y1_h + 1
-                if( x1_h < 1 .or. x2_h > ldim(1) .or. y1_h < 1 .or. y2_h > ldim(2) )then
-                    interp_bilin = frames(iframe)%rmat(max(1, min(ldim(1), x1_h)), &
-                        &                              max(1, min(ldim(2), y1_h)), 1)
-                    return
-                endif
-                t  = xval - real(x1_h)
-                u  = yval - real(y1_h)
-                t1 = 1. - t
-                u1 = 1. - u
-                interp_bilin = t1*u1 * frames(iframe)%rmat(x1_h, y1_h, 1) + &
-                    &          t*u1  * frames(iframe)%rmat(x2_h, y1_h, 1) + &
-                    &          t*u   * frames(iframe)%rmat(x2_h, y2_h, 1) + &
-                    &          t1*u  * frames(iframe)%rmat(x1_h, y2_h, 1)
-            end function interp_bilin
+        pure real function interp_bilin( xval, yval )
+            real, intent(in) :: xval, yval
+            integer :: x1_h, x2_h, y1_h, y2_h
+            real    :: t, u, t1, u1
+            x1_h = floor(xval)
+            y1_h = floor(yval)
+            x2_h = x1_h + 1
+            y2_h = y1_h + 1
+            if( x1_h < 1 .or. x2_h > ldim(1) .or. y1_h < 1 .or. y2_h > ldim(2) )then
+                interp_bilin = frames(iframe)%rmat(max(1, min(ldim(1), x1_h)), &
+                    &                              max(1, min(ldim(2), y1_h)), 1)
+                return
+            endif
+            t  = xval - real(x1_h)
+            u  = yval - real(y1_h)
+            t1 = 1. - t
+            u1 = 1. - u
+            interp_bilin = t1*u1 * frames(iframe)%rmat(x1_h, y1_h, 1) + &
+                &          t*u1  * frames(iframe)%rmat(x2_h, y1_h, 1) + &
+                &          t*u   * frames(iframe)%rmat(x2_h, y2_h, 1) + &
+                &          t1*u  * frames(iframe)%rmat(x1_h, y2_h, 1)
+        end function interp_bilin
 
     end subroutine warp_frames_and_sum
 

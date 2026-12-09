@@ -8,11 +8,11 @@ use simple_test_rec_fixture, only: compare_raw
 use simple_test_utils
 implicit none
 
-integer,          parameter :: BOX     = 16
-integer,          parameter :: NFROZEN = 14 ! frozen rows (row i is in half mod(i,2))
-integer,          parameter :: NCOHORT = 10 ! cohort rows
-integer,          parameter :: SEED    = 20260926
-real,             parameter :: SMPD    = 2.0
+integer, parameter :: BOX     = 16
+integer, parameter :: NFROZEN = 14 ! frozen rows (row i is in half mod(i,2))
+integer, parameter :: NCOHORT = 10 ! cohort rows
+integer, parameter :: SEED    = 20260926
+real,    parameter :: SMPD    = 2.0
 ! Single-precision sums of O(10) terms reassociated between F u C and F + C: relative differences of a
 ! few ulps (~1e-7) of the largest magnitude.
 real,             parameter :: RAW_RELTOL = 1.e-5
@@ -103,7 +103,7 @@ contains
         real,    allocatable :: d(:,:,:), d_exp(:,:,:)
         integer :: h0
         call op%get_raw_accum(b, d)
-        h0 = 1 - lbound(b,1)  ! the index of h = 0 in the 1-based dummies; index 1 is the lower h bound
+        h0 = 1 - lbound(b,1) ! the index of h = 0 in the 1-based dummies; index 1 is the lower h bound
         b_exp = b_base
         d_exp = d_base
         b_exp(1,:,:)   = b_exp(1,:,:)   + b_add(1,:,:)

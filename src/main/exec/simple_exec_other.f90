@@ -9,9 +9,9 @@ implicit none
 public :: exec_other_commander
 private
 
-type(commander_cif2pdb)                  :: xcif2pdb
-type(commander_split)                    :: xsplit
-type(commander_split_stack)              :: xsplit_stack
+type(commander_cif2pdb)     :: xcif2pdb
+type(commander_split)       :: xsplit
+type(commander_split_stack) :: xsplit_stack
 
 contains
 

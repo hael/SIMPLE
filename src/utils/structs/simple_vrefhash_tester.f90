@@ -14,7 +14,7 @@ end type my_cfg
 
 type :: my_obj
     integer :: counter = 0
-contains
+  contains
     procedure :: inc
 end type my_obj
 
@@ -80,20 +80,20 @@ contains
         call assert_true(ok, 'get_ref(char) found')
         call assert_true(associated(p), 'get_ref returns associated pointer')
         select type(t => p)
-        type is (integer)
-            call assert_int(42, t, 'stored integer value is 42')
-        class default
-            call assert_true(.false., 'wrong dynamic type for "answer"')
+            type is (integer)
+                call assert_int(42, t, 'stored integer value is 42')
+            class default
+                call assert_true(.false., 'wrong dynamic type for "answer"')
         end select
         skey = string('  answer  ')
         call assert_true(h%has_key(skey), 'has_key(string) true (string has spaces)')
         call h%get_ref(skey, p, ok)
         call assert_true(ok, 'get_ref(string) found')
         select type(t => p)
-        type is (integer)
-            call assert_int(42, t, 'get_ref(string) returns same integer')
-        class default
-            call assert_true(.false., 'wrong dynamic type for string key get')
+            type is (integer)
+                call assert_int(42, t, 'get_ref(string) returns same integer')
+            class default
+                call assert_true(.false., 'wrong dynamic type for string key get')
         end select
         call h%destroy()
     end subroutine test_set_get_has_key_with_char_and_string_keys
@@ -116,11 +116,11 @@ contains
         call h%get_ref('cfg', p, ok)
         call assert_true(ok, 'cfg found')
         select type(c => p)
-        type is (my_cfg)
-            call assert_int(99, c%n, 'mutated cfg%n visible via hash ref')
-            call assert_real(3.25, c%x, 1.0e-6, 'mutated cfg%x visible via hash ref')
-        class default
-            call assert_true(.false., 'wrong dynamic type for cfg')
+            type is (my_cfg)
+                call assert_int(99, c%n, 'mutated cfg%n visible via hash ref')
+                call assert_real(3.25, c%x, 1.0e-6, 'mutated cfg%x visible via hash ref')
+            class default
+                call assert_true(.false., 'wrong dynamic type for cfg')
         end select
 
         call h%destroy()
@@ -142,10 +142,10 @@ contains
         call h%get_ref('k', p, ok)
         call assert_true(ok, 'k found')
         select type(t => p)
-        type is (integer)
-            call assert_int(1, t, 'k points to a initially')
-        class default
-            call assert_true(.false., 'wrong type for k initially')
+            type is (integer)
+                call assert_int(1, t, 'k points to a initially')
+            class default
+                call assert_true(.false., 'wrong type for k initially')
         end select
         ! replace reference under same key (count must not grow)
         call h%set_ref('k', b)
@@ -153,19 +153,19 @@ contains
         call h%get_ref('k', p, ok)
         call assert_true(ok, 'k found after replace')
         select type(t => p)
-        type is (integer)
-            call assert_int(2, t, 'k now points to b')
-        class default
-            call assert_true(.false., 'wrong type for k after replace')
+            type is (integer)
+                call assert_int(2, t, 'k now points to b')
+            class default
+                call assert_true(.false., 'wrong type for k after replace')
         end select
         ! mutate b; should be visible via hash
         b = 77
         call h%get_ref('k', p, ok)
         select type(t => p)
-        type is (integer)
-            call assert_int(77, t, 'mutation of b visible via hash')
-        class default
-            call assert_true(.false., 'wrong type after mutation')
+            type is (integer)
+                call assert_int(77, t, 'mutation of b visible via hash')
+            class default
+                call assert_true(.false., 'wrong type after mutation')
         end select
         call h%destroy()
     end subroutine test_replace_pointer_on_same_key
@@ -202,19 +202,19 @@ contains
         select type(t => p); type is (logical); call assert_true(t, 'l==true'); class default; call assert_true(.false., 'l type'); end select
         call h%get_ref('s', p, ok)
         select type(t => p)
-        type is (character(*))
-            call assert_true(t == 'hello', 's=="hello"')
-        class default
-            call assert_true(.false., 's type')
+            type is (character(*))
+                call assert_true(t == 'hello', 's=="hello"')
+            class default
+                call assert_true(.false., 's type')
         end select
         ! derived type with method; ensure we can mutate through original and see it
-        call o%inc(3)  ! o%counter = 8
+        call o%inc(3) ! o%counter = 8
         call h%get_ref('o', p, ok)
         select type(t => p)
-        type is (my_obj)
-            call assert_int(8, t%counter, 'derived object mutation visible')
-        class default
-            call assert_true(.false., 'o type')
+            type is (my_obj)
+                call assert_int(8, t%counter, 'derived object mutation visible')
+            class default
+                call assert_true(.false., 'o type')
         end select
         call h%destroy()
     end subroutine test_store_multiple_dynamic_types
@@ -238,7 +238,7 @@ contains
         call assert_true(h%has_key('b'), 'b remains')
         call h%get_ref('a', p, ok)
         call assert_true(.not. ok, 'get_ref(a) not found after delete')
-        call h%del('missing')  ! no-op
+        call h%del('missing') ! no-op
         call assert_int(1, h%count(), 'delete missing key is no-op')
         call h%destroy()
     end subroutine test_delete
@@ -282,10 +282,10 @@ contains
             call h%get_ref(trim(k), p, ok)
             call assert_true(ok, 'spot check found: '//trim(k))
             select type(t => p)
-            type is (integer)
-                call assert_int(i*10, t, 'spot check value matches for '//trim(k))
-            class default
-                call assert_true(.false., 'spot check wrong type for '//trim(k))
+                type is (integer)
+                    call assert_int(i*10, t, 'spot check value matches for '//trim(k))
+                class default
+                    call assert_true(.false., 'spot check wrong type for '//trim(k))
             end select
         end do
         call h%destroy()
@@ -302,8 +302,8 @@ contains
         write(*,'(A)') 'test_keys_returns_all_keys'
         call h%init(32)
         a = 1; b = 2; c = 3
-        call h%set_ref('  alpha  ', a)          ! trimmed/adjustl in set_ref_char
-        call h%set_ref(string('beta'), b)       ! adjustl(to_char()) in set_ref_str
+        call h%set_ref('  alpha  ', a) ! trimmed/adjustl in set_ref_char
+        call h%set_ref(string('beta'), b) ! adjustl(to_char()) in set_ref_str
         call h%set_ref('GAMMA', c)
         ks = h%keys()
         call assert_int(h%count(), size(ks), 'keys() size == count()')

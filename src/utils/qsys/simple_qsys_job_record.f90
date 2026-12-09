@@ -47,9 +47,9 @@ public :: cancel_queued_job, cancel_unfinished_jobs, job_left_unfinished, fresh_
 public :: query_job, check_job_lost, JOB_ALIVE, JOB_GONE, JOB_UNKNOWN, JOB_LIVENESS_S, JOB_LOST_EXIT_CODE
 private
 
-integer, parameter :: JOB_UNKNOWN        = 0   ! no record yet, a status written, or a local job of another host
+integer, parameter :: JOB_UNKNOWN        = 0 ! no record yet, a status written, or a local job of another host
 integer, parameter :: JOB_ALIVE          = 1
-integer, parameter :: JOB_GONE           = 2   ! the scheduler, or the host, no longer has it
+integer, parameter :: JOB_GONE           = 2 ! the scheduler, or the host, no longer has it
 integer, parameter :: JOB_LIVENESS_S     = 300 ! between two liveness checks of a job without an exit status
 integer, parameter :: JOB_LOST_EXIT_CODE = 254 ! the status written for a job that vanished without one
 

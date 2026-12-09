@@ -4,19 +4,19 @@
 ! committed canonical sigma2 state with blanks in its name.
 module simple_solve3D_manifest_tester
 use, intrinsic :: iso_fortran_env, only: int64, real32
-use simple_defs,                only: STDLEN
-use simple_string,              only: string
-use simple_fileio,              only: del_file, file_exists, fopen, fclose
-use simple_syslib,              only: simple_mkdir, simple_rmdir
-use simple_image,               only: image
-use simple_cmdline,             only: cmdline
-use simple_sp_project,          only: sp_project
-use simple_ptcl_layout,         only: ptcl_layout_digest
-use simple_sigma2_state_file,   only: sigma2_state_header, sigma2_state_init_header, &
+use simple_defs,                   only: STDLEN
+use simple_string,                 only: string
+use simple_fileio,                 only: del_file, file_exists, fopen, fclose
+use simple_syslib,                 only: simple_mkdir, simple_rmdir
+use simple_image,                  only: image
+use simple_cmdline,                only: cmdline
+use simple_sp_project,             only: sp_project
+use simple_ptcl_layout,            only: ptcl_layout_digest
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, &
     &sigma2_state_create_candidate, sigma2_state_write_particles, sigma2_state_write_global, &
     &sigma2_state_read_header, sigma2_state_publish, sigma2_state_digest_begin, &
     &sigma2_state_digest_text, SIGMA2_PROV_RESIDUAL
-use simple_solve3D_manifest, only: solve3D_manifest, solve3D_stage_record, manifest_records_input, &
+use simple_solve3D_manifest,       only: solve3D_manifest, solve3D_stage_record, manifest_records_input, &
     &manifest_overridable_input
 use simple_test_utils
 implicit none
@@ -74,8 +74,8 @@ contains
         type(solve3D_manifest),     intent(inout) :: man
         type(sp_project),           intent(inout) :: spproj
         integer,                    intent(in)    :: nstates
-        character(len=*), optional, intent(in)    :: vol1     !< the starting-volume input (a path)
-        character(len=*), optional, intent(in)    :: bundle   !< an add-on's carried bundle manifest
+        character(len=*), optional, intent(in)    :: vol1 !< the starting-volume input (a path)
+        character(len=*), optional, intent(in)    :: bundle !< an add-on's carried bundle manifest
         integer, optional,          intent(in)    :: nu_stage !< the nu_stage given on the run's command line
         integer, optional,          intent(in)    :: gold_std_stage
         type(cmdline) :: cl
@@ -96,7 +96,7 @@ contains
         endif
         if( present(nu_stage) ) call cl%set('nu_stage', nu_stage)
         if( present(gold_std_stage) ) call cl%set('gold_std_stage', gold_std_stage)
-        call cl%set('nthr',        8)    ! not a manifest input key
+        call cl%set('nthr',        8) ! not a manifest input key
         call man%record_inputs(cl)
         if( present(bundle) )then
             call man%record_artifacts(spproj, string(bundle))
@@ -548,7 +548,7 @@ contains
         write(*,'(A)') 'test_replay'
         call make_project(spproj)
         call make_manifest(man, spproj, 2)
-        call cl%set('lp', 12.)   ! a stale limit the replay drops
+        call cl%set('lp', 12.) ! a stale limit the replay drops
         call man%replay(cl)
         call assert_false(manifest_records_input('rec_backend'), 'one reconstruction: no backend is recorded')
         call assert_int(12, cl%get_iarg('nclust'), 'a replayed input keeps its value')
@@ -653,7 +653,7 @@ contains
         call man%validate_frozen(altered, status, msg)
         call assert_true(status /= 0, 'a changed particle layout is refused')
         altered = spproj
-        call altered%os_stk%set(2, 'box', 72)   ! outside the particle layout digest
+        call altered%os_stk%set(2, 'box', 72) ! outside the particle layout digest
         call man%validate_frozen(altered, status, msg)
         call assert_true(status /= 0 .and. index(msg, 'stack table') > 0, 'a changed stack table is refused')
         altered = spproj

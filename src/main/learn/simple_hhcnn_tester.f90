@@ -1,18 +1,18 @@
 !@descr: unit tests of simple_hhcnn: the Hermitian contract of every layer, the rotation test of the template readout, the mirror invariance against the calculator's mirrored references, the gradient check with and without the reflected scores and with the log-sum-exp readout and its rotation targets, the log-sum-exp readout against a brute-force marginal and under rotation, conjugation and the mirror, the switch itself, the tiled blocks against the whole im2col matrix, the templates of a team against one thread, the toy problem, the weights' round trip
 submodule (simple_hhcnn) simple_hhcnn_tester
 use simple_test_utils
-use simple_cmdline,     only: cmdline
-use simple_parameters,  only: parameters
-use simple_image,       only: image
-use simple_projector,   only: projector
-use simple_oris,        only: oris
-use simple_ori,         only: ori
-use simple_sym,         only: sym
-use simple_polar_feats, only: polar_feats, polar_feat
+use simple_cmdline,      only: cmdline
+use simple_parameters,   only: parameters
+use simple_image,        only: image
+use simple_projector,    only: projector
+use simple_oris,         only: oris
+use simple_ori,          only: ori
+use simple_sym,          only: sym
+use simple_polar_feats,  only: polar_feats, polar_feat
 use simple_polarft_calc, only: polarft_calc
 use simple_string_utils, only: int2str
-use simple_rnd,         only: ran3, gasdev, seed_rnd_fixed
-use simple_timer,       only: tic, toc, timer_int_kind
+use simple_rnd,          only: ran3, gasdev, seed_rnd_fixed
+use simple_timer,        only: tic, toc, timer_int_kind
 implicit none
 
 ! the tiny network of the contract and gradient checks

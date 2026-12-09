@@ -1,12 +1,12 @@
 !@descr: reusable assertion, suite tracking, and reporting utilities for tests
 module simple_test_utils
 use, intrinsic :: iso_fortran_env, only: output_unit, int64
-use simple_string,       only: string
-use simple_string_utils, only: int2str
-use simple_defs,         only: dp, STDLEN, longer, logfhandle
-use simple_rnd,          only: seed_rnd_fixed
-use simple_fileio,       only: filepath, simple_chdir, simple_getcwd, simple_rmdir
-use simple_syslib,       only: dir_exists, get_process_id, simple_mkdir
+use simple_string,                 only: string
+use simple_string_utils,           only: int2str
+use simple_defs,                   only: dp, STDLEN, longer, logfhandle
+use simple_rnd,                    only: seed_rnd_fixed
+use simple_fileio,                 only: filepath, simple_chdir, simple_getcwd, simple_rmdir
+use simple_syslib,                 only: dir_exists, get_process_id, simple_mkdir
 implicit none
 private
 
@@ -20,7 +20,7 @@ integer, parameter :: TEST_SEED = 20260923 ! the SIMPLE_SEED of every simple_tes
 ! A seed offset moves every base by a large odd stride: the bases of the tests lie a few apart
 ! (dates), so an offset added to one would land on another's, and adjacent draws would correlate
 integer(int64), parameter :: SEED_STRIDE = 2654435761_int64
-integer                   :: seed_offset = 0 ! seed_offset= of simple_test_exec, added to every fixed seed
+integer :: seed_offset = 0 ! seed_offset= of simple_test_exec, added to every fixed seed
 
 type :: test_suite_result
     character(len=STDLEN) :: name      = ''
@@ -28,7 +28,7 @@ type :: test_suite_result
     integer               :: failures  = 0
     logical               :: completed = .false.
     integer(longer)       :: t_start   = 0_longer ! system_clock count at begin_test_suite
-    real                  :: seconds   = 0.       ! wall time from begin to end of the suite
+    real                  :: seconds   = 0. ! wall time from begin to end of the suite
 end type test_suite_result
 
 type :: test_failure
@@ -36,10 +36,10 @@ type :: test_failure
     character(len=STDLEN) :: message = ''
 end type test_failure
 
-integer                              :: tests_run       = 0
-integer                              :: tests_failed    = 0
-integer                              :: active_suite    = 0
-character(len=STDLEN)                :: report_path     = ''
+integer               :: tests_run    = 0
+integer               :: tests_failed = 0
+integer               :: active_suite = 0
+character(len=STDLEN) :: report_path  = ''
 type(test_suite_result), allocatable :: suites(:)
 type(test_failure),      allocatable :: failures(:)
 

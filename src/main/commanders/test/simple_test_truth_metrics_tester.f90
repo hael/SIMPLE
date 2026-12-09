@@ -412,7 +412,7 @@ contains
     !> a non-finite metric fails its gate row
     subroutine test_nonfinite()
         use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
-        use simple_test_gate, only: test_gate
+        use simple_test_gate,              only: test_gate
         type(test_gate) :: gate
         write(*,'(A)') 'test_nonfinite'
         call gate%new(string('tmp_truth_metrics_gate.tsv'))

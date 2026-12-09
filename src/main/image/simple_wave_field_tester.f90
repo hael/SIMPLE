@@ -11,7 +11,7 @@ implicit none
 private
 public :: run_all_wave_field_tests
 
-integer, parameter :: NFINE = 24, RNAT = 6     ! fine grid 2*nat with nat = 2*RNAT = 12
+integer, parameter :: NFINE = 24, RNAT = 6 ! fine grid 2*nat with nat = 2*RNAT = 12
 
 contains
 

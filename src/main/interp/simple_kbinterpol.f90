@@ -36,7 +36,7 @@ type :: kbinterpol
 end type kbinterpol
 
 interface kbinterpol
-   module procedure constructor
+    module procedure constructor
 end interface kbinterpol
 
 contains
@@ -358,7 +358,7 @@ contains
             bessi0=1.0d0+&
                 y*(3.5156229d0 + y*(3.0899424d0 + y*(1.2067492d0 +&
                 y*(0.2659732d0 + y*(0.0360768d0 + y* 0.0045813d0)))))
-                   else
+        else
             y=3.75d0/ax
             bessi0=( 0.39894228d0 + y*(  0.01328592d0 +&
                 y*( 0.00225319d0 + y*( -0.00157565d0 + y*( 0.00916281d0 +&
@@ -379,7 +379,7 @@ contains
             bessi0_dp=1.0d0+&
                 y*(3.5156229d0 + y*(3.0899424d0 + y*(1.2067492d0 +&
                 y*(0.2659732d0 + y*(0.0360768d0 + y* 0.0045813d0)))))
-                   else
+        else
             y=3.75d0/ax
             bessi0_dp=( 0.39894228d0 + y*(  0.01328592d0 +&
                 y*( 0.00225319d0 + y*( -0.00157565d0 + y*( 0.00916281d0 +&

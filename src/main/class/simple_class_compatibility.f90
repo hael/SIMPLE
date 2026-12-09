@@ -5,16 +5,16 @@
 
 module simple_class_compatibility
 
-use simple_defs,                  only: logfhandle
-use simple_image,                 only: image
-use simple_error,                 only: simple_exception
-use simple_string,                only: string
-use simple_image_bin,             only: image_bin
-use simple_sp_project,            only: sp_project
-use simple_segmentation,          only: otsu_img
-use simple_string_utils,          only: int2str
-use simple_imgarr_utils,          only: read_cavgs_into_imgarr, read_stk_into_imgarr, dealloc_imgarr
-use simple_srch_sort_loc,         only: hpsort
+use simple_defs,          only: logfhandle
+use simple_image,         only: image
+use simple_error,         only: simple_exception
+use simple_string,        only: string
+use simple_image_bin,     only: image_bin
+use simple_sp_project,    only: sp_project
+use simple_segmentation,  only: otsu_img
+use simple_string_utils,  only: int2str
+use simple_imgarr_utils,  only: read_cavgs_into_imgarr, read_stk_into_imgarr, dealloc_imgarr
+use simple_srch_sort_loc, only: hpsort
 
 implicit none
 
@@ -25,22 +25,22 @@ private
 #include "simple_local_flags.inc"
 
 ! Preprocessing constants for class-average compatibility analysis.
-integer, parameter :: PREPROCESS_BOXSIZE    = 128    ! Working box size for resized class averages (pixels)
-integer, parameter :: PREPROCESS_MORPH_SIZE = 5      ! Number of dilate/erode passes for morphological closing
+integer, parameter :: PREPROCESS_BOXSIZE    = 128 ! Working box size for resized class averages (pixels)
+integer, parameter :: PREPROCESS_MORPH_SIZE = 5 ! Number of dilate/erode passes for morphological closing
 
 ! Support-model search and convergence constants.
-integer, parameter :: NRELAX                     = 5                              ! Number of relaxation candidates in support-model grid
-integer, parameter :: NQ                         = 3                              ! Number of lower/upper quantile candidates in grid
-real,    parameter :: DEFAULT_RELAX              = 0.07                           ! Default relative interval expansion for c/a axis estimation
-real,    parameter :: DEFAULT_QLO                = 0.08                           ! Default quantile candidates for c/a axis estimation
-real,    parameter :: DEFAULT_QHI                = 0.93                           ! Default quantile candidates for c/a axis estimation
-real,    parameter :: CONV_ABS_EPS               = 0.5                            ! Absolute tolerance (pixels) for axis stability
-real,    parameter :: CONV_REL_EPS               = 0.01                           ! Relative tolerance for axis stability
-real,    parameter :: RESCUE_EDGE_FRAC           = 0.10                           ! Extra margin for boundary rescue in size compatibility
-real,    parameter :: SUPPORT_EDGE_SOFT_FRAC_MAX = 0.10                           ! Initial soft edge slack (10%) for c/a bounds during support check
+integer, parameter :: NRELAX                     = 5 ! Number of relaxation candidates in support-model grid
+integer, parameter :: NQ                         = 3 ! Number of lower/upper quantile candidates in grid
+real,    parameter :: DEFAULT_RELAX              = 0.07 ! Default relative interval expansion for c/a axis estimation
+real,    parameter :: DEFAULT_QLO                = 0.08 ! Default quantile candidates for c/a axis estimation
+real,    parameter :: DEFAULT_QHI                = 0.93 ! Default quantile candidates for c/a axis estimation
+real,    parameter :: CONV_ABS_EPS               = 0.5 ! Absolute tolerance (pixels) for axis stability
+real,    parameter :: CONV_REL_EPS               = 0.01 ! Relative tolerance for axis stability
+real,    parameter :: RESCUE_EDGE_FRAC           = 0.10 ! Extra margin for boundary rescue in size compatibility
+real,    parameter :: SUPPORT_EDGE_SOFT_FRAC_MAX = 0.10 ! Initial soft edge slack (10%) for c/a bounds during support check
 real,    parameter :: RELAX_GRID(NRELAX)         = [0.03, 0.05, 0.07, 0.10, 0.15] ! Relative interval expansion candidates
-real,    parameter :: QLOW_GRID(NQ)              = [0.05, 0.10, 0.15]             ! Lower-quantile candidates for c-axis estimate
-real,    parameter :: QHIGH_GRID(NQ)             = [0.85, 0.90, 0.95]             ! Upper-quantile candidates for a-axis estimate
+real,    parameter :: QLOW_GRID(NQ)              = [0.05, 0.10, 0.15] ! Lower-quantile candidates for c-axis estimate
+real,    parameter :: QHIGH_GRID(NQ)             = [0.85, 0.90, 0.95] ! Upper-quantile candidates for a-axis estimate
 
 type :: support_model_training_set
     ! Per-training-batch Feret bounds extracted from selected class averages.
@@ -83,7 +83,7 @@ type :: class_compatibility
     private
     type(support_model) :: support_model ! Internal support model used by infer() via apply_support_model().
 
-contains
+  contains
     procedure, public  :: new
     procedure, public  :: kill
     procedure, private :: kill_support_model
@@ -307,9 +307,9 @@ contains
         r2max = max(1.0, (0.5 * real(min(nx, ny)))**2)
         do j = 1, ny
             do i = 1, nx
-            r2 = (real(i) - cx)**2 + (real(j) - cy)**2
-            radial_w = 0.1 + 0.9 * max(0.0, 1.0 - min(1.0, r2 / r2max))
-            weight_vals(i,j,1) = weight_vals(i,j,1) * radial_w
+                r2 = (real(i) - cx)**2 + (real(j) - cy)**2
+                radial_w = 0.1 + 0.9 * max(0.0, 1.0 - min(1.0, r2 / r2max))
+                weight_vals(i,j,1) = weight_vals(i,j,1) * radial_w
             end do
         end do
         call img_loc%set_rmat(weight_vals, .false.)

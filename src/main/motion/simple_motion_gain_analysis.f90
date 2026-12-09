@@ -43,7 +43,7 @@ type :: gain_flip_analyzer
     real         :: prev_smooth_best_corr = 0.
     real         :: prev_smooth_delta_r   = 0.
 
-contains
+  contains
     procedure :: new  => analyzer_new
     procedure :: analyze_if_due
     procedure :: get_converged
@@ -180,18 +180,18 @@ contains
         write(logfhandle,'(a,1x,f12.6)') '>>> CONVERGENCE METRIC delta_r (2nd-best - best):', self%delta_r
 
         select case(self%best_idx)
-        case(1)
-            call self%gain_ref%write(string('best_gainref_by_corr.mrc'))
-            write(logfhandle,'(a,1x,f12.6)') '>>> BEST ORIENTATION (most negative corr): unchanged, corr=', self%best_corr
-        case(2)
-            call self%gain_flip_x%write(string('best_gainref_by_corr.mrc'))
-            write(logfhandle,'(a,1x,f12.6)') '>>> BEST ORIENTATION (most negative corr): flip_x, corr=', self%best_corr
-        case(3)
-            call self%gain_flip_y%write(string('best_gainref_by_corr.mrc'))
-            write(logfhandle,'(a,1x,f12.6)') '>>> BEST ORIENTATION (most negative corr): flip_y, corr=', self%best_corr
-        case(4)
-            call self%gain_flip_xy%write(string('best_gainref_by_corr.mrc'))
-            write(logfhandle,'(a,1x,f12.6)') '>>> BEST ORIENTATION (most negative corr): flip_xy, corr=', self%best_corr
+            case(1)
+                call self%gain_ref%write(string('best_gainref_by_corr.mrc'))
+                write(logfhandle,'(a,1x,f12.6)') '>>> BEST ORIENTATION (most negative corr): unchanged, corr=', self%best_corr
+            case(2)
+                call self%gain_flip_x%write(string('best_gainref_by_corr.mrc'))
+                write(logfhandle,'(a,1x,f12.6)') '>>> BEST ORIENTATION (most negative corr): flip_x, corr=', self%best_corr
+            case(3)
+                call self%gain_flip_y%write(string('best_gainref_by_corr.mrc'))
+                write(logfhandle,'(a,1x,f12.6)') '>>> BEST ORIENTATION (most negative corr): flip_y, corr=', self%best_corr
+            case(4)
+                call self%gain_flip_xy%write(string('best_gainref_by_corr.mrc'))
+                write(logfhandle,'(a,1x,f12.6)') '>>> BEST ORIENTATION (most negative corr): flip_xy, corr=', self%best_corr
         end select
 
         if( .not. self%have_smooth_state )then
@@ -244,14 +244,14 @@ contains
         class(gain_flip_analyzer), intent(in) :: self
         character(len=:), allocatable :: mode
         select case(self%best_idx)
-        case(2)
-            mode = 'x'
-        case(3)
-            mode = 'y'
-        case(4)
-            mode = 'xy'
-        case DEFAULT
-            mode = 'no'
+            case(2)
+                mode = 'x'
+            case(3)
+                mode = 'y'
+            case(4)
+                mode = 'xy'
+            case DEFAULT
+                mode = 'no'
         end select
     end function get_flip_mode
 

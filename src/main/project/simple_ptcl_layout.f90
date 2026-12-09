@@ -1,10 +1,10 @@
 !@descr: particle-layout identity: the digest that ties per-particle side files to a project's particle rows
 module simple_ptcl_layout
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_oris,              only: oris
-use simple_sp_project,        only: sp_project
-use simple_string,            only: string
-use simple_sigma2_state_file, only: sigma2_state_digest_begin, sigma2_state_digest_text, sigma2_state_digest_integer
+use simple_oris,                   only: oris
+use simple_sp_project,             only: sp_project
+use simple_string,                 only: string
+use simple_sigma2_state_file,      only: sigma2_state_digest_begin, sigma2_state_digest_text, sigma2_state_digest_integer
 implicit none
 private
 

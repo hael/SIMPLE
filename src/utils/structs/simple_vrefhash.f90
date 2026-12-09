@@ -40,7 +40,7 @@ type :: vrefhash_node
     type(string)                 :: key
     class(*), pointer            :: p    => null() ! <--- reference to external TARGET
     type(vrefhash_node), pointer :: next => null()
-contains
+  contains
     final :: finalize_node
 end type vrefhash_node
 
@@ -57,7 +57,7 @@ type :: vrefhash
     integer                            :: nbuckets = 0
     integer                            :: n        = 0
     logical                            :: exists   = .false.
-contains
+  contains
     ! lifecycle
     procedure          :: init
     procedure          :: clear
@@ -392,7 +392,7 @@ contains
             p => self%buckets(i)%head
             do while (associated(p))
                 idx = idx + 1
-                karr(idx) = p%key   ! deep copy of string (safe)
+                karr(idx) = p%key ! deep copy of string (safe)
                 p => p%next
             end do
         end do

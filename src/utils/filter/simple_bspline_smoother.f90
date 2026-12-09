@@ -12,7 +12,7 @@ public :: bspline_smoother
 type :: bspline_smoother
     type(image) :: r_img, b_img
     integer     :: img_dims(2), img_dims_3d(3)
-contains
+  contains
     procedure          :: new  => new_bspline_smoother
     procedure          :: smooth
     procedure          :: smooth_3d
@@ -106,8 +106,8 @@ contains
 
     subroutine fill_b(self)
         class(bspline_smoother), intent(inout) :: self
-        integer :: nonzero_x(3), nonzero_y(3)         ! indices of non-zero entries in x- and y-component
-        real    :: nonzero_pt_x(3),  nonzero_pt_y(3)  ! points of non-zero entries
+        integer :: nonzero_x(3), nonzero_y(3) ! indices of non-zero entries in x- and y-component
+        real    :: nonzero_pt_x(3),  nonzero_pt_y(3) ! points of non-zero entries
         real    :: nonzero_val_x(3), nonzero_val_y(3) ! values of non-zero entries
         integer :: i, j, x, y
         nonzero_x   (1) = 1
@@ -140,8 +140,8 @@ contains
 
     subroutine fill_b_3d(self)
         class(bspline_smoother), intent(inout) :: self
-        integer :: nonzero_x(3),     nonzero_y(3),     nonzero_z(3)     ! indices of non-zero entries in x-, y- and z-component
-        real    :: nonzero_pt_x(3),  nonzero_pt_y(3),  nonzero_pt_z(3)  ! points of non-zero entries
+        integer :: nonzero_x(3),     nonzero_y(3),     nonzero_z(3) ! indices of non-zero entries in x-, y- and z-component
+        real    :: nonzero_pt_x(3),  nonzero_pt_y(3),  nonzero_pt_z(3) ! points of non-zero entries
         real    :: nonzero_val_x(3), nonzero_val_y(3), nonzero_val_z(3) ! values of non-zero entries
         integer :: i, j, k, x, y, z
         nonzero_x   (1) = 1
@@ -214,7 +214,7 @@ contains
 
     subroutine fill_r(self)
         class(bspline_smoother), intent(inout) :: self
-        integer :: nonzero_x(5), nonzero_y(5)               ! indices of non-zero entries in x- and y-component
+        integer :: nonzero_x(5), nonzero_y(5) ! indices of non-zero entries in x- and y-component
         real    :: nonzero_val_x_a0(5), nonzero_val_x_a2(5) ! values of non-zero entries
         real    :: nonzero_val_y_a0(5), nonzero_val_y_a2(5) ! values of non-zero entries
         integer :: i, j, x, y

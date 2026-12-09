@@ -16,16 +16,16 @@
 !   master.
 !==============================================================================
 module simple_stream_master_gui_commands
-use json_kinds,                        only: CK
-use json_module,                       only: json_core, json_value
-use simple_defs,                       only: logfhandle, dp
-use simple_defs_fname,                 only: METADATA_EXT
-use simple_string,                     only: string
-use simple_gui_metadata_types,         only: GUI_METADATA_STREAM_UPDATE_TYPE
-use simple_gui_metadata_stream_update, only: gui_metadata_stream_update, MAX_PICKREFS_SELECTION, MAX_SNAPSHOT2D_SELECTION,&
-                                            &MAX_SNAPSHOT_FNAME_LEN
+use json_kinds,                                    only: CK
+use json_module,                                   only: json_core, json_value
+use simple_defs,                                   only: logfhandle, dp
+use simple_defs_fname,                             only: METADATA_EXT
+use simple_string,                                 only: string
+use simple_gui_metadata_types,                     only: GUI_METADATA_STREAM_UPDATE_TYPE
+use simple_gui_metadata_stream_update,             only: gui_metadata_stream_update, MAX_PICKREFS_SELECTION, MAX_SNAPSHOT2D_SELECTION,&
+    &MAX_SNAPSHOT_FNAME_LEN
 use simple_gui_metadata_stream_solve3D_multistate, only: MAX_STATES_SOLVE3D_MULTISTATE
-use simple_stream_master_stage_ids,    only: NSTAGES, stage_gui_key
+use simple_stream_master_stage_ids,                only: NSTAGES, stage_gui_key
 implicit none
 
 public :: stream_master_gui_commands
@@ -35,8 +35,8 @@ type :: stream_master_gui_commands
     logical                          :: l_terminate_all      = .false. ! stop the stream
     logical                          :: l_terminate(NSTAGES) = .false. ! stop a stage
     logical                          :: l_restart(NSTAGES)   = .false. ! restart a stopped stage
-    type(gui_metadata_stream_update) :: update                         ! this response's updates
-contains
+    type(gui_metadata_stream_update) :: update ! this response's updates
+  contains
     procedure :: parse
     procedure :: kill
 end type stream_master_gui_commands

@@ -10,16 +10,16 @@ submodule (simple_stream_stage_sieve) simple_stream_stage_sieve_tester
 use, intrinsic :: iso_c_binding, only: c_int
 use unix,                        only: c_pipe, c_close, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
 use simple_test_utils
-use simple_defs_fname,                           only: METADATA_EXT
-use simple_defs_stream,                          only: STREAM_IDLE_MARKER
-use simple_string_utils,                         only: int2str_pad
-use simple_fileio,                               only: simple_getcwd, simple_touch
-use simple_ptcl_sieve,                           only: CHUNK_MICS
+use simple_defs_fname,   only: METADATA_EXT
+use simple_defs_stream,  only: STREAM_IDLE_MARKER
+use simple_string_utils, only: int2str_pad
+use simple_fileio,       only: simple_getcwd, simple_touch
+use simple_ptcl_sieve,   only: CHUNK_MICS
 implicit none
 
 character(len=*), parameter :: TEST_PROJFILE = 'test_sieve.simple'
-character(len=*), parameter :: UPSTREAM      = 'refpick'   ! the reference-picking stage directory (dir_target)
-real,             parameter :: MSKDIAM_REFS  = 136.        ! the mask diameter make_pickrefs decided
+character(len=*), parameter :: UPSTREAM      = 'refpick' ! the reference-picking stage directory (dir_target)
+real,             parameter :: MSKDIAM_REFS  = 136. ! the mask diameter make_pickrefs decided
 
 contains
 

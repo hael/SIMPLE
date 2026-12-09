@@ -1,9 +1,9 @@
 !@descr: random number generation module
 module simple_rnd
 use simple_defs
-use simple_error,  only: simple_exception
-use simple_syslib, only: get_process_id
-use omp_lib,       only: omp_in_parallel
+use simple_error,                  only: simple_exception
+use simple_syslib,                 only: get_process_id
+use omp_lib,                       only: omp_in_parallel
 use, intrinsic :: iso_fortran_env, only: int64
 implicit none
 
@@ -75,11 +75,11 @@ logical        :: l_run_seed_cached = .false.
 ! any of them changes every probabilistic trajectory and bumps RND_KEYED_VERSION.
 integer,        parameter :: RND_KEYED_VERSION = 1
 integer,        parameter :: RND_KEY_NLANES    = 9
-integer(int64), parameter :: RND_MASK32        = 4294967295_int64     !< 2^32 - 1
-integer(int64), parameter :: RND_MIX_C1        = 569420461_int64      !< 0x21f0aaad, the mixer's first multiplier (lowbias32)
-integer(int64), parameter :: RND_MIX_C2        = 1935289751_int64     !< 0x735a2d97, its second
-integer(int64), parameter :: RND_LANE_A0       = 1779033703_int64     !< 0x6a09e667, the first lane's initial value (fractional part of sqrt 2)
-integer(int64), parameter :: RND_LANE_B0       = 1359893119_int64     !< 0x510e527f, the second lane's (fractional part of sqrt 11)
+integer(int64), parameter :: RND_MASK32        = 4294967295_int64 !< 2^32 - 1
+integer(int64), parameter :: RND_MIX_C1        = 569420461_int64 !< 0x21f0aaad, the mixer's first multiplier (lowbias32)
+integer(int64), parameter :: RND_MIX_C2        = 1935289751_int64 !< 0x735a2d97, its second
+integer(int64), parameter :: RND_LANE_A0       = 1779033703_int64 !< 0x6a09e667, the first lane's initial value (fractional part of sqrt 2)
+integer(int64), parameter :: RND_LANE_B0       = 1359893119_int64 !< 0x510e527f, the second lane's (fractional part of sqrt 11)
 real(dp),       parameter :: RND_TWO53         = 9007199254740992._dp !< 2^53
 ! the families of section 4.3
 integer, parameter :: RND_FAM_SAMPLE = 1 !< the sample (the project owner's draws: particle 0, the sampler's ordinal)
@@ -91,22 +91,22 @@ integer, parameter :: RND_FAM_DIAG   = 6 !< the diagnostics' draws (their own or
 integer, parameter :: RND_FAM_INPLQ  = 7 !< the phase of a particle's in-plane quadrature (the 2D class sums; the 3D insertion, per inserted pose with its reference)
 ! the scope of a logical pass (section 4.2): the program and the pass kind, packed by rnd_scope
 integer, parameter :: RND_PROG_REFINE3D = 1, RND_PROG_REFINE2D = 2, RND_PROG_FSC = 3 !< FSC: reference=state, family=even/odd (1/2), iteration/particle/ordinal=h/k/l.
-integer, parameter :: RND_PASS_ALIGN    = 1 !< the discrete alignment
-integer, parameter :: RND_PASS_CONT     = 2 !< the pose_cont follow-up
-integer, parameter :: RND_PASS_FINAL    = 3 !< the final full-population assignment
-integer, parameter :: RND_PASS_DIAG     = 4 !< a diagnostic evaluation
-integer, parameter :: RND_SCOPE_STRIDE  = 16
+integer, parameter :: RND_PASS_ALIGN   = 1 !< the discrete alignment
+integer, parameter :: RND_PASS_CONT    = 2 !< the pose_cont follow-up
+integer, parameter :: RND_PASS_FINAL   = 3 !< the final full-population assignment
+integer, parameter :: RND_PASS_DIAG    = 4 !< a diagnostic evaluation
+integer, parameter :: RND_SCOPE_STRIDE = 16
 
 !> the key of one draw (section 4.2); a field the family has no use for stays 0
 type :: rnd_key
-    integer(int64) :: seed      = 0_int64           !< the run's seed (SIMPLE_SEED)
+    integer(int64) :: seed      = 0_int64 !< the run's seed (SIMPLE_SEED)
     integer        :: version   = RND_KEYED_VERSION !< the generator's schema version
-    integer        :: scope     = 0                 !< the logical pass: rnd_scope(program, pass)
-    integer        :: iteration = 0                 !< which_iter within the scope
-    integer        :: particle  = 0                 !< the particle's row in the run's particle field (0: the project owner's draws)
-    integer        :: family    = 0                 !< RND_FAM_*
-    integer        :: reference = 0                 !< the canonical reference (state, direction or class), where the family has one
-    integer        :: ordinal   = 0                 !< the sub-draw's ordinal within the family for the particle
+    integer        :: scope     = 0 !< the logical pass: rnd_scope(program, pass)
+    integer        :: iteration = 0 !< which_iter within the scope
+    integer        :: particle  = 0 !< the particle's row in the run's particle field (0: the project owner's draws)
+    integer        :: family    = 0 !< RND_FAM_*
+    integer        :: reference = 0 !< the canonical reference (state, direction or class), where the family has one
+    integer        :: ordinal   = 0 !< the sub-draw's ordinal within the family for the particle
 end type rnd_key
 
 interface
@@ -211,7 +211,7 @@ contains
 
     subroutine put_simple_seed( seed )
         use, intrinsic :: iso_c_binding, only: c_char, c_int, c_null_char
-        use iso_fortran_env, only: int64
+        use iso_fortran_env,             only: int64
         integer(int64), intent(in) :: seed
         character(len=32) :: seed_string
         integer(c_int)    :: status
@@ -297,7 +297,7 @@ contains
         call random_number(harvest)
     end subroutine ran3arr_1d
 
-     !>  \brief  returns a random matrix
+    !>  \brief  returns a random matrix
     subroutine ran3arr_2d( harvest )
         real, intent(inout) :: harvest(:,:)
         call random_number(harvest)
@@ -357,7 +357,7 @@ contains
         integer :: tmp, irnd, i, n
         n = size(shuffled)
         if( nshuffle < 0 .or. nshuffle > n )&
-        &THROW_HARD('partial shuffle size must be between zero and the array size; partial_shuffle_int')
+            &THROW_HARD('partial shuffle size must be between zero and the array size; partial_shuffle_int')
         do i=1,min(nshuffle,n-1)
             irnd           = i - 1 + irnd_uni(n - i + 1)
             tmp            = shuffled(i)
@@ -376,7 +376,7 @@ contains
         integer :: irnd, i, n
         n = size(shuffled)
         if( nshuffle < 0 .or. nshuffle > n )&
-        &THROW_HARD('partial shuffle size must be between zero and the array size; partial_shuffle_real')
+            &THROW_HARD('partial shuffle size must be between zero and the array size; partial_shuffle_real')
         do i=1,min(nshuffle,n-1)
             irnd           = i - 1 + irnd_uni(n - i + 1)
             tmp            = shuffled(i)
@@ -465,7 +465,7 @@ contains
 
     function greedy_sampling_prealloc( pvec, pvec_sorted, sorted_inds, nsmpl_ub, nsmpl_lb_in ) result( which )
         use simple_math, only: hpsort
-        real,              intent(in)    :: pvec(:)        !< probabilities
+        real,              intent(in)    :: pvec(:) !< probabilities
         real,              intent(inout) :: pvec_sorted(:) !< sorted probabilities
         integer,           intent(inout) :: sorted_inds(:)
         integer,           intent(in)    :: nsmpl_ub
@@ -538,7 +538,7 @@ contains
             if( cnt == maxits )then
                 THROW_WARN('gasdev_bounded exceeding maxits')
                 return
-             endif
+            endif
         end do
     end function gasdev_bounded
 
@@ -621,12 +621,12 @@ contains
         diffs = corrs-corr_prev
         avail = .true.
         where( diffs < 0. ) avail = .false. ! diffs < 0. means corr_prev > all(corrs)
-        if( .not. any(avail) )then          ! if no one is avalable, we return
+        if( .not. any(avail) )then ! if no one is avalable, we return
             return
         else if( all(avail) )then
-            this = irnd_uni(ncorrs)         ! if all are available, we pick a random one
+            this = irnd_uni(ncorrs) ! if all are available, we pick a random one
             return
-        else                                ! if only some are available, we pick a random of the ones available
+        else ! if only some are available, we pick a random of the ones available
             this = irnd_uni(ncorrs)
             do while( .not. avail(this) )
                 this = irnd_uni(ncorrs)
@@ -645,12 +645,12 @@ contains
         m     = num
         do k=1,2
             do i=1,m
-            call random_number(u)
-            j        = n + floor((m+1-n)*u)
-            ! switch values
-            temp     = array(j)
-            array(j) = array(i)
-            array(i) = temp
+                call random_number(u)
+                j        = n + floor((m+1-n)*u)
+                ! switch values
+                temp     = array(j)
+                array(j) = array(i)
+                array(i) = temp
             enddo
         enddo
     end function rnd_inds
@@ -690,30 +690,30 @@ contains
     !!          and upper triangle; R overwrites A and the lower triangle is zeroed. info = j > 0 if the leading
     !!          minor of order j is not positive definite. After LINPACK (Dongarra et al., SIAM 1979).
     subroutine r8po_fa( n, a, info )
-       integer, intent(in)    :: n
-       real,    intent(inout) :: a(n,n)
-       integer, intent(out)   :: info
-       integer :: i, j, k
-       real    :: s
-       do j = 1, n
-           do k = 1, j - 1
-               a(k,j) = ( a(k,j) - sum ( a(1:k-1,k) * a(1:k-1,j) ) ) / a(k,k)
-           end do
-           s = a(j,j) - sum ( a(1:j-1,j)**2 )
-           if ( s <= 0.0D+00 ) then
-               info = j
-               return
-           end if
-           a(j,j) = sqrt(s)
-       end do
-       info = 0
-       ! Since the Cholesky factor is stored in R8GE format, be sure to
-       ! zero out the lower triangle
-       do i = 1, n
-           do j = 1, i-1
-               a(i,j) = 0.0D+00
-           end do
-       end do
+        integer, intent(in)    :: n
+        real,    intent(inout) :: a(n,n)
+        integer, intent(out)   :: info
+        integer :: i, j, k
+        real    :: s
+        do j = 1, n
+            do k = 1, j - 1
+                a(k,j) = ( a(k,j) - sum ( a(1:k-1,k) * a(1:k-1,j) ) ) / a(k,k)
+            end do
+            s = a(j,j) - sum ( a(1:j-1,j)**2 )
+            if ( s <= 0.0D+00 ) then
+                info = j
+                return
+            end if
+            a(j,j) = sqrt(s)
+        end do
+        info = 0
+        ! Since the Cholesky factor is stored in R8GE format, be sure to
+        ! zero out the lower triangle
+        do i = 1, n
+            do j = 1, i-1
+                a(i,j) = 0.0D+00
+            end do
+        end do
     end subroutine r8po_fa
 
     ! ---- the keyed generator ----
@@ -801,7 +801,7 @@ contains
         integer       :: tmp, irnd, i, n
         n = size(arr)
         if( nshuffle < 0 .or. nshuffle > n )&
-        &THROW_HARD('partial shuffle size must be between zero and the array size; rnd_keyed_partial_shuffle')
+            &THROW_HARD('partial shuffle size must be between zero and the array size; rnd_keyed_partial_shuffle')
         k = key
         do i = 1, min(nshuffle, n - 1)
             k%ordinal = i

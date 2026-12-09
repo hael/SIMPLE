@@ -675,7 +675,7 @@ contains
         ny = size(x,2)
         nz = size(x,3)
         if( size(y,1) /= nx .or. size(y,2) /= ny .or. size(y,3) /= nz )&
-        THROW_HARD('arrays not equal size, in pearsn_3d')
+            THROW_HARD('arrays not equal size, in pearsn_3d')
         ax  = sum(x)/real(nx*ny*nz)
         ay  = sum(y)/real(nx*ny*nz)
         sxx = 0.
@@ -969,8 +969,8 @@ contains
                     corrmin     = minval(corrs_copy, mask=corrs_copy > TINY)
                     maxminratio = corrmax / corrmin
                     if( maxminratio >= THRESHOLD )then
-                       ! min/max normalise the correlations
-                       call normalize_sigm(corrs_copy)
+                        ! min/max normalise the correlations
+                        call normalize_sigm(corrs_copy)
                     endif
                 endif
                 ! calculate the exponential of the negative distances
@@ -999,9 +999,9 @@ contains
     end function corrs2weights
 
     elemental real(dp) function corr2distweight( cc, npix, tau )
-        real,    intent(in) :: cc   ! correlation
+        real,    intent(in) :: cc ! correlation
         integer, intent(in) :: npix ! total number of carteasian pixels
-        real,    intent(in) :: tau  !< scale factor
+        real,    intent(in) :: tau !< scale factor
         corr2distweight = 2.d0 * (1.d0-real(cc,dp)) * real(npix,dp) / real(tau,dp)
     end function corr2distweight
 
@@ -1046,8 +1046,8 @@ contains
         enddo
         if( rank == 0 ) rank = nb
         rank = n - nb + rank ! rank of selected value
-        ind  = order(rank)   ! index
-        cc   = corrs(rank)   ! value
+        ind  = order(rank) ! index
+        cc   = corrs(rank) ! value
     end subroutine power_sampling
 
     subroutine squared_sampling( n, corrs, order, nb, ind, rank, cc )
@@ -1103,32 +1103,32 @@ contains
         en   = sqrt(en1*en2/(en1+en2))
         prob = probks((en+0.12+0.11/en)*d) ! significance
 
-        contains
+    contains
 
-            !< Calculate K-S significance test
-            function probks( alam ) result( p )
-                real, intent(in) :: alam
-                real, parameter :: EPS1=0.001, EPS2=1.e-8
-                real    :: p, a2, fac, term, termbf
-                integer :: j
-                a2  = -2.*alam**2
-                fac = 2.
-                p = 0.
-                termbf = 0. ! prev term in sum
-                do j=1,100
-                    term = fac*exp(a2*j**2)
-                    p = p+term
-                    if(abs(term).le.EPS1*termbf.or.abs(term).le.EPS2*p) return
-                    fac = -fac ! alternate signs in sum
-                    termbf = abs(term)
-                end do
-                p=1. ! fail to converge
-            end function probks
+        !< Calculate K-S significance test
+        function probks( alam ) result( p )
+            real, intent(in) :: alam
+            real, parameter :: EPS1=0.001, EPS2=1.e-8
+            real    :: p, a2, fac, term, termbf
+            integer :: j
+            a2  = -2.*alam**2
+            fac = 2.
+            p = 0.
+            termbf = 0. ! prev term in sum
+            do j=1,100
+                term = fac*exp(a2*j**2)
+                p = p+term
+                if(abs(term).le.EPS1*termbf.or.abs(term).le.EPS2*p) return
+                fac = -fac ! alternate signs in sum
+                termbf = abs(term)
+            end do
+            p=1. ! fail to converge
+        end function probks
 
     end subroutine kstwo
 
     subroutine analyze_smat( s, symmetrize, smin, smax )
-        real,    intent(inout) :: s(:,:)     !< similarity matrix
+        real,    intent(inout) :: s(:,:) !< similarity matrix
         logical, intent(in)    :: symmetrize !< force diag symmetry
         real,    intent(out)   :: smin, smax
         integer :: i, j, n, npairs
@@ -1179,8 +1179,8 @@ contains
         if( size(scores) == 1 )then
             scores = min(1.0,max(scores, 0.0)) * 100.
         else
-            call normalize_minmax(scores)     ! scores [0,1]
-            scores = 100. * scores            ! scores [0,100]
+            call normalize_minmax(scores) ! scores [0,1]
+            scores = 100. * scores ! scores [0,100]
         endif
     end subroutine scores2scores_percen
 
@@ -1189,8 +1189,8 @@ contains
         if( size(dists) == 1 )then
             dists = min(1.0,max(dists, 0.0)) * 100.
         else
-            call normalize_minmax(dists)     ! distances [0,1]
-            dists = -100. * (dists - 1.)     ! scores    [0,100
+            call normalize_minmax(dists) ! distances [0,1]
+            dists = -100. * (dists - 1.) ! scores    [0,100
             where( dists < SMALL) dists = 0. ! 4 pretty printing
         endif
     end subroutine dists2scores_percen
@@ -1293,7 +1293,7 @@ contains
         deallocate(smask,tmp)
     end function calc_ap_pref
 
-    subroutine medoid_from_smat( smat, i_medoid )!, sdev )
+    subroutine medoid_from_smat( smat, i_medoid ) !, sdev )
         real,    intent(in)  :: smat(:,:)
         integer, intent(out) :: i_medoid
         ! real,    intent(out) :: sdev
@@ -1452,7 +1452,7 @@ contains
     ! calculated as the median of absolute deviations of the data points
     real function mad_sp( x, med )
         real, intent(in) :: x(:) ! data points
-        real, intent(in) :: med  ! median of data points
+        real, intent(in) :: med ! median of data points
         real, allocatable :: absdevs(:)
         allocate(absdevs(size(x)), source=abs(x - med))
         mad_sp = median_nocopy(absdevs)
@@ -1461,7 +1461,7 @@ contains
     ! median absolute deviation in double precision
     real(dp) function mad_dp( x, med )
         real(dp), intent(in) :: x(:) ! data points
-        real(dp), intent(in) :: med  ! median of data points
+        real(dp), intent(in) :: med ! median of data points
         mad_dp = median_dp(abs(x - med))
     end function mad_dp
 
@@ -1486,7 +1486,7 @@ contains
     ! median absolute deviation, assuming underlying Gaussian distribution
     real function mad_gau( x, med )
         real, intent(in) :: x(:) ! data points
-        real, intent(in) :: med  ! median of data points
+        real, intent(in) :: med ! median of data points
         mad_gau = 1.4826 * mad(x, med)
     end function mad_gau
 
@@ -1589,7 +1589,7 @@ contains
             endif
         enddo
         call hpsort(weights_tmp, ranks) ! largest last
-        call reverse(ranks)             ! largest first
+        call reverse(ranks) ! largest first
         call reverse(weights_tmp)
         ! calculate weights from ranks
         select case(crit)

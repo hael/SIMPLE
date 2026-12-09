@@ -2,20 +2,20 @@
 module simple_refine3D_local_tester
 use, intrinsic :: iso_fortran_env, only: int8
 use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
-use simple_string, only: string
-use simple_syslib, only: simple_mkdir, simple_chdir, simple_list_dirs, file_exists
-use simple_cmdline, only: cmdline
-use simple_image, only: image
-use simple_sp_project, only: sp_project
-use simple_commanders_refine3D, only: commander_refine3D_local
-use simple_test_dispatch, only: test_dispatcher, test_execution, EXEC_FAILED, proc_available
-use simple_test_utils, only: assert_true, assert_false, assert_int, enter_fixture, leave_fixture, tests_failed
+use simple_string,                 only: string
+use simple_syslib,                 only: simple_mkdir, simple_chdir, simple_list_dirs, file_exists
+use simple_cmdline,                only: cmdline
+use simple_image,                  only: image
+use simple_sp_project,             only: sp_project
+use simple_commanders_refine3D,    only: commander_refine3D_local
+use simple_test_dispatch,          only: test_dispatcher, test_execution, EXEC_FAILED, proc_available
+use simple_test_utils,             only: assert_true, assert_false, assert_int, enter_fixture, leave_fixture, tests_failed
 implicit none
 private
 public :: run_all_refine3D_local_tests
 
-integer, parameter :: BOX  = 16
-real,    parameter :: SMPD = 1.5
+integer,           parameter :: BOX  = 16
+real,              parameter :: SMPD = 1.5
 character(len=24), parameter :: CASES(18) = [character(len=24) :: &
     &'missing_even', 'missing_odd', 'bad_dimensions', 'bad_sampling', 'bad_extent', 'bad_projection', &
     &'bad_angle', 'bad_shift', 'fractional_half', 'unassigned_half', 'one_half', 'no_active', &
@@ -128,9 +128,9 @@ contains
     end subroutine rejection_route
 
     subroutine write_inputs( which )
-        use simple_parameters, only: parameters
+        use simple_parameters,          only: parameters
         use simple_refine3D_provenance, only: begin_reference_set, publish_reference_set
-        use simple_fileio, only: arr2file
+        use simple_fileio,              only: arr2file
         character(len=*), intent(in) :: which
         class(sp_project), allocatable :: project
         class(image),      allocatable :: volume

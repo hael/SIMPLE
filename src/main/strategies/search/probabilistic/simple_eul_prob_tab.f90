@@ -2,7 +2,7 @@
 module simple_eul_prob_tab
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int64
-use omp_lib,                   only: omp_get_max_threads
+use omp_lib,                       only: omp_get_max_threads
 use simple_pftc_srch_api
 use simple_builder,            only: builder
 use simple_eul_prob_tab_utils, only: update_screen_best, &
@@ -30,47 +30,47 @@ private
 type :: eul_prob_tab
     class(builder), pointer     :: b_ptr                => null()
     class(parameters), pointer  :: p_ptr                => null()
-    type(ptcl_ref), allocatable :: assgn_map(:)                   !< assignment map                  (nptcls)
-    real, allocatable           :: seed_shifts(:,:)               !< per-particle seeded shift       (2,nptcls)
-    real, allocatable           :: temps(:)                       !< per-particle posterior temperature pi wsqsum / (2 pftsz) (nptcls; the fill writes it, the selection draws at it)
-    logical, allocatable        :: seed_has_sh(:)                 !< per-particle seeded shift flag  (nptcls)
-    integer                     :: seed_nrots           = 0       !< rotation grid of the table (checked when the parts are read)
-    integer, allocatable        :: pinds(:)                       !< particle indices for processing
-    integer, allocatable        :: ssinds(:)                      !< non-empty state indices
-    integer, allocatable        :: state_to_active_rank(:)        !< requested state -> compact active-state rank
+    type(ptcl_ref), allocatable :: assgn_map(:) !< assignment map                  (nptcls)
+    real, allocatable           :: seed_shifts(:,:) !< per-particle seeded shift       (2,nptcls)
+    real, allocatable           :: temps(:) !< per-particle posterior temperature pi wsqsum / (2 pftsz) (nptcls; the fill writes it, the selection draws at it)
+    logical, allocatable        :: seed_has_sh(:) !< per-particle seeded shift flag  (nptcls)
+    integer                     :: seed_nrots           = 0 !< rotation grid of the table (checked when the parts are read)
+    integer, allocatable        :: pinds(:) !< particle indices for processing
+    integer, allocatable        :: ssinds(:) !< non-empty state indices
+    integer, allocatable        :: state_to_active_rank(:) !< requested state -> compact active-state rank
     logical, allocatable        :: state_exists(:)
-    integer                     :: post_unit            = -1      !< the pose-posterior diagnostic file (prob_post_diag=yes)
+    integer                     :: post_unit            = -1 !< the pose-posterior diagnostic file (prob_post_diag=yes)
     logical                     :: post_is_open         = .false.
     logical                     :: post_slots_identical = .false. !< the two reference slots hold the same sections (header)
     logical                     :: post_has_halves      = .false. !< the real halves are loaded beside the references (header)
-    integer                     :: post_ref_offset      = 0       !< the diagnostic model's first reference minus one: the full production model's size nspace*nstates (not nrefs, which counts the active states only)
-    integer                     :: nptcls                         !< size of pinds array
-    integer                     :: nstates                        !< states number
-    integer                     :: nrefs                          !< reference number
-    type(prob_fill_profile)     :: fill_profile                   !< accumulated cost record of fill_tab_range (bench file)
-    type(prob_insert_table)     :: insert_tab                     !< the weighted insertion's extra poses of the assignment (topk > 1)
-    type(prob_insert_cone)      :: insert_cone                    !< the weighted insertion's cone about the committed pose (set_insert_cone; unset: no extras)
-    type(rnd_key)               :: rnd_scope                      !< the keyed draws' scope of the iteration (prob_rnd_scope), taken at every fill and assignment
-    integer                     :: projs_ns_model       = 0       !< the iteration's refined-reference budget (calc_num2sample), set by the fill's caller
-    real                        :: sigma2_prior_model   = 0.      !< the iteration's shift prior variance per axis (shift_prior_sigma2), set by the fill's caller
+    integer                     :: post_ref_offset      = 0 !< the diagnostic model's first reference minus one: the full production model's size nspace*nstates (not nrefs, which counts the active states only)
+    integer                     :: nptcls !< size of pinds array
+    integer                     :: nstates !< states number
+    integer                     :: nrefs !< reference number
+    type(prob_fill_profile)     :: fill_profile !< accumulated cost record of fill_tab_range (bench file)
+    type(prob_insert_table)     :: insert_tab !< the weighted insertion's extra poses of the assignment (topk > 1)
+    type(prob_insert_cone)      :: insert_cone !< the weighted insertion's cone about the committed pose (set_insert_cone; unset: no extras)
+    type(rnd_key)               :: rnd_scope !< the keyed draws' scope of the iteration (prob_rnd_scope), taken at every fill and assignment
+    integer                     :: projs_ns_model       = 0 !< the iteration's refined-reference budget (calc_num2sample), set by the fill's caller
+    real                        :: sigma2_prior_model   = 0. !< the iteration's shift prior variance per axis (shift_prior_sigma2), set by the fill's caller
     logical                     :: l_model_set          = .false. !< set_iteration_model called
     ! the batch's rows, kept by the fill for the batch's own selection
-    type(prob_dense_entry), allocatable   :: batch_rows(:,:)    !< (nrefs, i_first:i_last) the batch's rows
+    type(prob_dense_entry), allocatable   :: batch_rows(:,:) !< (nrefs, i_first:i_last) the batch's rows
     type(prob_refined_entry), allocatable :: batch_refined(:,:) !< (max(1,projs_ns), i_first:i_last) its refined entries
-    integer, allocatable                  :: batch_nrefined(:)  !< (i_first:i_last)
+    integer, allocatable                  :: batch_nrefined(:) !< (i_first:i_last)
     ! the assignment across the batches (open_assignment .. close_assignment): the readout and the counts
     type(prob_neff_readout)  :: neff
-    type(prob_state_readout) :: state_rd                                            !< the state readout of the joint draw (more than one active state)
-    type(prob_readout)       :: rec_last                                            !< the last closed assignment's readout record (get_readout)
+    type(prob_state_readout) :: state_rd !< the state readout of the joint draw (more than one active state)
+    type(prob_readout)       :: rec_last !< the last closed assignment's readout record (get_readout)
     integer                  :: view_nptcls   = 0, view_npose = 0, view_nmerged = 0 !< the extras after the view solves (set_view_readout)
     real(dp)                 :: view_wc_sum   = 0.d0
-    integer(int64)           :: disk_ntable   = 0_int64                             !< table cell refinements the disk rejected (the fills)
-    integer(int64)           :: disk_njoint   = 0_int64                             !< continuous solves the disk demoted (set_disk_readout)
+    integer(int64)           :: disk_ntable   = 0_int64 !< table cell refinements the disk rejected (the fills)
+    integer(int64)           :: disk_njoint   = 0_int64 !< continuous solves the disk demoted (set_disk_readout)
     logical                  :: l_assign_open = .false.
-    logical                  :: l_extras      = .false.                             !< the weighted insertion's extras are selected (topk > 1, a cone)
-    integer                  :: kmax          = 1                                   !< poses per particle of the weighted insertion
+    logical                  :: l_extras      = .false. !< the weighted insertion's extras are selected (topk > 1, a cone)
+    integer                  :: kmax          = 1 !< poses per particle of the weighted insertion
     integer                  :: nmode         = 0, ntemp_missing = 0, nbad = 0, nflat = 0
-    contains
+  contains
     ! CONSTRUCTOR
     procedure          :: new_pipeline
     procedure, private :: new_common
@@ -222,48 +222,48 @@ contains
         class(eul_prob_tab), intent(inout) :: self
         integer,             intent(in)    :: i_first, i_last
         integer,                   allocatable :: locn(:,:)
-        type(pftc_shsrch_grad),    target      :: grad_shsrch_obj(nthr_glob)               !< the shift search object, L-BFGS with gradient
-        type(pftc_shsrch_grad),    target      :: grad_shsrch_disk(nthr_glob)              !< the disk's (shift_sigma > 0): its limits bound the refinement box
-        type(prob_dense_entry),    allocatable :: rows_batch(:,:)                          !< the batch's rows (nrefs,i_first:i_last)
-        type(prob_refined_entry),  allocatable :: refined_batch(:,:)                       !< refined entries per particle (projs_ns,i_first:i_last)
+        type(pftc_shsrch_grad),    target      :: grad_shsrch_obj(nthr_glob) !< the shift search object, L-BFGS with gradient
+        type(pftc_shsrch_grad),    target      :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0): its limits bound the refinement box
+        type(prob_dense_entry),    allocatable :: rows_batch(:,:) !< the batch's rows (nrefs,i_first:i_last)
+        type(prob_refined_entry),  allocatable :: refined_batch(:,:) !< refined entries per particle (projs_ns,i_first:i_last)
         integer,                   allocatable :: nrefined_batch(:)
-        type(prob_posterior_stat), allocatable :: post_batch(:)                            !< pose-posterior statistics per particle (prob_post_diag=yes)
-        real,                      allocatable :: post_w(:,:)                              !< per thread: the posterior over the row, sorted
-        integer,                   allocatable :: post_inds(:,:)                           !< per thread: its reference order
-        real,                      allocatable :: post_d(:,:)                              !< per thread: the deterministic row, own slot
-        real,                      allocatable :: post_wd(:,:)                             !< per thread: its posterior, sorted
-        integer,                   allocatable :: post_indsd(:,:)                          !< per thread: its reference order
-        real,                      allocatable :: post_h(:,:)                              !< per thread: the deterministic row, own real half
-        real,                      allocatable :: post_wh(:,:)                             !< per thread: its posterior, sorted
-        integer,                   allocatable :: post_indsh(:,:)                          !< per thread: its reference order
-        real,                      allocatable :: post_x(:,:)                              !< per thread: the deterministic row, other real half
-        real,                      allocatable :: post_wx(:,:)                             !< per thread: its posterior, sorted
-        integer,                   allocatable :: post_indsx(:,:)                          !< per thread: its reference order
-        complex(sp),               allocatable :: seed_bank(:,:,:,:)                       !< per thread: the block's seed-shifted particle memos (single state)
-        real(sp),                  allocatable :: dists_blk(:,:)                           !< per thread: the block kernel's drawn distances (references x block)
-        integer,                   allocatable :: irots_blk(:,:)                           !< per thread: its drawn in-plane indices
-        real(sp),                  allocatable :: dmins_blk(:,:)                           !< per thread, the map's path: each pair's least distance at the stored shift
-        integer,                   allocatable :: rw_ref(:,:), rw_ri(:,:), rw_irot(:,:)    !< per thread, the map's path: the pool's calculator and table references, the rows' modes' rotations
+        type(prob_posterior_stat), allocatable :: post_batch(:) !< pose-posterior statistics per particle (prob_post_diag=yes)
+        real,                      allocatable :: post_w(:,:) !< per thread: the posterior over the row, sorted
+        integer,                   allocatable :: post_inds(:,:) !< per thread: its reference order
+        real,                      allocatable :: post_d(:,:) !< per thread: the deterministic row, own slot
+        real,                      allocatable :: post_wd(:,:) !< per thread: its posterior, sorted
+        integer,                   allocatable :: post_indsd(:,:) !< per thread: its reference order
+        real,                      allocatable :: post_h(:,:) !< per thread: the deterministic row, own real half
+        real,                      allocatable :: post_wh(:,:) !< per thread: its posterior, sorted
+        integer,                   allocatable :: post_indsh(:,:) !< per thread: its reference order
+        real,                      allocatable :: post_x(:,:) !< per thread: the deterministic row, other real half
+        real,                      allocatable :: post_wx(:,:) !< per thread: its posterior, sorted
+        integer,                   allocatable :: post_indsx(:,:) !< per thread: its reference order
+        complex(sp),               allocatable :: seed_bank(:,:,:,:) !< per thread: the block's seed-shifted particle memos (single state)
+        real(sp),                  allocatable :: dists_blk(:,:) !< per thread: the block kernel's drawn distances (references x block)
+        integer,                   allocatable :: irots_blk(:,:) !< per thread: its drawn in-plane indices
+        real(sp),                  allocatable :: dmins_blk(:,:) !< per thread, the map's path: each pair's least distance at the stored shift
+        integer,                   allocatable :: rw_ref(:,:), rw_ri(:,:), rw_irot(:,:) !< per thread, the map's path: the pool's calculator and table references, the rows' modes' rotations
         real(sp),                  allocatable :: rw_xy(:,:,:), rw_loss(:,:), rw_sdev(:,:) !< and their shifts, losses and widths, in the pool's order
-        integer,                   allocatable :: irefs_tab(:)                             !< the calculator's reference of every table reference
-        integer,                   allocatable :: porder(:), blocks(:,:)                   !< the batch's particles by half, and its blocks in porder
+        integer,                   allocatable :: irefs_tab(:) !< the calculator's reference of every table reference
+        integer,                   allocatable :: porder(:), blocks(:,:) !< the batch's particles by half, and its blocks in porder
         logical        :: l_post
         integer        :: i, projs_ns, ithr, nper, ncap, nteam, nblocks, ib
         real           :: lims(2,2), lims_init(2,2)
         logical        :: l_sh_first, l_grid
-        real           :: sigma2_prior                                                    !< the shift prior's variance per axis (shift_prior=yes)
+        real           :: sigma2_prior !< the shift prior's variance per axis (shift_prior=yes)
         integer(int64) :: seed_builds, bank_ithr
         integer        :: kfromto_loc(2)
         integer(int64) :: fit_ithr(0:5)
-        integer(int64) :: rank_ithr(0:11,nthr_glob)                                       !< per thread: the refined argmin's unrefined rank (bench, prob_fill_profile%rank_counts)
+        integer(int64) :: rank_ithr(0:11,nthr_glob) !< per thread: the refined argmin's unrefined rank (bench, prob_fill_profile%rank_counts)
         real(dp)       :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region
         integer(int64) :: obj_ithr, grad_ithr, alt_ithr, grid_ithr, min_ithr
         integer(int64) :: ndisk_thr(nthr_glob), nscreens_thr(nthr_glob)
         real(dp)       :: prior_w, sigma_px, radius_disk
         real           :: lims_disk(2,2)
         real           :: step_map(NSHIFTMAPS)
-        real           :: scr_xy(2,self%nrefs,nthr_glob), scr_loss(self%nrefs,nthr_glob)  !< per thread: the screen's coarse optima and losses
-        real           :: scr_sdev(self%nrefs,nthr_glob)                                  !< per thread: the screen's posterior widths
+        real           :: scr_xy(2,self%nrefs,nthr_glob), scr_loss(self%nrefs,nthr_glob) !< per thread: the screen's coarse optima and losses
+        real           :: scr_sdev(self%nrefs,nthr_glob) !< per thread: the screen's posterior widths
         real           :: scr_dist(self%nrefs,nthr_glob), scr_pdist(self%nrefs,nthr_glob) !< per thread: the origin row's distances, and in the pool's order
         integer        :: scr_irot(self%nrefs,nthr_glob)
         integer        :: kscreen

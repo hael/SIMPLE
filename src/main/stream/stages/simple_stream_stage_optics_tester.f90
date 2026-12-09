@@ -9,11 +9,11 @@ submodule (simple_stream_stage_optics) simple_stream_stage_optics_tester
 use, intrinsic :: iso_c_binding, only: c_int
 use unix,                        only: c_pipe, c_close, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
 use simple_test_utils
-use simple_defs_fname,                            only: METADATA_EXT, OPTICS_MAP_PREFIX, TXT_EXT
-use simple_defs_stream,                           only: STREAM_NMOVS_SET
-use simple_string_utils,                          only: int2str, int2str_pad
-use simple_fileio,                                only: simple_touch
-use simple_syslib,                                only: simple_mkdir
+use simple_defs_fname,   only: METADATA_EXT, OPTICS_MAP_PREFIX, TXT_EXT
+use simple_defs_stream,  only: STREAM_NMOVS_SET
+use simple_string_utils, only: int2str, int2str_pad
+use simple_fileio,       only: simple_touch
+use simple_syslib,       only: simple_mkdir
 implicit none
 
 character(len=*), parameter :: TEST_PROJFILE                  = 'test_optics_stage.simple'

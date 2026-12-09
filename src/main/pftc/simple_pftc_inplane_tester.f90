@@ -20,22 +20,22 @@ use simple_oris,                    only: oris
 use simple_rnd,                     only: rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
 use simple_test_polar_fixture,      only: shift_args
 use simple_test_utils
-use, intrinsic :: ieee_arithmetic,  only: ieee_is_finite, ieee_value, ieee_quiet_nan
-use, intrinsic :: iso_fortran_env,  only: int64
+use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_value, ieee_quiet_nan
+use, intrinsic :: iso_fortran_env, only: int64
 !$ use omp_lib, only: omp_get_max_threads, omp_get_num_procs, omp_get_thread_num, omp_set_num_threads
 implicit none
 private
 public :: run_all_pftc_inplane_tests
 
 ! the phantom: box 64 at 1.3 A, four Gaussian blobs inside a 60 A mask
-integer,          parameter :: BOX          = 64
-real,             parameter :: SMPD         = 1.3
-real,             parameter :: MSKDIAM      = 60.
-real,             parameter :: LP_LOW       = 8.
-real,             parameter :: LP_FULL      = 2.7
-real,             parameter :: TRS          = 5.
-character(len=*), parameter :: PHANTOM_FILE = 'pftc_inplane_phantom.mrc'
-integer,          parameter :: NBLOBS       = 4
+integer,          parameter :: BOX            = 64
+real,             parameter :: SMPD           = 1.3
+real,             parameter :: MSKDIAM        = 60.
+real,             parameter :: LP_LOW         = 8.
+real,             parameter :: LP_FULL        = 2.7
+real,             parameter :: TRS            = 5.
+character(len=*), parameter :: PHANTOM_FILE   = 'pftc_inplane_phantom.mrc'
+integer,          parameter :: NBLOBS         = 4
 real,             parameter :: CTRS(3,NBLOBS) = reshape([&
     &-9.0, -5.0,  3.0, &
     & 7.0,  8.0, -5.0, &
@@ -44,16 +44,16 @@ real,             parameter :: CTRS(3,NBLOBS) = reshape([&
 real,             parameter :: SIGMAS(NBLOBS) = [3.5, 4.0, 3.0, 3.8]
 real,             parameter :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
 ! the truth pose of the particle relative to the reference
-real,             parameter :: TRUTH_ANGLE    = 37.
-real,             parameter :: TRUTH_SHIFT(2) = [2., -1.5]
+real, parameter :: TRUTH_ANGLE    = 37.
+real, parameter :: TRUTH_SHIFT(2) = [2., -1.5]
 ! FD noise floor: single-precision coefficient series differentiated with h=1e-3
 ! leave ~1e-3 absolute noise; a broken gradient errs at O(|grad|)
-real(dp),         parameter :: FD_STEP           = 1.d-3
-real(dp),         parameter :: GRAD_FD_RTOL      = 1.d-2
-real(dp),         parameter :: GRAD_FD_AFLOOR    = 3.d-3
-real(dp),         parameter :: IDENTITY_ATOL     = 1.d-4
-real(dp),         parameter :: PROBE_SHIFTS(2,3) = reshape([0.d0,0.d0, 1.7d0,-2.3d0, -0.6d0,0.4d0], [2,3])
-real(dp),         parameter :: PROBE_ROTOFFS(4)  = [0.37d0, -1.42d0, 0.5d0, 1.93d0]
+real(dp), parameter :: FD_STEP           = 1.d-3
+real(dp), parameter :: GRAD_FD_RTOL      = 1.d-2
+real(dp), parameter :: GRAD_FD_AFLOOR    = 3.d-3
+real(dp), parameter :: IDENTITY_ATOL     = 1.d-4
+real(dp), parameter :: PROBE_SHIFTS(2,3) = reshape([0.d0,0.d0, 1.7d0,-2.3d0, -0.6d0,0.4d0], [2,3])
+real(dp), parameter :: PROBE_ROTOFFS(4)  = [0.37d0, -1.42d0, 0.5d0, 1.93d0]
 
 integer, parameter :: OBJ_EUCLID = 1, OBJ_CC = 2
 
@@ -265,57 +265,57 @@ contains
                     chsum  = 0_int64
                     resum  = 0_int64
                     do irep = 1, NTIME
-                    do istart = 1, size(PROBE_SHIFTS,2)
-                        select case(iroute)
-                            case(1)
-                                call srch%new_alternating(b, limits, maxits=60, solver=trim(SOLVERS(isolver)))
-                            case(2)
-                                call srch%new_fixed(b, limits, maxits=16, solver=trim(SOLVERS(isolver)))
-                            case(3)
-                                joint_limits(:,1) = [-TRS, -TRS, real(igrid)-2.]
-                                joint_limits(:,2) = [ TRS,  TRS, real(igrid)+2.]
-                                call srch%new_joint(b, joint_limits, 100, solver=trim(SOLVERS(isolver)))
-                        end select
-                        call srch%set_indices(1, 1)
-                        call srch%reset_profile
-                        call system_clock(c0, crate)
-                        select case(iroute)
-                            case(3)
-                                joint_index = igrid
-                                cxy = srch%minimize_joint(joint_index, real(PROBE_SHIFTS(:,istart)), sh_rot=.false., &
-                                    &rotind_frac=joint_coord, evaluation_valid=valid, improved=improved, irot_in=igrid)
-                            case DEFAULT
-                                irot = igrid
-                                cxy  = srch%minimize(irot, sh_rot=.false., xy_in=real(PROBE_SHIFTS(:,istart)))
-                                joint_coord = real(irot, dp)
-                                if( irot == 0 )then
-                                    ! no better solution than the start: report the start
-                                    cxy(2:3)    = real(PROBE_SHIFTS(:,istart))
-                                    joint_coord = real(igrid, dp)
-                                endif
-                        end select
-                        call system_clock(c1)
-                        ntimed        = ntimed + 1
-                        times(ntimed) = real(c1 - c0, dp) / real(crate, dp)
-                        csum          = csum + (c1 - c0)
-                        if( irep > 1 )then
+                        do istart = 1, size(PROBE_SHIFTS,2)
+                            select case(iroute)
+                                case(1)
+                                    call srch%new_alternating(b, limits, maxits=60, solver=trim(SOLVERS(isolver)))
+                                case(2)
+                                    call srch%new_fixed(b, limits, maxits=16, solver=trim(SOLVERS(isolver)))
+                                case(3)
+                                    joint_limits(:,1) = [-TRS, -TRS, real(igrid)-2.]
+                                    joint_limits(:,2) = [ TRS,  TRS, real(igrid)+2.]
+                                    call srch%new_joint(b, joint_limits, 100, solver=trim(SOLVERS(isolver)))
+                            end select
+                            call srch%set_indices(1, 1)
+                            call srch%reset_profile
+                            call system_clock(c0, crate)
+                            select case(iroute)
+                                case(3)
+                                    joint_index = igrid
+                                    cxy = srch%minimize_joint(joint_index, real(PROBE_SHIFTS(:,istart)), sh_rot=.false., &
+                                        &rotind_frac=joint_coord, evaluation_valid=valid, improved=improved, irot_in=igrid)
+                                case DEFAULT
+                                    irot = igrid
+                                    cxy  = srch%minimize(irot, sh_rot=.false., xy_in=real(PROBE_SHIFTS(:,istart)))
+                                    joint_coord = real(irot, dp)
+                                    if( irot == 0 )then
+                                        ! no better solution than the start: report the start
+                                        cxy(2:3)    = real(PROBE_SHIFTS(:,istart))
+                                        joint_coord = real(igrid, dp)
+                                    endif
+                            end select
+                            call system_clock(c1)
+                            ntimed        = ntimed + 1
+                            times(ntimed) = real(c1 - c0, dp) / real(crate, dp)
+                            csum          = csum + (c1 - c0)
+                            if( irep > 1 )then
+                                call srch%kill
+                                cycle
+                            endif
+                            call srch%get_profile(obj_evals, grad_evals, alternations, grid_points, minimize_calls)
+                            call shsrch_callback_profile(srch, ncallbacks, nchanges, nreevals)
+                            cbsum   = cbsum + ncallbacks
+                            chsum   = chsum + nchanges
+                            resum   = resum + nreevals
+                            gsum    = gsum + grad_evals
+                            err_sh  = sqrt(sum((real(cxy(2:3),dp) - expected)**2))
+                            err_ang = angular_error(angle_of(b%pftc, joint_coord), -real(TRUTH_ANGLE,dp))
+                            sum_sh  = sum_sh  + err_sh
+                            sum_ang = sum_ang + err_ang
+                            max_sh  = max(max_sh, err_sh)
+                            ncases  = ncases + 1
                             call srch%kill
-                            cycle
-                        endif
-                        call srch%get_profile(obj_evals, grad_evals, alternations, grid_points, minimize_calls)
-                        call shsrch_callback_profile(srch, ncallbacks, nchanges, nreevals)
-                        cbsum   = cbsum + ncallbacks
-                        chsum   = chsum + nchanges
-                        resum   = resum + nreevals
-                        gsum    = gsum + grad_evals
-                        err_sh  = sqrt(sum((real(cxy(2:3),dp) - expected)**2))
-                        err_ang = angular_error(angle_of(b%pftc, joint_coord), -real(TRUTH_ANGLE,dp))
-                        sum_sh  = sum_sh  + err_sh
-                        sum_ang = sum_ang + err_ang
-                        max_sh  = max(max_sh, err_sh)
-                        ncases  = ncases + 1
-                        call srch%kill
-                    enddo
+                        enddo
                     enddo
                     write(*,'(A,I0,1X,A11,1X,A6,A,F7.2,A,ES10.3,A,ES10.3,A,F8.4,A,F8.4,A,F8.3)') '  LM_COMPARE pftc objfun ', &
                         &iobj, ROUTES(iroute), SOLVERS(isolver), ' evals/solve ', real(gsum)/real(ncases), &
@@ -1744,8 +1744,8 @@ contains
         w          = 1.d0 / (2.d0 * real(sigma2,dp) * real(temp,dp))
         irot_seed  = 1 + nrots / 8
         irot_other = 1 + nrots / 3
-        xy_seed    = shift_ptcl2ref(U0, b%pftc%get_rot(irot_seed))   ! the seed as the caller passes it: expressed at its rotation
-        xy_other   = shift_ptcl2ref(U0, b%pftc%get_rot(irot_other))  ! the same stored shift at another rotation
+        xy_seed    = shift_ptcl2ref(U0, b%pftc%get_rot(irot_seed)) ! the seed as the caller passes it: expressed at its rotation
+        xy_other   = shift_ptcl2ref(U0, b%pftc%get_rot(irot_other)) ! the same stored shift at another rotation
         call srch%set_prior_centre(real(xy_seed,dp), irot_seed)
         call check_objective(xy_seed,  U0, 'the seed''s shift')
         call check_objective(xy_other, U0, 'the shift that keeps the stored shift at another rotation')

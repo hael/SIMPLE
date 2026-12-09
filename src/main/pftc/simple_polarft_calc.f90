@@ -53,7 +53,7 @@ type heap_vars
     complex(dp), pointer :: pft_ref_8(:,:)     => null()
     complex(dp), pointer :: pft_ref_tmp_8(:,:) => null()
     complex(dp), pointer :: pft_ref_aln_8(:,:) => null() ! the reference of one shift search (load_ref_aln_8)
-    integer              :: aln_iref           = 0       ! its index and half, checked by the _aln evaluators
+    integer              :: aln_iref           = 0 ! its index and half, checked by the _aln evaluators
     integer              :: aln_ieo            = 0
     ! the joint curvature's shift-independent terms of one reference (load_ref_joint_curv_8): |REF|^2,
     ! Im(conj(REF) REF') and |REF'|^2 on the half ring, REF' the derivative along the ring index
@@ -72,25 +72,25 @@ end type heap_vars
 
 ! the shift map's per-thread work: gen_shiftmap fills it, shiftmap_objfun_grid and shiftmap_cross read it on the same thread
 type shiftmap_work
-    complex(sp), allocatable               :: rhat(:,:)                   !< the reference's full-ring spectra (nrots, shells)
-    complex(sp), allocatable               :: yhat(:,:)                   !< conjugate full-ring spectra of the CTF-modulated particle (nrots, shells)
-    complex(sp), allocatable               :: prod(:,:)                   !< R^[m-n] conj(Y^[m]) at the order in hand (nrots, shells)
-    complex(sp), allocatable               :: gsum(:,:,:)                 !< the shell sums G_n[m, rho]: (nrots, 0:nharm_max, nrho)
-    real(sp), allocatable                  :: wj(:,:,:)                   !< the objective's shell weights times J_n: (shells, nrho, 0:nharm_max)
-    real(dp), allocatable                  :: wj_from(:)                  !< the objective's shell weights wj was made from (shells)
-    integer, allocatable                   :: nharm(:)                    !< the highest order kept at each magnitude (nrho)
-    integer, allocatable                   :: ir_first(:)                 !< per order, the first of the trailing magnitudes that keep it, 0 when those that keep it do not trail (0:nharm_max)
-    real(dp), allocatable                  :: refpow(:)                   !< the weighted reference power under the rotated CTF per rotation (nrots)
-    complex(sp), allocatable               :: gfold(:,:)                  !< one magnitude's orders folded onto the direction orders, when they reach past them (nrots, 0:nalpha-1)
-    type(c_ptr)                            :: ghalf_p      = c_null_ptr   !< the Hermitian half of the folded orders, the complex-to-real transform's input
-    type(c_ptr)                            :: gout_p       = c_null_ptr   !< its output: the cross term on the grid
-    complex(kind=c_float_complex), pointer :: ghalf(:,:,:) => null()      !< (nalpha/2+1, nrots, nrho) view
-    real(kind=c_float), pointer            :: gout(:,:,:)  => null()      !< (nalpha, nrots, nrho) view
-    real(sp), allocatable                  :: lw(:,:,:)                   !< the sampler's log masses over the grid (nalpha, nrots, nrho)
-    real(dp), allocatable                  :: xy(:,:,:)                   !< the grid's shifts (2, nalpha, nrho), as shiftmap_shift gives them
-    real(dp)                               :: ptclpow      = 0.d0         !< the particle's weighted power: ksqsum for cc, wsqsum for euclid
+    complex(sp), allocatable               :: rhat(:,:) !< the reference's full-ring spectra (nrots, shells)
+    complex(sp), allocatable               :: yhat(:,:) !< conjugate full-ring spectra of the CTF-modulated particle (nrots, shells)
+    complex(sp), allocatable               :: prod(:,:) !< R^[m-n] conj(Y^[m]) at the order in hand (nrots, shells)
+    complex(sp), allocatable               :: gsum(:,:,:) !< the shell sums G_n[m, rho]: (nrots, 0:nharm_max, nrho)
+    real(sp), allocatable                  :: wj(:,:,:) !< the objective's shell weights times J_n: (shells, nrho, 0:nharm_max)
+    real(dp), allocatable                  :: wj_from(:) !< the objective's shell weights wj was made from (shells)
+    integer, allocatable                   :: nharm(:) !< the highest order kept at each magnitude (nrho)
+    integer, allocatable                   :: ir_first(:) !< per order, the first of the trailing magnitudes that keep it, 0 when those that keep it do not trail (0:nharm_max)
+    real(dp), allocatable                  :: refpow(:) !< the weighted reference power under the rotated CTF per rotation (nrots)
+    complex(sp), allocatable               :: gfold(:,:) !< one magnitude's orders folded onto the direction orders, when they reach past them (nrots, 0:nalpha-1)
+    type(c_ptr)                            :: ghalf_p      = c_null_ptr !< the Hermitian half of the folded orders, the complex-to-real transform's input
+    type(c_ptr)                            :: gout_p       = c_null_ptr !< its output: the cross term on the grid
+    complex(kind=c_float_complex), pointer :: ghalf(:,:,:) => null() !< (nalpha/2+1, nrots, nrho) view
+    real(kind=c_float), pointer            :: gout(:,:,:)  => null() !< (nalpha, nrots, nrho) view
+    real(sp), allocatable                  :: lw(:,:,:) !< the sampler's log masses over the grid (nalpha, nrots, nrho)
+    real(dp), allocatable                  :: xy(:,:,:) !< the grid's shifts (2, nalpha, nrho), as shiftmap_shift gives them
+    real(dp)                               :: ptclpow      = 0.d0 !< the particle's weighted power: ksqsum for cc, wsqsum for euclid
     integer                                :: iref         = 0, iptcl = 0 !< the pair the work holds
-    logical                                :: l_wj         = .false.      !< wj holds the Bessel weights of wj_from
+    logical                                :: l_wj         = .false. !< wj holds the Bessel weights of wj_from
 end type shiftmap_work
 
 type shiftmap_cache
@@ -100,35 +100,35 @@ end type shiftmap_cache
 ! the rows of one shift map (simple_polarft_shiftrows.f90): the lattice's distinct shifts in the particle's axes,
 ! the origin first, with their cells' measures, and the map's band
 type shiftrows_geom
-    integer               :: nsh    = 0, nkb = 0    !< distinct shifts; shells of the map's band (kfromto(1)..kstop)
+    integer               :: nsh    = 0, nkb = 0 !< distinct shifts; shells of the map's band (kfromto(1)..kstop)
     integer               :: nrho   = 0, nalpha = 0 !< the map's lattice the shifts were taken from
-    real(sp), allocatable :: sh(:,:)                !< (2, nsh) the shifts, in pixels
-    real(dp), allocatable :: rho2(:)                !< (nsh) their squared magnitudes
-    real(dp), allocatable :: logarea(:)             !< (nsh) the log area of one of the map's cells at the shift
-    real(dp), allocatable :: logmult(:)             !< (nsh) the log count of the map's cells at the shift (nalpha at the origin)
-    integer(int64)        :: map_builds = 0         !< the calculator's map builds when the rows were taken (sm_builds)
+    real(sp), allocatable :: sh(:,:) !< (2, nsh) the shifts, in pixels
+    real(dp), allocatable :: rho2(:) !< (nsh) their squared magnitudes
+    real(dp), allocatable :: logarea(:) !< (nsh) the log area of one of the map's cells at the shift
+    real(dp), allocatable :: logmult(:) !< (nsh) the log count of the map's cells at the shift (nalpha at the origin)
+    integer(int64)        :: map_builds = 0 !< the calculator's map builds when the rows were taken (sm_builds)
 end type shiftrows_geom
 
 ! the rows' per-thread work: one particle's copies on the band's rows, the block kernel's tile of references gathered
 ! on the same rows, one row's losses and weights, and the reductions of the tile's pairs
 type shiftrows_work
-    complex(sp), allocatable :: copies(:,:,:)    !< (2nkb, nsh padded to PFTC_BLOCK_NB, pftsz+1) the copies' terms per bin
-    complex(sp), allocatable :: bank(:,:)        !< (2nk, pftsz+1) one copy as memoize_shifted_ptcl gives it
-    complex(sp), allocatable :: rtile(:,:,:)     !< (2nkb, PFTC_BLOCK_NR, pftsz+1) a tile of references' terms per bin
+    complex(sp), allocatable :: copies(:,:,:) !< (2nkb, nsh padded to PFTC_BLOCK_NB, pftsz+1) the copies' terms per bin
+    complex(sp), allocatable :: bank(:,:) !< (2nk, pftsz+1) one copy as memoize_shifted_ptcl gives it
+    complex(sp), allocatable :: rtile(:,:,:) !< (2nkb, PFTC_BLOCK_NR, pftsz+1) a tile of references' terms per bin
     real(sp), allocatable    :: rowv(:), roww(:) !< (nrots) a row's losses, its weights
-    real(dp), allocatable    :: acc(:,:)         !< (SHIFTROWS_NACC, PFTC_BLOCK_NR) the tile's pairs' reductions
-    integer                  :: iptcl      = 0   !< the particle whose copies the work holds
-    integer(int64)           :: ptcl_gen   = -1  !< the particle memo's generation the copies were made from
-    integer(int64)           :: sigma2_gen = -1  !< and the sigma2 weights' generation
+    real(dp), allocatable    :: acc(:,:) !< (SHIFTROWS_NACC, PFTC_BLOCK_NR) the tile's pairs' reductions
+    integer                  :: iptcl      = 0 !< the particle whose copies the work holds
+    integer(int64)           :: ptcl_gen   = -1 !< the particle memo's generation the copies were made from
+    integer(int64)           :: sigma2_gen = -1 !< and the sigma2 weights' generation
 end type shiftrows_work
 
 ! the block kernel's per-thread work (simple_polarft_block.f90): the block's particle terms, a gathered tile, the
 ! products of every angular bin, each pair's bins made contiguous and their inverse transforms
 type block_work
-    complex(sp), allocatable                           :: pterms(:,:,:)      !< (2nk, PFTC_BLOCK_NB, pftsz+1) the weighted particle terms per bin
-    complex(sp), allocatable                           :: tile(:,:)          !< (2nk, PFTC_BLOCK_NR) one bin of a listed or partial tile
-    complex(sp), allocatable                           :: prods(:,:,:)       !< (PFTC_BLOCK_NB, PFTC_BLOCK_NR, pftsz+1) the conjugated sums per bin
-    real(dp), allocatable                              :: norms(:)           !< (PFTC_BLOCK_NB) the particles' loss normalisation
+    complex(sp), allocatable                           :: pterms(:,:,:) !< (2nk, PFTC_BLOCK_NB, pftsz+1) the weighted particle terms per bin
+    complex(sp), allocatable                           :: tile(:,:) !< (2nk, PFTC_BLOCK_NR) one bin of a listed or partial tile
+    complex(sp), allocatable                           :: prods(:,:,:) !< (PFTC_BLOCK_NB, PFTC_BLOCK_NR, pftsz+1) the conjugated sums per bin
+    real(dp), allocatable                              :: norms(:) !< (PFTC_BLOCK_NB) the particles' loss normalisation
     type(c_ptr)                                        :: pct      = c_null_ptr
     type(c_ptr)                                        :: pout     = c_null_ptr
     complex(kind=c_float_complex), pointer, contiguous :: ct(:,:)  => null() !< (pftsz+1, NR*NB) each pair's bins
@@ -138,31 +138,31 @@ end type block_work
 type :: polarft_calc
     private
     class(parameters), pointer :: p_ptr      => null() !< pointer to parameters object (for access to runtime parameters)
-    integer                    :: nptcls     = 1       !< the total number of particles in partition (logically indexded [fromp,top])
-    integer                    :: nrefs      = 1       !< the number of references (logically indexded [1,nrefs])
-    integer                    :: nrots      = 0       !< number of in-plane rotations for one pft (determined by radius of molecule)
-    integer                    :: pftsz      = 0       !< size of reference and particle pft (nrots/2)
-    integer                    :: pfromto(2) = 0       !< particle index range
-    integer                    :: ldim(3)    = 0       !< logical dimensions of original cartesian image
-    integer                    :: kfromto(2)           !< band-pass Fourier index limits
-    integer                    :: nk                   !< number of shells used during alignment
-    integer                    :: interpklim           !< highest shell index used for interpolation
-    real                       :: dang                 !< angular increment
-    integer, allocatable       :: pinds(:)             !< index array (to reduce memory when frac_update < 1)
-    real(dp), allocatable      :: sqsums_ptcls(:)      !< memoized square sums for the correlation calculations (taken from kfromto(1):kfromto(2))
-    real(dp), allocatable      :: ksqsums_ptcls(:)     !< memoized k-weighted square sums for the correlation calculations (taken from kfromto(1):kfromto(2))
-    real(dp), allocatable      :: wsqsums_ptcls(:)     !< memoized square sums weighted by k and  sigmas^2 (taken from kfromto(1):kfromto(2))
+    integer                    :: nptcls     = 1 !< the total number of particles in partition (logically indexded [fromp,top])
+    integer                    :: nrefs      = 1 !< the number of references (logically indexded [1,nrefs])
+    integer                    :: nrots      = 0 !< number of in-plane rotations for one pft (determined by radius of molecule)
+    integer                    :: pftsz      = 0 !< size of reference and particle pft (nrots/2)
+    integer                    :: pfromto(2) = 0 !< particle index range
+    integer                    :: ldim(3)    = 0 !< logical dimensions of original cartesian image
+    integer                    :: kfromto(2) !< band-pass Fourier index limits
+    integer                    :: nk !< number of shells used during alignment
+    integer                    :: interpklim !< highest shell index used for interpolation
+    real                       :: dang !< angular increment
+    integer, allocatable       :: pinds(:) !< index array (to reduce memory when frac_update < 1)
+    real(dp), allocatable      :: sqsums_ptcls(:) !< memoized square sums for the correlation calculations (taken from kfromto(1):kfromto(2))
+    real(dp), allocatable      :: ksqsums_ptcls(:) !< memoized k-weighted square sums for the correlation calculations (taken from kfromto(1):kfromto(2))
+    real(dp), allocatable      :: wsqsums_ptcls(:) !< memoized square sums weighted by k and  sigmas^2 (taken from kfromto(1):kfromto(2))
     ! sigma2-independent k-weighted per-shell square sums; lets the joint
     ! continuous evaluator normalize with the CURRENT sigma2 at evaluation
     ! time, immune to sigma2 updates after wsqsums memoization
     real(dp), allocatable    :: kshell_sqsums_ptcls(:,:)
-    real(sp), allocatable    :: angtab(:)             !< table of in-plane angles (in degrees)
-    real(dp), allocatable    :: argtransf(:,:)        !< argument transfer constants for shifting the references
-    real(sp), allocatable    :: polar(:,:,:)          !< table of polar coordinates (2,k,irot): polar(1,k,irot)=h, polar(2,k,irot)=kc
-    real(sp), allocatable    :: ctfmats(:,:,:)        !< expand set of CTF matrices (for efficient parallel exec)
+    real(sp), allocatable    :: angtab(:) !< table of in-plane angles (in degrees)
+    real(dp), allocatable    :: argtransf(:,:) !< argument transfer constants for shifting the references
+    real(sp), allocatable    :: polar(:,:,:) !< table of polar coordinates (2,k,irot): polar(1,k,irot)=h, polar(2,k,irot)=kc
+    real(sp), allocatable    :: ctfmats(:,:,:) !< expand set of CTF matrices (for efficient parallel exec)
     real(dp), allocatable    :: argtransf_shellone(:) !< one dimensional argument transfer constants (shell k=1) for shifting the references
-    complex(sp), allocatable :: pfts_refs(:,:,:,:)    !< polar reference sections (pftsz,nk,nrefs,parity)
-    complex(sp), allocatable :: pfts_ptcls(:,:,:)     !< 3D complex matrix of particle sections
+    complex(sp), allocatable :: pfts_refs(:,:,:,:) !< polar reference sections (pftsz,nk,nrefs,parity)
+    complex(sp), allocatable :: pfts_ptcls(:,:,:) !< 3D complex matrix of particle sections
     ! FFTW plans
     ! batched FFT plans for vectors of length nrots (nk transforms)
     type(c_ptr) :: plan_fwd1_many, plan_fwd3_many, plan_bwd1_single, plan_mem_r2c_many
@@ -170,7 +170,7 @@ type :: polarft_calc
     type(c_ptr) :: plan_bwd_many_refs
     ! Memoized terms
     complex(kind=c_float_complex), allocatable :: ft_ptcl_ctf(:,:,:) !< Fourier Transform of particle times CTF
-    complex(kind=c_float_complex), allocatable :: ft_ctf2(:,:,:)     !< Fourier Transform of CTF squared modulus
+    complex(kind=c_float_complex), allocatable :: ft_ctf2(:,:,:) !< Fourier Transform of CTF squared modulus
     ! the memoised reference terms, the one copy every kernel reads: per reference and angular bin the shells'
     ! conj(FT(REF2)) on rows 1..nk and FT(REF) on rows nk+1..2nk, (2nk, pftsz+1, nrefs, parity)
     complex(sp), allocatable :: ft_ref_terms(:,:,:,:)
@@ -197,23 +197,23 @@ type :: polarft_calc
     type(heap_vars), allocatable  :: heap_vars(:)
     type(fftw_drvec), allocatable :: drvec(:)
     ! the polar shift map: the Fourier-Bessel tables of the shift grid and the per-thread work (simple_polarft_shiftmap.f90)
-    type(polar_shiftmap), allocatable :: shiftmap(:)                            !< (NSHIFTMAPS), built by new_shiftmap
-    type(shiftmap_work), allocatable  :: smwork(:,:)                            !< (team at new, NSHIFTMAPS)
+    type(polar_shiftmap), allocatable :: shiftmap(:) !< (NSHIFTMAPS), built by new_shiftmap
+    type(shiftmap_work), allocatable  :: smwork(:,:) !< (team at new, NSHIFTMAPS)
     type(shiftmap_cache), allocatable :: smcache(:)
-    real(dp), allocatable             :: sm_times(:,:)                          !< construction, two reserved slots, selection, posterior reduction
-    integer(int64), allocatable       :: sm_counts(:,:)                         !< disk/window/full maps, selections, widths, particle expansions
+    real(dp), allocatable             :: sm_times(:,:) !< construction, two reserved slots, selection, posterior reduction
+    integer(int64), allocatable       :: sm_counts(:,:) !< disk/window/full maps, selections, widths, particle expansions
     real(dp)                          :: sm_setup_time             = 0.d0
     integer(int64)                    :: sm_builds                 = 0, sm_reuses = 0
     type(c_ptr)                       :: plan_shiftmap(NSHIFTMAPS) = c_null_ptr !< the batched 2D transforms
     ! the maps' screen as rows of shifted particles (simple_polarft_shiftrows.f90)
-    type(shiftrows_geom), allocatable :: srgeom(:)                   !< (NSHIFTMAPS), built by setup_shiftrows
-    type(shiftrows_work), allocatable :: srwork(:,:)                 !< (team at new, NSHIFTMAPS)
-    real(dp), allocatable             :: sr_times(:,:)               !< copies, products, transforms, reductions
-    integer(int64), allocatable       :: sr_counts(:,:)              !< copies, rows, pairs, pairs of each map
+    type(shiftrows_geom), allocatable :: srgeom(:) !< (NSHIFTMAPS), built by setup_shiftrows
+    type(shiftrows_work), allocatable :: srwork(:,:) !< (team at new, NSHIFTMAPS)
+    real(dp), allocatable             :: sr_times(:,:) !< copies, products, transforms, reductions
+    integer(int64), allocatable       :: sr_counts(:,:) !< copies, rows, pairs, pairs of each map
     type(c_ptr)                       :: plan_rows_half = c_null_ptr !< half the block kernel's transforms (a short last tile)
     ! Others
     ! Others
-    logical, allocatable :: iseven(:)                   !< eo assignment for gold-standard FSC
+    logical, allocatable :: iseven(:) !< eo assignment for gold-standard FSC
     real, pointer        :: sigma2_noise(:,:) => null() !< two global spectra (shell, half), column merge(1,2,iseven)
     ! the Euclidean shell weights k/sigma2(k) of the two spectra (shell, half), in the two precisions the kernels
     ! use, formed once when the spectra are filled (memoize_sigma2_weights) instead of per shell per evaluation
@@ -239,7 +239,7 @@ type :: polarft_calc
     procedure          :: reallocate_ptcls
     procedure          :: set_ref_pft
     procedure          :: set_ptcl_pft
-    procedure, private :: set_ptcl_ctfmat      ! test hook
+    procedure, private :: set_ptcl_ctfmat ! test hook
     procedure          :: polarize_ref_pft
     procedure          :: polarize_ptcl_pft
     procedure          :: set_ref_fcomp
@@ -350,14 +350,14 @@ type :: polarft_calc
     procedure, private :: kill_shiftmap
     procedure, private :: kill_one_shiftmap
     procedure, private :: has_shiftmap
-    procedure, private :: shiftmap_dims        ! test hook
+    procedure, private :: shiftmap_dims ! test hook
     procedure          :: shiftmap_shift
-    procedure, private :: shiftmap_cell_area   ! test hook
+    procedure, private :: shiftmap_cell_area ! test hook
     procedure          :: wsqsum_ptcl_band
     procedure          :: gen_shiftmap
-    procedure, private :: shiftmap_cross       ! test hook
+    procedure, private :: shiftmap_cross ! test hook
     procedure, private :: shiftmap_objfun_grid ! test hook
-    procedure, private :: shiftmap_prior       ! test hook
+    procedure, private :: shiftmap_prior ! test hook
     procedure, private :: shiftmap_draw
     procedure          :: shiftmap_mode
     procedure          :: get_shiftmap_profile
@@ -378,7 +378,7 @@ interface
 
     ! ===== CORE (new, kill, setters, getters, pointer helpers) =====
 
-   module subroutine new(self, params, nrefs, pfromto, kfromto, nmany_refs, fftw_measure)
+    module subroutine new(self, params, nrefs, pfromto, kfromto, nmany_refs, fftw_measure)
         use simple_parameters, only: parameters
         class(polarft_calc), target, intent(inout) :: self
         class(parameters), target,   intent(in)    :: params
@@ -1244,7 +1244,7 @@ interface
     end subroutine shiftmap_prior
 
     module subroutine shiftmap_draw( self, imap, temp, prior_w, lse_prior, l_greedy, logz, irot, irho, ialpha, loss,&
-            &temp_phys, sdev, width_cutoff, ordinal )
+        &temp_phys, sdev, width_cutoff, ordinal )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap
         real(dp),                    intent(in)    :: temp, prior_w, lse_prior
@@ -1354,6 +1354,6 @@ interface
 end interface
 
 ! CLASS PARAMETERS/VARIABLES
-complex(sp), parameter       :: zero            = cmplx(0.,0.) !< just a complex zero
+complex(sp), parameter :: zero = cmplx(0.,0.) !< just a complex zero
 
 end module simple_polarft_calc

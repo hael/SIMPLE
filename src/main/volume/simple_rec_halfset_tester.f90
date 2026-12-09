@@ -11,7 +11,7 @@ use simple_image,             only: image
 use simple_ori,               only: ori
 use simple_oris,              only: oris
 use simple_projector,         only: projector
-use simple_reconstructor, only: reconstructor
+use simple_reconstructor,     only: reconstructor
 use simple_cartesian_fourier, only: center_embed_real3d, extract_native_fourier_plane
 use simple_type_defs,         only: CTFFLAG_NO, ctfparams
 use simple_test_utils,        only: assert_true, set_fixed_seed
@@ -28,25 +28,25 @@ real,    parameter :: CTRS(3,NBLOBS) = reshape([&
     & 4.0,  5.0, -3.0, &
     & 0.0, -6.0, -5.0, &
     & 3.0, -2.0,  6.0], [3,NBLOBS])
-real,    parameter :: SIGMAS(NBLOBS) = [2.0, 2.5, 1.8, 2.2]
-real,    parameter :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
-real,    parameter :: SMPD           = 1.5
-real,    parameter :: LAMBDA         = 1.e-3
-real,    parameter :: MSKRAD         = 10.
-real,    parameter :: OBS_SNR        = 0.5
-integer, parameter :: EVEN_SEED      = 20260815
-integer, parameter :: ODD_SEED       = 20260816
-integer, parameter :: MAXITS         = 40
-integer, parameter :: N_LOW_SHELLS   = 3
-integer, parameter :: N_HIGH_SHELLS  = 3
+real,    parameter :: SIGMAS(NBLOBS)   = [2.0, 2.5, 1.8, 2.2]
+real,    parameter :: AMPS(NBLOBS)     = [1.0, 0.8, 0.6, 0.5]
+real,    parameter :: SMPD             = 1.5
+real,    parameter :: LAMBDA           = 1.e-3
+real,    parameter :: MSKRAD           = 10.
+real,    parameter :: OBS_SNR          = 0.5
+integer, parameter :: EVEN_SEED        = 20260815
+integer, parameter :: ODD_SEED         = 20260816
+integer, parameter :: MAXITS           = 40
+integer, parameter :: N_LOW_SHELLS     = 3
+integer, parameter :: N_HIGH_SHELLS    = 3
 ! carried unchanged from the standalone half-set test (2b39155e1), not derived; CLEAN_CORR_MIN below is not
-real(dp), parameter :: SNR_RELTOL         = 0.12_dp
-real(dp), parameter :: NOISE_CORR_TOL     = 0.08_dp
+real(dp), parameter :: SNR_RELTOL     = 0.12_dp
+real(dp), parameter :: NOISE_CORR_TOL = 0.08_dp
 ! 48 views recovered 0.984/0.987 and 96 views 0.98 by 8 iterations (first nightly run, 2026-09-28)
-real(dp), parameter :: CLEAN_CORR_MIN     = 0.97_dp ! noiseless-recovery bar of both solve tests
-real(dp), parameter :: LOW_FSC_MIN        = 0.40_dp
-real(dp), parameter :: FSC_LOW_HIGH_GAP   = 0.10_dp
-real(dp), parameter :: FSC_BOUND_SLACK    = 1.e-5_dp
+real(dp), parameter :: CLEAN_CORR_MIN   = 0.97_dp ! noiseless-recovery bar of both solve tests
+real(dp), parameter :: LOW_FSC_MIN      = 0.40_dp
+real(dp), parameter :: FSC_LOW_HIGH_GAP = 0.10_dp
+real(dp), parameter :: FSC_BOUND_SLACK  = 1.e-5_dp
 
 contains
 
@@ -111,7 +111,7 @@ contains
     !> clean projections through the simulate_particles path (padded projection, real-space
     !! clip) and seeded white noise at the requested SNR; planes are native PCG observations
     subroutine build_observations( sampler, orientations, seed, snr, planes, clean_planes, &
-                                  &clean_images, noisy_images, noise, realized_snr )
+        &clean_images, noisy_images, noise, realized_snr )
         class(reconstructor), intent(in)    :: sampler
         type(oris),           intent(inout) :: orientations
         integer,              intent(in)    :: seed
@@ -210,7 +210,7 @@ contains
 
     !> matched clean and noisy solves of one half with one operator and residuals ||Ax-y||/||y||
     subroutine reconstruct_half_pair( orientations, clean_planes, noisy_planes, lambda, maxits, &
-                                     &clean_rec, noisy_rec, niters, residuals )
+        &clean_rec, noisy_rec, niters, residuals )
         type(oris),        intent(inout) :: orientations
         complex,           intent(in)    :: clean_planes(-BOX/2:,-BOX/2:,:), noisy_planes(-BOX/2:,-BOX/2:,:)
         real,              intent(in)    :: lambda

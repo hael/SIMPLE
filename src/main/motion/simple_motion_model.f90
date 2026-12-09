@@ -11,9 +11,9 @@ public :: motion_model
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: MODEL_VERSION = 0    ! Attempt at versioning the model
-integer, parameter :: FILE_VERSION  = 1    ! Version 1 adds flipgain after the gain filename
-integer, parameter :: MODELSZ       = 18   ! number of the models polynomial coefficients
+integer, parameter :: MODEL_VERSION = 0 ! Attempt at versioning the model
+integer, parameter :: FILE_VERSION  = 1 ! Version 1 adds flipgain after the gain filename
+integer, parameter :: MODELSZ       = 18 ! number of the models polynomial coefficients
 
 type :: motion_model
     class(parameters), pointer :: p_ptr => null()
@@ -46,13 +46,13 @@ type :: motion_model
     ! Local motion & patches
     integer              :: npatch         = 0, nx_patch=0, ny_patch=0
     integer              :: ldim_patch(2)  = 0
-    integer, allocatable :: patch_bounds(:,:,:,:)                          ! Patch boundaries
-    real, allocatable    :: patch_coords(:,:,:)                            ! Patch center coordinates
+    integer, allocatable :: patch_bounds(:,:,:,:) ! Patch boundaries
+    real, allocatable    :: patch_coords(:,:,:) ! Patch center coordinates
     real, allocatable    :: local_offsets_x(:,:,:), local_offsets_y(:,:,:) ! Local offsets
     real                 :: rmsd_fit(2)    = 0.0
     logical              :: patch_accepted = .true.
     ! Polynomial models
-    integer  :: fixed_frame                                      ! Index of reference frame
+    integer  :: fixed_frame ! Index of reference frame
     real(dp) :: model_coeffs_x(MODELSZ), model_coeffs_y(MODELSZ) ! Polynomial model coefficients
     ! outliers
     integer, allocatable :: outlier_coords(:,:)
@@ -80,7 +80,7 @@ contains
 
     !> Movie inputs describe the original grid and physical sampling, before EER upsampling.
     subroutine new( self, params, movie, ldim_movie, smpd_movie, scaled_frames,&
-            &total_nframes, fixed_frame, voltage, dose_per_frame, eer_fraction, gain )
+        &total_nframes, fixed_frame, voltage, dose_per_frame, eer_fraction, gain )
         use simple_motion_correct_utils, only: eer_scale_movie_convention
         class(motion_model),       intent(inout) :: self
         class(parameters), target, intent(in)    :: params
@@ -153,8 +153,8 @@ contains
             if( allocated(self%local_offsets_y) ) deallocate(self%local_offsets_y)
             allocate(self%patch_bounds(self%nx_patch, self%ny_patch, 2, 2), source=0)
             allocate(self%patch_coords(self%nx_patch, self%ny_patch, 2),&
-            &self%local_offsets_x(self%nframes, self%nx_patch, self%ny_patch),&
-            &self%local_offsets_y(self%nframes, self%nx_patch, self%ny_patch),source=0.0)
+                &self%local_offsets_x(self%nframes, self%nx_patch, self%ny_patch),&
+                &self%local_offsets_y(self%nframes, self%nx_patch, self%ny_patch),source=0.0)
         endif
         call self%determine_patch_coordinates
     end subroutine add_patches
@@ -266,8 +266,8 @@ contains
         use simple_motion_correct_utils, only: patch_poly, pix2polycoords, apply_patch_poly
         class(motion_model), intent(inout) :: self
         integer,             intent(in)    :: ref_frame
-        real(dp) :: yx(self%nframes*self%nx_patch*self%ny_patch)  ! along x
-        real(dp) :: yy(self%nframes*self%nx_patch*self%ny_patch)  ! along y
+        real(dp) :: yx(self%nframes*self%nx_patch*self%ny_patch) ! along x
+        real(dp) :: yy(self%nframes*self%nx_patch*self%ny_patch) ! along y
         real(dp) :: x(3,self%nframes*self%nx_patch*self%ny_patch) ! x,y,t
         real(dp) :: sig(self%nframes*self%nx_patch*self%ny_patch)
         real(dp) :: v(MODELSZ,MODELSZ), w(MODELSZ), chisq
@@ -326,8 +326,8 @@ contains
         integer,             intent(in)    :: ref_frame
         real(dp),            intent(in)    :: cx, cy
         real(dp),            intent(inout) :: px(MODELSZ), py(MODELSZ)
-        real(dp) :: yx(self%nframes*self%nx_patch*self%ny_patch)  ! along x
-        real(dp) :: yy(self%nframes*self%nx_patch*self%ny_patch)  ! along y
+        real(dp) :: yx(self%nframes*self%nx_patch*self%ny_patch) ! along x
+        real(dp) :: yy(self%nframes*self%nx_patch*self%ny_patch) ! along y
         real(dp) :: x(3,self%nframes*self%nx_patch*self%ny_patch) ! x,y,t
         real(dp) :: sig(self%nframes*self%nx_patch*self%ny_patch)
         real(dp) :: v(MODELSZ,MODELSZ), w(MODELSZ), chisq, dsq, rx, ry, pcx, pcy
@@ -389,7 +389,7 @@ contains
         l_gain = .not.self%gain%is_blank()
         scale        = 1.d0 / real(self%binning)
         do_scale     = abs(self%binning-1.0) > 1.e-3
-        motion_model_version = merge(1, 0, self%patch_accepted)   ! 0: stage drift; 1: stage drift + local
+        motion_model_version = merge(1, 0, self%patch_accepted) ! 0: stage drift; 1: stage drift + local
         if( motion_model_version == 1 )then
             ncoeffs = 2*MODELSZ
             allocate(poly_coeffs(ncoeffs))
@@ -559,10 +559,10 @@ contains
         call read_string(funit, self%gain)
         call read_string(funit, stored_flipgain)
         select case(trim(uppercase(stored_flipgain%to_char())))
-        case('NO','X','Y','XY','YX')
-            self%flipgain = stored_flipgain%to_char()
-        case default
-            THROW_HARD('invalid gain flipping mode in motion model binary')
+            case('NO','X','Y','XY','YX')
+                self%flipgain = stored_flipgain%to_char()
+            case default
+                THROW_HARD('invalid gain flipping mode in motion model binary')
         end select
         call stored_flipgain%kill
         read(funit) self%smpd_movie, self%ldim_movie, self%smpd, self%ldim, self%binning

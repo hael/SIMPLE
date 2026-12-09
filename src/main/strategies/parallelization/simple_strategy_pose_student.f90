@@ -6,14 +6,14 @@ module simple_strategy_pose_student
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int32
 use simple_core_module_api
-use simple_builder,            only: builder
-use simple_cmdline,            only: cmdline
-use simple_parameters,         only: parameters
-use simple_image,              only: image
-use simple_ori,                only: ori
-use simple_eo_partition,       only: ensure_field_halves
-use simple_eul_prob_tab,       only: eul_prob_tab
-use simple_eul_prob_tab_utils, only: prob_row_record, prob_row_file, prob_fill_profile, write_fill_profile_bench, &
+use simple_builder,                 only: builder
+use simple_cmdline,                 only: cmdline
+use simple_parameters,              only: parameters
+use simple_image,                   only: image
+use simple_ori,                     only: ori
+use simple_eo_partition,            only: ensure_field_halves
+use simple_eul_prob_tab,            only: eul_prob_tab
+use simple_eul_prob_tab_utils,      only: prob_row_record, prob_row_file, prob_fill_profile, write_fill_profile_bench, &
     &temperature_or_argmin, record_shift_state, disk_radius_px
 use simple_matcher_refvol_utils,    only: materialize_reprojection_model_from_volumes, read_reprojection_model, &
     &complete_volume_source_available
@@ -25,19 +25,19 @@ use simple_sigma2_bootstrap,        only: ensure_sigma2_for_iteration
 use simple_qsys_funs,               only: qsys_declare_part_finished
 use simple_polar_feats,             only: polar_feats, polar_feat, polar_feat_work, polar_feats_cache, polar_feats_contract, &
     &polar_feats_hash_ints, POLAR_FEATS_NHEAD
-use simple_pose_student,  only: pose_student, student_pred, physical_row_audit
-use simple_pose_student_align, only: pose_student_align, pose_align_result
-use simple_shiftmap_srch,       only: setup_shiftmap_srch
-use simple_polar_student, only: student_train_profile
+use simple_pose_student,            only: pose_student, student_pred, physical_row_audit
+use simple_pose_student_align,      only: pose_student_align, pose_align_result
+use simple_shiftmap_srch,           only: setup_shiftmap_srch
+use simple_polar_student,           only: student_train_profile
 use simple_strategy_student_common, only: student_holdout_split, student_conf_threshold, student_geometry_mismatch, &
     &student_part_pinds, file_hash, choose_student_design, fname_base, student_predict_parts, student_sigma2_for_pass
-use simple_defs_hhcnn,    only: NSPACE_STUDENT, KMAX_STUDENT, STUDENT_CONF_FRACTION, STUDENT_DESIGN_QUANTILE, STUDENT_KMAX_ROW, &
+use simple_defs_hhcnn,              only: NSPACE_STUDENT, KMAX_STUDENT, STUDENT_CONF_FRACTION, STUDENT_DESIGN_QUANTILE, STUDENT_KMAX_ROW, &
     &STUDENT_WIDTHS, STUDENT_WIDEST_MIN_ROWS, STUDENT_MAX_EPOCHS, STUDENT_PATIENCE_EPOCHS, STUDENT_SHIFT_AUG_NSIG, &
     &POSE_SHIFT_CHECK_NPTCLS, POSE_SHIFT_CHECK_MAGS, POSE_SHIFT_CHECK_NDIR, POSE_SHIFT_CHECK_NGROUPS
-use simple_rnd,          only: rnd_run_seed
-use simple_math,         only: hpsort
-use simple_type_defs,    only: OBJFUN_EUCLID, PTCL3D_SEG
-use simple_binoris_io,   only: binwrite_oritab
+use simple_rnd,                     only: rnd_run_seed
+use simple_math,                    only: hpsort
+use simple_type_defs,               only: OBJFUN_EUCLID, PTCL3D_SEG
+use simple_binoris_io,              only: binwrite_oritab
 implicit none
 
 public :: run_learn_pose_student, learn_pose_student_exec, run_pose_posterior_mode, run_predict_poses, predict_poses_exec
@@ -1313,7 +1313,7 @@ contains
             call student%predict_feat(ithr_here, feat_t(ithr_here), prob(:,islot))
             call lap(2, ithr_here, c0)
             call student%cone_of(prob(:,islot), preds(i_here))
-            call student%pose_of(ithr_here, preds(i_here)%mode, euls_pose(:,i_here), ip_pose)   ! before the shift check reuses the readout
+            call student%pose_of(ithr_here, preds(i_here)%mode, euls_pose(:,i_here), ip_pose) ! before the shift check reuses the readout
             call lap(3, ithr_here, c0)
             sh_in(:,i_here) = build%spproj_field%get_2Dshift(iptcl_here)
             if( i_here <= nchk )then
@@ -1329,7 +1329,7 @@ contains
             ip_ref            = student%fold_index(iproj_ref(i_here))
             dist_mode(i_here) = min(student%angle_between(preds(i_here)%mode, euls_ref), &
                 &student%angle_between(student%mirror_of(preds(i_here)%mode), euls_ref))
-            rank_ref(i_here)  = 1 + count(prob(:,islot) > prob(ip_ref,islot))   ! the pair's mass sits on its unmirrored direction
+            rank_ref(i_here)  = 1 + count(prob(:,islot) > prob(ip_ref,islot)) ! the pair's mass sits on its unmirrored direction
             in_cone(i_here)   = 0
             dist_cone(i_here) = huge(d)
             do j = 1,preds(i_here)%ncone

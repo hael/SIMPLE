@@ -2,12 +2,12 @@
 module simple_calc_pspec_strategy
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api
-use simple_builder,        only: builder
-use simple_parameters,     only: parameters
-use simple_cmdline,        only: cmdline
-use simple_eo_partition,   only: ensure_field_halves
-use simple_qsys_funs,      only: qsys_declare_part_finished
-use simple_image,          only: image, unmemoize_powspec_coords
+use simple_builder,           only: builder
+use simple_parameters,        only: parameters
+use simple_cmdline,           only: cmdline
+use simple_eo_partition,      only: ensure_field_halves
+use simple_qsys_funs,         only: qsys_declare_part_finished
+use simple_image,             only: image, unmemoize_powspec_coords
 use simple_sigma2_pspec_sums, only: pspec_part_sums_fname, write_pspec_part_sums
 implicit none
 
@@ -25,7 +25,7 @@ character(len=*), parameter :: SIGMA2_BOOTSTRAP_SELECTION_FNAME = 'sigma2_bootst
 type, abstract :: calc_pspec_strategy
     character(len=:), allocatable :: end_msg
     logical                       :: end_print_simple = .true.
-contains
+  contains
     procedure(init_interface),     deferred :: initialize
     procedure(exec_interface),     deferred :: execute
     procedure(finalize_interface), deferred :: finalize_run
@@ -34,7 +34,7 @@ end type calc_pspec_strategy
 
 type, extends(calc_pspec_strategy) :: calc_pspec_inmem_strategy
     type(cmdline) :: cline_calc_pspec_assemble
-contains
+  contains
     procedure :: initialize   => inmem_initialize
     procedure :: execute      => inmem_execute
     procedure :: finalize_run => inmem_finalize_run
@@ -48,7 +48,7 @@ end type calc_pspec_inmem_strategy
 type, extends(calc_pspec_strategy) :: calc_pspec_partitioned_strategy
     type(cmdline)        :: cline_calc_pspec_assemble
     integer, allocatable :: parts(:,:)
-contains
+  contains
     procedure :: initialize   => partitioned_initialize
     procedure :: execute      => partitioned_execute
     procedure :: finalize_run => partitioned_finalize_run

@@ -1,18 +1,18 @@
 !@descr: batched FLEX preparation of full-field time-series tracking images
 module simple_tseries_prep_strategy
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_defs,            only: logfhandle
-use simple_defs_fname,      only: MRC_EXT
-use simple_error,           only: simple_exception
-use simple_fileio,          only: fopen, fclose, fileiochk
-use simple_image,           only: image
-use simple_imgarr_utils,    only: dealloc_imgarr
-use simple_parameters,      only: parameters
-use simple_sp_project,      only: sp_project
-use simple_string,          only: string
-use simple_string_utils,    only: int2str, int2str_pad
-use simple_syslib,          only: simple_mkdir, simple_abspath, file_exists
-use simple_tseries_denoise,  only: flex_denoise_imgarr
+use simple_defs,                   only: logfhandle
+use simple_defs_fname,             only: MRC_EXT
+use simple_error,                  only: simple_exception
+use simple_fileio,                 only: fopen, fclose, fileiochk
+use simple_image,                  only: image
+use simple_imgarr_utils,           only: dealloc_imgarr
+use simple_parameters,             only: parameters
+use simple_sp_project,             only: sp_project
+use simple_string,                 only: string
+use simple_string_utils,           only: int2str, int2str_pad
+use simple_syslib,                 only: simple_mkdir, simple_abspath, file_exists
+use simple_tseries_denoise,        only: flex_denoise_imgarr
 implicit none
 private
 public :: tseries_prep4tracking_exec

@@ -4,8 +4,8 @@ use simple_commanders_api
 use simple_pftc_srch_api
 use simple_fsc
 use simple_commanders_euclid, only: commander_calc_pspec
-use simple_refine3D_fnames,  only: refine3D_fsc_fbody, refine3D_fsc_fname
-use simple_fileio,           only: strip_fext
+use simple_refine3D_fnames,   only: refine3D_fsc_fbody, refine3D_fsc_fname
+use simple_fileio,            only: strip_fext
 implicit none
 #include "simple_local_flags.inc"
 
@@ -30,8 +30,8 @@ type, extends(commander_base) :: commander_uniform_filter3D
 end type commander_uniform_filter3D
 
 type, extends(commander_base) :: commander_nu_filt3D
-    contains
-        procedure :: execute      => exec_nu_filt3D
+  contains
+    procedure :: execute      => exec_nu_filt3D
 end type commander_nu_filt3D
 
 type, extends(commander_base) :: commander_dose_filter3D
@@ -43,14 +43,14 @@ contains
 
     !> accumulates a dose series of half-map pairs under a measured attenuation model
     subroutine exec_dose_filter3D( self, cline )
-        use simple_dose_series,   only: dose_series, shell_independence, shell_correlation, DOSE_WEIGHTS_MODEL, DOSE_WEIGHTS_CONTROL, &
-                                      &DOSE_WEIGHTS_FLAT
+        use simple_dose_series,          only: dose_series, shell_independence, shell_correlation, DOSE_WEIGHTS_MODEL, DOSE_WEIGHTS_CONTROL, &
+            &DOSE_WEIGHTS_FLAT
         use simple_dose_series_manifest, only: dose_series_manifest
-        use simple_dose_curve,    only: dose_curve
-        use simple_defs_dose,     only: DOSE_PLOT_RES
-        use simple_estimate_ssnr, only: get_resolution
-        use simple_syslib,        only: simple_abspath
-        use simple_string_utils,  only: posix_quote, fortran_quote
+        use simple_dose_curve,           only: dose_curve
+        use simple_defs_dose,            only: DOSE_PLOT_RES
+        use simple_estimate_ssnr,        only: get_resolution
+        use simple_syslib,               only: simple_abspath
+        use simple_string_utils,         only: posix_quote, fortran_quote
         class(commander_dose_filter3D), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
         !> one window of a dose series, as the manifest describes it
@@ -198,300 +198,300 @@ contains
         call mskimg%kill
         call simple_end('**** SIMPLE_DOSE_FILTER3D NORMAL STOP ****')
 
-        contains
+    contains
 
-            !> shell index of every coefficient of the half-volume lattice, in a fixed traversal order
-            subroutine lattice_shells( vol, nsh, shell, ncoeff )
-                class(image),         intent(in)    :: vol
-                integer,              intent(in)    :: nsh
-                integer, allocatable, intent(inout) :: shell(:)
-                integer,              intent(out)   :: ncoeff
-                integer :: lims(3,2), h, k, l, s, i
-                lims   = vol%loop_lims(2)
-                ncoeff = 0
-                do l = lims(3,1), lims(3,2)
-                    do k = lims(2,1), lims(2,2)
-                        do h = lims(1,1), lims(1,2)
-                            ncoeff = ncoeff + 1
-                        enddo
+        !> shell index of every coefficient of the half-volume lattice, in a fixed traversal order
+        subroutine lattice_shells( vol, nsh, shell, ncoeff )
+            class(image),         intent(in)    :: vol
+            integer,              intent(in)    :: nsh
+            integer, allocatable, intent(inout) :: shell(:)
+            integer,              intent(out)   :: ncoeff
+            integer :: lims(3,2), h, k, l, s, i
+            lims   = vol%loop_lims(2)
+            ncoeff = 0
+            do l = lims(3,1), lims(3,2)
+                do k = lims(2,1), lims(2,2)
+                    do h = lims(1,1), lims(1,2)
+                        ncoeff = ncoeff + 1
                     enddo
                 enddo
-                if( allocated(shell) ) deallocate(shell)
-                allocate(shell(ncoeff))
-                i = 0
-                do l = lims(3,1), lims(3,2)
-                    do k = lims(2,1), lims(2,2)
-                        do h = lims(1,1), lims(1,2)
-                            i = i + 1
-                            ! DC is 0 and the cube's corners past Nyquist nsh+1: both stay out of the statistics,
-                            ! and the accumulation clamps them to the first and last shell's weights
-                            s = nint(sqrt(real(h*h + k*k + l*l)))
-                            shell(i) = min(s, nsh + 1)
-                        enddo
+            enddo
+            if( allocated(shell) ) deallocate(shell)
+            allocate(shell(ncoeff))
+            i = 0
+            do l = lims(3,1), lims(3,2)
+                do k = lims(2,1), lims(2,2)
+                    do h = lims(1,1), lims(1,2)
+                        i = i + 1
+                        ! DC is 0 and the cube's corners past Nyquist nsh+1: both stay out of the statistics,
+                        ! and the accumulation clamps them to the first and last shell's weights
+                        s = nint(sqrt(real(h*h + k*k + l*l)))
+                        shell(i) = min(s, nsh + 1)
                     enddo
                 enddo
-            end subroutine lattice_shells
+            enddo
+        end subroutine lattice_shells
 
-            !> read every window's halves and gather their coefficients; l_mask selects the statistics copy
-            subroutine gather_series( win, params, ncoeff, l_mask, em, om )
-                type(dose_window),        intent(in)    :: win(:)
-                class(parameters),        intent(in)    :: params
-                integer,                  intent(in)    :: ncoeff
-                logical,                  intent(in)    :: l_mask
-                complex(sp), allocatable, intent(inout) :: em(:,:), om(:,:)
-                type(image) :: vol
-                integer     :: w, nwin
-                nwin = size(win)
-                if( allocated(em) ) deallocate(em)
-                if( allocated(om) ) deallocate(om)
-                allocate(em(ncoeff,nwin), om(ncoeff,nwin), source=cmplx(0.,0.))
-                call vol%new([params%box,params%box,params%box], params%smpd)
-                do w = 1, nwin
-                    call prepare_half(vol, win(w)%even, l_mask, params)
-                    call gather_half(vol, em(:,w))
-                    call prepare_half(vol, win(w)%odd, l_mask, params)
-                    call gather_half(vol, om(:,w))
-                enddo
-                call vol%kill
-            end subroutine gather_series
+        !> read every window's halves and gather their coefficients; l_mask selects the statistics copy
+        subroutine gather_series( win, params, ncoeff, l_mask, em, om )
+            type(dose_window),        intent(in)    :: win(:)
+            class(parameters),        intent(in)    :: params
+            integer,                  intent(in)    :: ncoeff
+            logical,                  intent(in)    :: l_mask
+            complex(sp), allocatable, intent(inout) :: em(:,:), om(:,:)
+            type(image) :: vol
+            integer     :: w, nwin
+            nwin = size(win)
+            if( allocated(em) ) deallocate(em)
+            if( allocated(om) ) deallocate(om)
+            allocate(em(ncoeff,nwin), om(ncoeff,nwin), source=cmplx(0.,0.))
+            call vol%new([params%box,params%box,params%box], params%smpd)
+            do w = 1, nwin
+                call prepare_half(vol, win(w)%even, l_mask, params)
+                call gather_half(vol, em(:,w))
+                call prepare_half(vol, win(w)%odd, l_mask, params)
+                call gather_half(vol, om(:,w))
+            enddo
+            call vol%kill
+        end subroutine gather_series
 
-            !> read a half and transform it: soft-masked about its solvent level for the statistics,
-            !! mean removed and otherwise as given for the accumulation
-            subroutine prepare_half( vol, fname, l_mask, params )
-                class(image),      intent(inout) :: vol
-                class(string),     intent(in)    :: fname
-                logical,           intent(in)    :: l_mask
-                class(parameters), intent(in)    :: params
-                ! Headers were checked against the native grid before any image buffer was allocated.
-                ! the image is reused across reads: a Fourier flag left by the last fft would skip the next one
-                call vol%zero_and_unflag_ft
-                call vol%read(fname)
-                if( l_mask )then
-                    call vol%mask3D_soft(params%msk)
-                else
-                    call vol%subtr(vol%mean())
-                endif
-                call vol%fft()
-            end subroutine prepare_half
+        !> read a half and transform it: soft-masked about its solvent level for the statistics,
+        !! mean removed and otherwise as given for the accumulation
+        subroutine prepare_half( vol, fname, l_mask, params )
+            class(image),      intent(inout) :: vol
+            class(string),     intent(in)    :: fname
+            logical,           intent(in)    :: l_mask
+            class(parameters), intent(in)    :: params
+            ! Headers were checked against the native grid before any image buffer was allocated.
+            ! the image is reused across reads: a Fourier flag left by the last fft would skip the next one
+            call vol%zero_and_unflag_ft
+            call vol%read(fname)
+            if( l_mask )then
+                call vol%mask3D_soft(params%msk)
+            else
+                call vol%subtr(vol%mean())
+            endif
+            call vol%fft()
+        end subroutine prepare_half
 
-            !> pull the half-volume lattice into a flat array in the order lattice_shells fixed
-            subroutine gather_half( vol, dest )
-                class(image), intent(in)  :: vol
-                complex(sp),  intent(out) :: dest(:)
-                integer :: lims(3,2), phys(3), h, k, l, i
-                lims = vol%loop_lims(2)
-                i    = 0
-                do l = lims(3,1), lims(3,2)
-                    do k = lims(2,1), lims(2,2)
-                        do h = lims(1,1), lims(1,2)
-                            i    = i + 1
-                            phys = vol%comp_addr_phys(h,k,l)
-                            dest(i) = vol%get_cmat_at(phys(1),phys(2),phys(3))
-                        enddo
+        !> pull the half-volume lattice into a flat array in the order lattice_shells fixed
+        subroutine gather_half( vol, dest )
+            class(image), intent(in)  :: vol
+            complex(sp),  intent(out) :: dest(:)
+            integer :: lims(3,2), phys(3), h, k, l, i
+            lims = vol%loop_lims(2)
+            i    = 0
+            do l = lims(3,1), lims(3,2)
+                do k = lims(2,1), lims(2,2)
+                    do h = lims(1,1), lims(1,2)
+                        i    = i + 1
+                        phys = vol%comp_addr_phys(h,k,l)
+                        dest(i) = vol%get_cmat_at(phys(1),phys(2),phys(3))
                     enddo
                 enddo
-            end subroutine gather_half
+            enddo
+        end subroutine gather_half
 
-            !> write a flat coefficient array back onto the lattice; the volume is left in Fourier space
-            subroutine scatter_half( vol, src )
-                class(image), intent(inout) :: vol
-                complex(sp),  intent(in)    :: src(:)
-                integer :: lims(3,2), phys(3), h, k, l, i
-                call vol%zero_and_flag_ft
-                lims = vol%loop_lims(2)
-                i    = 0
-                do l = lims(3,1), lims(3,2)
-                    do k = lims(2,1), lims(2,2)
-                        do h = lims(1,1), lims(1,2)
-                            i    = i + 1
-                            phys = vol%comp_addr_phys(h,k,l)
-                            call vol%set_cmat_at(phys(1),phys(2),phys(3), src(i))
-                        enddo
+        !> write a flat coefficient array back onto the lattice; the volume is left in Fourier space
+        subroutine scatter_half( vol, src )
+            class(image), intent(inout) :: vol
+            complex(sp),  intent(in)    :: src(:)
+            integer :: lims(3,2), phys(3), h, k, l, i
+            call vol%zero_and_flag_ft
+            lims = vol%loop_lims(2)
+            i    = 0
+            do l = lims(3,1), lims(3,2)
+                do k = lims(2,1), lims(2,2)
+                    do h = lims(1,1), lims(1,2)
+                        i    = i + 1
+                        phys = vol%comp_addr_phys(h,k,l)
+                        call vol%set_cmat_at(phys(1),phys(2),phys(3), src(i))
                     enddo
                 enddo
-            end subroutine scatter_half
+            enddo
+        end subroutine scatter_half
 
-            !> the FSC of a half pair, unmasked and under the soft mask of mskdiam; with l_write the halves,
-            !! their mean and both FSCs are written
-            subroutine finish_pair( ae, ao, params, fsc, fsc_msk, body, l_write )
-                complex(sp),       intent(in)    :: ae(:), ao(:)
-                class(parameters), intent(in)    :: params
-                real,              intent(inout) :: fsc(:), fsc_msk(:)
-                class(string),     intent(in)    :: body
-                logical,           intent(in)    :: l_write
-                type(image) :: he, ho, me, mo
-                call he%new([params%box,params%box,params%box], params%smpd)
-                call ho%new([params%box,params%box,params%box], params%smpd)
-                call scatter_half(he, ae)
-                call scatter_half(ho, ao)
-                call he%fsc(ho, fsc)
-                call he%ifft()
-                call ho%ifft()
-                call me%copy(he)
-                call mo%copy(ho)
-                call me%mask3D_soft(params%msk, backgr=0.)
-                call mo%mask3D_soft(params%msk, backgr=0.)
-                call me%fft()
-                call mo%fft()
-                call me%fsc(mo, fsc_msk)
-                if( l_write )then
-                    call he%write(body//'_even.mrc')
-                    call ho%write(body//'_odd.mrc')
-                    call arr2file(fsc, body//'_fsc.bin')
-                    call arr2file(fsc_msk, body//'_fsc_masked.bin')
-                    call he%add(ho)
-                    call he%mul(0.5)
-                    call he%write(body//'.mrc')
-                endif
-                call he%kill
-                call ho%kill
-                call me%kill
-                call mo%kill
-            end subroutine finish_pair
+        !> the FSC of a half pair, unmasked and under the soft mask of mskdiam; with l_write the halves,
+        !! their mean and both FSCs are written
+        subroutine finish_pair( ae, ao, params, fsc, fsc_msk, body, l_write )
+            complex(sp),       intent(in)    :: ae(:), ao(:)
+            class(parameters), intent(in)    :: params
+            real,              intent(inout) :: fsc(:), fsc_msk(:)
+            class(string),     intent(in)    :: body
+            logical,           intent(in)    :: l_write
+            type(image) :: he, ho, me, mo
+            call he%new([params%box,params%box,params%box], params%smpd)
+            call ho%new([params%box,params%box,params%box], params%smpd)
+            call scatter_half(he, ae)
+            call scatter_half(ho, ao)
+            call he%fsc(ho, fsc)
+            call he%ifft()
+            call ho%ifft()
+            call me%copy(he)
+            call mo%copy(ho)
+            call me%mask3D_soft(params%msk, backgr=0.)
+            call mo%mask3D_soft(params%msk, backgr=0.)
+            call me%fft()
+            call mo%fft()
+            call me%fsc(mo, fsc_msk)
+            if( l_write )then
+                call he%write(body//'_even.mrc')
+                call ho%write(body//'_odd.mrc')
+                call arr2file(fsc, body//'_fsc.bin')
+                call arr2file(fsc_msk, body//'_fsc_masked.bin')
+                call he%add(ho)
+                call he%mul(0.5)
+                call he%write(body//'.mrc')
+            endif
+            call he%kill
+            call ho%kill
+            call me%kill
+            call mo%kill
+        end subroutine finish_pair
 
-            !> per shell: resolution, then the model's and the control's FSC, each unmasked and masked
-            subroutine write_fsc_table( fname, res, tab )
-                class(string), intent(in) :: fname
-                real,          intent(in) :: res(:), tab(:,:)
-                character, parameter :: TAB_CHAR = achar(9)
-                integer :: funit, s, io_stat
-                call fopen(funit, file=fname, status='replace', action='write', form='formatted')
-                write(funit,'(A)',iostat=io_stat) '# FSC of the even and odd accumulations; masked under the soft mask of mskdiam'
-                write(funit,'(A)',iostat=io_stat) 'shell'//TAB_CHAR//'res_A'//TAB_CHAR//'model'//TAB_CHAR//'model_masked'// &
-                    &TAB_CHAR//'control'//TAB_CHAR//'control_masked'
-                do s = 1, size(res)
-                    write(funit,'(I0,5(A,F10.5))',iostat=io_stat) s, TAB_CHAR, res(s), TAB_CHAR, tab(s,1), TAB_CHAR, tab(s,2), &
-                        &TAB_CHAR, tab(s,3), TAB_CHAR, tab(s,4)
-                enddo
-                call fileiochk('Writing the FSC table '//fname%to_char(), io_stat)
-                call fclose(funit)
-            end subroutine write_fsc_table
+        !> per shell: resolution, then the model's and the control's FSC, each unmasked and masked
+        subroutine write_fsc_table( fname, res, tab )
+            class(string), intent(in) :: fname
+            real,          intent(in) :: res(:), tab(:,:)
+            character, parameter :: TAB_CHAR = achar(9)
+            integer :: funit, s, io_stat
+            call fopen(funit, file=fname, status='replace', action='write', form='formatted')
+            write(funit,'(A)',iostat=io_stat) '# FSC of the even and odd accumulations; masked under the soft mask of mskdiam'
+            write(funit,'(A)',iostat=io_stat) 'shell'//TAB_CHAR//'res_A'//TAB_CHAR//'model'//TAB_CHAR//'model_masked'// &
+                &TAB_CHAR//'control'//TAB_CHAR//'control_masked'
+            do s = 1, size(res)
+                write(funit,'(I0,5(A,F10.5))',iostat=io_stat) s, TAB_CHAR, res(s), TAB_CHAR, tab(s,1), TAB_CHAR, tab(s,2), &
+                    &TAB_CHAR, tab(s,3), TAB_CHAR, tab(s,4)
+            enddo
+            call fileiochk('Writing the FSC table '//fname%to_char(), io_stat)
+            call fclose(funit)
+        end subroutine write_fsc_table
 
-            !> scatter a flat coefficient array and write it as a real-space map
-            subroutine write_coefficients( coeffs, params, fname )
-                complex(sp),       intent(in) :: coeffs(:)
-                class(parameters), intent(in) :: params
-                class(string),     intent(in) :: fname
-                type(image) :: map
-                call map%new([params%box,params%box,params%box], params%smpd)
-                call scatter_half(map, coeffs)
-                call map%ifft()
-                call map%write(fname)
-                call map%kill
-            end subroutine write_coefficients
+        !> scatter a flat coefficient array and write it as a real-space map
+        subroutine write_coefficients( coeffs, params, fname )
+            complex(sp),       intent(in) :: coeffs(:)
+            class(parameters), intent(in) :: params
+            class(string),     intent(in) :: fname
+            type(image) :: map
+            call map%new([params%box,params%box,params%box], params%smpd)
+            call scatter_half(map, coeffs)
+            call map%ifft()
+            call map%write(fname)
+            call map%kill
+        end subroutine write_coefficients
 
-            !> The decay figure (fading per window, critical exposure per shell and between neighbouring windows,
-            !! all against Grant and Grigorieff) and the weights at DOSE_PLOT_RES, rendered by gnuplot from the tables
-            !! beside them; a failure warns and keeps the tables.
-            subroutine plot_decay( body )
-                class(string), intent(in) :: body
-                character(len=:), allocatable :: b, gpfile, logfile, line, msg
-                integer :: unit, ios, i, j, s, w, ib, nsel, sel(5), cmdstat, exitstat
-                logical :: l_decay, l_weights
-                b       = body%to_char()
-                gpfile  = b//'_plots.gp'
-                logfile = b//'_plots_gnuplot.log'
-                ! up to five windows after the first, evenly spaced, the last among them
-                nsel = min(5, nwin-1)
-                do j = 1, nsel
-                    sel(j) = 2 + nint(real((j-1)*(nwin-2),dp) / real(max(1,nsel-1),dp))
-                enddo
-                open(newunit=unit, file=gpfile, status='replace', action='write', iostat=ios)
-                if( ios /= 0 )then
-                    THROW_WARN('Cannot write the plot commands; the tables are kept')
-                    return
-                endif
-                call gp(unit, 'set terminal pngcairo size 2600,800 enhanced font "Sans,11"')
-                call gp(unit, 'set datafile missing "NaN"')
-                call gp(unit, 'set output '//gq(b//'_decay.png'))
-                call gp(unit, 'set multiplot layout 1,3 title "Dose series: measured fading against Grant and Grigorieff"')
-                call gp(unit, 'set title "Attenuation relative to window 1: points measured, solid model, dashed Grant and Grigorieff"')
-                call gp(unit, 'set xlabel "Spatial frequency (Angstrom^{-1})"; set ylabel "a_w(s)"; set yrange [-0.1:1.2]')
-                call gp(unit, 'set key top right font ",9"')
-                line = 'plot '
-                do j = 1, nsel
-                    w  = sel(j)
-                    ib = 7 + 4*(w-1)
-                    if( j > 1 ) line = line//', '
-                    line = line//gq(b//'_decay.txt')//' using 2:'//int2str(ib+1)//':'//int2str(ib+2)// &
-                        &' with yerrorbars pt 7 ps 0.6 lc '//int2str(j)//' title '// &
-                        &gq('fractions '//int2str(win(w)%ffrom)//'-'//int2str(win(w)%fto))// &
-                        &', '''' using 2:'//int2str(ib+3)//' with lines lw 2 lc '//int2str(j)//' notitle'// &
-                        &', '''' using 2:'//int2str(ib+4)//' with lines dt 2 lw 1.5 lc '//int2str(j)//' notitle'
-                enddo
-                call gp(unit, line)
-                call gp(unit, 'set title "Critical exposure per shell"; set logscale y; set yrange [*:*]')
-                call gp(unit, 'set ylabel "N_e (e/Angstrom^2, scaled dose)"; set key top right font ",10"')
-                call gp(unit, 'plot '//gq(b//'_decay.txt')//' using 2:3:4 with yerrorbars pt 7 ps 0.6 lc 1 '// &
-                    &'title "measured per shell, no model", '''' using 2:7 with lines lw 2 lc 2 '// &
-                    &'title "model per window, same estimator", '''' using 2:5 with lines dt 3 lw 2 lc 2 '// &
-                    &'title "model lines, 1/(2 gamma + beta k^2/2)", '''' using 2:6 with lines dt 2 lw 2 lc 3 '// &
-                    &'title "Grant and Grigorieff"')
-                ! flat lines here would be fading exponential in dose, as the lines and Grant and Grigorieff assume
-                call gp(unit, 'set title "Critical exposure between neighbouring windows: points measured, '// &
-                    &'dashed Grant and Grigorieff"')
-                call gp(unit, 'set xlabel "Mean dose of the two windows (e/Angstrom^2, scaled)"; set key top right font ",10"')
-                line = 'plot '
-                j = 0
-                do i = 1, size(DOSE_PLOT_RES)
-                    s = nint(1._dp / (DOSE_PLOT_RES(i) * kfreq(1)))
-                    if( s < klo .or. s > khi ) cycle    ! outside the fitting band
-                    j = j + 1
-                    if( j > 1 ) line = line//', '
-                    line = line//gq(b//'_decay_steps.txt')//' using 2:'//int2str(3*i)//':'//int2str(3*i+1)// &
-                        &' with yerrorlines pt 7 lw 2 lc '//int2str(j)//' title '//gq(int2str(nint(DOSE_PLOT_RES(i)))//' A')// &
-                        &', '''' using 2:'//int2str(3*i+2)//' with lines dt 2 lw 1.5 lc '//int2str(j)//' notitle'
-                enddo
-                if( j > 0 ) call gp(unit, line)
-                call gp(unit, 'unset multiplot; unset logscale y')
-                call gp(unit, 'set terminal pngcairo size 1100,800 enhanced font "Sans,11"')
-                call gp(unit, 'set output '//gq(b//'_weights_res.png'))
-                call gp(unit, 'set title "Accumulation weights per window: solid model, dashed Grant and Grigorieff"')
-                call gp(unit, 'set xlabel "Window dose centre (e/Angstrom^2, scaled)"; set ylabel "weight"; set yrange [0:*]')
-                call gp(unit, 'set key top right font ",10"')
-                line = 'plot '
-                j = 0
-                do i = 1, size(DOSE_PLOT_RES)
-                    if( DOSE_PLOT_RES(i) < 2._dp * real(params%smpd,dp) ) cycle    ! past Nyquist
-                    j = j + 1
-                    if( j > 1 ) line = line//', '
-                    line = line//gq(b//'_weights_res.txt')//' using 2:'//int2str(1+2*i)// &
-                        &' with linespoints lw 2 pt 7 lc '//int2str(j)//' title '//gq(int2str(nint(DOSE_PLOT_RES(i)))//' A')// &
-                        &', '''' using 2:'//int2str(2+2*i)//' with lines dt 2 lw 1.5 lc '//int2str(j)//' notitle'
-                enddo
-                line = line//', 1./'//int2str(nwin)//' with lines dt 3 lc "black" title "equal weights"'
-                call gp(unit, line)
-                call gp(unit, 'unset output')
-                close(unit)
-                if( file_exists(b//'_decay.png')       ) call del_file(b//'_decay.png')
-                if( file_exists(b//'_weights_res.png') ) call del_file(b//'_weights_res.png')
-                exitstat = 1; cmdstat = 0
-                call execute_command_line('gnuplot '//posix_quote(gpfile)//' > '//posix_quote(logfile)//' 2>&1', &
-                    &wait=.true., exitstat=exitstat, cmdstat=cmdstat)
-                l_decay   = file_exists(b//'_decay.png')
-                l_weights = file_exists(b//'_weights_res.png')
-                if( cmdstat /= 0 .or. exitstat /= 0 .or. .not. l_decay .or. .not. l_weights )then
-                    msg = 'Dose series plots not rendered; the tables are kept, see '//logfile
-                    THROW_WARN(msg)
-                else
-                    write(logfhandle,'(A)') '>>> DOSE SERIES: WROTE '//b//'_decay.png AND '//b//'_weights_res.png'
-                endif
-            end subroutine plot_decay
+        !> The decay figure (fading per window, critical exposure per shell and between neighbouring windows,
+        !! all against Grant and Grigorieff) and the weights at DOSE_PLOT_RES, rendered by gnuplot from the tables
+        !! beside them; a failure warns and keeps the tables.
+        subroutine plot_decay( body )
+            class(string), intent(in) :: body
+            character(len=:), allocatable :: b, gpfile, logfile, line, msg
+            integer :: unit, ios, i, j, s, w, ib, nsel, sel(5), cmdstat, exitstat
+            logical :: l_decay, l_weights
+            b       = body%to_char()
+            gpfile  = b//'_plots.gp'
+            logfile = b//'_plots_gnuplot.log'
+            ! up to five windows after the first, evenly spaced, the last among them
+            nsel = min(5, nwin-1)
+            do j = 1, nsel
+                sel(j) = 2 + nint(real((j-1)*(nwin-2),dp) / real(max(1,nsel-1),dp))
+            enddo
+            open(newunit=unit, file=gpfile, status='replace', action='write', iostat=ios)
+            if( ios /= 0 )then
+                THROW_WARN('Cannot write the plot commands; the tables are kept')
+                return
+            endif
+            call gp(unit, 'set terminal pngcairo size 2600,800 enhanced font "Sans,11"')
+            call gp(unit, 'set datafile missing "NaN"')
+            call gp(unit, 'set output '//gq(b//'_decay.png'))
+            call gp(unit, 'set multiplot layout 1,3 title "Dose series: measured fading against Grant and Grigorieff"')
+            call gp(unit, 'set title "Attenuation relative to window 1: points measured, solid model, dashed Grant and Grigorieff"')
+            call gp(unit, 'set xlabel "Spatial frequency (Angstrom^{-1})"; set ylabel "a_w(s)"; set yrange [-0.1:1.2]')
+            call gp(unit, 'set key top right font ",9"')
+            line = 'plot '
+            do j = 1, nsel
+                w  = sel(j)
+                ib = 7 + 4*(w-1)
+                if( j > 1 ) line = line//', '
+                line = line//gq(b//'_decay.txt')//' using 2:'//int2str(ib+1)//':'//int2str(ib+2)// &
+                    &' with yerrorbars pt 7 ps 0.6 lc '//int2str(j)//' title '// &
+                    &gq('fractions '//int2str(win(w)%ffrom)//'-'//int2str(win(w)%fto))// &
+                    &', '''' using 2:'//int2str(ib+3)//' with lines lw 2 lc '//int2str(j)//' notitle'// &
+                    &', '''' using 2:'//int2str(ib+4)//' with lines dt 2 lw 1.5 lc '//int2str(j)//' notitle'
+            enddo
+            call gp(unit, line)
+            call gp(unit, 'set title "Critical exposure per shell"; set logscale y; set yrange [*:*]')
+            call gp(unit, 'set ylabel "N_e (e/Angstrom^2, scaled dose)"; set key top right font ",10"')
+            call gp(unit, 'plot '//gq(b//'_decay.txt')//' using 2:3:4 with yerrorbars pt 7 ps 0.6 lc 1 '// &
+                &'title "measured per shell, no model", '''' using 2:7 with lines lw 2 lc 2 '// &
+                &'title "model per window, same estimator", '''' using 2:5 with lines dt 3 lw 2 lc 2 '// &
+                &'title "model lines, 1/(2 gamma + beta k^2/2)", '''' using 2:6 with lines dt 2 lw 2 lc 3 '// &
+                &'title "Grant and Grigorieff"')
+            ! flat lines here would be fading exponential in dose, as the lines and Grant and Grigorieff assume
+            call gp(unit, 'set title "Critical exposure between neighbouring windows: points measured, '// &
+                &'dashed Grant and Grigorieff"')
+            call gp(unit, 'set xlabel "Mean dose of the two windows (e/Angstrom^2, scaled)"; set key top right font ",10"')
+            line = 'plot '
+            j = 0
+            do i = 1, size(DOSE_PLOT_RES)
+                s = nint(1._dp / (DOSE_PLOT_RES(i) * kfreq(1)))
+                if( s < klo .or. s > khi ) cycle ! outside the fitting band
+                j = j + 1
+                if( j > 1 ) line = line//', '
+                line = line//gq(b//'_decay_steps.txt')//' using 2:'//int2str(3*i)//':'//int2str(3*i+1)// &
+                    &' with yerrorlines pt 7 lw 2 lc '//int2str(j)//' title '//gq(int2str(nint(DOSE_PLOT_RES(i)))//' A')// &
+                    &', '''' using 2:'//int2str(3*i+2)//' with lines dt 2 lw 1.5 lc '//int2str(j)//' notitle'
+            enddo
+            if( j > 0 ) call gp(unit, line)
+            call gp(unit, 'unset multiplot; unset logscale y')
+            call gp(unit, 'set terminal pngcairo size 1100,800 enhanced font "Sans,11"')
+            call gp(unit, 'set output '//gq(b//'_weights_res.png'))
+            call gp(unit, 'set title "Accumulation weights per window: solid model, dashed Grant and Grigorieff"')
+            call gp(unit, 'set xlabel "Window dose centre (e/Angstrom^2, scaled)"; set ylabel "weight"; set yrange [0:*]')
+            call gp(unit, 'set key top right font ",10"')
+            line = 'plot '
+            j = 0
+            do i = 1, size(DOSE_PLOT_RES)
+                if( DOSE_PLOT_RES(i) < 2._dp * real(params%smpd,dp) ) cycle ! past Nyquist
+                j = j + 1
+                if( j > 1 ) line = line//', '
+                line = line//gq(b//'_weights_res.txt')//' using 2:'//int2str(1+2*i)// &
+                    &' with linespoints lw 2 pt 7 lc '//int2str(j)//' title '//gq(int2str(nint(DOSE_PLOT_RES(i)))//' A')// &
+                    &', '''' using 2:'//int2str(2+2*i)//' with lines dt 2 lw 1.5 lc '//int2str(j)//' notitle'
+            enddo
+            line = line//', 1./'//int2str(nwin)//' with lines dt 3 lc "black" title "equal weights"'
+            call gp(unit, line)
+            call gp(unit, 'unset output')
+            close(unit)
+            if( file_exists(b//'_decay.png')       ) call del_file(b//'_decay.png')
+            if( file_exists(b//'_weights_res.png') ) call del_file(b//'_weights_res.png')
+            exitstat = 1; cmdstat = 0
+            call execute_command_line('gnuplot '//posix_quote(gpfile)//' > '//posix_quote(logfile)//' 2>&1', &
+                &wait=.true., exitstat=exitstat, cmdstat=cmdstat)
+            l_decay   = file_exists(b//'_decay.png')
+            l_weights = file_exists(b//'_weights_res.png')
+            if( cmdstat /= 0 .or. exitstat /= 0 .or. .not. l_decay .or. .not. l_weights )then
+                msg = 'Dose series plots not rendered; the tables are kept, see '//logfile
+                THROW_WARN(msg)
+            else
+                write(logfhandle,'(A)') '>>> DOSE SERIES: WROTE '//b//'_decay.png AND '//b//'_weights_res.png'
+            endif
+        end subroutine plot_decay
 
-            !> one gnuplot command line
-            subroutine gp( unit, command )
-                integer,          intent(in) :: unit
-                character(len=*), intent(in) :: command
-                integer :: io
-                write(unit,'(A)',iostat=io) command
-            end subroutine gp
+        !> one gnuplot command line
+        subroutine gp( unit, command )
+            integer,          intent(in) :: unit
+            character(len=*), intent(in) :: command
+            integer :: io
+            write(unit,'(A)',iostat=io) command
+        end subroutine gp
 
-            !> text as a gnuplot single-quoted string
-            function gq( text ) result( quoted )
-                character(len=*), intent(in) :: text
-                character(len=:), allocatable :: quoted
-                quoted = trim(fortran_quote(text))
-            end function gq
+        !> text as a gnuplot single-quoted string
+        function gq( text ) result( quoted )
+            character(len=*), intent(in) :: text
+            character(len=:), allocatable :: quoted
+            quoted = trim(fortran_quote(text))
+        end function gq
 
     end subroutine exec_dose_filter3D
 
@@ -653,8 +653,8 @@ contains
     end subroutine exec_uniform_filter3D
 
     subroutine exec_nu_filt3D(self, cline)
-        use simple_defs_automask, only: ORDER_ENVMASK_SUFFIX
-        use simple_nu_filter, only: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, cleanup_nu_filter, &
+        use simple_defs_automask,       only: ORDER_ENVMASK_SUFFIX
+        use simple_nu_filter,           only: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, cleanup_nu_filter, &
             &print_nu_filtmap_lowpass_stats, analyze_filtmap_neighbor_continuity, write_nu_local_resolution_map, NU_DEV_OUTPUT,&
             &nu_envmask_params, nu_envmask_stats, nu_evidence_envelope, write_nu_evidence_map, print_nu_envmask_stats,&
             &NU_ENVMASK_MINVOL_FRAC, NU_ENVMASK_GROW_A, NU_ENVMASK_EDGE_A, NU_ENVMASK_RELATIVE, &

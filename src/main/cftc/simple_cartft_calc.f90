@@ -7,13 +7,13 @@
 module simple_cartft_calc
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_quiet_nan, ieee_value
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_core_module_api,   only: dp, sp, PI, KBWINSZ, KBALPHA, OSMPL_PAD_FAC, CTFFLAG_NO, CTFFLAG_YES, CTFFLAG_FLIP, &
+use simple_core_module_api,        only: dp, sp, PI, KBWINSZ, KBALPHA, OSMPL_PAD_FAC, CTFFLAG_NO, CTFFLAG_YES, CTFFLAG_FLIP, &
     &OBJFUN_CC, OBJFUN_EUCLID, ctfparams, ctfvars, kbinterpol, cyci_1d, simple_exception, string, fopen, fclose, &
     &fileiochk, file_exists, logfhandle
-use simple_image,             only: image
-use simple_ctf,               only: ctf
-use simple_gridding,          only: kb_stencil_envelope_1d
-use simple_cartesian_fourier, only: center_embed_real3d, gather_packed_bspline3_window_grad, &
+use simple_image,                  only: image
+use simple_ctf,                    only: ctf
+use simple_gridding,               only: kb_stencil_envelope_1d
+use simple_cartesian_fourier,      only: center_embed_real3d, gather_packed_bspline3_window_grad, &
     &gather_packed_bspline3_window_grad_n, bspline3_stencil_envelope_1d
 implicit none
 private
@@ -29,7 +29,7 @@ integer,  parameter :: CART_REFVOLS_FORMAT_VERSION = 1 !< format_version of the 
 integer,  parameter :: CART_REFVOLS_NHEADER        = 5 !< [format_version, box_crop, nstates, kfrom, kto]
 ! the single-precision pose kernels' float32 partial sums: blocks of CART_POSE_BLOCK pixel-table entries added in
 ! double; the euclid kernel takes each block in passes of at most CART_POSE_CHUNK pixels (gather, then arithmetic)
-integer,  parameter :: CART_POSE_BLOCK = 64, CART_POSE_CHUNK = 256
+integer, parameter :: CART_POSE_BLOCK = 64, CART_POSE_CHUNK = 256
 
 !> One reference: the padded Fourier transform of a prepared physical volume, weighted by
 !! ref_weight, times padf**3 (matcher side), or the staged prepared volume itself (materializer
@@ -51,38 +51,38 @@ type :: cartft_ptcl
     integer, allocatable :: tab_h(:), tab_k(:), tab_shell(:)
     real, allocatable    :: tab_fh(:), tab_fk(:), tab_transfer(:)
     complex, allocatable :: tab_observed(:)
-    real(dp)             :: power      = 0._dp   !< sum |X|^2 (whitened under OBJFUN_EUCLID)
+    real(dp)             :: power      = 0._dp !< sum |X|^2 (whitened under OBJFUN_EUCLID)
     integer              :: kfromto(2) = 0
-    integer              :: npix       = 0       !< pixels of its shells in the full disk
-    integer              :: half       = 0       !< column of its half in sigma2 (OBJFUN_EUCLID only)
-    integer              :: objfun     = 0       !< OBJFUN_CC or OBJFUN_EUCLID once prepared
+    integer              :: npix       = 0 !< pixels of its shells in the full disk
+    integer              :: half       = 0 !< column of its half in sigma2 (OBJFUN_EUCLID only)
+    integer              :: objfun     = 0 !< OBJFUN_CC or OBJFUN_EUCLID once prepared
     logical              :: valid      = .false.
     logical              :: stale      = .false. !< unprepared by new spectra (set_sigma2): stops when used
 end type cartft_ptcl
 
 type :: cartft_calc
     private
-    integer                        :: nstates    = 0    !< number of states
-    integer                        :: nptcls     = 0    !< number of particle slots
-    integer                        :: box        = 0    !< (cropped) box of particles and references
-    integer                        :: boxpd      = 0    !< padded box of the references
-    integer                        :: padf       = 1    !< padding factor
-    integer                        :: iwinsz     = 0    !< integer half-width of the gather stencil
-    integer                        :: lims2(2,2) = 0    !< full-disk 2D Fourier limits
-    real                           :: padsc      = 1.   !< padf**3, the native Fourier scale folded into the references
-    type(kbinterpol)               :: kbwin             !< KB window of the polar branch (particle taper, ref_weight)
-    real, allocatable              :: ref_weight(:)     !< (boxpd) per-axis weight of the padded reference (set_ref)
-    integer, allocatable           :: wrap(:)           !< periodic wrap table of the padded grid
-    type(cartft_ref), allocatable  :: refs(:,:)         !< (2,nstates): 1 even, 2 odd
-    type(cartft_ptcl), allocatable :: ptcls(:)          !< (nptcls) prepared particles
-    integer, allocatable           :: slots(:)          !< particle index -> slot of the current batch (0 when absent)
-    integer, allocatable           :: shells(:,:)       !< (lims2) shell nint(sqrt(h*h+k*k)) of a pixel inside the Nyquist disk, -1 outside
-    integer, allocatable           :: shell_npix(:)     !< (0:box/2) pixels of each shell in the full disk
-    real, allocatable              :: sigma2(:,:)       !< (shell, half) the two global spectra (OBJFUN_EUCLID)
+    integer                        :: nstates    = 0 !< number of states
+    integer                        :: nptcls     = 0 !< number of particle slots
+    integer                        :: box        = 0 !< (cropped) box of particles and references
+    integer                        :: boxpd      = 0 !< padded box of the references
+    integer                        :: padf       = 1 !< padding factor
+    integer                        :: iwinsz     = 0 !< integer half-width of the gather stencil
+    integer                        :: lims2(2,2) = 0 !< full-disk 2D Fourier limits
+    real                           :: padsc      = 1. !< padf**3, the native Fourier scale folded into the references
+    type(kbinterpol)               :: kbwin !< KB window of the polar branch (particle taper, ref_weight)
+    real, allocatable              :: ref_weight(:) !< (boxpd) per-axis weight of the padded reference (set_ref)
+    integer, allocatable           :: wrap(:) !< periodic wrap table of the padded grid
+    type(cartft_ref), allocatable  :: refs(:,:) !< (2,nstates): 1 even, 2 odd
+    type(cartft_ptcl), allocatable :: ptcls(:) !< (nptcls) prepared particles
+    integer, allocatable           :: slots(:) !< particle index -> slot of the current batch (0 when absent)
+    integer, allocatable           :: shells(:,:) !< (lims2) shell nint(sqrt(h*h+k*k)) of a pixel inside the Nyquist disk, -1 outside
+    integer, allocatable           :: shell_npix(:) !< (0:box/2) pixels of each shell in the full disk
+    real, allocatable              :: sigma2(:,:) !< (shell, half) the two global spectra (OBJFUN_EUCLID)
     real, allocatable              :: rsqrt_sigma2(:,:) !< 1/sqrt(sigma2) where valid
-    logical, allocatable           :: sigma2_ok(:,:)    !< finite and positive
+    logical, allocatable           :: sigma2_ok(:,:) !< finite and positive
     logical                        :: exists     = .false.
-contains
+  contains
     ! lifecycle
     procedure          :: new
     procedure          :: kill
@@ -914,7 +914,7 @@ contains
     !! CART_POSE_CHUNK pixels (the array gather, then one pass of the 23 sums as float32 simd partials), the
     !! partials added in double per block of nblock pixels; the DC pixel, symmetry and the finaliser in double
     subroutine pose_normal_terms_sp( self, state, iseven, iptcl, rotmat, shift, nblock, objective, gradient, hessian,&
-            &shell_residual )
+        &shell_residual )
         class(cartft_calc), intent(in)  :: self
         integer,            intent(in)  :: state, iptcl, nblock
         logical,            intent(in)  :: iseven

@@ -7,13 +7,13 @@ implicit none
 public :: qsys_lsf
 private
 
-integer, parameter    :: MAXENVITEMS=100
+integer, parameter :: MAXENVITEMS = 100
 character(len=STDLEN) :: stderrout
 
 type, extends(qsys_base) :: qsys_lsf
     private
     type(chash) :: env !< defines the LSF environment
-contains
+  contains
     procedure :: new               => new_lsf_env
     procedure :: submit_cmd        => get_lsf_submit_cmd
     procedure :: write_instr       => write_lsf_header
@@ -47,7 +47,7 @@ contains
         cmd = self%env%get('qsys_submit_cmd')
     end function get_lsf_submit_cmd
 
-     !> \brief  writes the header instructions
+    !> \brief  writes the header instructions
     subroutine write_lsf_header( self, q_descr, fhandle )
         class(qsys_lsf),   intent(in) :: self
         class(chash),      intent(in) :: q_descr

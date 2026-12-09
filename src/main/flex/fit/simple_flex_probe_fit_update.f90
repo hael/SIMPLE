@@ -1,13 +1,13 @@
 !@descr: flex_pca probe-fit iteration setup and M-step update procedures
 submodule (simple_flex_probe_fit) simple_flex_probe_fit_update
-use simple_core_module_api, only: dtiny, fdim, get_resarr, get_resolution_at_fsc, int2str_pad, logfhandle, &
+use simple_core_module_api,         only: dtiny, fdim, get_resarr, get_resolution_at_fsc, int2str_pad, logfhandle, &
     &maximgbatchsz, mrc_ext, tiny
-use simple_defs_flex,          only: FLEX_FSC_SIGNAL_THRESHOLD
-use simple_image,              only: image
-use simple_flex_pca_basis,     only: covariance_kfromto, orthonormalize_representatives, &
+use simple_defs_flex,               only: FLEX_FSC_SIGNAL_THRESHOLD
+use simple_image,                   only: image
+use simple_flex_pca_basis,          only: covariance_kfromto, orthonormalize_representatives, &
     &align_basis_to_reference, deflate_against_basis, cross_half_subspace_angles
-use simple_flex_pca_util,      only: dilation_template
-use simple_flex_pca_fit_types, only: cleanup_plane
+use simple_flex_pca_util,           only: dilation_template
+use simple_flex_pca_fit_types,      only: cleanup_plane
 use , intrinsic :: ieee_arithmetic, only: ieee_is_finite
 implicit none
 #include "simple_local_flags.inc"
@@ -168,7 +168,7 @@ contains
             eo_dim = sum(sv_eo)
         else
             allocate(sv_eo(fit%model%ncomp), source=0.d0)
-            eo_dim = -1.d0            ! first iteration: no previous basis
+            eo_dim = -1.d0 ! first iteration: no previous basis
         endif
         write(logfhandle,'(A,I0,A,F8.3,A,I0,A,I0)') '>>> FLEX_PCA PROBE ITER ',it_eff, &
             &'  update agreement (even|odd, prev basis deflated)=',eo_dim, &
@@ -265,7 +265,7 @@ contains
                         tot_dfl = tot_dfl + sum(real(rv_dfl,dp)**2)
                         do idfl = 1, nkeep_dfl
                             call dfl_basis(idfl)%get_rmat_ptr(rm_dfl)
-                            mv_dfl  = sum(real(rm_dfl,dp)*real(rv_dfl,dp))   ! unit-norm already
+                            mv_dfl  = sum(real(rm_dfl,dp)*real(rv_dfl,dp)) ! unit-norm already
                             rem_dfl = rem_dfl + mv_dfl*mv_dfl
                             rv_dfl  = rv_dfl - real(mv_dfl)*rm_dfl
                         end do
@@ -280,7 +280,7 @@ contains
                 end do
                 deallocate(dfl_basis)
                 call mvol_dfl%kill
-            end do   ! iblk_dfl
+            end do ! iblk_dfl
         endif
         ! orthonormalize the probe volumes -> refined basis
         call orthonormalize_representatives(realvols, fit%model%ncomp, utilde_real, d_new)
@@ -423,7 +423,7 @@ contains
         fit%spec%lp_it  = params%lp
         fit%diag%sec_bank_thr  = 0.d0; fit%diag%sec_ring_thr = 0.d0
         fit%diag%sec_exact_thr = 0.d0; fit%diag%sec_solve_thr = 0.d0
-        fit%estep%sec_bank = 0.; fit%estep%l_pol_bank_it = .false.   ! the polar E-step bank is rebuilt every iteration
+        fit%estep%sec_bank = 0.; fit%estep%l_pol_bank_it = .false. ! the polar E-step bank is rebuilt every iteration
         write(logfhandle,'(A,I0,A,I0,A,I0)') '>>> FLEX_PCA PROBE SUBSPACE ITERATION ',it_eff,' / ',niters_eff, &
             &'  basis dim=',fit%model%ncomp
         call flush(logfhandle)

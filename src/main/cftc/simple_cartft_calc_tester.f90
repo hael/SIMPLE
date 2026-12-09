@@ -6,56 +6,56 @@
 ! pose_cont refactoring plan, section 10.
 submodule (simple_cartft_calc) simple_cartft_calc_tester
 use, intrinsic :: iso_fortran_env, only: real32, compiler_options
-use simple_test_cftc_fixture, only: objective_gradient
-use simple_defs,            only: DPI
-use simple_core_module_api, only: euler2m, del_file
-use simple_builder,         only: builder
-use simple_matcher_refvol_utils, only: read_reprojection_model, remove_ref_section_files
-use simple_matcher_ptcl_batch, only: prep_cart_batch, prep_sigmas_objfun
-use simple_euclid_sigma2,   only: euclid_sigma2
+use simple_test_cftc_fixture,      only: objective_gradient
+use simple_defs,                   only: DPI
+use simple_core_module_api,        only: euler2m, del_file
+use simple_builder,                only: builder
+use simple_matcher_refvol_utils,   only: read_reprojection_model, remove_ref_section_files
+use simple_matcher_ptcl_batch,     only: prep_cart_batch, prep_sigmas_objfun
+use simple_euclid_sigma2,          only: euclid_sigma2
 !$ use omp_lib,             only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
-use simple_refine3D_fnames, only: refine3D_cart_refvols_fname
-use simple_cartft_pose_opt, only: cartft_pose_opt, right_increment_rotation, CARTFT_ACCEPTED, CARTFT_BOUND_REJECTED
-use simple_cmdline,         only: cmdline
-use simple_memoize_ft_maps, only: memoize_ft_maps, forget_ft_maps
-use simple_parameters,      only: parameters
-use simple_polarft_calc,    only: polarft_calc, vol_pad2ref_pfts_opt
-use simple_projector,       only: projector
-use simple_oris,            only: oris
-use simple_sp_project,      only: sp_project
+use simple_refine3D_fnames,   only: refine3D_cart_refvols_fname
+use simple_cartft_pose_opt,   only: cartft_pose_opt, right_increment_rotation, CARTFT_ACCEPTED, CARTFT_BOUND_REJECTED
+use simple_cmdline,           only: cmdline
+use simple_memoize_ft_maps,   only: memoize_ft_maps, forget_ft_maps
+use simple_parameters,        only: parameters
+use simple_polarft_calc,      only: polarft_calc, vol_pad2ref_pfts_opt
+use simple_projector,         only: projector
+use simple_oris,              only: oris
+use simple_sp_project,        only: sp_project
 use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_init_header, sigma2_state_create_candidate, &
     &sigma2_state_write_local_range, sigma2_state_read_particles, sigma2_state_read_global, sigma2_state_read_header, &
     &sigma2_state_write_particles, sigma2_state_write_global, sigma2_state_publish, SIGMA2_PROV_RESIDUAL
-use simple_sigma2_state,    only: sigma2_state_candidate_path, sigma2_state_range_path, sigma2_state_prepare_update, &
+use simple_sigma2_state,      only: sigma2_state_candidate_path, sigma2_state_range_path, sigma2_state_prepare_update, &
     &sigma2_state_assemble_candidate
-use simple_matcher_2Dprep,  only: prepimg4align_cart
+use simple_matcher_2Dprep,    only: prepimg4align_cart
 use simple_test_utils
 use simple_test_sigma2_fixture, only: write_test_sigma2_store
-use simple_forked_process,  only: forked_process, FORK_STATUS_FAILED
+use simple_forked_process,      only: forked_process, FORK_STATUS_FAILED
 implicit none
 
 !> evaluates a Euclidean slot after new spectra unprepared it, which must stop
 type, extends(forked_process) :: stale_slot_user
-contains
+  contains
     procedure :: execute => use_stale_slot
 end type stale_slot_user
 
-integer,        parameter :: TEST_BOX        = 24
-integer,        parameter :: SMALL_BOX       = 16
-integer(int64), parameter :: FIXTURE_DIGEST  = 3301_int64
-real(dp),       parameter :: GRADIENT_TOL    = 3.e-2_dp
+integer,        parameter :: TEST_BOX       = 24
+integer,        parameter :: SMALL_BOX      = 16
+integer(int64), parameter :: FIXTURE_DIGEST = 3301_int64
+real(dp),       parameter :: GRADIENT_TOL   = 3.e-2_dp
 ! half-plane against full-disk kernels: single-precision models (the mirrored stencil's summation
 ! order, the shift phase) summed in double precision, a few hundred single-precision ulps
-real(dp), parameter :: HALF_PLANE_TOL  = 1.e-5_dp
+real(dp), parameter :: HALF_PLANE_TOL = 1.e-5_dp
 ! single-precision samples summed in double precision: a few single-precision ulps
-real(dp), parameter :: FORMULA_TOL     = 20._dp*real(epsilon(1.), dp)
-real,     parameter :: LINEARITY_TOL   = 1.e-5
+real(dp), parameter :: FORMULA_TOL   = 20._dp*real(epsilon(1.), dp)
+real,     parameter :: LINEARITY_TOL = 1.e-5
 ! the single-precision kernels' fixture: box and band, poses, block lengths of the float32 partials (the whole band
 ! last), noise levels in units of the signal's rms, and bands from shell 2 and from DC
-integer,  parameter :: SPK_BOX = 96, SPK_KTO = 46, SPK_NPOSES = 3
-integer,  parameter :: SPK_NBLOCKS(4)      = [64, 256, 1024, huge(1)]
-real,     parameter :: SPK_NOISE_LEVELS(2) = [0.5, 4.]
-integer,  parameter :: SPK_BANDS(2,2)      = reshape([2, SPK_KTO, 0, SPK_KTO], [2,2])
+integer, parameter :: SPK_BOX = 96, SPK_KTO = 46, SPK_NPOSES = 3
+integer, parameter :: SPK_NBLOCKS(4)      = [64, 256, 1024, huge(1)]
+real,    parameter :: SPK_NOISE_LEVELS(2) = [0.5, 4.]
+integer, parameter :: SPK_BANDS(2,2)      = reshape([2, SPK_KTO, 0, SPK_KTO], [2,2])
 ! the float32 cc kernel's tolerances against the double kernel (objective, gradient step, Gauss-Newton), twice the
 ! largest errors of a 20-seed calibration at the production block: decision 4 of cont_cc_residual_kernel.md for -O3
 ! (capped), ruling R8 without it (the simd sums then run serially and unfused, so they round differently)
@@ -1867,7 +1867,7 @@ contains
         call calc%kill
         deallocate(p, cline)
 
-      contains
+    contains
 
         function grid_rotation( irot ) result( rotation )
             integer, intent(in) :: irot
@@ -2384,7 +2384,7 @@ contains
             call raws(i)%kill
         end do
 
-      contains
+    contains
 
         subroutine new_batch_calc( calc )
             type(cartft_calc), intent(inout) :: calc
@@ -3168,7 +3168,7 @@ contains
         call cline%kill
         deallocate(p, spproj, cline)
 
-      contains
+    contains
 
         !> ptcl: the signal of particle i, its projection at the true pose times its CTF, real space
         subroutine make_signal( i )

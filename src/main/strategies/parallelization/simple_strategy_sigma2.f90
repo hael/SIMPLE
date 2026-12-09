@@ -1,13 +1,13 @@
 !@descr: canonical sigma2 store steps shared by the refine2D and refine3D strategies
 module simple_strategy_sigma2
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_defs,              only: STDLEN, logfhandle
-use simple_error,             only: simple_exception
-use simple_string,            only: string
-use simple_parameters,        only: parameters
-use simple_builder,           only: builder
-use simple_sigma2_state,      only: sigma2_state_prepare_update
-use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_read_header
+use simple_defs,                   only: STDLEN, logfhandle
+use simple_error,                  only: simple_exception
+use simple_string,                 only: string
+use simple_parameters,             only: parameters
+use simple_builder,                only: builder
+use simple_sigma2_state,           only: sigma2_state_prepare_update
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_read_header
 implicit none
 
 public :: prepare_canonical_sigma_update, read_sigma2_bench_counts, run_commit_sigma2, commit_sigma2_exec
@@ -21,8 +21,8 @@ contains
     !! Read before the iteration's residual commit, so it reports the spectra the iteration scored against.
     subroutine report_sigma2_anchor( params, build, band )
         use, intrinsic :: iso_fortran_env, only: real64
-        use simple_sigma2_anchor, only: sigma2_anchor_band_stats
-        use simple_string_utils,  only: fmt_dec, log_item, int2str
+        use simple_sigma2_anchor,          only: sigma2_anchor_band_stats
+        use simple_string_utils,           only: fmt_dec, log_item, int2str
         type(parameters), intent(in) :: params
         type(builder),    intent(in) :: build
         integer,          intent(in) :: band(2)
@@ -159,9 +159,9 @@ contains
     subroutine commit_sigma2_exec( params, build, which_iter, nthr )
         use simple_core_module_api
         use simple_refine3D_provenance, only: publish_reuse_provenance
-        use simple_sigma2_state,      only: sigma2_state_candidate_path, sigma2_state_assemble_candidate, &
+        use simple_sigma2_state,        only: sigma2_state_candidate_path, sigma2_state_assemble_candidate, &
             &sigma2_state_range_path, sigma2_state_next_generation
-        use simple_sigma2_state_file, only: sigma2_state_publish
+        use simple_sigma2_state_file,   only: sigma2_state_publish
         !$ use omp_lib,               only: omp_set_num_threads
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build

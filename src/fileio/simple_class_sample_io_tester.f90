@@ -3,12 +3,12 @@
 ! checkpoint: field-by-field round trip (class-average group included), empty classes, replacement of a
 ! previously allocated array.
 module simple_class_sample_io_tester
-use simple_test_utils          ! assertions etc.
-use simple_type_defs,          only: class_sample
-use simple_string,             only: string
-use simple_string_utils,       only: int2str
-use simple_syslib,             only: del_file, file_exists
-use simple_class_sample_io,    only: write_class_samples, read_class_samples, deallocate_class_samples
+use simple_test_utils ! assertions etc.
+use simple_type_defs,       only: class_sample
+use simple_string,          only: string
+use simple_string_utils,    only: int2str
+use simple_syslib,          only: del_file, file_exists
+use simple_class_sample_io, only: write_class_samples, read_class_samples, deallocate_class_samples
 implicit none
 private
 public :: run_all_class_sample_io_tests
@@ -39,8 +39,8 @@ contains
         cs(1)%nsample = 1
         cs(2)%nsample = 1
         cs(3)%nsample = 3
-        cs(1)%group   = 3   ! a class-average group of balance=cavg
-        cs(2)%group   = 0   ! its own group
+        cs(1)%group   = 3 ! a class-average group of balance=cavg
+        cs(2)%group   = 0 ! its own group
         cs(3)%group   = 3
         allocate(cs(1)%pinds(1), source=[42])
         allocate(cs(2)%pinds(2), source=[5, 9])
@@ -95,7 +95,7 @@ contains
         cs(1)%clsind = 1
         cs(1)%pop    = 2
         allocate(cs(1)%pinds(2), source=[8, 6])
-        cs(2)%clsind = 4   ! empty: no pinds
+        cs(2)%clsind = 4 ! empty: no pinds
         cs(2)%group  = 2
         cs(3)%clsind = 5
         cs(3)%pop    = 1
@@ -126,7 +126,7 @@ contains
         allocate(cs_read(5))
         cs_read(1)%clsind = 99
         allocate(cs_read(1)%pinds(3), source=[1, 2, 3])
-        allocate(cs_read(1)%ccs(3),   source=[1., 1., 1.])   ! a ranked array: no scores survive the read
+        allocate(cs_read(1)%ccs(3),   source=[1., 1., 1.]) ! a ranked array: no scores survive the read
         call make_ragged(cs)
         call del_file(string(CS_FILE))
         call write_class_samples(cs, string(CS_FILE))

@@ -23,7 +23,7 @@ call get_command_argument(1, xarg, cmdlen, cmdstat)
 call get_command(entire_line)
 pos = index(xarg, '=') ! position of '='
 call cmdline_err(cmdstat, cmdlen, xarg, pos)
-prg = xarg(pos+1:)     ! this is the program name
+prg = xarg(pos+1:) ! this is the program name
 ! make UI
 call make_test_ui
 if( str_has_substr(entire_line, 'test=list') )then

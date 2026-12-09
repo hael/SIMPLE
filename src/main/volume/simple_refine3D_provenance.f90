@@ -163,15 +163,15 @@ contains
         mask_kind = self%automsk
         if( mask_kind == 'no' ) return
         select case(trim(mask_kind))
-        case('density','nu','order')
-            mask = get_fpath(self%anchor)//state_envelope_fname(mask_kind,state)
-            if( .not. self%contains_file(mask) )then
-                mask_kind = 'density'
+            case('density','nu','order')
                 mask = get_fpath(self%anchor)//state_envelope_fname(mask_kind,state)
-            endif
-            if( .not. self%contains_file(mask) ) THROW_HARD('display mask missing from reference set')
-        case default
-            THROW_HARD('invalid recorded automask for display')
+                if( .not. self%contains_file(mask) )then
+                    mask_kind = 'density'
+                    mask = get_fpath(self%anchor)//state_envelope_fname(mask_kind,state)
+                endif
+                if( .not. self%contains_file(mask) ) THROW_HARD('display mask missing from reference set')
+            case default
+                THROW_HARD('invalid recorded automask for display')
         end select
     end subroutine display_sources
 

@@ -7,7 +7,7 @@ implicit none
 public :: qsys_pbs
 private
 
-integer, parameter :: MAXENVITEMS=100
+integer, parameter :: MAXENVITEMS = 100
 
 type, extends(qsys_base) :: qsys_pbs
     private
@@ -87,36 +87,36 @@ contains
         call key%kill
         ! write default instructions
         if( write2file )then
-            write(fhandle,'(a)') '#PBS -V'  ! environment copy
+            write(fhandle,'(a)') '#PBS -V' ! environment copy
             write(fhandle,'(a)') '#PBS -o outfile.%j'
             write(fhandle,'(a)') '#PBS -e errfile.%j'
             write(fhandle,'(a)') '#PBS -m a'
         else
-            write(logfhandle,'(a)') '#PBS -V'  ! environment copy
+            write(logfhandle,'(a)') '#PBS -V' ! environment copy
             write(logfhandle,'(a)') '#PBS -o outfile.%j'
             write(logfhandle,'(a)') '#PBS -e errfile.%j'
             write(logfhandle,'(a)') '#PBS -m a'
         endif
 
-        contains
+    contains
 
-            subroutine write_formatted(cmd, val, delimiter)
-                character(len=*),           intent(in) :: cmd, val
-                character(len=*), optional, intent(in) :: delimiter
-                if(present(delimiter))then
-                    if( write2file )then
-                        write(fhandle,'(a)') trim(cmd)//trim(delimiter)//trim(val)
-                    else
-                        write(logfhandle,'(a)') trim(cmd)//trim(delimiter)//trim(val)
-                    endif
+        subroutine write_formatted(cmd, val, delimiter)
+            character(len=*),           intent(in) :: cmd, val
+            character(len=*), optional, intent(in) :: delimiter
+            if(present(delimiter))then
+                if( write2file )then
+                    write(fhandle,'(a)') trim(cmd)//trim(delimiter)//trim(val)
                 else
-                    if( write2file )then
-                        write(fhandle,'(a)') trim(cmd)//' '//trim(val)
-                    else
-                        write(logfhandle,'(a)') trim(cmd)//' '//trim(val)
-                    endif
+                    write(logfhandle,'(a)') trim(cmd)//trim(delimiter)//trim(val)
                 endif
-            end subroutine write_formatted
+            else
+                if( write2file )then
+                    write(fhandle,'(a)') trim(cmd)//' '//trim(val)
+                else
+                    write(logfhandle,'(a)') trim(cmd)//' '//trim(val)
+                endif
+            endif
+        end subroutine write_formatted
 
     end subroutine write_pbs_header
 

@@ -22,10 +22,10 @@ public :: SPAN_GAP_BUDGET, SPAN_SCRATCH_CAP, PREFETCH_WINDOW_BYTES, PREFETCH_MAX
 private
 #include "simple_local_flags.inc"
 
-integer(int64), parameter :: SPAN_GAP_BUDGET       = 2_int64   * 1024_int64**2  !< file bytes a span may bridge between needed images
-integer(int64), parameter :: SPAN_SCRATCH_CAP      = 64_int64  * 1024_int64**2  !< raw span scratch of a session, all streams
-integer(int64), parameter :: PREFETCH_WINDOW_BYTES = 128_int64 * 1024_int64**2  !< bytes read ahead into the window
-integer,        parameter :: PREFETCH_MAX_STACKS   = 64                         !< stacks held open for the next batch
+integer(int64), parameter :: SPAN_GAP_BUDGET       = 2_int64   * 1024_int64**2 !< file bytes a span may bridge between needed images
+integer(int64), parameter :: SPAN_SCRATCH_CAP      = 64_int64  * 1024_int64**2 !< raw span scratch of a session, all streams
+integer(int64), parameter :: PREFETCH_WINDOW_BYTES = 128_int64 * 1024_int64**2 !< bytes read ahead into the window
+integer,        parameter :: PREFETCH_MAX_STACKS   = 64 !< stacks held open for the next batch
 ! outcomes of opening and reading a stack, reported after the parallel region
 integer, parameter :: ST_OK = 0, ST_OPEN = 1, ST_HEADER = 2, ST_DIMS = 3, ST_INDEX = 4, ST_SHORT = 5, ST_READ = 6
 
@@ -59,16 +59,16 @@ end type raw_scratch
 
 type :: stack_read_session
     private
-    type(open_stack), allocatable  :: held(:)            !< stacks kept open: the boundary stack and the window's
-    type(window_span), allocatable :: wspans(:)          !< the spans in the window
-    type(raw_scratch), allocatable :: bufs(:)            !< raw span scratch, one per stream
+    type(open_stack), allocatable  :: held(:) !< stacks kept open: the boundary stack and the window's
+    type(window_span), allocatable :: wspans(:) !< the spans in the window
+    type(raw_scratch), allocatable :: bufs(:) !< raw span scratch, one per stream
     integer(kind=1), pointer       :: wbuf(:)  => null() !< the window, owned by the producer
     type(stack_read_counts)        :: counts
     type(c_ptr)                    :: producer = c_null_ptr
     real                           :: smpd     = 0.
     integer                        :: box      = 0, nstreams = 0, nheld = 0, nwsp = 0
     logical                        :: l_report = .false., exists = .false.
-contains
+  contains
     procedure          :: new
     procedure          :: read
     procedure          :: prefetch

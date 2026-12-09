@@ -61,12 +61,12 @@ contains
     end subroutine exec_ctfops
 
     subroutine exec_ctf_correct( self, cline )
-        use simple_matcher_ptcl_io,     only: prepimgbatch, killimgbatch, read_imgbatch
-        use simple_ori,                 only: ori
-        use simple_ctf,                 only: ctf
-        use simple_estimate_ssnr,       only: fsc2wiener_regularizer
-        use simple_fileio,              only: file2rarr
-        use simple_memoize_ft_maps,     only: memoize_ft_maps, forget_ft_maps
+        use simple_matcher_ptcl_io, only: prepimgbatch, killimgbatch, read_imgbatch
+        use simple_ori,             only: ori
+        use simple_ctf,             only: ctf
+        use simple_estimate_ssnr,   only: fsc2wiener_regularizer
+        use simple_fileio,          only: file2rarr
+        use simple_memoize_ft_maps, only: memoize_ft_maps, forget_ft_maps
         class(commander_ctf_correct), intent(inout) :: self
         class(cmdline),               intent(inout) :: cline
         type(image), allocatable :: imgs(:)

@@ -434,15 +434,15 @@ contains
         clock_rate = 1_int64
         if( self%benchmark_measure_fft ) call system_clock(plan_start, clock_rate)
         self%plan_fwd1_many = fftwf_plan_many_dft( rank, n, howmany, &
-        &self%cmat2_many(1)%c, inembed, istride, idist, &
-        &self%cmat2_many(1)%c, onembed, ostride, odist, FFTW_FORWARD, plan_flags)
+            &self%cmat2_many(1)%c, inembed, istride, idist, &
+            &self%cmat2_many(1)%c, onembed, ostride, odist, FFTW_FORWARD, plan_flags)
         if( .not. c_associated(self%plan_fwd1_many) ) THROW_HARD('FFTW failed to create plan_fwd1_many')
         ! joint continuous evaluator: objective + d/dsx + d/dsy sections in
         ! one batched execution over 3*nk contiguous columns
         howmany = int(3 * self%nk, c_int)
         self%plan_fwd3_many = fftwf_plan_many_dft( rank, n, howmany, &
-        &self%cmat_joint_many(1)%c, inembed, istride, idist, &
-        &self%cmat_joint_many(1)%c, onembed, ostride, odist, FFTW_FORWARD, plan_flags)
+            &self%cmat_joint_many(1)%c, inembed, istride, idist, &
+            &self%cmat_joint_many(1)%c, onembed, ostride, odist, FFTW_FORWARD, plan_flags)
         if( .not. c_associated(self%plan_fwd3_many) ) THROW_HARD('FFTW failed to create plan_fwd3_many')
         howmany = int(self%nk, c_int)
         ! Input complex length is (n/2+1) = pftsz+1
@@ -452,7 +452,7 @@ contains
         ! We use the same in-place padding convention as your existing code (nrots+2),
         ! but for plan_many we pass onembed=n (FFTW uses stride/dist to walk outputs).
         self%plan_bwd1_single = fftwf_plan_dft_c2r_1d( int(self%nrots, c_int), &
-        &self%crvec1(1)%c, self%crvec1(1)%r, plan_flags )
+            &self%crvec1(1)%c, self%crvec1(1)%r, plan_flags )
         if( .not. c_associated(self%plan_bwd1_single) ) THROW_HARD('FFTW failed to create plan_bwd1_single')
         ! Plan the many R2C transforms for CTF2 memoization
         rank       = 1_c_int
@@ -467,8 +467,8 @@ contains
         ostride    = 1_c_int
         odist      = int(self%pftsz+1, c_int)
         self%plan_mem_r2c_many = fftwf_plan_many_dft_r2c( rank, n, howmany, &
-        &self%crmat1_many(1)%r, inembed, istride, idist, &
-        &self%crmat1_many(1)%c, onembed, ostride, odist, plan_flags )
+            &self%crmat1_many(1)%r, inembed, istride, idist, &
+            &self%crmat1_many(1)%c, onembed, ostride, odist, plan_flags )
         if( .not. c_associated(self%plan_mem_r2c_many) ) THROW_HARD('FFTW failed to create plan_mem_r2c_many')
         if( present(nmany_refs) )then
             if( nmany_refs < 1 )then

@@ -3,9 +3,9 @@ module simple_commanders_euclid_distr
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int64, real32
 use simple_commanders_api
-use simple_ptcl_layout, only: ptcl_layout_digest
+use simple_ptcl_layout,       only: ptcl_layout_digest
 use simple_sigma2_pspec_sums, only: pspec_part_sums_fname, read_pspec_part_sums, bootstrap_seed_spectra, sum_valid_records
-use simple_sigma2_state, only: sigma2_state_candidate_path
+use simple_sigma2_state,      only: sigma2_state_candidate_path
 use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_create_candidate, &
     &sigma2_state_init_header, sigma2_state_read_header, sigma2_state_read_particles, &
     &sigma2_state_write_particles, sigma2_state_write_global, sigma2_state_validate_file, &

@@ -1,10 +1,10 @@
 !@descr: unit tests for local half-map Wiener sharpening and its confidence products
 module simple_halfmap_enhancer_tester
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_defs,            only: DP, logfhandle
-use simple_image,           only: image
-use simple_halfmap_enhancer, only: halfmap_enhancer
-use simple_test_utils,      only: assert_real, assert_true, set_fixed_seed
+use simple_defs,                   only: DP, logfhandle
+use simple_image,                  only: image
+use simple_halfmap_enhancer,       only: halfmap_enhancer
+use simple_test_utils,             only: assert_real, assert_true, set_fixed_seed
 implicit none
 private
 

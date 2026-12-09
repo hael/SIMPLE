@@ -14,19 +14,19 @@ submodule (simple_stream_stage_solve3D) simple_stream_stage_solve3D_tester
 use, intrinsic :: iso_c_binding, only: c_int
 use unix,                        only: c_pipe, c_close, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
 use json_module,                 only: json_core, json_value
-use simple_test_utils,                                only: assert_char, assert_false, assert_int, assert_real, assert_true, enter_fixture, leave_fixture, tests_failed
-use simple_fileio,                                    only: arr2file, simple_touch
-use simple_image,                                     only: image
-use simple_ori,                                       only: ori
-use simple_strategy3D_cont,                           only: cont_seed_is_valid
-use simple_gui_metadata_types,                        only: GUI_METADATA_STREAM_UPDATE_TYPE
+use simple_test_utils,           only: assert_char, assert_false, assert_int, assert_real, assert_true, enter_fixture, leave_fixture, tests_failed
+use simple_fileio,               only: arr2file, simple_touch
+use simple_image,                only: image
+use simple_ori,                  only: ori
+use simple_strategy3D_cont,      only: cont_seed_is_valid
+use simple_gui_metadata_types,   only: GUI_METADATA_STREAM_UPDATE_TYPE
 implicit none
 
 character(len=*), parameter :: TEST_PROJFILE = 'test_solve3D.simple'
 character(len=*), parameter :: UPSTREAM      = 'pool2D' ! the pool 2D stage directory (dir_target)
 integer,          parameter :: NSTATES       = 3
 integer,          parameter :: VOL_BOX       = 16
-integer,          parameter :: DOCK_BOX      = 64       ! the docking's smallest box (dock_vols)
+integer,          parameter :: DOCK_BOX      = 64 ! the docking's smallest box (dock_vols)
 real,             parameter :: VOL_SMPD      = 2.0
 
 contains

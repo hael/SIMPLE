@@ -21,63 +21,63 @@ type ctf_estimate_cost1D
     class(ctfparams), pointer :: parms !< For microscope characteristics
     real, pointer             :: spec1d(:)
     logical, pointer          :: resmsk(:)
-    type(ctf)                 :: tfun  !< Transfer function
+    type(ctf)                 :: tfun !< Transfer function
     integer                   :: reslims1d(2) = 0
-    contains
-        procedure, private :: init1D
-        procedure, private :: cost1D
-        procedure, private :: kill1D
-        procedure          :: init => init1D
-        procedure          :: cost => cost1D
-        procedure          :: kill => kill1D
+  contains
+    procedure, private :: init1D
+    procedure, private :: cost1D
+    procedure, private :: kill1D
+    procedure          :: init => init1D
+    procedure          :: cost => cost1D
+    procedure          :: kill => kill1D
 end type ctf_estimate_cost1D
 
 type ctf_estimate_cost2D
     private
-    class(image), pointer     :: pspec             !< reference SQRT( power spectrum )
-    class(ctfparams), pointer :: parms             !< For microscope characteristics
-    integer, pointer          :: inds(:,:)         !< Mask indices
-    type(opt_spec)            :: ospec             !< optimizer specification
-    type(opt_de)              :: diffevol          !< DE optimizer
-    type(ctf)                 :: tfun              !< Transfer function
+    class(image), pointer     :: pspec !< reference SQRT( power spectrum )
+    class(ctfparams), pointer :: parms !< For microscope characteristics
+    integer, pointer          :: inds(:,:) !< Mask indices
+    type(opt_spec)            :: ospec !< optimizer specification
+    type(opt_de)              :: diffevol !< DE optimizer
+    type(ctf)                 :: tfun !< Transfer function
     real                      :: astigtol   = 0.05 !< Astigmatic tolerance
-    integer                   :: ndim       = 0    !< # of dimensions to optimize
+    integer                   :: ndim       = 0 !< # of dimensions to optimize
     integer                   :: ldim(3)    = 0
     integer                   :: flims(3,2) = 0
     integer                   :: ninds      = 0
-    contains
-        procedure, private :: init2D
-        procedure          :: minimize
-        procedure, private :: cost2D
-        procedure, private :: calc_cost2D
-        procedure, private :: kill2D
-        procedure          :: init => init2D
-        procedure          :: kill => kill2D
+  contains
+    procedure, private :: init2D
+    procedure          :: minimize
+    procedure, private :: cost2D
+    procedure, private :: calc_cost2D
+    procedure, private :: kill2D
+    procedure          :: init => init2D
+    procedure          :: kill => kill2D
 end type ctf_estimate_cost2D
 
 type ctf_estimate_cost4Dcont
     private
-    class(image), pointer     :: pspec            => null()                               !< reference SQRT( power spectrum ) normalized
-    class(ctfparams), pointer :: parms            => null()                               !< For microscope characteristics
-    class(optimizer), pointer :: opt_obj          => null()                               !< optimizer object
-    integer, pointer          :: inds(:,:)                                                !< Mask indices
-    type(opt_spec)            :: ospec                                                    !< optimizer specification object
+    class(image), pointer     :: pspec            => null() !< reference SQRT( power spectrum ) normalized
+    class(ctfparams), pointer :: parms            => null() !< For microscope characteristics
+    class(optimizer), pointer :: opt_obj          => null() !< optimizer object
+    integer, pointer          :: inds(:,:) !< Mask indices
+    type(opt_spec)            :: ospec !< optimizer specification object
     real(dp)                  :: kv, cs, angast, phshift, smpd, amp_contr_const, wl, wlsq ! CTF
-    real(dp)                  :: conversionfactor = 0.d0                                  ! unit conversion
-    real(dp)                  :: astigtol         = 0.05d0                                !< Astigmatic tolerance (microns)
+    real(dp)                  :: conversionfactor = 0.d0 ! unit conversion
+    real(dp)                  :: astigtol         = 0.05d0 !< Astigmatic tolerance (microns)
     character(len=8)          :: solver           = CTF_CONT_SOLVER
-    integer                   :: ndim             = 0                                     !< # of dimensions to optimize
-    integer                   :: ldim(3)          = 0                                     !< dimensions of spectrum
-    integer                   :: flims(3,2)       = 0                                     !< fourier limits
-    integer                   :: ninds            = 0                                     !< number of pixels to correlate
-    contains
-        procedure, private :: init4Dcont
-        procedure, private :: minimize4Dcont
-        procedure, private :: fdf
-        procedure, private :: kill4Dcont
-        procedure          :: init      => init4Dcont
-        procedure          :: minimize  => minimize4Dcont
-        procedure          :: kill      => kill4Dcont
+    integer                   :: ndim             = 0 !< # of dimensions to optimize
+    integer                   :: ldim(3)          = 0 !< dimensions of spectrum
+    integer                   :: flims(3,2)       = 0 !< fourier limits
+    integer                   :: ninds            = 0 !< number of pixels to correlate
+  contains
+    procedure, private :: init4Dcont
+    procedure, private :: minimize4Dcont
+    procedure, private :: fdf
+    procedure, private :: kill4Dcont
+    procedure          :: init      => init4Dcont
+    procedure          :: minimize  => minimize4Dcont
+    procedure          :: kill      => kill4Dcont
 end type ctf_estimate_cost4Dcont
 
 interface
@@ -180,7 +180,7 @@ contains
 
     real function cost1D( self, df, phshift )
         class(ctf_estimate_cost1D), intent(inout) :: self
-        real,                       intent(in)    :: df      !< average defocus
+        real,                       intent(in)    :: df !< average defocus
         real,                       intent(in)    :: phshift !< canonical additive CTF phase shift
         real     :: spaFreqSq
         real(dp) :: ctf_sqsum,dotproduct,tval,corr,ctf_sum
@@ -256,7 +256,7 @@ contains
         real,     intent(in)    :: vec(D)
         cost2D_wrapper = 1.
         select type(self)
-        class is(ctf_estimate_cost2D)
+            class is(ctf_estimate_cost2D)
                 cost2D_wrapper = self%cost2D(D, vec)
             class DEFAULT
                 THROW_HARD('Forbidden type; cost_wrapper')
@@ -293,9 +293,9 @@ contains
     ! spectrum (the model) and the pre-processed micrograph spectrum (the data)
     real function calc_cost2D( self, dfx, dfy, angast, phshift )
         class(ctf_estimate_cost2D), intent(inout) :: self
-        real,                       intent(in)    :: dfx     !< defocus x-axis
-        real,                       intent(in)    :: dfy     !< defocus y-axis
-        real,                       intent(in)    :: angast  !< angle of astigmatism
+        real,                       intent(in)    :: dfx !< defocus x-axis
+        real,                       intent(in)    :: dfy !< defocus y-axis
+        real,                       intent(in)    :: angast !< angle of astigmatism
         real,                       intent(in)    :: phshift !< additive phase shift (radians)
         real, pointer :: prmat(:,:,:)
         real     :: ang, spaFreqSq
@@ -343,7 +343,7 @@ contains
         real(dp), intent(inout) :: vec(D)
         real(dp), intent(out)   :: f, grad(D)
         select type(self)
-        class is(ctf_estimate_cost4Dcont)
+            class is(ctf_estimate_cost4Dcont)
                 call self%fdf(D, vec, f, grad)
             class DEFAULT
                 THROW_HARD('Forbidden type; fdf_costfun')
@@ -356,7 +356,7 @@ contains
         real(dp), intent(inout) :: vec(D)
         real(dp), intent(out)   :: f, grad(D), curv(D,D)
         select type(self)
-        class is(ctf_estimate_cost4Dcont)
+            class is(ctf_estimate_cost4Dcont)
                 call self%fdf(D, vec, f, grad, curv)
             class DEFAULT
                 THROW_HARD('Forbidden type; fdfcurv_costfun')
@@ -370,7 +370,7 @@ contains
         real(dp), intent(out)   :: grad(D)
         real(dp) :: f
         select type(self)
-        class is(ctf_estimate_cost4Dcont)
+            class is(ctf_estimate_cost4Dcont)
                 call self%fdf(D, vec, f, grad )
             class DEFAULT
                 THROW_HARD('Forbidden type; fdf_costfun')
@@ -384,7 +384,7 @@ contains
         real(dp) :: grad(D)
         f_costfun = 1.d0
         select type(self)
-        class is(ctf_estimate_cost4Dcont)
+            class is(ctf_estimate_cost4Dcont)
                 call self%fdf(D, vec, f_costfun, grad )
             class DEFAULT
                 THROW_HARD('Forbidden type; f_costfun')
@@ -408,12 +408,12 @@ contains
         integer  :: h,mh,k,mk, i,j, l, m
         logical  :: l_curv
         ! variables
-        dfx = vec(1) * self%conversionfactor    ! pixels
-        dfy = vec(2) * self%conversionfactor    ! pixels
+        dfx = vec(1) * self%conversionfactor ! pixels
+        dfy = vec(2) * self%conversionfactor ! pixels
         angast = self%angast
-        if( D >= 3 ) angast = vec(3)            ! radians
+        if( D >= 3 ) angast = vec(3) ! radians
         phshift = self%phshift
-        if( D == 4 ) phshift = vec(4)           ! radians
+        if( D == 4 ) phshift = vec(4) ! radians
         phshift = phshift + self%amp_contr_const
         ! init
         call self%pspec%get_rmat_ptr(prmat)

@@ -1,75 +1,73 @@
 ---
 name: simple-fortran-style
-description: Use when writing or editing SIMPLE Fortran (.f90) and before handing it off, and when asked to tidy, format or align code. Covers the declaration-block layout rule of procedures and derived types (dummy, attributed-local and plain-local tables, the intent column, `=` and trailing-comment alignment, declaration order) and the scripts/align_fortran_decls.py tool that applies and checks it library-wide.
+description: Use when writing or formatting SIMPLE Fortran declarations. Covers source order, local alignment of intent and ::, trailing comments, and the declaration formatter and its checks.
 ---
 
-# Fortran layout in SIMPLE
+# Fortran declaration layout in SIMPLE
 
-Layout is mechanical: a tool applies it, never hand-align. Run it on what you touched before
-handing off; it changes whitespace and the order of declaration lines only, and is idempotent.
+Keep declaration order meaningful to the reader. In an interface, declare arguments in
+signature order where their dependencies allow it. In a procedure, keep related locals
+together and put a group comment immediately above the declarations it describes.
+The formatter preserves declaration and attribute order, literals, blank lines,
+preprocessor lines, and comments.
 
-```
-python3 scripts/align_fortran_decls.py <file.f90> ...     # rewrite
-python3 scripts/align_fortran_decls.py --check            # whole library: list files that differ, exit 1
-```
+Start module-level imports, declarations, and `interface` blocks in column one.
+Indent type components and procedure signatures inside an interface by four spaces.
+Indent the procedure's imports, argument declarations and continued signature lines
+by a further four spaces. Contained procedures and each level of their executable
+blocks use four spaces. Align a procedure's `contains` and `end` with its opening
+statement. In a derived type, indent `contains` by two spaces and its bindings by four.
 
-No file argument means every tracked `.f90` outside `src/extlibs/`. The tool refuses a rewrite
-that changes any other text. Standard library only, so the Python floor of `CLAUDE.md` holds.
+## Local alignment
 
-## The rule: procedures, programs, interface bodies
-
-A **section** is a run of adjacent declaration lines at one indent; a blank line, a comment, a
-preprocessor line or any other statement ends it. Its lines are ordered **dummies, attributed
-locals, plain locals**, each group in its original order, and each group is a table whose columns
-pad to the widest cell:
-
-- **Dummies** (an `intent(...)`): `type[, other attributes],` | `intent(...)` | `::`. `optional`,
-  `allocatable`, `pointer` stay with the type, so the `intent` column lines up. A `procedure(...)`
-  dummy sits in the table with no intent cell.
-- **Attributed locals** (`allocatable`, `pointer`, `parameter`, ...): `type,` | attributes | `::`.
-  Always their own table, never folded into the plain one.
-- **Plain locals**: `type` | `::`.
-- After `::`, single-entity initializers align their `=` / `=>` within the table; a trailing
-  comment goes one space after the widest code line that has one.
-- A continued declaration (`&`) moves and aligns by its first line and keeps its continuation
-  lines. The tool leaves a section in its order when moving a line would put a name before the
-  declaration it uses.
+- Adjacent declarations in a module, procedure or interface at the same indent
+  share columns while their layouts match.
+  Lines with `intent(...)` align `intent` and `::`. A `procedure(...)` line without
+  attributes can join this run. Declarations with other attributes align the type,
+  attributes and `::`. Plain declarations align `::`. Each change of layout starts
+  a new run in place. A blank line, standalone comment or other statement ends the run.
+- For new dummy declarations, write `optional`, `allocatable` or `pointer` before
+  `intent(...)`. The formatter accepts the existing attribute order on each line.
+- Within a derived type, adjacent components share one `::` column. Within any run,
+  single-entity initializers align their `=` or `=>`.
+- A trailing comment starts one space after the code, including on executable
+  statements and continuation lines. In a continued declaration, only the first
+  line participates in column alignment.
+  A comment on the first line of a continued declaration ends the alignment run.
+- Type-bound bindings, statements with semicolons and tab-indented declarations
+  are outside declaration alignment. For `use ..., only:` see
+  [simple-modern-fortran](../simple-modern-fortran/SKILL.md).
 
 ```fortran
-        class(cmdline),    intent(inout) :: cline_here
-        integer,           intent(in)    :: iter_here
-        logical, optional, intent(in)    :: l_carry
-        type(sp_project), allocatable :: spproj !< read after every switch
-        type(string),     allocatable :: seed_vols(:)
-        type(cmdline) :: cline_rec, cline_sigma
-        real          :: smpd
+        class(cmdline),    intent(inout) :: cline
+        integer,           intent(in)    :: iter
+        logical, optional, intent(in)    :: carry
+        ! CTF kernel scalars (precomputed)
+        real    :: sum_df, diff_df
+        integer :: shell
+        character(len=:), allocatable :: msg
 ```
 
-## Derived types
+## Format and check
 
-Components (before `contains`) are one table per run of adjacent lines: `type[, attributes]` |
-`::`, with `=` and comments aligned as above. Components are never reordered: their order is
-the layout.
+Pass the files being edited to the formatter. Its standard-library mode aligns declaration
+blocks and adjacent `use ..., only:` statements. Add `--indent` for the full structural
+format with findent 4.4.3 on PATH. This also indents continued imports and signatures
+one level and retains hanging alignment in expressions. Keep the original indentation
+inside continued character literals because CPP can include it in a macro argument's
+string value. Check mode reports differences
+with exit status 1. Without paths it visits tracked `.f90` files outside `src/extlibs/`.
 
-## Not touched
+```sh
+python3 scripts/align_fortran_decls.py --indent src/defs/simple_fftw3.f90
+python3 scripts/align_fortran_decls.py --indent --check
+python3 scripts/simple_check.py decl_layout
+python3 -m unittest discover -s scripts/tests -p test_align_fortran_decls.py
+```
 
-Module-level variables, type-bound `procedure`/`generic`/`final` lines, `use` lines (align
-`only:` as `simple-modern-fortran` says) and anything in a file under `src/extlibs/`.
+The repository-wide `decl_layout` gate applies the same strict declaration, import
+and trailing-comment rules as the formatter.
 
-## Writing code that stays tidy
-
-- Write dummies first, then locals; the tool sorts the rest, but a comment or blank line inside
-  a block splits the section and the tables, so keep a procedure's declarations contiguous.
-- No tabs in indents and no `;` between statements: the tool skips such lines.
-- After a generated or bulk edit, rerun `--check` and fix by running the tool, not by hand; the
-  fast gate fails on a file the tool would change.
-- A library-wide pass is its own commit (style only), built and run through the fast gate, as the
-  2026-11-24 pass was.
-
-## Extending the tool
-
-The rule lives in `scripts/align_fortran_decls.py` (module docstring, `Decl`, `format_table`,
-`reorder`), on the shared helpers of `scripts/fsrc.py`. The fast gate runs it as the `decl_layout`
-check (`python3 scripts/simple_check.py decl_layout`), which lists the files the tool would change.
-A rule change means changing the tool, rerunning it over the library and updating this file
-together; never leave the tool and the code disagreeing.
+Keep the rule, its [implementation](../../../scripts/align_fortran_decls.py), and the
+[regression fixtures](../../../scripts/tests/test_align_fortran_decls.py) together when
+changing layout. The fast gate runs the fixtures and the repository layout check.

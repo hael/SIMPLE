@@ -1,19 +1,19 @@
 !@descr: learn-mode training-table reader and model search for class-average quality
 module simple_cavg_quality_learn
-use simple_defs,               only: logfhandle, LONGSTRLEN, XLONGSTRLEN
-use simple_error,              only: simple_exception
-use simple_string,             only: string
-use simple_string_utils,       only: str2int, str2real, str_is_true, csv_field
-use simple_cavg_quality_feats, only: cavg_quality_feature_name, cavg_quality_feature_family, cavg_quality_bank_size, &
+use simple_defs,                   only: logfhandle, LONGSTRLEN, XLONGSTRLEN
+use simple_error,                  only: simple_exception
+use simple_string,                 only: string
+use simple_string_utils,           only: str2int, str2real, str_is_true, csv_field
+use simple_cavg_quality_feats,     only: cavg_quality_feature_name, cavg_quality_feature_family, cavg_quality_bank_size, &
     I_NEG_LOCVAR_FG, I_CC_AREA_FRAC, I_BP40_100_CENTER_EDGE_VAR
-use simple_cavg_quality_model, only: cavg_quality_model
-use simple_cavg_quality_stats, only: calc_confusion, calc_binary_metrics
-use simple_cavg_quality_types, only: CAVG_QUALITY_NFEATS, CAVG_QUALITY_TRAINING_VERSION, EPS, &
+use simple_cavg_quality_model,     only: cavg_quality_model
+use simple_cavg_quality_stats,     only: calc_confusion, calc_binary_metrics
+use simple_cavg_quality_types,     only: CAVG_QUALITY_NFEATS, CAVG_QUALITY_TRAINING_VERSION, EPS, &
     CAVG_QUALITY_CONTEXT_CHUNK, CAVG_QUALITY_CONTEXT_POOL, CAVG_QUALITY_CONTEXT_SIEVE, CAVG_QUALITY_CONTEXT_NANO, &
     CAVG_RELATIONAL_SCHEMA_NONE, CAVG_RELATIONAL_SCHEMA_CORR_KNN_SIGNAL_V1, &
     cavg_quality_model_spec, cavg_quality_result, cavg_quality_training_dataset, cavg_quality_learn_diagnostics
 use simple_cavg_quality_relations, only: CAVG_RELATIONAL_FEATURE_NAME
-use simple_quality_logistic,   only: quality_logistic_problem, logistic_dataset_class_weights, robust_macro_score, &
+use simple_quality_logistic,       only: quality_logistic_problem, logistic_dataset_class_weights, robust_macro_score, &
     logistic_role => dataset_learn_role, LEARN_ROLE_SKIP, LEARN_ROLE_BALANCED, LEARN_ROLE_RECALL_ONLY, &
     LEARN_ROLE_SPECIFICITY_ONLY, LOGISTIC_LAMBDAS, LOGISTIC_THRESHOLDS, LEARN_ROBUST_TAIL_FRAC, &
     LEARN_ROBUST_TAIL_WEIGHT, LEARN_BALANCED_GOOD_LOSS_WEIGHT, LEARN_BALANCED_BAD_LOSS_WEIGHT
@@ -191,17 +191,17 @@ contains
         end do
         call problem%finalize()
 
-        contains
+    contains
 
-            subroutine set_row( weight )
-                real(kind=8), intent(in) :: weight
-                if( has_relational )then
-                    call problem%set_row(iobs, dsets(ids)%features(irow,:), dsets(ids)%manual_states(irow) > 0, &
-                        weight, dsets(ids)%relational_feature(irow))
-                else
-                    call problem%set_row(iobs, dsets(ids)%features(irow,:), dsets(ids)%manual_states(irow) > 0, weight)
-                endif
-            end subroutine set_row
+        subroutine set_row( weight )
+            real(kind=8), intent(in) :: weight
+            if( has_relational )then
+                call problem%set_row(iobs, dsets(ids)%features(irow,:), dsets(ids)%manual_states(irow) > 0, &
+                    weight, dsets(ids)%relational_feature(irow))
+            else
+                call problem%set_row(iobs, dsets(ids)%features(irow,:), dsets(ids)%manual_states(irow) > 0, weight)
+            endif
+        end subroutine set_row
 
     end subroutine build_logistic_problem
 
@@ -293,7 +293,7 @@ contains
     end subroutine evaluate_cavg_quality_model
 
     subroutine evaluate_cavg_quality_result( quality, reference_states, relational_feature, model, dataset_id, &
-                                             report_fname )
+        report_fname )
         type(cavg_quality_result), intent(in) :: quality
         integer,                   intent(in) :: reference_states(:)
         real,                      intent(in) :: relational_feature(:)
@@ -555,25 +555,25 @@ contains
         key   = trim(adjustl(tmp(3:ieq-1)))
         value = trim(adjustl(tmp(ieq+1:)))
         select case(trim(key))
-        case('cavg_quality_training_version')
-            read(value,*,iostat=ios) dset%training_version
-            if( ios /= 0 ) THROW_HARD('invalid cavg_quality_training_version training metadata')
-        case('quality_context')
-            dset%quality_context = trim(value)
-        case('relational_feature_schema')
-            dset%relational_feature_schema = trim(value)
-        case('relational_knn')
-            read(value,*,iostat=ios) dset%relational_knn
-            if( ios /= 0 ) THROW_HARD('invalid relational_knn training metadata')
-        case('relational_corr_hp')
-            read(value,*,iostat=ios) dset%relational_corr_hp
-            if( ios /= 0 ) THROW_HARD('invalid relational_corr_hp training metadata')
-        case('relational_corr_lp')
-            read(value,*,iostat=ios) dset%relational_corr_lp
-            if( ios /= 0 ) THROW_HARD('invalid relational_corr_lp training metadata')
-        case('relational_corr_trs')
-            read(value,*,iostat=ios) dset%relational_corr_trs
-            if( ios /= 0 ) THROW_HARD('invalid relational_corr_trs training metadata')
+            case('cavg_quality_training_version')
+                read(value,*,iostat=ios) dset%training_version
+                if( ios /= 0 ) THROW_HARD('invalid cavg_quality_training_version training metadata')
+            case('quality_context')
+                dset%quality_context = trim(value)
+            case('relational_feature_schema')
+                dset%relational_feature_schema = trim(value)
+            case('relational_knn')
+                read(value,*,iostat=ios) dset%relational_knn
+                if( ios /= 0 ) THROW_HARD('invalid relational_knn training metadata')
+            case('relational_corr_hp')
+                read(value,*,iostat=ios) dset%relational_corr_hp
+                if( ios /= 0 ) THROW_HARD('invalid relational_corr_hp training metadata')
+            case('relational_corr_lp')
+                read(value,*,iostat=ios) dset%relational_corr_lp
+                if( ios /= 0 ) THROW_HARD('invalid relational_corr_lp training metadata')
+            case('relational_corr_trs')
+                read(value,*,iostat=ios) dset%relational_corr_trs
+                if( ios /= 0 ) THROW_HARD('invalid relational_corr_trs training metadata')
         end select
     end subroutine parse_training_metadata_line
 
@@ -596,7 +596,7 @@ contains
     end function is_analysis_header_line
 
     subroutine map_analysis_columns( line, context, dataset_col, hard_reject_col, manual_state_col, relational_col, &
-                                     feat_col )
+        feat_col )
         character(len=*), intent(in)  :: line, context
         integer,          intent(out) :: dataset_col, hard_reject_col, manual_state_col, relational_col
         integer,          intent(out) :: feat_col(CAVG_QUALITY_NFEATS)
@@ -633,7 +633,7 @@ contains
     end subroutine map_analysis_columns
 
     subroutine require_analysis_columns( context, dataset_col, hard_reject_col, manual_state_col, relational_col, &
-                                         feat_col, relational_schema, fname )
+        feat_col, relational_schema, fname )
         character(len=*), intent(in) :: context
         integer,          intent(in) :: dataset_col, hard_reject_col, manual_state_col, relational_col
         integer,          intent(in) :: feat_col(CAVG_QUALITY_NFEATS)
@@ -874,7 +874,7 @@ contains
 
 
     subroutine write_cavg_quality_logistic_learn_report( fname, dsets, learned_model, best_score, &
-                                                         n_candidates, best_objective )
+        n_candidates, best_objective )
         character(len=*),                    intent(in) :: fname
         type(cavg_quality_training_dataset), intent(in) :: dsets(:)
         type(cavg_quality_model),            intent(in) :: learned_model
@@ -1005,30 +1005,30 @@ contains
         end do
         write(funit,*)
         write(funit,'(A,ES14.6)') 'model_intercept=', model%intercept
-            write(funit,'(A)', advance='no') 'model_linear_coefficients='
-            do i = 1, nfeats
-                if( i > 1 ) write(funit,'(A)', advance='no') ','
-                write(funit,'(ES14.6)', advance='no') model%linear_coefficients(i)
-            end do
-            write(funit,*)
-            write(funit,'(A)', advance='no') 'model_interaction_terms='
-            do i = 1, model%n_interactions
-                if( i > 1 ) write(funit,'(A)', advance='no') ','
-                write(funit,'(A,A,A)', advance='no') &
-                    trim(cavg_quality_feature_name(model%interaction_terms(i,1), model%context)), ':', &
-                    trim(cavg_quality_feature_name(model%interaction_terms(i,2), model%context))
-            end do
-            write(funit,*)
-            write(funit,'(A)', advance='no') 'model_interaction_coefficients='
-            do i = 1, model%n_interactions
-                if( i > 1 ) write(funit,'(A)', advance='no') ','
-                write(funit,'(ES14.6)', advance='no') model%interaction_coefficients(i)
-            end do
-            write(funit,*)
-            write(funit,'(A,ES14.6)') 'model_prob_threshold=', model%prob_threshold
-            write(funit,'(A,ES14.6)') 'model_regularization_lambda=', model%regularization_lambda
-            write(funit,'(A,ES14.6)') 'model_calibration_temperature=', model%calibration_temperature
-            write(funit,'(A,A)') 'model_relational_feature_schema=', trim(model%relational_feature_schema)
+        write(funit,'(A)', advance='no') 'model_linear_coefficients='
+        do i = 1, nfeats
+            if( i > 1 ) write(funit,'(A)', advance='no') ','
+            write(funit,'(ES14.6)', advance='no') model%linear_coefficients(i)
+        end do
+        write(funit,*)
+        write(funit,'(A)', advance='no') 'model_interaction_terms='
+        do i = 1, model%n_interactions
+            if( i > 1 ) write(funit,'(A)', advance='no') ','
+            write(funit,'(A,A,A)', advance='no') &
+                trim(cavg_quality_feature_name(model%interaction_terms(i,1), model%context)), ':', &
+                trim(cavg_quality_feature_name(model%interaction_terms(i,2), model%context))
+        end do
+        write(funit,*)
+        write(funit,'(A)', advance='no') 'model_interaction_coefficients='
+        do i = 1, model%n_interactions
+            if( i > 1 ) write(funit,'(A)', advance='no') ','
+            write(funit,'(ES14.6)', advance='no') model%interaction_coefficients(i)
+        end do
+        write(funit,*)
+        write(funit,'(A,ES14.6)') 'model_prob_threshold=', model%prob_threshold
+        write(funit,'(A,ES14.6)') 'model_regularization_lambda=', model%regularization_lambda
+        write(funit,'(A,ES14.6)') 'model_calibration_temperature=', model%calibration_temperature
+        write(funit,'(A,A)') 'model_relational_feature_schema=', trim(model%relational_feature_schema)
         write(funit,'(A,I0)') 'model_relational_knn=', model%relational_knn
         write(funit,'(A,ES14.6)') 'model_relational_corr_hp=', model%relational_corr_hp
         write(funit,'(A,ES14.6)') 'model_relational_corr_lp=', model%relational_corr_lp

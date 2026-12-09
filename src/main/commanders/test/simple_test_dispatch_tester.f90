@@ -7,21 +7,21 @@
 module simple_test_dispatch_tester
 use, intrinsic :: iso_c_binding,   only: c_int
 use, intrinsic :: iso_fortran_env, only: int64
-use unix,                 only: c_kill, c_getpid, c_pid_t, c_usleep, c_signal, c_funptr, SIGINT, SIGTERM
-use simple_cmdline,       only: cmdline
-use simple_syslib,        only: simple_mkdir, simple_rmdir, simple_getcwd
-use simple_string,        only: string
-use simple_test_utils,    only: assert_true, assert_int
-use simple_test_dispatch, only: test_dispatcher, test_execution, EXEC_PASSED, EXEC_FAILED, EXEC_TIMEDOUT, EXEC_NOT_RUN, &
+use unix,                          only: c_kill, c_getpid, c_pid_t, c_usleep, c_signal, c_funptr, SIGINT, SIGTERM
+use simple_cmdline,                only: cmdline
+use simple_syslib,                 only: simple_mkdir, simple_rmdir, simple_getcwd
+use simple_string,                 only: string
+use simple_test_utils,             only: assert_true, assert_int
+use simple_test_dispatch,          only: test_dispatcher, test_execution, EXEC_PASSED, EXEC_FAILED, EXEC_TIMEDOUT, EXEC_NOT_RUN, &
     &EXEC_INTERRUPTED, proc_available
 implicit none
 
 public :: run_all_test_dispatch_tests
 private
 
-integer, parameter :: DEADLINE       = 2 !< seconds of the hanging probes
-integer, parameter :: GRACE          = 1 !< seconds between SIGTERM and SIGKILL
-integer(c_pid_t)   :: dispatcher_pid = 0
+integer, parameter :: DEADLINE = 2 !< seconds of the hanging probes
+integer, parameter :: GRACE    = 1 !< seconds between SIGTERM and SIGKILL
+integer(c_pid_t) :: dispatcher_pid = 0
 
 contains
 

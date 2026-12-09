@@ -245,18 +245,18 @@ contains
         val   = mode**km1 * exp(-mode/THETA)
         scale = 1./val
         do l=1,self%ldim(3)
-        do j=1,self%ldim(2)
-        do i=1,self%ldim(1)
-            d = hyp(i-c(1),j-c(2),l-c(3))
-            if( d > radius )then
-                val = 0.
-            else
-                d   = 20. * (radius - d) / radius
-                val = max(0.,min(1.0,scale * (d**km1 * exp(-d/THETA))))
-            endif
-            self%rmat(i,j,l) = val
-        enddo
-        enddo
+            do j=1,self%ldim(2)
+                do i=1,self%ldim(1)
+                    d = hyp(i-c(1),j-c(2),l-c(3))
+                    if( d > radius )then
+                        val = 0.
+                    else
+                        d   = 20. * (radius - d) / radius
+                        val = max(0.,min(1.0,scale * (d**km1 * exp(-d/THETA))))
+                    endif
+                    self%rmat(i,j,l) = val
+                enddo
+            enddo
         enddo
     end subroutine soft_ring
 
@@ -316,10 +316,10 @@ contains
         do k = 1,self%ldim(3)
             if( real(abs(k-icenter(3))) > height/2. ) cycle
             do j = 1,self%ldim(2)
-            do i = 1,self%ldim(1)
-                rsq = (i-icenter(1))**2 + (j-icenter(2))**2
-                if( rsq < radiussq ) self%rmat(i,j,k) = 1
-            enddo
+                do i = 1,self%ldim(1)
+                    rsq = (i-icenter(1))**2 + (j-icenter(2))**2
+                    if( rsq < radiussq ) self%rmat(i,j,k) = 1
+                enddo
             enddo
         enddo
     end subroutine cylinder

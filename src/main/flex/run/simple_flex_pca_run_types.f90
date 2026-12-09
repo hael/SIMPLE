@@ -11,10 +11,10 @@ public :: flex_run_session
 !> Everything a run owns between its phases. Allocated by the phases as they always were; freed
 !! once, in one place, by `kill` (safe on a partially built session: every free is guarded).
 type :: flex_run_session
-    type(flex_selection)      :: sel     !< the particle selection
-    type(flex_fit_model)      :: model   !< mean, basis, prior variances, rank, noise level
-    type(flex_latent)         :: latent  !< the embedding and its statistics
-    type(flex_state_set)      :: states  !< the delivered state set
+    type(flex_selection)      :: sel !< the particle selection
+    type(flex_fit_model)      :: model !< mean, basis, prior variances, rank, noise level
+    type(flex_latent)         :: latent !< the embedding and its statistics
+    type(flex_state_set)      :: states !< the delivered state set
     type(flex_latent_readout) :: readout !< UMAP readout coordinates for the state figure
     logical                   :: sigma_loaded     = .false., l_resume = .false., l_paired_states = .false.
     integer, allocatable      :: deconv_labels(:)

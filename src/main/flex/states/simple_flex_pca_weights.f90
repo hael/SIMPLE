@@ -1,6 +1,6 @@
 !@descr: flex_pca state weights: kernel/equal-mass/on-axis placement and bandwidth-CV numerics
 module simple_flex_pca_weights
-use simple_core_module_api, only: dp, dtiny, hpsort, logfhandle, matinv, simple_exception, tiny
+use simple_core_module_api,  only: dp, dtiny, hpsort, logfhandle, matinv, simple_exception, tiny
 use simple_defs_flex,        only: FLEX_MAX_BW_GROW
 use simple_flex_pca_records, only: flex_latent, flex_state_set
 use simple_srch_sort_loc,    only: hpsort
@@ -66,7 +66,7 @@ contains
             d2      = sum((latent%z(:,q) - zspread)**2) / real(nptcls,dp)
             wcomp(q) = 1.d0 / max(d2, DTINY)
         end do
-        wcomp = wcomp * real(nk,dp) / sum(wcomp)   ! keep the metric's overall scale
+        wcomp = wcomp * real(nk,dp) / sum(wcomp) ! keep the metric's overall scale
         write(logfhandle,'(A)') '>>> FLEX_PCA state placement metric: standardized (1/var per component)'
         ! degeneracy guard, in the same metric the targets are placed in
         zspread = 0.d0
@@ -222,7 +222,7 @@ contains
                 bmin   = max(real(sorted(ifloor),dp), chi2med)
                 bwsrc  = merge('chi2(ncomp) ', 'min_neff-nn ', chi2med >= real(sorted(ifloor),dp))
             endif
-            h      = sqrt(2.d0*bmin)          ! their kernel arg is sqrt(d^2/(2b)) => h^2 = 2b
+            h      = sqrt(2.d0*bmin) ! their kernel arg is sqrt(d^2/(2b)) => h^2 = 2b
             if( .true.   ) states%kdist(:,state) = dist
             states%kfloor(state) = bmin
             ! the chi2 floor is only meaningful if the posterior quadratic form really is on a chi2(nk) scale
@@ -237,13 +237,13 @@ contains
                 !$omp parallel do default(shared) private(i,u2) schedule(static) reduction(+:nsupp)
                 do i = 1, nptcls
                     u2 = dist(i) / (h*h)
-                    states%weights(i,state) = real(max(0.d0, 1.d0 - u2))   ! Epanechnikov, compact support
+                    states%weights(i,state) = real(max(0.d0, 1.d0 - u2)) ! Epanechnikov, compact support
                     if( states%weights(i,state) > 0. ) nsupp = nsupp + 1
                 end do
                 !$omp end parallel do
                 if( nsupp >= min(min_neff, nptcls) ) exit
                 if( grow >= FLEX_MAX_BW_GROW      ) exit
-                h = 1.3d0*h                       ! safety only; should not fire
+                h = 1.3d0*h ! safety only; should not fire
             end do
             if( nsupp < min(min_neff, nptcls) )then
                 write(logfhandle,'(A,I3,A,I0,A,I0)') '>>>   WARNING state=',state, &

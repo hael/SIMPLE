@@ -66,9 +66,9 @@ contains
     end subroutine exec_simulate_noise
 
     subroutine exec_simulate_particles( self, cline )
-        use simple_projector,           only: projector
-        use simple_matcher_ptcl_io,     only: prepimgbatch, killimgbatch
-        use simple_memoize_ft_maps,     only: memoize_ft_maps
+        use simple_projector,       only: projector
+        use simple_matcher_ptcl_io, only: prepimgbatch, killimgbatch
+        use simple_memoize_ft_maps, only: memoize_ft_maps
         class(commander_simulate_particles), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
         type(projector), allocatable :: vol_pads(:)
@@ -194,7 +194,7 @@ contains
                 call build%spproj_field%get_ori(i, orientation)
                 if( trim(params%recthres).eq.'yes' )then
                     if( rad2deg(orientation .euldist. o_thres) < params%rec_athres .or.&
-                       &rad2deg(orientation .euldist. o_mirr ) < params%rec_athres ) cycle
+                        &rad2deg(orientation .euldist. o_mirr ) < params%rec_athres ) cycle
                 endif
                 cnt = cnt+1
                 call progress(cnt,ntot)
@@ -238,7 +238,7 @@ contains
                 ! extract ori
                 call build%spproj_field%get_ori(i, orientation)
                 if( rad2deg(orientation .euldist. o_thres) < params%rec_athres .or.&
-                   &rad2deg(orientation .euldist. o_mirr ) < params%rec_athres ) cycle
+                    &rad2deg(orientation .euldist. o_mirr ) < params%rec_athres ) cycle
                 cnt = cnt + 1
                 call packed_oris%set_ori(cnt, orientation)
             enddo
@@ -253,9 +253,9 @@ contains
     end subroutine exec_simulate_particles
 
     subroutine exec_simulate_scattering( self, cline )
-        use simple_atoms,                only: atoms
-        use simple_wave_imaging,         only: WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE, detect_intensity
-        use simple_wave_projector,       only: wave_projector
+        use simple_atoms,          only: atoms
+        use simple_wave_imaging,   only: WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE, detect_intensity
+        use simple_wave_projector, only: wave_projector
         class(commander_simulate_scattering), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
         integer,               parameter   :: BATCH = 64
@@ -553,59 +553,59 @@ contains
         ! end gracefully
         call simple_end('**** SIMPLE_SIMULATE_MOVIE NORMAL STOP ****')
 
-        contains
+    contains
 
-            !> \brief  generate mutually exclusive positions
-            function gen_ptcl_pos( npos, xdim, ydim, box ) result( pos )
-                integer, intent(in)           :: npos, xdim, ydim
-                integer, intent(in), optional :: box
-                integer, allocatable :: pos(:,:)
-                logical :: occupied(xdim,ydim), skip
-                integer :: ix, iy, cnt, ntries, max_tries
-                integer :: x_min, x_max, y_min, y_max, b_half
-                allocate( pos(npos,2) )
-                occupied = .false.
-                cnt = 0
-                ntries = 0
-                max_tries = max(1000, 500*npos)
-                if( present(box) )then
-                    if( box < 1 .or. box >= xdim .or. box >= ydim )then
-                        THROW_HARD('particle box must fit inside the simulated micrograph; gen_ptcl_pos')
-                    endif
+        !> \brief  generate mutually exclusive positions
+        function gen_ptcl_pos( npos, xdim, ydim, box ) result( pos )
+            integer, intent(in)           :: npos, xdim, ydim
+            integer, intent(in), optional :: box
+            integer, allocatable :: pos(:,:)
+            logical :: occupied(xdim,ydim), skip
+            integer :: ix, iy, cnt, ntries, max_tries
+            integer :: x_min, x_max, y_min, y_max, b_half
+            allocate( pos(npos,2) )
+            occupied = .false.
+            cnt = 0
+            ntries = 0
+            max_tries = max(1000, 500*npos)
+            if( present(box) )then
+                if( box < 1 .or. box >= xdim .or. box >= ydim )then
+                    THROW_HARD('particle box must fit inside the simulated micrograph; gen_ptcl_pos')
                 endif
-                do while( cnt < npos )
-                    ntries = ntries + 1
-                    if( ntries >= max_tries )then
-                        THROW_HARD('could not place all particles; reduce nptcls or increase xdim/ydim; gen_ptcl_pos')
-                    endif
-                    skip = .false.
-                    ix = irnd_uni(xdim)
-                    iy = irnd_uni(ydim)
-                    if( present(box) )then
-                        b_half = box / 2
-                        x_min  = ix - b_half
-                        !x_max  = ix + box - b_half - 1
-                        x_max  = ix + b_half - 1
-                        y_min  = iy - b_half
-                        y_max  = iy + b_half - 1
-                        if( x_min < 1 .or. x_max > xdim ) cycle
-                        if( y_min < 1 .or. y_max > ydim ) cycle
-                        skip = any(occupied(x_min:x_max,y_min:y_max))
-                    else
-                        skip = occupied(ix,iy)
-                    endif
-                    if( skip ) cycle
-                    if( present(box) )then
-                        occupied(x_min:x_max,y_min:y_max) = .true.
-                    else
-                        occupied(ix,iy) = .true.
-                    endif
-                    cnt = cnt+1
-                    call progress(cnt,npos)
-                    pos(cnt,1) = ix
-                    pos(cnt,2) = iy
-                end do
-            end function gen_ptcl_pos
+            endif
+            do while( cnt < npos )
+                ntries = ntries + 1
+                if( ntries >= max_tries )then
+                    THROW_HARD('could not place all particles; reduce nptcls or increase xdim/ydim; gen_ptcl_pos')
+                endif
+                skip = .false.
+                ix = irnd_uni(xdim)
+                iy = irnd_uni(ydim)
+                if( present(box) )then
+                    b_half = box / 2
+                    x_min  = ix - b_half
+                    !x_max  = ix + box - b_half - 1
+                    x_max  = ix + b_half - 1
+                    y_min  = iy - b_half
+                    y_max  = iy + b_half - 1
+                    if( x_min < 1 .or. x_max > xdim ) cycle
+                    if( y_min < 1 .or. y_max > ydim ) cycle
+                    skip = any(occupied(x_min:x_max,y_min:y_max))
+                else
+                    skip = occupied(ix,iy)
+                endif
+                if( skip ) cycle
+                if( present(box) )then
+                    occupied(x_min:x_max,y_min:y_max) = .true.
+                else
+                    occupied(ix,iy) = .true.
+                endif
+                cnt = cnt+1
+                call progress(cnt,npos)
+                pos(cnt,1) = ix
+                pos(cnt,2) = iy
+            end do
+        end function gen_ptcl_pos
 
     end subroutine exec_simulate_movie
 
@@ -712,7 +712,7 @@ contains
                                 z  = real(k - 1) * a(1); z1 = z; z2 = z + ha; z3 = z + ha
                                 ! edge
                                 if( sum(([x ,y ,z ] - center)**2.) <= msksq )then
-                                     n = n + 1; call atoms_obj%set_coord(n, [x,y,z])
+                                    n = n + 1; call atoms_obj%set_coord(n, [x,y,z])
                                 endif
                                 ! faces
                                 if( sum(([x1,y1,z1] - center)**2.) <= msksq )then
@@ -1203,7 +1203,7 @@ contains
             call build%spproj_field%get_ori(i, orientation)
             if( trim(params%recthres).eq.'yes' )then
                 if( rad2deg(orientation .euldist. o_thres) < params%rec_athres .or.&
-                   &rad2deg(orientation .euldist. o_mirr ) < params%rec_athres ) cycle
+                    &rad2deg(orientation .euldist. o_mirr ) < params%rec_athres ) cycle
             endif
             n         = n + 1
             inds(n)   = i

@@ -194,83 +194,83 @@ contains
         if( self%ft )      THROW_HARD('Real space only!, estimate_background')
         if( self%is_3d() ) THROW_HARD('2D images only!, estimate_background')
         select case(trim(mode))
-        case('cryosparc','cs')
-            ! produces backround of shape CS_DIM x CS_DIM
-            ! bin micrograph
-            ldim_cs = [CS_DIM, CS_DIM,1]
-            bin_dim = 2**ceiling( log(real(maxval(self%ldim))) / log(2.0) )
-            binning = ceiling(real(bin_dim) / real(CS_DIM))
-            ldim_bin(1:2) = nint(self%ldim(1:2) / real(binning))
-            ldim_bin(3)   = 1
-            smpd_bin      = self%smpd * real(binning)
-            call backgr%new(ldim_bin, smpd_bin)
-            !$omp parallel do private(i,j,is,ie,js,je) proc_bind(close) collapse(2) default(shared)
-            do j = 1,ldim_bin(2)
-                do i = 1,ldim_bin(1)
-                    is = (i-1)*binning + 1
-                    ie = i*binning
-                    js = (j-1)*binning + 1
-                    je = j*binning
-                    backgr%rmat(i,j,1) = sum(self%rmat(is:ie,js:je,1))
+            case('cryosparc','cs')
+                ! produces backround of shape CS_DIM x CS_DIM
+                ! bin micrograph
+                ldim_cs = [CS_DIM, CS_DIM,1]
+                bin_dim = 2**ceiling( log(real(maxval(self%ldim))) / log(2.0) )
+                binning = ceiling(real(bin_dim) / real(CS_DIM))
+                ldim_bin(1:2) = nint(self%ldim(1:2) / real(binning))
+                ldim_bin(3)   = 1
+                smpd_bin      = self%smpd * real(binning)
+                call backgr%new(ldim_bin, smpd_bin)
+                !$omp parallel do private(i,j,is,ie,js,je) proc_bind(close) collapse(2) default(shared)
+                do j = 1,ldim_bin(2)
+                    do i = 1,ldim_bin(1)
+                        is = (i-1)*binning + 1
+                        ie = i*binning
+                        js = (j-1)*binning + 1
+                        je = j*binning
+                        backgr%rmat(i,j,1) = sum(self%rmat(is:ie,js:je,1))
+                    enddo
                 enddo
-            enddo
-            !$omp end parallel do
-            ! low-pass padded mic & crop
-            ldim_pd = [2*CS_DIM, 2*CS_DIM, 1]
-            call img_pad%new(ldim_pd, smpd_bin)
-            call backgr%pad(img_pad)
-            call img_pad%fft
-            call img_pad%bpgau2D(0., 2.*freq)
-            call img_pad%ifft
-            call img_pad%clip(backgr)
-            ! low pass padded mask & crop
-            call msk%new(ldim_cs,smpd_bin)
-            msk = 1.
-            call msk%pad(img_pad)
-            call img_pad%fft
-            call img_pad%bpgau2D(0., 2.*freq)
-            call img_pad%ifft
-            call img_pad%clip(msk)
-            ! correct for padding
-            !$omp parallel workshare proc_bind(close)
-            where( msk%rmat(1:ldim_cs(1),1:ldim_cs(2),1) > TINY )
-                backgr%rmat(1:ldim_cs(1),1:ldim_cs(2),1) = &
-                    &backgr%rmat(1:ldim_cs(1),1:ldim_cs(2),1) / msk%rmat(1:ldim_cs(1),1:ldim_cs(2),1)
-            else where
-                backgr%rmat(1:ldim_cs(1),1:ldim_cs(2),1) = 0.
-            end where
-            !$omp end parallel workshare
-        case DEFAULT
-            ! produces backround of shape self%ldim
-            ! padded dimensions
-            ldim_pd(1:2) = nint(PADDING*real(self%ldim(1:2)))
-            ldim_pd(1:2) = find_larger_magic_box(ldim_pd(1:2))
-            ldim_pd(3)   = 1
-            ! low-pass padded mic & crop
-            call backgr%copy(self)
-            call img_pad%new(ldim_pd, self%smpd)
-            call backgr%pad(img_pad)
-            call img_pad%fft
-            call img_pad%bpgau2D(0.,freq)
-            call img_pad%ifft
-            call img_pad%clip(backgr)
-            ! low pass padded mask & crop
-            call msk%new(self%ldim, self%smpd)
-            msk = 1.
-            call msk%pad(img_pad)
-            call img_pad%fft
-            call img_pad%bpgau2D(0.,freq)
-            call img_pad%ifft
-            call img_pad%clip(msk)
-            ! correct for padding
-            !$omp parallel workshare proc_bind(close)
-            where( msk%rmat(1:self%ldim(1),1:self%ldim(2),1) > TINY )
-                backgr%rmat(1:self%ldim(1),1:self%ldim(2),1) = &
-                    &backgr%rmat(1:self%ldim(1),1:self%ldim(2),1) / msk%rmat(1:self%ldim(1),1:self%ldim(2),1)
-            else where
-                backgr%rmat(1:self%ldim(1),1:self%ldim(2),1) = 0.
-            end where
-            !$omp end parallel workshare
+                !$omp end parallel do
+                ! low-pass padded mic & crop
+                ldim_pd = [2*CS_DIM, 2*CS_DIM, 1]
+                call img_pad%new(ldim_pd, smpd_bin)
+                call backgr%pad(img_pad)
+                call img_pad%fft
+                call img_pad%bpgau2D(0., 2.*freq)
+                call img_pad%ifft
+                call img_pad%clip(backgr)
+                ! low pass padded mask & crop
+                call msk%new(ldim_cs,smpd_bin)
+                msk = 1.
+                call msk%pad(img_pad)
+                call img_pad%fft
+                call img_pad%bpgau2D(0., 2.*freq)
+                call img_pad%ifft
+                call img_pad%clip(msk)
+                ! correct for padding
+                !$omp parallel workshare proc_bind(close)
+                where( msk%rmat(1:ldim_cs(1),1:ldim_cs(2),1) > TINY )
+                    backgr%rmat(1:ldim_cs(1),1:ldim_cs(2),1) = &
+                        &backgr%rmat(1:ldim_cs(1),1:ldim_cs(2),1) / msk%rmat(1:ldim_cs(1),1:ldim_cs(2),1)
+                else where
+                    backgr%rmat(1:ldim_cs(1),1:ldim_cs(2),1) = 0.
+                end where
+                !$omp end parallel workshare
+            case DEFAULT
+                ! produces backround of shape self%ldim
+                ! padded dimensions
+                ldim_pd(1:2) = nint(PADDING*real(self%ldim(1:2)))
+                ldim_pd(1:2) = find_larger_magic_box(ldim_pd(1:2))
+                ldim_pd(3)   = 1
+                ! low-pass padded mic & crop
+                call backgr%copy(self)
+                call img_pad%new(ldim_pd, self%smpd)
+                call backgr%pad(img_pad)
+                call img_pad%fft
+                call img_pad%bpgau2D(0.,freq)
+                call img_pad%ifft
+                call img_pad%clip(backgr)
+                ! low pass padded mask & crop
+                call msk%new(self%ldim, self%smpd)
+                msk = 1.
+                call msk%pad(img_pad)
+                call img_pad%fft
+                call img_pad%bpgau2D(0.,freq)
+                call img_pad%ifft
+                call img_pad%clip(msk)
+                ! correct for padding
+                !$omp parallel workshare proc_bind(close)
+                where( msk%rmat(1:self%ldim(1),1:self%ldim(2),1) > TINY )
+                    backgr%rmat(1:self%ldim(1),1:self%ldim(2),1) = &
+                        &backgr%rmat(1:self%ldim(1),1:self%ldim(2),1) / msk%rmat(1:self%ldim(1),1:self%ldim(2),1)
+                else where
+                    backgr%rmat(1:self%ldim(1),1:self%ldim(2),1) = 0.
+                end where
+                !$omp end parallel workshare
         end select
         call img_pad%kill
         call msk%kill
@@ -334,10 +334,10 @@ contains
         if( present(mode) ) cmode = mode
         call self%estimate_background(freq, tmpimg, cmode)
         select case(trim(mode))
-        case('cryosparc','cs')
-            call tmpimg%upsample_square_background(self%ldim(1:2))
-        case DEFAULT
-            ! all done
+            case('cryosparc','cs')
+                call tmpimg%upsample_square_background(self%ldim(1:2))
+            case DEFAULT
+                ! all done
         end select
         !$omp parallel workshare proc_bind(close)
         self%rmat = self%rmat - tmpimg%rmat
@@ -595,7 +595,7 @@ contains
         logical :: env_mask(1:self%ldim(1),1:self%ldim(2),1:self%ldim(3))
         npix = product(self%ldim)
         where( volmsk%rmat(1:self%ldim(1),1:self%ldim(2),1:self%ldim(3)) > 0.0001&
-        &.and. volmsk%rmat(1:self%ldim(1),1:self%ldim(2),1:self%ldim(3)) < 0.9999 )
+            &.and. volmsk%rmat(1:self%ldim(1),1:self%ldim(2),1:self%ldim(3)) < 0.9999 )
             env_mask = .true.
         else where
             env_mask = .false.
@@ -683,12 +683,12 @@ contains
     !=================
 
     subroutine apply_dose_weighing( self, nframes, frames, frange, total_dose, voltage, mode )
-        class(image),     intent(inout) :: self       ! is never used here, only for function call convenience
+        class(image),     intent(inout) :: self ! is never used here, only for function call convenience
         integer,          intent(in)    :: nframes
         class(image),     intent(inout) :: frames(nframes)
         integer,          intent(in)    :: frange(2)
         real,             intent(in)    :: total_dose ! in e-/A2
-        real,             intent(in)    :: voltage    ! in kV
+        real,             intent(in)    :: voltage ! in kV
         character(len=*), intent(in)    :: mode
         real(dp), parameter :: A                 = 0.245d0
         real(dp), parameter :: B                 = -1.665d0
@@ -726,79 +726,79 @@ contains
             dose_per_frame_cs = dose_per_frame_cs / 0.64
         end if
         select case( trim(mode) )
-        case( 'gg', 'GG' )
-            ! Algebraically simplified Grant & Grigorieff; eLife 2015;4:e06980.
-            !$omp parallel do private(h,k,s,sksq,twoNe,alpha,r,r2,q,term,sumsq,i,j,hphys,kphys) &
-            !$omp default(shared) schedule(static) proc_bind(close)
-            do kphys = 1, nyphys
-                k    = kphys - 1 - merge(ldimy, 0, kphys - 1 > ldimy_half)
-                sksq = real(k*k, dp) / real(limksq, dp)
-                do hphys = 1, nxphys
-                    h = hphys - 1 - merge(ldimx, 0, hphys - 1 > ldimx_half)
-                    if (h == 0 .and. k == 0) then
-                        q = 1.0d0 / sqrt(real(nsel, dp))
-                        r = 1.0d0
-                    else
-                        s     = real(h*h, dp) / real(limhsq, dp) + sksq
-                        twoNe = 2.0d0 * (A * s**halfB + C)
-                        alpha = real(dose_per_frame, dp) / twoNe
-                        r     = exp(-alpha)
-                        r2    = r * r
-                        if (abs(1.0d0 - r) < 1.0d-12) then
-                            sumsq = 1.0d0
-                            term  = 1.0d0
-                            do j = 2, nsel
-                                term  = term * r
-                                sumsq = sumsq + term * term
-                            end do
-                            q = 1.0d0 / sqrt(sumsq)
+            case( 'gg', 'GG' )
+                ! Algebraically simplified Grant & Grigorieff; eLife 2015;4:e06980.
+                !$omp parallel do private(h,k,s,sksq,twoNe,alpha,r,r2,q,term,sumsq,i,j,hphys,kphys) &
+                !$omp default(shared) schedule(static) proc_bind(close)
+                do kphys = 1, nyphys
+                    k    = kphys - 1 - merge(ldimy, 0, kphys - 1 > ldimy_half)
+                    sksq = real(k*k, dp) / real(limksq, dp)
+                    do hphys = 1, nxphys
+                        h = hphys - 1 - merge(ldimx, 0, hphys - 1 > ldimx_half)
+                        if (h == 0 .and. k == 0) then
+                            q = 1.0d0 / sqrt(real(nsel, dp))
+                            r = 1.0d0
                         else
-                            q = sqrt((1.0d0 - r2) / (1.0d0 - r2**nsel))
+                            s     = real(h*h, dp) / real(limhsq, dp) + sksq
+                            twoNe = 2.0d0 * (A * s**halfB + C)
+                            alpha = real(dose_per_frame, dp) / twoNe
+                            r     = exp(-alpha)
+                            r2    = r * r
+                            if (abs(1.0d0 - r) < 1.0d-12) then
+                                sumsq = 1.0d0
+                                term  = 1.0d0
+                                do j = 2, nsel
+                                    term  = term * r
+                                    sumsq = sumsq + term * term
+                                end do
+                                q = 1.0d0 / sqrt(sumsq)
+                            else
+                                q = sqrt((1.0d0 - r2) / (1.0d0 - r2**nsel))
+                            end if
                         end if
-                    end if
-                    do i = frange(1), frange(2)
-                        frames(i)%cmat(hphys,kphys,1) = frames(i)%cmat(hphys,kphys,1) * real(q, sp)
-                        q = q * r
-                    end do
-                end do
-            end do
-            !$omp end parallel do
-        case( 'cs', 'CS' )
-            ! CryoSPARC-style curve and mean-one normalization; curve from alignparts_lmbfgs.
-            ! Functional form: Rubinstein & Brubaker, JSB (2015).
-            ! Critical-exposure data: Grant & Grigorieff, eLife (2015).
-            !$omp parallel do private(h,k,s,sksq,freq,critical_exposure,r,q,term,weight_sum,i,j,hphys,kphys) &
-            !$omp default(shared) schedule(static) proc_bind(close)
-            do kphys = 1, nyphys
-                k    = kphys - 1 - merge(ldimy, 0, kphys - 1 > ldimy_half)
-                sksq = real(k*k, dp) / limksq_cs
-                do hphys = 1, nxphys
-                    h = hphys - 1 - merge(ldimx, 0, hphys - 1 > ldimx_half)
-                    if( h == 0 .and. k == 0 )then
-                        q = 1.0d0
-                        r = 1.0d0
-                    else
-                        s                 = real(h*h, dp) / limhsq_cs + sksq
-                        freq              = sqrt(s)
-                        critical_exposure = CRITICAL_SCALE * freq**CRITICAL_EXPONENT
-                        r                 = exp(-dose_per_frame_cs / (2.0d0 * critical_exposure))
-                        term              = 1.0d0
-                        weight_sum        = 1.0d0
-                        do j = 2, nsel
-                            term       = term * r
-                            weight_sum = weight_sum + term
+                        do i = frange(1), frange(2)
+                            frames(i)%cmat(hphys,kphys,1) = frames(i)%cmat(hphys,kphys,1) * real(q, sp)
+                            q = q * r
                         end do
-                        q = real(nsel, dp) / weight_sum
-                    endif
-                    do i = frange(1), frange(2)
-                        frames(i)%cmat(hphys,kphys,1) = frames(i)%cmat(hphys,kphys,1) * real(q, sp)
-                        q = q * r
                     end do
                 end do
-            end do
-            !$omp end parallel do
-        case default
-            THROW_HARD('Dose-weighting mode must be gg, GG, cs or CS')
+                !$omp end parallel do
+            case( 'cs', 'CS' )
+                ! CryoSPARC-style curve and mean-one normalization; curve from alignparts_lmbfgs.
+                ! Functional form: Rubinstein & Brubaker, JSB (2015).
+                ! Critical-exposure data: Grant & Grigorieff, eLife (2015).
+                !$omp parallel do private(h,k,s,sksq,freq,critical_exposure,r,q,term,weight_sum,i,j,hphys,kphys) &
+                !$omp default(shared) schedule(static) proc_bind(close)
+                do kphys = 1, nyphys
+                    k    = kphys - 1 - merge(ldimy, 0, kphys - 1 > ldimy_half)
+                    sksq = real(k*k, dp) / limksq_cs
+                    do hphys = 1, nxphys
+                        h = hphys - 1 - merge(ldimx, 0, hphys - 1 > ldimx_half)
+                        if( h == 0 .and. k == 0 )then
+                            q = 1.0d0
+                            r = 1.0d0
+                        else
+                            s                 = real(h*h, dp) / limhsq_cs + sksq
+                            freq              = sqrt(s)
+                            critical_exposure = CRITICAL_SCALE * freq**CRITICAL_EXPONENT
+                            r                 = exp(-dose_per_frame_cs / (2.0d0 * critical_exposure))
+                            term              = 1.0d0
+                            weight_sum        = 1.0d0
+                            do j = 2, nsel
+                                term       = term * r
+                                weight_sum = weight_sum + term
+                            end do
+                            q = real(nsel, dp) / weight_sum
+                        endif
+                        do i = frange(1), frange(2)
+                            frames(i)%cmat(hphys,kphys,1) = frames(i)%cmat(hphys,kphys,1) * real(q, sp)
+                            q = q * r
+                        end do
+                    end do
+                end do
+                !$omp end parallel do
+            case default
+                THROW_HARD('Dose-weighting mode must be gg, GG, cs or CS')
         end select
     end subroutine apply_dose_weighing
 

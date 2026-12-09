@@ -14,7 +14,7 @@ public :: cavgs_work_project
 
 type :: cavgs_work_project
     private
-    type(string) :: projfile     !< the work project file
+    type(string) :: projfile !< the work project file
     type(string) :: sigma2_fname !< its transient canonical sigma2 state
     integer      :: ncavgs = 0
   contains

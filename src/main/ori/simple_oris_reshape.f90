@@ -182,7 +182,7 @@ contains
         do while( nalloc < ncls_target )
             ! largest remainder first, ties by larger population
             remainder = quota - real(nseeds)
-            where( clssmp(:)%pop <= nseeds(:) ) remainder = -huge(1.0)  ! cannot seed more classes than particles
+            where( clssmp(:)%pop <= nseeds(:) ) remainder = -huge(1.0) ! cannot seed more classes than particles
             remainder = remainder + 1.e-6 * real(clssmp(:)%pop) / real(nptcls_tot)
             loc = maxloc(remainder)
             if( remainder(loc(1)) <= -huge(1.0)/2. ) exit

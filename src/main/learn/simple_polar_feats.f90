@@ -5,13 +5,13 @@
 ! Hermitian product, the whole scaled by the particle's weighted power, the ring mean of the CTF squared beside it.
 module simple_polar_feats
 use, intrinsic :: iso_fortran_env, only: int64, int32
-use simple_defs,         only: sp, dp, DPI, DTWOPI, TINY, logfhandle
-use simple_error,        only: simple_exception
-use simple_string,       only: string
-use simple_fileio,       only: fopen, fclose, fileiochk, del_file
-use simple_syslib,       only: file_exists, simple_atomic_replace, fs_avail_bytes, get_process_id, simple_abspath
-use simple_string_utils, only: int2str
-use simple_polarft_calc, only: polarft_calc
+use simple_defs,                   only: sp, dp, DPI, DTWOPI, TINY, logfhandle
+use simple_error,                  only: simple_exception
+use simple_string,                 only: string
+use simple_fileio,                 only: fopen, fclose, fileiochk, del_file
+use simple_syslib,                 only: file_exists, simple_atomic_replace, fs_avail_bytes, get_process_id, simple_abspath
+use simple_string_utils,           only: int2str
+use simple_polarft_calc,           only: polarft_calc
 implicit none
 
 public :: polar_feats, polar_feat, polar_feat_work, polar_feats_cache
@@ -20,24 +20,24 @@ private
 #include "simple_local_flags.inc"
 
 !> the cache's contract: one integer(int64) per slot, record 1 of the cache file
-integer,        parameter :: POLAR_FEATS_NHEAD   = 16
-integer(int64), parameter :: FEATS_CACHE_MAGIC   = 6180339887_int64
-integer(int64), parameter :: FEATS_CACHE_VERSION = 2_int64   !< 2: the tensors on the network's capped half ring
-integer, parameter :: IH_MAGIC = 1, IH_VERSION = 2, IH_PATH = 3, IH_MTIME = 4, IH_ROWS = 5, IH_BOX = 6, IH_BOXCROP = 7, &
+integer,        parameter :: POLAR_FEATS_NHEAD      = 16
+integer(int64), parameter :: FEATS_CACHE_MAGIC      = 6180339887_int64
+integer(int64), parameter :: FEATS_CACHE_VERSION    = 2_int64 !< 2: the tensors on the network's capped half ring
+integer,        parameter :: IH_MAGIC = 1, IH_VERSION = 2, IH_PATH = 3, IH_MTIME = 4, IH_ROWS = 5, IH_BOX = 6, IH_BOXCROP = 7, &
     &IH_SMPD = 8, IH_NSEL = 9, IH_SELHASH = 10, IH_HIGHROW = 11, IH_PFTSZ = 12, IH_KFROM = 13, IH_KTO = 14, IH_WHASH = 15, &
     &IH_CTF = 16
 integer(int64), parameter :: FREE_SPACE_DENOM       = 4_int64 !< the cache takes at most a quarter of the free space
-real(dp),       parameter :: NET_ANGLE_OVERSAMPLING = 2._dp   !< the network's half ring holds at most this many times pi k_max angles, the outer ring's sampling limit
+real(dp),       parameter :: NET_ANGLE_OVERSAMPLING = 2._dp !< the network's half ring holds at most this many times pi k_max angles, the outer ring's sampling limit
 ! the overflow-safe rolling hashes of the selection and the weights: two Lehmer generators on primes below 2^31
 integer(int64), parameter :: HASH_M1 = 2147483647_int64, HASH_A1 = 48271_int64
 integer(int64), parameter :: HASH_M2 = 2147483629_int64, HASH_A2 = 16807_int64
 
 !> one particle's input: the packed half ring, the ring-averaged CTF squared beside it, the side scalar
 type :: polar_feat
-    real(sp), allocatable :: x(:,:,:)      !< (pftsz, kfromto(1):kfromto(2), 2): Re and Im of the CTF-multiplied ring, each scaled by sqrt(w_k) and by the band's scale
-    real(sp), allocatable :: ctf2(:)       !< (kfromto(1):kfromto(2)): the ring mean of the CTF squared, the first layer's normaliser
-    real(sp)              :: tazim  = 0.   !< the azimuthal variation of the CTF squared: the mean over rings of its coefficient of variation
-    real(sp)              :: logpow = 0.   !< the side scalar: log of the weighted power
+    real(sp), allocatable :: x(:,:,:) !< (pftsz, kfromto(1):kfromto(2), 2): Re and Im of the CTF-multiplied ring, each scaled by sqrt(w_k) and by the band's scale
+    real(sp), allocatable :: ctf2(:) !< (kfromto(1):kfromto(2)): the ring mean of the CTF squared, the first layer's normaliser
+    real(sp)              :: tazim  = 0. !< the azimuthal variation of the CTF squared: the mean over rings of its coefficient of variation
+    real(sp)              :: logpow = 0. !< the side scalar: log of the weighted power
     real(dp)              :: wsq    = 0.d0 !< the weighted power sum_k w_k sum_p |X_kp|^2 over the half ring (the calculator's wsqsum)
     logical               :: iseven = .true.
   contains
@@ -61,9 +61,9 @@ type :: polar_feats
     private
     integer               :: pftsz      = 0, pftsz_in = 0, nrots = 0, box = 0, nk = 0
     integer               :: kfromto(2) = 0
-    real(sp), allocatable :: wk(:,:)                !< (kfromto(1):kfromto(2), 2) the shell weights k/sigma2(k) per half
-    real(sp), allocatable :: sqw(:,:)               !< their square roots
-    real(dp), allocatable :: ax(:,:), ay(:,:)       !< (pftsz, kfromto(1):kfromto(2)) the phase ramp's shift arguments on the network's half ring
+    real(sp), allocatable :: wk(:,:) !< (kfromto(1):kfromto(2), 2) the shell weights k/sigma2(k) per half
+    real(sp), allocatable :: sqw(:,:) !< their square roots
+    real(dp), allocatable :: ax(:,:), ay(:,:) !< (pftsz, kfromto(1):kfromto(2)) the phase ramp's shift arguments on the network's half ring
     real(dp), allocatable :: ax_in(:,:), ay_in(:,:) !< (pftsz_in, kfromto(1):kfromto(2)) the same on the calculator's half ring
     real(sp), allocatable :: rs_re(:,:), rs_im(:,:) !< (pftsz, pftsz_in) the band-limited resampling of the real and imaginary channels
     logical               :: l_resample = .false.
@@ -138,7 +138,7 @@ contains
         if( self%l_resample ) call resampling_matrices(pftsz_in, self%pftsz, self%rs_re, self%rs_im)
         self%exists = .true.
 
-      contains
+    contains
 
         !> the calculator's shift arguments (argtransf) on a half ring of n angles: 2 pi / box times the polar
         !! coordinate (h, k) of each sample, h = k sin(theta_p), kc = -k cos(theta_p), theta_p = (p-1) pi / n
@@ -188,7 +188,7 @@ contains
             enddo
         enddo
 
-      contains
+    contains
 
         !> sum over |j| <= m-1 of exp(i j phi)
         real(dp) function dirichlet( x )
@@ -196,7 +196,7 @@ contains
             real(dp) :: sh
             sh = sin(0.5_dp * x)
             if( abs(sh) < 1.e-12_dp )then
-                dirichlet = real(2*m-1,dp)      ! x a multiple of 2 pi: every term is one
+                dirichlet = real(2*m-1,dp) ! x a multiple of 2 pi: every term is one
             else
                 dirichlet = sin((real(m,dp) - 0.5_dp) * x) / sh
             endif

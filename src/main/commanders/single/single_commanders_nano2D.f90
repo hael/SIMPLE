@@ -2,7 +2,7 @@
 module single_commanders_nano2D
 use simple_commanders_api
 use simple_commanders_refine2D, only: commander_refine2D
-use simple_commanders_mkcavgs,   only: commander_make_cavgs_distr
+use simple_commanders_mkcavgs,  only: commander_make_cavgs_distr
 use simple_refine2D_fnames,     only: refine2D_cavgs_fname
 implicit none
 #include "simple_local_flags.inc"

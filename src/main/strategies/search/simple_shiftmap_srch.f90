@@ -28,21 +28,21 @@ type :: shiftmap_srch
     private
     class(parameters), pointer :: p_ptr   => null()
     class(builder), pointer    :: b_ptr   => null()
-    type(pftc_shsrch_grad)     :: gso_win        !< the refinement within the window
-    type(pftc_shsrch_grad)     :: gso_disk       !< the refinement within the disk
+    type(pftc_shsrch_grad)     :: gso_win !< the refinement within the window
+    type(pftc_shsrch_grad)     :: gso_disk !< the refinement within the disk
     real(dp)                   :: temp_i  = 0.d0 !< the tempered temperature of the full band (the pool's size)
     real(dp)                   :: temp_s  = 0.d0 !< the tempered temperature of the coarse band (the maps)
     real(dp)                   :: prior_w = 0.d0 !< the prior's weight: the disk at a particle's first centring
     integer                    :: iptcl   = 0
     integer                    :: imap    = SHIFTMAP_WINDOW
     logical                    :: l_disk  = .false.
-    integer, allocatable       :: res_ref(:)     !< the refined candidates of the particle
+    integer, allocatable       :: res_ref(:) !< the refined candidates of the particle
     integer, allocatable       :: res_irot(:)
     real, allocatable          :: res_corr(:), res_sh(:,:), res_sdev(:)
-    logical, allocatable       :: res_valid(:)   !< the refinement or its cell beat the candidate's stored-shift score
+    logical, allocatable       :: res_valid(:) !< the refinement or its cell beat the candidate's stored-shift score
     integer                    :: nres    = 0
     logical                    :: exists  = .false.
-contains
+  contains
     procedure :: new
     procedure :: prep
     procedure :: on_disk

@@ -16,7 +16,7 @@ type(commander_flex_tree)     :: xflex_tree
 
 contains
 
-     subroutine exec_denoise_commander(which, cline, l_silent, l_did_execute)
+    subroutine exec_denoise_commander(which, cline, l_silent, l_did_execute)
         character(len=*), intent(in)    :: which
         class(cmdline),   intent(inout) :: cline
         logical,          intent(inout) :: l_did_execute

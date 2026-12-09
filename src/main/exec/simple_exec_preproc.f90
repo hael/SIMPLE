@@ -5,7 +5,7 @@ use simple_commanders_starproject, only: commander_assign_optics_groups
 use simple_commanders_pick,        only: commander_pick, commander_extract, commander_reextract
 use simple_commanders_motion,      only: commander_fractionate_model
 use simple_commanders_preprocess,  only: commander_preprocess, commander_motion_correct,&
-commander_gen_pspecs_and_thumbs, commander_ctf_estimate
+    commander_gen_pspecs_and_thumbs, commander_ctf_estimate
 implicit none
 
 public :: exec_preproc_commander

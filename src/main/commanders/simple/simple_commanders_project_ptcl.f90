@@ -13,8 +13,8 @@ type, extends(commander_base) :: commander_import_particles
 end type commander_import_particles
 
 type, extends(commander_base) :: commander_reimport_particles
-    contains
-        procedure :: execute      => exec_reimport_particles
+  contains
+    procedure :: execute      => exec_reimport_particles
 end type commander_reimport_particles
 
 type, extends(commander_base) :: commander_import_boxes
@@ -803,7 +803,7 @@ contains
         class(commander_consolidate_particles), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
         character(len=*),     parameter   :: STKFBODY    = 'consolidated_particles'
-        integer(kind=8),      parameter   :: BUFBYTES    = 268435456_8        ! copy buffer cap, 256 MB
+        integer(kind=8),      parameter   :: BUFBYTES    = 268435456_8 ! copy buffer cap, 256 MB
         real(timer_int_kind), parameter   :: REPORT_SECS = 30._timer_int_kind ! seconds between progress lines
         real(timer_int_kind), parameter   :: RATE_WEIGHT = 0.2_timer_int_kind ! weight of the latest interval in the rate
         integer(kind=1),      allocatable :: buf(:)

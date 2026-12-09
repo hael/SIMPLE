@@ -1,21 +1,21 @@
 !@descr: executes SIMPLE stream workflows
 program simple_stream
 use simple_core_module_api
-use simple_parameters,     only: parameters
-use iso_fortran_env,       only: output_unit
-use simple_cmdline,        only: cmdline, cmdline_err
-use simple_exec_helpers,   only: script_exec, update_job_descriptions_in_project
-use simple_jiffys,         only: simple_print_git_version, simple_print_timer
-use simple_ui,             only: make_ui, list_stream_prgs_in_ui
-use simple_persistent_worker_server,   only: persistent_worker
-use simple_memory_monitor,             only: mem_monitor_init, mem_monitor_finish
-use simple_commanders_stream_p00_master,          only: commander_stream_p00_master
-use simple_commanders_stream_p01_preprocess,      only: commander_stream_p01_preprocess
-use simple_commanders_stream_p02_assign_optics,   only: commander_stream_p02_assign_optics
-use simple_commanders_stream_p03_initial_analysis,    only: commander_stream_p03_initial_analysis
-use simple_commanders_stream_p04_refpick_extract, only: commander_stream_p04_refpick_extract
-use simple_commanders_stream_p05_sieve_cavgs,     only: commander_stream_p05_sieve_cavgs
-use simple_commanders_stream_p06_pool2D,          only: commander_stream_p06_pool2D
+use simple_parameters,                               only: parameters
+use iso_fortran_env,                                 only: output_unit
+use simple_cmdline,                                  only: cmdline, cmdline_err
+use simple_exec_helpers,                             only: script_exec, update_job_descriptions_in_project
+use simple_jiffys,                                   only: simple_print_git_version, simple_print_timer
+use simple_ui,                                       only: make_ui, list_stream_prgs_in_ui
+use simple_persistent_worker_server,                 only: persistent_worker
+use simple_memory_monitor,                           only: mem_monitor_init, mem_monitor_finish
+use simple_commanders_stream_p00_master,             only: commander_stream_p00_master
+use simple_commanders_stream_p01_preprocess,         only: commander_stream_p01_preprocess
+use simple_commanders_stream_p02_assign_optics,      only: commander_stream_p02_assign_optics
+use simple_commanders_stream_p03_initial_analysis,   only: commander_stream_p03_initial_analysis
+use simple_commanders_stream_p04_refpick_extract,    only: commander_stream_p04_refpick_extract
+use simple_commanders_stream_p05_sieve_cavgs,        only: commander_stream_p05_sieve_cavgs
+use simple_commanders_stream_p06_pool2D,             only: commander_stream_p06_pool2D
 use simple_commanders_stream_p07_solve3D_multistate, only: commander_stream_p07_solve3D_multistate
 
 implicit none
@@ -46,7 +46,7 @@ call get_command_argument(1, xarg, cmdlen, cmdstat)
 call get_command(entire_line)
 pos = index(xarg, '=') ! position of '='
 call cmdline_err( cmdstat, cmdlen, xarg, pos )
-prg = xarg(pos+1:)     ! this is the program name
+prg = xarg(pos+1:) ! this is the program name
 ! make UI
 call make_ui
 if( str_has_substr(entire_line, 'prg=list') )then

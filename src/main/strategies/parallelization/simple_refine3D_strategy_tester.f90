@@ -47,9 +47,9 @@ contains
 
     ! Legacy halves can stage matching references but cannot certify an FSC.
     subroutine test_startup_staging()
-        use simple_halfmap_diagnostics,    only: certify_spherical_fsc, spherical_fsc_valid
-        use simple_refine3D_provenance,    only: refine3D_provenance
-        use simple_sigma2_state_file,      only: sigma2_state_digest_file
+        use simple_halfmap_diagnostics, only: certify_spherical_fsc, spherical_fsc_valid
+        use simple_refine3D_provenance, only: refine3D_provenance
+        use simple_sigma2_state_file,   only: sigma2_state_digest_file
         class(parameters), allocatable :: params
         class(sp_project), allocatable :: project
         class(image),      allocatable :: volume
@@ -128,8 +128,8 @@ contains
     end subroutine test_startup_staging
 
     subroutine test_reference_derivatives( params, project )
-        use simple_refine3D_provenance,    only: begin_reference_set, publish_reference_set, refine3D_provenance
-        use simple_sigma2_state_file,      only: sigma2_state_digest_file
+        use simple_refine3D_provenance, only: begin_reference_set, publish_reference_set, refine3D_provenance
+        use simple_sigma2_state_file,   only: sigma2_state_digest_file
         class(parameters), intent(inout) :: params
         class(sp_project), intent(in)    :: project
         real, allocatable :: values(:)

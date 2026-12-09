@@ -1,21 +1,21 @@
 !@descr: unit test routines for the sym class (point-group symmetries)
 module simple_sym_tester
 use simple_test_utils ! assertions etc.
-use simple_defs       ! PI etc.
-use simple_ori,       only: ori
-use simple_oris,      only: oris
-use simple_sym,       only: sym, is_valid_pointgroup
-use simple_linalg,    only: deg2rad, rad2deg
+use simple_defs ! PI etc.
+use simple_ori,    only: ori
+use simple_oris,   only: oris
+use simple_sym,    only: sym, is_valid_pointgroup
+use simple_linalg, only: deg2rad, rad2deg
 implicit none
 private
 public :: run_all_sym_tests
 
-real,             parameter :: DEG_TOL   = 1.0e-2 ! angle tolerance in degrees
-real,             parameter :: MAT_TOL   = 1.0e-3 ! rotation-matrix element tolerance
-integer,          parameter :: NSPIRAL   = 400    ! projection directions per reference spiral (must be even)
-integer,          parameter :: NTRIALS   = 20     ! random orientations per point group
-character(len=3), parameter :: PGRPS(9)  = ['c1 ','c2 ','c4 ','c5 ','d2 ','d7 ','t  ','o  ','i  ']
-integer,          parameter :: NSYMS(9)  = [ 1,    2,    4,    5,    4,    14,   12,   24,   60  ]
+real,             parameter :: DEG_TOL  = 1.0e-2 ! angle tolerance in degrees
+real,             parameter :: MAT_TOL  = 1.0e-3 ! rotation-matrix element tolerance
+integer,          parameter :: NSPIRAL  = 400 ! projection directions per reference spiral (must be even)
+integer,          parameter :: NTRIALS  = 20 ! random orientations per point group
+character(len=3), parameter :: PGRPS(9) = ['c1 ','c2 ','c4 ','c5 ','d2 ','d7 ','t  ','o  ','i  ']
+integer,          parameter :: NSYMS(9) = [ 1,    2,    4,    5,    4,    14,   12,   24,   60  ]
 
 contains
 
@@ -96,23 +96,23 @@ contains
         call check_lims('o',   90.0, 54.735610317245346)
         call check_lims('i',   72.0, 37.37736814064969)
 
-        contains
+    contains
 
-            subroutine check_lims( pgrp, phi_max, theta_max )
-                character(len=*), intent(in) :: pgrp
-                real,             intent(in) :: phi_max, theta_max
-                type(sym) :: se
-                real      :: lims(3,2)
-                call se%new(pgrp)
-                lims = se%get_eullims()
-                call assert_real(0.0,       lims(1,1), DEG_TOL, 'eullims phi lower bound '//pgrp)
-                call assert_real(phi_max,   lims(1,2), DEG_TOL, 'eullims phi upper bound '//pgrp)
-                call assert_real(0.0,       lims(2,1), DEG_TOL, 'eullims theta lower bound '//pgrp)
-                call assert_real(theta_max, lims(2,2), DEG_TOL, 'eullims theta upper bound '//pgrp)
-                call assert_real(0.0,       lims(3,1), DEG_TOL, 'eullims psi lower bound '//pgrp)
-                call assert_real(360.0,     lims(3,2), DEG_TOL, 'eullims psi upper bound '//pgrp)
-                call se%kill
-            end subroutine check_lims
+        subroutine check_lims( pgrp, phi_max, theta_max )
+            character(len=*), intent(in) :: pgrp
+            real,             intent(in) :: phi_max, theta_max
+            type(sym) :: se
+            real      :: lims(3,2)
+            call se%new(pgrp)
+            lims = se%get_eullims()
+            call assert_real(0.0,       lims(1,1), DEG_TOL, 'eullims phi lower bound '//pgrp)
+            call assert_real(phi_max,   lims(1,2), DEG_TOL, 'eullims phi upper bound '//pgrp)
+            call assert_real(0.0,       lims(2,1), DEG_TOL, 'eullims theta lower bound '//pgrp)
+            call assert_real(theta_max, lims(2,2), DEG_TOL, 'eullims theta upper bound '//pgrp)
+            call assert_real(0.0,       lims(3,1), DEG_TOL, 'eullims psi lower bound '//pgrp)
+            call assert_real(360.0,     lims(3,2), DEG_TOL, 'eullims psi upper bound '//pgrp)
+            call se%kill
+        end subroutine check_lims
 
     end subroutine test_eullims
 
@@ -172,55 +172,55 @@ contains
         call check_group('o')
         call check_group('i')
 
-        contains
+    contains
 
-            subroutine check_group( pgrp )
-                character(len=*), intent(in) :: pgrp
-                real, allocatable :: ops(:,:,:)
-                type(sym) :: se
-                real      :: identity(3,3), prod(3,3)
-                integer   :: n, i, j
-                logical   :: orthonormal, distinct, closed
-                identity = 0.0
-                do i = 1,3
-                    identity(i,i) = 1.0
+        subroutine check_group( pgrp )
+            character(len=*), intent(in) :: pgrp
+            real, allocatable :: ops(:,:,:)
+            type(sym) :: se
+            real      :: identity(3,3), prod(3,3)
+            integer   :: n, i, j
+            logical   :: orthonormal, distinct, closed
+            identity = 0.0
+            do i = 1,3
+                identity(i,i) = 1.0
+            end do
+            call se%new(pgrp)
+            n = se%get_nsym()
+            allocate(ops(3,3,n))
+            do i = 1,n
+                call se%get_sym_rmat(i, ops(:,:,i))
+            end do
+            ! operator 1 is the identity (rot_to_asym relies on it)
+            call assert_true(maxval(abs(ops(:,:,1) - identity)) < MAT_TOL, 'symop 1 is the identity '//pgrp)
+            ! every operator is a proper rotation
+            orthonormal = .true.
+            do i = 1,n
+                prod = matmul(ops(:,:,i), transpose(ops(:,:,i)))
+                if( maxval(abs(prod - identity)) > MAT_TOL ) orthonormal = .false.
+                if( abs(det3(ops(:,:,i)) - 1.0) > MAT_TOL )  orthonormal = .false.
+            end do
+            call assert_true(orthonormal, 'symops are proper rotations '//pgrp)
+            ! all operators are distinct
+            distinct = .true.
+            do i = 1,n-1
+                do j = i+1,n
+                    if( maxval(abs(ops(:,:,i) - ops(:,:,j))) < MAT_TOL ) distinct = .false.
                 end do
-                call se%new(pgrp)
-                n = se%get_nsym()
-                allocate(ops(3,3,n))
-                do i = 1,n
-                    call se%get_sym_rmat(i, ops(:,:,i))
+            end do
+            call assert_true(distinct, 'symops are distinct '//pgrp)
+            ! closure under composition
+            closed = .true.
+            do i = 1,n
+                do j = 1,n
+                    prod = matmul(ops(:,:,i), ops(:,:,j))
+                    if( .not. matches_some_op(prod, ops) ) closed = .false.
                 end do
-                ! operator 1 is the identity (rot_to_asym relies on it)
-                call assert_true(maxval(abs(ops(:,:,1) - identity)) < MAT_TOL, 'symop 1 is the identity '//pgrp)
-                ! every operator is a proper rotation
-                orthonormal = .true.
-                do i = 1,n
-                    prod = matmul(ops(:,:,i), transpose(ops(:,:,i)))
-                    if( maxval(abs(prod - identity)) > MAT_TOL ) orthonormal = .false.
-                    if( abs(det3(ops(:,:,i)) - 1.0) > MAT_TOL )  orthonormal = .false.
-                end do
-                call assert_true(orthonormal, 'symops are proper rotations '//pgrp)
-                ! all operators are distinct
-                distinct = .true.
-                do i = 1,n-1
-                    do j = i+1,n
-                        if( maxval(abs(ops(:,:,i) - ops(:,:,j))) < MAT_TOL ) distinct = .false.
-                    end do
-                end do
-                call assert_true(distinct, 'symops are distinct '//pgrp)
-                ! closure under composition
-                closed = .true.
-                do i = 1,n
-                    do j = 1,n
-                        prod = matmul(ops(:,:,i), ops(:,:,j))
-                        if( .not. matches_some_op(prod, ops) ) closed = .false.
-                    end do
-                end do
-                call assert_true(closed, 'symops are closed under composition '//pgrp)
-                deallocate(ops)
-                call se%kill
-            end subroutine check_group
+            end do
+            call assert_true(closed, 'symops are closed under composition '//pgrp)
+            deallocate(ops)
+            call se%kill
+        end subroutine check_group
 
     end subroutine test_symops_form_a_group
 
@@ -279,28 +279,28 @@ contains
         call check_rnd('o')
         call check_rnd('i')
 
-        contains
+    contains
 
-            subroutine check_rnd( pgrp )
-                character(len=*), intent(in) :: pgrp
-                type(sym) :: se
-                type(ori) :: o
-                real      :: lims(3,2), e(3)
-                integer   :: i
-                logical   :: ok
-                call se%new(pgrp)
-                lims = se%get_eullims()
-                call o%new_ori(.false.)
-                ok = .true.
-                do i = 1,NTRIALS
-                    call se%rnd_euler(o)
-                    e = o%get_euler()
-                    if( .not. within_lims(e, lims) ) ok = .false.
-                end do
-                call assert_true(ok, 'rnd_euler stays within eullims '//pgrp)
-                call o%kill
-                call se%kill
-            end subroutine check_rnd
+        subroutine check_rnd( pgrp )
+            character(len=*), intent(in) :: pgrp
+            type(sym) :: se
+            type(ori) :: o
+            real      :: lims(3,2), e(3)
+            integer   :: i
+            logical   :: ok
+            call se%new(pgrp)
+            lims = se%get_eullims()
+            call o%new_ori(.false.)
+            ok = .true.
+            do i = 1,NTRIALS
+                call se%rnd_euler(o)
+                e = o%get_euler()
+                if( .not. within_lims(e, lims) ) ok = .false.
+            end do
+            call assert_true(ok, 'rnd_euler stays within eullims '//pgrp)
+            call o%kill
+            call se%kill
+        end subroutine check_rnd
 
     end subroutine test_rnd_euler_within_limits
 
@@ -315,48 +315,48 @@ contains
         call check_rot('i')
         call check_c1_south_pole()
 
-        contains
+    contains
 
-            ! c1 has no operator but the identity: a record outside its unit (e2 = 180) is kept whole
-            subroutine check_c1_south_pole()
-                type(sym) :: se
-                type(ori) :: o
-                call se%new('c1')
-                call o%new_ori(.false.)
-                call o%set_euler([40., 180., 0.])
-                call o%set('x', 2.5)
+        ! c1 has no operator but the identity: a record outside its unit (e2 = 180) is kept whole
+        subroutine check_c1_south_pole()
+            type(sym) :: se
+            type(ori) :: o
+            call se%new('c1')
+            call o%new_ori(.false.)
+            call o%set_euler([40., 180., 0.])
+            call o%set('x', 2.5)
+            call se%rot_to_asym(o)
+            call assert_real(180., o%e2get(), DEG_TOL, 'rot_to_asym c1 keeps a south-pole record')
+            call assert_real(2.5,  o%get('x'), 1.e-6,  'rot_to_asym c1 keeps the other keys')
+            call o%kill
+            call se%kill
+        end subroutine check_c1_south_pole
+
+        subroutine check_rot( pgrp )
+            character(len=*), intent(in) :: pgrp
+            type(sym) :: se
+            type(ori) :: o, orig
+            real      :: lims(3,2)
+            integer   :: i
+            logical   :: in_asu, by_symop
+            call se%new(pgrp)
+            lims = se%get_eullims()
+            call o%new_ori(.false.)
+            in_asu   = .true.
+            by_symop = .true.
+            do i = 1,NTRIALS
+                call o%rnd_euler
+                orig = o
                 call se%rot_to_asym(o)
-                call assert_real(180., o%e2get(), DEG_TOL, 'rot_to_asym c1 keeps a south-pole record')
-                call assert_real(2.5,  o%get('x'), 1.e-6,  'rot_to_asym c1 keeps the other keys')
-                call o%kill
-                call se%kill
-            end subroutine check_c1_south_pole
-
-            subroutine check_rot( pgrp )
-                character(len=*), intent(in) :: pgrp
-                type(sym) :: se
-                type(ori) :: o, orig
-                real      :: lims(3,2)
-                integer   :: i
-                logical   :: in_asu, by_symop
-                call se%new(pgrp)
-                lims = se%get_eullims()
-                call o%new_ori(.false.)
-                in_asu   = .true.
-                by_symop = .true.
-                do i = 1,NTRIALS
-                    call o%rnd_euler
-                    orig = o
-                    call se%rot_to_asym(o)
-                    if( .not. within_lims(o%get_euler(), lims) ) in_asu = .false.
-                    if( .not. related_by_symop(se, orig, o) )    by_symop = .false.
-                end do
-                call assert_true(in_asu,   'rot_to_asym lands inside eullims '//pgrp)
-                call assert_true(by_symop, 'rot_to_asym applies a group operation '//pgrp)
-                call o%kill
-                call orig%kill
-                call se%kill
-            end subroutine check_rot
+                if( .not. within_lims(o%get_euler(), lims) ) in_asu = .false.
+                if( .not. related_by_symop(se, orig, o) )    by_symop = .false.
+            end do
+            call assert_true(in_asu,   'rot_to_asym lands inside eullims '//pgrp)
+            call assert_true(by_symop, 'rot_to_asym applies a group operation '//pgrp)
+            call o%kill
+            call orig%kill
+            call se%kill
+        end subroutine check_rot
 
     end subroutine test_rot_to_asym
 
@@ -402,78 +402,78 @@ contains
             call check_spiral(trim(PGRPS(i)))
         end do
 
-        contains
+    contains
 
-            subroutine check_spiral( pgrp )
-                character(len=*), intent(in) :: pgrp
-                type(sym)  :: se
-                type(oris) :: os
-                type(ori)  :: o, north_pole
-                real       :: lims(3,2), normals(3,NSPIRAL)
-                integer    :: i, j, nredundant, npartner, nhalf
-                logical    :: found, mirr_ok, asu_ok
-                call se%new(pgrp)
-                lims  = se%get_eullims()
-                nhalf = NSPIRAL/2
-                call os%new(NSPIRAL, is_ptcl=.false.)
-                call se%build_refspiral(os)
-                call assert_int(NSPIRAL, os%get_noris(), 'build_refspiral keeps the requested size '//pgrp)
-                ! no two projection directions coincide (closer than ~0.08 degrees), with one
-                ! designed exception: for d/o/i the mirror of the north pole is symmetry-equivalent
-                ! to the pole itself, so build_refspiral jitters the pole by <= 0.5 degrees and the
-                ! pair (pole, mirror mate) can be arbitrarily close. Such a pair is allowed only
-                ! between mirror partners (i, i+nhalf), and at most once.
-                do i = 1,NSPIRAL
-                    call os%get_ori(i, o)
-                    normals(:,i) = o%get_normal()
-                end do
-                nredundant = 0
-                npartner   = 0
-                do i = 1,NSPIRAL-1
-                    do j = i+1,NSPIRAL
-                        if( dot_product(normals(:,i), normals(:,j)) > 1.0 - 1.0e-6 )then
-                            if( j == i + nhalf )then
-                                npartner = npartner + 1
-                            else
-                                nredundant = nredundant + 1
-                            endif
-                            write(*,'(A,2I6,3F9.3,A,3F9.3)') '   near-coincident directions ', i, j, &
-                                &os%get_euler(i), ' / ', os%get_euler(j)
+        subroutine check_spiral( pgrp )
+            character(len=*), intent(in) :: pgrp
+            type(sym)  :: se
+            type(oris) :: os
+            type(ori)  :: o, north_pole
+            real       :: lims(3,2), normals(3,NSPIRAL)
+            integer    :: i, j, nredundant, npartner, nhalf
+            logical    :: found, mirr_ok, asu_ok
+            call se%new(pgrp)
+            lims  = se%get_eullims()
+            nhalf = NSPIRAL/2
+            call os%new(NSPIRAL, is_ptcl=.false.)
+            call se%build_refspiral(os)
+            call assert_int(NSPIRAL, os%get_noris(), 'build_refspiral keeps the requested size '//pgrp)
+            ! no two projection directions coincide (closer than ~0.08 degrees), with one
+            ! designed exception: for d/o/i the mirror of the north pole is symmetry-equivalent
+            ! to the pole itself, so build_refspiral jitters the pole by <= 0.5 degrees and the
+            ! pair (pole, mirror mate) can be arbitrarily close. Such a pair is allowed only
+            ! between mirror partners (i, i+nhalf), and at most once.
+            do i = 1,NSPIRAL
+                call os%get_ori(i, o)
+                normals(:,i) = o%get_normal()
+            end do
+            nredundant = 0
+            npartner   = 0
+            do i = 1,NSPIRAL-1
+                do j = i+1,NSPIRAL
+                    if( dot_product(normals(:,i), normals(:,j)) > 1.0 - 1.0e-6 )then
+                        if( j == i + nhalf )then
+                            npartner = npartner + 1
+                        else
+                            nredundant = nredundant + 1
                         endif
-                    end do
-                end do
-                call assert_int(0, nredundant,  'build_refspiral has no redundant directions '//pgrp)
-                call assert_true(npartner <= 1, 'build_refspiral: at most the jittered pole coincides with its mirror mate '//pgrp)
-                ! the north pole is always present
-                call north_pole%new_ori(.false.)
-                call north_pole%set_euler([0.0, 0.0, 0.0])
-                found = .false.
-                do i = 1,NSPIRAL
-                    call os%get_ori(i, o)
-                    if( (o.euldist.north_pole) < 0.01 )then
-                        found = .true.
-                        exit
+                        write(*,'(A,2I6,3F9.3,A,3F9.3)') '   near-coincident directions ', i, j, &
+                            &os%get_euler(i), ' / ', os%get_euler(j)
                     endif
                 end do
-                call assert_true(found, 'build_refspiral contains the north pole '//pgrp)
-                ! the first half is the un-mirrored asymmetric unit
-                asu_ok = .true.
-                do i = 1,nhalf
-                    if( .not. within_lims(os%get_euler(i), lims) ) asu_ok = .false.
-                end do
-                call assert_true(asu_ok, 'build_refspiral first half lies inside eullims '//pgrp)
-                ! mirror pairs are cross-referenced
-                mirr_ok = .true.
-                do i = 1,nhalf
-                    if( nint(os%get(i,       'mirr')) /= i + nhalf ) mirr_ok = .false.
-                    if( nint(os%get(i+nhalf, 'mirr')) /= i )         mirr_ok = .false.
-                end do
-                call assert_true(mirr_ok, 'build_refspiral flags mirror pairs '//pgrp)
-                call o%kill
-                call north_pole%kill
-                call os%kill
-                call se%kill
-            end subroutine check_spiral
+            end do
+            call assert_int(0, nredundant,  'build_refspiral has no redundant directions '//pgrp)
+            call assert_true(npartner <= 1, 'build_refspiral: at most the jittered pole coincides with its mirror mate '//pgrp)
+            ! the north pole is always present
+            call north_pole%new_ori(.false.)
+            call north_pole%set_euler([0.0, 0.0, 0.0])
+            found = .false.
+            do i = 1,NSPIRAL
+                call os%get_ori(i, o)
+                if( (o.euldist.north_pole) < 0.01 )then
+                    found = .true.
+                    exit
+                endif
+            end do
+            call assert_true(found, 'build_refspiral contains the north pole '//pgrp)
+            ! the first half is the un-mirrored asymmetric unit
+            asu_ok = .true.
+            do i = 1,nhalf
+                if( .not. within_lims(os%get_euler(i), lims) ) asu_ok = .false.
+            end do
+            call assert_true(asu_ok, 'build_refspiral first half lies inside eullims '//pgrp)
+            ! mirror pairs are cross-referenced
+            mirr_ok = .true.
+            do i = 1,nhalf
+                if( nint(os%get(i,       'mirr')) /= i + nhalf ) mirr_ok = .false.
+                if( nint(os%get(i+nhalf, 'mirr')) /= i )         mirr_ok = .false.
+            end do
+            call assert_true(mirr_ok, 'build_refspiral flags mirror pairs '//pgrp)
+            call o%kill
+            call north_pole%kill
+            call os%kill
+            call se%kill
+        end subroutine check_spiral
 
     end subroutine test_build_refspiral
 
@@ -579,23 +579,23 @@ contains
         call osym%kill
         call orep%kill
 
-        contains
+    contains
 
-            pure subroutine insertion_sort( arr )
-                real, intent(inout) :: arr(:)
-                real    :: tmp
-                integer :: i, j
-                do i = 2,size(arr)
-                    tmp = arr(i)
-                    j   = i - 1
-                    do while( j >= 1 )
-                        if( arr(j) <= tmp ) exit
-                        arr(j+1) = arr(j)
-                        j = j - 1
-                    end do
-                    arr(j+1) = tmp
+        pure subroutine insertion_sort( arr )
+            real, intent(inout) :: arr(:)
+            real    :: tmp
+            integer :: i, j
+            do i = 2,size(arr)
+                tmp = arr(i)
+                j   = i - 1
+                do while( j >= 1 )
+                    if( arr(j) <= tmp ) exit
+                    arr(j+1) = arr(j)
+                    j = j - 1
                 end do
-            end subroutine insertion_sort
+                arr(j+1) = tmp
+            end do
+        end subroutine insertion_sort
 
     end subroutine test_neighbour_searches
 

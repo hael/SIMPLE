@@ -12,14 +12,14 @@ type :: ftiter
     integer :: clogi_lbounds(3)     = [0,0,0] !<  In each dimension, the lower bound of the complex image's logical addresses
     integer :: clogi_ubounds(3)     = [0,0,0] !<  In each dimension, the upper bound of the complex image's logical addresses
     integer :: clogi_lbounds_all(3) = [0,0,0] !<  In each dimension, the lower bound of the complex image's logical addresses,
-                                            !! including redundant Friedel mates in the negative frequencies of the first dimension
+    !! including redundant Friedel mates in the negative frequencies of the first dimension
     integer :: clogi_ubounds_all(3) = [0,0,0] !<  In each dimension, the upper bound of the complex image's logical addresses,
-                                            !! including redundant Friedel mates in the negative frequencies of the first dimension
+    !! including redundant Friedel mates in the negative frequencies of the first dimension
     integer :: ldim(3)   = [1,1,1] !< logical image dimensions
-    integer :: lfnys(3)  = 0       !< Nyqvist indices
-    integer :: lhps(3)   = 0       !< High-pass indices
-    real    :: dsteps(3) = 0.      !< wavelengths of first components
-    real    :: smpd      = 0.      !< sampling distance (Angstroms per pixel)
+    integer :: lfnys(3)  = 0 !< Nyqvist indices
+    integer :: lhps(3)   = 0 !< High-pass indices
+    real    :: dsteps(3) = 0. !< wavelengths of first components
+    real    :: smpd      = 0. !< sampling distance (Angstroms per pixel)
   contains
     ! CONSTRUCTOR
     procedure :: new
@@ -74,7 +74,7 @@ contains
             self%lfnys  = fdim(self%ldim(1))-1
             self%dsteps = (real(self%lfnys)*2.+1.)*self%smpd
         endif
-        self%lhps   = 0          ! default high-pass limits
+        self%lhps   = 0 ! default high-pass limits
         ! determines dimensions
         do d=1,3
             if (is_even(self%ldim(d))) then
@@ -198,8 +198,8 @@ contains
         else
             select case(mode)
                 case(2) ! loop over logical addresses
-                ! (exluding redundant Friedel mates in
-                ! the negative frequencies of the 1st dimension)
+                    ! (exluding redundant Friedel mates in
+                    ! the negative frequencies of the 1st dimension)
                     lims(1,1) = self%clogi_lbounds(1)
                     lims(1,2) = self%clogi_ubounds(1)
                     lims(2,1) = self%clogi_lbounds(2)
@@ -207,7 +207,7 @@ contains
                     lims(3,1) = self%clogi_lbounds(3)
                     lims(3,2) = self%clogi_ubounds(3)
                 case(3) ! loop over logical addresses
-                ! (including redundant Friedel mates)
+                    ! (including redundant Friedel mates)
                     lims(1,1) = self%clogi_lbounds_all(1)
                     lims(1,2) = self%clogi_ubounds_all(1)
                     lims(2,1) = self%clogi_lbounds_all(2)

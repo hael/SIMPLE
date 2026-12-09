@@ -10,11 +10,11 @@
 module simple_sigma2_state
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int32, int64, real32, real64
-use simple_defs,              only: logfhandle
-use simple_string,            only: string
-use simple_string_utils,      only: int2str, int2str_pad
-use simple_syslib,            only: del_file
-use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_read_header, sigma2_state_validate_file, &
+use simple_defs,                   only: logfhandle
+use simple_string,                 only: string
+use simple_string_utils,           only: int2str, int2str_pad
+use simple_syslib,                 only: del_file
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_read_header, sigma2_state_validate_file, &
     &sigma2_state_open_candidate, sigma2_state_write_particles_unit, sigma2_state_close_candidate, &
     &sigma2_state_open_store, sigma2_state_read_particles_unit, sigma2_state_open_local_range, &
     &sigma2_state_read_local_range_rows, sigma2_state_read_global, sigma2_state_publish, &
@@ -311,7 +311,7 @@ contains
         endif
         call sigma2_state_close_candidate(candidate_path, dst_unit, header, global, status, message)
 
-      contains
+    contains
 
         subroutine close_units
             if( src_unit   /= -1 ) close(src_unit)
@@ -393,7 +393,7 @@ contains
         endif
         call sigma2_state_close_candidate(candidate_path, dst_unit, header, global, status, message)
 
-      contains
+    contains
 
         subroutine close_units
             if( src_unit /= -1 ) close(src_unit)
@@ -530,7 +530,7 @@ contains
         endif
         call sigma2_state_close_candidate(candidate_path, dst_unit, header, global, status, message)
 
-      contains
+    contains
 
         subroutine close_units
             if( src_unit /= -1 ) close(src_unit)

@@ -2,7 +2,7 @@
 module simple_matcher_3Drec
 use simple_core_module_api
 use simple_timer
-use simple_builder,         only: builder
+use simple_builder,            only: builder
 use simple_matcher_ptcl_io,    only: prep_rec_observation_ptcl, killimgbatch, ptcl_read_counts, &
     &write_ptcl_read_bench_context, write_mem_bench_context, take_records, get_rec_observation, pass_team
 use simple_memoize_ft_maps,    only: memoize_ft_maps, forget_ft_maps
@@ -141,7 +141,7 @@ contains
     !! the forward transfer; whiten, whitening by the sigma2 spectra (default with the Euclidean objective).
     !! records: the cropped observations come from the pass's records (take_records accepted pinds), ptcl_imgs unread.
     subroutine prep_imgs4rec( params, build, nptcls, ptcl_imgs, pinds, fplanes, crop_imgs, kfromto, &
-            &observation_model, whiten, records )
+        &observation_model, whiten, records )
         use simple_image, only: image
         class(parameters),                  intent(in)    :: params
         class(builder),                     intent(inout) :: build
@@ -226,7 +226,7 @@ contains
     !! forward transfer; with cap its Nyquist is capped at the band kfromto(2). grid is the plane grid of
     !! pad_img's box, with the spectra attached when whiten (euclid_sigma2%prep_fplane_grid).
     subroutine gen_rec_plane( params, build, iptcl, pad_img, cropped, kfromto, grid, whiten, observation_model, &
-            &cap, fplane )
+        &cap, fplane )
         use simple_image,         only: image
         use simple_euclid_sigma2, only: sigma2_half
         class(parameters), intent(in)    :: params

@@ -5,30 +5,30 @@
 ! representable (round half to even), the bit patterns on disk, the image layer's mode
 ! inheritance and header statistics, and the subnormal and signed-zero boundaries.
 module simple_stack_io_tester
-use, intrinsic :: iso_c_binding, only: c_float
+use, intrinsic :: iso_c_binding,   only: c_float
 use, intrinsic :: iso_fortran_env, only: int16, int32
 use simple_test_utils ! assertions etc.
-use simple_string,       only: string
-use simple_string_utils, only: int2str
-use simple_syslib,       only: del_file, file_exists, simple_rename
-use simple_image,        only: image
-use simple_stack_io,     only: stack_io
-use simple_discrete_stack_io, only: dstack_io
-use simple_stack_read_session, only: stack_read_session, stack_read_counts, plan_spans, SPAN_GAP_BUDGET, &
+use simple_string,                 only: string
+use simple_string_utils,           only: int2str
+use simple_syslib,                 only: del_file, file_exists, simple_rename
+use simple_image,                  only: image
+use simple_stack_io,               only: stack_io
+use simple_discrete_stack_io,      only: dstack_io
+use simple_stack_read_session,     only: stack_read_session, stack_read_counts, plan_spans, SPAN_GAP_BUDGET, &
     &PREFETCH_MAX_STACKS
-use simple_syslib,       only: io_set_faults, open_fd_count, set_open_files_limit, ro_open, ro_close, fadvise_willneed
+use simple_syslib,                 only: io_set_faults, open_fd_count, set_open_files_limit, ro_open, ro_close, fadvise_willneed
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
-use simple_image_slab,   only: image_slab, SLAB_OK, SLAB_OVER_BUDGET, SLAB_NO_MEMORY
+use simple_forked_process,         only: forked_process, FORK_STATUS_FAILED
+use simple_image_slab,             only: image_slab, SLAB_OK, SLAB_OVER_BUDGET, SLAB_NO_MEMORY
 !$ use omp_lib,          only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
-use simple_cmdline,      only: cmdline
-use simple_imghead,      only: MrcImgHead, MRC_MODE_FLOAT32, MRC_MODE_FLOAT16, MRC_NVERSION_20141, find_ldim_nptcls
+use simple_cmdline, only: cmdline
+use simple_imghead, only: MrcImgHead, MRC_MODE_FLOAT32, MRC_MODE_FLOAT16, MRC_NVERSION_20141, find_ldim_nptcls
 implicit none
 private
 public :: run_all_stack_io_tests
 
-integer, parameter :: BOX   = 16   ! box size of the small synthetic stacks
-integer, parameter :: NIMGS = 5    ! odd, so a buffer of two ends in a partial flush/refill
+integer, parameter :: BOX   = 16 ! box size of the small synthetic stacks
+integer, parameter :: NIMGS = 5 ! odd, so a buffer of two ends in a partial flush/refill
 integer, parameter :: BUFSZ = 2
 ! 1025**2 * 2 elements exceed two float16 write buffers (FLOAT16_WRITE_BUFFER_ELEMS = 1024**2 in
 ! simple_imgfile) and 1025 does not divide the buffer length, so every row boundary case of the
@@ -56,7 +56,7 @@ integer, parameter :: NMANY_STKS    = 20 ! more stacks than the read streams of 
 integer, parameter :: FAIL_BOX = 1, FAIL_MISSING = 2, FAIL_TRUNCATED = 3, FAIL_NOFILES = 4
 type, extends(forked_process) :: failing_reader
     integer :: what = FAIL_BOX
-contains
+  contains
     procedure :: execute => read_and_fail
 end type failing_reader
 character(len=*), parameter :: TRUNC_STACK  = 'tmp_session_truncated.mrc'
@@ -874,7 +874,7 @@ contains
         stks(1) = 'tmp_slab_nan.mrc'
         call write_raw_float_stack(stks(1), 2, 3, 0, [1,2,3])
         open(newunit=funit, file=stks(1)%to_char(), access='stream', form='unformatted', action='readwrite', status='old')
-        write(funit, pos=MRC_HEADER_NBYTES + BOX*BOX*4 + 2*BOX*4 + 2*4 + 1) NAN_BITS   ! image 2, pixel (3,3)
+        write(funit, pos=MRC_HEADER_NBYTES + BOX*BOX*4 + 2*BOX*4 + 2*4 + 1) NAN_BITS ! image 2, pixel (3,3)
         close(funit)
         do i = 1, 3
             call imgs(i)%new([BOX,BOX,1], SMPD, wthreads=.false.)

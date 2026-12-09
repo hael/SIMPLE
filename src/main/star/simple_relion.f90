@@ -1,19 +1,19 @@
 !@descr: for interoperability with RELION
 module simple_relion
 use, intrinsic :: iso_c_binding, only: C_int, C_double, C_NULL_CHAR
-use simple_defs,       only: dp, logfhandle, XLONGSTRLEN, C_TRUE, C_FALSE
-use simple_defs_fname, only: INTGMOV_SUFFIX, FORCTF_SUFFIX, MRC_EXT, STK_EXT, STAR_EXT, EXTRACT_STK_FBODY
-use simple_error,      only: simple_exception
-use simple_fileio,     only: basename, file_exists, fname_new_ext, simple_abspath, simple_rename
-use simple_linalg,     only: rad2deg
-use simple_oris,       only: oris
-use simple_rnd,        only: seed_rnd, ran3
-use simple_string,     only: string
-use simple_string_utils, only: int2str
-use simple_sp_project, only: sp_project
-use simple_cmdline,    only: cmdline
-use simple_syslib,     only: simple_rmfile, simple_mkdir, syslib_symlink
-use simple_starfile_wrappers, only: starfile_table_type, starfile_table__new, starfile_table__delete, &
+use simple_defs,                 only: dp, logfhandle, XLONGSTRLEN, C_TRUE, C_FALSE
+use simple_defs_fname,           only: INTGMOV_SUFFIX, FORCTF_SUFFIX, MRC_EXT, STK_EXT, STAR_EXT, EXTRACT_STK_FBODY
+use simple_error,                only: simple_exception
+use simple_fileio,               only: basename, file_exists, fname_new_ext, simple_abspath, simple_rename
+use simple_linalg,               only: rad2deg
+use simple_oris,                 only: oris
+use simple_rnd,                  only: seed_rnd, ran3
+use simple_string,               only: string
+use simple_string_utils,         only: int2str
+use simple_sp_project,           only: sp_project
+use simple_cmdline,              only: cmdline
+use simple_syslib,               only: simple_rmfile, simple_mkdir, syslib_symlink
+use simple_starfile_wrappers,    only: starfile_table_type, starfile_table__new, starfile_table__delete, &
     starfile_table__addObject, starfile_table__setName, starfile_table__setValue_int, &
     starfile_table__setValue_double, starfile_table__setValue_string, starfile_table__open_ofile, &
     starfile_table__write_ofile, starfile_table__close_ofile, &
@@ -24,7 +24,7 @@ use simple_starfile_wrappers, only: starfile_table_type, starfile_table__new, st
     EMDL_MICROGRAPH_METADATA_NAME, EMDL_MICROGRAPH_NAME, EMDL_MICROGRAPH_NAME_WODOSE, &
     EMDL_MLMODEL_GROUP_NAME, EMDL_ORIENT_ORIGIN_X_ANGSTROM, EMDL_ORIENT_ORIGIN_Y_ANGSTROM, &
     EMDL_ORIENT_PSI, EMDL_ORIENT_ROT, EMDL_ORIENT_TILT, EMDL_PARTICLE_RANDOM_SUBSET
-use simple_epu_xml,    only: read_epu_beamshift
+use simple_epu_xml,              only: read_epu_beamshift
 implicit none
 private
 public :: relion_project
@@ -34,7 +34,7 @@ integer,           parameter :: MIC_EXT_LEN    = len_trim(INTGMOV_SUFFIX) + len(
 integer,           parameter :: FORCTF_EXT_LEN = len_trim(FORCTF_SUFFIX)  + len(MRC_EXT)
 integer,           parameter :: STK_EXT_LEN    = len_trim(INTGMOV_SUFFIX) + len(STK_EXT)
 integer,           parameter :: STK_PREFIX_LEN = len_trim(EXTRACT_STK_FBODY)
-real,              parameter :: MICRON2ANGS    = 10000.0   ! 1 µm = 10000 Å
+real,              parameter :: MICRON2ANGS    = 10000.0 ! 1 µm = 10000 Å
 character(len=12), parameter :: MICPATH        = 'micrographs/'
 character(len=10), parameter :: PTCLPATH       = 'particles/'
 character(len=7),  parameter :: MOVIEPATH      = 'movies/'
@@ -43,7 +43,7 @@ type relion_project
     integer                   :: opticsgroups
     type(string), allocatable :: movienames(:)
     integer, allocatable      :: moviegroup(:)
-contains
+  contains
     procedure         :: create
     procedure         :: write_corrected_micrographs_star
     procedure         :: write_micrographs_star
@@ -316,10 +316,10 @@ contains
         eo         = spproj%os_ptcl2D%get_nodd() > 0
         !trial up to 1000 particles for non 0 values of xpos and ypos
         do j=i, min(i + 1000, spproj%os_ptcl2D%get_noris())
-          if((spproj%os_ptcl2D%get(j, 'xpos') .GT. 0) .OR. (spproj%os_ptcl2D%get(j, 'ypos') .GT. 0)) then
-            coords = .TRUE.
-            exit
-          endif
+            if((spproj%os_ptcl2D%get(j, 'xpos') .GT. 0) .OR. (spproj%os_ptcl2D%get(j, 'ypos') .GT. 0)) then
+                coords = .TRUE.
+                exit
+            endif
         end do
         do i=1, spproj%os_stk%get_noris()
             if(spproj%os_stk%isthere(i, 'state')) then
@@ -448,35 +448,35 @@ contains
         call getstring%kill
         call getstring_base%kill
         call getstring_mrcs%kill
-        contains
+    contains
 
-            ! the pose of particle i in os; origins from pixels of its stack to Angstrom
-            subroutine write_pose( os )
-                class(oris), intent(in) :: os
-                character(len=XLONGSTRLEN) :: msg, stkname
-                real                       :: smpd, x, y
-                if( l_poses3D )then
-                    call starfile_table__setValue_double(table, EMDL_ORIENT_ROT,  real(os%e1get(i), dp))
-                    call starfile_table__setValue_double(table, EMDL_ORIENT_TILT, real(os%e2get(i), dp))
+        ! the pose of particle i in os; origins from pixels of its stack to Angstrom
+        subroutine write_pose( os )
+            class(oris), intent(in) :: os
+            character(len=XLONGSTRLEN) :: msg, stkname
+            real                       :: smpd, x, y
+            if( l_poses3D )then
+                call starfile_table__setValue_double(table, EMDL_ORIENT_ROT,  real(os%e1get(i), dp))
+                call starfile_table__setValue_double(table, EMDL_ORIENT_TILT, real(os%e2get(i), dp))
+            endif
+            call starfile_table__setValue_double(table, EMDL_ORIENT_PSI, real(os%e3get(i), dp))
+            x = os%get(i, 'x')
+            y = os%get(i, 'y')
+            if( x /= 0. .or. y /= 0. )then
+                smpd = spproj%os_stk%get(stkindex, 'smpd')
+                if( smpd <= 0. )then
+                    stkname = ''
+                    if( spproj%os_stk%isthere(stkindex, 'stk') ) call spproj%os_stk%get_static(stkindex, 'stk', stkname)
+                    write(msg,'(A,I0,A,I0,3A)') 'particle ', i, ' of stack ', stkindex, ' (', trim(stkname),&
+                        &') has no pixel size to write its origin in Angstrom'
+                    THROW_HARD(trim(msg))
                 endif
-                call starfile_table__setValue_double(table, EMDL_ORIENT_PSI, real(os%e3get(i), dp))
-                x = os%get(i, 'x')
-                y = os%get(i, 'y')
-                if( x /= 0. .or. y /= 0. )then
-                    smpd = spproj%os_stk%get(stkindex, 'smpd')
-                    if( smpd <= 0. )then
-                        stkname = ''
-                        if( spproj%os_stk%isthere(stkindex, 'stk') ) call spproj%os_stk%get_static(stkindex, 'stk', stkname)
-                        write(msg,'(A,I0,A,I0,3A)') 'particle ', i, ' of stack ', stkindex, ' (', trim(stkname),&
-                            &') has no pixel size to write its origin in Angstrom'
-                        THROW_HARD(trim(msg))
-                    endif
-                    x = x * smpd
-                    y = y * smpd
-                endif
-                call starfile_table__setValue_double(table, EMDL_ORIENT_ORIGIN_X_ANGSTROM, real(x, dp))
-                call starfile_table__setValue_double(table, EMDL_ORIENT_ORIGIN_Y_ANGSTROM, real(y, dp))
-            end subroutine write_pose
+                x = x * smpd
+                y = y * smpd
+            endif
+            call starfile_table__setValue_double(table, EMDL_ORIENT_ORIGIN_X_ANGSTROM, real(x, dp))
+            call starfile_table__setValue_double(table, EMDL_ORIENT_ORIGIN_Y_ANGSTROM, real(y, dp))
+        end subroutine write_pose
 
     end subroutine write_particles2D_star
 
@@ -521,7 +521,7 @@ contains
         integer      :: i,j,k
         type(string) :: tiltname, tmpname
         if(.NOT. allocated(tiltgroups)) then
-            allocate(tiltgroups(50))            ! Max 50 raw groups set here(ie per stage movement)
+            allocate(tiltgroups(50)) ! Max 50 raw groups set here(ie per stage movement)
         end if
         do i=1, size(tiltgroups)
             tiltgroups(i) = ''
@@ -592,13 +592,13 @@ contains
         xmlloc_file = cline%get_carg('xmlloc')
         if(.not. file_exists(xmlloc_file)) THROW_HARD('xmlloc does not exist')
         if(.NOT. allocated(tilts)) then
-           allocate(tilts(size(self%movienames), 2))
+            allocate(tilts(size(self%movienames), 2))
         end if
         if(.NOT. allocated(self%moviegroup)) then
-           allocate(self%moviegroup(size(self%movienames)))
+            allocate(self%moviegroup(size(self%movienames)))
         end if
         if(.NOT. allocated(tiltgroups)) then
-            allocate(tiltgroups(50))            ! Max 50 raw groups set here(ie per stage movement)
+            allocate(tiltgroups(50)) ! Max 50 raw groups set here(ie per stage movement)
         end if
         do i=1, size(tiltgroups)
             tiltgroups(i) = ''
@@ -772,9 +772,9 @@ contains
     ! distance threshold based yerarchical clustering
     ! Source https://www.mathworks.com/help/stats/hierarchical-clustering.html#bq_679x-10
     subroutine h_clust(data_in,thresh,labels,centroids,populations)
-        real,                 intent(in)  :: data_in(:,:)   ! input data, point coords
-        real,                 intent(in)  :: thresh         ! threshold for class merging
-        integer,              intent(out) :: labels(:)      ! labels of the elements in vec
+        real,                 intent(in)  :: data_in(:,:) ! input data, point coords
+        real,                 intent(in)  :: thresh ! threshold for class merging
+        integer,              intent(out) :: labels(:) ! labels of the elements in vec
         real, allocatable,    intent(out) :: centroids(:,:) ! centroids of the classes
         integer, allocatable, intent(out) :: populations(:) ! number of elements belonging to each class
         real,    allocatable :: mat(:,:) ! pariwise distances matrix
@@ -787,68 +787,68 @@ contains
         ! 1) calc all the couples of distances, using euclid dist
         allocate(mat(N,N), source = 0.)
         do i = 1, N-1
-          do j = i+1, N
-            mat(i,j) = sqrt((data_in(i,1)-data_in(j,1))**2 + (data_in(i,2)-data_in(j,2))**2) ! pariwise euclidean distance
-            mat(j,i) = mat(i,j)
-          enddo
+            do j = i+1, N
+                mat(i,j) = sqrt((data_in(i,1)-data_in(j,1))**2 + (data_in(i,2)-data_in(j,2))**2) ! pariwise euclidean distance
+                mat(j,i) = mat(i,j)
+            enddo
         enddo
         ! 2) Generate binary clusters
         allocate(mask(N),source = .true. )
         allocate(outliers(N), source = .false.)
         ncls = 0
         do i = 1, N
-          if(mask(i)) then ! if it's not already been clustered
-            mask(i) = .false.
-            ! find the index of the couple
-            d = minval(mat(i,:), mask)
-            index(:) = minloc(mat(i,:), mask)
-            ncls = ncls + 1
-            ! assign lavels
-            labels(i) = ncls
-            if(d <= thresh) then ! if it's not an outlier (it has a couple)
-              labels(index(1)) = labels(i)
-              mask(index(1)) = .false. ! index(1) has already been clustered
-            else
-              outliers(i) = .true.
+            if(mask(i)) then ! if it's not already been clustered
+                mask(i) = .false.
+                ! find the index of the couple
+                d = minval(mat(i,:), mask)
+                index(:) = minloc(mat(i,:), mask)
+                ncls = ncls + 1
+                ! assign lavels
+                labels(i) = ncls
+                if(d <= thresh) then ! if it's not an outlier (it has a couple)
+                    labels(index(1)) = labels(i)
+                    mask(index(1)) = .false. ! index(1) has already been clustered
+                else
+                    outliers(i) = .true.
+                endif
             endif
-          endif
         enddo
         ! 3) Calculate centroids
         allocate(centroids(ncls,2), source = 0.)
         mask = .true. ! reset
         do i = 1, ncls
-          ! find the first member of the class
-          loc1(:) = minloc(abs(labels-i))
-          if(.not. outliers(loc1(1))) then
-            mask(loc1(1)) = .false.
-            ! find the second member of the class
-            loc2(:) = minloc(abs(labels-i), mask)
-            mask(loc2(1)) = .false.
-            centroids(i,1) = (data_in(loc1(1),1) + data_in(loc2(1),1))/2.
-            centroids(i,2) = (data_in(loc1(1),2) + data_in(loc2(1),2))/2.
-          else ! the class has just one element
+            ! find the first member of the class
             loc1(:) = minloc(abs(labels-i))
-            centroids(i,1) = data_in(loc1(1),1)
-            centroids(i,2) = data_in(loc1(1),2)
-            mask(loc1(1)) = .false.
-          endif
+            if(.not. outliers(loc1(1))) then
+                mask(loc1(1)) = .false.
+                ! find the second member of the class
+                loc2(:) = minloc(abs(labels-i), mask)
+                mask(loc2(1)) = .false.
+                centroids(i,1) = (data_in(loc1(1),1) + data_in(loc2(1),1))/2.
+                centroids(i,2) = (data_in(loc1(1),2) + data_in(loc2(1),2))/2.
+            else ! the class has just one element
+                loc1(:) = minloc(abs(labels-i))
+                centroids(i,1) = data_in(loc1(1),1)
+                centroids(i,2) = data_in(loc1(1),2)
+                mask(loc1(1)) = .false.
+            endif
         enddo
         mask  = .true. ! reset
         ! 4) merge classes
         do i = 1, ncls-1
-          do j = i+1, ncls
-            if(sqrt((centroids(i,1)-centroids(j,1))**2+(centroids(i,2)-centroids(j,2))**2) <= thresh) then ! merge classes
-              ! change label to class j
-              where(labels == j) labels = i
-            endif
-          enddo
+            do j = i+1, ncls
+                if(sqrt((centroids(i,1)-centroids(j,1))**2+(centroids(i,2)-centroids(j,2))**2) <= thresh) then ! merge classes
+                    ! change label to class j
+                    where(labels == j) labels = i
+                endif
+            enddo
         enddo
         ! 5) Reoder labels
         cnt = 0
         do i = 1, ncls
-           if(any(labels== i)) then !there is a class labelled i
-              cnt = cnt + 1                  !increasin order cc
-              where(labels == i) labels = cnt
+            if(any(labels== i)) then !there is a class labelled i
+                cnt = cnt + 1 !increasin order cc
+                where(labels == i) labels = cnt
             endif
         enddo
         ! 6) recalculate centroids
@@ -858,15 +858,15 @@ contains
         allocate(populations(ncls), source = 0 )
         mask = .true. ! reset
         do i = 1, ncls
-          populations(i) = count(labels == i) ! counts the nb of elements in the class
-          ! find the all the cnt member of the class and update the centroids
-          do j = 1, populations(i)
-            loc1(:) = minloc(abs(labels-i), mask)
-            mask(loc1(1)) = .false. ! do not consider this member of the class anymore
-            centroids(i,1) = centroids(i,1)+ data_in(loc1(1),1)
-            centroids(i,2) = centroids(i,2)+ data_in(loc1(1),2)
-          enddo
-          centroids(i,:) = centroids(i,:)/real(populations(i))
+            populations(i) = count(labels == i) ! counts the nb of elements in the class
+            ! find the all the cnt member of the class and update the centroids
+            do j = 1, populations(i)
+                loc1(:) = minloc(abs(labels-i), mask)
+                mask(loc1(1)) = .false. ! do not consider this member of the class anymore
+                centroids(i,1) = centroids(i,1)+ data_in(loc1(1),1)
+                centroids(i,2) = centroids(i,2)+ data_in(loc1(1),2)
+            enddo
+            centroids(i,:) = centroids(i,:)/real(populations(i))
         enddo
         ! output generation, Joseph please change it as you wish
         write(logfhandle, *) '>>> HIERARCHICAL CLUSTERING COMPLETED'

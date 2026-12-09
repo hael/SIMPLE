@@ -169,8 +169,8 @@ contains
             real,    intent(out) :: dout(n)
             integer :: v(n), q, kk
             real    :: z(n+1), s
-            kk     = 1     ! index of rightmost parabola in lower envelope
-            v(1)   = 1     ! locations of parabolas in lower envelope
+            kk     = 1 ! index of rightmost parabola in lower envelope
+            v(1)   = 1 ! locations of parabolas in lower envelope
             z(1)   = -DT_INF
             z(2)   =  DT_INF
             do q = 2, n
@@ -765,15 +765,15 @@ contains
         do curr_dim=1,ndims
             ! take care of dimensions
             select case (curr_dim)
-            case (1)
-                dim2 = 2
-                dim3 = 3
-            case (2)
-                dim2 = 1
-                dim3 = 3
-            case (3)
-                dim2 = 1
-                dim3 = 2
+                case (1)
+                    dim2 = 2
+                    dim3 = 3
+                case (2)
+                    dim2 = 1
+                    dim3 = 3
+                case (3)
+                    dim2 = 1
+                    dim3 = 2
             end select
             ! take care of allocation & initialisation
             if(allocated(avg_curr_edge_start))        deallocate(avg_curr_edge_start)
@@ -796,27 +796,27 @@ contains
             do k=1,self%ldim(dim3)
                 do j=1,self%ldim(dim2)
                     select case (curr_dim)
-                    case (1)
-                        avg_curr_edge_start(j,k) =&
-                            sum(self%rmat(1:avg_strip_width(curr_dim),j,k))&
-                            /avg_strip_width(curr_dim)
-                        avg_curr_edge_stop(j,k)  =&
-                            sum(self%rmat(self%ldim(curr_dim)-avg_strip_width(1)+1:self%ldim(curr_dim),j,k))&
-                            /avg_strip_width(curr_dim)
-                    case (2)
-                        avg_curr_edge_start(j,k) =&
-                            sum(self%rmat(j,1:avg_strip_width(curr_dim),k))&
-                            /avg_strip_width(curr_dim)
-                        avg_curr_edge_stop(j,k) =&
-                            sum(self%rmat(j,self%ldim(curr_dim)-avg_strip_width(1)+1:self%ldim(curr_dim),k))&
-                            /avg_strip_width(curr_dim)
-                    case (3)
-                        avg_curr_edge_start(j,k) =&
-                            sum(self%rmat(j,k,1:avg_strip_width(curr_dim)))&
-                            /avg_strip_width(curr_dim)
-                        avg_curr_edge_stop(j,k) =&
-                            sum(self%rmat(j,k,self%ldim(curr_dim)-avg_strip_width(1)+1:self%ldim(curr_dim)))&
-                            /avg_strip_width(curr_dim)
+                        case (1)
+                            avg_curr_edge_start(j,k) =&
+                                sum(self%rmat(1:avg_strip_width(curr_dim),j,k))&
+                                /avg_strip_width(curr_dim)
+                            avg_curr_edge_stop(j,k)  =&
+                                sum(self%rmat(self%ldim(curr_dim)-avg_strip_width(1)+1:self%ldim(curr_dim),j,k))&
+                                /avg_strip_width(curr_dim)
+                        case (2)
+                            avg_curr_edge_start(j,k) =&
+                                sum(self%rmat(j,1:avg_strip_width(curr_dim),k))&
+                                /avg_strip_width(curr_dim)
+                            avg_curr_edge_stop(j,k) =&
+                                sum(self%rmat(j,self%ldim(curr_dim)-avg_strip_width(1)+1:self%ldim(curr_dim),k))&
+                                /avg_strip_width(curr_dim)
+                        case (3)
+                            avg_curr_edge_start(j,k) =&
+                                sum(self%rmat(j,k,1:avg_strip_width(curr_dim)))&
+                                /avg_strip_width(curr_dim)
+                            avg_curr_edge_stop(j,k) =&
+                                sum(self%rmat(j,k,self%ldim(curr_dim)-avg_strip_width(1)+1:self%ldim(curr_dim)))&
+                                /avg_strip_width(curr_dim)
                     end select
                 enddo
             enddo
@@ -850,42 +850,42 @@ contains
             do i=1,self%ldim(curr_dim)
                 if (i .le. taper_strip_width(curr_dim)) then
                     select case (curr_dim)
-                    case (1)
-                        self%rmat(i,:,:) = self%rmat(i,:,:)&
-                            - smooth_avg_curr_edge_start (:,:)&
-                            * (taper_strip_width(curr_dim)-i+1)&
-                            / taper_strip_width(curr_dim)
-                    case (2)
-                        self%rmat(1:self%ldim(1),i,:) = self%rmat(1:self%ldim(1),i,:)&
-                            - smooth_avg_curr_edge_start(:,:)&
-                            * (taper_strip_width(curr_dim)-i+1)&
-                            / taper_strip_width(curr_dim)
-                    case (3)
-                        self%rmat(1:self%ldim(1),:,i) = self%rmat(1:self%ldim(1),:,i)&
-                            - smooth_avg_curr_edge_start (:,:)&
-                            * (taper_strip_width(curr_dim)-i+1)&
-                            / taper_strip_width(curr_dim)
+                        case (1)
+                            self%rmat(i,:,:) = self%rmat(i,:,:)&
+                                - smooth_avg_curr_edge_start (:,:)&
+                                * (taper_strip_width(curr_dim)-i+1)&
+                                / taper_strip_width(curr_dim)
+                        case (2)
+                            self%rmat(1:self%ldim(1),i,:) = self%rmat(1:self%ldim(1),i,:)&
+                                - smooth_avg_curr_edge_start(:,:)&
+                                * (taper_strip_width(curr_dim)-i+1)&
+                                / taper_strip_width(curr_dim)
+                        case (3)
+                            self%rmat(1:self%ldim(1),:,i) = self%rmat(1:self%ldim(1),:,i)&
+                                - smooth_avg_curr_edge_start (:,:)&
+                                * (taper_strip_width(curr_dim)-i+1)&
+                                / taper_strip_width(curr_dim)
                     end select
                 else if (i .ge. self%ldim(curr_dim)-taper_strip_width(curr_dim)+1) then
                     select case (curr_dim)
-                    case (1)
-                        self%rmat(i,:,:) = self%rmat(i,:,:)&
-                            - smooth_avg_curr_edge_stop(:,:)&
-                            * (taper_strip_width(curr_dim)+i&
-                            - self%ldim(curr_dim))&
-                            / taper_strip_width(curr_dim)
-                    case (2)
-                        self%rmat(1:self%ldim(1),i,:) = self%rmat(1:self%ldim(1),i,:)&
-                            - smooth_avg_curr_edge_stop(:,:)&
-                            * (taper_strip_width(curr_dim)+i&
-                            - self%ldim(curr_dim))&
-                            / taper_strip_width(curr_dim)
-                    case (3)
-                        self%rmat(1:self%ldim(1),:,i) = self%rmat(1:self%ldim(1),:,i)&
-                            - smooth_avg_curr_edge_stop(:,:)&
-                            * (taper_strip_width(curr_dim)+i&
-                            - self%ldim(curr_dim))&
-                            / taper_strip_width(curr_dim)
+                        case (1)
+                            self%rmat(i,:,:) = self%rmat(i,:,:)&
+                                - smooth_avg_curr_edge_stop(:,:)&
+                                * (taper_strip_width(curr_dim)+i&
+                                - self%ldim(curr_dim))&
+                                / taper_strip_width(curr_dim)
+                        case (2)
+                            self%rmat(1:self%ldim(1),i,:) = self%rmat(1:self%ldim(1),i,:)&
+                                - smooth_avg_curr_edge_stop(:,:)&
+                                * (taper_strip_width(curr_dim)+i&
+                                - self%ldim(curr_dim))&
+                                / taper_strip_width(curr_dim)
+                        case (3)
+                            self%rmat(1:self%ldim(1),:,i) = self%rmat(1:self%ldim(1),:,i)&
+                                - smooth_avg_curr_edge_stop(:,:)&
+                                * (taper_strip_width(curr_dim)+i&
+                                - self%ldim(curr_dim))&
+                                / taper_strip_width(curr_dim)
                     end select
                 endif
             enddo

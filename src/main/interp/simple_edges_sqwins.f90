@@ -50,7 +50,7 @@ contains
         if( x * x + y * y + z * z > mskrad * mskrad ) w = 0.
     end function hardedge_2
 
-   pure function hardedge_3( x, y, mskrad ) result( w )
+    pure function hardedge_3( x, y, mskrad ) result( w )
         integer, intent(in) :: x, y
         real,    intent(in) :: mskrad
         real :: w
@@ -68,7 +68,7 @@ contains
 
     !> 2D hard edge using r^2 (no sqrt)
     elemental function hardedge_r2_2d(r2, mskrad) result(w)
-        real, intent(in) :: r2     !< x*x + y*y
+        real, intent(in) :: r2 !< x*x + y*y
         real, intent(in) :: mskrad !< mask radius
         real :: w
         real :: rad2
@@ -83,7 +83,7 @@ contains
 
     !> 3D hard edge using r^2 (no sqrt)
     elemental function hardedge_r2_3d(r2, mskrad) result(w)
-        real, intent(in) :: r2     !< x*x + y*y + z*z
+        real, intent(in) :: r2 !< x*x + y*y + z*z
         real, intent(in) :: mskrad !< mask radius
         real :: w
         real :: rad2
@@ -133,10 +133,10 @@ contains
     !>   two-dimensional gaussian edge
     !! \param x x position
     !! \param y y position
-   pure function cosedge_1( x, y, box, mskrad ) result( w )
-       real,    intent(in) :: x, y   !< input points
-       integer, intent(in) :: box    !< window size
-       real,    intent(in) :: mskrad !< mask radius
+    pure function cosedge_1( x, y, box, mskrad ) result( w )
+        real,    intent(in) :: x, y !< input points
+        integer, intent(in) :: box !< window size
+        real,    intent(in) :: mskrad !< mask radius
         real :: w, rad, width, maxrad
         maxrad = real(box/2)
         rad    = sqrt(x**2.+y**2.)
@@ -155,8 +155,8 @@ contains
     !! \param y y position
     pure function cosedge_2( x, y, z, box, mskrad ) result( w )
         real,    intent(in) :: x, y, z !< input points
-        integer, intent(in) :: box     !< window size
-        real,    intent(in) :: mskrad  !< mask radius
+        integer, intent(in) :: box !< window size
+        real,    intent(in) :: mskrad !< mask radius
         real :: w, rad, maxrad, width
         maxrad = real(box/2)
         rad    = sqrt(x**2.+y**2.+z**2.)
@@ -169,7 +169,7 @@ contains
         endif
     end function cosedge_2
 
-     elemental function cosedge_r2_3d(r2, box, mskrad) result(w)
+    elemental function cosedge_r2_3d(r2, box, mskrad) result(w)
         real,    intent(in) :: r2
         integer, intent(in) :: box
         real,    intent(in) :: mskrad
@@ -177,7 +177,7 @@ contains
         real :: maxrad, width, r0, maxrad2, r02, rad, t
         maxrad  = real(box/2)
         width   = 2.0*(maxrad - mskrad)
-        r0      = maxrad - width         ! start of cosine ramp
+        r0      = maxrad - width ! start of cosine ramp
         maxrad2 = maxrad*maxrad
         r02     = r0*r0
         if (r2 >= maxrad2) then
@@ -186,14 +186,14 @@ contains
             w = 1.0
         else
             rad = sqrt(r2)
-            t   = (rad - r0) / width       ! in [0,1]
+            t   = (rad - r0) / width ! in [0,1]
             w   = 0.5*(cos(t*pi) + 1.0)
         end if
     end function cosedge_r2_3d
 
     elemental function cosedge_r2_2d(r2, box, mskrad) result(w)
-        real,    intent(in) :: r2     !< x*x + y*y
-        integer, intent(in) :: box    !< window size
+        real,    intent(in) :: r2 !< x*x + y*y
+        integer, intent(in) :: box !< window size
         real,    intent(in) :: mskrad !< mask radius
         real :: w
         real :: maxrad, width, r0
@@ -202,7 +202,7 @@ contains
         ! same geometry as original cosedge_1
         maxrad  = real(box) * 0.5
         width   = 2.0 * (maxrad - mskrad)
-        r0      = maxrad - width          ! start of cosine ramp
+        r0      = maxrad - width ! start of cosine ramp
         maxrad2 = maxrad * maxrad
         r02     = r0 * r0
         ! fast paths (no sqrt/cos)
@@ -213,7 +213,7 @@ contains
         else
             ! only here do we pay sqrt + cos
             rad = sqrt(r2)
-            t   = (rad - r0) / width      ! t in [0,1]
+            t   = (rad - r0) / width ! t in [0,1]
             w   = 0.5 * (cos(t * pi) + 1.0)
         end if
     end function cosedge_r2_2d
@@ -223,7 +223,7 @@ contains
     !! \param y y position
     pure function cosedge_inner_1( x, y, width, mskrad ) result( w )
         real, intent(in) :: x, y, width !< input points and width
-        real, intent(in) :: mskrad      !< mask radius
+        real, intent(in) :: mskrad !< mask radius
         real :: w, rad
         rad = sqrt(x**2.+y**2.)
         if( rad .lt. mskrad-width )then
@@ -241,7 +241,7 @@ contains
     !! \param z z position
     pure function cosedge_inner_2( x, y, z, width, mskrad ) result( w )
         real, intent(in) :: x, y, z, width !< inner mask radius
-        real, intent(in) :: mskrad         !< mask radius
+        real, intent(in) :: mskrad !< mask radius
         real :: w, rad
         rad = sqrt(x**2.+y**2.+z**2.)
         if( rad .lt. mskrad-width )then
@@ -255,8 +255,8 @@ contains
 
     !> one-dimensional symmetric hard window
     pure subroutine sqwin_1d_1( x, winsz, lowerlim, upperlim )
-        real,    intent(in)  :: x                  !< input point
-        real,    intent(in)  :: winsz              !< window size
+        real,    intent(in)  :: x !< input point
+        real,    intent(in)  :: winsz !< window size
         integer, intent(out) :: lowerlim, upperlim !< window bounds
         integer :: iwinsz
         iwinsz   = ceiling(winsz - 0.5)
@@ -267,10 +267,10 @@ contains
 
     !> one-dimensional symmetric hard window with limits
     pure subroutine sqwin_1d_2( x, winsz, lims, win )
-        real,    intent(in)  :: x       !< input point
-        real,    intent(in)  :: winsz   !< window size
+        real,    intent(in)  :: x !< input point
+        real,    intent(in)  :: winsz !< window size
         integer, intent(in)  :: lims(2) !< bounds
-        integer, intent(out) :: win(2)  !< window
+        integer, intent(out) :: win(2) !< window
         integer :: iwinsz
         win(:) = nint(x)
         iwinsz = ceiling(winsz - 0.5)
@@ -280,8 +280,8 @@ contains
 
     !> two-dimensional symmetric hard window
     pure subroutine sqwin_2d_1( x, y, winsz, win )
-        real,    intent(in)  :: x,y      !< input point
-        real,    intent(in)  :: winsz    !< window size
+        real,    intent(in)  :: x,y !< input point
+        real,    intent(in)  :: winsz !< window size
         integer, intent(out) :: win(2,2) !< window
         call sqwin_1d_1(x, winsz, win(1,1), win(1,2))
         call sqwin_1d_1(y, winsz, win(2,1), win(2,2))
@@ -289,18 +289,18 @@ contains
 
     !> two-dimensional symmetric hard window with limits
     pure subroutine sqwin_2d_2( x, y, winsz, lims, win )
-        real,    intent(in)  :: x,y       !< input point
-        real,    intent(in)  :: winsz     !< window size
+        real,    intent(in)  :: x,y !< input point
+        real,    intent(in)  :: winsz !< window size
         integer, intent(in)  :: lims(2,2) !< bounds
-        integer, intent(out) :: win(2,2)  !< window
+        integer, intent(out) :: win(2,2) !< window
         call sqwin_1d_2(x,winsz,lims(1,:), win(1,:))
         call sqwin_1d_2(y,winsz,lims(2,:), win(2,:))
     end subroutine sqwin_2d_2
 
     !> three-dimensional symmetric hard window
     pure subroutine sqwin_3d_1( x, y, z, winsz, win )
-        real,    intent(in)  :: x,y,z    !< input point
-        real,    intent(in)  :: winsz    !< window size
+        real,    intent(in)  :: x,y,z !< input point
+        real,    intent(in)  :: winsz !< window size
         integer, intent(out) :: win(3,2) !< window
         call sqwin_1d_1(x, winsz, win(1,1), win(1,2))
         call sqwin_1d_1(y, winsz, win(2,1), win(2,2))
@@ -309,10 +309,10 @@ contains
 
     !> three-dimensional symmetric hard window with limits
     pure subroutine sqwin_3d_2( x, y, z, winsz, lims, win )
-        real,    intent(in)  :: x,y,z     !< input point
-        real,    intent(in)  :: winsz     !< window size
+        real,    intent(in)  :: x,y,z !< input point
+        real,    intent(in)  :: winsz !< window size
         integer, intent(in)  :: lims(3,2) !< bounds
-        integer, intent(out) :: win(3,2)  !< window
+        integer, intent(out) :: win(3,2) !< window
         call sqwin_1d_2(x,winsz,[lims(1,1), lims(1,2)], win(1,:))
         call sqwin_1d_2(y,winsz,[lims(2,1), lims(2,2)], win(2,:))
         call sqwin_1d_2(z,winsz,[lims(3,1), lims(3,2)], win(3,:))

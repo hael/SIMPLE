@@ -21,14 +21,14 @@ contains
         integer, intent(out) :: ldim_out(2)
         if( any(ldim < 1) .or. smpd <= 0. ) THROW_HARD('Invalid movie dimensions or sampling!')
         select case(eer_upsampling)
-        case(1)
-            ldim_out = ldim
-            smpd_out = smpd
-        case(2)
-            ldim_out = 2 * ldim
-            smpd_out = smpd / 2.
-        case DEFAULT
-            THROW_HARD('Unsupported EER up-sampling: '//int2str(eer_upsampling))
+            case(1)
+                ldim_out = ldim
+                smpd_out = smpd
+            case(2)
+                ldim_out = 2 * ldim
+                smpd_out = smpd / 2.
+            case DEFAULT
+                THROW_HARD('Unsupported EER up-sampling: '//int2str(eer_upsampling))
         end select
     end subroutine eer_scale_movie_convention
 
@@ -51,11 +51,11 @@ contains
         res(    1) = t
         res(    2) = t**2
         res(    3) = t**3
-        res( 4: 6) = x * res( 1: 3)  ! x   * {t,t^2,t^3}
-        res( 7: 9) = x * res( 4: 6)  ! x^2 * {t,t^2,t^3}
-        res(10:12) = y * res( 1: 3)  ! y   * {t,t^2,t^3}
-        res(13:15) = y * res(10:12)  ! y^2 * {t,t^2,t^3}
-        res(16:18) = y * res( 4: 6)  ! x*y * {t,t^2,t^3}
+        res( 4: 6) = x * res( 1: 3) ! x   * {t,t^2,t^3}
+        res( 7: 9) = x * res( 4: 6) ! x^2 * {t,t^2,t^3}
+        res(10:12) = y * res( 1: 3) ! y   * {t,t^2,t^3}
+        res(13:15) = y * res(10:12) ! y^2 * {t,t^2,t^3}
+        res(16:18) = y * res( 4: 6) ! x*y * {t,t^2,t^3}
     end function patch_poly
 
     !> Evaluates the 18-parameter local-motion polynomial
@@ -138,12 +138,12 @@ contains
         if( .not.cline%defined('gainref') ) return
         if( .not.cline%defined('flipgain') ) return
         select case(trim(uppercase(mode)))
-        case('NO')
-            return
-        case('X','Y','XY','YX')
-            ! supported
-        case DEFAULT
-            THROW_HARD('UNSUPPORTED GAIN REFERENCE FLIPPING MODE: '//trim(mode))
+            case('NO')
+                return
+            case('X','Y','XY','YX')
+                ! supported
+            case DEFAULT
+                THROW_HARD('UNSUPPORTED GAIN REFERENCE FLIPPING MODE: '//trim(mode))
         end select
         if( .not.file_exists(gainref_fname) )then
             THROW_HARD('Could not find gain reference: '//gainref_fname%to_char())

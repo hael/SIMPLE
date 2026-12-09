@@ -16,8 +16,8 @@ contains
     !! \param fnameStack,fnamePCAvecs filenames for stack and pattern
     subroutine make_pcavec_stack( fnameStack, fnamePCAvecs, D, recsz, avg, l_mask )
         class(string),     intent(in)  :: fnameStack, fnamePCAvecs
-        integer,           intent(out) :: D, recsz      !< record size
-        real, allocatable, intent(out) :: avg(:)        !< frame stack average
+        integer,           intent(out) :: D, recsz !< record size
+        real, allocatable, intent(out) :: avg(:) !< frame stack average
         logical, optional, intent(in)  :: l_mask(:,:,:) !< true for pixels to extract
         real,    allocatable :: pcavec(:)
         logical, allocatable :: ll_mask(:,:,:)

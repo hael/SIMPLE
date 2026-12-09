@@ -77,14 +77,14 @@ interface
     ! !!  sync() causes all buffered modifications to file metadata and data to be
     ! !!  written to the underlying filesystems.
     function fsync (fd) bind(c,name="fsync")
-      use iso_c_binding, only: c_int
+        use iso_c_binding, only: c_int
         integer(c_int), value :: fd
         integer(c_int) :: fsync
     end function fsync
 
     ! For float parsing only!
     function sscanf(str, fmt, val) bind(C, name="sscanf")
-        use iso_c_binding, only : c_int, c_char, c_float
+        use iso_c_binding, only: c_int, c_char, c_float
         character(kind=c_char,len=1), dimension(*), intent(in)  :: str, fmt
         real(kind=c_float),                         intent(out) :: val
         integer(kind=c_int) :: sscanf
@@ -106,7 +106,7 @@ interface
         import
         character(c_char), dimension(*), intent(in) :: dirname
         integer(c_int) :: makedir
-       integer(c_int), intent(in) :: str_len
+        integer(c_int), intent(in) :: str_len
     end function makedir
 
     function removedir(dirname,str_len, count) bind(C, name="remove_directory")
@@ -121,11 +121,11 @@ interface
     function list_dirs(path, str_len, list_fout, str_len_fout, count) bind(c,name="list_dirs")
         use, intrinsic :: iso_c_binding
         implicit none
-        character(kind=c_char,len=1), dimension(*), intent(in)    :: path         !> input pathname
-        integer(c_int),                             intent(in)    :: str_len      !> input pathname string length
-        character(kind=c_char,len=1), dimension(*), intent(in)    :: list_fout    !> output list string file name
+        character(kind=c_char,len=1), dimension(*), intent(in)    :: path !> input pathname
+        integer(c_int),                             intent(in)    :: str_len !> input pathname string length
+        character(kind=c_char,len=1), dimension(*), intent(in)    :: list_fout !> output list string file name
         integer(c_int),                             intent(in)    :: str_len_fout !> output list file name string length
-        integer(c_int),                             intent(inout) :: count        !> return number of elements in results
+        integer(c_int),                             intent(inout) :: count !> return number of elements in results
         integer(c_int) :: list_dirs !> return success
     end function list_dirs
 
@@ -147,20 +147,20 @@ interface
     function get_absolute_pathname(infile, inlen, outfile, outlen) bind(c,name="get_absolute_pathname")
         use, intrinsic :: iso_c_binding
         implicit none
-        character(kind=c_char,len=1), dimension(*), intent(in)    :: infile  !> input pathname
-        integer(c_int),                             intent(in)    :: inlen   !> input pathname string length
+        character(kind=c_char,len=1), dimension(*), intent(in)    :: infile !> input pathname
+        integer(c_int),                             intent(in)    :: inlen !> input pathname string length
         character(kind=c_char,len=1), dimension(*), intent(inout) :: outfile !> output pathname
-        integer(c_int),                             intent(out)   :: outlen  !> output pathname string length
+        integer(c_int),                             intent(out)   :: outlen !> output pathname string length
         integer(c_int) :: get_absolute_pathname !> return status
     end function get_absolute_pathname
 
     function get_sysinfo(HWM, totRAM, shRAM, bufRAM, peakBuf) bind(c,name="get_sysinfo")
         use, intrinsic :: iso_c_binding
         implicit none
-        integer(c_long), intent(inout) :: HWM     !> high-water mark
-        integer(c_long), intent(inout) :: totRAM  !> total RAM usage
-        integer(c_long), intent(inout) :: shRAM   !> shared RAM usage
-        integer(c_long), intent(inout) :: bufRAM  !> this process's buffered RAM
+        integer(c_long), intent(inout) :: HWM !> high-water mark
+        integer(c_long), intent(inout) :: totRAM !> total RAM usage
+        integer(c_long), intent(inout) :: shRAM !> shared RAM usage
+        integer(c_long), intent(inout) :: bufRAM !> this process's buffered RAM
         integer(c_long), intent(inout) :: peakBuf !> this process's peak RAM usage
         integer(c_int) :: get_sysinfo
     end function get_sysinfo
@@ -169,7 +169,7 @@ interface
         use, intrinsic :: iso_c_binding
         implicit none
         character(kind=c_char,len=1), dimension(*), intent(in) :: path !> path on the filesystem of interest
-        integer(c_int),                             intent(in) :: len  !> path string length
+        integer(c_int),                             intent(in) :: len !> path string length
         integer(c_int) :: fs_is_rotational_c !> 1 rotational, 0 solid state, -1 unknown
     end function fs_is_rotational_c
 
@@ -177,7 +177,7 @@ interface
         use, intrinsic :: iso_c_binding
         implicit none
         character(kind=c_char,len=1), dimension(*), intent(in) :: path !> path on the filesystem of interest
-        integer(c_int),                             intent(in) :: len  !> path string length
+        integer(c_int),                             intent(in) :: len !> path string length
         integer(c_long_long) :: fs_avail_bytes_c !> available bytes, -1 unknown
     end function fs_avail_bytes_c
 
@@ -351,7 +351,7 @@ interface
         implicit none
         character(kind=c_char,len=1), dimension(*), intent(in) :: source !> input string
         integer(c_int),                             intent(in) :: src_len
-        character(kind=c_char,len=1), dimension(*), intent(in) :: regex  !> input RE string
+        character(kind=c_char,len=1), dimension(*), intent(in) :: regex !> input RE string
         integer(c_int),                             intent(in) :: rgx_len
         integer(c_int) :: regexp_match
     end function
@@ -361,13 +361,13 @@ end interface
 ! Particle I/O concurrency, memoized per device by io_read_nstreams. A run can span
 ! devices -- slow disk for the particle stacks, fast one for the cache -- so the
 ! verdict is keyed on st_dev rather than being a single process-wide value.
-integer, parameter :: MAX_IO_DEVS              = 8
-integer            :: io_dev_ids(MAX_IO_DEVS)  = -1
-integer            :: io_dev_caps(MAX_IO_DEVS) = 0
-integer            :: n_io_devs                = 0
-logical            :: l_io_env_probed          = .false.
-integer            :: io_nstreams_env          = 0
-logical            :: l_io_rot_notice_emitted  = .false.
+integer, parameter :: MAX_IO_DEVS = 8
+integer :: io_dev_ids(MAX_IO_DEVS)  = -1
+integer :: io_dev_caps(MAX_IO_DEVS) = 0
+integer :: n_io_devs                = 0
+logical :: l_io_env_probed          = .false.
+integer :: io_nstreams_env          = 0
+logical :: l_io_rot_notice_emitted  = .false.
 
 contains
 
@@ -408,26 +408,26 @@ contains
         endif
         if(present(exitstat))exitstat=exec_stat
 
-        contains
+    contains
 
-            !>  Handles error from system call
-            subroutine raise_sys_error( cmd, exit_status, cmdstat, cmdmsg )
-                integer,          intent(in) :: exit_status, cmdstat
-                character(len=*), intent(in) :: cmd
-                character(len=*), intent(in) :: cmdmsg
-                logical :: err
-                err = .false.
-                if( exit_status /= 0 )then
-                    write(logfhandle,*)'System error', exit_status,' for command: ', trim(adjustl(cmd))
-                    err = .true.
-                endif
-                if( cmdstat /= 0 )then
-                    write(logfhandle,*)cmdmsg
-                    call simple_error_check(cmdstat,' command could not be executed: '//trim(adjustl(cmd)))
-                    write(logfhandle,*)'cmdstat = ',cmdstat,' command could not be executed: ', trim(adjustl(cmd))
-                    err = .true.
-                endif
-            end subroutine raise_sys_error
+        !>  Handles error from system call
+        subroutine raise_sys_error( cmd, exit_status, cmdstat, cmdmsg )
+            integer,          intent(in) :: exit_status, cmdstat
+            character(len=*), intent(in) :: cmd
+            character(len=*), intent(in) :: cmdmsg
+            logical :: err
+            err = .false.
+            if( exit_status /= 0 )then
+                write(logfhandle,*)'System error', exit_status,' for command: ', trim(adjustl(cmd))
+                err = .true.
+            endif
+            if( cmdstat /= 0 )then
+                write(logfhandle,*)cmdmsg
+                call simple_error_check(cmdstat,' command could not be executed: '//trim(adjustl(cmd)))
+                write(logfhandle,*)'cmdstat = ',cmdstat,' command could not be executed: ', trim(adjustl(cmd))
+                err = .true.
+            endif
+        end subroutine raise_sys_error
 
     end subroutine exec_cmdline
 
@@ -639,7 +639,7 @@ contains
     subroutine syslib_symlink( f1, f2 )
         class(*), intent(in) :: f1, f2
         integer :: iostat
-         select type(f1)
+        select type(f1)
             type is (string)
                 select type(f2)
                     type is (string)
@@ -650,7 +650,7 @@ contains
                         call simple_exception('Incompatible type, f2 ', __FILENAME__ , __LINE__)
                 end select
             type is (character(*))
-                 select type(f2)
+                select type(f2)
                     type is (string)
                         iostat = symlink(trim(adjustl(f1))//achar(0), f2%to_char()//achar(0))
                     type is (character(*))
@@ -669,8 +669,8 @@ contains
     !> \brief  Rename or move file; an existing fileout is replaced atomically (rename(2)), never absent
     subroutine simple_rename( filein, fileout, overwrite )
         class(*),          intent(in) :: filein, fileout !< input filename
-        logical, optional, intent(in) :: overwrite       !< ignored: the replacement is always atomic (one caller
-                                                         !! in simple_commanders_solve3D.f90 still passes it)
+        logical, optional, intent(in) :: overwrite !< ignored: the replacement is always atomic (one caller
+        !! in simple_commanders_solve3D.f90 still passes it)
         character(kind=c_char, len=:), allocatable :: f1, f2
         character(len=:),              allocatable :: msg
         integer :: file_status
@@ -889,12 +889,12 @@ contains
             io_status = chdir(targetdir%to_char())
             if(io_status /= 0)then
                 select case (io_status)
-                case (2)  ! ENOENT
-                    write (*,*)'The directory '//targetdir%to_char()//' does not exist'
-                case (20) ! ENOTDIR
-                    write (*,*) targetdir%to_char()//' is not a directory'
-                case default
-                    write (*,*)'Error with code ', io_status
+                    case (2) ! ENOENT
+                        write (*,*)'The directory '//targetdir%to_char()//' does not exist'
+                    case (20) ! ENOTDIR
+                        write (*,*) targetdir%to_char()//' is not a directory'
+                    case default
+                        write (*,*)'Error with code ', io_status
                 end select
                 call simple_error_check(io_status, &
                     "syslib:: simple_chdir failed to change path "//targetdir%to_char())
@@ -1236,7 +1236,7 @@ contains
                         if(file_status /=0) THROW_ERROR("failed to close file "//file%to_char())
                     end if
                 type is(character(*))
-                     open(newunit=fnr,file=trim(adjustl(file)),STATUS='OLD',IOSTAT=file_status)
+                    open(newunit=fnr,file=trim(adjustl(file)),STATUS='OLD',IOSTAT=file_status)
                     if( file_status == 0 )then
                         close(fnr, status='delete',IOSTAT=file_status)
                         if(file_status /=0) THROW_ERROR("failed to close file "//trim(adjustl(file)))
@@ -1324,11 +1324,11 @@ contains
                 call get_environment_variable(trim(env_vars(i)), env_value, len, stat)
                 if(stat .eq. 0) then
                     write(logfhandle,*) trim(env_vars(i)), achar(9), " : ", achar(9), trim(env_value)
-                    endif
-                end do
-                write(logfhandle,*) ""
-                write(logfhandle,*) "############################"
-                write(logfhandle,*) ""
+                endif
+            end do
+            write(logfhandle,*) ""
+            write(logfhandle,*) "############################"
+            write(logfhandle,*) ""
         endif
         deallocate(env_vars)
     end subroutine print_slurm_env

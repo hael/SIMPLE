@@ -143,7 +143,7 @@ contains
         deallocate(params, spproj, work)
         call simple_end('**** SIMPLE_CENTER_PTCLS NORMAL STOP ****')
 
-      contains
+    contains
 
         !> a refine2D child on a work project at a band: the probabilistic dense table under the polar shift map, on
         !! the library's crop; the caller adds what differs between the references and the pass

@@ -45,7 +45,7 @@ use simple_stream_watcher,                        only: stream_watcher
 use simple_stream_state,                          only: ipc_pipe_assign_optics_in
 use simple_gui_metadata_utils,                    only: max_metadata_size
 use simple_gui_metadata_types,                    only: GUI_METADATA_STREAM_OPTICS_ASSIGNMENT_TYPE,&
-                                                       &GUI_METADATA_STREAM_OPTICS_ASSIGNMENT_OPTICS_GROUP_TYPE
+    &GUI_METADATA_STREAM_OPTICS_ASSIGNMENT_OPTICS_GROUP_TYPE
 use simple_gui_metadata_optics_group,             only: gui_metadata_optics_group, MAX_OPTICS_SHIFTS
 use simple_gui_metadata_stream_optics_assignment, only: gui_metadata_stream_optics_assignment
 use simple_stream_pipe,                           only: stream_pipe
@@ -60,19 +60,19 @@ public :: run_all_stream_stage_optics_tests
 private
 
 integer, parameter :: MAX_PROJECTS_IMPORT = 50 ! completed upstream projects taken per pass
-integer, parameter :: NMAPS_KEPT          = 5  ! optics maps left on disk for the readers
+integer, parameter :: NMAPS_KEPT          = 5 ! optics maps left on disk for the readers
 
 ! Components and steps are public so simple_stream_stage_optics_tester can assemble a stage
 ! and run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_optics
     type(parameters), allocatable               :: params
-    type(sp_project), allocatable               :: spproj        ! every imported micrograph and the optics groups (new..kill)
-    type(stream_watcher)                        :: project_buff  ! completed preprocessing projects
+    type(sp_project), allocatable               :: spproj ! every imported micrograph and the optics groups (new..kill)
+    type(stream_watcher)                        :: project_buff ! completed preprocessing projects
     type(starproject_stream)                    :: starproj_stream
-    type(stream_pipe)                           :: pipe          ! to the master
+    type(stream_pipe)                           :: pipe ! to the master
     type(gui_metadata_stream_optics_assignment) :: meta_status
     type(gui_metadata_optics_group)             :: meta_group
-    type(string)                                :: map_dir       ! absolute; where the optics maps are published
+    type(string)                                :: map_dir ! absolute; where the optics maps are published
     integer                                     :: map_id    = 0
     integer                                     :: last_ogid = 0 ! the highest optics group id given; ids are kept across passes
     ! on a restart: the newest map's group id of each import index (0: not listed), the micrographs
@@ -87,9 +87,9 @@ type :: stream_stage_optics
     logical              :: l_exists         = .false.
     ! waits (s); tests set them to 0, and settle_s to -1 to take files written in the same second
     integer :: settle_s = SHORTWAIT ! an upstream project is taken once untouched longer than this;
-                                             ! preprocessing moves finished projects in with a rename
+    ! preprocessing moves finished projects in with a rename
     integer :: wait_s = WAITTIME ! pause in a pass that imports nothing
-contains
+  contains
     procedure          :: new
     procedure          :: iterate
     procedure          :: finished

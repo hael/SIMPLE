@@ -13,8 +13,8 @@ private
 public :: flex_tree_strategy, flex_tree_inmem_strategy, flex_tree_distr_strategy, create_flex_tree_strategy
 #include "simple_local_flags.inc"
 
-logical, parameter :: ROOT_MASK_GROUPS = .true.
-integer, parameter :: PTCLS_PER_PART = 20000, NPARTS_MIN = 4, FLEX_MASTER_NTHR = 32, FLEX_WIDE_PTCLS = 100000, POLL_SECS = 10
+logical,          parameter :: ROOT_MASK_GROUPS = .true.
+integer,          parameter :: PTCLS_PER_PART = 20000, NPARTS_MIN = 4, FLEX_MASTER_NTHR = 32, FLEX_WIDE_PTCLS = 100000, POLL_SECS = 10
 character(len=*), parameter :: TREE_STATE = 'tree_state.txt', STEP_DONE = 'TREE_STEP_DONE'
 
 type, abstract :: flex_tree_strategy
@@ -146,9 +146,9 @@ contains
     ! Inspect the loaded project only; stage-specific model/identity checks belong to the gateway.
     subroutine validate_input( params, build )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-        use simple_parameters, only: parameters
-        use simple_builder,    only: builder
-        use simple_type_defs,  only: PTCL3D_SEG
+        use simple_parameters,             only: parameters
+        use simple_builder,                only: builder
+        use simple_type_defs,              only: PTCL3D_SEG
         type(parameters), intent(in) :: params
         type(builder),    intent(in) :: build
         integer :: nptcls, iptcl
@@ -186,7 +186,7 @@ contains
     end subroutine initialize_root
 
     subroutine distr_execute( self, params, cline )
-        use simple_syslib,         only: simple_getcwd, simple_mkdir, dir_exists, file_exists
+        use simple_syslib, only: simple_getcwd, simple_mkdir, dir_exists, file_exists
         class(flex_tree_distr_strategy), intent(inout) :: self
         type(parameters),                intent(in)    :: params
         class(cmdline),                  intent(in)    :: cline
@@ -207,10 +207,10 @@ contains
     end subroutine distr_execute
 
     subroutine run_queue( self, params, cline )
-        use simple_qsys_env,       only: qsys_env
-        use simple_qsys_async_job, only: qsys_async_job, ASYNC_JOB_DONE, ASYNC_JOB_FAILED
-        use simple_string_utils,   only: int2str
-        use simple_defs,           only: logfhandle
+        use simple_qsys_env,                  only: qsys_env
+        use simple_qsys_async_job,            only: qsys_async_job, ASYNC_JOB_DONE, ASYNC_JOB_FAILED
+        use simple_string_utils,              only: int2str
+        use simple_defs,                      only: logfhandle
         use simple_flex_tree_project_gateway, only: tree_node_rows, write_tree_record, read_tree_record, tree_value, &
             &get_tree_node
         class(flex_tree_distr_strategy), intent(inout) :: self
@@ -312,8 +312,8 @@ contains
     end subroutine run_queue
 
     subroutine inmem_execute( self, params, cline )
-        use simple_syslib,       only: simple_getcwd, simple_mkdir, dir_exists
-        use simple_string_utils, only: int2str, str2int
+        use simple_syslib,                    only: simple_getcwd, simple_mkdir, dir_exists
+        use simple_string_utils,              only: int2str, str2int
         use simple_flex_tree_project_gateway, only: tree_node_rows, write_tree_record, read_tree_record, tree_value, &
             &get_tree_node
         class(flex_tree_inmem_strategy), intent(inout) :: self
@@ -421,7 +421,7 @@ contains
     end function node_dir
 
     subroutine write_state( self )
-        use simple_string_utils, only: int2str
+        use simple_string_utils,              only: int2str
         use simple_flex_tree_project_gateway, only: write_tree_record
         class(flex_tree_strategy), intent(inout) :: self
         type(string),         allocatable :: head(:), tags(:)
@@ -438,7 +438,7 @@ contains
     end subroutine write_state
 
     subroutine read_state( self )
-        use simple_string_utils, only: int2str, str2int
+        use simple_string_utils,              only: int2str, str2int
         use simple_flex_tree_project_gateway, only: read_tree_record, get_tree_node
         class(flex_tree_strategy), intent(inout) :: self
         type(string),         allocatable :: lines(:)
@@ -486,14 +486,14 @@ contains
 
     ! Fit one population and reconstruct its candidate state maps using the existing FLEX command.
     subroutine run_node_flex( self, params, cline, flex_runner, inode, node, ready )
-        use simple_parameters,     only: parameters
-        use simple_cmdline,        only: cmdline
-        use simple_commander_base, only: commander_base
-        use simple_fileio,         only: get_fpath
-        use simple_syslib,         only: file_exists
-        use simple_defs,           only: logfhandle
-        use simple_refine3D_fnames, only: refine3D_state_vol_fname
-        use simple_commanders_rec, only: commander_rec3D
+        use simple_parameters,                only: parameters
+        use simple_cmdline,                   only: cmdline
+        use simple_commander_base,            only: commander_base
+        use simple_fileio,                    only: get_fpath
+        use simple_syslib,                    only: file_exists
+        use simple_defs,                      only: logfhandle
+        use simple_refine3D_fnames,           only: refine3D_state_vol_fname
+        use simple_commanders_rec,            only: commander_rec3D
         use simple_flex_tree_project_gateway, only: prepare_tree_flex, collect_tree_fit, write_tree_mask, write_tree_groups, &
             &tree_node_rows
         class(flex_tree_strategy), intent(inout) :: self

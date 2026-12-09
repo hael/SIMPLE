@@ -1,12 +1,12 @@
 !@descr: particle image batch I/O routines shared by matcher workflows
 module simple_matcher_ptcl_io
 use simple_pftc_srch_api
-use simple_builder,           only: builder
-use simple_stack_read_session, only: stack_read_session, stack_read_counts
-use simple_syslib,            only: get_peak_rss_bytes, get_node_mem_in_use_bytes, get_node_mem_total_bytes
-use simple_image_slab,        only: image_slab, SLAB_OK, SLAB_OVER_BUDGET, SLAB_NO_MEMORY
-use simple_image,             only: image
-use simple_cartesian_fourier, only: extract_native_fourier_plane
+use simple_builder,                only: builder
+use simple_stack_read_session,     only: stack_read_session, stack_read_counts
+use simple_syslib,                 only: get_peak_rss_bytes, get_node_mem_in_use_bytes, get_node_mem_total_bytes
+use simple_image_slab,             only: image_slab, SLAB_OK, SLAB_OVER_BUDGET, SLAB_NO_MEMORY
+use simple_image,                  only: image
+use simple_cartesian_fourier,      only: extract_native_fourier_plane
 use, intrinsic :: iso_fortran_env, only: int64
 !$ use omp_lib,                only: omp_get_max_threads, omp_get_thread_num
 implicit none
@@ -47,7 +47,7 @@ type :: ptcl_read_counts
     integer(int64)       :: bytes_prefetch_used = 0_int64 !< window bytes images were decoded from
     integer(int64)       :: bytes_advised       = 0_int64 !< file bytes hinted to the kernel beyond the window
     integer(int64)       :: nbuffered           = 0_int64 !< images copied from the particle buffer, no file touched
-    real(timer_int_kind) :: rt_read             = 0.      !< wall time reading stacks (L_BENCH_GLOB)
+    real(timer_int_kind) :: rt_read             = 0. !< wall time reading stacks (L_BENCH_GLOB)
 end type ptcl_read_counts
 
 type(ptcl_read_counts) :: read_totals
@@ -58,13 +58,13 @@ type(ptcl_read_counts) :: read_totals
 ! A cropped 3D pass holds records instead: each particle's reconstruction observation (prep_rec_observation,
 ! untapered), put by the search's batches from the transform the alignment computes, sealed before the
 ! reconstruction, which takes its observations from them.
-type(image_slab)     :: pass_slab
-integer, allocatable :: pass_slot(:)    !< slab slot of particle p at pass_slot(p - pass_lo + 1), 0 when absent
-logical, allocatable :: pass_put(:)     !< records: slot k has been put
-integer              :: pass_lo        = 0
-integer              :: pass_box       = 0
-logical              :: l_pass_ready   = .false.
-logical              :: l_pass_records = .false.
+type(image_slab) :: pass_slab
+integer, allocatable :: pass_slot(:) !< slab slot of particle p at pass_slot(p - pass_lo + 1), 0 when absent
+logical, allocatable :: pass_put(:) !< records: slot k has been put
+integer :: pass_lo        = 0
+integer :: pass_box       = 0
+logical :: l_pass_ready   = .false.
+logical :: l_pass_records = .false.
 
 !> The particle images of one pass (a search, a reconstruction, a probability table), read through a
 !! stack read session. One per pass: new before its first batch, kill after its last. After each batch
@@ -75,7 +75,7 @@ type :: ptcl_read_session
     type(stack_read_session) :: stacks
     integer, allocatable     :: pass(:) !< the pass's particles in read order (expect)
     integer                  :: cursor = 1
-contains
+  contains
     procedure :: new    => new_ptcl_read_session
     procedure :: expect => expect_ptcl_pass
     procedure :: read   => read_ptcl_batch
@@ -152,7 +152,7 @@ contains
             ! a batch of cropped particles needs box_crop buffers at smpd_crop, so both
             ! have to be honoured on reuse, not just the batch size
             if( batchsz > currsz .or. ldim_curr(1) /= box_here .or. &
-               &abs(build%imgbatch(1)%get_smpd() - smpd_here) > 1.e-6 )then
+                &abs(build%imgbatch(1)%get_smpd() - smpd_here) > 1.e-6 )then
                 call killimgbatch(build)
                 doprep = .true.
             else

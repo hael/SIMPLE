@@ -5,32 +5,32 @@
 ! under refine=cont, never a command-line key) and the stored shift as the search's previous
 ! shift (N10; a small phantom written to the run directory and removed).
 module simple_strategy3D_inplane_tester
-use simple_core_module_api,   only: sp, dp, PI, DPI
-use simple_rnd,               only: gasdev
-use simple_cmdline,           only: cmdline
-use simple_parameters,        only: parameters
-use simple_string,            only: string
-use simple_linked_list,       only: list_iterator
-use simple_ui,                only: make_ui, get_prg_ptr
-use simple_ui_program,        only: ui_program, ui_program_input
-use simple_refine3D_strategy, only: strip_refine3D_search_only_args
-use simple_strategy3D_alloc,  only: clean_strategy3D, prep_strategy3D, s3D, seed_continuous_inplane_candidate
-use simple_strategy3D_srch,   only: strategy3D_srch, strategy3D_spec, view_solve
-use simple_polarft_calc,      only: SHIFTMAP_WINDOW, shift_ref2ptcl, shift_ptcl2ref
-use simple_builder,           only: builder
-use simple_image,             only: image
-use simple_syslib,            only: del_file
+use simple_core_module_api,         only: sp, dp, PI, DPI
+use simple_rnd,                     only: gasdev
+use simple_cmdline,                 only: cmdline
+use simple_parameters,              only: parameters
+use simple_string,                  only: string
+use simple_linked_list,             only: list_iterator
+use simple_ui,                      only: make_ui, get_prg_ptr
+use simple_ui_program,              only: ui_program, ui_program_input
+use simple_refine3D_strategy,       only: strip_refine3D_search_only_args
+use simple_strategy3D_alloc,        only: clean_strategy3D, prep_strategy3D, s3D, seed_continuous_inplane_candidate
+use simple_strategy3D_srch,         only: strategy3D_srch, strategy3D_spec, view_solve
+use simple_polarft_calc,            only: SHIFTMAP_WINDOW, shift_ref2ptcl, shift_ptcl2ref
+use simple_builder,                 only: builder
+use simple_image,                   only: image
+use simple_syslib,                  only: del_file
 use simple_matcher_smpl_and_lplims, only: set_bp_range3D
-use simple_strategy3D_utils,  only: resolve_inplane_e3, candidate_pose, assign_ori
-use simple_pftc_shsrch_grad,  only: pftc_shsrch_grad
-use simple_matcher_2Dprep,    only: prepimg4align
-use simple_matcher_ptcl_io,   only: prep_rec_observation, prep_rec_observation_ptcl, pass_team, killimgbatch, &
-                                    &rec_state_half
-use simple_memoize_ft_maps,   only: memoize_ft_maps
-use simple_matcher_ptcl_batch, only: check_pass_team, alloc_ptcl_imgs
-use simple_forked_process,    only: forked_process, FORK_STATUS_FAILED
-use simple_defs,              only: nthr_glob
-use simple_test_polar_fixture, only: rotate_half_ring, shift_args
+use simple_strategy3D_utils,        only: resolve_inplane_e3, candidate_pose, assign_ori
+use simple_pftc_shsrch_grad,        only: pftc_shsrch_grad
+use simple_matcher_2Dprep,          only: prepimg4align
+use simple_matcher_ptcl_io,         only: prep_rec_observation, prep_rec_observation_ptcl, pass_team, killimgbatch, &
+    &rec_state_half
+use simple_memoize_ft_maps,         only: memoize_ft_maps
+use simple_matcher_ptcl_batch,      only: check_pass_team, alloc_ptcl_imgs
+use simple_forked_process,          only: forked_process, FORK_STATUS_FAILED
+use simple_defs,                    only: nthr_glob
+use simple_test_polar_fixture,      only: rotate_half_ring, shift_args
 use simple_test_utils
 use, intrinsic :: iso_fortran_env, only: int64
 !$ use omp_lib,               only: omp_get_max_threads, omp_set_num_threads
@@ -40,13 +40,13 @@ public :: run_all_strategy3D_inplane_tests
 
 !> a pass on a team larger than nthr_glob, which must stop
 type, extends(forked_process) :: oversized_team_pass
-contains
+  contains
     procedure :: execute => run_oversized_team_pass
 end type oversized_team_pass
 
 !> selects a state half among particles of which one is in no half (eo=-1), which must stop
 type, extends(forked_process) :: halfless_selection
-contains
+  contains
     procedure :: execute => select_halfless
 end type halfless_selection
 
@@ -59,11 +59,11 @@ integer,          parameter :: VIEW_NSPACE      = 1000
 integer,          parameter :: VIEW_CELL        = 500
 real,             parameter :: VIEW_LP          = 6.
 real,             parameter :: VIEW_OFF_DEG     = 3.
-real,             parameter :: VIEW_DIR_STEP    = 30.    !< the tilt direction: the first multiple whose truth keeps the cell nearest
+real,             parameter :: VIEW_DIR_STEP    = 30. !< the tilt direction: the first multiple whose truth keeps the cell nearest
 real,             parameter :: VIEW_PSI_DEG     = 17.3
 real,             parameter :: VIEW_SHIFT(2)    = [1.4, -0.6]
 real(dp),         parameter :: VIEW_FLOOR_DEG   = 0.25d0
-real(dp),         parameter :: VIEW_OFF_TOL_DEG = 0.1d0  !< "keeps its 3 deg": within 0.1 deg of the offset
+real(dp),         parameter :: VIEW_OFF_TOL_DEG = 0.1d0 !< "keeps its 3 deg": within 0.1 deg of the offset
 real(dp),         parameter :: VIEW_SIGMA_RTOL  = 1.d-4
 ! the pftc keeps a reference to the sigma2 array it is given: module lifetime
 real(sp), allocatable, target :: view_sigma2(:,:)

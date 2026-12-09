@@ -7,15 +7,15 @@
 ! metadata-only prune of deselected stacks and particles (prune_particles), its row map (ptcl_rows_match) and
 ! the fold of a state's work project back into its parent (merge_state_rows).
 module simple_sp_project_tester
-use simple_core_module_api   ! string, oris, ctfparams, del_file, filepath, syslib, PI, ran3, logfhandle
-use simple_test_utils        ! assertions etc.
-use simple_sp_project,       only: sp_project
-use simple_binoris_io,       only: binwrite_oritab
-use simple_image,            only: image
-use json_kinds,              only: RK, IK
-use json_module,             only: json_core, json_value
-use simple_forked_process,   only: forked_process, FORK_STATUS_FAILED, FORK_STATUS_STOPPED
-use simple_cmdline,          only: cmdline
+use simple_core_module_api ! string, oris, ctfparams, del_file, filepath, syslib, PI, ran3, logfhandle
+use simple_test_utils ! assertions etc.
+use simple_sp_project,     only: sp_project
+use simple_binoris_io,     only: binwrite_oritab
+use simple_image,          only: image
+use json_kinds,            only: RK, IK
+use json_module,           only: json_core, json_value
+use simple_forked_process, only: forked_process, FORK_STATUS_FAILED, FORK_STATUS_STOPPED
+use simple_cmdline,        only: cmdline
 !$ use omp_lib,              only: omp_set_num_threads
 implicit none
 private
@@ -25,28 +25,28 @@ public :: run_all_sp_project_tests
 type, extends(forked_process) :: worker_writer
     integer      :: what = 1
     type(string) :: projfile
-contains
+  contains
     procedure :: execute => worker_writes
 end type worker_writer
 
 !> adds a stack of box-pixel images through add_stk, which must stop on an odd box (working grids are even)
 type, extends(forked_process) :: stack_adder
     integer :: box = 8
-contains
+  contains
     procedure :: execute => add_stack
 end type stack_adder
 
 !> reads the mic segment of projfile with a row range, which must stop (ranges are for ptcl2D, ptcl3D, cls3D)
 type, extends(forked_process) :: range_reader
     type(string) :: projfile
-contains
+  contains
     procedure :: execute => read_mic_range
 end type range_reader
 
 type, extends(forked_process) :: mic_mapping_validator
     class(sp_project), allocatable :: project
     logical                        :: remove_unmapped
-contains
+  contains
     procedure :: execute => validate_mic_mapping
 end type mic_mapping_validator
 
@@ -65,7 +65,7 @@ contains
 
     subroutine run_all_sp_project_tests()
         write(*,'(A)') '**** running all project record tests ****'
-        call set_fixed_seed(20260924)   ! the round-trip records are random draws; seed_rnd read /dev/urandom
+        call set_fixed_seed(20260924) ! the round-trip records are random draws; seed_rnd read /dev/urandom
         call test_phase_records()
         call test_phase_serialisation()
         call test_write_read_roundtrip()
@@ -700,17 +700,17 @@ contains
         call assert_int(0, nremoved, 'repeating cleanup on a compacted project removes no rows')
         call proj%kill
 
-        contains
+    contains
 
-            subroutine assert_mapping_refused( remove_unmapped, reason )
-                logical,          intent(in) :: remove_unmapped
-                character(len=*), intent(in) :: reason
-                child%remove_unmapped = remove_unmapped
-                call child%start(name=string('VALIDATE_MIC_MAPPING'))
-                call child%await_final_status()
-                call assert_int(1, child%get_exit_code(), reason)
-                call child%destroy
-            end subroutine assert_mapping_refused
+        subroutine assert_mapping_refused( remove_unmapped, reason )
+            logical,          intent(in) :: remove_unmapped
+            character(len=*), intent(in) :: reason
+            child%remove_unmapped = remove_unmapped
+            call child%start(name=string('VALIDATE_MIC_MAPPING'))
+            call child%await_final_status()
+            call assert_int(1, child%get_exit_code(), reason)
+            call child%destroy
+        end subroutine assert_mapping_refused
     end subroutine test_validate_mic2stk
 
     subroutine validate_mic_mapping( self, cline )
@@ -1252,22 +1252,22 @@ contains
         call json%destroy(root)
         call proj%kill
 
-        contains
+    contains
 
-            ! absent optionals are passed on as absent
-            subroutine dump_json( proj, oritype, fromto, sort_key, sort_asc, hist, plot_key )
-                type(sp_project),           intent(inout) :: proj
-                character(len=*),           intent(in)    :: oritype
-                integer, optional,          intent(in)    :: fromto(2)
-                character(len=*), optional, intent(in)    :: sort_key, sort_asc, hist, plot_key
-                logfhandle_saved = logfhandle
-                open(newunit=unit, file=JSON_FILE, status='replace', action='write')
-                logfhandle = unit
-                call proj%print_segment_json(oritype, string(PROJ_FILE), fromto=fromto, sort_key=sort_key,&
-                    &sort_asc=sort_asc, hist=hist, plot_key=plot_key)
-                close(unit)
-                logfhandle = logfhandle_saved
-            end subroutine dump_json
+        ! absent optionals are passed on as absent
+        subroutine dump_json( proj, oritype, fromto, sort_key, sort_asc, hist, plot_key )
+            type(sp_project),           intent(inout) :: proj
+            character(len=*),           intent(in)    :: oritype
+            integer, optional,          intent(in)    :: fromto(2)
+            character(len=*), optional, intent(in)    :: sort_key, sort_asc, hist, plot_key
+            logfhandle_saved = logfhandle
+            open(newunit=unit, file=JSON_FILE, status='replace', action='write')
+            logfhandle = unit
+            call proj%print_segment_json(oritype, string(PROJ_FILE), fromto=fromto, sort_key=sort_key,&
+                &sort_asc=sort_asc, hist=hist, plot_key=plot_key)
+            close(unit)
+            logfhandle = logfhandle_saved
+        end subroutine dump_json
 
     end subroutine test_print_segment_json
 

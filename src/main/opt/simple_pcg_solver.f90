@@ -1,8 +1,8 @@
 !@descr: rank-1 preconditioned conjugate-gradient engine with client-supplied operator, preconditioner and inner product
 module simple_pcg_solver
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_core_module_api, only: dp, logfhandle, timer_int_kind, simple_exception
-use simple_timer,           only: clock_count, clock_seconds_since
+use simple_core_module_api,        only: dp, logfhandle, timer_int_kind, simple_exception
+use simple_timer,                  only: clock_count, clock_seconds_since
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -14,8 +14,8 @@ character(len=*), parameter :: PCG_STOP_INDEFINITE  = 'indefinite'
 real,             parameter :: PCG_XTOL             = 1.5e-2
 integer,          parameter :: PCG_RESID_REPLACE    = 25
 real,             parameter :: PCG_RHO_FLOOR_FRAC   = 1.0e-2
-real,             parameter :: PCG_RHO_SAMPLED_FRAC = 0.1    !< density below this fraction of its shell's measured mean is unmeasured
-integer,          parameter :: PCG_VEC_PAR_MIN      = 32768  !< vectors at least this long update with a team
+real,             parameter :: PCG_RHO_SAMPLED_FRAC = 0.1 !< density below this fraction of its shell's measured mean is unmeasured
+integer,          parameter :: PCG_VEC_PAR_MIN      = 32768 !< vectors at least this long update with a team
 
 !> A client exposes its natural operator through contiguous rank-1 views. The
 !! engine owns only Krylov vectors; it never copies the caller's solution.
@@ -37,7 +37,7 @@ type :: pcg_solver_options
     logical :: cold_restart                  = .false.
     logical :: track_preconditioned_residual = .true.
     logical :: mres_at_exit                  = .true. !< .false.: the exit iteration skips its preconditioner
-                                                                  !! application, MRES is the iteration before's
+    !! application, MRES is the iteration before's
     logical           :: record_history = .true.
     integer           :: verbose        = 0
     character(len=96) :: tag            = 'PCG'

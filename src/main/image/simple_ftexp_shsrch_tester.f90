@@ -17,10 +17,10 @@ implicit none
 private
 public :: run_all_ftexp_shsrch_tests
 
-real(dp), parameter :: COST_SCALE       = 1.d8 ! fdfcostfun_8 works in the correlation times this
-integer,  parameter :: NTST_OPT         = 100
-real                :: opt_shifts(2,NTST_OPT)  ! test_optimiser's shifts, drawn once: both solvers see the same
-logical             :: opt_shifts_drawn = .false.
+real(dp), parameter :: COST_SCALE = 1.d8 ! fdfcostfun_8 works in the correlation times this
+integer,  parameter :: NTST_OPT   = 100
+real    :: opt_shifts(2,NTST_OPT) ! test_optimiser's shifts, drawn once: both solvers see the same
+logical :: opt_shifts_drawn = .false.
 
 contains
 
@@ -431,7 +431,7 @@ contains
         call img_shifted%shift([3., -4., 0.])
         call ftexp_ptcl%new(img_shifted, HP, LP, .true.)
         call srch%new(ftexp_ref, ftexp_ptcl, TRS, solver='lm')
-        cxy = srch%minimize()          ! prepares the solve's terms, the curvature among them
+        cxy = srch%minimize() ! prepares the solve's terms, the curvature among them
         vec = [3.d0, -4.d0]
         call srch%ospec%fdfcurvfun_8(srch, vec, f, grad, curv, 2)
         do d = 1,2

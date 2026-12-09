@@ -1,9 +1,9 @@
 !@descr: flex_pca: the cross-fit-FSC driver context: setup, per-iteration ridge, paired records, teardown
 submodule (simple_flex_probe_fit) simple_flex_probe_fit_crossfsc
-use simple_core_module_api, only: dtiny, fdim, logfhandle
-use simple_image,              only: image
-use simple_flex_pca_crossfsc,  only: crossfsc_record, crossfsc_to_invtau2, COV_XFSC_FNAME
-use simple_flex_pca_basis,     only: load_probe_state
+use simple_core_module_api,   only: dtiny, fdim, logfhandle
+use simple_image,             only: image
+use simple_flex_pca_crossfsc, only: crossfsc_record, crossfsc_to_invtau2, COV_XFSC_FNAME
+use simple_flex_pca_basis,    only: load_probe_state
 implicit none
 #include "simple_local_flags.inc"
 
@@ -18,7 +18,7 @@ contains
         integer,           intent(in)    :: kfr_ann(2)
         logical,           intent(in)    :: l_paired, l_master
         call ctx%new
-        ctx%v_reg      = 1     ! the cross-fit FSC ridge (the internal e/o arm was the scaffolding)
+        ctx%v_reg      = 1 ! the cross-fit FSC ridge (the internal e/o arm was the scaffolding)
         ctx%l_paired   = l_paired
         ! the paired master writes a record EVERY iteration; the single-fit engine writes none
         ctx%l_writer   = l_paired .and. l_master

@@ -5,8 +5,8 @@ implicit none
 #include "simple_local_flags.inc"
 
 type, extends(commander_base) :: commander_mask 
- contains
-   procedure :: execute      => exec_mask
+  contains
+    procedure :: execute      => exec_mask
 end type commander_mask
 
 type, extends(commander_base) :: commander_automask2D
@@ -15,13 +15,13 @@ type, extends(commander_base) :: commander_automask2D
 end type commander_automask2D
 
 type, extends(commander_base) :: commander_automask
- contains
-   procedure :: execute      => exec_automask
+  contains
+    procedure :: execute      => exec_automask
 end type commander_automask
 
 type, extends(commander_base) :: commander_auto_spher_mask
- contains
-   procedure :: execute      => exec_auto_spher_mask
+  contains
+    procedure :: execute      => exec_auto_spher_mask
 end type commander_auto_spher_mask
 
 contains

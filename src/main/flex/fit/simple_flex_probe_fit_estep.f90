@@ -1,7 +1,7 @@
 !@descr: flex_pca probe fit E-step: stage setup, polar bank/former, posterior solve, insertion and reduction
 submodule (simple_flex_probe_fit) simple_flex_probe_fit_estep
 !$ use omp_lib, only: omp_get_thread_num, omp_get_wtime
-use simple_core_module_api, only: dtiny, logfhandle, maximgbatchsz, oris, osmpl_pad_fac, tic, timer_int_kind, toc
+use simple_core_module_api,               only: dtiny, logfhandle, maximgbatchsz, oris, osmpl_pad_fac, tic, timer_int_kind, toc
 use simple_math,                          only: ceil_div, floor_div
 use simple_flex_pca_polar,                only: polar_grid_build, polar_project_recs, polar_relative_inplane, &
     &polar_assign_directions, polar_sample_particle_fused
@@ -545,7 +545,7 @@ contains
         integer, intent(in) :: nptcls
         integer :: v
         v = min(4000, max(1000, nptcls/40))
-        v = 2*((v+1)/2)                                  ! build_refspiral needs an even count
+        v = 2*((v+1)/2) ! build_refspiral needs an even count
         cov_polar_ndir = v
     end function cov_polar_ndir
 
@@ -588,7 +588,7 @@ contains
     !! to what project_fplanes_mean_basis + cov_herm_inner add there, DC included; one KB window per position
     !! serves all ncomp+1 volumes. Rings sample these few, steep shells worst and would bias the latent scale.
     module subroutine polar_hybrid_exact_accum( rec0, recs, ncomp, o, fpl, samples, hex, kex, npos, &
-            &Gd, bd, cd, e_mm, myv )
+        &Gd, bd, cd, e_mm, myv )
         type(flex_lattice_volume), intent(in)    :: rec0
         type(flex_lattice_volume), intent(in)    :: recs(ncomp)
         integer,                   intent(in)    :: ncomp, npos

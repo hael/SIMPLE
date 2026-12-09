@@ -1,10 +1,10 @@
 !@descr: micrograph subset optimization against closed forms and an exhaustive oracle, with project mask invariants
 module simple_mic_subset_tester
-use simple_defs,          only: dp
-use simple_test_utils,    only: assert_true, assert_int, assert_double
-use simple_mic_subset,    only: select_mic_support, build_mic_support, rank_mic_support, apply_mic_subset
-use simple_sp_project,    only: sp_project
-use simple_eo_partition,  only: eo_transaction
+use simple_defs,         only: dp
+use simple_test_utils,   only: assert_true, assert_int, assert_double
+use simple_mic_subset,   only: select_mic_support, build_mic_support, rank_mic_support, apply_mic_subset
+use simple_sp_project,   only: sp_project
+use simple_eo_partition, only: eo_transaction
 implicit none
 private
 public :: run_all_mic_subset_tests

@@ -17,19 +17,19 @@ integer, parameter :: NPROJ = 1000
 integer, parameter :: NBEST = 10
 
 type opt4openMP
-    type(opt_spec)            :: ospec             !< optimizer specification object
+    type(opt_spec)            :: ospec !< optimizer specification object
     class(optimizer), pointer :: opt_obj => null() !< optimizer object
 end type opt4openMP
 
-type(opt4openMP), allocatable :: opt_symaxes(:)     !< parallel optimisation, symmetry axes
-real,             allocatable :: sym_rmats(:,:,:)   !< symmetry operations rotation matrices
-type(volpft_corrcalc)         :: vpftc              !< corr calculator
-type(ori)                     :: saxis_glob         !< best symaxis solution found so far
-integer                       :: nrestarts     = 3  !< simplex restarts (randomized bounds)
-integer                       :: nsym          = 0  !< # symmetry ops
-integer                       :: nspace        = 0  !< # complex vectors in vpftc
-integer                       :: nspace_nonred = 0  !< # nonredundant complex vectors in vpftc
-integer                       :: kfromto(2)         !< Fourier index range
+type(opt4openMP), allocatable :: opt_symaxes(:) !< parallel optimisation, symmetry axes
+real,             allocatable :: sym_rmats(:,:,:) !< symmetry operations rotation matrices
+type(volpft_corrcalc) :: vpftc !< corr calculator
+type(ori)             :: saxis_glob !< best symaxis solution found so far
+integer               :: nrestarts     = 3 !< simplex restarts (randomized bounds)
+integer               :: nsym          = 0 !< # symmetry ops
+integer               :: nspace        = 0 !< # complex vectors in vpftc
+integer               :: nspace_nonred = 0 !< # nonredundant complex vectors in vpftc
+integer               :: kfromto(2) !< Fourier index range
 
 interface
     module subroutine run_all_volpft_symsrch_tests()

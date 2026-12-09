@@ -6,7 +6,7 @@
 ! support). Expected values: closed forms, the fixtures' construction, floors from a numpy emulation.
 submodule (simple_nu_filter) simple_nu_filter_tester
 use simple_test_utils
-use simple_rnd,         only: seed_rnd_fixed
+use simple_rnd, only: seed_rnd_fixed
 !$ use omp_lib,          only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
 use simple_cmdline,        only: cmdline
@@ -16,26 +16,26 @@ implicit none
 
 integer, parameter :: BOX        = 64
 real,    parameter :: SMPD       = 2.
-real,    parameter :: MSKDIAM    = 100.  !< A: a support sphere of radius 25 px
+real,    parameter :: MSKDIAM    = 100. !< A: a support sphere of radius 25 px
 integer, parameter :: SEED       = 20261006
-real,    parameter :: SIG_FINE   = 0.7   !< px: Gaussian smoothing of the white field, fine half
-real,    parameter :: SIG_COARSE = 2.5   !< px: coarse half
-real,    parameter :: NOISE      = 0.5   !< per-half noise sdev, unit signal sdev
-real,    parameter :: EXTRA      = 0.7   !< additional per-half disagreement sdev, coarse half only
-integer, parameter :: MARGIN     = 8     !< px either side of the split left out of the region statistics
+real,    parameter :: SIG_FINE   = 0.7 !< px: Gaussian smoothing of the white field, fine half
+real,    parameter :: SIG_COARSE = 2.5 !< px: coarse half
+real,    parameter :: NOISE      = 0.5 !< per-half noise sdev, unit signal sdev
+real,    parameter :: EXTRA      = 0.7 !< additional per-half disagreement sdev, coarse half only
+integer, parameter :: MARGIN     = 8 !< px either side of the split left out of the region statistics
 ! the neutral fixture: a molecule of band-limited common signal (period about five pixels, so an
 ! intermediate rung wins inside it) in a generous noise support; a hard radius emulates a PCG solve support
 integer, parameter :: EBOX        = 48
 real,    parameter :: MOL_RAD_PX  = 15.0
 real,    parameter :: SUPP_RAD_PX = 22.0
 real,    parameter :: HARD_RAD_PX = 18.0
-real,    parameter :: ENV_NOISE   = 1.0  !< amplitude of the uniform [-0.5,0.5] per-half noise
-real,    parameter :: ENV_LP      = 4.0  !< envelope scale in A, small so the floors test the statistic
+real,    parameter :: ENV_NOISE   = 1.0 !< amplitude of the uniform [-0.5,0.5] per-half noise
+real,    parameter :: ENV_LP      = 4.0 !< envelope scale in A, small so the floors test the statistic
 
 
 !> a second pair set up while the first pair's solvent clamp is still set, which must stop
 type, extends(forked_process) :: clamped_setup
-contains
+  contains
     procedure :: execute => setup_with_clamp
 end type clamped_setup
 
@@ -139,11 +139,11 @@ contains
                 end do
             end do
         end do
-        vol(:,3,:)   = 0.              ! an XZ slab
-        vol(:,:,5)   = 0.              ! an XY plane
-        vol(:,7,9)   = -0.             ! a row of negative zeros
-        vol(:,1:2,1) = 0.              ! rows at the edge
-        vol(4,:,:)   = 0.              ! a YZ plane (zeros inside rows)
+        vol(:,3,:)   = 0. ! an XZ slab
+        vol(:,:,5)   = 0. ! an XY plane
+        vol(:,7,9)   = -0. ! a row of negative zeros
+        vol(:,1:2,1) = 0. ! rows at the edge
+        vol(4,:,:)   = 0. ! a YZ plane (zeros inside rows)
         ndiff = 0
         do radius = 1,7
             ref = vol

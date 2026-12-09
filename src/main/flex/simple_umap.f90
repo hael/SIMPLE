@@ -1,24 +1,24 @@
 !@descr: UMAP projection of a high-dimensional embedding, for plotting it
 module simple_umap
 use simple_core_module_api, only: dp, eigsrt, hpsort, jacobi, logfhandle, longer, simple_exception, sp, tiny
-use simple_kd_tree, only: kd_tree, knn_table
+use simple_kd_tree,         only: kd_tree, knn_table
 implicit none
 private
 #include "simple_local_flags.inc"
 
 public :: umap_embed, umap_subsample
 
-integer, parameter :: NDIM         = 2     !< output dimensionality
-integer, parameter :: NNN          = 15    !< neighbourhood size
-integer, parameter :: SMALL_N      = 10000 !< below this, more epochs (UMAP's own heuristic)
+integer, parameter :: NDIM       = 2 !< output dimensionality
+integer, parameter :: NNN        = 15 !< neighbourhood size
+integer, parameter :: SMALL_N    = 10000 !< below this, more epochs (UMAP's own heuristic)
 integer, parameter :: NEPOCH_SMALL = 500, NEPOCH_LARGE = 200
-integer, parameter :: NBISECT      = 64    !< bandwidth bisection steps
-real,    parameter :: NEG_RATE     = 5.    !< negative samples per positive
-real,    parameter :: CLIP         = 4.    !< SGD displacement clamp; without it coincident pairs diverge
-real,    parameter :: INIT_SCALE   = 10.   !< coordinate spread of the initialisation
+integer, parameter :: NBISECT    = 64 !< bandwidth bisection steps
+real,    parameter :: NEG_RATE   = 5. !< negative samples per positive
+real,    parameter :: CLIP       = 4. !< SGD displacement clamp; without it coincident pairs diverge
+real,    parameter :: INIT_SCALE = 10. !< coordinate spread of the initialisation
 !> a and b of the 1/(1 + a d^2b) output kernel, least-squares fitted to UMAP's defaults
 !! min_dist=0.1, spread=1.0. Constants because nothing here varies them.
-real,    parameter :: KERN_A = 1.577, KERN_B = 0.895
+real, parameter :: KERN_A = 1.577, KERN_B = 0.895
 
 contains
 
@@ -51,7 +51,7 @@ contains
         if( n > SMALL_N ) nits = NEPOCH_LARGE
         knn_k = max(2, min(NNN, n - 1))
         allocate(feats(d,n))
-        feats = transpose(W)                        ! the k-d tree wants one point per COLUMN
+        feats = transpose(W) ! the k-d tree wants one point per COLUMN
         call tree%build(feats)
         call tree%query_all(feats, knn_k, knn)
         call tree%kill
@@ -61,8 +61,8 @@ contains
         if( nedges < 1 ) THROW_HARD('UMAP produced an empty neighbourhood graph')
         call pca_init(W, Y)
         rng = seed_rng(seed)
-        do i = 1, n                                 ! duplicate rows coincide, and the gradient is
-            do kk = 1, NDIM                         ! singular there, so break the ties
+        do i = 1, n ! duplicate rows coincide, and the gradient is
+            do kk = 1, NDIM ! singular there, so break the ties
                 Y(i,kk) = Y(i,kk) + 1.e-2*(2.*rnd_uni(rng) - 1.)
             end do
         end do
@@ -84,7 +84,7 @@ contains
                 if( eps(e) <= 0. .or. next_smp(e) > real(epoch) ) cycle
                 i = head(e); j = tail(e)
                 d2    = sum((Y(i,:) - Y(j,:))**2)
-                coeff = 0.                          ! attraction: d/dy of log(1 + a d^2b)
+                coeff = 0. ! attraction: d/dy of log(1 + a d^2b)
                 if( d2 > 0. ) coeff = -2.*KERN_A*KERN_B*(d2**(KERN_B - 1.))/(1. + KERN_A*(d2**KERN_B))
                 do kk = 1, NDIM
                     delta   = max(-CLIP, min(CLIP, coeff*(Y(i,kk) - Y(j,kk))))
@@ -98,7 +98,7 @@ contains
                     other = rnd_below(rng, n)
                     if( other == i ) cycle
                     d2    = sum((Y(i,:) - Y(other,:))**2)
-                    coeff = 0.                      ! repulsion
+                    coeff = 0. ! repulsion
                     if( d2 > 0. ) coeff = 2.*KERN_B/((0.001 + d2)*(1. + KERN_A*(d2**KERN_B)))
                     do kk = 1, NDIM
                         delta = CLIP
@@ -132,7 +132,7 @@ contains
         allocate(perm(n))
         perm = [(i, i=1,n)]
         rng  = seed_rng(seed)
-        do i = 1, nsub                              ! partial Fisher-Yates: only nsub draws needed
+        do i = 1, nsub ! partial Fisher-Yates: only nsub draws needed
             j = i - 1 + rnd_below(rng, n - i + 1)
             tmp = perm(i); perm(i) = perm(j); perm(j) = tmp
         end do
@@ -160,15 +160,15 @@ contains
         !$omp parallel do default(shared) private(i,j,it,rho,sigma,lo,hi,s,dj) &
         !$omp schedule(static) proc_bind(close)
         do i = 1, n
-            rho = 0.                                ! local connectivity 1: full membership to the
-            do j = 1, k                             ! nearest distinct neighbour, which is what keeps
-                if( dists(j,i) > TINY )then         ! the graph connected in sparse regions
+            rho = 0. ! local connectivity 1: full membership to the
+            do j = 1, k ! nearest distinct neighbour, which is what keeps
+                if( dists(j,i) > TINY )then ! the graph connected in sparse regions
                     rho = dists(j,i)
                     exit
                 endif
             end do
             lo = 0.; hi = huge(0.); sigma = 1.
-            do it = 1, NBISECT                      ! bisect so the row's memberships sum to log2(k)
+            do it = 1, NBISECT ! bisect so the row's memberships sum to log2(k)
                 s = 0.
                 do j = 1, k
                     s = s + exp(-max(dists(j,i) - rho, 0.)/sigma)
@@ -274,7 +274,7 @@ contains
         state = ieor(88172645463325252_longer, ishft(int(seed, longer), 21))
         state = ieor(state, int(seed, longer))
         if( state == 0_longer ) state = 88172645463325252_longer
-        do i = 1, 8                                 ! a low-entropy seed shows through the first words
+        do i = 1, 8 ! a low-entropy seed shows through the first words
             state = ieor(state, ishft(state,  13))
             state = ieor(state, ishft(state,  -7))
             state = ieor(state, ishft(state,  17))

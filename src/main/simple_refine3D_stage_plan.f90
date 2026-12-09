@@ -1,9 +1,9 @@
 !@descr: workflow-neutral frequency-stage planning for refine3D wrappers
 module simple_refine3D_stage_plan
-use simple_error,     only: simple_exception
+use simple_error,         only: simple_exception
 use simple_estimate_ssnr, only: lpstages_setlims
-use simple_math_ft,   only: calc_fourier_index, calc_lowpass_lim
-use simple_type_defs, only: lp_crop_inf
+use simple_math_ft,       only: calc_fourier_index, calc_lowpass_lim
+use simple_type_defs,     only: lp_crop_inf
 implicit none
 #include "simple_local_flags.inc"
 

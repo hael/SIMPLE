@@ -22,7 +22,7 @@ integer(kind(ENUM_ORISEG)), parameter :: MAX_N_SEGMENTS     = 20
 integer(kind=8),            parameter :: N_VARS_HEAD_SEG    = 5
 integer(kind=8),            parameter :: N_BYTES_HEADER     = MAX_N_SEGMENTS * N_VARS_HEAD_SEG * 8 ! because dp integer
 integer,                    parameter :: THREAD_NSTRINGS    = 2000
-integer,                    parameter :: PTCL_BYTES_PER_REC = N_PTCL_RECORD_REALS * 4              ! padded on disk
+integer,                    parameter :: PTCL_BYTES_PER_REC = N_PTCL_RECORD_REALS * 4 ! padded on disk
 
 type binoris_seginfo
     integer(kind=8) :: fromto(2)          = 0
@@ -78,8 +78,8 @@ contains
     ! I/O
 
     subroutine open( self, fname, del_if_exists )
-        class(binoris),    intent(inout) :: self          !< instance
-        class(string),     intent(in)    :: fname         !< filename
+        class(binoris),    intent(inout) :: self !< instance
+        class(string),     intent(in)    :: fname !< filename
         logical, optional, intent(in)    :: del_if_exists !< If the file already exists on disk, replace
         integer(kind=8)            :: filesz
         integer(kind(ENUM_ORISEG)) :: isegment
@@ -115,18 +115,18 @@ contains
                 &.and. self%header(isegment)%first_data_byte > 0 ) self%n_segments = isegment
         end do
 
-        contains
+    contains
 
-            subroutine open_local
-                integer :: io_stat, tmpunit
-                if( .not. self%l_open )then
-                    call fopen(tmpunit, fname, access='STREAM', action='READWRITE',&
-                        &status='UNKNOWN', form='UNFORMATTED', iostat=io_stat)
-                    call fileiochk('binoris ; open_local '//fname%to_char(), io_stat)
-                    self%funit  = tmpunit
-                    self%l_open = .true.
-                endif
-            end subroutine open_local
+        subroutine open_local
+            integer :: io_stat, tmpunit
+            if( .not. self%l_open )then
+                call fopen(tmpunit, fname, access='STREAM', action='READWRITE',&
+                    &status='UNKNOWN', form='UNFORMATTED', iostat=io_stat)
+                call fileiochk('binoris ; open_local '//fname%to_char(), io_stat)
+                self%funit  = tmpunit
+                self%l_open = .true.
+            endif
+        end subroutine open_local
 
     end subroutine open
 
@@ -205,16 +205,16 @@ contains
         ! write orientation data (2nd part)
         ibytes = self%header(isegment)%first_data_byte
         if( is_particle_seg(isegment) )then
-             do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
+            do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
                 call os%ori2prec(i, ptcl_record)
                 disk_record(1:N_PTCL_ORIPARAMS) = ptcl_record
                 write(unit=self%funit,pos=ibytes) disk_record
                 ibytes = ibytes + self%header(isegment)%n_bytes_per_record
             end do
         else
-             do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
+            do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
                 str_dyn = os%ori2str(i)
-                 nspaces = int(self%header(isegment)%n_bytes_per_record - str_dyn%strlen_trim())
+                nspaces = int(self%header(isegment)%n_bytes_per_record - str_dyn%strlen_trim())
                 if( nspaces > 0 )then
                     write(unit=self%funit,pos=ibytes) str_dyn%to_char()//spaces(nspaces)
                 else
@@ -268,8 +268,8 @@ contains
         ! WRITE FILE
         ! write orientation data (2nd part)
         ibytes = self%header(isegment)%first_data_byte
-         do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
-             nspaces = int(self%header(isegment)%n_bytes_per_record - os_strings(i)%strlen_trim())
+        do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
+            nspaces = int(self%header(isegment)%n_bytes_per_record - os_strings(i)%strlen_trim())
             if( nspaces > 0 )then
                 write(unit=self%funit,pos=ibytes) os_strings(i)%to_char()//spaces(nspaces)
             else
@@ -419,16 +419,16 @@ contains
         ! write orientation data
         ibytes = self%header(isegment)%first_data_byte
         if( is_particle_seg(isegment) )then ! is ptcl2D or ptcl3D segment, see simple_sp_project
-             do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
+            do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
                 call os%ori2prec(i, ptcl_record)
                 disk_record(1:N_PTCL_ORIPARAMS) = ptcl_record
                 write(unit=self%funit,pos=ibytes) disk_record
                 ibytes = ibytes + self%header(isegment)%n_bytes_per_record
             end do
         else
-             do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
+            do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
                 str_dyn = os%ori2str(i)
-                 nspaces = int(self%header(isegment)%n_bytes_per_record - str_dyn%strlen_trim())
+                nspaces = int(self%header(isegment)%n_bytes_per_record - str_dyn%strlen_trim())
                 if( nspaces > 0 )then
                     write(unit=self%funit,pos=ibytes) str_dyn%to_char()//spaces(nspaces)
                 else
@@ -453,8 +453,8 @@ contains
         call self%update_byte_ranges
         ! write orientation data
         ibytes = self%header(isegment)%first_data_byte
-         do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
-             nspaces = int(self%header(isegment)%n_bytes_per_record - sarr(i)%strlen_trim())
+        do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
+            nspaces = int(self%header(isegment)%n_bytes_per_record - sarr(i)%strlen_trim())
             if( nspaces > 0 )then
                 write(unit=self%funit,pos=ibytes) sarr(i)%to_char()//spaces(nspaces)
             else
@@ -647,7 +647,7 @@ contains
         if( self%header(isegment)%n_records > 0 .and. self%header(isegment)%n_bytes_per_record > 0 )then
             ! read orientation data into array of allocatable strings
             ibytes = self%header(isegment)%first_data_byte
-             do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
+            do i=int(self%header(isegment)%fromto(1)),int(self%header(isegment)%fromto(2))
                 allocate(character(len=self%header(isegment)%n_bytes_per_record) :: buffer)
                 read(unit=self%funit,pos=ibytes) buffer
                 sarr(i) = buffer
@@ -721,7 +721,7 @@ contains
         cnt = 0
         do isegment=1,MAX_N_SEGMENTS
             if(   self%header(isegment)%n_records > 0&
-            .and. self%header(isegment)%n_bytes_per_record > 0 )then
+                .and. self%header(isegment)%n_bytes_per_record > 0 )then
                 cnt = cnt + 1
             endif
         end do
@@ -730,7 +730,7 @@ contains
         cnt = 0
         do isegment=1,MAX_N_SEGMENTS
             if(   self%header(isegment)%n_records > 0&
-            .and. self%header(isegment)%n_bytes_per_record > 0 )then
+                .and. self%header(isegment)%n_bytes_per_record > 0 )then
                 ! segment is populateed
                 cnt = cnt + 1
                 seginds(cnt)                        = isegment
@@ -751,19 +751,19 @@ contains
         class(binoris),             intent(in) :: self
         integer(kind(ENUM_ORISEG)), intent(in) :: isegment
         integer :: fromto(2)
-         fromto = int(self%header(isegment)%fromto)
+        fromto = int(self%header(isegment)%fromto)
     end function get_fromto
 
     pure integer function get_n_records( self, isegment )
         class(binoris),             intent(in) :: self
         integer(kind(ENUM_ORISEG)), intent(in) :: isegment
-         get_n_records = int(self%header(isegment)%n_records)
+        get_n_records = int(self%header(isegment)%n_records)
     end function get_n_records
 
     pure integer function get_n_bytes_per_record( self, isegment )
         class(binoris),             intent(in) :: self
         integer(kind(ENUM_ORISEG)), intent(in) :: isegment
-         get_n_bytes_per_record = int(self%header(isegment)%n_bytes_per_record)
+        get_n_bytes_per_record = int(self%header(isegment)%n_bytes_per_record)
     end function get_n_bytes_per_record
 
     pure integer(kind=8) function get_n_bytes_tot( self )

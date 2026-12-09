@@ -61,7 +61,7 @@ type :: param_registry
     type(real_binding), allocatable   :: real_bindings(:)
     type(file_binding), allocatable   :: file_bindings(:)
     type(dir_binding), allocatable    :: dir_bindings(:)
-contains
+  contains
     procedure          :: clear
     procedure, private :: add_char_fixed
     procedure, private :: add_char_string

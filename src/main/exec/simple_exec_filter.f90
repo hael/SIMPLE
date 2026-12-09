@@ -1,9 +1,9 @@
 !@descr: execution of filtering commanders
 module simple_exec_filter
-use simple_cmdline,             only: cmdline
-use simple_commanders_resolest, only: commander_uniform_filter2D, commander_uniform_filter3D, commander_nu_filt3D,&
+use simple_cmdline,                    only: cmdline
+use simple_commanders_resolest,        only: commander_uniform_filter2D, commander_uniform_filter3D, commander_nu_filt3D,&
     &commander_dose_filter3D
-use simple_commanders_imgops,   only: commander_filter
+use simple_commanders_imgops,          only: commander_filter
 use simple_commanders_halfmap_enhance, only: commander_enhance
 use simple_commanders_volops,          only: commander_postprocess_pdb
 implicit none

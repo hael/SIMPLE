@@ -3,24 +3,24 @@
 ! error = queue full) and answers unknown message types (error). Codes live in the server module.
 ! serialise() override: see simple_persistent_worker_message_base.
 module simple_persistent_worker_message_status
-    use simple_defs,                            only: STDLEN
-    use simple_persistent_worker_message_base,  only: qsys_persistent_worker_message_base
-    use simple_persistent_worker_message_types, only: WORKER_STATUS_MSG
-    implicit none
+use simple_defs,                            only: STDLEN
+use simple_persistent_worker_message_base,  only: qsys_persistent_worker_message_base
+use simple_persistent_worker_message_types, only: WORKER_STATUS_MSG
+implicit none
 
-    public  :: qsys_persistent_worker_message_status
-    private
+public  :: qsys_persistent_worker_message_status
+private
 
-    !> Status wire message sent by the server to a persistent worker.
-    !> Carries an idle/error acknowledgment when no task is available.
-    type, extends(qsys_persistent_worker_message_base) :: qsys_persistent_worker_message_status
-        integer               :: status  = 0  !< status code at time of transmission
-        character(len=STDLEN) :: message = '' !< human-readable status description
-    contains
-        procedure :: new       => new_qsys_persistent_worker_message_status       !< constructor
-        procedure :: kill      => kill_qsys_persistent_worker_message_status      !< destructor
-        procedure :: serialise => serialise_qsys_persistent_worker_message_status !< byte-buffer serialiser
-    end type qsys_persistent_worker_message_status
+!> Status wire message sent by the server to a persistent worker.
+!> Carries an idle/error acknowledgment when no task is available.
+type, extends(qsys_persistent_worker_message_base) :: qsys_persistent_worker_message_status
+    integer               :: status  = 0 !< status code at time of transmission
+    character(len=STDLEN) :: message = '' !< human-readable status description
+  contains
+    procedure :: new       => new_qsys_persistent_worker_message_status !< constructor
+    procedure :: kill      => kill_qsys_persistent_worker_message_status !< destructor
+    procedure :: serialise => serialise_qsys_persistent_worker_message_status !< byte-buffer serialiser
+end type qsys_persistent_worker_message_status
 
 contains
 

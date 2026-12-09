@@ -13,7 +13,7 @@ interface hpsort
 end interface
 
 interface locate
-   module procedure locate_real, locate_int
+    module procedure locate_real, locate_int
 end interface
 
 interface reverse
@@ -32,7 +32,7 @@ contains
 
     !>   for finding closest element in an ordered list
     pure subroutine find_real( arr, n, x, j, dist1 )
-        integer, intent(in)  :: n         !< size of list
+        integer, intent(in)  :: n !< size of list
         real,    intent(in)  :: arr(n), x !< list and search value
         real,    intent(out) :: dist1
         integer, intent(out) :: j
@@ -50,7 +50,7 @@ contains
 
     !>   for finding closest element in an ordered list
     pure subroutine find_int( arr, n, x, j, dist1 )
-        integer, intent(in)  :: n         !< size of list
+        integer, intent(in)  :: n !< size of list
         integer, intent(in)  :: arr(n), x !< list and search value
         integer, intent(out) :: dist1
         integer, intent(out) :: j
@@ -74,7 +74,7 @@ contains
         real    :: ra
         n = size(rarr)
         if( n /= size(iarr) )&
-        &call simple_exception('nonconforming array sizes; hpsort_real_inds', __FILENAME__ , __LINE__)
+            &call simple_exception('nonconforming array sizes; hpsort_real_inds', __FILENAME__ , __LINE__)
         if( n < 2 ) return
         l  = n/2+1
         ir = n
@@ -246,7 +246,7 @@ contains
         real    :: ra, ra2
         n = size(rarr)
         if( n /= size(rarr2) )&
-        &call simple_exception('nonconforming array sizes; hpsort_real_real', __FILENAME__ , __LINE__)
+            &call simple_exception('nonconforming array sizes; hpsort_real_real', __FILENAME__ , __LINE__)
         if( n < 2) return
         l  = n/2+1
         ir = n
@@ -293,7 +293,7 @@ contains
         integer :: i, ir, j, l, ia, n, ra
         n = size(arr)
         if( n /= size(iarr) )&
-        &call simple_exception('nonconforming array sizes; hpsort_int_inds', __FILENAME__ , __LINE__)
+            &call simple_exception('nonconforming array sizes; hpsort_int_inds', __FILENAME__ , __LINE__)
         if( n < 2 ) return
         l  = n/2+1
         ir = n
@@ -341,14 +341,14 @@ contains
         integer, intent(in) :: n
         real,    intent(in) :: arr(n), x
         integer :: jl, jm, ju, j
-        jl = 0                ! initialize lower
-        ju = n+1              ! and upper limits
+        jl = 0 ! initialize lower
+        ju = n+1 ! and upper limits
         do while( ju-jl > 1 ) ! if we are not yet done
-            jm = (ju+jl)/2    ! compute a midpoint
+            jm = (ju+jl)/2 ! compute a midpoint
             if((arr(n) >= arr(1)).eqv.(x >= arr(jm))) then
-                jl = jm       ! and replace either the lower limit
+                jl = jm ! and replace either the lower limit
             else
-                ju = jm       ! or the upper limit, as appropriate
+                ju = jm ! or the upper limit, as appropriate
             endif
         end do
         if( abs(x-arr(1)) < TINY )then
@@ -364,17 +364,17 @@ contains
     ! between arr(j) and arr(j+1). arr(1:n) must be monotonic, either increasing or decreasing.
     ! j=0 or j=n is returned to indicate that x is out of range, from numerical recepies
     pure function locate_int( arr, n, x ) result( j )
-        integer, intent(in) :: n         !< size of list
+        integer, intent(in) :: n !< size of list
         integer, intent(in) :: arr(n), x !< list and search value
         integer :: jl, jm, ju, j
-        jl = 0                ! initialize lower
-        ju = n+1              ! and upper limits
+        jl = 0 ! initialize lower
+        ju = n+1 ! and upper limits
         do while( ju-jl > 1 ) ! if we are not yet done
-            jm = (ju+jl)/2    ! compute a midpoint
+            jm = (ju+jl)/2 ! compute a midpoint
             if((arr(n) >= arr(1)).eqv.(x >= arr(jm))) then
-                jl = jm       ! and replace either the lower limit
+                jl = jm ! and replace either the lower limit
             else
-                ju = jm       ! or the upper limit, as appropriate
+                ju = jm ! or the upper limit, as appropriate
             endif
         end do
         if( x == arr(1) )then
@@ -394,7 +394,7 @@ contains
         logical :: val_gt(n)
         sz = size(rarr)
         if( sz < n )&
-        &call simple_exception('cannot identify more maxima than elements in the array; maxnloc', __FILENAME__ , __LINE__)
+            &call simple_exception('cannot identify more maxima than elements in the array; maxnloc', __FILENAME__ , __LINE__)
         loc = (/(i,i=1,n)/)
         arr = rarr(:n)
         call hpsort(arr, loc)
@@ -462,7 +462,7 @@ contains
         logical :: val_lt(n)
         sz = size(rarr)
         if( sz < n )&
-        &call simple_exception('cannot identify more maxima than elements in the array; minnloc', __FILENAME__ , __LINE__)
+            &call simple_exception('cannot identify more maxima than elements in the array; minnloc', __FILENAME__ , __LINE__)
         loc = (/(i,i=1,n)/)
         arr = rarr(:n)
         call hpsort(arr, loc)
@@ -829,7 +829,7 @@ contains
         integer :: sz, i
         sz = size(arr)
         if( size(order) /= sz )&
-        &call simple_exception('Nonconforming array sizes', __FILENAME__ , __LINE__)
+            &call simple_exception('Nonconforming array sizes', __FILENAME__ , __LINE__)
         allocate(tmp(sz))        
         do i = 1, sz
             tmp(i) = arr(order(i))
@@ -845,7 +845,7 @@ contains
         integer :: sz, i
         sz = size(arr)
         if( size(order) /= sz )&
-        &call simple_exception('Nonconforming array sizes', __FILENAME__ , __LINE__)
+            &call simple_exception('Nonconforming array sizes', __FILENAME__ , __LINE__)
         allocate(tmp(sz))        
         do i = 1, sz
             tmp(i) = arr(order(i))

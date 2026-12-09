@@ -1,21 +1,21 @@
 !@descr: evaluation and analyze-mode reporting for class-average quality analysis
 module simple_cavg_quality_analysis
-use simple_defs,               only: logfhandle, LONGSTRLEN
-use simple_error,              only: simple_exception
-use simple_image,              only: image
-use simple_oris,               only: oris
-use simple_parameters,         only: parameters
-use simple_cavg_quality_feats, only: cavg_quality_feature_name, cavg_quality_bank_size, &
+use simple_defs,                   only: logfhandle, LONGSTRLEN
+use simple_error,                  only: simple_exception
+use simple_image,                  only: image
+use simple_oris,                   only: oris
+use simple_parameters,             only: parameters
+use simple_cavg_quality_feats,     only: cavg_quality_feature_name, cavg_quality_bank_size, &
     extract_cavg_quality_features, normalize_cavg_quality_features, &
     write_cavg_quality_feature_inventory
-use simple_cavg_quality_model, only: cavg_quality_model
+use simple_cavg_quality_model,     only: cavg_quality_model
 use simple_cavg_quality_relations, only: CAVG_RELATIONAL_FEATURE_NAME, cavg_quality_relation_analysis
-use simple_cavg_quality_stats, only: calc_confusion, calc_binary_metrics, auc_for_values, &
+use simple_cavg_quality_stats,     only: calc_confusion, calc_binary_metrics, auc_for_values, &
     median_by_state, mad_by_state, safe_div
-use simple_cavg_quality_types, only: CAVG_QUALITY_TRAINING_VERSION, EPS, CLIP_Z, &
+use simple_cavg_quality_types,     only: CAVG_QUALITY_TRAINING_VERSION, EPS, CLIP_Z, &
     CAVG_RELATIONAL_SCHEMA_CORR_KNN_SIGNAL_V1, CAVG_QUALITY_CONTEXT_NANO, cavg_quality_result
-use simple_cavg_quality_lattice, only: LAT_SPOT_DIAM, LAT_PEAK_MIN
-use simple_stat,               only: median
+use simple_cavg_quality_lattice,   only: LAT_SPOT_DIAM, LAT_PEAK_MIN
+use simple_stat,                   only: median
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -58,7 +58,7 @@ contains
     end subroutine evaluate_cavg_quality
 
     subroutine evaluate_cavg_quality_for_analysis( imgs, cls_oris, mskdiam, quality, model, quality_context, &
-                                                   relation_params, relation_result )
+        relation_params, relation_result )
         class(image),                                   intent(inout) :: imgs(:)
         type(oris),                                     intent(in)    :: cls_oris
         real,                                           intent(in)    :: mskdiam
@@ -72,7 +72,7 @@ contains
     end subroutine evaluate_cavg_quality_for_analysis
 
     subroutine evaluate_cavg_quality_in_context( imgs, cls_oris, mskdiam, quality, model, quality_context, &
-                                                 relation_params, relation_result, threshold_pop )
+        relation_params, relation_result, threshold_pop )
         class(image),                                   intent(inout) :: imgs(:)
         type(oris),                                     intent(in)    :: cls_oris
         real,                                           intent(in)    :: mskdiam
@@ -150,7 +150,7 @@ contains
     end subroutine evaluate_cavg_quality_hard_reject
 
     subroutine write_cavg_quality_training_table( quality, reference_states, model, fname, dataset_id, quality_context, &
-                                                  relation )
+        relation )
         type(cavg_quality_result),            intent(in) :: quality
         integer,                              intent(in) :: reference_states(:)
         type(cavg_quality_model),             intent(in) :: model
@@ -360,7 +360,7 @@ contains
     end subroutine write_analysis_class_header
 
     subroutine write_analysis_class_row( funit, dataset_id, model, quality, manual_states, icls, &
-                                         relational_raw, relational_feature )
+        relational_raw, relational_feature )
         integer,                   intent(in) :: funit, icls
         character(len=*),          intent(in) :: dataset_id
         type(cavg_quality_model),  intent(in) :: model
@@ -378,7 +378,7 @@ contains
     end subroutine write_analysis_class_row
 
     subroutine write_feature_table_class_row( funit, dataset_id, model, quality, icls, manual_state, auto_match, &
-                                              relational_raw, relational_feature )
+        relational_raw, relational_feature )
         integer,                   intent(in) :: funit, icls, manual_state, auto_match
         character(len=*),          intent(in) :: dataset_id
         type(cavg_quality_model),  intent(in) :: model

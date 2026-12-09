@@ -9,15 +9,15 @@ use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_is_nan
 use simple_test_utils
 use simple_test_image_fixture, only: draw_square
 use simple_defs
-use simple_linalg,       only: hyp
-use simple_string,       only: string
-use simple_string_utils, only: int2str
-use simple_syslib,       only: del_file
-use simple_image,        only: image, unmemoize_mask_coords
-use simple_projector,    only: projector
-use simple_ori,          only: ori
+use simple_linalg,         only: hyp
+use simple_string,         only: string
+use simple_string_utils,   only: int2str
+use simple_syslib,         only: del_file
+use simple_image,          only: image, unmemoize_mask_coords
+use simple_projector,      only: projector
+use simple_ori,            only: ori
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
-use simple_cmdline,      only: cmdline
+use simple_cmdline,        only: cmdline
 implicit none
 private
 public :: run_all_image_tests
@@ -26,7 +26,7 @@ public :: run_all_image_tests
 !! which must stop
 type, extends(forked_process) :: ctf_box_mismatch
     integer :: what = 1
-contains
+  contains
     procedure :: execute => apply_ctf_other_box
 end type ctf_box_mismatch
 
@@ -850,12 +850,12 @@ contains
                 tag = int2str(nx)//'x'//int2str(ny)//' flip '//trim(MODES(imode))
                 expected = original
                 select case(MODES(imode))
-                case('X','x')
-                    expected = original(nx:1:-1,:,:)
-                case('Y','y')
-                    expected = original(:,ny:1:-1,:)
-                case('XY','YX','xy','yx')
-                    expected = original(nx:1:-1,ny:1:-1,:)
+                    case('X','x')
+                        expected = original(nx:1:-1,:,:)
+                    case('Y','y')
+                        expected = original(:,ny:1:-1,:)
+                    case('XY','YX','xy','yx')
+                        expected = original(nx:1:-1,ny:1:-1,:)
                 end select
                 call img%set_rmat(original, .false.)
                 call img%flip(MODES(imode))
@@ -932,7 +932,7 @@ contains
         sym_ok = .true.
         do r = 3,12,9 ! inside the square's inscribed circle about the centre, and where the circle cuts it
             if( maxval([r1(C+r,C,1), r1(C,C+r,1), r1(C-r,C,1), r1(C,C-r,1)]) - &
-               &minval([r1(C+r,C,1), r1(C,C+r,1), r1(C-r,C,1), r1(C,C-r,1)]) > 2.e-2 * maxval(r0) ) sym_ok = .false.
+                &minval([r1(C+r,C,1), r1(C,C+r,1), r1(C-r,C,1), r1(C,C-r,1)]) > 2.e-2 * maxval(r0) ) sym_ok = .false.
         end do
         call assert_true(sym_ok, 'roavg of a square is the same at radius r along both axes, both signs')
         call assert_real(sum(r0), sum(r1), 0.02 * sum(r0), 'roavg keeps the integral of a square inside the box')
@@ -943,7 +943,7 @@ contains
         call avg%kill
         call sq%kill
 
-      contains
+    contains
 
         ! pixels within radius rad of the centre pixel
         function in_disc( rad ) result( msk )
@@ -1161,7 +1161,7 @@ contains
         call vol%kill
         call vback%kill
 
-      contains
+    contains
 
         subroutine del_all
             call del_file(STK_SPI)
@@ -1224,7 +1224,7 @@ contains
         call img%kill
         call back%kill
 
-      contains
+    contains
 
         function pattern( ldim, iimg ) result( p )
             integer, intent(in) :: ldim(3), iimg

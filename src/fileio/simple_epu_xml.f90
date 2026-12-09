@@ -71,7 +71,7 @@ contains
         gt = index(txt(past_name:), '>')
         if( gt == 0 ) return
         gt = past_name + gt - 1
-        if( txt(gt-1:gt-1) == '/' ) return              ! <name/> holds nothing
+        if( txt(gt-1:gt-1) == '/' ) return ! <name/> holds nothing
         endtag = index(txt(gt+1:), '</'//name)
         if( endtag == 0 ) return
         content = txt(gt+1:gt+endtag-1)

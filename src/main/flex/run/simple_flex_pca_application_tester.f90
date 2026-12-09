@@ -8,8 +8,8 @@
 submodule (simple_flex_pca_application) simple_flex_pca_application_tester
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: real32
-use simple_defs,                      only: CWD_GLOB, STDLEN
-use simple_syslib,                    only: file_exists, simple_chdir, simple_mkdir
+use simple_defs,                   only: CWD_GLOB, STDLEN
+use simple_syslib,                 only: file_exists, simple_chdir, simple_mkdir
 !$ use omp_lib,                       only: omp_get_max_active_levels, omp_set_max_active_levels
 use simple_commanders_flex_pca,       only: commander_flex_pca
 use simple_oris,                      only: oris
@@ -24,21 +24,21 @@ implicit none
 #include "simple_local_flags.inc"
 
 
-integer, parameter         :: BOX                             = FLEX_PHANTOM_BOX
-integer, parameter         :: DEFAULT_NPTCLS                  = FLEX_PHANTOM_NPTCLS
-real,    parameter         :: SMPD                            = FLEX_PHANTOM_SMPD
-real,    parameter         :: MSKDIAM                         = FLEX_PHANTOM_MSKDIAM
-real,    parameter         :: LABEL_ACCURACY_MIN              = FLEX_PHANTOM_LABEL_ACCURACY_MIN
-integer, parameter         :: NARMS                           = 2
-integer, parameter         :: NTHR                            = 4
-integer, parameter         :: SEED_APP                        = 202610063
-real,    parameter         :: MAP_CORR_LP                     = 8.0
+integer, parameter :: BOX                = FLEX_PHANTOM_BOX
+integer, parameter :: DEFAULT_NPTCLS     = FLEX_PHANTOM_NPTCLS
+real,    parameter :: SMPD               = FLEX_PHANTOM_SMPD
+real,    parameter :: MSKDIAM            = FLEX_PHANTOM_MSKDIAM
+real,    parameter :: LABEL_ACCURACY_MIN = FLEX_PHANTOM_LABEL_ACCURACY_MIN
+integer, parameter :: NARMS              = 2
+integer, parameter :: NTHR               = 4
+integer, parameter :: SEED_APP           = 202610063
+real,    parameter :: MAP_CORR_LP        = 8.0
 
-character(len=18), parameter :: ARM_TAG(NARMS)       = [character(len=18) :: 'basis', 'cv_crop48']
+character(len=18), parameter :: ARM_TAG(NARMS) = [character(len=18) :: 'basis', 'cv_crop48']
 !> bandwidth cross-validation bins of each arm; 1 skips the cross-validation
-integer,           parameter :: ARM_NBINS(NARMS)     = [1, 4]
+integer, parameter :: ARM_NBINS(NARMS) = [1, 4]
 !> covariance box of each arm (box_crop)
-integer,           parameter :: ARM_BOX_CROP(NARMS)  = [BOX, 48]
+integer, parameter :: ARM_BOX_CROP(NARMS) = [BOX, 48]
 
 type :: arm_result
     integer :: nstates        = 0

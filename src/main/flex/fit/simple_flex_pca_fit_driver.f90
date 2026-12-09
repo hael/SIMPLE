@@ -1,22 +1,22 @@
 !@descr: flex_pca: the fit drivers: the paired master run (two resident fits over the mod-4 halves, merge) and the worker stage bodies
 module simple_flex_pca_fit_driver
-use simple_core_module_api, only: del_file, dp, dtiny, file_exists, int2str_pad, logfhandle, mrc_ext, &
+use simple_core_module_api,     only: del_file, dp, dtiny, file_exists, int2str_pad, logfhandle, mrc_ext, &
     &simple_exception, string
-use simple_defs_flex,          only: FLEX_FSC_SIGNAL_THRESHOLD
-use simple_flex_pca_records,   only: flex_fit_model, flex_selection, flex_latent
-use simple_builder,            only: builder
-use simple_parameters,         only: parameters
-use simple_image,              only: image
-use simple_flex_pca_rounds,    only: flex_pca_rounds
-use simple_flex_pca_stages,    only: flex_pca_half_of, PCA_STAGE_FULLSET, FLEX_FIT_A, FLEX_MOD4_PAIRING
-use simple_flex_pca_coupled_op,       only: flex_support_environment
-use simple_flex_pca_basis,     only: apply_cached_mean_scale, estimate_mean_scale, init_mean_volume, &
+use simple_defs_flex,           only: FLEX_FSC_SIGNAL_THRESHOLD
+use simple_flex_pca_records,    only: flex_fit_model, flex_selection, flex_latent
+use simple_builder,             only: builder
+use simple_parameters,          only: parameters
+use simple_image,               only: image
+use simple_flex_pca_rounds,     only: flex_pca_rounds
+use simple_flex_pca_stages,     only: flex_pca_half_of, PCA_STAGE_FULLSET, FLEX_FIT_A, FLEX_MOD4_PAIRING
+use simple_flex_pca_coupled_op, only: flex_support_environment
+use simple_flex_pca_basis,      only: apply_cached_mean_scale, estimate_mean_scale, init_mean_volume, &
     &init_basis_datafree, save_probe_state, load_probe_state, load_probe_basis, COV_PROBE_META
-use simple_flex_pca_embed,     only: embed_latents_with_contrast
-use simple_flex_pca_util,      only: cov_stage_subsample
-use simple_flex_probe_fit,     only: flex_probe_fit, flex_mean_ref, probe_subspace_iteration, fit_engine_iterate
-use simple_flex_pca_pairmerge, only: probe_paired_merge
-use simple_flex_pca_planes,    only: flex_plane_store
+use simple_flex_pca_embed,      only: embed_latents_with_contrast
+use simple_flex_pca_util,       only: cov_stage_subsample
+use simple_flex_probe_fit,      only: flex_probe_fit, flex_mean_ref, probe_subspace_iteration, fit_engine_iterate
+use simple_flex_pca_pairmerge,  only: probe_paired_merge
+use simple_flex_pca_planes,     only: flex_plane_store
 implicit none
 private
 #include "simple_local_flags.inc"

@@ -19,7 +19,7 @@ private
 type, extends(optimizer) :: opt_lm
     private
     logical :: exists = .false.
-contains
+  contains
     procedure :: new      => new_opt_lm
     procedure :: minimize => lm_minimize
     procedure :: kill     => kill_opt_lm
@@ -31,7 +31,7 @@ type, extends(lm_problem) :: spec_problem
     class(*), pointer        :: fun_self => null()
     real(dp), allocatable    :: x(:), trial(:), lower(:), upper(:)
     logical                  :: bounded  = .false.
-contains
+  contains
     procedure :: eval       => spec_problem_eval
     procedure :: limit_step => spec_problem_limit_step
     procedure :: propose    => spec_problem_propose

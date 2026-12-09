@@ -22,7 +22,7 @@ type picksegdiam
     real              :: moldiam_min
     real              :: smpd_raw = 0. !< sampling of the micrograph the positions refer to (A)
     type(linked_list) :: diameters, xpos, ypos
-contains
+  contains
     generic            :: pick => pick_1, pick_2, pick_3
     procedure, private :: pick_1, pick_2, pick_3
     procedure          :: get_nboxes
@@ -37,7 +37,7 @@ contains
     subroutine pick_1( self, micname, smpd, moldiam_max, pcontrast, denfname, topofname, binfname, empty, thumbfname )
         use simple_gui_utils, only: mic2thumb
         class(picksegdiam),      intent(inout) :: self
-        class(string),           intent(in)    :: micname    !< micrograph file name
+        class(string),           intent(in)    :: micname !< micrograph file name
         real,                    intent(in)    :: smpd, moldiam_max
         character(len=*),        intent(in)    :: pcontrast
         class(string), optional, intent(in)    :: denfname, topofname, binfname
@@ -114,17 +114,17 @@ contains
         ! destruct
         call dealloc_objs
         write(logfhandle,'(a)')  ''
-        contains
+    contains
 
-            subroutine dealloc_objs
-                if( allocated(cc_imat)      ) deallocate(cc_imat)
-                if( allocated(cc_imat_copy) ) deallocate(cc_imat_copy)
-                call mic_shrink%kill_bimg
-                call mic_den%kill
-                call mic_bin%kill_bimg
-                call img_cc%kill_bimg
-                call mic_raw%kill
-            end subroutine dealloc_objs
+        subroutine dealloc_objs
+            if( allocated(cc_imat)      ) deallocate(cc_imat)
+            if( allocated(cc_imat_copy) ) deallocate(cc_imat_copy)
+            call mic_shrink%kill_bimg
+            call mic_den%kill
+            call mic_bin%kill_bimg
+            call img_cc%kill_bimg
+            call mic_raw%kill
+        end subroutine dealloc_objs
 
     end subroutine pick_1
 
@@ -262,17 +262,17 @@ contains
         ! destruct
         call dealloc_objs
         write(logfhandle,'(a)')  ''
-        contains
+    contains
 
-            subroutine dealloc_objs
-                if( allocated(cc_imat)      ) deallocate(cc_imat)
-                if( allocated(cc_imat_copy) ) deallocate(cc_imat_copy)
-                call mic_shrink%kill_bimg
-                call mic_den%kill
-                call mic_bin%kill_bimg
-                call img_cc%kill_bimg
-                call mic_raw%kill
-            end subroutine dealloc_objs
+        subroutine dealloc_objs
+            if( allocated(cc_imat)      ) deallocate(cc_imat)
+            if( allocated(cc_imat_copy) ) deallocate(cc_imat_copy)
+            call mic_shrink%kill_bimg
+            call mic_den%kill
+            call mic_bin%kill_bimg
+            call img_cc%kill_bimg
+            call mic_raw%kill
+        end subroutine dealloc_objs
 
     end subroutine pick_3
 

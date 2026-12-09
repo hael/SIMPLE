@@ -9,9 +9,9 @@
 module simple_sigma2_pspec_sums
 use, intrinsic :: iso_fortran_env, only: int64, real32, real64
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_defs,         only: DTINY, logfhandle
-use simple_error,        only: simple_exception
-use simple_string_utils, only: int2str
+use simple_defs,                   only: DTINY, logfhandle
+use simple_error,                  only: simple_exception
+use simple_string_utils,           only: int2str
 implicit none
 private
 #include "simple_local_flags.inc"

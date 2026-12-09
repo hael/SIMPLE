@@ -45,14 +45,8 @@ def tracked_fortran_files(root):
     return [f for f in out.split('\n') if f and not f.startswith(EXTLIBS + os.sep)]
 
 
-def split_comment(line):
-    """(code, comment) of one physical line; the comment starts at the first `!` outside a string."""
-    bang = line.find('!')
-    if bang < 0:
-        return line, ''
-    if "'" not in line and '"' not in line:
-        return line[:bang], line[bang:]
-    quote = None
+def comment_start(line, quote=None):
+    """End of code and open quote, including a character literal continued from the previous line."""
     for i, ch in enumerate(line):
         if quote:
             if ch == quote:
@@ -60,8 +54,18 @@ def split_comment(line):
         elif ch in '\'"':
             quote = ch
         elif ch == '!':
-            return line[:i], line[i:]
-    return line, ''
+            return i, None
+    return len(line), quote
+
+
+def split_comment(line):
+    """(code, comment) of one physical line; the comment starts at the first `!` outside a string."""
+    bang = line.find('!')
+    if bang < 0:
+        return line, ''
+    if "'" in line or '"' in line:
+        bang, _ = comment_start(line)
+    return line[:bang], line[bang:]
 
 
 def strip_comment(line):
@@ -145,8 +149,15 @@ def statement_ranges(lines):
         j = i
         text = lines[i].strip()
         if text and not text.startswith('!') and not text.startswith('#'):
-            while strip_comment(lines[j]).rstrip().endswith('&') and j + 1 < n:
+            quote = None
+            while '&' in lines[j] and j + 1 < n:
+                end, quote = comment_start(lines[j], quote)
+                if not lines[j][:end].rstrip().endswith('&'):
+                    break
                 j += 1
+                # Blank and comment lines may intervene in a continued statement.
+                while j + 1 < n and (not lines[j].strip() or lines[j].lstrip().startswith('!')):
+                    j += 1
         out.append((i, j))
         i = j + 1
     return out

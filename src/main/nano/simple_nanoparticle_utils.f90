@@ -8,8 +8,8 @@ module simple_nanoparticle_utils
 use simple_core_module_api
 use simple_defs_atoms
 use simple_linalg, only: qr_solve
-use simple_atoms, only: atoms
-use simple_image, only: image
+use simple_atoms,  only: atoms
+use simple_image,  only: image
 implicit none
 
 public :: thres_detect_conv_atom_denoised, phasecorr_one_atom, fit_lattice, calc_contact_scores, run_cn_analysis, strain_analysis
@@ -230,7 +230,7 @@ contains
         integer :: MAXITS = 10
         integer :: icls
         real    :: t1
-        vec_pos = img%serialize(0.)           ! only positive pixels
+        vec_pos = img%serialize(0.) ! only positive pixels
         call otsu(size(vec_pos), vec_pos, t1) ! first treshold by otsu
         vec_pos = img%serialize(t1)
         allocate(means(ncls), source=0.)      
@@ -480,65 +480,65 @@ contains
 
         call nnbdl_lat()
 
-        contains
+    contains
 
-            ! Computes nearest neighbor bond length along the <111> <110> <100> lattice directions of the crystal
-            subroutine nnbdl_lat()
-                real,             parameter :: threshold     = 10.
-                character(len=3), parameter :: ldir(3)       = ["100", "110", "111"]
-                character(len=*), parameter :: NNBDL_FILE(3) = ['nnbondl_100.csv','nnbondl_110.csv','nnbondl_111.csv']
-                character(len=*), parameter :: NNBDL_HEAD    = 'ATOM'//CSV_DELIM//'CENDIST'//CSV_DELIM//'NN_BONDL'//CSV_DELIM//'ANGLE'
-                real               :: bondl, cendist, dvect(3), angle, dist, d111(3), d100(3), d110(3), d(3), a, latensor(3, 3)
-                integer            :: natoms, iatom, jatom, ios, funit
-                logical            :: ifound
-                character(len=256) :: io_msg
-                natoms = size(model, dim=2)
-                ! compute <111> <100> <110> lattice direction vectors
-                d100 = uN; d110 = uN + vN; d111 = uN + vN + wN
-                latensor(1,:) = d100/norm2(d100)
-                latensor(2,:) = d110/norm2(d110)
-                latensor(3,:) = d111/norm2(d111)
-                do i=1,3
-                    call fopen(funit, file=string(NNBDL_FILE(i)), iostat=ios, status='replace', iomsg=io_msg)
-                    call fileiochk("simple_nanoparticle_utils :: nnl_lat; ERROR when opening file "//NNBDL_FILE(i)//'; '//trim(io_msg),ios)
-                    ! write header
-                    write(funit,'(a)') NNBDL_HEAD
-                    do iatom = 1, natoms
-                        bondl    = huge(bondl)
-                        cendist  = euclid(model(:,iatom),model(:,centerAtom))
-                        ifound   = .false.
-                        do jatom = iatom+1, natoms
-                            ! compute distance vector, distance and angle with respect to lattice direction vector
-                            dvect(:) = model(:,jatom)-model(:,iatom)
-                            d        = dvect/norm2(dvect)
-                            angle    = acos( dot_product(latensor(i,:), d) ) * 180. / PI
-                            dist     = euclid(model(:,iatom),model(:,jatom))
-                            if( dist <= bondl .and. angle < threshold )then 
-                                bondl = dist
-                                a     = angle
-                                ifound=.true.
-                            endif
-                        enddo
-                        if(ifound) write(funit,'(i6,a2,2(f8.4,a2),f8.4)') iatom, CSV_DELIM, cendist, CSV_DELIM, bondl, CSV_DELIM, a
+        ! Computes nearest neighbor bond length along the <111> <110> <100> lattice directions of the crystal
+        subroutine nnbdl_lat()
+            real,             parameter :: threshold     = 10.
+            character(len=3), parameter :: ldir(3)       = ["100", "110", "111"]
+            character(len=*), parameter :: NNBDL_FILE(3) = ['nnbondl_100.csv','nnbondl_110.csv','nnbondl_111.csv']
+            character(len=*), parameter :: NNBDL_HEAD    = 'ATOM'//CSV_DELIM//'CENDIST'//CSV_DELIM//'NN_BONDL'//CSV_DELIM//'ANGLE'
+            real               :: bondl, cendist, dvect(3), angle, dist, d111(3), d100(3), d110(3), d(3), a, latensor(3, 3)
+            integer            :: natoms, iatom, jatom, ios, funit
+            logical            :: ifound
+            character(len=256) :: io_msg
+            natoms = size(model, dim=2)
+            ! compute <111> <100> <110> lattice direction vectors
+            d100 = uN; d110 = uN + vN; d111 = uN + vN + wN
+            latensor(1,:) = d100/norm2(d100)
+            latensor(2,:) = d110/norm2(d110)
+            latensor(3,:) = d111/norm2(d111)
+            do i=1,3
+                call fopen(funit, file=string(NNBDL_FILE(i)), iostat=ios, status='replace', iomsg=io_msg)
+                call fileiochk("simple_nanoparticle_utils :: nnl_lat; ERROR when opening file "//NNBDL_FILE(i)//'; '//trim(io_msg),ios)
+                ! write header
+                write(funit,'(a)') NNBDL_HEAD
+                do iatom = 1, natoms
+                    bondl    = huge(bondl)
+                    cendist  = euclid(model(:,iatom),model(:,centerAtom))
+                    ifound   = .false.
+                    do jatom = iatom+1, natoms
+                        ! compute distance vector, distance and angle with respect to lattice direction vector
+                        dvect(:) = model(:,jatom)-model(:,iatom)
+                        d        = dvect/norm2(dvect)
+                        angle    = acos( dot_product(latensor(i,:), d) ) * 180. / PI
+                        dist     = euclid(model(:,iatom),model(:,jatom))
+                        if( dist <= bondl .and. angle < threshold )then
+                            bondl = dist
+                            a     = angle
+                            ifound=.true.
+                        endif
                     enddo
-                    call fclose(funit)
+                    if(ifound) write(funit,'(i6,a2,2(f8.4,a2),f8.4)') iatom, CSV_DELIM, cendist, CSV_DELIM, bondl, CSV_DELIM, a
                 enddo
-            end subroutine nnbdl_lat
+                call fclose(funit)
+            enddo
+        end subroutine nnbdl_lat
 
-            ! QR is a function with a simple interface which
-            ! solves a linear system A*x = b in the least squares sense.
-            ! It uses LAPACK-backed QR least-squares helpers.
-            subroutine qr( a, b, x2 )
-                real(kind=8), allocatable :: x2(:)
-                real(kind=8) :: a(:,:)
-                real(kind=8) :: b(:)
-                integer      :: m, n
-                m = size(a,1)
-                n = size(a,2)
-                if( allocated(x2) ) deallocate(x2)
-                allocate ( x2(n) )
-                call qr_solve ( m, n, a, b, x2 )
-            end subroutine qr
+        ! QR is a function with a simple interface which
+        ! solves a linear system A*x = b in the least squares sense.
+        ! It uses LAPACK-backed QR least-squares helpers.
+        subroutine qr( a, b, x2 )
+            real(kind=8), allocatable :: x2(:)
+            real(kind=8) :: a(:,:)
+            real(kind=8) :: b(:)
+            integer      :: m, n
+            m = size(a,1)
+            n = size(a,2)
+            if( allocated(x2) ) deallocate(x2)
+            allocate ( x2(n) )
+            call qr_solve ( m, n, a, b, x2 )
+        end subroutine qr
 
     end subroutine fit_lattice
 
@@ -609,7 +609,7 @@ contains
         enddo
         ! cn_gen
         do iatom = 1, natoms
-            cnt    = 0  ! sum of coordination numbers
+            cnt    = 0 ! sum of coordination numbers
             do jatom = 1, natoms
                 if( iatom /= jatom )then
                     dist = euclid(model(:,iatom), model(:,jatom))
@@ -742,7 +742,7 @@ contains
         ! use perfect Pt FCC lattice and remove bad points
         modelFromABC = matmul(transpose(nint(abc)), uvwN0) ! create real positions from the fit; centered at the center atom
         do iatom = 1, natoms
-            modelCS(iatom,:) = model(:,iatom) - origin(:)  ! the found positions centered at the fitted origin (in A)
+            modelCS(iatom,:) = model(:,iatom) - origin(:) ! the found positions centered at the fitted origin (in A)
         enddo
         modelC = modelFromABC ! expected positions centered at the fitted origin
         ! calculate displacements
@@ -859,17 +859,17 @@ contains
                 Uz_minusz_local = Uz_minusz_local + modelU(ii,3) * K6
                 minusz_local    = minusz_local + K6
                 if(((modelC(ii,1) - (modelC(i,1) - a(1)))**2  + (modelC(ii,2) - modelC(i,2))**2 +&
-                &   (modelC(ii,3) -  modelC(i,3))**2) < 2.**2)         minusx_surface = .false.
+                    &   (modelC(ii,3) -  modelC(i,3))**2) < 2.**2)         minusx_surface = .false.
                 if(((modelC(ii,1) - (modelC(i,1) + a(1)))**2  + (modelC(ii,2) - modelC(i,2))**2 +&
-                &   (modelC(ii,3) -  modelC(i,3))**2) < 2.**2)         plusx_surface  = .false.
+                    &   (modelC(ii,3) -  modelC(i,3))**2) < 2.**2)         plusx_surface  = .false.
                 if(((modelC(ii,1) -  modelC(i,1))**2          + (modelC(ii,2) - (modelC(i,2)-a(2)))**2 +&
-                &   (modelC(ii,3) -  modelC(i,3))**2) < 2.**2)         minusy_surface = .false.
+                    &   (modelC(ii,3) -  modelC(i,3))**2) < 2.**2)         minusy_surface = .false.
                 if(((modelC(ii,1) -  modelC(i,1))**2          + (modelC(ii,2) - (modelC(i,2)+a(2)))**2 +&
-                &   (modelC(ii,3) -  modelC(i,3))**2) < 2.**2)         plusy_surface  = .false.
+                    &   (modelC(ii,3) -  modelC(i,3))**2) < 2.**2)         plusy_surface  = .false.
                 if(((modelC(ii,1) -  modelC(i,1))**2          + (modelC(ii,2) - modelC(i,2))**2 +&
-                &   (modelC(ii,3) - (modelC(i,3) - a(3)))**2) < 2.**2) minusz_surface = .false.
+                    &   (modelC(ii,3) - (modelC(i,3) - a(3)))**2) < 2.**2) minusz_surface = .false.
                 if(((modelC(ii,1) -  modelC(i,1))**2          + (modelC(ii,2) - modelC(i,2))**2 +&
-                &   (modelC(ii,3) - (modelC(i,3) + a(3)))**2) < 2.**2) plusz_surface  = .false.
+                    &   (modelC(ii,3) - (modelC(i,3) + a(3)))**2) < 2.**2) plusz_surface  = .false.
             enddo
             if( plusx_surface )then
                 Ux_plusx_local = modelU(i,1) * plusx_local
@@ -911,11 +911,11 @@ contains
             eYY(i) =  (Uy_plusy_local / plusy_local - Uy_minusy_local / minusy_local) / dy
             eZZ(i) =  (Uz_plusz_local / plusz_local - Uz_minusz_local / minusz_local) / dz
             eXY(i) = ((Ux_plusy_local / plusy_local - Ux_minusy_local / minusy_local) / dy +&
-            &         (Uy_plusx_local / plusx_local - Uy_minusx_local / minusx_local) / dx) / 2.
+                &         (Uy_plusx_local / plusx_local - Uy_minusx_local / minusx_local) / dx) / 2.
             eYZ(i) = ((Uy_plusz_local / plusz_local - Uy_minusz_local / minusz_local) / dz +&
-            &         (Uz_plusy_local / plusy_local - Uz_minusy_local / minusy_local) / dy) / 2.
+                &         (Uz_plusy_local / plusy_local - Uz_minusy_local / minusy_local) / dy) / 2.
             eXZ(i) = ((Ux_plusz_local / plusz_local - Ux_minusz_local / minusz_local) / dz +&
-            &         (Uz_plusx_local / plusx_local - Uz_minusx_local / minusx_local) / dx) / 2.
+                &         (Uz_plusx_local / plusx_local - Uz_minusx_local / minusx_local) / dx) / 2.
         enddo
         allocate( list_eXX(natoms,4), list_eYY(natoms,4), list_eZZ(natoms,4), list_eXY(natoms,4), list_eYZ(natoms,4), list_eXZ(natoms,4) )
         ! type atoms to write pdb files
@@ -1128,41 +1128,41 @@ contains
             call Ux_atoms%writepdb(string('Ux.pdb'))
             call Uy_atoms%writepdb(string('Uy.pdb'))
             call Uz_atoms%writepdb(string('Uz.pdb'))
-           ! CSV files
-           call fopen(filnum, file=string('Ux.csv'), iostat=io_stat)
-           write (filnum,*) 'ux'
-           do i = 1, natoms
-               write (filnum,'(A)', advance='yes') trim(real2str(list_Ux(i,4)))
-           end do
-           call fclose(filnum)
-           call fopen(filnum, file=string('Uy.csv'), iostat=io_stat)
-           write (filnum,*) 'uy'
-           do i = 1, natoms
-               write (filnum,'(A)', advance='yes') trim(real2str(list_Uy(i,4)))
-           end do
-           call fclose(filnum)
-           call fopen(filnum, file=string('Uz.csv'), iostat=io_stat)
-           write (filnum,*) 'uz'
-           do i = 1, natoms
-               write (filnum,'(A)', advance='yes') trim(real2str(list_Uz(i,4)))
-           end do
-           call fclose(filnum)
-       endif
-       ! kill
-       call Ux_atoms%kill
-       call Uy_atoms%kill
-       call Uz_atoms%kill
-       write(logfhandle, '(A)') '>>> STRAIN ANALYSIS, COMPLETED'
+            ! CSV files
+            call fopen(filnum, file=string('Ux.csv'), iostat=io_stat)
+            write (filnum,*) 'ux'
+            do i = 1, natoms
+                write (filnum,'(A)', advance='yes') trim(real2str(list_Ux(i,4)))
+            end do
+            call fclose(filnum)
+            call fopen(filnum, file=string('Uy.csv'), iostat=io_stat)
+            write (filnum,*) 'uy'
+            do i = 1, natoms
+                write (filnum,'(A)', advance='yes') trim(real2str(list_Uy(i,4)))
+            end do
+            call fclose(filnum)
+            call fopen(filnum, file=string('Uz.csv'), iostat=io_stat)
+            write (filnum,*) 'uz'
+            do i = 1, natoms
+                write (filnum,'(A)', advance='yes') trim(real2str(list_Uz(i,4)))
+            end do
+            call fclose(filnum)
+        endif
+        ! kill
+        call Ux_atoms%kill
+        call Uy_atoms%kill
+        call Uz_atoms%kill
+        write(logfhandle, '(A)') '>>> STRAIN ANALYSIS, COMPLETED'
 
-       contains
+    contains
 
-           subroutine gaussian_kernel( coord, ref, h, K )
-               real, intent(in)  :: coord(3), ref(3), h
-               real, intent(out) :: K
-               real :: u
-               u = euclid(coord, ref) / h
-               K = exp( -0.5 * (u**2))
-           end subroutine gaussian_kernel
+        subroutine gaussian_kernel( coord, ref, h, K )
+            real, intent(in)  :: coord(3), ref(3), h
+            real, intent(out) :: K
+            real :: u
+            u = euclid(coord, ref) / h
+            K = exp( -0.5 * (u**2))
+        end subroutine gaussian_kernel
 
     end subroutine strain_analysis
 
@@ -1178,7 +1178,7 @@ contains
         call a%new(pdbfile)
         n = a%get_n()
         if( allocated(matrix) ) deallocate(matrix) ! for overwriting
-        allocate(matrix(3,n), source = 0.)         ! 3D points
+        allocate(matrix(3,n), source = 0.) ! 3D points
         do i = 1, n
             matrix(:,i) = a%get_coord(i)
         enddo
@@ -1257,8 +1257,8 @@ contains
         real,    allocatable :: points_P_out(:,:), points_Q_out(:,:)
         real,    parameter   :: ABSURD = -10000.
         real             :: theoretical_radius ! for threshold selection
-        integer          :: n                  ! max number of couples
-        integer          :: cnt                ! actual number of couples
+        integer          :: n ! max number of couples
+        integer          :: cnt ! actual number of couples
         integer          :: i, location(1), cnt_P, cnt_Q, z
         real             :: d, theo_diam, ffrac_diam, d_thres
         character(len=2) :: el_ucase
@@ -1396,7 +1396,7 @@ contains
                 mask(loc(1)) = .false.
             enddo
             deallocate(mask)
-        else              ! let #2 lead
+        else ! let #2 lead
             allocate(dists(n2), source=0.)
             allocate(mask(n1),  source=.true.)
             do i = 1, n2

@@ -1,7 +1,7 @@
 !@descr: CTF-related math routines
 module simple_math_ctf
 use simple_memoize_ft_maps, only: ft_map_astigang, ft_map_spaFreqSq
-use simple_defs, only: PI
+use simple_defs,            only: PI
 implicit none
 
 contains

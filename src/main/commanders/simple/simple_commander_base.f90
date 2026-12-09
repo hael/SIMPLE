@@ -8,7 +8,7 @@ public :: commander_base
 private
 
 type, abstract :: commander_base
-contains
+  contains
     procedure(generic_execute), deferred :: execute
 end type commander_base
 

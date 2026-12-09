@@ -1,6 +1,6 @@
 !@descr: polarft class submodule for objective function evaluations
 submodule (simple_polarft_calc) simple_polarft_corr
-use simple_defs, only: DTWOPI
+use simple_defs,               only: DTWOPI
 use simple_eul_prob_tab_utils, only: sample_bounded_dists, sample_power_dists, draw_posterior_row, posterior_temperature
 use simple_rnd,                only: rnd_keyed, rnd_draw_key, RND_FAM_INPL
 use simple_linalg,             only: cdotc_sub
@@ -59,7 +59,7 @@ contains
         integer,             intent(in)    :: iref, iptcl
         real(sp),            intent(in)    :: shift(2)
         real(sp),            intent(out)   :: vals(self%nrots)
-         select case(self%p_ptr%cc_objfun)
+        select case(self%p_ptr%cc_objfun)
             case(OBJFUN_CC)
                 call self%gen_corrs(iref, iptcl, shift, vals)
             case(OBJFUN_EUCLID)
@@ -2061,7 +2061,7 @@ contains
         integer,             intent(in)    :: irefs(nr)
         integer,             intent(in)    :: iptcl
         real(sp),            intent(in)    :: shift(2)
-         select case(self%p_ptr%cc_objfun)
+        select case(self%p_ptr%cc_objfun)
             case(OBJFUN_CC)
                 THROW_HARD('Not implemented yet')
             case(OBJFUN_EUCLID)

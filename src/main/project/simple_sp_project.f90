@@ -26,23 +26,23 @@ integer(kind(ENUM_ORISEG)), parameter :: MAXN_OS_SEG = 13
 
 type sp_project
     ! ORIS REPRESENTATIONS OF BINARY FILE SEGMENTS
-    type(oris) :: os_mic    ! segment 1
-    type(oris) :: os_stk    ! segment 2
+    type(oris) :: os_mic ! segment 1
+    type(oris) :: os_stk ! segment 2
     type(oris) :: os_ptcl2D ! segment 3
-    type(oris) :: os_cls2D  ! segment 4
-    type(oris) :: os_cls3D  ! segment 5
+    type(oris) :: os_cls2D ! segment 4
+    type(oris) :: os_cls3D ! segment 5
     type(oris) :: os_ptcl3D ! segment 6
-    type(oris) :: os_out    ! segment 7
+    type(oris) :: os_out ! segment 7
     type(oris) :: os_optics ! segment 8
 
     ! PROJECT / JOB / ENV
     type(oris) :: projinfo ! segment 11
-    type(oris) :: jobproc  ! segment 12
-    type(oris) :: compenv  ! segment 13
+    type(oris) :: jobproc ! segment 12
+    type(oris) :: compenv ! segment 13
 
     ! binary file-handler
     type(binoris) :: bos
-contains
+  contains
 
     ! CORE
     procedure          :: new_seg_with_ptr
@@ -1010,7 +1010,7 @@ contains
                 oritype2segment = COMPENV_SEG
             case DEFAULT
                 THROW_HARD('unsupported oritype flag; oritype2segment')
-            end select
+        end select
     end function oritype2segment
 
 end module simple_sp_project

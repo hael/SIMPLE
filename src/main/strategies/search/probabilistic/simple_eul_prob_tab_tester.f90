@@ -6,11 +6,11 @@
 ! invalid particle; exact ties are drawn uniformly. A row without a valid distance commits nothing.
 module simple_eul_prob_tab_tester
 use simple_core_module_api
-use simple_builder,            only: builder
-use simple_parameters,         only: parameters
-use simple_eul_prob_tab,       only: eul_prob_tab
-use simple_eul_prob_tab_neigh, only: eul_prob_tab_neigh
-use simple_eul_prob_tab_utils, only: record_seed_shift, cone_view_dist, cone_cell_radii, cone_reachable_cells, &
+use simple_builder,                only: builder
+use simple_parameters,             only: parameters
+use simple_eul_prob_tab,           only: eul_prob_tab
+use simple_eul_prob_tab_neigh,     only: eul_prob_tab_neigh
+use simple_eul_prob_tab_utils,     only: record_seed_shift, cone_view_dist, cone_cell_radii, cone_reachable_cells, &
     &sample_bounded_dists, sample_power_dists, prob_candidate, prob_dense_entry, prob_refined_entry, &
     &posterior_temperature, posterior_row_stats, draw_posterior_row, top_posterior_extras, prob_beta_at, prob_neff_readout, &
     &prob_insert_table, prob_insert_poses, prob_insert_pose, prob_insert_cone, merge_view_basins, &
@@ -18,16 +18,16 @@ use simple_eul_prob_tab_utils, only: record_seed_shift, cone_view_dist, cone_cel
     &prob_readout, write_prob_readout, read_prob_readout, add_prob_readout, inpl_quadrature, inpl_view_weights, &
     &PROB_READOUT_3D_DENSE, PROB_READOUT_2D_DENSE, report_prob_readout, prob_row_marginal, prob_row_record, prob_row_file, &
     &marginal_dist, nearest_cone_views
-use simple_eul_prob_marginal,  only: eul_prob_marginal, inpl_insert_temp
-use simple_polarft_calc,       only: polarft_calc
-use simple_cmdline,            only: cmdline
-use simple_rnd,                only: seed_rnd_fixed, ran3, rnd_key, rnd_keyed, rnd_draw_key, RND_FAM_ASSIGN, gasdev, &
+use simple_eul_prob_marginal,      only: eul_prob_marginal, inpl_insert_temp
+use simple_polarft_calc,           only: polarft_calc
+use simple_cmdline,                only: cmdline
+use simple_rnd,                    only: seed_rnd_fixed, ran3, rnd_key, rnd_keyed, rnd_draw_key, RND_FAM_ASSIGN, gasdev, &
     &rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_sym,                only: sym
-use simple_ori_utils,          only: euler_mirror
-use simple_oris,               only: oris
-use simple_type_defs,          only: ptcl_ref
+use simple_sym,                    only: sym
+use simple_ori_utils,              only: euler_mirror
+use simple_oris,                   only: oris
+use simple_type_defs,              only: ptcl_ref
 use simple_test_utils
 !$ use omp_lib, only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads, omp_get_thread_num, omp_get_num_threads
 implicit none
@@ -39,11 +39,11 @@ integer, parameter :: NROTS   = 8
 real,    parameter :: SEED(2) = [1.5, -0.5]
 ! the synthetic dense tables of the assignment tests
 integer, parameter :: NPTCLS_TAB = 150
-integer, parameter :: SEED_TAB   = 20261016   !< the distances and the particles' angular distances
-integer, parameter :: SEED_DRAW  = 20261017   !< the assignment's draws
+integer, parameter :: SEED_TAB   = 20261016 !< the distances and the particles' angular distances
+integer, parameter :: SEED_DRAW  = 20261017 !< the assignment's draws
 ! the marginal's calculator: random references and particles
 integer,  parameter           :: MG_BOX = 48, MG_PFTSZ = 16, MG_NREFS = 6, MG_NPTCLS = 3, MG_KIN = 3, MG_KFROMTO(2) = [2, 10]
-real(sp), allocatable, target :: mg_sigma2(:,:)   !< the calculator keeps a reference to its sigma2: module lifetime
+real(sp), allocatable, target :: mg_sigma2(:,:) !< the calculator keeps a reference to its sigma2: module lifetime
 
 contains
 
@@ -491,7 +491,7 @@ contains
         logical                 :: l_monotone
         ! one row
         call neff_ro%new(1, 1, 2)
-        row = [(0.25 * real(k - 1), k = 1,NCAND_NC)]   ! a = 2 * 0.25 = 0.5 at beta 1
+        row = [(0.25 * real(k - 1), k = 1,NCAND_NC)] ! a = 2 * 0.25 = 0.5 at beta 1
         call neff_ro%offer(NCAND_NC, row, 2.)
         call assert_int(1, neff_ro%nkept(), 'n_eff readout: one row kept')
         call assert_real(5.493135, mean_neff(1.), 1.e-4, 'n_eff readout: exp(entropy) of a geometric row (numpy)')
@@ -630,11 +630,11 @@ contains
         do i = 1,NP
             do k = 1,counts(i)
                 n = n + 1
-                cands(n)%iref = 1 + int(ran3() * real(nrefs))       ! a full reference index (state, direction)
+                cands(n)%iref = 1 + int(ran3() * real(nrefs)) ! a full reference index (state, direction)
                 cands(n)%inpl = 1 + int(ran3() * real(NROTS))
                 cands(n)%dist = 4. * ran3()
-                if( k > 1 .and. ran3() < 0.1 ) cands(n)%inpl = 0    ! not a candidate
-                if( i == 1 ) cands(n)%dist = huge(1.)                ! no finite distance
+                if( k > 1 .and. ran3() < 0.1 ) cands(n)%inpl = 0 ! not a candidate
+                if( i == 1 ) cands(n)%dist = huge(1.) ! no finite distance
             enddo
         enddo
         ! the expected argmin per particle: the closest valid candidate over all states
@@ -2090,7 +2090,7 @@ contains
         ! modulo C4: azimuths 1 and 89 degrees on the equator
         call eul2%set_euler(1, [1., 90., 0.])
         call eul2%set_euler(2, [89., 90., 0.])
-        call cone%new([2.618], 100., 1.)   ! 3 degrees
+        call cone%new([2.618], 100., 1.) ! 3 degrees
         call cone%set_space(eul2, se1, 36)
         call assert_true(.not. cone%within(1, 1, 1, [0.,0.], 2, 1, [0.,0.]), 'insertion cone: 88 degrees apart in C1')
         call se4%new('c4')
@@ -2160,7 +2160,7 @@ contains
         call assert_real(-1., os%get(2, 'shsig'),  0., 'and a record without a width')
         call os%kill
 
-      contains
+    contains
 
         subroutine set_states()
             call os%set(1, 'shsig',  0.6)
@@ -2532,11 +2532,11 @@ contains
         real(dp) :: lnz(4), lnz_ref(4), lm(4), mref(4), pen(4)
         integer  :: inds(KQ), nent(4), k
         rows = 10.
-        rows(5,1)  = 0.3                       ! one angle
-        rows(:,2)  = 0.0                       ! flat
-        rows(10,3) = 0.1                       ! two peaks
+        rows(5,1)  = 0.3 ! one angle
+        rows(:,2)  = 0.0 ! flat
+        rows(10,3) = 0.1 ! two peaks
         rows(70,3) = 0.1
-        rows(:,4)  = 13.                       ! one angle, far off: under WMIN
+        rows(:,4)  = 13. ! one angle, far off: under WMIN
         rows(40,4) = 3.
         pen  = 0.d0
         do k = 1,4

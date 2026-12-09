@@ -1,10 +1,10 @@
 !@descr: flex_pca shared helpers: chi-squared median, unimodality test, kernel weights, covariance budgets
 module simple_flex_pca_util
 use simple_core_module_api, only: dp, dtiny, hpsort, logfhandle, oris, simple_exception, tiny
-use simple_defs_flex, only: FLEX_MAX_BW_GROW, FLEX_ACCUM_BYTE_BUDGET
-use simple_image,     only: image
-use simple_oris,      only: oris
-use simple_stat,      only: kish_ess
+use simple_defs_flex,       only: FLEX_MAX_BW_GROW, FLEX_ACCUM_BYTE_BUDGET
+use simple_image,           only: image
+use simple_oris,            only: oris
+use simple_stat,            only: kish_ess
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -213,7 +213,7 @@ contains
                 if( proj_field%get_eo(pinds(i)) /= ihalf ) cycle
                 ! real(dp) rather than integer products: nkept*ntgt overflows int32 at these sizes
                 if( int(real(nkept+1,dp)*real(ntgt,dp)/real(n_half,dp)) > &
-                   &int(real(nkept,  dp)*real(ntgt,dp)/real(n_half,dp)) )then
+                    &int(real(nkept,  dp)*real(ntgt,dp)/real(n_half,dp)) )then
                     nsel = nsel + 1
                     spinds(nsel) = pinds(i)
                 endif
@@ -221,7 +221,7 @@ contains
             end do
         end do
         if( nsel < 2 ) THROW_HARD('stage subsample left too few particles; raise the '//trim(label)//' particle cap')
-        call hpsort(spinds(:nsel))   ! restore project order so batched image reads stay sequential
+        call hpsort(spinds(:nsel)) ! restore project order so batched image reads stay sequential
         if( nsel < nptcls )then
             write(logfhandle,'(A,A,A,I0,A,I0,A)') '>>> FLEX_PCA ',trim(label),' subsample: using ', &
                 &nsel,' of ',nptcls,' particles'
@@ -233,7 +233,7 @@ contains
     pure real(dp) function cov_accum_bytes( d ) result( nbytes )
         integer, intent(in) :: d
         real(dp) :: n
-        n = real(d,dp)*real(d+1,dp)/2.d0   ! Mspk(npk,npk), npk = d(d+1)/2
+        n = real(d,dp)*real(d+1,dp)/2.d0 ! Mspk(npk,npk), npk = d(d+1)/2
         nbytes = 8.d0*n*n
     end function cov_accum_bytes
 

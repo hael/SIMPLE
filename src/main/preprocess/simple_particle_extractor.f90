@@ -647,7 +647,7 @@ contains
         class(ptcl_extractor), intent(inout) :: self
         integer,               intent(in)    :: ptcl_pos_in(2) ! top left corner, scaled
         class(image),          intent(inout) :: ptcl_out
-        integer,               intent(in)    :: t              ! frame number/time
+        integer,               intent(in)    :: t ! frame number/time
         real(dp) :: cx,cy
         real     :: shift(2), aniso_shift(2), center(2), rpos(2)
         integer  :: pos(2), foo, ithr
@@ -657,8 +657,8 @@ contains
         ithr = omp_get_thread_num() + 1
         ! particle center
         center = real(ptcl_pos_in + self%box/2) ! base 0
-        cx     = center(1) + 1.d0               ! base 1
-        cy     = center(2) + 1.d0               ! base 1
+        cx     = center(1) + 1.d0 ! base 1
+        cy     = center(2) + 1.d0 ! base 1
         ! particle corner
         rpos = center - real(self%box_pd/2)
         ! shift & coordinates
@@ -667,8 +667,8 @@ contains
             call self%evaluate_local_shift(t, cx, cy, aniso_shift)
             shift = shift - aniso_shift
         endif
-        pos   = nint(shift)         ! extraction coordinate
-        shift = shift - real(pos)   ! sub-pixel
+        pos   = nint(shift) ! extraction coordinate
+        shift = shift - real(pos) ! sub-pixel
         ! extract particle frame
         foo = 0
         call self%particle(ithr)%set_ft(.false.)
@@ -697,8 +697,8 @@ contains
         endif
         ! particle center
         center = real(ptcl_pos_in + self%box/2) ! base 0
-        cx     = center(1) + 1.d0               ! base 1
-        cy     = center(2) + 1.d0               ! base 1
+        cx     = center(1) + 1.d0 ! base 1
+        cy     = center(2) + 1.d0 ! base 1
         if( self%l_poly )then
             if( local_polynomial )then
                 ! Fits a local polynomial to the current particle
@@ -721,8 +721,8 @@ contains
                 call self%evaluate_local_shift(t, cx, cy, polyx, polyy, aniso_shift)
                 shift = shift - aniso_shift
             endif
-            pos   = nint(shift)         ! extraction coordinate
-            shift = shift - real(pos)   ! sub-pixel
+            pos   = nint(shift) ! extraction coordinate
+            shift = shift - real(pos) ! sub-pixel
             ! extract particle frame
             foo = 0
             call self%frame_particle(ithr)%set_ft(.false.)

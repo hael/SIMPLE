@@ -4,37 +4,37 @@
 ! rendered with: a 147-atom cuboctahedral fcc cluster, d_NN 2.75 A at 0.358 A, whose coordination numbers follow from
 ! its geometry, rendered through the notch, with noise at the real maps' level drawn at fixed seeds.
 submodule (simple_nano_density) simple_nano_density_tester
-use simple_test_utils,   only: assert_true, assert_int, assert_real, set_fixed_seed
-use simple_rnd,          only: gasdev
+use simple_test_utils,                only: assert_true, assert_int, assert_real, set_fixed_seed
+use simple_rnd,                       only: gasdev
 use simple_test_nano_density_fixture, only: rendered_transfer, notch_kernel, render_notch
 !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
 implicit none
 #include "simple_local_flags.inc"
 
-integer, parameter :: BOX      = 88      ! the particle box, 31.5 A
-real,    parameter :: SMPD     = 0.358
-real,    parameter :: DNN      = 2.75
-integer, parameter :: NSHELL   = 3       ! cuboctahedron of 147 atoms
-real,    parameter :: HAMP     = 0.6     ! the transfer the particles are rendered with: 1 - HAMP exp(-HBFAC s**2/4)
-real,    parameter :: HBFAC    = 200.
-real,    parameter :: DS_FINE  = 0.005   ! shells of the notch table that stands for the known transfer, 1/A
-real,    parameter :: DS_MEAS  = 0.02    ! shells of the measured transfer, 1/A (the module's)
+integer, parameter :: BOX     = 88 ! the particle box, 31.5 A
+real,    parameter :: SMPD    = 0.358
+real,    parameter :: DNN     = 2.75
+integer, parameter :: NSHELL  = 3 ! cuboctahedron of 147 atoms
+real,    parameter :: HAMP    = 0.6 ! the transfer the particles are rendered with: 1 - HAMP exp(-HBFAC s**2/4)
+real,    parameter :: HBFAC   = 200.
+real,    parameter :: DS_FINE = 0.005 ! shells of the notch table that stands for the known transfer, 1/A
+real,    parameter :: DS_MEAS = 0.02 ! shells of the measured transfer, 1/A (the module's)
 ! with the transfer measured (ruling 5 of atomic_density_model.md, 2026-10-26): the curve within T_TOL of the rendered
 ! one where the atoms have power, ln S and ln B_p within MEAS_SCALE_TOL of the truth in the gauge (the scale is a soft
 ! direction once the curve is measured: the measurement's own noise moves it by about 4% at 147 atoms)
-real,    parameter :: T_TOL          = 0.06
-real,    parameter :: MEAS_SCALE_TOL = 0.05
+real, parameter :: T_TOL          = 0.06
+real, parameter :: MEAS_SCALE_TOL = 0.05
 ! the width of a fully coordinated atom is the real Pt maps' (atomic_density_model.md, Progress of phase 1), whose
 ! peak over the noise is 15 and whose correlated noise has the smoothing CORR_SD. The fixture is quieter than that
 ! (PEAK_SNR 40, and half the real maps' intrinsic intensity scatter, INT_SCATTER_IN/OUT) so that the fade beta it
 ! recovers is determined to about a third of its tolerance across noise draws: the draw depends on the compiler
 ! (gfortran 15 and 16 seed `random_number` differently), and at the real level the two machines' draws put beta 0.0048
 ! apart with the kernel known (2026-10-27), one sigma of the 0.005 tolerance. The real level is the 66 maps' business
-real,    parameter :: BP              = 28.
-real,    parameter :: PEAK_SNR        = 40.
-real,    parameter :: CORR_SD         = 0.23
-real,    parameter :: INT_SCATTER_IN  = 0.015  ! intrinsic scatter of ln I, fully coordinated atoms (real maps 0.03)
-real,    parameter :: INT_SCATTER_OUT = 0.03   ! the same at the surface (real maps 0.06)
+real, parameter :: BP              = 28.
+real, parameter :: PEAK_SNR        = 40.
+real, parameter :: CORR_SD         = 0.23
+real, parameter :: INT_SCATTER_IN  = 0.015 ! intrinsic scatter of ln I, fully coordinated atoms (real maps 0.03)
+real, parameter :: INT_SCATTER_OUT = 0.03 ! the same at the surface (real maps 0.06)
 
 contains
 

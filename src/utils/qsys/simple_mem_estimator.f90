@@ -33,20 +33,20 @@ contains
                     endif
                 case("ctf_estimate")
                     if(present(extra_params) .and. extra_params%box > 0) then
-                     !   call q_descr%set('job_memory_per_task', int2str(estimate_mem_usage_2D(part, extra_params%box, np, extra_params%ncls, extra_params%nthr)))
+                        !   call q_descr%set('job_memory_per_task', int2str(estimate_mem_usage_2D(part, extra_params%box, np, extra_params%ncls, extra_params%nthr)))
                     endif
                 case("motion_correct")
                     write(logfhandle,'(A)') 'XDIM ' // trim(int2str(extra_params%xdim)) // ' YDIM ' // trim(int2str(extra_params%ydim)) 
                     if(present(extra_params) .and. extra_params%box > 0) then
-                      !  call q_descr%set('job_memory_per_task', int2str(estimate_mem_usage_motion_corr(part, extra_params%box, extra_params%nthr)))
+                        !  call q_descr%set('job_memory_per_task', int2str(estimate_mem_usage_motion_corr(part, extra_params%box, extra_params%nthr)))
                     endif
                 case("pick")
                     if(present(extra_params) .and. extra_params%box > 0) then
-                       ! call q_descr%set('job_memory_per_task', int2str(estimate_mem_usage_pick(part, extra_params%box, extra_params%nthr)))
+                        ! call q_descr%set('job_memory_per_task', int2str(estimate_mem_usage_pick(part, extra_params%box, extra_params%nthr)))
                     endif    
                 case("preprocess")
                     if(present(extra_params) .and. extra_params%box > 0) then
-                      !  call q_descr%set('job_memory_per_task', int2str(estimate_mem_usage_preprocess(part, extra_params%box, extra_params%nthr)))
+                        !  call q_descr%set('job_memory_per_task', int2str(estimate_mem_usage_preprocess(part, extra_params%box, extra_params%nthr)))
                     endif   
                 case("scale")
                     if(present(extra_params) .and. extra_params%box > 0) then
@@ -99,7 +99,7 @@ contains
         real    :: memusage, threadcoefficient, ptcl1000coefficient
         threadcoefficient   = 0.01 ! % increase in mem per thread
         ptcl1000coefficient = 0.02 ! % increase in mem per 1000 particles
-       ! baseline    = 450000 + 23 * boxsize * boxsize
+        ! baseline    = 450000 + 23 * boxsize * boxsize
         !clsgradient = (0.1 * boxsize * boxsize) * (1 + (nptcls/1000.0) * ptcl1000coefficient)
         !memusage = (baseline + clsgradient * ncls) * (1 + threadcoefficient * nthr)
         memusage = 100000000
@@ -113,7 +113,7 @@ contains
         real    :: memusage, threadcoefficient, ptcl1000coefficient
         threadcoefficient   = 0.01 ! % increase in mem per thread
         ptcl1000coefficient = 0.02 ! % increase in mem per 1000 particles
-       ! baseline    = 450000 + 23 * boxsize * boxsize
+        ! baseline    = 450000 + 23 * boxsize * boxsize
         !clsgradient = (0.1 * boxsize * boxsize) * (1 + (nptcls/1000.0) * ptcl1000coefficient)
         !memusage = (baseline + clsgradient * ncls) * (1 + threadcoefficient * nthr)
         memusage = 100000000
@@ -127,7 +127,7 @@ contains
         real    :: memusage, threadcoefficient, ptcl1000coefficient
         threadcoefficient   = 0.01 ! % increase in mem per thread
         ptcl1000coefficient = 0.02 ! % increase in mem per 1000 particles
-       ! baseline    = 450000 + 23 * boxsize * boxsize
+        ! baseline    = 450000 + 23 * boxsize * boxsize
         !clsgradient = (0.1 * boxsize * boxsize) * (1 + (nptcls/1000.0) * ptcl1000coefficient)
         !memusage = (baseline + clsgradient * ncls) * (1 + threadcoefficient * nthr)
         memusage = 100000000
@@ -141,7 +141,7 @@ contains
         real    :: memusage, threadcoefficient, ptcl1000coefficient
         threadcoefficient   = 0.01 ! % increase in mem per thread
         ptcl1000coefficient = 0.02 ! % increase in mem per 1000 particles
-       ! baseline    = 450000 + 23 * boxsize * boxsize
+        ! baseline    = 450000 + 23 * boxsize * boxsize
         !clsgradient = (0.1 * boxsize * boxsize) * (1 + (nptcls/1000.0) * ptcl1000coefficient)
         !memusage = (baseline + clsgradient * ncls) * (1 + threadcoefficient * nthr)
         memusage = 100000000
@@ -155,7 +155,7 @@ contains
         real    :: memusage, threadcoefficient, ptcl1000coefficient
         threadcoefficient   = 0.01 ! % increase in mem per thread
         ptcl1000coefficient = 0.02 ! % increase in mem per 1000 particles
-       ! baseline    = 450000 + 23 * boxsize * boxsize
+        ! baseline    = 450000 + 23 * boxsize * boxsize
         !clsgradient = (0.1 * boxsize * boxsize) * (1 + (nptcls/1000.0) * ptcl1000coefficient)
         !memusage = (baseline + clsgradient * ncls) * (1 + threadcoefficient * nthr)
         memusage = 100000000

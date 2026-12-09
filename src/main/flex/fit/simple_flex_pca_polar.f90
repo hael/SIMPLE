@@ -4,7 +4,7 @@
 ! Approximations: direction snap and radial |T|^2 (tazim). Quadrature measure, KB weights and CTF adjoint must
 ! match the Cartesian cov_herm_inner path.
 module simple_flex_pca_polar
-use simple_core_module_api, only: cmplx_zero, dp, kbalpha, kbinterpol, kbwinsz, pi, simple_exception, tiny
+use simple_core_module_api,               only: cmplx_zero, dp, kbalpha, kbinterpol, kbwinsz, pi, simple_exception, tiny
 use simple_flex_lattice_volume,           only: flex_lattice_volume
 use simple_rec_samples,                   only: rec_samples
 use simple_flex_reconstructor_latent_ops, only: LATENT_WDIM
@@ -23,10 +23,10 @@ integer, parameter :: POLAR_NANG_MIN = 6
 type :: polar_grid_t
     integer              :: kfrom  = 0, kto = 0, nk = 0, nsamp = 0
     integer              :: hlo    = 0, hhi = 0, klo = 0 !< particle-plane bounds (native lattice, as stored)
-    integer, allocatable :: rbeg(:), rend(:)             !< (nk) sample range of each ring
-    real, allocatable    :: rad(:), cs(:), sn(:), wq(:)  !< (nsamp)
-    real, allocatable    :: sqwq(:)                      !< (nsamp) sqrt(wq), hoisted out of the inner loop
-    real, allocatable    :: wq_ring(:)                   !< (nk) per-sample weight of that ring
+    integer, allocatable :: rbeg(:), rend(:) !< (nk) sample range of each ring
+    real, allocatable    :: rad(:), cs(:), sn(:), wq(:) !< (nsamp)
+    real, allocatable    :: sqwq(:) !< (nsamp) sqrt(wq), hoisted out of the inner loop
+    real, allocatable    :: wq_ring(:) !< (nk) per-sample weight of that ring
     logical              :: exists = .false.
   contains
     procedure :: build => polar_grid_build
@@ -91,7 +91,7 @@ contains
                 phi = real(t-1) * dphi
                 j   = j + 1
                 g%rad(j) = real(r); g%cs(j) = cos(phi); g%sn(j) = sin(phi)
-                g%wq(j)  = PI * real(r) / real(nang)      ! half-annulus area / #samples
+                g%wq(j)  = PI * real(r) / real(nang) ! half-annulus area / #samples
             end do
             do t = 2, nang, 2
                 phi = real(t-1) * dphi
@@ -181,12 +181,12 @@ contains
     !> Polar central sections (S) of the mean and `nrec` basis volumes at ONE direction, all at once: one
     !! sample set (window geometry once per sample), gathered from every volume
     subroutine polar_project_recs( rec0, recs, nrec, rotmat, g, out )
-        type(flex_lattice_volume), intent(in)  :: rec0       !< slot 0 (the mean)
+        type(flex_lattice_volume), intent(in)  :: rec0 !< slot 0 (the mean)
         type(flex_lattice_volume), intent(in)  :: recs(nrec) !< slots 1..nrec (the basis)
         integer,                   intent(in)  :: nrec
         real,                      intent(in)  :: rotmat(3,3)
         type(polar_grid_t),        intent(in)  :: g
-        complex,                   intent(out) :: out(:,0:)  !< (nsamp, 0:nrec)
+        complex,                   intent(out) :: out(:,0:) !< (nsamp, 0:nrec)
         real, allocatable :: locs(:,:)
         type(rec_samples) :: samples
         real              :: hb, kb
@@ -250,8 +250,8 @@ contains
         do ir = 1, g%nk
             tm = 0.; tv = 0.
             do j = g%rbeg(ir), g%rend(ir)
-                c1 = g%cs(j)*ca - g%sn(j)*sa            ! cos(phi + alpha)
-                s1 = g%sn(j)*ca + g%cs(j)*sa            ! sin(phi + alpha)
+                c1 = g%cs(j)*ca - g%sn(j)*sa ! cos(phi + alpha)
+                s1 = g%sn(j)*ca + g%cs(j)*sa ! sin(phi + alpha)
                 hu =  g%rad(j) * c1
                 ku = -g%rad(j) * s1
                 ! window geometry once per sample: normalized 2D KB weights on the particle plane

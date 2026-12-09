@@ -5,32 +5,32 @@
 ! enlarging) before the one conversion to 8 bits. Used by GTK views; GTK-free itself.
 module simple_stack_display
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_rint
-use simple_defs,     only: dp
-use simple_defs_gtk, only: GTKUI_BRIGHTNESS_LIM, GTKUI_CONTRAST_LIM, GTKUI_AUTO_PCT, GTKUI_HIST_NBINS
-use simple_error,    only: simple_exception
-use simple_image,    only: image
-use simple_stat,     only: median, percentile
+use simple_defs,                   only: dp
+use simple_defs_gtk,               only: GTKUI_BRIGHTNESS_LIM, GTKUI_CONTRAST_LIM, GTKUI_AUTO_PCT, GTKUI_HIST_NBINS
+use simple_error,                  only: simple_exception
+use simple_image,                  only: image
+use simple_stat,                   only: median, percentile
 implicit none
 
 public :: stack_display
 private
 #include "simple_local_flags.inc"
 
-real(dp), parameter :: LANCZOS_SUPPORT    = 3._dp
-real(dp), parameter :: BILINEAR_SUPPORT   = 1._dp
-real(dp), parameter :: PI_DP              = acos(-1._dp)
+real(dp), parameter :: LANCZOS_SUPPORT  = 3._dp
+real(dp), parameter :: BILINEAR_SUPPORT = 1._dp
+real(dp), parameter :: PI_DP            = acos(-1._dp)
 
 type :: stack_display
     private
-    real, allocatable            :: pix(:,:,:)                         ! nx x ny x ncls raw intensities
-    integer(kind=8), allocatable :: counts(:)                          ! histogram of the finite pixels of every class
+    real, allocatable            :: pix(:,:,:) ! nx x ny x ncls raw intensities
+    integer(kind=8), allocatable :: counts(:) ! histogram of the finite pixels of every class
     integer                      :: nx = 0, ny = 0, ncls = 0
-    integer                      :: revision = 0                       ! changes with every display setting
+    integer                      :: revision = 0 ! changes with every display setting
     real(dp)                     :: range_lo = 0._dp, range_hi = 1._dp ! manual bounds and histogram domain
     real(dp)                     :: auto_lo  = 0._dp, auto_hi  = 1._dp ! automatic window
     real(dp)                     :: brightness = 0._dp, contrast = 1._dp
-    real(dp)                     :: wmin = 0._dp, wmax = 1._dp         ! current window
-    logical                      :: usable   = .false.                 ! the stack has finite pixels
+    real(dp)                     :: wmin = 0._dp, wmax = 1._dp ! current window
+    logical                      :: usable   = .false. ! the stack has finite pixels
     logical                      :: l_exists = .false.
   contains
     procedure :: new

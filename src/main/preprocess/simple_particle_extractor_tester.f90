@@ -1,16 +1,16 @@
 !@descr: unit tests for binary-model fallback and initialization in simple_particle_extractor
 submodule (simple_particle_extractor) simple_particle_extractor_tester
-use simple_parameters,         only: parameters
-use simple_test_utils,         only: assert_true, assert_false, assert_int
-use simple_forked_process,     only: forked_process, FORK_STATUS_FAILED
-use simple_cmdline,            only: cmdline
+use simple_parameters,     only: parameters
+use simple_test_utils,     only: assert_true, assert_false, assert_int
+use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
+use simple_cmdline,        only: cmdline
 implicit none
 
 !> extraction from the frames of a micrograph motion corrected under another convention, which must stop
 type, extends(forked_process) :: convention_extract
     type(ori)                  :: omic
     class(parameters), pointer :: params => null()
-contains
+  contains
     procedure :: execute => extract_other_convention
 end type convention_extract
 
@@ -177,7 +177,7 @@ contains
     end subroutine test_init_mic_selects_micrograph_mode
 
     subroutine test_binary_model_constructors()
-        use simple_test_utils,        only: assert_real
+        use simple_test_utils, only: assert_real
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         integer, parameter :: NX           = 48, NY = 40, NFR = 3, BOX_TEST = 8, REF_FRAME = 2
         integer, parameter :: DRIFT(2,NFR) = reshape([0,0,2,-1,-1,2], [2,NFR])
@@ -352,19 +352,19 @@ contains
         call del_file(model_file)
         !$ call omp_set_num_threads(saved_omp)
 
-        contains
+    contains
 
-            ! intg registered to frame 1 (mcconvention first or relion) cannot be extracted from the frames
-            subroutine check_convention_refused()
-                type(convention_extract) :: child
-                child%omic = omic
-                call child%omic%set('mcconvention', 'first')
-                child%params => params
-                call child%start(name=string('EXTRACT_CONVENTION_FIRST'))
-                call child%await_final_status()
-                call assert_int(FORK_STATUS_FAILED, child%status(), 'extraction from frames stops under mcconvention=first')
-                call child%destroy
-            end subroutine check_convention_refused
+        ! intg registered to frame 1 (mcconvention first or relion) cannot be extracted from the frames
+        subroutine check_convention_refused()
+            type(convention_extract) :: child
+            child%omic = omic
+            call child%omic%set('mcconvention', 'first')
+            child%params => params
+            call child%start(name=string('EXTRACT_CONVENTION_FIRST'))
+            call child%await_final_status()
+            call assert_int(FORK_STATUS_FAILED, child%status(), 'extraction from frames stops under mcconvention=first')
+            call child%destroy
+        end subroutine check_convention_refused
 
     end subroutine test_binary_model_constructors
 
@@ -377,7 +377,7 @@ contains
     end subroutine extract_other_convention
 
     subroutine test_particle_frame_cache()
-        use simple_test_utils,   only: assert_real
+        use simple_test_utils, only: assert_real
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
         integer,               parameter           :: NX               = 48, NY = 40, NFR = 3, REF_FRAME = 2, NPTCLS = 2
         integer,               parameter           :: BOXES(3)         = [8,10,10]
@@ -490,7 +490,7 @@ contains
         call del_file(movie)
         call del_file(model_file)
         !$ call omp_set_num_threads(saved_omp)
-      contains
+    contains
         subroutine check_cached_sum(ffromto, n)
             integer, intent(in) :: ffromto(2), n
             integer, allocatable :: pinds(:)

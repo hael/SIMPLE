@@ -37,7 +37,7 @@ contains
         range(1) = -range(2)
         select case(i)
 
-            ! MANY LOCAL MINIMA (MULTIMODAL)
+                ! MANY LOCAL MINIMA (MULTIMODAL)
 
             case(1)
                 !>  \brief  Ackley's function
@@ -82,7 +82,7 @@ contains
                 range(2) = 100.
                 range(1) = -range(2)
 
-            ! BOWL-SHAPED (UNIMODAL)
+                ! BOWL-SHAPED (UNIMODAL)
 
             case(7)
                 !>  \brief  Sphere function
@@ -111,7 +111,7 @@ contains
                 range(2) = real(d)
                 range(1) = -range(2)
 
-            ! WAVY BOWLS
+                ! WAVY BOWLS
 
             case(11)
                 !>  \brief  2nd Perm function
@@ -139,7 +139,7 @@ contains
                 range(2) = 10.24
                 range(1) = -range(2)
 
-            ! PLATE-SHAPED
+                ! PLATE-SHAPED
 
             case(14)
                 !>  \brief  Zakharov function
@@ -149,7 +149,7 @@ contains
                 range(2) = 10.
                 range(1) = -5.
 
-            ! VALLEY-SHAPED
+                ! VALLEY-SHAPED
 
             case(15)
                 !>  \brief  Dixon-Price function
@@ -167,7 +167,7 @@ contains
                 range(2) = 10.
                 range(1) = -5.
 
-            ! OTHER
+                ! OTHER
 
             case(17)
                 !>  \brief  Pinter's function
@@ -193,11 +193,11 @@ contains
                 range(2) = 100.
                 range(1) = -range(2)
 
-            ! TWO-DIMENSIONAL TEST FUNCTIONS
+                ! TWO-DIMENSIONAL TEST FUNCTIONS
 
-            ! MANY LOCAL MINIMA (MULTIMODAL)
+                ! MANY LOCAL MINIMA (MULTIMODAL)
 
-             case(20)
+            case(20)
                 !>  \brief  Drop-wave function
                 !!          global minimum: f(0,0) = -1
                 !!          search domain: [-5.12,5.12]
@@ -251,7 +251,7 @@ contains
                 range(1) = -range(2)
                 gmin = -186.7309
 
-            ! PLATE-SHAPED
+                ! PLATE-SHAPED
 
             case(27)
                 !>  \brief  Booth's function
@@ -266,7 +266,7 @@ contains
                 !!          search domain: [-10,10]
                 ptr => testfun28
 
-            ! VALLEY-SHAPED
+                ! VALLEY-SHAPED
 
             case(29)
                 !>  \brief  three-hump camel function
@@ -285,7 +285,7 @@ contains
                 range(1) = -range(2)
                 gmin     = -1.0316
 
-            ! OTHER
+                ! OTHER
 
             case(31)
                 !>  \brief  Beale's function

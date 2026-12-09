@@ -436,11 +436,11 @@ contains
                             is_glyph_sample = ellipse_radius_sq >= INNER_RADIUS_SQ .and. &
                                 &ellipse_radius_sq <= OUTER_RADIUS_SQ
                             select case(glyph)
-                            case('PHI')
-                                is_glyph_sample = is_glyph_sample .or. abs(sample_x - 0.5) <= 0.06
-                            case('THETA')
-                                is_glyph_sample = is_glyph_sample .or. &
-                                    &(abs(sample_y - 0.5) <= 0.05 .and. abs(sample_x - 0.5) <= 0.35)
+                                case('PHI')
+                                    is_glyph_sample = is_glyph_sample .or. abs(sample_x - 0.5) <= 0.06
+                                case('THETA')
+                                    is_glyph_sample = is_glyph_sample .or. &
+                                        &(abs(sample_y - 0.5) <= 0.05 .and. abs(sample_x - 0.5) <= 0.35)
                             end select
                             if( is_glyph_sample ) covered_samples = covered_samples + 1
                         enddo
@@ -512,26 +512,26 @@ contains
                         do sample_ix = 1, SUPERSAMPLE
                             sample_x = real(ix) + (real(sample_ix) - 0.5) / real(SUPERSAMPLE)
                             select case(glyph)
-                            case('0')
-                                ellipse_radius_sq = ((sample_x - 5.0) / 3.6)**2 + &
-                                    &((sample_y - 7.0) / 5.5)**2
-                                is_glyph_sample = ellipse_radius_sq >= ZERO_INNER_SQ .and. &
-                                    &ellipse_radius_sq <= ZERO_OUTER_SQ
-                            case('2')
-                                is_glyph_sample = &
-                                    &segment_distance_sq(sample_x, sample_y, 1.4, 3.4, 2.7, 1.8) <= STROKE_RADIUS_SQ .or. &
-                                    &segment_distance_sq(sample_x, sample_y, 2.7, 1.8, 6.4, 1.8) <= STROKE_RADIUS_SQ .or. &
-                                    &segment_distance_sq(sample_x, sample_y, 6.4, 1.8, 8.4, 3.2) <= STROKE_RADIUS_SQ .or. &
-                                    &segment_distance_sq(sample_x, sample_y, 8.4, 3.2, 7.8, 5.4) <= STROKE_RADIUS_SQ .or. &
-                                    &segment_distance_sq(sample_x, sample_y, 7.8, 5.4, 1.7, 11.7) <= STROKE_RADIUS_SQ .or. &
-                                    &segment_distance_sq(sample_x, sample_y, 1.7, 11.7, 8.4, 11.7) <= STROKE_RADIUS_SQ
-                            case('PI')
-                                is_glyph_sample = &
-                                    &segment_distance_sq(sample_x, sample_y, 1.2, 2.3, 8.8, 2.3) <= STROKE_RADIUS_SQ .or. &
-                                    &segment_distance_sq(sample_x, sample_y, 3.0, 2.3, 2.7, 12.0) <= STROKE_RADIUS_SQ .or. &
-                                    &segment_distance_sq(sample_x, sample_y, 7.0, 2.3, 7.3, 12.0) <= STROKE_RADIUS_SQ
-                            case default
-                                is_glyph_sample = .false.
+                                case('0')
+                                    ellipse_radius_sq = ((sample_x - 5.0) / 3.6)**2 + &
+                                        &((sample_y - 7.0) / 5.5)**2
+                                    is_glyph_sample = ellipse_radius_sq >= ZERO_INNER_SQ .and. &
+                                        &ellipse_radius_sq <= ZERO_OUTER_SQ
+                                case('2')
+                                    is_glyph_sample = &
+                                        &segment_distance_sq(sample_x, sample_y, 1.4, 3.4, 2.7, 1.8) <= STROKE_RADIUS_SQ .or. &
+                                        &segment_distance_sq(sample_x, sample_y, 2.7, 1.8, 6.4, 1.8) <= STROKE_RADIUS_SQ .or. &
+                                        &segment_distance_sq(sample_x, sample_y, 6.4, 1.8, 8.4, 3.2) <= STROKE_RADIUS_SQ .or. &
+                                        &segment_distance_sq(sample_x, sample_y, 8.4, 3.2, 7.8, 5.4) <= STROKE_RADIUS_SQ .or. &
+                                        &segment_distance_sq(sample_x, sample_y, 7.8, 5.4, 1.7, 11.7) <= STROKE_RADIUS_SQ .or. &
+                                        &segment_distance_sq(sample_x, sample_y, 1.7, 11.7, 8.4, 11.7) <= STROKE_RADIUS_SQ
+                                case('PI')
+                                    is_glyph_sample = &
+                                        &segment_distance_sq(sample_x, sample_y, 1.2, 2.3, 8.8, 2.3) <= STROKE_RADIUS_SQ .or. &
+                                        &segment_distance_sq(sample_x, sample_y, 3.0, 2.3, 2.7, 12.0) <= STROKE_RADIUS_SQ .or. &
+                                        &segment_distance_sq(sample_x, sample_y, 7.0, 2.3, 7.3, 12.0) <= STROKE_RADIUS_SQ
+                                case default
+                                    is_glyph_sample = .false.
                             end select
                             if( is_glyph_sample ) covered_samples = covered_samples + 1
                         enddo
@@ -624,14 +624,14 @@ contains
             character(len=*), intent(in) :: text
             integer,          intent(in) :: position
             select case(greek_token_length(text, position))
-            case(3)
-                greek_token_glyph = '~'
-            case(4)
-                greek_token_glyph = '{'
-            case(6)
-                greek_token_glyph = '}'
-            case default
-                greek_token_glyph = ' '
+                case(3)
+                    greek_token_glyph = '~'
+                case(4)
+                    greek_token_glyph = '{'
+                case(6)
+                    greek_token_glyph = '}'
+                case default
+                    greek_token_glyph = ' '
             end select
         end function greek_token_glyph
 
@@ -665,52 +665,52 @@ contains
             integer :: rows(7)
             rows = 0
             select case(glyph)
-            case('0'); rows = [14,17,19,21,25,17,14]
-            case('1'); rows = [4,12,4,4,4,4,14]
-            case('2'); rows = [14,17,1,2,4,8,31]
-            case('3'); rows = [30,1,1,14,1,1,30]
-            case('4'); rows = [2,6,10,18,31,2,2]
-            case('5'); rows = [31,16,16,30,1,1,30]
-            case('6'); rows = [14,16,16,30,17,17,14]
-            case('7'); rows = [31,1,2,4,8,8,8]
-            case('8'); rows = [14,17,17,14,17,17,14]
-            case('9'); rows = [14,17,17,15,1,1,14]
-            case('A'); rows = [14,17,17,31,17,17,17]
-            case('B'); rows = [30,17,17,30,17,17,30]
-            case('C'); rows = [14,17,16,16,16,17,14]
-            case('D'); rows = [30,17,17,17,17,17,30]
-            case('E'); rows = [31,16,16,30,16,16,31]
-            case('F'); rows = [31,16,16,30,16,16,16]
-            case('G'); rows = [14,17,16,23,17,17,15]
-            case('H'); rows = [17,17,17,31,17,17,17]
-            case('I'); rows = [14,4,4,4,4,4,14]
-            case('J'); rows = [7,2,2,2,2,18,12]
-            case('K'); rows = [17,18,20,24,20,18,17]
-            case('L'); rows = [16,16,16,16,16,16,31]
-            case('M'); rows = [17,27,21,21,17,17,17]
-            case('N'); rows = [17,25,21,19,17,17,17]
-            case('O'); rows = [14,17,17,17,17,17,14]
-            case('P'); rows = [30,17,17,30,16,16,16]
-            case('Q'); rows = [14,17,17,17,21,18,13]
-            case('R'); rows = [30,17,17,30,20,18,17]
-            case('S'); rows = [15,16,16,14,1,1,30]
-            case('T'); rows = [31,4,4,4,4,4,4]
-            case('U'); rows = [17,17,17,17,17,17,14]
-            case('V'); rows = [17,17,17,17,17,10,4]
-            case('W'); rows = [17,17,17,21,21,21,10]
-            case('X'); rows = [17,17,10,4,10,17,17]
-            case('Y'); rows = [17,17,10,4,4,4,4]
-            case('Z'); rows = [31,1,2,4,8,16,31]
-            case('-'); rows = [0,0,0,31,0,0,0]
-            case('+'); rows = [0,4,4,31,4,4,0]
-            case('.'); rows = [0,0,0,0,0,12,12]
-            case(':'); rows = [0,12,12,0,12,12,0]
-            case('('); rows = [2,4,8,8,8,4,2]
-            case(')'); rows = [8,4,2,2,2,4,8]
-            case('/'); rows = [1,2,2,4,8,8,16]
-            case('~'); rows = [31,10,10,10,10,10,9] ! \PI token
-            case('{'); rows = [4,14,21,21,14,4,4]    ! Greek phi token
-            case('}'); rows = [4,14,17,31,17,14,4]  ! Greek theta token
+                case('0'); rows = [14,17,19,21,25,17,14]
+                case('1'); rows = [4,12,4,4,4,4,14]
+                case('2'); rows = [14,17,1,2,4,8,31]
+                case('3'); rows = [30,1,1,14,1,1,30]
+                case('4'); rows = [2,6,10,18,31,2,2]
+                case('5'); rows = [31,16,16,30,1,1,30]
+                case('6'); rows = [14,16,16,30,17,17,14]
+                case('7'); rows = [31,1,2,4,8,8,8]
+                case('8'); rows = [14,17,17,14,17,17,14]
+                case('9'); rows = [14,17,17,15,1,1,14]
+                case('A'); rows = [14,17,17,31,17,17,17]
+                case('B'); rows = [30,17,17,30,17,17,30]
+                case('C'); rows = [14,17,16,16,16,17,14]
+                case('D'); rows = [30,17,17,17,17,17,30]
+                case('E'); rows = [31,16,16,30,16,16,31]
+                case('F'); rows = [31,16,16,30,16,16,16]
+                case('G'); rows = [14,17,16,23,17,17,15]
+                case('H'); rows = [17,17,17,31,17,17,17]
+                case('I'); rows = [14,4,4,4,4,4,14]
+                case('J'); rows = [7,2,2,2,2,18,12]
+                case('K'); rows = [17,18,20,24,20,18,17]
+                case('L'); rows = [16,16,16,16,16,16,31]
+                case('M'); rows = [17,27,21,21,17,17,17]
+                case('N'); rows = [17,25,21,19,17,17,17]
+                case('O'); rows = [14,17,17,17,17,17,14]
+                case('P'); rows = [30,17,17,30,16,16,16]
+                case('Q'); rows = [14,17,17,17,21,18,13]
+                case('R'); rows = [30,17,17,30,20,18,17]
+                case('S'); rows = [15,16,16,14,1,1,30]
+                case('T'); rows = [31,4,4,4,4,4,4]
+                case('U'); rows = [17,17,17,17,17,17,14]
+                case('V'); rows = [17,17,17,17,17,10,4]
+                case('W'); rows = [17,17,17,21,21,21,10]
+                case('X'); rows = [17,17,10,4,10,17,17]
+                case('Y'); rows = [17,17,10,4,4,4,4]
+                case('Z'); rows = [31,1,2,4,8,16,31]
+                case('-'); rows = [0,0,0,31,0,0,0]
+                case('+'); rows = [0,4,4,31,4,4,0]
+                case('.'); rows = [0,0,0,0,0,12,12]
+                case(':'); rows = [0,12,12,0,12,12,0]
+                case('('); rows = [2,4,8,8,8,4,2]
+                case(')'); rows = [8,4,2,2,2,4,8]
+                case('/'); rows = [1,2,2,4,8,8,16]
+                case('~'); rows = [31,10,10,10,10,10,9] ! \PI token
+                case('{'); rows = [4,14,21,21,14,4,4] ! Greek phi token
+                case('}'); rows = [4,14,17,31,17,14,4] ! Greek theta token
             end select
         end function glyph_rows
 

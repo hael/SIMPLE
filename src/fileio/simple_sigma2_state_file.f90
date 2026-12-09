@@ -1,11 +1,11 @@
 !@descr: versioned binary persistence and transaction primitives for canonical sigma2 state
 module simple_sigma2_state_file
 use, intrinsic :: iso_fortran_env, only: int8, int32, int64, real32, real64
-use simple_file_digest, only: sigma2_state_digest_file => file_digest, sigma2_state_digest_begin => digest_begin, &
+use simple_file_digest,            only: sigma2_state_digest_file => file_digest, sigma2_state_digest_begin => digest_begin, &
     &sigma2_state_digest_integer => digest_integer, sigma2_state_digest_text => digest_text
-use simple_fileio, only: get_fpath, fopen, fclose
-use simple_string, only: string
-use simple_syslib, only: file_exists, simple_sync_file, simple_sync_dir, simple_atomic_replace
+use simple_fileio,                 only: get_fpath, fopen, fclose
+use simple_string,                 only: string
+use simple_syslib,                 only: file_exists, simple_sync_file, simple_sync_dir, simple_atomic_replace
 implicit none
 private
 
@@ -702,7 +702,7 @@ contains
             status = 1; message = 'invalid local sigma2 range layout'; return
         endif
 
-      contains
+    contains
 
         subroutine close_range
             close(funit)

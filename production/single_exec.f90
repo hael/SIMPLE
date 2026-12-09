@@ -3,7 +3,7 @@ program single_exec
 use single_exec_api
 use simple_parameters,               only: parameters
 use simple_persistent_worker_server, only: persistent_worker
-use simple_memory_monitor,          only: mem_monitor_init, mem_monitor_finish
+use simple_memory_monitor,           only: mem_monitor_init, mem_monitor_finish
 implicit none
 #include "simple_local_flags.inc"
 type(ui_program), pointer :: ptr2prg

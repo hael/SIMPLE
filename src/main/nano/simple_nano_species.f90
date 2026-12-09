@@ -18,22 +18,22 @@ public :: maxima_shape
 private
 #include "simple_local_flags.inc"
 
-integer,  parameter :: MAX_NSPECIES    = 3      ! largest number of classes tried
-real,     parameter :: MIN_SEPARATION  = 3.     ! adjacent classes need a separation D of at least this
-integer,  parameter :: MIN_CLASS_ATOMS = 8      ! a class holds at least max(MIN_CLASS_ATOMS, MIN_CLASS_FRAC * N) atoms
+integer,  parameter :: MAX_NSPECIES    = 3 ! largest number of classes tried
+real,     parameter :: MIN_SEPARATION  = 3. ! adjacent classes need a separation D of at least this
+integer,  parameter :: MIN_CLASS_ATOMS = 8 ! a class holds at least max(MIN_CLASS_ATOMS, MIN_CLASS_FRAC * N) atoms
 real,     parameter :: MIN_CLASS_FRAC  = 0.02
-integer,  parameter :: MAXITS_EM       = 200    ! a fit still moving after this many iterations is crawling on a flat likelihood
-real(dp), parameter :: TOL_EM          = 1.d-8  ! relative change of the log-likelihood that ends EM
-real(dp), parameter :: PI_MIN_EM       = 1.d-6  ! mixing floor of the deconvolution fit: a component below it freezes
-real,     parameter :: U_MAX           = 50.    ! upper end of the threshold search
-real,     parameter :: BFAC_MIN        = 1.     ! range of the width search, B in A**2
+integer,  parameter :: MAXITS_EM       = 200 ! a fit still moving after this many iterations is crawling on a flat likelihood
+real(dp), parameter :: TOL_EM          = 1.d-8 ! relative change of the log-likelihood that ends EM
+real(dp), parameter :: PI_MIN_EM       = 1.d-6 ! mixing floor of the deconvolution fit: a component below it freezes
+real,     parameter :: U_MAX           = 50. ! upper end of the threshold search
+real,     parameter :: BFAC_MIN        = 1. ! range of the width search, B in A**2
 real,     parameter :: BFAC_MAX        = 200.
-integer,  parameter :: NGRID_B         = 100    ! log-spaced grid of the width search before golden-section refinement
+integer,  parameter :: NGRID_B         = 100 ! log-spaced grid of the width search before golden-section refinement
 integer,  parameter :: NGOLD_B         = 40
-integer,  parameter :: NITER_SLOPE     = 20     ! alternations of the class fit and the shared covariate slope
-real(dp), parameter :: SLOPE_TOL_REL   = 1.d-3  ! the slope has converged when it moves by less than this mean intensity
-real(dp), parameter :: TOL_SLOPE_EM    = 1.d-4  ! EM tolerance of the class fits inside the alternation
-real(dp), parameter :: TOL_SLOPE_FIN   = 1.d-6  ! EM tolerance of the class fit at the slope chosen
+integer,  parameter :: NITER_SLOPE     = 20 ! alternations of the class fit and the shared covariate slope
+real(dp), parameter :: SLOPE_TOL_REL   = 1.d-3 ! the slope has converged when it moves by less than this mean intensity
+real(dp), parameter :: TOL_SLOPE_EM    = 1.d-4 ! EM tolerance of the class fits inside the alternation
+real(dp), parameter :: TOL_SLOPE_FIN   = 1.d-6 ! EM tolerance of the class fit at the slope chosen
 
 interface
     !> white-box tests (submodule simple_nano_species_tester, built only with BUILD_TESTS=ON)
@@ -393,33 +393,33 @@ contains
         w    = w(order)
         post = post(:,order)
 
-        contains
+    contains
 
-            subroutine fit_from( mu_o, var_o, w_o, post_o, lnl_o, means0_o )
-                real(dp),           intent(out) :: mu_o(kk), var_o(kk), w_o(kk), post_o(size(X1,1),kk), lnl_o
-                real(dp), optional, intent(in)  :: means0_o(1,kk)
-                type(xd_gmm) :: g
-                real(dp)     :: m(1,kk), S(1,1,kk), xhat(size(X1,1),1), xcov(1,1,size(X1,1))
-                if( present(tol) )then
-                    call g%new(1, kk, MAXITS_EM, tol, PI_MIN_EM)
-                else
-                    call g%new(1, kk, MAXITS_EM, TOL_EM, PI_MIN_EM)
-                endif
-                if( present(means0_o) )then
-                    call g%init(X1, Nz, means0_o)
-                else
-                    call g%init(X1, Nz)
-                endif
-                call g%fit(X1, R, Nz)
-                lnl_o = g%get_loglik()
-                call g%get_means(m)
-                call g%get_covs(S)
-                call g%get_pi(w_o)
-                call g%posterior(X1, R, Nz, xhat, xcov, post_o)
-                call g%kill
-                mu_o  = m(1,:)
-                var_o = S(1,1,:)
-            end subroutine fit_from
+        subroutine fit_from( mu_o, var_o, w_o, post_o, lnl_o, means0_o )
+            real(dp),           intent(out) :: mu_o(kk), var_o(kk), w_o(kk), post_o(size(X1,1),kk), lnl_o
+            real(dp), optional, intent(in)  :: means0_o(1,kk)
+            type(xd_gmm) :: g
+            real(dp)     :: m(1,kk), S(1,1,kk), xhat(size(X1,1),1), xcov(1,1,size(X1,1))
+            if( present(tol) )then
+                call g%new(1, kk, MAXITS_EM, tol, PI_MIN_EM)
+            else
+                call g%new(1, kk, MAXITS_EM, TOL_EM, PI_MIN_EM)
+            endif
+            if( present(means0_o) )then
+                call g%init(X1, Nz, means0_o)
+            else
+                call g%init(X1, Nz)
+            endif
+            call g%fit(X1, R, Nz)
+            lnl_o = g%get_loglik()
+            call g%get_means(m)
+            call g%get_covs(S)
+            call g%get_pi(w_o)
+            call g%posterior(X1, R, Nz, xhat, xcov, post_o)
+            call g%kill
+            mu_o  = m(1,:)
+            var_o = S(1,1,:)
+        end subroutine fit_from
 
     end subroutine fit_k
 
@@ -457,42 +457,42 @@ contains
         mstart = mu
         call fit_k(shifted(slope), R, Nz, kk, mu, var, w, post, lnl, tol=TOL_SLOPE_FIN, mstart=mstart)
 
-        contains
+    contains
 
-            subroutine alternate( slope0, mu_o, var_o, w_o, post_o, lnl_o, slope_o )
-                real(dp), intent(in)  :: slope0
-                real(dp), intent(out) :: mu_o(kk), var_o(kk), w_o(kk), post_o(size(X1,1),kk), lnl_o, slope_o
-                real(dp) :: mprev(kk), num, den, wk, xb, cb, snew
-                integer  :: it, k
-                logical  :: l_conv
-                slope_o = slope0
-                call fit_k(shifted(slope_o), R, Nz, kk, mu_o, var_o, w_o, post_o, lnl_o, tol=TOL_SLOPE_EM)
-                do it = 1,NITER_SLOPE
-                    num = 0._dp
-                    den = 0._dp
-                    do k = 1,kk
-                        wk = sum(post_o(:,k))
-                        if( wk < DTINY ) cycle
-                        xb  = sum(post_o(:,k) * X1(:,1)) / wk
-                        cb  = sum(post_o(:,k) * cv) / wk
-                        num = num + sum(post_o(:,k) * (X1(:,1) - xb) * (cv - cb)) / (var_o(k) + nzm)
-                        den = den + sum(post_o(:,k) * (cv - cb)**2) / (var_o(k) + nzm)
-                    enddo
-                    snew = slope_o
-                    if( den > DTINY ) snew = num / den
-                    l_conv  = abs(snew - slope_o) <= SLOPE_TOL_REL * smean
-                    slope_o = snew
-                    mprev   = mu_o
-                    call fit_k(shifted(slope_o), R, Nz, kk, mu_o, var_o, w_o, post_o, lnl_o, tol=TOL_SLOPE_EM, mstart=mprev)
-                    if( l_conv ) exit
+        subroutine alternate( slope0, mu_o, var_o, w_o, post_o, lnl_o, slope_o )
+            real(dp), intent(in)  :: slope0
+            real(dp), intent(out) :: mu_o(kk), var_o(kk), w_o(kk), post_o(size(X1,1),kk), lnl_o, slope_o
+            real(dp) :: mprev(kk), num, den, wk, xb, cb, snew
+            integer  :: it, k
+            logical  :: l_conv
+            slope_o = slope0
+            call fit_k(shifted(slope_o), R, Nz, kk, mu_o, var_o, w_o, post_o, lnl_o, tol=TOL_SLOPE_EM)
+            do it = 1,NITER_SLOPE
+                num = 0._dp
+                den = 0._dp
+                do k = 1,kk
+                    wk = sum(post_o(:,k))
+                    if( wk < DTINY ) cycle
+                    xb  = sum(post_o(:,k) * X1(:,1)) / wk
+                    cb  = sum(post_o(:,k) * cv) / wk
+                    num = num + sum(post_o(:,k) * (X1(:,1) - xb) * (cv - cb)) / (var_o(k) + nzm)
+                    den = den + sum(post_o(:,k) * (cv - cb)**2) / (var_o(k) + nzm)
                 enddo
-            end subroutine alternate
+                snew = slope_o
+                if( den > DTINY ) snew = num / den
+                l_conv  = abs(snew - slope_o) <= SLOPE_TOL_REL * smean
+                slope_o = snew
+                mprev   = mu_o
+                call fit_k(shifted(slope_o), R, Nz, kk, mu_o, var_o, w_o, post_o, lnl_o, tol=TOL_SLOPE_EM, mstart=mprev)
+                if( l_conv ) exit
+            enddo
+        end subroutine alternate
 
-            function shifted( b ) result( xs )
-                real(dp), intent(in) :: b
-                real(dp) :: xs(size(X1,1),1)
-                xs(:,1) = X1(:,1) - b * cv
-            end function shifted
+        function shifted( b ) result( xs )
+            real(dp), intent(in) :: b
+            real(dp) :: xs(size(X1,1),1)
+            xs(:,1) = X1(:,1) - b * cv
+        end function shifted
 
     end subroutine fit_k_cov
 

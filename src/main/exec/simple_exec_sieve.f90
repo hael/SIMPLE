@@ -1,7 +1,7 @@
 !@descr: execution of project management commanders
 module simple_exec_sieve
-use simple_cmdline,                 only: cmdline
-use simple_commanders_sieve,        only: commander_sieve_ptcls, commander_sieve_ptcls2
+use simple_cmdline,          only: cmdline
+use simple_commanders_sieve, only: commander_sieve_ptcls, commander_sieve_ptcls2
 implicit none
 
 public :: exec_sieve_commander

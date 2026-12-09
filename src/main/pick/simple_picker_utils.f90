@@ -12,10 +12,10 @@ private
 #include "simple_local_flags.inc"
 
 real,    parameter :: SMPD_SHRINK1 = 4.0, SMPD_SHRINK2 = 2.0
-real,    parameter :: GAUSIG       = 2.5
-integer, parameter :: OFFSET       = 3
-logical, parameter :: L_WRITE      = .false.
-logical, parameter :: L_DEBUG      = .false.
+real,    parameter :: GAUSIG  = 2.5
+integer, parameter :: OFFSET  = 3
+logical, parameter :: L_WRITE = .false.
+logical, parameter :: L_DEBUG = .false.
 
 contains
 

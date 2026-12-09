@@ -9,24 +9,24 @@ contains
     !! batches of 300, a round every two at no finer than 10 A, the student retrained after round 1) with the CNN
     !! fixture at a frozen threshold: counts gated, reads to metrics.tsv; the run directory is kept for test=identity
     module subroutine exec_test_particle_sieving_2( self, cline )
-        use simple_test_state_fixture, only: state_fixture, FIX_SEARCH
-        use simple_test_gate,          only: test_gate
-        use simple_ptcl_sieve2,        only: ptcl_sieve2, sieve2_settings
-        use simple_defs_sieve2,        only: SIEVE2_LABELS_FBODY, SIEVE2_ROUND_DIR, SIEVE2_BATCH_DIR, SIEVE2_LEARN_DIR, &
+        use simple_test_state_fixture,     only: state_fixture, FIX_SEARCH
+        use simple_test_gate,              only: test_gate
+        use simple_ptcl_sieve2,            only: ptcl_sieve2, sieve2_settings
+        use simple_defs_sieve2,            only: SIEVE2_LABELS_FBODY, SIEVE2_ROUND_DIR, SIEVE2_BATCH_DIR, SIEVE2_LEARN_DIR, &
             &SIEVE2_REPORT, SIEVE2_STUDENT_TABLE, SIEVE2_ROUND_CAVGS_DIR, SIEVE2_ROUND_CAVGS, &
             &SIEVE2_ROUND_CAVGS_JPG
-        use simple_timer,              only: tic, toc, timer_int_kind
-        use simple_sigma2_state_file,  only: sigma2_state_read_particles, SIGMA2_STATE_FNAME
+        use simple_timer,                  only: tic, toc, timer_int_kind
+        use simple_sigma2_state_file,      only: sigma2_state_read_particles, SIGMA2_STATE_FNAME
         use, intrinsic :: iso_fortran_env, only: real32
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         class(commander_test_particle_sieving_2), intent(inout) :: self
         class(cmdline),                           intent(inout) :: cline
         integer, parameter :: NPTCLS           = 2000
-        integer, parameter :: NSTKS            = 20                                 !< one stack per micrograph, 100 particles each
-        integer, parameter :: NSEED_MICS       = 5                                  !< the seed's stacks, ended by its particle cap
-        integer, parameter :: NMICS            = 10                                 !< nmics, which the cap comes before
+        integer, parameter :: NSTKS            = 20 !< one stack per micrograph, 100 particles each
+        integer, parameter :: NSEED_MICS       = 5 !< the seed's stacks, ended by its particle cap
+        integer, parameter :: NMICS            = 10 !< nmics, which the cap comes before
         integer, parameter :: NCLS             = 10
-        integer, parameter :: BATCH_NPTCLS     = 300                                !< three stacks, so that every batch closes at it
+        integer, parameter :: BATCH_NPTCLS     = 300 !< three stacks, so that every batch closes at it
         integer, parameter :: ROUND_NBATCHES   = 2
         integer, parameter :: TRAIN_NPTCLS     = 400
         integer, parameter :: NSEED_PTCLS      = NSEED_MICS * (NPTCLS / NSTKS)
@@ -34,13 +34,13 @@ contains
         integer, parameter :: NBATCHES         = (NPTCLS - NSEED_PTCLS) / BATCH_NPTCLS
         integer, parameter :: NROUNDS          = (NBATCHES + ROUND_NBATCHES - 1) / ROUND_NBATCHES
         real,    parameter :: SNR              = 0.5
-        real,    parameter :: SHERR_PX         = 6.                                 !< the planted shifts' range (pixels at 2.2 A), the class_student test's
-        real,    parameter :: HALVES_IMBALANCE = 0.05                               !< the even/odd partition's own warning bound (IMBALANCE_WARN)
+        real,    parameter :: SHERR_PX         = 6. !< the planted shifts' range (pixels at 2.2 A), the class_student test's
+        real,    parameter :: HALVES_IMBALANCE = 0.05 !< the even/odd partition's own warning bound (IMBALANCE_WARN)
         !> frozen between the p_junk values the fixture network gives the miniature's classes, so both labels occur
         real(dp),           parameter   :: JUNK_THRES     = 0.503d0
-        real,               parameter   :: LPSTOP         = 10.  !< coarser than the miniature's class FRCs, so the rounds' cap binds
+        real,               parameter   :: LPSTOP         = 10. !< coarser than the miniature's class FRCs, so the rounds' cap binds
         real,               parameter   :: FREEZE_CORR    = 0.99 !< below the miniature's class-average correlations, so a round freezes
-        integer,            parameter   :: FREEZE_NROUNDS = 1    !< so that a frozen round keeping the references comes before the last
+        integer,            parameter   :: FREEZE_NROUNDS = 1 !< so that a frozen round keeping the references comes before the last
         character(len=*),   parameter   :: WEIGHTS        = SIMPLE_SOURCE_PATH//'/testdata/cavg_cnn/weights.raw'
         class(parameters),  allocatable :: params, params_run
         class(ptcl_sieve2), allocatable :: sieve
@@ -249,7 +249,7 @@ contains
             THROW_HARD('TEST_PARTICLE_SIEVING_2 FAILED')
         endif
 
-      contains
+    contains
 
         !> the selected particles of a step's project and how many of them are in each half
         subroutine count_selected_halves( pname, nsel, nhalves )

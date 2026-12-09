@@ -6,17 +6,17 @@
 ! seed-to-result pose update, a continuous followup pass leaves those of its discrete search.
 module simple_strategy3D_cont
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_builder,          only: builder
-use simple_core_module_api,  only: dp, logfhandle, simple_exception
-use simple_linalg,           only: arg
-use simple_ori,              only: ori
-use simple_oris,             only: oris
-use simple_parameters,       only: parameters
-use simple_strategy3D,       only: strategy3D
-use simple_strategy3D_alloc, only: s3D
-use simple_strategy3D_srch,  only: strategy3D_spec
-use simple_type_defs,        only: OBJFUN_CC, OBJFUN_EUCLID
-use simple_cartft_pose_opt,  only: cartft_pose_opt, cartft_pose_work, CARTFT_ACCEPTED, CARTFT_NOT_ATTEMPTED, &
+use simple_builder,                only: builder
+use simple_core_module_api,        only: dp, logfhandle, simple_exception
+use simple_linalg,                 only: arg
+use simple_ori,                    only: ori
+use simple_oris,                   only: oris
+use simple_parameters,             only: parameters
+use simple_strategy3D,             only: strategy3D
+use simple_strategy3D_alloc,       only: s3D
+use simple_strategy3D_srch,        only: strategy3D_spec
+use simple_type_defs,              only: OBJFUN_CC, OBJFUN_EUCLID
+use simple_cartft_pose_opt,        only: cartft_pose_opt, cartft_pose_work, CARTFT_ACCEPTED, CARTFT_NOT_ATTEMPTED, &
     &CARTFT_INVALID_PREPARATION
 implicit none
 
@@ -29,15 +29,15 @@ type, extends(strategy3D) :: strategy3D_cont
     private
     class(parameters), pointer :: p_ptr    => null()
     class(builder), pointer    :: b_ptr    => null()
-    type(cartft_pose_opt)      :: opt           !< the optimizer of this particle's search
-    type(ori)                  :: seed_ori      !< the stored pose, the transaction seed
-    type(ori)                  :: result_ori    !< the seed, or the accepted pose
+    type(cartft_pose_opt)      :: opt !< the optimizer of this particle's search
+    type(ori)                  :: seed_ori !< the stored pose, the transaction seed
+    type(ori)                  :: result_ori !< the seed, or the accepted pose
     integer                    :: status   = CARTFT_NOT_ATTEMPTED
     real                       :: score    = 0. !< corr_cart: at the result, at the seed when rejected
-    integer                    :: npix     = 0  !< pixels per evaluation of the particle's slot
+    integer                    :: npix     = 0 !< pixels per evaluation of the particle's slot
     logical                    :: searched = .false.
     logical                    :: exists   = .false.
-contains
+  contains
     procedure          :: new         => new_cont
     procedure          :: srch        => srch_cont
     procedure          :: oris_assign => oris_assign_cont

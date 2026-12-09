@@ -11,15 +11,15 @@ private
 
 type sym
     private
-    type(oris)                    :: e_sym                         !< symmetry eulers
-    character(len=3), allocatable :: subgrps(:)                    !< subgroups
-    real                          :: eullims(3,2)        = 0.      !< euler angles limits (asymetric unit, including mirrors)
-    real                          :: eullims_nomirr(3,2) = 0.      !< euler angles limits (asymetric unit, excluding mirrors)
-    integer                       :: n                   = 1       !< # symmetry ops
-    integer                       :: ncsym               = 1       !< num of order C sym
-    integer                       :: ndsym               = 1       !< num of order D sym
-    integer                       :: t_or_o              = 0       !< tetahedral or octahedral symmetry
-    character(len=3)              :: pgrp                = 'c1'    !< point-group symmetry
+    type(oris)                    :: e_sym !< symmetry eulers
+    character(len=3), allocatable :: subgrps(:) !< subgroups
+    real                          :: eullims(3,2)        = 0. !< euler angles limits (asymetric unit, including mirrors)
+    real                          :: eullims_nomirr(3,2) = 0. !< euler angles limits (asymetric unit, excluding mirrors)
+    integer                       :: n                   = 1 !< # symmetry ops
+    integer                       :: ncsym               = 1 !< num of order C sym
+    integer                       :: ndsym               = 1 !< num of order D sym
+    integer                       :: t_or_o              = 0 !< tetahedral or octahedral symmetry
+    character(len=3)              :: pgrp                = 'c1' !< point-group symmetry
     logical                       :: c_or_d              = .false. !< c- or d-symmetry
   contains
     ! constructor
@@ -297,7 +297,7 @@ contains
     !>  \brief  is a symmetry adaptor
     subroutine apply_ori( self, e_in, symop, e_sym )
         class(sym), intent(in)    :: self
-        class(ori), intent(in)    :: e_in  !< orientation object
+        class(ori), intent(in)    :: e_in !< orientation object
         integer,    intent(in)    :: symop !< index of sym operation
         type(ori),  intent(inout) :: e_sym
         type(ori) :: e_symop, e_tmp
@@ -323,7 +323,7 @@ contains
     !>  \brief  is a symmetry adaptor
     subroutine apply2all( self, e_in, symop )
         class(sym),  intent(inout) :: self
-        class(oris), intent(inout) :: e_in  !< orientations object
+        class(oris), intent(inout) :: e_in !< orientations object
         integer,     intent(in)    :: symop !< index of sym operation
         type(ori) :: o, o2
         integer   :: i
@@ -374,10 +374,10 @@ contains
     !>          orientation between two orientations
     subroutine sym_dists_ori( self, oref, oasym, osym, euldist, inplrotdist )
         class(sym), intent(inout) :: self
-        class(ori), intent(in)    :: oref        !< is the untouched reference
-        class(ori), intent(in)    :: oasym       !< is the orientation determined within asymmetric unit
-        class(ori), intent(inout) :: osym        !< symmetry-equivalent representative minimizing in-plane tie distance
-        real,       intent(out)   :: euldist     !< minimum Euler distance across symmetry operations
+        class(ori), intent(in)    :: oref !< is the untouched reference
+        class(ori), intent(in)    :: oasym !< is the orientation determined within asymmetric unit
+        class(ori), intent(inout) :: osym !< symmetry-equivalent representative minimizing in-plane tie distance
+        real,       intent(out)   :: euldist !< minimum Euler distance across symmetry operations
         real,       intent(out)   :: inplrotdist !< in-plane distance for osym
         type(ori) :: o
         real      :: dist, inpldist
@@ -416,13 +416,13 @@ contains
         call o%kill
     end subroutine sym_dists_ori
 
-        !>  \brief  determines euler distance and corresponding symmetrized
+    !>  \brief  determines euler distance and corresponding symmetrized
     !>          orientation between two orientations
     subroutine sym_dists_euls( self, euls_ref, euls_asym, euls_sym, euldist, inplrotdist )
         class(sym), intent(in)    :: self
         real,       intent(in)    :: euls_ref(3), euls_asym(3)
         real,       intent(inout) :: euls_sym(3) !< symmetry-equivalent representative minimizing in-plane tie distance
-        real,       intent(out)   :: euldist     !< minimum Euler distance across symmetry operations
+        real,       intent(out)   :: euldist !< minimum Euler distance across symmetry operations
         real,       intent(out)   :: inplrotdist !< in-plane distance for euls_sym
         real    :: euls(3), dist, inpldist
         integer :: isym
@@ -583,11 +583,11 @@ contains
         if( self%c_or_d )return
         e1_here = min(e1, self%eullims(1,2)-e1)
         select case(self%n)
-            case(24)    ! o
+            case(24) ! o
                 within_platonic_asymunit = e2 < e2_bound(self%eullims(1,2),45.0,oct_theta_lim)
-            case(60)    ! i
+            case(60) ! i
                 within_platonic_asymunit = e2 < e2_bound(self%eullims(1,2),31.717474411461005,ico_theta_lim)
-            case(12)    ! t
+            case(12) ! t
                 if(e2 > e2_bound(self%eullims(1,2),oct_theta_lim,tet_theta_lim))then
                     within_platonic_asymunit = .false.
                 else
@@ -597,33 +597,33 @@ contains
                 endif
         end select
 
-        contains
+    contains
 
-            real function e2_bound( ang1, ang2, ang3 )
-                real, intent(in) :: ang1, ang2, ang3
-                e2_bound = sin(deg2rad(ang1/2.-e1_here)) / tan(deg2rad(ang2))
-                e2_bound = e2_bound + sin(deg2rad(e1_here)) / tan(deg2rad(ang3))
-                e2_bound = e2_bound / sin(deg2rad(ang1/2.))
-                e2_bound = rad2deg(atan(1./e2_bound))
-            end function e2_bound
+        real function e2_bound( ang1, ang2, ang3 )
+            real, intent(in) :: ang1, ang2, ang3
+            e2_bound = sin(deg2rad(ang1/2.-e1_here)) / tan(deg2rad(ang2))
+            e2_bound = e2_bound + sin(deg2rad(e1_here)) / tan(deg2rad(ang3))
+            e2_bound = e2_bound / sin(deg2rad(ang1/2.))
+            e2_bound = rad2deg(atan(1./e2_bound))
+        end function e2_bound
 
-            real function e2_upper_bound( ang1, ang2, ang3 )
-                real, intent(in) :: ang1, ang2, ang3
-                e2_upper_bound = sin(deg2rad(ang1/2.-e1_here)) / tan(deg2rad(ang2))
-                e2_upper_bound = e2_upper_bound + sin(deg2rad(e1_here)) / tan(deg2rad(ang3/2.))
-                e2_upper_bound = e2_upper_bound / sin(deg2rad(ang1/2.))
-                e2_upper_bound = rad2deg(atan(1./e2_upper_bound))
-            end function e2_upper_bound
+        real function e2_upper_bound( ang1, ang2, ang3 )
+            real, intent(in) :: ang1, ang2, ang3
+            e2_upper_bound = sin(deg2rad(ang1/2.-e1_here)) / tan(deg2rad(ang2))
+            e2_upper_bound = e2_upper_bound + sin(deg2rad(e1_here)) / tan(deg2rad(ang3/2.))
+            e2_upper_bound = e2_upper_bound / sin(deg2rad(ang1/2.))
+            e2_upper_bound = rad2deg(atan(1./e2_upper_bound))
+        end function e2_upper_bound
 
     end function within_platonic_asymunit
 
     !>  apply symmetry orientations with shift
     subroutine apply_sym_with_shift( self, os, symaxis_ori, shvec, state )
         class(sym),        intent(inout) :: self
-        class(oris),       intent(inout) :: os          !< output orientations
+        class(oris),       intent(inout) :: os !< output orientations
         class(ori),        intent(in)    :: symaxis_ori !< input orientations
-        real,              intent(in)    :: shvec(3)    !< shift vector
-        integer, optional, intent(in)    :: state       !< current state
+        real,              intent(in)    :: shvec(3) !< shift vector
+        integer, optional, intent(in)    :: state !< current state
         type(ori) :: o
         integer   :: i, s
         if( present(state) )then
@@ -684,7 +684,7 @@ contains
     !! of each other to create more complex search spaces
     subroutine nearest_proj_neighbors_thres( self, os_asym_unit, o, euldist_thres, lnns )
         class(sym), intent(inout) :: self
-        type(oris), intent(inout) :: os_asym_unit  !< sampled orientations from assymetric unit, eg from spiral with symmetry
+        type(oris), intent(inout) :: os_asym_unit !< sampled orientations from assymetric unit, eg from spiral with symmetry
         class(ori), intent(in)    :: o
         real,       intent(in)    :: euldist_thres ! in degrees
         logical,    intent(inout) :: lnns(os_asym_unit%get_noris())
@@ -721,7 +721,7 @@ contains
         class(sym), intent(inout) :: self
         type(oris), intent(inout) :: os_asym_unit !< sampled orientations from assymetric unit, eg from spiral with symmetry
         class(ori), intent(in)    :: o
-        integer,    intent(in)    :: nnn          !< number of nearest neighbors 
+        integer,    intent(in)    :: nnn !< number of nearest neighbors
         logical,    intent(inout) :: lnns(os_asym_unit%get_noris())
         real      :: dists(os_asym_unit%get_noris())
         integer   :: i, isym, inds(os_asym_unit%get_noris())
@@ -754,7 +754,7 @@ contains
     !>  \brief  is for retrieving nearest symmetry neighbours in an assymetric set of projection directions
     subroutine nearest_sym_neighbors( self, asym_os, nnmat )
         class(sym),           intent(inout) :: self
-        type(oris),           intent(inout) :: asym_os    !< C1 projection directions
+        type(oris),           intent(inout) :: asym_os !< C1 projection directions
         integer, allocatable, intent(inout) :: nnmat(:,:) !< nearest-neighbour matrix
         real, allocatable :: dists(:)
         type(ori) :: oasym, osym, oj
@@ -885,33 +885,33 @@ contains
         call os_nomirr%kill
         call tmp%kill
         deallocate(avail)
-        contains
+    contains
 
-            subroutine gen_c1
-                integer   :: j, north_pole_ind
-                type(ori) :: o, o_tmp, north_pole
-                real      :: min_dist, dist
-                if( allocated(avail) )deallocate(avail)
-                allocate(avail(n), source=.false.)
-                call tmp%new(n, is_ptcl=.false.)
-                call tmp%spiral
-                call north_pole%new(is_ptcl=.true.)
-                call north_pole%set_euler([0.,0.,0.])
-                north_pole_ind = 0
-                min_dist = PI
-                do j=1,n
-                    dist = tmp%euldist(j, north_pole)
-                    if(dist < 0.001 )then !in radians
-                        ! the north pole shall always be present
-                        avail(j) = .true.
-                        north_pole_ind = j
-                    else
-                        call tmp%get_ori(j, o)
-                        avail(j) = self%within_asymunit(o, incl_mirr=.false.)
-                        if(avail(j)) min_dist = min(dist,min_dist)
-                    endif
-                end do
-                select case(self%pgrp(1:1))
+        subroutine gen_c1
+            integer   :: j, north_pole_ind
+            type(ori) :: o, o_tmp, north_pole
+            real      :: min_dist, dist
+            if( allocated(avail) )deallocate(avail)
+            allocate(avail(n), source=.false.)
+            call tmp%new(n, is_ptcl=.false.)
+            call tmp%spiral
+            call north_pole%new(is_ptcl=.true.)
+            call north_pole%set_euler([0.,0.,0.])
+            north_pole_ind = 0
+            min_dist = PI
+            do j=1,n
+                dist = tmp%euldist(j, north_pole)
+                if(dist < 0.001 )then !in radians
+                    ! the north pole shall always be present
+                    avail(j) = .true.
+                    north_pole_ind = j
+                else
+                    call tmp%get_ori(j, o)
+                    avail(j) = self%within_asymunit(o, incl_mirr=.false.)
+                    if(avail(j)) min_dist = min(dist,min_dist)
+                endif
+            end do
+            select case(self%pgrp(1:1))
                 case('d','i','o')
                     ! this is to jitter the north pole such that
                     ! its mirror symmetric is not the north pole
@@ -924,11 +924,11 @@ contains
                     endif
                 case DEFAULT
                     ! all is good
-                end select
-                call o%kill
-                call o_tmp%kill
-                call north_pole%kill
-            end subroutine gen_c1
+            end select
+            call o%kill
+            call o_tmp%kill
+            call north_pole%kill
+        end subroutine gen_c1
 
     end subroutine build_refspiral
 
@@ -963,16 +963,16 @@ contains
         delta = 360.d0/dble(self%ncsym)
         cnt = 0
         do i=0,1
-           degree = dble(i)*delta2
-           a = matcreate(0, degree)
-           do j=0,self%ncsym-1
-              cnt = cnt+1
-              degree = dble(j)*delta
-              b = matcreate(1, degree)
-              g = matmul(a,b) ! this is the c-symmetry
-              call self%e_sym%set_euler(cnt,real(matextract(g)))
-           end do
-           if(self%pgrp(1:1).ne.'d' .and. self%pgrp(1:1).ne.'D') return
+            degree = dble(i)*delta2
+            a = matcreate(0, degree)
+            do j=0,self%ncsym-1
+                cnt = cnt+1
+                degree = dble(j)*delta
+                b = matcreate(1, degree)
+                g = matmul(a,b) ! this is the c-symmetry
+                call self%e_sym%set_euler(cnt,real(matextract(g)))
+            end do
+            if(self%pgrp(1:1).ne.'d' .and. self%pgrp(1:1).ne.'D') return
         end do
     end subroutine make_c_and_d
 
@@ -1146,35 +1146,35 @@ contains
             endif
         endif
 
-        contains
+    contains
 
-            !> get even symmetry
-            subroutine getevensym( cstr, o )
-                integer,          intent(in) :: o    !< order
-                character(len=1), intent(in) :: cstr !< sym type
-                integer :: i
-                do i=2,o
-                    if( (mod(o,i) .eq. 0) )then
-                        cnt = cnt + 1
-                        pgrps(cnt) = fmtsymstr(cstr, i)
-                        if(cstr .eq. 'c')then
-                            symorders(cnt) = real(i)
-                        else
-                            symorders(cnt) = real(2*i)
-                        endif
+        !> get even symmetry
+        subroutine getevensym( cstr, o )
+            integer,          intent(in) :: o !< order
+            character(len=1), intent(in) :: cstr !< sym type
+            integer :: i
+            do i=2,o
+                if( (mod(o,i) .eq. 0) )then
+                    cnt = cnt + 1
+                    pgrps(cnt) = fmtsymstr(cstr, i)
+                    if(cstr .eq. 'c')then
+                        symorders(cnt) = real(i)
+                    else
+                        symorders(cnt) = real(2*i)
                     endif
-                enddo
-            end subroutine getevensym
+                endif
+            enddo
+        end subroutine getevensym
 
-            !> format symmetry string, symmetry type, one char options  c, d, t or i
-            function fmtsymstr( symtype, iord ) result( ostr )
-                character(len=1), intent(in) :: symtype
-                integer,          intent(in) :: iord !< order
-                character(len=2) :: ord  !< temp
-                character(len=3) :: ostr !< formatted output
-                write(ord,'(I2)') iord
-                write(ostr,'(A1,A2)') symtype, adjustl(ord)
-            end function fmtsymstr
+        !> format symmetry string, symmetry type, one char options  c, d, t or i
+        function fmtsymstr( symtype, iord ) result( ostr )
+            character(len=1), intent(in) :: symtype
+            integer,          intent(in) :: iord !< order
+            character(len=2) :: ord !< temp
+            character(len=3) :: ostr !< formatted output
+            write(ord,'(I2)') iord
+            write(ostr,'(A1,A2)') symtype, adjustl(ord)
+        end function fmtsymstr
 
     end subroutine set_subgrps
 
@@ -1206,7 +1206,7 @@ contains
             newmat(3,3) = cos(inrad)
             newmat(3,2) = sin(inrad)
             newmat(2,3) = -sin(inrad)
-        ! for z rot matrix, do as above, but for z
+            ! for z rot matrix, do as above, but for z
         elseif( inxorz .eq. 1 )then
             newmat(3,3) = 1.d0
             newmat(1,1) = cos(inrad)
@@ -1298,20 +1298,20 @@ contains
         is_valid_pointgroup = .false.
         l = len_trim(pgrp)
         select case(uppercase(pgrp(1:1)))
-        case('C')
-            if( l < 2 )return
-            read(pgrp(2:l),*,iostat=s) i
-            if ( s /= 0 )return
-            if( i < 1 )return
-        case('D')
-            if( l < 2 )return
-            read(pgrp(2:l),*,iostat=s) i
-            if ( s /= 0 )return
-            if( i < 2 )return
-        case('T','O','I')
-            if( l /= 1 )return
-        case DEFAULT
-            return
+            case('C')
+                if( l < 2 )return
+                read(pgrp(2:l),*,iostat=s) i
+                if ( s /= 0 )return
+                if( i < 1 )return
+            case('D')
+                if( l < 2 )return
+                read(pgrp(2:l),*,iostat=s) i
+                if ( s /= 0 )return
+                if( i < 2 )return
+            case('T','O','I')
+                if( l /= 1 )return
+            case DEFAULT
+                return
         end select
         is_valid_pointgroup = .true.
     end function is_valid_pointgroup

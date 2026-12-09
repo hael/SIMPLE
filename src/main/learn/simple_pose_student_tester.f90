@@ -1,10 +1,10 @@
 !@descr: unit tests of simple_pose_student: the network classifies the mirror pairs, the cone on the folded sphere (a direction and its mirror partner one class) caps at the dense search's marker, the model file round trip is exact, the weights are the header's network wherever the model lies, the threshold and wide bands survive the round trip
 submodule (simple_pose_student) simple_pose_student_tester
 use simple_test_utils
-use simple_syslib, only: simple_mkdir, simple_rename, simple_chdir
-use simple_rnd,    only: gasdev, ran3
+use simple_syslib,      only: simple_mkdir, simple_rename, simple_chdir
+use simple_rnd,         only: gasdev, ran3
 use simple_polar_feats, only: polar_feats
-use simple_fileio, only: fopen, fclose
+use simple_fileio,      only: fopen, fclose
 implicit none
 
 integer, parameter :: PFTSZ = 12, KFROMTO(2) = [2, 9], NK = 8, BOX = 32, NSPACE = 100, WIDTH = 2

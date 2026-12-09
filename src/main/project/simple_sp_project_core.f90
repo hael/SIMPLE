@@ -467,122 +467,122 @@ contains
         src_path = get_fpath(projfile_src)
         call self_src%read(projfile_src)
         select case(trim(oritype))
-        case('ptcl2D','ptcl3D')
-            if(  self%os_ptcl2D%get_noris() /= self_src%os_ptcl2D%get_noris() .or.&
-                &self%os_ptcl3D%get_noris() /= self_src%os_ptcl3D%get_noris())then
-                THROW_HARD('Inconsistent # of ptcls in project files!')
-            endif
-            if( trim(oritype) == 'ptcl2D' )then
-                if( self_src%os_ptcl2D%get_noris() == 0 ) return
-                ! transfer eo, state, weight and alignement parameters. Defocus untouched
-                do iptcl=1,self%os_ptcl2D%get_noris()
-                    call self_src%os_ptcl2D%get_ori(iptcl, o_src)
-                    call self%os_ptcl2D%transfer_2Dparams(iptcl, o_src)
-                    call self%os_ptcl2D%set(iptcl,'state', self_src%os_ptcl2D%get(iptcl,'state'))
-                    call self%os_ptcl3D%set(iptcl,'state', self_src%os_ptcl2D%get(iptcl,'state'))
-                enddo
-            else
-                if( self_src%os_ptcl3D%get_noris() == 0 ) return
-                ! transfer eo, state, weight and alignement parameters. Defocus untouched
-                do iptcl=1,self%os_ptcl3D%get_noris()
-                    call self_src%os_ptcl3D%get_ori(iptcl, o_src)
-                    call self%os_ptcl3D%transfer_3Dparams(iptcl, o_src)
-                    call self%os_ptcl3D%set(iptcl,'state', self_src%os_ptcl3D%get(iptcl,'state'))
-                    call self%os_ptcl2D%set(iptcl,'state', self_src%os_ptcl3D%get(iptcl,'state'))
-                enddo
-            endif
-        case('stk')
-            if( self%os_stk%get_noris() /= self_src%os_stk%get_noris())then
-                THROW_HARD('Inconsistent # of stk/ptcls in project files!')
-            endif
-            nstks = self_src%os_stk%get_noris()
-            if( self_src%os_stk%get_top(nstks) /= self%os_ptcl2D%get_noris() )then
-                THROW_HARD('Inconsistent # of particles between stk & particles fields')
-            endif
-            if( nstks == 0 ) return
-            do istk = 1,nstks
-                err   = .false.
-                call self_src%os_stk%get_ori(istk, o_src)
-                call self%os_stk%get_ori(istk, o)
-                if( o%get_int('box') /= o_src%get_int('box') )then
-                    THROW_HARD('Inconsistent box size')
+            case('ptcl2D','ptcl3D')
+                if(  self%os_ptcl2D%get_noris() /= self_src%os_ptcl2D%get_noris() .or.&
+                    &self%os_ptcl3D%get_noris() /= self_src%os_ptcl3D%get_noris())then
+                    THROW_HARD('Inconsistent # of ptcls in project files!')
                 endif
-                if( .not.is_equal(o%get('smpd'),o_src%get('smpd')) )then
-                    THROW_HARD('Inconsistent sampling distance')
+                if( trim(oritype) == 'ptcl2D' )then
+                    if( self_src%os_ptcl2D%get_noris() == 0 ) return
+                    ! transfer eo, state, weight and alignement parameters. Defocus untouched
+                    do iptcl=1,self%os_ptcl2D%get_noris()
+                        call self_src%os_ptcl2D%get_ori(iptcl, o_src)
+                        call self%os_ptcl2D%transfer_2Dparams(iptcl, o_src)
+                        call self%os_ptcl2D%set(iptcl,'state', self_src%os_ptcl2D%get(iptcl,'state'))
+                        call self%os_ptcl3D%set(iptcl,'state', self_src%os_ptcl2D%get(iptcl,'state'))
+                    enddo
+                else
+                    if( self_src%os_ptcl3D%get_noris() == 0 ) return
+                    ! transfer eo, state, weight and alignement parameters. Defocus untouched
+                    do iptcl=1,self%os_ptcl3D%get_noris()
+                        call self_src%os_ptcl3D%get_ori(iptcl, o_src)
+                        call self%os_ptcl3D%transfer_3Dparams(iptcl, o_src)
+                        call self%os_ptcl3D%set(iptcl,'state', self_src%os_ptcl3D%get(iptcl,'state'))
+                        call self%os_ptcl2D%set(iptcl,'state', self_src%os_ptcl3D%get(iptcl,'state'))
+                    enddo
                 endif
-                if( o_src%isthere('stk') )then
-                    call o_src%getter('stk',stkfname)
-                    if( stkfname%to_char([1,1]).ne.'/' ) stkfname = src_path%to_char()//'/'//stkfname%to_char()
-                    absstkname = simple_abspath(stkfname, check_exists=.false.)
-                    if( file_exists(absstkname) )then
-                        call o_src%set('stk', absstkname)
+            case('stk')
+                if( self%os_stk%get_noris() /= self_src%os_stk%get_noris())then
+                    THROW_HARD('Inconsistent # of stk/ptcls in project files!')
+                endif
+                nstks = self_src%os_stk%get_noris()
+                if( self_src%os_stk%get_top(nstks) /= self%os_ptcl2D%get_noris() )then
+                    THROW_HARD('Inconsistent # of particles between stk & particles fields')
+                endif
+                if( nstks == 0 ) return
+                do istk = 1,nstks
+                    err   = .false.
+                    call self_src%os_stk%get_ori(istk, o_src)
+                    call self%os_stk%get_ori(istk, o)
+                    if( o%get_int('box') /= o_src%get_int('box') )then
+                        THROW_HARD('Inconsistent box size')
+                    endif
+                    if( .not.is_equal(o%get('smpd'),o_src%get('smpd')) )then
+                        THROW_HARD('Inconsistent sampling distance')
+                    endif
+                    if( o_src%isthere('stk') )then
+                        call o_src%getter('stk',stkfname)
+                        if( stkfname%to_char([1,1]).ne.'/' ) stkfname = src_path%to_char()//'/'//stkfname%to_char()
+                        absstkname = simple_abspath(stkfname, check_exists=.false.)
+                        if( file_exists(absstkname) )then
+                            call o_src%set('stk', absstkname)
+                        else
+                            err = .true.
+                        endif
                     else
                         err = .true.
                     endif
-                else
-                    err = .true.
-                endif
-                if( o_src%isthere('boxfile') )then
-                    call o_src%getter('boxfile',boxfname)
-                    if( boxfname%to_char([1,1]).ne.'/' ) boxfname = src_path%to_char()//'/'//boxfname%to_char()
-                    absboxname = simple_abspath(boxfname, check_exists=.false.)
-                    if( file_exists(absboxname) )then
-                        call o_src%set('boxfile', absboxname)
-                    else
-                        err = .true.
+                    if( o_src%isthere('boxfile') )then
+                        call o_src%getter('boxfile',boxfname)
+                        if( boxfname%to_char([1,1]).ne.'/' ) boxfname = src_path%to_char()//'/'//boxfname%to_char()
+                        absboxname = simple_abspath(boxfname, check_exists=.false.)
+                        if( file_exists(absboxname) )then
+                            call o_src%set('boxfile', absboxname)
+                        else
+                            err = .true.
+                        endif
                     endif
-                endif
-                if( err )then
-                    call o_src%print_ori
-                    write(logfhandle,*) absstkname%to_char()
-                    write(logfhandle,*) absboxname%to_char()
-                    THROW_HARD('Missing stack or boxfile!')
-                else
-                    call self%os_stk%set_ori(istk,o_src)
-                endif
-            enddo
-        case('mic')
-            if( self%os_mic%get_noris() /= self_src%os_mic%get_noris())then
-                THROW_HARD('Inconsistent # of movies/micrographs in project files!')
-            endif
-            nmics = self_src%os_mic%get_noris()
-            if( nmics == 0 ) return
-            do imic = 1,nmics
-                call self%os_mic%get_ori(imic, o)
-                call self_src%os_mic%get_ori(imic, o_src)
-                if(  o%get_int('xdim') /= o_src%get_int('xdim') .or.&
-                    &o%get_int('ydim') /= o_src%get_int('ydim'))then
-                    THROW_HARD('Inconsistent dimensions')
-                endif
-                if( .not.is_equal(o%get('smpd'),o_src%get('smpd')) )then
-                    THROW_HARD('Inconsistent sampling distance')
-                endif
-                if( o_src%isthere('movie') )then
-                    call o_src%getter('movie',movfname)
-                    if( movfname%to_char([1,1]).ne.'/' ) movfname = src_path%to_char()//'/'//movfname%to_char()
-                    absmovname = simple_abspath(movfname, check_exists=.false.)
-                    if( file_exists(absmovname) )then
-                        call o_src%set('movie', absmovname)
-                    else
-                        THROW_WARN('Movie could not be substituted: '//absmovname%to_char())
-                    endif
-                endif
-                if( o_src%isthere('intg') )then
-                    call o_src%getter('intg',micfname)
-                    if( micfname%to_char([1,1]).ne.'/' ) micfname = src_path%to_char()//'/'//micfname%to_char()
-                    absmicname = simple_abspath(micfname, check_exists=.false.)
-                    if( file_exists(absmicname) )then
-                        call o_src%set('movie', absmicname)
-                    else
+                    if( err )then
                         call o_src%print_ori
-                        write(logfhandle,*) absmicname%to_char()
-                        THROW_HARD('Missing micrograph!')
+                        write(logfhandle,*) absstkname%to_char()
+                        write(logfhandle,*) absboxname%to_char()
+                        THROW_HARD('Missing stack or boxfile!')
+                    else
+                        call self%os_stk%set_ori(istk,o_src)
                     endif
+                enddo
+            case('mic')
+                if( self%os_mic%get_noris() /= self_src%os_mic%get_noris())then
+                    THROW_HARD('Inconsistent # of movies/micrographs in project files!')
                 endif
-                call self%os_mic%set_ori(imic,o_src)
-            enddo
-        case DEFAULT
-            THROW_HARD('Invalid ORITYPE!')
+                nmics = self_src%os_mic%get_noris()
+                if( nmics == 0 ) return
+                do imic = 1,nmics
+                    call self%os_mic%get_ori(imic, o)
+                    call self_src%os_mic%get_ori(imic, o_src)
+                    if(  o%get_int('xdim') /= o_src%get_int('xdim') .or.&
+                        &o%get_int('ydim') /= o_src%get_int('ydim'))then
+                        THROW_HARD('Inconsistent dimensions')
+                    endif
+                    if( .not.is_equal(o%get('smpd'),o_src%get('smpd')) )then
+                        THROW_HARD('Inconsistent sampling distance')
+                    endif
+                    if( o_src%isthere('movie') )then
+                        call o_src%getter('movie',movfname)
+                        if( movfname%to_char([1,1]).ne.'/' ) movfname = src_path%to_char()//'/'//movfname%to_char()
+                        absmovname = simple_abspath(movfname, check_exists=.false.)
+                        if( file_exists(absmovname) )then
+                            call o_src%set('movie', absmovname)
+                        else
+                            THROW_WARN('Movie could not be substituted: '//absmovname%to_char())
+                        endif
+                    endif
+                    if( o_src%isthere('intg') )then
+                        call o_src%getter('intg',micfname)
+                        if( micfname%to_char([1,1]).ne.'/' ) micfname = src_path%to_char()//'/'//micfname%to_char()
+                        absmicname = simple_abspath(micfname, check_exists=.false.)
+                        if( file_exists(absmicname) )then
+                            call o_src%set('movie', absmicname)
+                        else
+                            call o_src%print_ori
+                            write(logfhandle,*) absmicname%to_char()
+                            THROW_HARD('Missing micrograph!')
+                        endif
+                    endif
+                    call self%os_mic%set_ori(imic,o_src)
+                enddo
+            case DEFAULT
+                THROW_HARD('Invalid ORITYPE!')
         end select
         call o%kill
         call o_src%kill
@@ -830,7 +830,7 @@ contains
         else if( ptcl_field%isthere(ind, 'ctf') )then
             call ptcl_field%getter(ind, 'ctf', ctfflag_str)
         else
-           ctfflag_str = 'no'
+            ctfflag_str = 'no'
         endif
         ctfflag = ctfflag_str%to_char()
     end function get_ctfflag
@@ -867,8 +867,8 @@ contains
                 ! # ptcl2D = # ptcl3D
                 get_n_insegment = self%get_nptcls()
                 if( get_n_insegment /= self%os_ptcl2D%get_noris() .or.&
-                   &get_n_insegment /= self%os_ptcl3D%get_noris() )then
-                   THROW_HARD('Inconstitent number of particles in STK/PTCL2D/PTCL3D segments; get_n_insegment')
+                    &get_n_insegment /= self%os_ptcl3D%get_noris() )then
+                    THROW_HARD('Inconstitent number of particles in STK/PTCL2D/PTCL3D segments; get_n_insegment')
                 endif
             case DEFAULT
                 call self%ptr2oritype(oritype, pos)
@@ -888,7 +888,7 @@ contains
             case('ptcl2D','ptcl3D')
                 ! # ptcl2D = # ptcl3D
                 if( self%os_ptcl2D%get_noris() /= self%os_ptcl3D%get_noris() )then
-                   THROW_HARD('Inconsistent number of particles in PTCL2D/PTCL3D segments; get_n_insegment_state')
+                    THROW_HARD('Inconsistent number of particles in PTCL2D/PTCL3D segments; get_n_insegment_state')
                 endif
         end select
         call self%ptr2oritype(oritype, pos)

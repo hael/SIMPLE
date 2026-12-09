@@ -15,7 +15,7 @@ public :: project_superset, COHORT_WARN_FRAC
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: MIN_COHORT_STATE_POP = 5    !< hard floor: cohort particles per inherited state
+integer, parameter :: MIN_COHORT_STATE_POP = 5 !< hard floor: cohort particles per inherited state
 real,    parameter :: COHORT_WARN_FRAC     = 0.05 !< warn below this fraction of the frozen population
 
 !> the validated superset relation of a current and a frozen project: the
@@ -26,7 +26,7 @@ type :: project_superset
     integer              :: nfrozen = 0, ncohort = 0, nnever_updated = 0, nretired = 0
     logical, allocatable :: l_frozen(:), l_retired(:), l_cohort(:)
     integer, allocatable :: nfrozen_state(:)
-    integer, allocatable :: saved_state2D(:)                           !< current ptcl2D states before masking
+    integer, allocatable :: saved_state2D(:) !< current ptcl2D states before masking
   contains
     procedure :: new
     procedure :: validate_cohort_states

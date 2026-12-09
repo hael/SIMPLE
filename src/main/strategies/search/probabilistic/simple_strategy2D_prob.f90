@@ -1,16 +1,16 @@
 !@descr: 2D strategy for probabilistic class assignment (the class drawn from the particle's row by the matcher's pipeline)
 module simple_strategy2D_prob
 use simple_pftc_srch_api
-use simple_polarft_calc,     only: SHERRSQ
+use simple_polarft_calc,       only: SHERRSQ
 use simple_eul_prob_tab_utils, only: record_shift_state, eulprob_corr_switch, posterior_temperature, &
     &temperature_or_argmin, prob_rnd_scope, inpl_quadrature
-use simple_rnd,              only: rnd_keyed, rnd_draw_key, RND_FAM_INPLQ
-use simple_strategy2D_alloc, only: s2D
-use simple_parameters,       only: parameters
-use simple_strategy2D,       only: strategy2D
-use simple_strategy2D_srch,  only: strategy2D_spec
-use simple_oris,             only: oris
-use simple_builder,          only: builder
+use simple_rnd,                only: rnd_keyed, rnd_draw_key, RND_FAM_INPLQ
+use simple_strategy2D_alloc,   only: s2D
+use simple_parameters,         only: parameters
+use simple_strategy2D,         only: strategy2D
+use simple_strategy2D_srch,    only: strategy2D_spec
+use simple_oris,               only: oris
+use simple_builder,            only: builder
 implicit none
 
 public :: strategy2D_prob
@@ -19,7 +19,7 @@ private
 #include "simple_local_flags.inc"
 
 type, extends(strategy2D) :: strategy2D_prob
-contains
+  contains
     procedure :: new  => new_prob
     procedure :: srch => srch_prob
     procedure :: kill => kill_prob

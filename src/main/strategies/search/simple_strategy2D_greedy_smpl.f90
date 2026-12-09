@@ -2,11 +2,11 @@
 module simple_strategy2D_greedy_smpl
 use simple_pftc_srch_api
 use simple_strategy2D_alloc, only: s2D
-use simple_parameters,      only: parameters
-use simple_strategy2D,      only: strategy2D
-use simple_strategy2D_srch, only: strategy2D_spec
-use simple_oris,            only: oris
-use simple_builder,         only: builder
+use simple_parameters,       only: parameters
+use simple_strategy2D,       only: strategy2D
+use simple_strategy2D_srch,  only: strategy2D_spec
+use simple_oris,             only: oris
+use simple_builder,          only: builder
 implicit none
 
 public :: strategy2D_greedy_smpl

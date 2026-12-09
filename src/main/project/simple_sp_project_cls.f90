@@ -96,8 +96,8 @@ contains
         cavg_inds = 0
         do icls = 1, ncls
             cavg_inds(icls) = icls
-          !  if( self%os_cls2D%get_int(icls,'pop') == 0 ) cls_mask(icls) = .false.
-           ! if( self%os_cls2D%get_state(icls)     == 0 ) cls_mask(icls) = .false.
+            !  if( self%os_cls2D%get_int(icls,'pop') == 0 ) cls_mask(icls) = .false.
+            ! if( self%os_cls2D%get_state(icls)     == 0 ) cls_mask(icls) = .false.
             if( self%os_cls2D%get_int(icls,'pop') == 0 ) then
                 cls_mask(icls)  = .false.
                 cavg_inds(icls) = 0

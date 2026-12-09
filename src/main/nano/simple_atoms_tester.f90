@@ -4,13 +4,13 @@
 module simple_atoms_tester
 use simple_test_utils
 use simple_defs
-use simple_defs_atoms, only: Z_PSEUDO_FIRST, Z_PSEUDO_LAST, get_lattice_params, get_element_Z_and_radius
-use simple_string, only: string
-use simple_syslib, only: del_file
-use simple_image,  only: image, unmemoize_mask_coords
-use simple_atoms,  only: atoms, parse_element_list
+use simple_defs_atoms,     only: Z_PSEUDO_FIRST, Z_PSEUDO_LAST, get_lattice_params, get_element_Z_and_radius
+use simple_string,         only: string
+use simple_syslib,         only: del_file
+use simple_image,          only: image, unmemoize_mask_coords
+use simple_atoms,          only: atoms, parse_element_list
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
-use simple_cmdline, only: cmdline
+use simple_cmdline,        only: cmdline
 !$ use omp_lib,    only: omp_get_max_threads, omp_set_num_threads
 implicit none
 private
@@ -22,7 +22,7 @@ character(len=*), parameter :: TMP_PSEUDO = 'tmp_atoms_tester_pseudo.pdb'
 
 !> a lattice lookup of an element the table lacks, which must stop
 type, extends(forked_process) :: lattice_lookup
-contains
+  contains
     procedure :: execute => lookup_missing_lattice
 end type lattice_lookup
 

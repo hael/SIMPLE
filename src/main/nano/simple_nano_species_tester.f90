@@ -2,8 +2,8 @@
 ! Samples are drawn here at fixed seeds from the class means, spreads and sizes each test states, and the
 ! fits are judged against those generating parameters.
 submodule (simple_nano_species) simple_nano_species_tester
-use simple_test_utils,   only: assert_true, assert_false, assert_int, assert_real, set_fixed_seed
-use simple_rnd,          only: gasdev
+use simple_test_utils, only: assert_true, assert_false, assert_int, assert_real, set_fixed_seed
+use simple_rnd,        only: gasdev
 implicit none
 
 contains
@@ -404,8 +404,8 @@ contains
             do j = 1,N
                 do i = 1,N
                     z(i,j,k) = 6. * exp(-real((i-6)**2 + (j-6)**2 + (k-6)**2) / 4.) +&
-                    &          5.5 * exp(-real((i-18)**2 + (j-12)**2 + (k-8)**2) / 4.) +&
-                    &          3. * exp(-real((i-12)**2 + (j-18)**2 + (k-18)**2) / 4.)
+                        &          5.5 * exp(-real((i-18)**2 + (j-12)**2 + (k-8)**2) / 4.) +&
+                        &          3. * exp(-real((i-12)**2 + (j-18)**2 + (k-18)**2) / 4.)
                 enddo
             enddo
         enddo

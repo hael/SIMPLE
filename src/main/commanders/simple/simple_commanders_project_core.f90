@@ -1,7 +1,7 @@
 !@descr: commanders for operating on projects (spproject) and associated files, the core stuff
 module simple_commanders_project_core
 use simple_commanders_api
-use simple_gui_communicator,       only: gui_communicator
+use simple_gui_communicator, only: gui_communicator
 implicit none
 #include "simple_local_flags.inc"
 
@@ -61,7 +61,7 @@ type, extends(commander_base) :: commander_aggregate_chunks
 end type commander_aggregate_chunks
 
 type, extends(commander_base) :: commander_extract_subproj
-contains
+  contains
     procedure :: execute      => exec_extract_subproj
 end type commander_extract_subproj
 
@@ -1130,7 +1130,7 @@ contains
         endif
         call gui_comm%kill()
         call simple_end('**** SELECTION NORMAL STOP ****')
-      contains
+    contains
 
         subroutine perform_states_selection
             use simple_srch_sort_loc, only: unique

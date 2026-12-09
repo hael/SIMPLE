@@ -3,7 +3,7 @@
 ! (simple_gpu_device_mlx.f90). Domain model: doc/implementation_notes/planned/mlx_backend_polar_matching.md.
 module simple_gpu_device
 use, intrinsic :: iso_fortran_env, only: int64
-use simple_string, only: string
+use simple_string,                 only: string
 implicit none
 
 public :: gpu_device
@@ -12,10 +12,10 @@ private
 ! a size or count the library does not report is -1, a name it does not report empty
 type :: gpu_device
     private
-    character(len=:), allocatable :: backend                     ! 'Metal', 'CUDA', 'CPU only' or 'none'
+    character(len=:), allocatable :: backend ! 'Metal', 'CUDA', 'CPU only' or 'none'
     character(len=:), allocatable :: name, architecture
-    character(len=:), allocatable :: library, runtime            ! mlx-fortran's build and MLX's runtime, for the log
-    character(len=:), allocatable :: why                         ! what the probe found missing, empty when nothing
+    character(len=:), allocatable :: library, runtime ! mlx-fortran's build and MLX's runtime, for the log
+    character(len=:), allocatable :: why ! what the probe found missing, empty when nothing
     integer(int64)                :: memory_size       = -1
     integer(int64)                :: max_buffer_length = -1
     integer(int64)                :: max_working_set   = -1

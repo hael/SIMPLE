@@ -30,8 +30,8 @@ use simple_defs_fname,      only: JOB_INFO_EXT
 use simple_fileio,          only: del_file, file_exists, read_exit_code, simple_chdir, simple_getcwd
 use simple_syslib,          only: simple_mkdir
 use simple_qsys_job_record, only: cancel_queued_job, check_job_lost
-use simple_cmdline,  only: cmdline
-use simple_qsys_env, only: qsys_env
+use simple_cmdline,         only: cmdline
+use simple_qsys_env,        only: qsys_env
 implicit none
 
 public :: qsys_async_job
@@ -45,13 +45,13 @@ integer, parameter :: ASYNC_JOB_FAILED  = 3 ! exited with a non-zero status
 
 type :: qsys_async_job
     private
-    type(string) :: dir             ! absolute job directory
+    type(string) :: dir ! absolute job directory
     type(string) :: label
     type(string) :: exit_code_fname ! absolute
-    integer      :: last_check = 0  ! the latest liveness check (check_job_lost)
-    integer      :: nmisses    = 0  ! liveness checks in a row that found the job gone
+    integer      :: last_check = 0 ! the latest liveness check (check_job_lost)
+    integer      :: nmisses    = 0 ! liveness checks in a row that found the job gone
     logical      :: l_started  = .false.
-contains
+  contains
     procedure :: start
     procedure :: start_seq
     procedure :: status

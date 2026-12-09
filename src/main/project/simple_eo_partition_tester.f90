@@ -7,12 +7,12 @@ use simple_projfile_utils, only: merge_selected_project_files
 implicit none
 
 integer,          parameter :: REFUSE_WORKER_MISSING = 1, REFUSE_MASTER_INCONSISTENT = 2
-character(len=*), parameter :: EO_PROJ               = 'eo_partition_test.simple'
+character(len=*), parameter :: EO_PROJ = 'eo_partition_test.simple'
 
 !> a process that must stop: the project's halves are refused
 type, extends(forked_process) :: refusing_partition
     integer :: what = REFUSE_WORKER_MISSING
-contains
+  contains
     procedure :: execute => refuse_partition
 end type refusing_partition
 

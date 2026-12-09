@@ -4,12 +4,12 @@
 ! _nu_filt references, _nu_locres, and the handoff (finest bank member). Contract: doc/policies/NU/nonuniform_filtering_policy.md.
 module simple_nu_state_filter
 use simple_core_module_api
-use simple_defs_automask,     only: ORDER_ENVMASK_FBODY
-use simple_image,            only: image
-use simple_image_msk,        only: image_msk
-use simple_parameters,       only: parameters
-use simple_string_utils,     only: fmt_dec, log_item
-use simple_nu_filter,        only: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, &
+use simple_defs_automask, only: ORDER_ENVMASK_FBODY
+use simple_image,         only: image
+use simple_image_msk,     only: image_msk
+use simple_parameters,    only: parameters
+use simple_string_utils,  only: fmt_dec, log_item
+use simple_nu_filter,     only: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, &
     &cleanup_nu_filter, print_nu_filtmap_lowpass_stats, analyze_filtmap_neighbor_continuity, &
     &NU_DEV_OUTPUT, get_nu_filtmap_finest_selected_lp, NU_ALIGN_LP_MIN_SIGNAL_PCT, &
     &get_nu_filter_bank_finest_lp, nu_display_field, nu_display_maps, &
@@ -68,7 +68,7 @@ contains
         class(string),                           intent(in)    :: volname, eonames(2)
         real,                                    intent(out)   :: align_lp
         type(nu_state_filter_timings), optional, intent(inout) :: timings
-        class(image), optional,                  intent(in)    :: base_support       !< the support that constrained the base pair (PCG)
+        class(image), optional,                  intent(in)    :: base_support !< the support that constrained the base pair (PCG)
         logical, optional,                       intent(in)    :: l_base_constrained !< the base pair was solved on base_support, not the sphere
         character(len=*), optional,              intent(out)   :: support_kind
         type(nu_iteration_display), optional,    intent(in)    :: display

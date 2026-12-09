@@ -2,10 +2,10 @@
 ! Model and file: doc/implementation_notes/planned/dose_filter3D.md, section 12
 module simple_dose_curve
 use simple_defs
-use simple_error,        only: simple_exception
-use simple_fileio,       only: fopen, fclose, fileiochk
-use simple_string,       only: string
-use simple_string_utils, only: int2str, realdp2str
+use simple_error,                  only: simple_exception
+use simple_fileio,                 only: fopen, fclose, fileiochk
+use simple_string,                 only: string
+use simple_string_utils,           only: int2str, realdp2str
 use, intrinsic :: iso_fortran_env, only: iostat_end
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 implicit none
@@ -16,7 +16,7 @@ public :: run_all_dose_curve_tests
 private
 
 character(len=*), parameter :: VERSION_LINE = '# SIMPLE dose curve 1'
-integer,          parameter :: NHEADER      = 7        !< program kv dose_per_fraction band line contrast nknots
+integer,          parameter :: NHEADER      = 7 !< program kv dose_per_fraction band line contrast nknots
 real(dp),         parameter :: KV_ATOL      = 1.e-3_dp
 real(dp),         parameter :: DOSE_RTOL    = 1.e-5_dp !< the saved dose per fraction is single precision
 
@@ -26,9 +26,9 @@ type :: dose_curve
     real(dp)              :: kv       = 0._dp, dose_per_fraction = 0._dp, hp = 0._dp, lp = 0._dp
     real(dp)              :: b0       = 0._dp, beta = 0._dp, lnc0 = 0._dp, gamma = 0._dp
     integer, allocatable  :: ffrom(:), fto(:) !< (nknots) movie fractions of each window
-    real(dp), allocatable :: dose(:)          !< (nknots) scaled dose at the window centre
-    real(dp), allocatable :: c(:), b(:)       !< (nknots) contrast and B-factor relative to window 1
-    logical, allocatable  :: used(:)          !< (nknots) the window's attenuation was fitted
+    real(dp), allocatable :: dose(:) !< (nknots) scaled dose at the window centre
+    real(dp), allocatable :: c(:), b(:) !< (nknots) contrast and B-factor relative to window 1
+    logical, allocatable  :: used(:) !< (nknots) the window's attenuation was fitted
     logical               :: l_exists = .false.
   contains
     procedure          :: new
@@ -233,7 +233,7 @@ contains
         ok = self%validate(message)
         if( .not. ok ) call self%kill
 
-      contains
+    contains
 
         integer function header_slot( k ) result( s )
             character(len=*), intent(in) :: k

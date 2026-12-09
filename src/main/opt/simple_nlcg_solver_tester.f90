@@ -19,9 +19,9 @@ implicit none
 private
 public :: run_all_nlcg_solver_tests
 
-integer, parameter :: NQ  = 24         !< size of the quadratic
-integer, parameter :: NL  = 16         !< size of the nonlinear least squares
-real,    parameter :: CPL = 0.3        !< coupling of the nonlinear residuals
+integer, parameter :: NQ  = 24 !< size of the quadratic
+integer, parameter :: NL  = 16 !< size of the nonlinear least squares
+real,    parameter :: CPL = 0.3 !< coupling of the nonlinear residuals
 
 !> 1/2 x'Ax - b'x with a Jacobi preconditioner
 type, extends(nlcg_objective) :: quad_obj

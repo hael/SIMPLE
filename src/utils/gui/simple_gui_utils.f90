@@ -1,8 +1,8 @@
 !@descr: various GUI utility functions
 module simple_gui_utils
 use simple_core_module_api
-use simple_image,      only: image
-use simple_stack_io,   only: stack_io
+use simple_image,    only: image
+use simple_stack_io, only: stack_io
 #include "simple_local_flags.inc"
 
 contains
@@ -113,7 +113,7 @@ contains
         call img_pad%kill()
         call img_jpeg%kill()
 
-      contains
+    contains
 
         !> the montage in colour, scaled between its extremes as the grey writer does, a frame of FRAME_PX around
         !! each placed tile whose image has a code

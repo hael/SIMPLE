@@ -1,7 +1,7 @@
 !@descr: mirrored polar references, state/bank isolation and FFT scores against analytic and brute-force oracles
 submodule (simple_polarft_calc) simple_polarft_mirr_tester
-use simple_sym,          only: sym
-use simple_test_utils,   only: assert_real, assert_int, assert_true, set_fixed_seed
+use simple_sym,        only: sym
+use simple_test_utils, only: assert_real, assert_int, assert_true, set_fixed_seed
 implicit none
 character(len=2), parameter :: GROUPS(*) = [character(len=2) :: 'c1','c3','d2','d7','t','o','i']
 

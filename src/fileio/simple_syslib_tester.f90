@@ -7,7 +7,7 @@ use simple_test_utils
 implicit none
 private
 public :: run_all_syslib_tests
-type(string) :: test_root    ! base test directory
+type(string) :: test_root ! base test directory
 type(string) :: original_cwd ! cwd to restore
 
 contains

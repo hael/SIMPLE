@@ -34,7 +34,7 @@ contains
         complex, parameter :: J = (0, 1) ! Complex identity: j = sqrt(-1)
         real    :: val
         complex :: Bn, Kn ! Normalized Butterworth polynomial, its derivative and its reciprocal
-        complex :: js     ! frequency is multiplied by the complex identity j
+        complex :: js ! frequency is multiplied by the complex identity j
         integer :: k
         Bn  = (0., 0.)
         if (s/fc < 100) then

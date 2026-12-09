@@ -527,301 +527,301 @@ contains
         call json%print(json_root, logfhandle)
         write(logfhandle, *)
         call tmp_ori%kill
-        contains
+    contains
 
-            subroutine calculate_histogram( seg_oris )
-                type(oris), intent(in) :: seg_oris
-                type(json_value), pointer     :: data, labels
-                real,             allocatable :: rvec(:)
-                type(histogram) :: histgrm
-                integer         :: n_bins, i
-                n_bins = 20
-                if( .not. present(sort_key) ) return   ! the histogram is of the sort key
-                if(hist .eq. 'yes') then
-                    if((.not. sort_key .eq. '') .and. (.not. sort_key .eq. 'n')) then
-                        call json%create_object(json_hist,'histogram')
-                        call json%create_array(data,     "data")
-                        call json%create_array(labels,   "labels")
-                        rvec = seg_oris%get_all(sort_key)
-                        call histgrm%new(n_bins, rvec)
-                        do i=1, n_bins
-                            call json%add(data,   '', dble(histgrm%get(i)))
-                            call json%add(labels, '', dble(histgrm%get_x(i)))
-                        end do
-                        call json%add(json_hist, data)
-                        call json%add(json_hist, labels)
-                        call json%add(json_root, json_hist)
-                        call histgrm%kill()
-                    end if
-                end if
-            end subroutine calculate_histogram
-
-            subroutine calculate_plot( seg_oris )
-                type(oris), intent(in) :: seg_oris
-                type(json_value), pointer     :: data, xy
-                real,             allocatable :: rvecx(:), rvecy(:)
-                integer :: i
-                if( .not. present(sort_key) ) return   ! the plot is plot_key against the sort key
-                if((.not. sort_key .eq. '') .and. (.not. plot_key .eq. '')) then
-                    call json%create_object(json_plot, 'plot')
+        subroutine calculate_histogram( seg_oris )
+            type(oris), intent(in) :: seg_oris
+            type(json_value), pointer     :: data, labels
+            real,             allocatable :: rvec(:)
+            type(histogram) :: histgrm
+            integer         :: n_bins, i
+            n_bins = 20
+            if( .not. present(sort_key) ) return ! the histogram is of the sort key
+            if(hist .eq. 'yes') then
+                if((.not. sort_key .eq. '') .and. (.not. sort_key .eq. 'n')) then
+                    call json%create_object(json_hist,'histogram')
                     call json%create_array(data,     "data")
-                    rvecx = seg_oris%get_all(sort_key)
-                    rvecy = seg_oris%get_all(plot_key)
-                    if(size(rvecx) .eq. size(rvecy)) then
-                        do i = 1, size(rvecx)
-                            call json%create_object(xy, 'xy')
-                            if(sort_key == 'n') then
-                                call json%add(xy, 'x', dble(i))
-                            else
-                                call json%add(xy, 'x', dble(rvecx(i)))
-                            endif
-                            call json%add(xy, 'y', dble(rvecy(i)))
-                            call json%add(data, xy)
-                        enddo
-                    endif
-                    call json%add(json_plot, data)
-                    call json%add(json_root, json_plot)
+                    call json%create_array(labels,   "labels")
+                    rvec = seg_oris%get_all(sort_key)
+                    call histgrm%new(n_bins, rvec)
+                    do i=1, n_bins
+                        call json%add(data,   '', dble(histgrm%get(i)))
+                        call json%add(labels, '', dble(histgrm%get_x(i)))
+                    end do
+                    call json%add(json_hist, data)
+                    call json%add(json_hist, labels)
+                    call json%add(json_root, json_hist)
+                    call histgrm%kill()
+                end if
+            end if
+        end subroutine calculate_histogram
+
+        subroutine calculate_plot( seg_oris )
+            type(oris), intent(in) :: seg_oris
+            type(json_value), pointer     :: data, xy
+            real,             allocatable :: rvecx(:), rvecy(:)
+            integer :: i
+            if( .not. present(sort_key) ) return ! the plot is plot_key against the sort key
+            if((.not. sort_key .eq. '') .and. (.not. plot_key .eq. '')) then
+                call json%create_object(json_plot, 'plot')
+                call json%create_array(data,     "data")
+                rvecx = seg_oris%get_all(sort_key)
+                rvecy = seg_oris%get_all(plot_key)
+                if(size(rvecx) .eq. size(rvecy)) then
+                    do i = 1, size(rvecx)
+                        call json%create_object(xy, 'xy')
+                        if(sort_key == 'n') then
+                            call json%add(xy, 'x', dble(i))
+                        else
+                            call json%add(xy, 'x', dble(rvecx(i)))
+                        endif
+                        call json%add(xy, 'y', dble(rvecy(i)))
+                        call json%add(data, xy)
+                    enddo
                 endif
-            end subroutine calculate_plot
+                call json%add(json_plot, data)
+                call json%add(json_root, json_plot)
+            endif
+        end subroutine calculate_plot
 
-            subroutine calculate_optics_plot()
-                type(json_value), pointer :: optics_plot, datasets, dataset, data, xy
-                integer :: i, j, ogid
-                if(self%os_optics%get_noris() .eq. 0)   return
-                if(self%os_mic%get_noris()    .eq. 0)   return
-                if(.not. self%os_mic%isthere('ogid'))   return
-                if(.not. self%os_mic%isthere('shiftx')) return
-                if(.not. self%os_mic%isthere('shifty')) return
-                call json%create_object(optics_plot, 'assignments')
-                call json%add(optics_plot, 'type', 'plot_scatter')
-                call json%create_array(datasets, 'datasets')
-                ! a group by its id, which need not be its row (stream optics groups keep theirs)
-                do i = 1, self%os_optics%get_noris()
-                    ogid = self%os_optics%get_int(i, 'ogid')
-                    call json%create_object(dataset, 'dataset')
-                    call json%create_array(data, 'data')
-                    call json%add(dataset, 'label', 'optics group ' // int2str(ogid))
-                    do j = 1, self%os_mic%get_noris()
-                        if(self%os_mic%get_int(j, 'ogid') == ogid) then
-                            call json%create_object(xy, 'xy')
-                            call json%add(xy, 'x', dble(self%os_mic%get(j, 'shiftx')))
-                            call json%add(xy, 'y', dble(self%os_mic%get(j, 'shifty')))
-                            call json%add(data, xy)
-                        end if
-                    end do
-                    call json%add(dataset,  data)
-                    call json%add(datasets, dataset)
-                end do
-                call json%add(optics_plot, datasets)
-                call json%add(json_root,   optics_plot)
-            end subroutine calculate_optics_plot
-
-            subroutine calculate_indices( seg_oris )
-                type(oris), intent(in) :: seg_oris
-                integer, allocatable :: order(:), tmp_inds(:)
-                integer :: i
-                if( .not. fromto_present ) ffromto = [1,noris]
-                if( .not. sort_ascending)  ffromto = [noris - ffromto(2) + 1, noris - ffromto(1) + 1]
-                allocate(indices(ffromto(2) - ffromto(1) + 1))
-                if(ffromto(1) .gt. 1)     allocate(indices_pre(ffromto(1) - 1))
-                if(ffromto(2) .lt. noris) allocate(indices_post(noris - ffromto(2)))
-                if(sort) then
-                    order = sort_oris(seg_oris)
-                    indices(:) = order(ffromto(1):ffromto(2))
-                    if(allocated(indices_pre))  indices_pre(:)  = order(:ffromto(1) - 1)
-                    if(allocated(indices_post)) indices_post(:) = order(ffromto(2) + 1:)
-                    deallocate(order)
-                else
-                    do i=1, size(indices)
-                        indices(i) = ffromto(1) + i - 1
-                    end do
-                    if(allocated(indices_pre)) then
-                        do i=1, size(indices_pre)
-                            indices_pre(i) = i
-                        end do
+        subroutine calculate_optics_plot()
+            type(json_value), pointer :: optics_plot, datasets, dataset, data, xy
+            integer :: i, j, ogid
+            if(self%os_optics%get_noris() .eq. 0)   return
+            if(self%os_mic%get_noris()    .eq. 0)   return
+            if(.not. self%os_mic%isthere('ogid'))   return
+            if(.not. self%os_mic%isthere('shiftx')) return
+            if(.not. self%os_mic%isthere('shifty')) return
+            call json%create_object(optics_plot, 'assignments')
+            call json%add(optics_plot, 'type', 'plot_scatter')
+            call json%create_array(datasets, 'datasets')
+            ! a group by its id, which need not be its row (stream optics groups keep theirs)
+            do i = 1, self%os_optics%get_noris()
+                ogid = self%os_optics%get_int(i, 'ogid')
+                call json%create_object(dataset, 'dataset')
+                call json%create_array(data, 'data')
+                call json%add(dataset, 'label', 'optics group ' // int2str(ogid))
+                do j = 1, self%os_mic%get_noris()
+                    if(self%os_mic%get_int(j, 'ogid') == ogid) then
+                        call json%create_object(xy, 'xy')
+                        call json%add(xy, 'x', dble(self%os_mic%get(j, 'shiftx')))
+                        call json%add(xy, 'y', dble(self%os_mic%get(j, 'shifty')))
+                        call json%add(data, xy)
                     end if
-                    if(allocated(indices_post)) then
-                        do i=1, size(indices_post)
-                            indices_post(i) = ffromto(2) + i
-                        end do
+                end do
+                call json%add(dataset,  data)
+                call json%add(datasets, dataset)
+            end do
+            call json%add(optics_plot, datasets)
+            call json%add(json_root,   optics_plot)
+        end subroutine calculate_optics_plot
+
+        subroutine calculate_indices( seg_oris )
+            type(oris), intent(in) :: seg_oris
+            integer, allocatable :: order(:), tmp_inds(:)
+            integer :: i
+            if( .not. fromto_present ) ffromto = [1,noris]
+            if( .not. sort_ascending)  ffromto = [noris - ffromto(2) + 1, noris - ffromto(1) + 1]
+            allocate(indices(ffromto(2) - ffromto(1) + 1))
+            if(ffromto(1) .gt. 1)     allocate(indices_pre(ffromto(1) - 1))
+            if(ffromto(2) .lt. noris) allocate(indices_post(noris - ffromto(2)))
+            if(sort) then
+                order = sort_oris(seg_oris)
+                indices(:) = order(ffromto(1):ffromto(2))
+                if(allocated(indices_pre))  indices_pre(:)  = order(:ffromto(1) - 1)
+                if(allocated(indices_post)) indices_post(:) = order(ffromto(2) + 1:)
+                deallocate(order)
+            else
+                do i=1, size(indices)
+                    indices(i) = ffromto(1) + i - 1
+                end do
+                if(allocated(indices_pre)) then
+                    do i=1, size(indices_pre)
+                        indices_pre(i) = i
+                    end do
+                end if
+                if(allocated(indices_post)) then
+                    do i=1, size(indices_post)
+                        indices_post(i) = ffromto(2) + i
+                    end do
+                end if
+            end if
+            if(.not. sort_ascending)then
+                call reverse(indices)
+                ! the GUI reads indices_pre/indices_post as the records above/below the window as
+                ! displayed; in a descending view those are the ascending tail and head, in display order
+                call move_alloc(indices_pre,  tmp_inds)
+                call move_alloc(indices_post, indices_pre)
+                call move_alloc(tmp_inds,     indices_post)
+                if(allocated(indices_pre))  call reverse(indices_pre)
+                if(allocated(indices_post)) call reverse(indices_post)
+            endif
+        end subroutine calculate_indices
+
+        subroutine add_fsc( iori_l )
+            integer, intent(in) :: iori_l
+            type(json_value), pointer     :: fsc_json, datasets, dataset, data, labels
+            real,             allocatable :: fsc(:), res(:)
+            type(string) :: fscfile
+            real         :: smpd_l, box_l, fsc05, fsc0143
+            integer      :: ifsc, fsc05_crossed_bin, fsc0143_crossed_bin
+            logical      :: fsc05_crossed, fsc0143_crossed
+            if(.not. vol_oris%get_noris() .eq. fsc_oris%get_noris()) return
+            if(.not. vol_oris%isthere(iori_l, "smpd")) return
+            if(.not. fsc_oris%isthere(iori_l, "fsc")) return
+            if(.not. fsc_oris%isthere(iori_l, "box")) return
+            call fsc_oris%getter(iori_l, "fsc", fscfile)
+            smpd_l = vol_oris%get(iori_l, "smpd")
+            box_l  = fsc_oris%get(iori_l, "box")
+            if(.not. file_exists(fscfile)) THROW_HARD('fsc file doesnt exist; print_segment_json')
+            fsc = file2rarr(fscfile)
+            res = get_resarr(int(box_l), smpd_l)
+            call json%create_object(fsc_json, 'fsc')
+            call json%add(fsc_json, 'type', "plot_bar")
+            call json%create_array(datasets, "datasets")
+            call json%create_array(data,     "data")
+            call json%create_array(labels,   "labels")
+            call json%create_object(dataset, "dataset")
+            fsc05_crossed   = .false.
+            fsc0143_crossed = .false.
+            ! FSC never above a threshold: lowest-resolution shell; never below it: last shell
+            fsc05               = res(1)
+            fsc0143             = res(1)
+            fsc05_crossed_bin   = size(fsc)
+            fsc0143_crossed_bin = size(fsc)
+            do ifsc=1, size(fsc)
+                if(.not. fsc05_crossed) then
+                    if(fsc(ifsc) .gt. 0.5) then
+                        fsc05 = res(ifsc)
+                    else
+                        fsc05_crossed = .true.
+                        fsc05_crossed_bin = ifsc
                     end if
                 end if
-                if(.not. sort_ascending)then
-                    call reverse(indices)
-                    ! the GUI reads indices_pre/indices_post as the records above/below the window as
-                    ! displayed; in a descending view those are the ascending tail and head, in display order
-                    call move_alloc(indices_pre,  tmp_inds)
-                    call move_alloc(indices_post, indices_pre)
-                    call move_alloc(tmp_inds,     indices_post)
-                    if(allocated(indices_pre))  call reverse(indices_pre)
-                    if(allocated(indices_post)) call reverse(indices_post)
-                endif
-            end subroutine calculate_indices
-
-            subroutine add_fsc( iori_l )
-                integer, intent(in) :: iori_l
-                type(json_value), pointer     :: fsc_json, datasets, dataset, data, labels
-                real,             allocatable :: fsc(:), res(:)
-                type(string) :: fscfile
-                real         :: smpd_l, box_l, fsc05, fsc0143
-                integer      :: ifsc, fsc05_crossed_bin, fsc0143_crossed_bin
-                logical      :: fsc05_crossed, fsc0143_crossed
-                if(.not. vol_oris%get_noris() .eq. fsc_oris%get_noris()) return
-                if(.not. vol_oris%isthere(iori_l, "smpd")) return
-                if(.not. fsc_oris%isthere(iori_l, "fsc")) return
-                if(.not. fsc_oris%isthere(iori_l, "box")) return
-                call fsc_oris%getter(iori_l, "fsc", fscfile)
-                smpd_l = vol_oris%get(iori_l, "smpd")
-                box_l  = fsc_oris%get(iori_l, "box")
-                if(.not. file_exists(fscfile)) THROW_HARD('fsc file doesnt exist; print_segment_json')
-                fsc = file2rarr(fscfile)
-                res = get_resarr(int(box_l), smpd_l)
-                call json%create_object(fsc_json, 'fsc')
-                call json%add(fsc_json, 'type', "plot_bar")
-                call json%create_array(datasets, "datasets")
-                call json%create_array(data,     "data")
-                call json%create_array(labels,   "labels")
-                call json%create_object(dataset, "dataset")
-                fsc05_crossed   = .false.
-                fsc0143_crossed = .false.
-                ! FSC never above a threshold: lowest-resolution shell; never below it: last shell
-                fsc05               = res(1)
-                fsc0143             = res(1)
-                fsc05_crossed_bin   = size(fsc)
-                fsc0143_crossed_bin = size(fsc)
-                do ifsc=1, size(fsc)
-                    if(.not. fsc05_crossed) then
-                        if(fsc(ifsc) .gt. 0.5) then
-                            fsc05 = res(ifsc)
-                        else
-                            fsc05_crossed = .true.
-                            fsc05_crossed_bin = ifsc
-                        end if
-                    end if
-                    if(.not. fsc0143_crossed) then
-                        if(fsc(ifsc) .gt. 0.143) then
-                            fsc0143 = res(ifsc)
-                        else
-                            fsc0143_crossed = .true.
-                            fsc0143_crossed_bin = ifsc
-                        end if
-                    end if
-                    call json%add(data,   '', dble(fsc(ifsc)))
-                    call json%add(labels, '', dble(res(ifsc)))
-                end do
-                call json%add(dataset, 'borderColor', "rgba(30, 144, 255, 0.5)")
-                call json%add(dataset, 'pointStyle', .false.)
-                call json%add(dataset, 'cubicInterpolationMode', 'monotone')
-                call json%add(dataset, 'tension', dble(0.4))
-                call json%add(dataset, data)
-                call json%add(datasets, dataset)
-                call json%add(fsc_json, datasets)
-                call json%add(fsc_json, labels)
-                call json%add(json_ori, fsc_json)
-                call json%add(json_ori, 'fsc05',   dble(fsc05))
-                call json%add(json_ori, 'fsc0143', dble(fsc0143))
-                call json%add(json_ori, 'fsc05bin',   fsc05_crossed_bin)
-                call json%add(json_ori, 'fsc0143bin', fsc0143_crossed_bin)
-                call fscfile%kill
-            end subroutine add_fsc
-
-            subroutine add_oriplot( iori_l )
-                integer, intent(in) :: iori_l
-                type(json_value), pointer     :: oriplot_json, datasets, dataset, data, xy
-                integer,          allocatable :: projection_counts(:,:)
-                integer :: iptcl, state, proj, iproj, idataset, max(2)
-                if(.not. self%os_ptcl3D%isthere("state")) return
-                allocate(projection_counts(size(projections, 1), 2))
-                projection_counts = 0
-                do iptcl=1, self%os_ptcl3D%get_noris()
-                    state = self%os_ptcl3D%get_int(iptcl, "state")
-                    proj  = self%os_ptcl3D%get_int(iptcl, "proj")
-                    if(state .ne. iori_l) cycle
-                    projection_counts(proj, 1) = projection_counts(proj, 1) + 1
-                end do
-                max = maxval(projection_counts, 1)
-                do iproj = 1, size(projection_counts, 1)
-                    if(projection_counts(iproj, 1) .gt. ceiling(max(1)/10.0)) then
-                        projection_counts(iproj, 2) = 1
-                    else if (projection_counts(iproj, 1) .gt. ceiling(max(1)/100.0)) then
-                        projection_counts(iproj, 2) = 2
-                    else if (projection_counts(iproj, 1) .gt. ceiling(max(1)/1000.0)) then
-                        projection_counts(iproj, 2) = 3
+                if(.not. fsc0143_crossed) then
+                    if(fsc(ifsc) .gt. 0.143) then
+                        fsc0143 = res(ifsc)
                     else
-                        projection_counts(iproj, 2) = 4
+                        fsc0143_crossed = .true.
+                        fsc0143_crossed_bin = ifsc
                     end if
-                end do
-                call json%create_object(oriplot_json, 'orientations')
-                call json%add(oriplot_json, 'type', "plot_scatter")
-                call json%create_array(datasets, 'datasets')
-                do idataset = 1, 4
-                    call json%create_object(dataset, 'dataset')
-                    call json%create_array(data, 'data')
-                    call json%add(dataset, 'label', 'logfold population ' // int2str(idataset))
-                    if(idataset .eq. 1) call json%add(dataset, 'backgroundColor', "rgb(255, 99,  71 )")
-                    if(idataset .eq. 2) call json%add(dataset, 'backgroundColor', "rgb(255, 215, 0  )")
-                    if(idataset .eq. 3) call json%add(dataset, 'backgroundColor', "rgb(60,  179, 113)")
-                    if(idataset .eq. 4) call json%add(dataset, 'backgroundColor', "rgb(30,  144, 255)")
-                    do iproj = 1, size(projection_counts, 1)
-                        if(projection_counts(iproj, 2) .ne. idataset) cycle
-                        if(projection_counts(iproj, 1) .eq. 0) cycle
-                        call json%create_object(xy, 'xy')
-                        call json%add(xy, 'x', dble(projections(iproj, 2)))
-                        call json%add(xy, 'y', dble(projections(iproj, 3)))
-                        call json%add(data, xy)
-                    end do
-                    call json%add(dataset,      data)
-                    call json%add(datasets,     dataset)
-                end do
-                call json%add(oriplot_json, datasets)
-                call json%add(json_ori,     oriplot_json)
-                if(allocated(projection_counts)) deallocate(projection_counts)
-            end subroutine add_oriplot
+                end if
+                call json%add(data,   '', dble(fsc(ifsc)))
+                call json%add(labels, '', dble(res(ifsc)))
+            end do
+            call json%add(dataset, 'borderColor', "rgba(30, 144, 255, 0.5)")
+            call json%add(dataset, 'pointStyle', .false.)
+            call json%add(dataset, 'cubicInterpolationMode', 'monotone')
+            call json%add(dataset, 'tension', dble(0.4))
+            call json%add(dataset, data)
+            call json%add(datasets, dataset)
+            call json%add(fsc_json, datasets)
+            call json%add(fsc_json, labels)
+            call json%add(json_ori, fsc_json)
+            call json%add(json_ori, 'fsc05',   dble(fsc05))
+            call json%add(json_ori, 'fsc0143', dble(fsc0143))
+            call json%add(json_ori, 'fsc05bin',   fsc05_crossed_bin)
+            call json%add(json_ori, 'fsc0143bin', fsc0143_crossed_bin)
+            call fscfile%kill
+        end subroutine add_fsc
 
-            function sort_oris( seg_oris ) result( arr )
-                type(oris), intent(in) :: seg_oris
-                integer, allocatable :: arr(:)
-                real,    allocatable :: sort_vals(:)
-                if(.not. seg_oris%isthere(sort_key)) THROW_HARD('invalid sort key; print_segment_json')
-                if(seg_oris%ischar(1, sort_key))     THROW_HARD('sort values are characters; print_segment_json')
-                sort_vals = seg_oris%get_all(sort_key)
-                allocate(arr(size(sort_vals)))
-                do iori=1,size(sort_vals)
-                    arr(iori) = iori
+        subroutine add_oriplot( iori_l )
+            integer, intent(in) :: iori_l
+            type(json_value), pointer     :: oriplot_json, datasets, dataset, data, xy
+            integer,          allocatable :: projection_counts(:,:)
+            integer :: iptcl, state, proj, iproj, idataset, max(2)
+            if(.not. self%os_ptcl3D%isthere("state")) return
+            allocate(projection_counts(size(projections, 1), 2))
+            projection_counts = 0
+            do iptcl=1, self%os_ptcl3D%get_noris()
+                state = self%os_ptcl3D%get_int(iptcl, "state")
+                proj  = self%os_ptcl3D%get_int(iptcl, "proj")
+                if(state .ne. iori_l) cycle
+                projection_counts(proj, 1) = projection_counts(proj, 1) + 1
+            end do
+            max = maxval(projection_counts, 1)
+            do iproj = 1, size(projection_counts, 1)
+                if(projection_counts(iproj, 1) .gt. ceiling(max(1)/10.0)) then
+                    projection_counts(iproj, 2) = 1
+                else if (projection_counts(iproj, 1) .gt. ceiling(max(1)/100.0)) then
+                    projection_counts(iproj, 2) = 2
+                else if (projection_counts(iproj, 1) .gt. ceiling(max(1)/1000.0)) then
+                    projection_counts(iproj, 2) = 3
+                else
+                    projection_counts(iproj, 2) = 4
+                end if
+            end do
+            call json%create_object(oriplot_json, 'orientations')
+            call json%add(oriplot_json, 'type', "plot_scatter")
+            call json%create_array(datasets, 'datasets')
+            do idataset = 1, 4
+                call json%create_object(dataset, 'dataset')
+                call json%create_array(data, 'data')
+                call json%add(dataset, 'label', 'logfold population ' // int2str(idataset))
+                if(idataset .eq. 1) call json%add(dataset, 'backgroundColor', "rgb(255, 99,  71 )")
+                if(idataset .eq. 2) call json%add(dataset, 'backgroundColor', "rgb(255, 215, 0  )")
+                if(idataset .eq. 3) call json%add(dataset, 'backgroundColor', "rgb(60,  179, 113)")
+                if(idataset .eq. 4) call json%add(dataset, 'backgroundColor', "rgb(30,  144, 255)")
+                do iproj = 1, size(projection_counts, 1)
+                    if(projection_counts(iproj, 2) .ne. idataset) cycle
+                    if(projection_counts(iproj, 1) .eq. 0) cycle
+                    call json%create_object(xy, 'xy')
+                    call json%add(xy, 'x', dble(projections(iproj, 2)))
+                    call json%add(xy, 'y', dble(projections(iproj, 3)))
+                    call json%add(data, xy)
                 end do
-                call hpsort(sort_vals, arr)
-                deallocate(sort_vals)
-            end function sort_oris
+                call json%add(dataset,      data)
+                call json%add(datasets,     dataset)
+            end do
+            call json%add(oriplot_json, datasets)
+            call json%add(json_ori,     oriplot_json)
+            if(allocated(projection_counts)) deallocate(projection_counts)
+        end subroutine add_oriplot
 
-            subroutine get_projections( noris_l )
-                integer, intent(in) :: noris_l
-                real    :: minproj, maxproj, e1, e2
-                integer :: iproj, iptcl, proj, state
-                if(.not. self%os_ptcl3D%isthere("state")) return
-                if(.not. self%os_ptcl3D%isthere("proj"))  return
-                if(.not. self%os_ptcl3D%isthere("e1"))    return
-                if(.not. self%os_ptcl3D%isthere("e2"))    return
-                call self%os_ptcl3D%minmax("proj", minproj, maxproj)
-                allocate(projections(int(maxproj), 3))
-                do iproj=1, int(maxproj)
-                    projections(iproj, 1) = 0.0 !active
-                    projections(iproj, 2) = 0.0 !e1
-                    projections(iproj, 3) = 0.0 !e2
-                end do
-                do iptcl=1, self%os_ptcl3D%get_noris()
-                    state = self%os_ptcl3D%get_int(iptcl, "state")
-                    proj  = self%os_ptcl3D%get_int(iptcl, "proj")
-                    if(state .eq. 0) cycle
-                    if(proj  .eq. 0) cycle
-                    if(projections(proj, 1) .eq. 0.0) then
-                        e1 = self%os_ptcl3D%get(iptcl, "e1")
-                        e2 = self%os_ptcl3D%get(iptcl, "e2")
-                        projections(proj, 1) = 1.0
-                        projections(proj, 2) = e1
-                        projections(proj, 3) = e2
-                    end if
-                end do
-            end subroutine get_projections
+        function sort_oris( seg_oris ) result( arr )
+            type(oris), intent(in) :: seg_oris
+            integer, allocatable :: arr(:)
+            real,    allocatable :: sort_vals(:)
+            if(.not. seg_oris%isthere(sort_key)) THROW_HARD('invalid sort key; print_segment_json')
+            if(seg_oris%ischar(1, sort_key))     THROW_HARD('sort values are characters; print_segment_json')
+            sort_vals = seg_oris%get_all(sort_key)
+            allocate(arr(size(sort_vals)))
+            do iori=1,size(sort_vals)
+                arr(iori) = iori
+            end do
+            call hpsort(sort_vals, arr)
+            deallocate(sort_vals)
+        end function sort_oris
+
+        subroutine get_projections( noris_l )
+            integer, intent(in) :: noris_l
+            real    :: minproj, maxproj, e1, e2
+            integer :: iproj, iptcl, proj, state
+            if(.not. self%os_ptcl3D%isthere("state")) return
+            if(.not. self%os_ptcl3D%isthere("proj"))  return
+            if(.not. self%os_ptcl3D%isthere("e1"))    return
+            if(.not. self%os_ptcl3D%isthere("e2"))    return
+            call self%os_ptcl3D%minmax("proj", minproj, maxproj)
+            allocate(projections(int(maxproj), 3))
+            do iproj=1, int(maxproj)
+                projections(iproj, 1) = 0.0 !active
+                projections(iproj, 2) = 0.0 !e1
+                projections(iproj, 3) = 0.0 !e2
+            end do
+            do iptcl=1, self%os_ptcl3D%get_noris()
+                state = self%os_ptcl3D%get_int(iptcl, "state")
+                proj  = self%os_ptcl3D%get_int(iptcl, "proj")
+                if(state .eq. 0) cycle
+                if(proj  .eq. 0) cycle
+                if(projections(proj, 1) .eq. 0.0) then
+                    e1 = self%os_ptcl3D%get(iptcl, "e1")
+                    e2 = self%os_ptcl3D%get(iptcl, "e2")
+                    projections(proj, 1) = 1.0
+                    projections(proj, 2) = e1
+                    projections(proj, 3) = e2
+                end if
+            end do
+        end subroutine get_projections
 
     end subroutine print_segment_json
 
@@ -1047,14 +1047,14 @@ contains
         n3D    = 0
         do i = 1,size(seginds)
             select case(seginds(i))
-            case(MIC_SEG)
-                nmics = int(seginfos(i)%n_records)
-            case(STK_SEG)
-                nstks = int(seginfos(i)%n_records)
-            case(PTCL2D_SEG)
-                n2D = int(seginfos(i)%n_records)
-            case(PTCL3D_SEG)
-                n3D = int(seginfos(i)%n_records)
+                case(MIC_SEG)
+                    nmics = int(seginfos(i)%n_records)
+                case(STK_SEG)
+                    nstks = int(seginfos(i)%n_records)
+                case(PTCL2D_SEG)
+                    n2D = int(seginfos(i)%n_records)
+                case(PTCL3D_SEG)
+                    n3D = int(seginfos(i)%n_records)
             end select
         enddo
         nptcls = n2D
@@ -1326,9 +1326,9 @@ contains
         call map_file%new(txt_tmp, 2, 2)
         do imic=1, self%os_mic%get_noris()
             if(self%os_mic%isthere(imic, 'importind') .and. self%os_mic%isthere(imic, 'ogid')) then
-               mapline(1) = self%os_mic%get_int(imic, 'importind')
-               mapline(2) = self%os_mic%get_int(imic, 'ogid')
-               call map_file%write(mapline)
+                mapline(1) = self%os_mic%get_int(imic, 'importind')
+                mapline(2) = self%os_mic%get_int(imic, 'ogid')
+                call map_file%write(mapline)
             end if
         end do
         call map_file%kill

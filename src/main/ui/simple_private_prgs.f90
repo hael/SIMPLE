@@ -21,13 +21,13 @@ type simple_private_prg
 end type simple_private_prg
 
 ! array of simple_private_exec program specifications
-integer, parameter       :: NMAX_PRIVATE_PRGS = 100
-integer                  :: n_private_prgs    = 0
+integer, parameter :: NMAX_PRIVATE_PRGS = 100
+integer                  :: n_private_prgs = 0
 type(simple_private_prg) :: private_prgs(NMAX_PRIVATE_PRGS)
 
 ! command-line dictionary describing the keys of the private programs (usage text)
 integer, parameter :: NMAX_CMD_DICT = 300
-type(chash)        :: cmd_dict
+type(chash) :: cmd_dict
 
 contains
 

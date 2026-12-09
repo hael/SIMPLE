@@ -82,7 +82,7 @@ contains
         is_a_number_cmplx = is_a_number_real(real(complex_number)) .and. is_a_number_real(aimag(complex_number))
     end function is_a_number_cmplx
 
-     !>   checking for is_a_number
+    !>   checking for is_a_number
     elemental logical function is_a_number_dp( number )
         real(dp), intent(in) :: number !< input variable for checking
         is_a_number_dp = .true.
@@ -112,7 +112,7 @@ contains
         is_zero_real = abs(val) < TINY
     end function is_zero_real
 
-        !>   to check if val is zero
+    !>   to check if val is zero
     elemental logical function is_zero_dp( val )
         real(8), intent(in) :: val !< query val
         is_zero_dp = abs(val) < DTINY
@@ -258,8 +258,8 @@ contains
         if (n1 == n2 .and. n2 == n3 .and. n3 == n4) then
             assert_eq4=n1
         else
-           write(logfhandle,*)'program terminated by assert_eq4: ',trim(string)
-           stop 'program terminated by assert_eq4'
+            write(logfhandle,*)'program terminated by assert_eq4: ',trim(string)
+            stop 'program terminated by assert_eq4'
         end if
     end function assert_eq4
 

@@ -1,14 +1,14 @@
 !@descr: gain-reference helpers: summed movie frames, normalised inverse average intensity and gain-reference previews
 module simple_motion_gain_helpers
 use simple_core_module_api
-use simple_image,           only: image
-use simple_eer_factory,     only: eer_decoder
+use simple_image,       only: image
+use simple_eer_factory, only: eer_decoder
 
 implicit none
 private
 #include "simple_local_flags.inc"
 
-integer, parameter  :: EER_THUMB_UPSAMPLING = 1
+integer, parameter :: EER_THUMB_UPSAMPLING = 1
 
 public :: read_movies_and_sum_frames
 public :: add_movies_to_gain_sum
@@ -43,13 +43,13 @@ contains
             endif
 
             select case(fname2format(movie_fnames(imov)))
-            case('K')
-                ! Decode raw EER events at native 4K sampling before thumbnail downscaling.
-                call eer%new(movie_fnames(imov), smpd, EER_THUMB_UPSAMPLING)
-                nframes = eer%get_nframes()
-                ldim_cur = eer%get_ldim()
-            case DEFAULT
-                call find_ldim_nptcls(movie_fnames(imov), ldim_cur, nframes)
+                case('K')
+                    ! Decode raw EER events at native 4K sampling before thumbnail downscaling.
+                    call eer%new(movie_fnames(imov), smpd, EER_THUMB_UPSAMPLING)
+                    nframes = eer%get_nframes()
+                    ldim_cur = eer%get_ldim()
+                case DEFAULT
+                    call find_ldim_nptcls(movie_fnames(imov), ldim_cur, nframes)
             end select
 
             if( nframes < 1 )then
@@ -69,17 +69,17 @@ contains
             endif
 
             select case(fname2format(movie_fnames(imov)))
-            case('K')
-                call eer%decode(eer_frame, nframes)
-                call sum_img%add_workshare(eer_frame(1))
-                total_frames = total_frames + 1
-                call eer%kill()
-            case DEFAULT 
-                do iframe=1,nframes
-                    call frame%read(movie_fnames(imov), iframe)
-                    call sum_img%add_workshare(frame)
+                case('K')
+                    call eer%decode(eer_frame, nframes)
+                    call sum_img%add_workshare(eer_frame(1))
                     total_frames = total_frames + 1
-                enddo
+                    call eer%kill()
+                case DEFAULT
+                    do iframe=1,nframes
+                        call frame%read(movie_fnames(imov), iframe)
+                        call sum_img%add_workshare(frame)
+                        total_frames = total_frames + 1
+                    enddo
             end select
             n_movies = n_movies + 1
         enddo

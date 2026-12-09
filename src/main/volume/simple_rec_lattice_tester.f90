@@ -9,11 +9,11 @@
 ! to 1e-5 with point-group replication, its plane l = 0 is the flat plane gather bitwise, and both are bitwise
 ! identical at 1, 11, 16 and 24 threads, twice each. The half accumulator's table and fold match the full lattice's.
 module simple_rec_lattice_tester
-use simple_defs,        only: dp, PI
-use simple_image,       only: image
-use simple_rec_lattice, only: rec_lattice, rec_fft_measured
+use simple_defs,              only: dp, PI
+use simple_image,             only: image
+use simple_rec_lattice,       only: rec_lattice, rec_fft_measured
 use simple_cartesian_fourier, only: gather_packed_window
-use simple_test_utils,  only: assert_true, fix_test_seed
+use simple_test_utils,        only: assert_true, fix_test_seed
 !$ use omp_lib,          only: omp_get_max_threads, omp_set_num_threads
 implicit none
 private
@@ -21,7 +21,7 @@ public :: run_all_rec_lattice_tests
 
 integer, parameter :: BOX     = 24
 real,    parameter :: SMPD    = 1.0
-real,    parameter :: WL_TEST = 0.7     !< a wavelength in pixels large enough to curve the paraboloid by 2.1 voxels
+real,    parameter :: WL_TEST = 0.7 !< a wavelength in pixels large enough to curve the paraboloid by 2.1 voxels
 
 contains
 

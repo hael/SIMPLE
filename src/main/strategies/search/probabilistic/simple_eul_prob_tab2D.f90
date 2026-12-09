@@ -5,7 +5,7 @@ use, intrinsic :: iso_fortran_env, only: int64
 use simple_pftc_srch_api
 use simple_builder,            only: builder
 use simple_pftc_shsrch_grad,   only: pftc_shsrch_grad
-use simple_polarft_calc, only: SHERRSQ, SHIFTMAP_SCREEN, SHIFTMAP_WINDOW, NSHIFTMAPS, shift_ptcl2ref, shift_ref2ptcl
+use simple_polarft_calc,       only: SHERRSQ, SHIFTMAP_SCREEN, SHIFTMAP_WINDOW, NSHIFTMAPS, shift_ptcl2ref, shift_ref2ptcl
 use simple_type_defs,          only: OBJFUN_EUCLID
 use simple_srch_sort_loc,      only: minnloc
 use simple_decay_funs,         only: extremal_decay2D
@@ -25,36 +25,36 @@ public :: eul_prob_tab2D
 private
 #include "simple_local_flags.inc"
 
-real,             parameter :: NHOOD_FRAC           = 0.1
+real, parameter :: NHOOD_FRAC = 0.1
 type :: eul_prob_tab2D
     class(builder), pointer                  :: b_ptr              => null()
     class(parameters), pointer               :: p_ptr              => null()
-    type(prob_candidate_store)               :: candidate_store              !< sparse: the batch's candidates at the assignment
-    type(prob_candidate_buffer), allocatable :: candidate_buffers(:)         !< per thread: the fill's candidates of the batch
-    type(ptcl_ref), allocatable              :: assgn_map(:)                 !< assignment map (nptcls)
-    real, allocatable                        :: seed_shifts(:,:)             !< per-particle seeded shift (2,nptcls)
-    logical, allocatable                     :: seed_has_sh(:)               !< per-particle seeded shift flag
-    real, allocatable                        :: temps(:)                     !< per-particle posterior temperature pi wsqsum / (2 pftsz) (nptcls; the worker's fill writes it, the master reads it and draws at prob_beta times it)
-    integer                                  :: seed_nrots         = 0       !< rotation grid of the table (checked when the parts are read)
-    integer, allocatable                     :: pinds(:)                     !< particle indices for processing
-    logical, allocatable                     :: class_exists(:)              !< class population filter
+    type(prob_candidate_store)               :: candidate_store !< sparse: the batch's candidates at the assignment
+    type(prob_candidate_buffer), allocatable :: candidate_buffers(:) !< per thread: the fill's candidates of the batch
+    type(ptcl_ref), allocatable              :: assgn_map(:) !< assignment map (nptcls)
+    real, allocatable                        :: seed_shifts(:,:) !< per-particle seeded shift (2,nptcls)
+    logical, allocatable                     :: seed_has_sh(:) !< per-particle seeded shift flag
+    real, allocatable                        :: temps(:) !< per-particle posterior temperature pi wsqsum / (2 pftsz) (nptcls; the worker's fill writes it, the master reads it and draws at prob_beta times it)
+    integer                                  :: seed_nrots         = 0 !< rotation grid of the table (checked when the parts are read)
+    integer, allocatable                     :: pinds(:) !< particle indices for processing
+    logical, allocatable                     :: class_exists(:) !< class population filter
     logical                                  :: l_sparse_snhc      = .false.
-    type(class_candidates), allocatable      :: cands                        !< sparse: the class student's candidates (predict_classes), when registered and current
+    type(class_candidates), allocatable      :: cands !< sparse: the class student's candidates (predict_classes), when registered and current
     logical                                  :: l_cands            = .false. !< a seeded particle scores its candidates alone
-    integer                                  :: nptcls                       !< size of pinds array
-    integer                                  :: nclasses                     !< number of classes
-    integer                                  :: nhood_sz           = 1       !< classes around the best one whose shifts fill_tab_range refines
-    type(prob_fill_profile)                  :: fill_profile                 !< cost record of the fills since new (bench file)
-    type(rnd_key)                            :: rnd_scope                    !< the keyed draws' scope of the iteration (prob_rnd_scope), taken at every fill and assignment
-    real                                     :: sigma2_prior_model = 0.      !< the iteration's shift prior variance per axis (shift_prior_sigma2), set by the fill's caller
+    integer                                  :: nptcls !< size of pinds array
+    integer                                  :: nclasses !< number of classes
+    integer                                  :: nhood_sz           = 1 !< classes around the best one whose shifts fill_tab_range refines
+    type(prob_fill_profile)                  :: fill_profile !< cost record of the fills since new (bench file)
+    type(rnd_key)                            :: rnd_scope !< the keyed draws' scope of the iteration (prob_rnd_scope), taken at every fill and assignment
+    real                                     :: sigma2_prior_model = 0. !< the iteration's shift prior variance per axis (shift_prior_sigma2), set by the fill's caller
     logical                                  :: l_model_set        = .false. !< set_iteration_model called
     ! the batch's rows, kept in the thread buffers by the fill for the batch's own selection
-    type(prob_dense_entry), allocatable   :: batch_rows(:,:)    !< dense: (nclasses, i_first:i_last) the batch's rows
+    type(prob_dense_entry), allocatable   :: batch_rows(:,:) !< dense: (nclasses, i_first:i_last) the batch's rows
     type(prob_refined_entry), allocatable :: batch_refined(:,:) !< dense: (maxref, i_first:i_last) their refined entries
-    integer, allocatable                  :: batch_nrefined(:)  !< dense: (i_first:i_last)
+    integer, allocatable                  :: batch_nrefined(:) !< dense: (i_first:i_last)
     ! the assignment across the batches (open_assignment .. close_assignment): the readout and the counts
     type(prob_neff_readout) :: neff
-    integer, allocatable    :: active_cls(:)     !< the active classes in class order
+    integer, allocatable    :: active_cls(:) !< the active classes in class order
     integer                 :: nactive       = 0
     logical                 :: l_assign_open = .false.
     integer                 :: nassigned     = 0, nmode = 0, ntemp_missing = 0
@@ -67,7 +67,7 @@ type :: eul_prob_tab2D
     logical                              :: l_marg   = .false.
     integer                              :: marg_kin = 0 !< the heaviest classes whose in-plane rows are kept
     type(eul_prob_marginal), allocatable :: marg
-    contains
+  contains
     ! CONSTRUCTOR
     procedure :: new_pipeline
     ! MAIN PROCEDURES
@@ -103,11 +103,11 @@ end type eul_prob_tab2D
 
 type :: eval2D_sparse_ws
     integer, allocatable :: direct_srch_order(:,:) ! [nclasses,nthr]
-    integer, allocatable :: eval_cls(:,:)          ! [nclasses,nthr]
-    integer, allocatable :: best_locs(:,:)         ! [smpl_ncls,nthr]
-    real, allocatable    :: eval_dists(:,:)        ! [nclasses,nthr]
-    real, allocatable    :: eval_dmins(:,:)        ! [nclasses,nthr] each scored class's least loss over the rotations
-contains
+    integer, allocatable :: eval_cls(:,:) ! [nclasses,nthr]
+    integer, allocatable :: best_locs(:,:) ! [smpl_ncls,nthr]
+    real, allocatable    :: eval_dists(:,:) ! [nclasses,nthr]
+    real, allocatable    :: eval_dmins(:,:) ! [nclasses,nthr] each scored class's least loss over the rotations
+  contains
     procedure :: init_eval2D_sparse_ws
     procedure :: dealloc_eval2D_sparse_ws
 end type eval2D_sparse_ws
@@ -146,14 +146,14 @@ contains
         allocate(self%seed_has_sh(self%nptcls), source=.false.)
         allocate(self%temps(self%nptcls), source=0.)
 
-      contains
+    contains
 
         !> the project's class candidates for its particles at this table's classes; a refused artifact is reported
         !! and the table runs without it
         subroutine open_class_candidates
             character(len=:), allocatable :: msg
             integer :: status
-            if( .not. associated(build%spproj_field) ) return   ! no particle field to tie the artifact to
+            if( .not. associated(build%spproj_field) ) return ! no particle field to tie the artifact to
             allocate(self%cands)
             call self%cands%new(build%spproj, build%spproj_field, params%ncls, status, msg)
             if( status == CANDS_OK )then
@@ -223,13 +223,13 @@ contains
     subroutine fill_tab_range( self, i_first, i_last )
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
-        type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)  !< shift search object, L-BFGS with gradient
+        type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob) !< shift search object, L-BFGS with gradient
         type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0): its limits bound the refinement box
         type(pftc_shsrch_grad), pointer     :: gso => null()
         integer,                allocatable :: pool(:)
-        complex(sp),            allocatable :: seed_bank(:,:,:)            !< per thread: the seed-shifted particle memo
-        integer,                allocatable :: marg_icls(:)                !< the students' teacher: the classes in order
-        real,                   allocatable :: marg_shifts(:,:,:)          !< per thread: the shift each entry was last scored at
+        complex(sp),            allocatable :: seed_bank(:,:,:) !< per thread: the seed-shifted particle memo
+        integer,                allocatable :: marg_icls(:) !< the students' teacher: the classes in order
+        real,                   allocatable :: marg_shifts(:,:,:) !< per thread: the shift each entry was last scored at
         type(ori)      :: o_prev
         integer        :: i, icls, iptcl, ithr, irot, irot0, icls_prev, iref_n, nactive, nhood_sz_loc, npool, imap
         integer        :: i_from, i_to
@@ -328,7 +328,7 @@ contains
                 ithr  = omp_get_thread_num() + 1
                 t0    = omp_get_wtime()
                 self%temps(i) = posterior_temperature(self%b_ptr%pftc%wsqsum_ptcl_now(iptcl), self%b_ptr%pftc%get_pftsz())
-                call self%b_ptr%spproj_field%get_ori(iptcl, o_prev)      ! previous ori
+                call self%b_ptr%spproj_field%get_ori(iptcl, o_prev) ! previous ori
                 icls_prev = nint(self%b_ptr%spproj_field%get(iptcl, 'class'))
                 cxy    = 0.
                 l_disk = .false.
@@ -501,7 +501,7 @@ contains
         integer,               intent(in)    :: i_first, i_last
         type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)
         type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0)
-        complex(sp),            allocatable :: seed_bank(:,:,:)            !< per thread: the seed-shifted particle memo
+        complex(sp),            allocatable :: seed_bank(:,:,:) !< per thread: the seed-shifted particle memo
         type(eval2D_sparse_ws) :: eval_work
         integer                :: ithr, i, iptcl, nrefs_bound, smpl_ncls, nrots
         integer                :: i_from, i_to
@@ -922,7 +922,7 @@ contains
     !! prob_neigh fill), the most classes refined per particle and their total, shifted particle memos built and the
     !! search objects' counters
     subroutine record_fill_profile2D( self, grad_obj, wall, ts_seed, ts_score, ts_refine, nscored, nbank, nrefined, &
-            &ndisk, nscreens, nfilled, nrefs, nrefine , grad_disk)
+        &ndisk, nscreens, nfilled, nrefs, nrefine , grad_disk)
         class(eul_prob_tab2D),            intent(inout) :: self
         type(pftc_shsrch_grad),           intent(inout) :: grad_obj(:)
         type(pftc_shsrch_grad), optional, intent(inout) :: grad_disk(:)
@@ -960,17 +960,17 @@ contains
             enddo
         endif
 
-        contains
+    contains
 
-            subroutine add_counters
-                self%fill_profile%objective_evals = self%fill_profile%objective_evals + obj_ithr
-                self%fill_profile%gradient_evals  = self%fill_profile%gradient_evals  + grad_ithr
-                self%fill_profile%alternations    = self%fill_profile%alternations    + alt_ithr
-                self%fill_profile%grid_points     = self%fill_profile%grid_points     + grid_ithr
-                self%fill_profile%minimize_calls  = self%fill_profile%minimize_calls  + min_ithr
-                self%fill_profile%scans           = self%fill_profile%scans           + scans_ithr
-                self%fill_profile%scan_times      = self%fill_profile%scan_times      + secs_ithr
-            end subroutine add_counters
+        subroutine add_counters
+            self%fill_profile%objective_evals = self%fill_profile%objective_evals + obj_ithr
+            self%fill_profile%gradient_evals  = self%fill_profile%gradient_evals  + grad_ithr
+            self%fill_profile%alternations    = self%fill_profile%alternations    + alt_ithr
+            self%fill_profile%grid_points     = self%fill_profile%grid_points     + grid_ithr
+            self%fill_profile%minimize_calls  = self%fill_profile%minimize_calls  + min_ithr
+            self%fill_profile%scans           = self%fill_profile%scans           + scans_ithr
+            self%fill_profile%scan_times      = self%fill_profile%scan_times      + secs_ithr
+        end subroutine add_counters
 
     end subroutine record_fill_profile2D
 

@@ -25,8 +25,8 @@ type, extends(commander_base) :: commander_noisevol
 end type commander_noisevol
 
 type, extends(commander_base) :: commander_postprocess
- contains
-   procedure :: execute      => exec_postprocess
+  contains
+    procedure :: execute      => exec_postprocess
 end type commander_postprocess
 
 type, extends(commander_base) :: commander_postprocess_pdb
@@ -79,10 +79,10 @@ contains
         if( .not. cline%defined('cenlp') ) call cline%set('cenlp',   20.)
         call build%init_params_and_build_general_tbox(cline,params)
         select case(trim(params%center_type))
-        case('params')
-            if(.not.cline%defined('oritab') .and. .not.cline%defined('projfile') )then
-                THROW_HARD('Alignments parameters are required')
-            endif
+            case('params')
+                if(.not.cline%defined('oritab') .and. .not.cline%defined('projfile') )then
+                    THROW_HARD('Alignments parameters are required')
+                endif
         end select
         if( cline%defined('stk') )then
             call find_ldim_nptcls(params%stk, ldim, nimgs)
@@ -92,29 +92,29 @@ contains
                 call build%img%zero_and_unflag_ft
                 call build%img%read(params%stk,i)
                 select case(trim(params%center_type))
-                case('params')
-                    xyz = 0.
-                    call build%spproj_field%calc_avg_offset2D(i, xyz(1:2))
-                    if( arg(xyz) < CENTHRESH )then
-                        shvec(i,:) = 0.
-                    else if( arg(xyz) > MAXCENTHRESH2D )then
-                        shvec(i,:) = xyz
-                    else
-                        shvec(i,:) = build%img%calc_shiftcen_serial(params%cenlp, params%msk)
-                        if( arg(shvec(i,1:2) - xyz(1:2)) > MAXCENTHRESH2D ) shvec(i,:) = 0.
-                    endif
-                    call build%spproj_field%add_shift2class(i, -shvec(i,:))
-                case('seg')
-                    call calc_cavg_offset(build%img, params%cenlp, params%msk, shift2d, i)
-                    shvec(i,1:2) = shift2d
-                    if( cline%defined('oritab') .or. cline%defined('projfile') )then
-                        call build%spproj_field%add_shift2class(i, -shift2d)
-                    endif
-                case('mass')
-                    shvec(i,:) = build%img%calc_shiftcen_serial(params%cenlp, params%msk)
-                    if( cline%defined('oritab') .or. cline%defined('projfile') )then
+                    case('params')
+                        xyz = 0.
+                        call build%spproj_field%calc_avg_offset2D(i, xyz(1:2))
+                        if( arg(xyz) < CENTHRESH )then
+                            shvec(i,:) = 0.
+                        else if( arg(xyz) > MAXCENTHRESH2D )then
+                            shvec(i,:) = xyz
+                        else
+                            shvec(i,:) = build%img%calc_shiftcen_serial(params%cenlp, params%msk)
+                            if( arg(shvec(i,1:2) - xyz(1:2)) > MAXCENTHRESH2D ) shvec(i,:) = 0.
+                        endif
                         call build%spproj_field%add_shift2class(i, -shvec(i,:))
-                    endif
+                    case('seg')
+                        call calc_cavg_offset(build%img, params%cenlp, params%msk, shift2d, i)
+                        shvec(i,1:2) = shift2d
+                        if( cline%defined('oritab') .or. cline%defined('projfile') )then
+                            call build%spproj_field%add_shift2class(i, -shift2d)
+                        endif
+                    case('mass')
+                        shvec(i,:) = build%img%calc_shiftcen_serial(params%cenlp, params%msk)
+                        if( cline%defined('oritab') .or. cline%defined('projfile') )then
+                            call build%spproj_field%add_shift2class(i, -shvec(i,:))
+                        endif
                 end select
                 write(logfhandle,'(A,I4,2F6.1)')'>>> OFFSET: ',i,shvec(i,1:2)
                 call build%img%fft
@@ -130,14 +130,14 @@ contains
             do istate=1,params%nstates
                 call build%vol%read(params%vols(istate))
                 select case(trim(params%center_type))
-                case('mass')
-                    shvec(istate,:) = build%vol%calc_shiftcen(params%cenlp, params%msk)
-                    if( cline%defined('oritab') .or. cline%defined('projfile') )then
+                    case('mass')
+                        shvec(istate,:) = build%vol%calc_shiftcen(params%cenlp, params%msk)
+                        if( cline%defined('oritab') .or. cline%defined('projfile') )then
+                            call build%spproj_field%map3dshift22d(-shvec(istate,:), state=istate)
+                        endif
+                    case('params')
+                        call build%spproj_field%calc_avg_offset3D(shvec(istate,:), state=istate)
                         call build%spproj_field%map3dshift22d(-shvec(istate,:), state=istate)
-                    endif
-                case('params')
-                    call build%spproj_field%calc_avg_offset3D(shvec(istate,:), state=istate)
-                    call build%spproj_field%map3dshift22d(-shvec(istate,:), state=istate)
                 end select
                 write(logfhandle,'(A,3F6.1)')'>>> OFFSET: ',shvec(istate,:)
                 call build%vol%shift(shvec(istate,1:3))
@@ -447,7 +447,7 @@ contains
     end subroutine exec_volops
 
     subroutine exec_noisevol( self, cline )
-        use simple_procimgstk, only: copy_imgfile
+        use simple_procimgstk,           only: copy_imgfile
         use simple_commanders_reproject, only: commander_reproject
         class(commander_noisevol), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
@@ -741,12 +741,12 @@ contains
         call build%vol%mask3D_soft(params%msk)
         ! run test
         if(cline%defined('fname')) then
-          call symmetry_tester(params, build%vol, params%msk, params%hp,&
-          &params%lp, params%cn_stop, params%platonic .eq. 'yes', pgrp, params%fname)
+            call symmetry_tester(params, build%vol, params%msk, params%hp,&
+                &params%lp, params%cn_stop, params%platonic .eq. 'yes', pgrp, params%fname)
         else
-          call symmetry_tester(params, build%vol, params%msk, params%hp,&
-            &params%lp, params%cn_stop, params%platonic .eq. 'yes', pgrp)
-          endif
+            call symmetry_tester(params, build%vol, params%msk, params%hp,&
+                &params%lp, params%cn_stop, params%platonic .eq. 'yes', pgrp)
+        endif
         ! end gracefully
         call build%kill_general_tbox
         call simple_end('**** SIMPLE_SYMMETRY_TEST NORMAL STOP ****')

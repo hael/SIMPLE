@@ -4,9 +4,9 @@ use simple_rnd, only: gasdev, ran3
 !$ use omp_lib, only: omp_set_num_threads
 implicit none
 
-integer, parameter :: BENCH_BATCH = 256    !< the training step's mini-batch, the production size
-integer, parameter :: BENCH_NONE  = 32     !< samples of each single-thread pass measurement
-integer, parameter :: BENCH_NPRED = 2048   !< samples of the team's prediction throughput
+integer, parameter :: BENCH_BATCH = 256 !< the training step's mini-batch, the production size
+integer, parameter :: BENCH_NONE  = 32 !< samples of each single-thread pass measurement
+integer, parameter :: BENCH_NPRED = 2048 !< samples of the team's prediction throughput
 
 contains
 
@@ -73,7 +73,7 @@ contains
                     enddo
                 enddo
                 rt_rd = real(toc(t0),dp)
-                call net%ensure_chunks(1, nch)   ! one chunk's gradient buffer for the backward timing
+                call net%ensure_chunks(1, nch) ! one chunk's gradient buffer for the backward timing
                 t0 = tic()
                 do irep = 1,nrep
                     do i = 1,BENCH_NONE
@@ -333,7 +333,7 @@ contains
             f_rd_b = f_prod + f_spec
             f_fwd  = f_blk_f + f_spec + f_prod + f_rot
             f_bwd  = f_blk_b + f_rd_b
-            f_step = real(BENCH_BATCH,dp) * (f_fwd + f_bwd + f_prod)   ! the templates' gradient over the batch
+            f_step = real(BENCH_BATCH,dp) * (f_fwd + f_bwd + f_prod) ! the templates' gradient over the batch
             nchunk_step = (BENCH_BATCH + chunk_size(BENCH_BATCH) - 1) / chunk_size(BENCH_BATCH)
             nbusy       = min(nchunk_step, max(1, nthr_team))
         end subroutine count_flops

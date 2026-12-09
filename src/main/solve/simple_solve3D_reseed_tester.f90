@@ -147,14 +147,14 @@ contains
             &l_refine3D_mode_override, l_refine3D_lp_override, l_refine3D_lpstop_override, &
             &l_refine3D_trs_override, l_prob_beta_end_override, update_frac, nptcls_eff, nstages_refine3D, &
             &set_lplims_from_size, l_cavgs_mode
-        use simple_parameters, only: parameters
-        use simple_cmdline,    only: cmdline
-        use simple_type_defs,  only: lp_crop_inf
-        use simple_sp_project, only: sp_project
-        use simple_string,     only: string
-        use simple_defs_conv,  only: OVERLAP_3D, OVERLAP_3D_STAGE
-        use simple_defs,       only: logfhandle
-        use simple_final_rec,  only: final_rec_mask_settings
+        use simple_parameters,    only: parameters
+        use simple_cmdline,       only: cmdline
+        use simple_type_defs,     only: lp_crop_inf
+        use simple_sp_project,    only: sp_project
+        use simple_string,        only: string
+        use simple_defs_conv,     only: OVERLAP_3D, OVERLAP_3D_STAGE
+        use simple_defs,          only: logfhandle
+        use simple_final_rec,     only: final_rec_mask_settings
         class(parameters), allocatable :: params
         class(cmdline),    allocatable :: saved_cline
         class(sp_project), allocatable :: proj
@@ -577,7 +577,7 @@ contains
 
         subroutine write_res05( res05 )
             use simple_halfmap_diagnostics, only: certify_spherical_fsc
-            use simple_fileio, only: arr2file
+            use simple_fileio,              only: arr2file
             real, intent(in) :: res05
             real         :: curve(params%box/2)
             type(string) :: file
@@ -600,7 +600,7 @@ contains
     !> Hand-planned boundaries: short runs reserve two measured stages; full sampling and states share the schedule.
     subroutine check_sigma2_schedules( params )
         use simple_solve3D_utils, only: cline_refine3D, set_cline_refine3D, nstages_refine3D
-        use simple_parameters, only: parameters
+        use simple_parameters,    only: parameters
         class(parameters), intent(inout) :: params
         real    :: bounds(0:8)
         integer :: nstages, stage, mode
@@ -768,12 +768,12 @@ contains
         ! the units and the best rows of every unit's quota (4 of 16 drawn)
         select case(mode)
             case('none')
-                best = [9,10,13,16]                         ! the four best rows
+                best = [9,10,13,16] ! the four best rows
             case('class')
-                call make_units([8,8], [0,0])               ! 2 per unit
+                call make_units([8,8], [0,0]) ! 2 per unit
                 best = [3,6,10,13]
             case('cavg')
-                call make_units([4,4,8], [1,2,2])           ! group quotas 2 and 2: 2 from rows 1-4, 1 from each other unit
+                call make_units([4,4,8], [1,2,2]) ! group quotas 2 and 2: 2 from rows 1-4, 1 from each other unit
                 best = [2,3,6,10]
         end select
         projfile = 'sticky_release.simple'

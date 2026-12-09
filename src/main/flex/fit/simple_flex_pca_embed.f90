@@ -1,7 +1,7 @@
 !@descr: flex_pca: the MAP embedding of every particle with its per-particle contrast and statistics
 module simple_flex_pca_embed
 !$ use omp_lib, only: omp_get_max_threads, omp_get_thread_num
-use simple_core_module_api, only: del_file, dp, dtiny, eigsrt, fclose, file_exists, fileiochk, fopen, fplane_type, &
+use simple_core_module_api,               only: del_file, dp, dtiny, eigsrt, fclose, file_exists, fileiochk, fopen, fplane_type, &
     &jacobi, logfhandle, maximgbatchsz, ori, simple_exception, simple_rename, string, tic, timer_int_kind, toc
 use simple_flex_pca_records,              only: flex_fit_model, flex_selection, flex_latent
 use simple_srch_sort_loc,                 only: locate_int
@@ -28,7 +28,7 @@ private
 public :: embed_latents_with_contrast
 
 logical, parameter :: COV_EMBED_CONTRAST_GRID = .false.
-integer, parameter :: GRAM_DIAG_STRIDE        = 200   ! subsample for the projected-Gram spectrum
+integer, parameter :: GRAM_DIAG_STRIDE        = 200 ! subsample for the projected-Gram spectrum
 integer, parameter :: EMBED_STATS_VERSION     = 1
 
 contains
@@ -55,14 +55,14 @@ contains
         type(ori),         allocatable :: orientations(:)
         real(dp),          allocatable :: prior(:), rho(:), Gcache(:,:,:), bcache(:,:), ccache(:,:)
         real(dp),          allocatable :: zhalf(:,:,:), Ghf(:,:,:,:), bhf(:,:,:), chf(:,:,:)
-        real(dp),          allocatable :: myhf(:,:), emmhf(:,:)                       ! per-half <Tmu,y>, <Tmu,Tmu> for the half-solve contrast
+        real(dp),          allocatable :: myhf(:,:), emmhf(:,:) ! per-half <Tmu,y>, <Tmu,Tmu> for the half-solve contrast
         real(dp),          allocatable :: Gpart(:,:,:), bpart(:,:), cpart(:,:)
         integer,           allocatable :: prows(:)
         real(dp),          parameter   :: RHO_FLOOR = 1.d-3
         integer,           allocatable :: nzeroG_thr(:), nzeroR_thr(:), nzeroZ_thr(:) ! dead-basis counters
-        real(dp),          allocatable :: Ainv_th(:,:,:)                              ! posterior covariance, for the tr(G A^-1) term
+        real(dp),          allocatable :: Ainv_th(:,:,:) ! posterior covariance, for the tr(G A^-1) term
         real(dp),          allocatable :: Gth(:,:,:), Ath(:,:,:), zth(:,:), zbest(:,:), cth(:,:), bth(:,:), myth(:)
-        real(dp),          allocatable :: Gtilth(:,:,:)                               ! per-thread noise-whitened projected Gram
+        real(dp),          allocatable :: Gtilth(:,:,:) ! per-thread noise-whitened projected Gram
         real(dp),          allocatable :: gwork(:,:,:), gvec(:,:,:), gev(:,:), gspec_thr(:,:), gspec(:)
         integer,           allocatable :: gcnt_thr(:)
         real(dp)                :: ah, aah
@@ -87,8 +87,8 @@ contains
         allocate(latent%z(sel%nptcls,model%ncomp), latent%contrast(sel%nptcls), latent%precision(model%ncomp,model%ncomp,sel%nptcls))
         allocate(latent%resid_energy(sel%nptcls), latent%resid_mean_energy(sel%nptcls), latent%comp_rho(model%ncomp))
         nthr = omp_get_max_threads()
-        sig2 = max(model%sig2_eff, DTINY)      ! whitened-noise variance for the MAP shrinkage
-        allocate(nzeroG_thr(nthr), nzeroR_thr(nthr), nzeroZ_thr(nthr), source=0)   ! dead-basis counters
+        sig2 = max(model%sig2_eff, DTINY) ! whitened-noise variance for the MAP shrinkage
+        allocate(nzeroG_thr(nthr), nzeroR_thr(nthr), nzeroZ_thr(nthr), source=0) ! dead-basis counters
         ! The PLAIN 1/Gamma prior is the prior: it won on AMI at n=3 replications
         ! (+0.024/+0.022/+0.012 across three operating points incl. production nparts=4), and the
         ! paired path's axis reliability is already in eigvals as the merge weight 2c/(1+c).
@@ -173,7 +173,7 @@ contains
                     e_mm = real(cov_herm_inner(mean_fpl(ithr), mean_fpl(ithr)), dp)
                     myth(ithr) = real(cov_herm_inner(mean_fpl(ithr), fpls(i)), dp)
                     do q = 1, model%ncomp
-                        bth(q,ithr) = real(cov_herm_inner(basis_fpls(q,ithr), fpls(i)), dp)      ! (TU)* y
+                        bth(q,ithr) = real(cov_herm_inner(basis_fpls(q,ithr), fpls(i)), dp) ! (TU)* y
                         cth(q,ithr) = real(cov_herm_inner(basis_fpls(q,ithr), mean_fpl(ithr)), dp) ! (TU)* T mu
                         do r = q, model%ncomp
                             Gth(q,r,ithr) = real(cov_herm_inner(basis_fpls(q,ithr), basis_fpls(r,ithr)), dp)
@@ -197,13 +197,13 @@ contains
                             end do
                         end do
                     endif
-                    latent%resid_mean_energy(row) = e_yy - 2.d0*myth(ithr) + e_mm                       ! contrast=1 mean residual
+                    latent%resid_mean_energy(row) = e_yy - 2.d0*myth(ithr) + e_mm ! contrast=1 mean residual
                     ! Contrast (S.E): for each a on the grid solve the fixed-a MAP
                     ! (a^2 G/sig2 + Gamma^-1) z = (a b - a^2 c)/sig2 and keep the a with the lowest residual.
                     ! With COV_EMBED_CONTRAST_GRID off this is a single pass at a = 1.
                     best_res = huge(1.d0)
                     a_best   = 1.d0
-                    a_keep   = 1.d0     ! a NaN residual would leave this unset and hand garbage downstream
+                    a_keep   = 1.d0 ! a NaN residual would leave this unset and hand garbage downstream
                     aa = a_best*a_best
                     Ath(:,:,ithr) = (aa/sig2)*Gth(:,:,ithr)
                     do q = 1, model%ncomp
@@ -333,7 +333,7 @@ contains
                     do q = 1, model%ncomp
                         rho(q) = real(pearsn_serial_8(sel%nptcls, zhalf(:,q,1), zhalf(:,q,2)), dp)
                         rho(q) = max(0.d0, rho(q))
-                        rho(q) = 2.d0*rho(q) / (1.d0 + rho(q))            ! Spearman-Brown to full length
+                        rho(q) = 2.d0*rho(q) / (1.d0 + rho(q)) ! Spearman-Brown to full length
                     end do
                     ! Scale rho RELATIVE to the most reliable component, not absolutely: an absolute rho^2 shrinks
                     ! the informative components as well and compresses the latent spread state placement needs.
@@ -552,8 +552,8 @@ contains
         allocate(ppinds(pn), skip3(3*pn), pzh(pn,ncomp,2))
         allocate(Gpart(ncomp,ncomp,pn), bpart(ncomp,pn), cpart(ncomp,pn), rows(pn))
         read(funit, iostat=io_stat) ppinds
-        read(funit, iostat=io_stat) skip3          ! contrast, resid_energy, resid_mean_energy: pass 1
-        read(funit, iostat=io_stat) pzh            ! zhalf: pass 1
+        read(funit, iostat=io_stat) skip3 ! contrast, resid_energy, resid_mean_energy: pass 1
+        read(funit, iostat=io_stat) pzh ! zhalf: pass 1
         read(funit, iostat=io_stat) Gpart
         read(funit, iostat=io_stat) bpart, cpart
         call fileiochk('read_embed_stats_part; payload', io_stat)

@@ -24,14 +24,14 @@ private
 
 !> kernel scale relative to the native-lattice density: the native-lattice normal operator is (1/N^3) T under
 !! the forward-normalised FFT, the 2x-lattice kernel path returns (1/(2N)^3) T, so the ratio is padf**3
-real,     parameter :: FLEX_MSTEP_KSCALE             = real(OSMPL_PAD_FAC)**3
+real, parameter :: FLEX_MSTEP_KSCALE = real(OSMPL_PAD_FAC)**3
 !> relative ridge of the preconditioner's per-voxel coupled inverse
-real(dp), parameter :: FLEX_MSTEP_RIDGE_REL          = 1.0d-8
+real(dp), parameter :: FLEX_MSTEP_RIDGE_REL = 1.0d-8
 !> default Tikhonov term relative to the low-band mean density (production REC_LAMBDA)
-real,     parameter :: FLEX_MSTEP_LAMBDA_REL_DEFAULT = 1.0e-3
+real, parameter :: FLEX_MSTEP_LAMBDA_REL_DEFAULT = 1.0e-3
 !> resampled support values below this are outside the hard domain (the note's 4.2 item 4; no larger
 !! than the solver's REC_SUPPORT_DIV_MIN = 0.1)
-real,     parameter :: FLEX_MSTEP_SUPPORT_FLOOR      = 0.05
+real, parameter :: FLEX_MSTEP_SUPPORT_FLOOR = 0.05
 
 
 !> A run-owned support/window environment or a fit-owned exact copy. Its optional envelope
@@ -64,35 +64,35 @@ type, extends(rec_lattice) :: flex_coupled_op
     ! Slot maps are 0 outside the lists. eorder/efold replay fold_accum's (m,k,h>=0) loop order, so
     ! the fold is bitwise the fold of the dense arrays.
     integer              :: nband    = 0, nexp = 0, npk = 0, nfold = 0
-    integer, allocatable :: emap(:,:,:)                             !< (expanded index triple) -> expanded slot
-    integer, allocatable :: pmap(:,:,:)                             !< (physical i,j,k) -> physical slot
-    integer, allocatable :: eijk(:,:)                               !< (3,nexp) expanded slot -> index triple
-    integer, allocatable :: pijk(:,:)                               !< (3,npk)  physical slot -> (i,j,k)
-    integer, allocatable :: eorder(:), efold(:)                     !< (nfold) fold pairs: kpk(:,efold(t)) += kacc(:,eorder(t))
+    integer, allocatable :: emap(:,:,:) !< (expanded index triple) -> expanded slot
+    integer, allocatable :: pmap(:,:,:) !< (physical i,j,k) -> physical slot
+    integer, allocatable :: eijk(:,:) !< (3,nexp) expanded slot -> index triple
+    integer, allocatable :: pijk(:,:) !< (3,npk)  physical slot -> (i,j,k)
+    integer, allocatable :: eorder(:), efold(:) !< (nfold) fold pairs: kpk(:,efold(t)) += kacc(:,eorder(t))
     logical              :: l_lists = .false.
-    real, allocatable    :: dep_c(:,:,:)                            !< the 2x-lattice deposition envelope cropped to the native box (RHS deapodization)
-    real, allocatable    :: khat(:,:,:,:)                           !< (npairs, cdim) finalized pair kernels
-    real, allocatable    :: ridge(:,:)                              !< (ncomp, nshell) optional Fourier shell ridge in the operator
-    real, allocatable    :: rhofl(:,:)                              !< (ncomp, 0:padf*Rnat) preconditioner floors per padded shell
-    real, allocatable    :: rhothr(:,:)                             !< (ncomp, 0:padf*Rnat) measured thresholds per padded shell
-    real, allocatable    :: pdens(:,:)                              !< (npairs, npk) the preconditioner density, kpk x FLEX_MSTEP_KSCALE
-    real, allocatable    :: pinv(:,:)                               !< (npairs, npk) packed per-slot inverses of the preconditioner
-    real, allocatable    :: lam(:)                                  !< (ncomp) Tikhonov term of the operator and preconditioner
+    real, allocatable    :: dep_c(:,:,:) !< the 2x-lattice deposition envelope cropped to the native box (RHS deapodization)
+    real, allocatable    :: khat(:,:,:,:) !< (npairs, cdim) finalized pair kernels
+    real, allocatable    :: ridge(:,:) !< (ncomp, nshell) optional Fourier shell ridge in the operator
+    real, allocatable    :: rhofl(:,:) !< (ncomp, 0:padf*Rnat) preconditioner floors per padded shell
+    real, allocatable    :: rhothr(:,:) !< (ncomp, 0:padf*Rnat) measured thresholds per padded shell
+    real, allocatable    :: pdens(:,:) !< (npairs, npk) the preconditioner density, kpk x FLEX_MSTEP_KSCALE
+    real, allocatable    :: pinv(:,:) !< (npairs, npk) packed per-slot inverses of the preconditioner
+    real, allocatable    :: lam(:) !< (ncomp) Tikhonov term of the operator and preconditioner
     real                 :: lam_rel = FLEX_MSTEP_LAMBDA_REL_DEFAULT !< lam = lam_rel x low-band mean of the diagonal density
-    integer              :: verbose = 0                             !< CG iteration log level (set_verbose; 0 = outcome lines only)
+    integer              :: verbose = 0 !< CG iteration log level (set_verbose; 0 = outcome lines only)
     logical              :: l_kernel = .false., l_ridge = .false., l_floor = .false.
-    type(image)          :: wimg                                    !< persistent boxpd^3 work image (keeps its plans)
-    type(image)          :: nimg                                    !< persistent box^3 work image (band limit, ridge, precond)
+    type(image)          :: wimg !< persistent boxpd^3 work image (keeps its plans)
+    type(image)          :: nimg !< persistent box^3 work image (band limit, ridge, precond)
     ! Per-thread transform pool: independent transforms run one per thread on single-threaded FFTW plans
     ! (the image%construct_thread_safe_tmp_imgs idiom); threaded plans stalled in os_sem_down. Width nthr.
-    type(image), allocatable :: wpool(:)         !< per-thread boxpd^3 images
-    type(image), allocatable :: npool(:)         !< per-thread box^3 images (band limit)
+    type(image), allocatable :: wpool(:) !< per-thread boxpd^3 images
+    type(image), allocatable :: npool(:) !< per-thread box^3 images (band limit)
     real, allocatable        :: tp_work(:,:,:,:) !< (box,box,box,nthr_pool)
-    real, allocatable        :: tp_emb(:,:,:,:)  !< (boxpd,boxpd,boxpd,nthr_pool)
-    complex, allocatable     :: tp_acc(:,:,:,:)  !< (cdim,nthr_pool)
+    real, allocatable        :: tp_emb(:,:,:,:) !< (boxpd,boxpd,boxpd,nthr_pool)
+    complex, allocatable     :: tp_acc(:,:,:,:) !< (cdim,nthr_pool)
     integer                  :: nthr_pool = 0
-    complex, allocatable     :: op_hq(:,:,:,:)   !< coupled-multiply output, one plane set per component
-    integer, allocatable     :: pidx(:,:)        !< pair_index(min(q,r),max(q,r)) lookup, built once
+    complex, allocatable     :: op_hq(:,:,:,:) !< coupled-multiply output, one plane set per component
+    integer, allocatable     :: pidx(:,:) !< pair_index(min(q,r),max(q,r)) lookup, built once
     logical                  :: exists    = .false.
   contains
     procedure          :: new
@@ -209,7 +209,7 @@ contains
         class(flex_coupled_op), intent(inout) :: self
         real,                   intent(in)    :: lam_rel
         self%lam_rel = max(0.0, lam_rel)
-        self%l_floor = .false.   ! lam is derived with the floors
+        self%l_floor = .false. ! lam is derived with the floors
     end subroutine set_lambda_relative
 
     !> CG iteration log level of every solve on this operator (0: the outcome line only)
@@ -512,7 +512,7 @@ contains
             fpllims(2,2,i) = floor_div(fpllims_pd(2,2), pf)
             nyq_eff = self%Rnat
             if( fpls(i)%nyq > 0 ) nyq_eff = min(nyq_eff, max(1, fpls(i)%nyq/pf))
-            nyq_disks(i) = min(nyq_eff * (nyq_eff + 1), self%sqlp)   ! the model gather's disc (rec_samples)
+            nyq_disks(i) = min(nyq_eff * (nyq_eff + 1), self%sqlp) ! the model gather's disc (rec_samples)
             do r = 1, self%ncomp
                 do q = 1, r
                     dpack(pair_index(q,r),i) = real(density_scales(q,r,i))
@@ -543,7 +543,7 @@ contains
                             if( ctfsq_raw <= TINY ) cycle
                             loc = real(pf) * matmul(real([h,k,0]), rot)
                             i0  = nint(loc) - self%iwinsz
-                            if( self%win_wraps(i0) ) cycle   ! rim: serial pass below
+                            if( self%win_wraps(i0) ) cycle ! rim: serial pass below
                             call self%kbwin%apod_mat_3d_fast(loc, self%iwinsz, self%wdim, w)
                             call scatter_pairs_nowrap(self, i0, w, dpack(:,i), ctfsq_raw, kacc)
                         end do
@@ -559,7 +559,7 @@ contains
                     k_lo = max(fpllims(2,1,i),-k_max_h)
                     k_hi = min(fpllims(2,2,i), k_max_h)
                     do k = k_lo, k_hi
-                        if( h_sq + k*k <= self%sq_rim ) cycle   ! provably cannot wrap
+                        if( h_sq + k*k <= self%sq_rim ) cycle ! provably cannot wrap
                         if( k <= 0 )then
                             ctfsq_raw = fpls(i)%ctfsq_plane(h,k)
                         else
@@ -626,7 +626,7 @@ contains
             fpllims(2,2,i) = floor_div(fpllims_pd(2,2), pf)
             nyq_eff = self%Rnat
             if( fpls(i)%nyq > 0 ) nyq_eff = min(nyq_eff, max(1, fpls(i)%nyq/pf))
-            nyq_disks(i) = min(nyq_eff * (nyq_eff + 1), self%sqlp)   ! the model gather's disc (rec_samples)
+            nyq_disks(i) = min(nyq_eff * (nyq_eff + 1), self%sqlp) ! the model gather's disc (rec_samples)
             dsc(:,i) = real(data_scales(1:self%ncomp,i))
         end do
         call o_sym%kill
@@ -653,7 +653,7 @@ contains
                             if( abs(real(cmplx_raw))+abs(aimag(cmplx_raw)) <= TINY ) cycle
                             loc = real(pf) * matmul(real([h,k,0]), rot)
                             i0  = nint(loc) - self%iwinsz
-                            if( self%win_wraps(i0) ) cycle   ! rim: serial pass below
+                            if( self%win_wraps(i0) ) cycle ! rim: serial pass below
                             vals = dsc(:,i) * (pf2 * cmplx_raw)
                             call self%kbwin%apod_mat_3d_fast(loc, self%iwinsz, self%wdim, w)
                             call scatter_rhs_nowrap(self, i0, w, vals, racc)
@@ -1430,17 +1430,17 @@ contains
             if( allocated(self%lam) ) lam_save = self%lam
             self%l_ridge = .false.
             if( allocated(self%lam) ) self%lam = 0.0
-            call self%apply_operator(b, h0)                       ! data term alone
+            call self%apply_operator(b, h0) ! data term alone
             n0 = sqrt(self%dot_all(h0,h0))
             if( allocated(lam_save) ) self%lam = lam_save
-            call self%apply_operator(b, h1)                       ! data + Tikhonov
+            call self%apply_operator(b, h1) ! data + Tikhonov
             h1 = h1 - h0
             nl = sqrt(self%dot_all(h1,h1))
-            h1 = h1 + h0                                          ! restore data + Tikhonov
+            h1 = h1 + h0 ! restore data + Tikhonov
             self%l_ridge = ridge_save
             nr = 0.0_dp
             if( self%l_ridge )then
-                call self%apply_operator(b, h0)                   ! data + Tikhonov + FSC prior
+                call self%apply_operator(b, h0) ! data + Tikhonov + FSC prior
                 h0 = h0 - h1
                 nr = sqrt(self%dot_all(h0,h0))
             endif

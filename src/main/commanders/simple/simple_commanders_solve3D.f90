@@ -40,17 +40,17 @@ private
 
 type, extends(commander_base) :: commander_solve3D_cavgs
     logical, private :: initializer = .false.
-    contains
+  contains
     procedure :: execute => exec_solve3D_cavgs
 end type commander_solve3D_cavgs
 
 type, extends(commander_base) :: commander_solve3D_cavgs_conditional_restarts
-    contains
+  contains
     procedure :: execute => exec_solve3D_cavgs_conditional_restarts
 end type commander_solve3D_cavgs_conditional_restarts
 
 type, extends(commander_base) :: commander_solve3D
-    contains
+  contains
     procedure :: execute => exec_solve3D
 end type commander_solve3D
 
@@ -61,7 +61,7 @@ end type commander_solve3D
 !! replayed inputs are defaults; balance, nclust and mskdiam (how the cohort
 !! is sampled and masked) yield to the add-on's own command line.
 type, extends(commander_base) :: commander_solve3D_addon
-    contains
+  contains
     procedure :: execute => exec_solve3D_addon
 end type commander_solve3D_addon
 
@@ -93,7 +93,7 @@ contains
         integer                 :: cavg_ldim(3), cavg_nimgs, final_nstates, fsc_box
         integer(timer_int_kind) :: t_stage
         real                    :: cavg_smpd
-        real                    :: eo_angdist, eo_state_overlap       ! the last stage's even/odd agreement (-1: not measured)
+        real                    :: eo_angdist, eo_state_overlap ! the last stage's even/odd agreement (-1: not measured)
         real                    :: eo_angdist_same, eo_angdist_median ! the angular distance over the halves in one state
         logical                 :: l_reseed, l_reseeded, l_collapsed
         if( cline%defined('part') )then
@@ -129,8 +129,8 @@ contains
         nstates_target = params%nstates
         nstates_glob   = nstates_target
         l_reseed       = nstates_target > 1 .and. params%reseed_states .eq. 'yes'
-        call cline%set('mkdir',       'no')   ! to avoid nested directory structure
-        call cline%set('oritype', 'ptcl3D')   ! from now on we are in the ptcl3D segment, final report is in the cls3D segment
+        call cline%set('mkdir',       'no') ! to avoid nested directory structure
+        call cline%set('oritype', 'ptcl3D') ! from now on we are in the ptcl3D segment, final report is in the cls3D segment
         params%oritype = 'ptcl3D'
         ! set work projfile
         work_projfile = 'solve3D_cavgs_tmpproj.simple'
@@ -321,7 +321,7 @@ contains
                 call spproj%os_cls3D%set_state(icls, work_proj%os_ptcl3D%get_state(cnt))
             endif
         enddo
-        call spproj%os_cls3D%set_all2single('stkind', 1)    ! revert splitting
+        call spproj%os_cls3D%set_all2single('stkind', 1) ! revert splitting
         ! map the orientation parameters obtained for the clusters back to the particles
         call spproj%map2ptcls
         if( nstages_ini3D == solve3D_nstages_ini3D_max() )then ! produce validation info
@@ -432,195 +432,195 @@ contains
         call gui_comm%kill()
         call simple_end('**** SIMPLE_SOLVE3D_CAVGS NORMAL STOP ****', &
             verbose_exit=trim(params%verbose_exit).eq.'yes', verbose_exit_fname=params%verbose_exit_fname)
-        contains
+    contains
 
-            subroutine del_pproc_vols
-                type(string), allocatable :: pproc_list(:)
-                integer :: i
-                call simple_list_files(VOL_FBODY//'*'//PPROC_SUFFIX//'*'//MRC_EXT, pproc_list)
-                if( .not. allocated(pproc_list) ) return
-                do i = 1,size(pproc_list)
-                    if( pproc_list(i)%has_substr('_stage') ) cycle
-                    call del_file(pproc_list(i))
-                enddo
-            end subroutine del_pproc_vols
+        subroutine del_pproc_vols
+            type(string), allocatable :: pproc_list(:)
+            integer :: i
+            call simple_list_files(VOL_FBODY//'*'//PPROC_SUFFIX//'*'//MRC_EXT, pproc_list)
+            if( .not. allocated(pproc_list) ) return
+            do i = 1,size(pproc_list)
+                if( pproc_list(i)%has_substr('_stage') ) cycle
+                call del_file(pproc_list(i))
+            enddo
+        end subroutine del_pproc_vols
 
-            ! Relabels the states the stage left (nearly) empty with the worst-fitting class averages of
-            ! the most populated state (reseed_state_labels) and writes the labels; @p l_moved when
-            ! any moved, so the next stage starts from volumes rebuilt with them (calc_rec)
-            subroutine reseed_weak_states( l_moved )
-                logical, intent(out) :: l_moved
-                integer, allocatable :: labels(:), labels_prev(:)
-                real,    allocatable :: scores(:)
-                integer :: nmoved, s
-                l_moved = .false.
-                call work_proj%read_segment('ptcl3D', work_projfile)
-                labels      = work_proj%os_ptcl3D%get_all_asint('state')
-                labels_prev = labels
-                scores      = work_proj%os_ptcl3D%get_all('corr')
-                call reseed_state_labels(labels, scores, ncavgs, nstates_target, nmoved)
-                if( nmoved == 0 ) return
-                write(logfhandle,'(A,I0,A,I0,A)') '>>> STATE RESEEDING AFTER STAGE ', istage, ': ', nmoved,&
-                    &' CLASS-AVERAGE HALVES RELABELLED'
-                do s = 1, nstates_target
-                    write(logfhandle,'(A,I0,A,I0,A,I0)') '>>> POPULATION STATE ', s, ': ', count(labels_prev == s),&
-                        &' -> ', count(labels == s)
-                enddo
-                call work_proj%os_ptcl3D%set_all('state', labels)
-                call work_proj%write_segment_inside('ptcl3D', work_projfile)
-                l_moved = .true.
-            end subroutine reseed_weak_states
+        ! Relabels the states the stage left (nearly) empty with the worst-fitting class averages of
+        ! the most populated state (reseed_state_labels) and writes the labels; @p l_moved when
+        ! any moved, so the next stage starts from volumes rebuilt with them (calc_rec)
+        subroutine reseed_weak_states( l_moved )
+            logical, intent(out) :: l_moved
+            integer, allocatable :: labels(:), labels_prev(:)
+            real,    allocatable :: scores(:)
+            integer :: nmoved, s
+            l_moved = .false.
+            call work_proj%read_segment('ptcl3D', work_projfile)
+            labels      = work_proj%os_ptcl3D%get_all_asint('state')
+            labels_prev = labels
+            scores      = work_proj%os_ptcl3D%get_all('corr')
+            call reseed_state_labels(labels, scores, ncavgs, nstates_target, nmoved)
+            if( nmoved == 0 ) return
+            write(logfhandle,'(A,I0,A,I0,A)') '>>> STATE RESEEDING AFTER STAGE ', istage, ': ', nmoved,&
+                &' CLASS-AVERAGE HALVES RELABELLED'
+            do s = 1, nstates_target
+                write(logfhandle,'(A,I0,A,I0,A,I0)') '>>> POPULATION STATE ', s, ': ', count(labels_prev == s),&
+                    &' -> ', count(labels == s)
+            enddo
+            call work_proj%os_ptcl3D%set_all('state', labels)
+            call work_proj%write_segment_inside('ptcl3D', work_projfile)
+            l_moved = .true.
+        end subroutine reseed_weak_states
 
-            subroutine rndstart( cline )
-                class(cmdline), intent(inout) :: cline
-                type(string)  :: src, dest
-                type(cmdline) :: local_cline_rec
-                integer       :: s
-                call work_proj%os_ptcl3D%rnd_oris
-                call work_proj%os_ptcl3D%zero_shifts
-                if( params%nstates > 1 )then
-                    call gen_labelling(work_proj%os_ptcl3D, params%nstates, 'uniform')
+        subroutine rndstart( cline )
+            class(cmdline), intent(inout) :: cline
+            type(string)  :: src, dest
+            type(cmdline) :: local_cline_rec
+            integer       :: s
+            call work_proj%os_ptcl3D%rnd_oris
+            call work_proj%os_ptcl3D%zero_shifts
+            if( params%nstates > 1 )then
+                call gen_labelling(work_proj%os_ptcl3D, params%nstates, 'uniform')
+            endif
+            call work_proj%write_segment_inside('ptcl3D', work_projfile)
+            local_cline_rec = cline
+            ! Distributed rec3D schedules workers from PRG, so do not inherit refine3D here.
+            call local_cline_rec%set('prg',   'reconstruct3D')
+            call local_cline_rec%set('mkdir', 'no') ! to avoid nested dirs
+            call local_cline_rec%set('objfun', 'cc')
+            call xrec3D%execute(local_cline_rec)
+            do s = 1,params%nstates
+                src   = refine3D_state_vol_fname(s)
+                dest  = refine3D_startvol_fname(s)
+                call simple_rename(src, dest)
+                ! updates refine3D command line with new volume
+                call cline%set('vol'//int2str(s), dest)
+                src   = refine3D_state_halfvol_fname(s, 'even')
+                dest  = refine3D_startvol_half_fname(s, 'even', unfil=.true.)
+                call simple_copy_file(src, dest)
+                dest  = refine3D_startvol_half_fname(s, 'even')
+                call simple_rename(src, dest)
+                src   = refine3D_state_halfvol_fname(s, 'odd')
+                dest  = refine3D_startvol_half_fname(s, 'odd', unfil=.true.)
+                call simple_copy_file(src, dest)
+                dest  = refine3D_startvol_half_fname(s, 'odd')
+                call simple_rename(src, dest)
+            enddo
+            call local_cline_rec%kill
+        end subroutine rndstart
+
+        ! The angle between the projection directions of each class average's even and odd halves:
+        ! the mean over every class (eo_angdist, the original measure), and the mean and median over
+        ! the classes whose halves are in one state (eo_angdist_same, eo_angdist_median). States are
+        ! refined independently, each in a frame of its own, so a pose compared across states is
+        ! noise; the state agreement itself is conv_eo_states'. With one state the two means agree.
+        subroutine conv_eo( os )
+            class(oris), intent(in) :: os
+            real, allocatable :: dists_same(:)
+            type(sym) :: se
+            type(ori) :: o_odd, o_even
+            real      :: avg_euldist, euldist
+            integer   :: icls, ncls, nsame
+            logical   :: l_same
+            call se%new(params%pgrp)
+            allocate(dists_same(max(1, os%get_noris()/2)))
+            avg_euldist = 0.
+            ncls  = 0
+            nsame = 0
+            do icls=1,os%get_noris()/2
+                call os%get_ori(icls, o_even)
+                if( o_even%get_state() == 0 )cycle
+                ncls    = ncls + 1
+                call os%get_ori(ncavgs+icls, o_odd)
+                l_same  = o_odd%get_state() == o_even%get_state()
+                euldist = rad2deg(o_odd.euldist.o_even)
+                if( se%get_nsym() > 1 )then
+                    call o_odd%mirror2d
+                    call se%rot_to_asym(o_odd)
+                    euldist = min(rad2deg(o_odd.euldist.o_even), euldist)
                 endif
-                call work_proj%write_segment_inside('ptcl3D', work_projfile)
-                local_cline_rec = cline
-                ! Distributed rec3D schedules workers from PRG, so do not inherit refine3D here.
-                call local_cline_rec%set('prg',   'reconstruct3D')
-                call local_cline_rec%set('mkdir', 'no') ! to avoid nested dirs
-                call local_cline_rec%set('objfun', 'cc')
-                call xrec3D%execute(local_cline_rec)
-                do s = 1,params%nstates
-                    src   = refine3D_state_vol_fname(s)
-                    dest  = refine3D_startvol_fname(s)
-                    call simple_rename(src, dest)
-                    ! updates refine3D command line with new volume
-                    call cline%set('vol'//int2str(s), dest)
-                    src   = refine3D_state_halfvol_fname(s, 'even')
-                    dest  = refine3D_startvol_half_fname(s, 'even', unfil=.true.)
-                    call simple_copy_file(src, dest)
-                    dest  = refine3D_startvol_half_fname(s, 'even')
-                    call simple_rename(src, dest)
-                    src   = refine3D_state_halfvol_fname(s, 'odd')
-                    dest  = refine3D_startvol_half_fname(s, 'odd', unfil=.true.)
-                    call simple_copy_file(src, dest)
-                    dest  = refine3D_startvol_half_fname(s, 'odd')
-                    call simple_rename(src, dest)
-                enddo
-                call local_cline_rec%kill
-            end subroutine rndstart
-
-            ! The angle between the projection directions of each class average's even and odd halves:
-            ! the mean over every class (eo_angdist, the original measure), and the mean and median over
-            ! the classes whose halves are in one state (eo_angdist_same, eo_angdist_median). States are
-            ! refined independently, each in a frame of its own, so a pose compared across states is
-            ! noise; the state agreement itself is conv_eo_states'. With one state the two means agree.
-            subroutine conv_eo( os )
-                class(oris), intent(in) :: os
-                real, allocatable :: dists_same(:)
-                type(sym) :: se
-                type(ori) :: o_odd, o_even
-                real      :: avg_euldist, euldist
-                integer   :: icls, ncls, nsame
-                logical   :: l_same
-                call se%new(params%pgrp)
-                allocate(dists_same(max(1, os%get_noris()/2)))
-                avg_euldist = 0.
-                ncls  = 0
-                nsame = 0
-                do icls=1,os%get_noris()/2
-                    call os%get_ori(icls, o_even)
-                    if( o_even%get_state() == 0 )cycle
-                    ncls    = ncls + 1
-                    call os%get_ori(ncavgs+icls, o_odd)
-                    l_same  = o_odd%get_state() == o_even%get_state()
-                    euldist = rad2deg(o_odd.euldist.o_even)
-                    if( se%get_nsym() > 1 )then
-                        call o_odd%mirror2d
-                        call se%rot_to_asym(o_odd)
-                        euldist = min(rad2deg(o_odd.euldist.o_even), euldist)
-                    endif
-                    avg_euldist = avg_euldist + euldist
-                    if( l_same )then
-                        nsame = nsame + 1
-                        dists_same(nsame) = euldist
-                    endif
-                enddo
-                if( ncls > 0 ) avg_euldist = avg_euldist/real(ncls)
-                eo_angdist = avg_euldist
-                write(logfhandle,'(A)')'>>>'
-                write(logfhandle,'(A,F6.1)')'>>> EVEN/ODD AVERAGE ANGULAR DISTANCE: ', avg_euldist
-                if( nsame > 0 )then
-                    eo_angdist_same   = sum(dists_same(:nsame)) / real(nsame)
-                    eo_angdist_median = median_nocopy(dists_same(:nsame))
-                    write(logfhandle,'(A,I6,A,I6,A,F6.1,A,F6.1)')'>>> EVEN/ODD ANGULAR DISTANCE, HALVES IN ONE STATE (', nsame,&
-                        &' OF ', ncls, '): MEAN ', eo_angdist_same, ', MEDIAN ', eo_angdist_median
-                else
-                    write(logfhandle,'(A)')'>>> EVEN/ODD ANGULAR DISTANCE, HALVES IN ONE STATE: NONE'
+                avg_euldist = avg_euldist + euldist
+                if( l_same )then
+                    nsame = nsame + 1
+                    dists_same(nsame) = euldist
                 endif
-                call o_odd%kill
-                call o_even%kill
-                call se%kill
-            end subroutine conv_eo
+            enddo
+            if( ncls > 0 ) avg_euldist = avg_euldist/real(ncls)
+            eo_angdist = avg_euldist
+            write(logfhandle,'(A)')'>>>'
+            write(logfhandle,'(A,F6.1)')'>>> EVEN/ODD AVERAGE ANGULAR DISTANCE: ', avg_euldist
+            if( nsame > 0 )then
+                eo_angdist_same   = sum(dists_same(:nsame)) / real(nsame)
+                eo_angdist_median = median_nocopy(dists_same(:nsame))
+                write(logfhandle,'(A,I6,A,I6,A,F6.1,A,F6.1)')'>>> EVEN/ODD ANGULAR DISTANCE, HALVES IN ONE STATE (', nsame,&
+                    &' OF ', ncls, '): MEAN ', eo_angdist_same, ', MEDIAN ', eo_angdist_median
+            else
+                write(logfhandle,'(A)')'>>> EVEN/ODD ANGULAR DISTANCE, HALVES IN ONE STATE: NONE'
+            endif
+            call o_odd%kill
+            call o_even%kill
+            call se%kill
+        end subroutine conv_eo
 
-            subroutine conv_eo_states( os )
-                class(oris), intent(in) :: os
-                real    :: score
-                integer :: icls, nsame_state, se, so
-                nsame_state = 0
-                do icls = 1,os%get_noris()/2
-                    se = os%get_state(icls)
-                    so = os%get_state(icls+ncavgs)
-                    if( se == so ) nsame_state = nsame_state + 1
-                enddo
-                score = 100.0 * real(nsame_state) / real(ncavgs)
-                eo_state_overlap = score
-                write(logfhandle,'(A)')'>>>'
-                write(logfhandle,'(A,F6.1,A1)')'>>> EVEN/ODD STATES OVERLAP: ', score,'%'
-            end subroutine conv_eo_states
+        subroutine conv_eo_states( os )
+            class(oris), intent(in) :: os
+            real    :: score
+            integer :: icls, nsame_state, se, so
+            nsame_state = 0
+            do icls = 1,os%get_noris()/2
+                se = os%get_state(icls)
+                so = os%get_state(icls+ncavgs)
+                if( se == so ) nsame_state = nsame_state + 1
+            enddo
+            score = 100.0 * real(nsame_state) / real(ncavgs)
+            eo_state_overlap = score
+            write(logfhandle,'(A)')'>>>'
+            write(logfhandle,'(A,F6.1,A1)')'>>> EVEN/ODD STATES OVERLAP: ', score,'%'
+        end subroutine conv_eo_states
 
-            subroutine rank_cavgs
-                use simple_commanders_cavgs, only: commander_rank_cavgs
-                type(commander_rank_cavgs) :: xrank_cavgs
-                type(cmdline)              :: cline_rank_cavgs
-                call cline_rank_cavgs%set('prg',      'rank_cavgs')
-                call cline_rank_cavgs%set('projfile', params%projfile)
-                call cline_rank_cavgs%set('flag',     'corr') ! rank by cavg vs. reproj agreement
-                call cline_rank_cavgs%set('oritype',  'cls3D')
-                call cline_rank_cavgs%set('stk',      orig_stk)
-                call cline_rank_cavgs%set('outstk',   basename(add2fbody(stk, ext, '_sorted')))
-                call xrank_cavgs%execute(cline_rank_cavgs)
-                call cline_rank_cavgs%kill
-            end subroutine rank_cavgs
+        subroutine rank_cavgs
+            use simple_commanders_cavgs, only: commander_rank_cavgs
+            type(commander_rank_cavgs) :: xrank_cavgs
+            type(cmdline)              :: cline_rank_cavgs
+            call cline_rank_cavgs%set('prg',      'rank_cavgs')
+            call cline_rank_cavgs%set('projfile', params%projfile)
+            call cline_rank_cavgs%set('flag',     'corr') ! rank by cavg vs. reproj agreement
+            call cline_rank_cavgs%set('oritype',  'cls3D')
+            call cline_rank_cavgs%set('stk',      orig_stk)
+            call cline_rank_cavgs%set('outstk',   basename(add2fbody(stk, ext, '_sorted')))
+            call xrank_cavgs%execute(cline_rank_cavgs)
+            call cline_rank_cavgs%kill
+        end subroutine rank_cavgs
 
-            subroutine configure_cavgs_distributed_clines
-                integer :: nparts_eff
-                if( .not. cline%defined('nparts') ) return
-                nparts_eff = min(params%nparts, max(1, params%nptcls))
-                if( nparts_eff < params%nparts )then
-                    write(logfhandle,'(A,I0,A,I0)') '>>> REDUCING NPARTS FROM ', params%nparts, &
-                        ' TO THE NUMBER OF EVEN/ODD CLASS AVERAGE ENTRIES: ', nparts_eff
-                endif
-                params%nparts = nparts_eff
-                params%numlen = len(int2str(params%nparts))
-                call cline%set('nparts', params%nparts)
-                call cline%set('numlen', params%numlen)
-                ! Only refinement/reconstruction are distributed in this workflow.
-                call sync_distributed_child(cline_refine3D)
-                call sync_distributed_child(cline_reconstruct3D)
-                call strip_distributed_child(cline_symmap)
-                call strip_distributed_child(cline_reproject)
-            end subroutine configure_cavgs_distributed_clines
+        subroutine configure_cavgs_distributed_clines
+            integer :: nparts_eff
+            if( .not. cline%defined('nparts') ) return
+            nparts_eff = min(params%nparts, max(1, params%nptcls))
+            if( nparts_eff < params%nparts )then
+                write(logfhandle,'(A,I0,A,I0)') '>>> REDUCING NPARTS FROM ', params%nparts, &
+                    ' TO THE NUMBER OF EVEN/ODD CLASS AVERAGE ENTRIES: ', nparts_eff
+            endif
+            params%nparts = nparts_eff
+            params%numlen = len(int2str(params%nparts))
+            call cline%set('nparts', params%nparts)
+            call cline%set('numlen', params%numlen)
+            ! Only refinement/reconstruction are distributed in this workflow.
+            call sync_distributed_child(cline_refine3D)
+            call sync_distributed_child(cline_reconstruct3D)
+            call strip_distributed_child(cline_symmap)
+            call strip_distributed_child(cline_reproject)
+        end subroutine configure_cavgs_distributed_clines
 
-            subroutine sync_distributed_child( child_cline )
-                type(cmdline), intent(inout) :: child_cline
-                call child_cline%set('nparts', params%nparts)
-                call child_cline%set('numlen', params%numlen)
-            end subroutine sync_distributed_child
+        subroutine sync_distributed_child( child_cline )
+            type(cmdline), intent(inout) :: child_cline
+            call child_cline%set('nparts', params%nparts)
+            call child_cline%set('numlen', params%numlen)
+        end subroutine sync_distributed_child
 
-            subroutine strip_distributed_child( child_cline )
-                type(cmdline), intent(inout) :: child_cline
-                call child_cline%delete('nparts')
-                call child_cline%delete('numlen')
-            end subroutine strip_distributed_child
+        subroutine strip_distributed_child( child_cline )
+            type(cmdline), intent(inout) :: child_cline
+            call child_cline%delete('nparts')
+            call child_cline%delete('numlen')
+        end subroutine strip_distributed_child
 
     end subroutine exec_solve3D_cavgs
 
@@ -789,7 +789,7 @@ contains
         if( cline%defined('mkdir') ) call cline_run%set('mkdir', cline%get_carg('mkdir'))
         ! the base run's replayed inputs, stage-line shape and solution
         call man%replay(cline_run)
-        call cline_run%set('center', 'no')  ! a centring shift would never reach the frozen term
+        call cline_run%set('center', 'no') ! a centring shift would never reach the frozen term
         ! the add-on's own inputs and the execution environment, as given; an
         ! overridable replayed key (balance, nclust, mskdiam) yields to the
         ! command line, and the override is logged against the frozen run's value
@@ -904,9 +904,9 @@ contains
         logical                :: l_state_continue
         logical                :: l_force_full_sampling
         logical                :: l_sticky_prev !< the previous stage refined a sticky subset (release_sticky_subset)
-        logical                :: l_starts      !< stage 1 runs from several random starts (nstarts > 1)
-        logical                :: l_no2D        !< the project carries no usable 2D solution (no classes, class averages or class FRCs): balance=none only
-        logical                :: l_virgin2D    !< ptcl2D never searched: no 2D shifts to transfer
+        logical                :: l_starts !< stage 1 runs from several random starts (nstarts > 1)
+        logical                :: l_no2D !< the project carries no usable 2D solution (no classes, class averages or class FRCs): balance=none only
+        logical                :: l_virgin2D !< ptcl2D never searched: no 2D shifts to transfer
         type(string)           :: frcs_probe
         integer                :: nthr_view
         integer                :: automsk_last_stage
@@ -920,9 +920,9 @@ contains
         ! solve3D_addon route, selected only by the internal addon_manifest
         ! handshake that commander_solve3D_addon sets (outside the argument
         ! vocabulary, so no command line can select it)
-        integer,          allocatable :: members_frz(:)                 !< its membership: state per frozen-project row, 0 outside
+        integer,          allocatable :: members_frz(:) !< its membership: state per frozen-project row, 0 outside
         character(len=*), parameter   :: ADDON_DIAG_DIR  = 'addon_diag' !< addon_diag=yes: the cohort-only map
-        character(len=*), parameter   :: FROZEN_COPY_DIR = 'frozen'     !< the frozen project's copy
+        character(len=*), parameter   :: FROZEN_COPY_DIR = 'frozen' !< the frozen project's copy
         real(dp),         allocatable :: stage_seconds(:)
         type(solve3D_manifest)  :: man_addon
         type(project_superset)  :: superset
@@ -1332,7 +1332,7 @@ contains
                 call spproj%os_ptcl3D%sample4update_class(clssmp, [1,noris], update_frac, nptcls2update, pinds, .true.)
             endif
             call spproj%os_ptcl3D%set_updatecnt(1, pinds) ! set all sampled updatecnts to 1 & the rest to zero
-            deallocate(pinds)                             ! these are not needed
+            deallocate(pinds) ! these are not needed
             if( allocated(clssmp) ) call deallocate_class_samples(clssmp) ! done with this one
             ! write updated project file
             call spproj%write_segment_inside(params%oritype, params%projfile)
@@ -2474,7 +2474,7 @@ contains
             files_that_stay(4) = 'frcs'
             files_that_stay(5) = 'SOLVE3D'
             files_that_stay(6) = 'execscript' ! only with streaming
-            files_that_stay(7) = 'execlog'    ! only with streaming
+            files_that_stay(7) = 'execlog' ! only with streaming
             files_that_stay(8) = INI3D_STAGE_SUFFIX
             ! make the move
             call move_files_in_cwd(string(INI3D_DIR), files_that_stay)

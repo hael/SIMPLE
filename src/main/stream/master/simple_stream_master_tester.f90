@@ -5,34 +5,34 @@
 ! entry. Forking the stages and the HTTP link are left to the high-level stream tests.
 module simple_stream_master_tester
 use simple_test_utils
-use simple_string,                     only: string
-use simple_cmdline,                    only: cmdline
-use simple_commander_base,             only: commander_base
-use simple_gui_metadata_api,           only: gui_metadata_cavg2D, gui_metadata_vol3D, gui_metadata_stream_pool2D,&
-                                            &gui_metadata_stream_snapshot, GUI_METADATA_STREAM_SOLVE3D_SNAPSHOT_TYPE,&
-                                            &sprite_sheet_pos, GUI_METADATA_STREAM_POOL2D_TYPE,&
-                                            &GUI_METADATA_STREAM_POOL2D_CLS2D_TYPE, GUI_METADATA_VOL3D_TYPE,&
-                                            &GUI_METADATA_STREAM_SOLVE3D_MULTISTATE_REPROJ_TYPE
-use simple_gui_metadata_utils,         only: max_metadata_size
-use simple_stream_pipe,                only: stream_pipe
-use simple_stream_master_stage_ids,    only: NSTAGES, STAGE_PREPROCESS, STAGE_POOL2D, STAGE_SOLVE3D, stage_gui_key,&
-                                            &stage_job_name, master_fds, stage_fds
-use simple_stream_master_stage,        only: stream_master_stage, fork_gui_status
-use simple_gui_assembler,              only: gui_stage_status, GUI_STAGE_STATUS_RUNNING, GUI_STAGE_STATUS_FINISHED
-use simple_forked_process,             only: forked_process, FORK_POLL_TIME
-use unix,                              only: c_usleep
-use simple_stream_master_meta_store,   only: stream_master_meta_store
-use simple_stream_master_gui_commands, only: stream_master_gui_commands
-use simple_gui_metadata_stream_update, only: MAX_PICKREFS_SELECTION, MAX_SNAPSHOT2D_SELECTION, MAX_SNAPSHOT_FNAME_LEN
+use simple_string,                                 only: string
+use simple_cmdline,                                only: cmdline
+use simple_commander_base,                         only: commander_base
+use simple_gui_metadata_api,                       only: gui_metadata_cavg2D, gui_metadata_vol3D, gui_metadata_stream_pool2D,&
+    &gui_metadata_stream_snapshot, GUI_METADATA_STREAM_SOLVE3D_SNAPSHOT_TYPE,&
+    &sprite_sheet_pos, GUI_METADATA_STREAM_POOL2D_TYPE,&
+    &GUI_METADATA_STREAM_POOL2D_CLS2D_TYPE, GUI_METADATA_VOL3D_TYPE,&
+    &GUI_METADATA_STREAM_SOLVE3D_MULTISTATE_REPROJ_TYPE
+use simple_gui_metadata_utils,                     only: max_metadata_size
+use simple_stream_pipe,                            only: stream_pipe
+use simple_stream_master_stage_ids,                only: NSTAGES, STAGE_PREPROCESS, STAGE_POOL2D, STAGE_SOLVE3D, stage_gui_key,&
+    &stage_job_name, master_fds, stage_fds
+use simple_stream_master_stage,                    only: stream_master_stage, fork_gui_status
+use simple_gui_assembler,                          only: gui_stage_status, GUI_STAGE_STATUS_RUNNING, GUI_STAGE_STATUS_FINISHED
+use simple_forked_process,                         only: forked_process, FORK_POLL_TIME
+use unix,                                          only: c_usleep
+use simple_stream_master_meta_store,               only: stream_master_meta_store
+use simple_stream_master_gui_commands,             only: stream_master_gui_commands
+use simple_gui_metadata_stream_update,             only: MAX_PICKREFS_SELECTION, MAX_SNAPSHOT2D_SELECTION, MAX_SNAPSHOT_FNAME_LEN
 use simple_gui_metadata_stream_solve3D_multistate, only: MAX_STATES_SOLVE3D_MULTISTATE
-use simple_string_utils,               only: int2str
+use simple_string_utils,                           only: int2str
 implicit none
 private
 public :: run_all_stream_master_tests, run_stream_heartbeat_tests
 
 !> a stage's commander for the tests, which never fork the stage
 type, extends(commander_base) :: noop_commander
-contains
+  contains
     procedure :: execute => execute_noop
 end type noop_commander
 

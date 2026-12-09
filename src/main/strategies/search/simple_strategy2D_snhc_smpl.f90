@@ -11,10 +11,10 @@ implicit none
 public :: strategy2D_snhc_smpl
 private
 
-logical, parameter :: DEBUG   = .false.
+logical, parameter :: DEBUG = .false.
 
 type, extends(strategy2D) :: strategy2D_snhc_smpl
-    contains
+  contains
     procedure :: new  => new_snhc_smpl
     procedure :: srch => srch_snhc_smpl
     procedure :: kill => kill_snhc_smpl

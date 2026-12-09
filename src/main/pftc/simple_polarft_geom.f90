@@ -29,7 +29,7 @@ contains
 
     !> Mirror one bank into its canonical frames; general angles use trigonometric interpolation.
     module subroutine mirror_ref_bank(self, refs, partners, frame_angles)
-        use simple_ori_utils, only: canonical_mirror_frame_angle
+        use simple_ori_utils,              only: canonical_mirror_frame_angle
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         class(polarft_calc), intent(inout) :: self
         complex(sp),         intent(inout) :: refs(:,:,:)

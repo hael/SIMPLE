@@ -6,23 +6,23 @@
 ! equal to serial, particles outside the sample untouched, continuous pass fields, the athres_cont bound.
 module simple_strategy3D_cont_tester
 use simple_test_cftc_fixture, only: objective_gradient
-use simple_core_module_api, only: dp, euler2m, string, rad2deg, del_file
+use simple_core_module_api,   only: dp, euler2m, string, rad2deg, del_file
 !$ use omp_lib,             only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
-use simple_defs_ori,        only: N_PTCL_ORIPARAMS
-use simple_builder,         only: builder
-use simple_parameters,      only: parameters
-use simple_ori,             only: ori
-use simple_oris,            only: oris
-use simple_cartft_calc,     only: cartft_calc
-use simple_strategy3D,      only: strategy3D
-use simple_strategy3D_alloc, only: s3D, clean_strategy3D, prep_strategy3D
-use simple_eul_prob_tab_utils, only: cart_shift_prior_sigma2
-use simple_strategy3D_srch, only: strategy3D_spec
-use simple_strategy3D_cont, only: strategy3D_cont, cont_seed_is_valid, cont_reference_geometry_is_valid, check_cont_seeds
-use simple_cartft_pose_opt, only: CARTFT_ACCEPTED
-use simple_type_defs,       only: ctfparams, CTFFLAG_NO, OBJFUN_CC, OBJFUN_EUCLID
-use simple_forked_process, only: forked_process, FORK_STATUS_FAILED, FORK_STATUS_RUNNING
-use simple_cmdline, only: cmdline
+use simple_defs_ori,               only: N_PTCL_ORIPARAMS
+use simple_builder,                only: builder
+use simple_parameters,             only: parameters
+use simple_ori,                    only: ori
+use simple_oris,                   only: oris
+use simple_cartft_calc,            only: cartft_calc
+use simple_strategy3D,             only: strategy3D
+use simple_strategy3D_alloc,       only: s3D, clean_strategy3D, prep_strategy3D
+use simple_eul_prob_tab_utils,     only: cart_shift_prior_sigma2
+use simple_strategy3D_srch,        only: strategy3D_spec
+use simple_strategy3D_cont,        only: strategy3D_cont, cont_seed_is_valid, cont_reference_geometry_is_valid, check_cont_seeds
+use simple_cartft_pose_opt,        only: CARTFT_ACCEPTED
+use simple_type_defs,              only: ctfparams, CTFFLAG_NO, OBJFUN_CC, OBJFUN_EUCLID
+use simple_forked_process,         only: forked_process, FORK_STATUS_FAILED, FORK_STATUS_RUNNING
+use simple_cmdline,                only: cmdline
 use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf
 use simple_test_utils
 use simple_test_sigma2_fixture, only: write_test_sigma2_store
@@ -37,12 +37,12 @@ real(dp), parameter :: ROTATION_TOL = 2.e-3_dp
 real,     parameter :: SHIFT_TOL    = 5.e-3
 
 type, extends(forked_process) :: invalid_prior_width_child
-contains
+  contains
     procedure :: execute => reject_invalid_prior_width
 end type invalid_prior_width_child
 
 type, extends(forked_process) :: prior_failure_master_child
-contains
+  contains
     procedure :: execute => reject_failed_prior_part
 end type prior_failure_master_child
 
@@ -229,7 +229,7 @@ contains
     end subroutine test_prior_master_failure
 
     subroutine reject_failed_prior_part( self, cline )
-        use simple_qsys_ctrl, only: qsys_ctrl
+        use simple_qsys_ctrl,  only: qsys_ctrl
         use simple_qsys_local, only: qsys_local
         class(prior_failure_master_child), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
@@ -613,7 +613,7 @@ contains
         call assert_int(0, ndiff, 'a batch at every processor differs from the run at one thread')
         deallocate(b, p)
 
-      contains
+    contains
 
         !> a fresh fixture's batch through srch, then its record
         subroutine run_batch( values )

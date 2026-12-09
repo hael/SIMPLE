@@ -10,10 +10,10 @@
 !
 module simple_ctf_estimate_strategy
 use simple_commanders_api
-use simple_parameters,     only: parameters
-use simple_cmdline,        only: cmdline
-use simple_qsys_env,       only: qsys_env
-use simple_sp_project,     only: sp_project
+use simple_parameters, only: parameters
+use simple_cmdline,    only: cmdline
+use simple_qsys_env,   only: qsys_env
+use simple_sp_project, only: sp_project
 implicit none
 public :: ctf_estimate_strategy
 public :: ctf_estimate_inmem_strategy
@@ -27,7 +27,7 @@ private
 ! --------------------------------------------------------------------
 
 type, abstract :: ctf_estimate_strategy
-contains
+  contains
     procedure(init_interface),     deferred :: initialize
     procedure(exec_interface),     deferred :: execute
     procedure(finalize_interface), deferred :: finalize_run
@@ -37,7 +37,7 @@ end type ctf_estimate_strategy
 
 ! Worker/shared-memory implementation
 type, extends(ctf_estimate_strategy) :: ctf_estimate_inmem_strategy
-contains
+  contains
     procedure :: initialize     => inmem_initialize
     procedure :: execute        => inmem_execute
     procedure :: finalize_run   => inmem_finalize_run
@@ -52,7 +52,7 @@ type, extends(ctf_estimate_strategy) :: ctf_estimate_distr_strategy
     type(chash)      :: job_descr
     type(qsys_env)   :: qenv
     integer          :: nintgs = 0
-contains
+  contains
     procedure :: initialize     => distr_initialize
     procedure :: execute        => distr_execute
     procedure :: finalize_run   => distr_finalize_run

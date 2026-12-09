@@ -41,25 +41,25 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call select2D%new(&
-        &'select2D',&                                                                     ! name
-        &'Select class averages interactively and record the selection in the project',&  ! summary
-        &'is a program that shows the class averages of a project in a window, where classes are selected '//&
-        &'by clicking and sorted by resolution or population, with adjustable display. Nothing is written '//&
-        &'until Save selection, which makes <n>_selection/ beside the numbered run folder that holds the input '//&
-        &'project (or inside the folder that holds it, when that is not a run folder) with the project and the '//&
-        &'selection applied, as program selection does (each particle takes the state of its class); the input '//&
-        &'project is not changed. '//&
-        &'Run as simple_viewer prg=select2D projfile=<project>.simple; needs a desktop session',&  ! help
-        &'simple_viewer',&                                                                ! executable
-        &.true., &
-        &visibility=UI_VIS_STANDARD, &
-        &display_name='Select Class Averages')                                            ! requires sp_project
+            &'select2D',& ! name
+            &'Select class averages interactively and record the selection in the project',& ! summary
+            &'is a program that shows the class averages of a project in a window, where classes are selected '//&
+            &'by clicking and sorted by resolution or population, with adjustable display. Nothing is written '//&
+            &'until Save selection, which makes <n>_selection/ beside the numbered run folder that holds the input '//&
+            &'project (or inside the folder that holds it, when that is not a run folder) with the project and the '//&
+            &'selection applied, as program selection does (each particle takes the state of its class); the input '//&
+            &'project is not changed. '//&
+            &'Run as simple_viewer prg=select2D projfile=<project>.simple; needs a desktop session',& ! help
+            &'simple_viewer',& ! executable
+            &.true., &
+            &visibility=UI_VIS_STANDARD, &
+            &display_name='Select Class Averages') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         ! <empty>
         ! parameter input/output
         call select2D%add_input(UI_FILE, projfile, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! search controls
         ! <empty>
         ! filter controls

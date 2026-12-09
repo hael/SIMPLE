@@ -15,10 +15,10 @@ integer, parameter :: BUFFSZ_DEFAULT = 10
 !> hash stuct
 type :: hash
     private
-    type(string), allocatable :: keys(:)                     !< hash keys
-    real(dp), allocatable     :: values(:)                   !< hash values
+    type(string), allocatable :: keys(:) !< hash keys
+    real(dp), allocatable     :: values(:) !< hash values
     integer                   :: buffsz     = BUFFSZ_DEFAULT !< size of first buffer and subsequent allocation increments
-    integer                   :: hash_index = 0              !< index
+    integer                   :: hash_index = 0 !< index
     logical                   :: exists     = .false.
   contains
     !< CONSTRUCTORS
@@ -71,7 +71,7 @@ contains
 
     !>  \brief  is a constructor
     function constructor_by_sz( sz, buffsz ) result( self )
-        integer,           intent(in) :: sz     !< initial size
+        integer,           intent(in) :: sz !< initial size
         integer, optional, intent(in) :: buffsz !< size of subsequent allocation increments
         type(hash) :: self
         call self%new_by_sz(sz, buffsz)
@@ -88,8 +88,8 @@ contains
 
     !>  \brief  is a constructor
     subroutine new_by_sz( self, sz, buffsz )
-        class(hash),       intent(inout) :: self   !< instance
-        integer,           intent(in)    :: sz     !< initial size
+        class(hash),       intent(inout) :: self !< instance
+        integer,           intent(in)    :: sz !< initial size
         integer, optional, intent(in)    :: buffsz !< size of subsequent allocation increments
         call self%kill
         if( present(buffsz) )then
@@ -104,7 +104,7 @@ contains
     !>  \brief  allocates keys and values without touching buffsz and hash_index
     subroutine alloc_hash( self, sz )
         class(hash), intent(inout) :: self !< instance
-        integer,     intent(in)    :: sz   !< total size
+        integer,     intent(in)    :: sz !< total size
         call self%dealloc_hash
         allocate(self%keys(sz), self%values(sz))
     end subroutine alloc_hash
@@ -362,7 +362,7 @@ contains
         else
             key = ''
         endif
-   end function get_key
+    end function get_key
 
     !>  \brief  gets a value in the hash
     pure real function get_value_at( self, keyindx )
@@ -423,7 +423,7 @@ contains
                 hash_strlen = hash_strlen + 1
             enddo
             hash_strlen = hash_strlen + sum(self%keys(:self%hash_index)%strlen_trim())
-            hash_strlen = hash_strlen + self%hash_index   ! for '=' separator
+            hash_strlen = hash_strlen + self%hash_index ! for '=' separator
             hash_strlen = hash_strlen + self%hash_index-1 ! for ' ' separator
         endif
     end function hash_strlen

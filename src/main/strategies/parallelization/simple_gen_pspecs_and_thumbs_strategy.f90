@@ -28,7 +28,7 @@ private
 ! --------------------------------------------------------------------
 
 type, abstract :: gen_pspecs_and_thumbs_strategy
-contains
+  contains
     procedure(init_interface),           deferred :: initialize
     procedure(exec_interface),           deferred :: execute
     procedure(finalize_interface),       deferred :: finalize_run
@@ -39,7 +39,7 @@ end type gen_pspecs_and_thumbs_strategy
 
 ! Worker/shared-memory implementation
 type, extends(gen_pspecs_and_thumbs_strategy) :: gen_pspecs_and_thumbs_inmem_strategy
-contains
+  contains
     procedure :: initialize     => inmem_initialize
     procedure :: execute        => inmem_execute
     procedure :: finalize_run   => inmem_finalize_run
@@ -53,7 +53,7 @@ type, extends(gen_pspecs_and_thumbs_strategy) :: gen_pspecs_and_thumbs_distr_str
     type(sp_project) :: spproj
     type(qsys_env)   :: qenv
     type(chash)      :: job_descr
-contains
+  contains
     procedure :: initialize     => distr_initialize
     procedure :: execute        => distr_execute
     procedure :: finalize_run   => distr_finalize_run

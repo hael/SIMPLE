@@ -9,19 +9,19 @@
 !! (nparts>1); the worker commander runs the worker strategy. The master and shared-memory
 !! roles settle the canonical sigma2 state before any part command line exists.
 module simple_flex_pca_strategy
-use simple_core_module_api, only: arr2txtfile, chash, del_file, int2str, int2str_pad, L_USE_SLURM_ARR, &
+use simple_core_module_api,          only: arr2txtfile, chash, del_file, int2str, int2str_pad, L_USE_SLURM_ARR, &
     &logfhandle, simple_exception, simple_mkdir, simple_rmdir, string, tic, timer_int_kind, toc, TXT_EXT
-use simple_builder,         only: builder
-use simple_cmdline,         only: cmdline
-use simple_parameters,      only: parameters
-use simple_qsys_env,        only: qsys_env
-use simple_flex_pca_rounds,    only: flex_pca_rounds, flex_pca_rounds_shmem
-use simple_flex_pca_stages,    only: flex_stage_request, FLEX_FIT_ALL, &
+use simple_builder,                  only: builder
+use simple_cmdline,                  only: cmdline
+use simple_parameters,               only: parameters
+use simple_qsys_env,                 only: qsys_env
+use simple_flex_pca_rounds,          only: flex_pca_rounds, flex_pca_rounds_shmem
+use simple_flex_pca_stages,          only: flex_stage_request, FLEX_FIT_ALL, &
     &PCA_STAGE_PROBE, PCA_STAGE_FULLSET, PCA_STAGE_EMBED
-use simple_flex_pca_artifacts, only: flex_pca_local_part_dir
-use simple_flex_pca_application, only: flex_pca_application
+use simple_flex_pca_artifacts,       only: flex_pca_local_part_dir
+use simple_flex_pca_application,     only: flex_pca_application
 use simple_flex_pca_project_gateway, only: ensure_canonical_sigma_state
-use simple_exec_helpers,         only: set_master_num_threads
+use simple_exec_helpers,             only: set_master_num_threads
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -30,7 +30,7 @@ public :: flex_pca_strategy, flex_pca_worker_strategy, create_flex_pca_strategy
 
 !> The lifecycle. Every strategy is also a flex_pca_rounds, which is what the domain code sees.
 type, abstract :: flex_pca_strategy
-contains
+  contains
     procedure(init_interface),     deferred :: initialize
     procedure(exec_interface),     deferred :: execute
     procedure(finalize_interface), deferred :: finalize_run
@@ -39,7 +39,7 @@ end type flex_pca_strategy
 
 type, extends(flex_pca_strategy) :: flex_pca_shmem_strategy
     type(flex_pca_rounds_shmem) :: rounds
-contains
+  contains
     procedure :: initialize   => shmem_initialize
     procedure :: execute      => shmem_execute
     procedure :: finalize_run => shmem_finalize_run
@@ -48,7 +48,7 @@ end type flex_pca_shmem_strategy
 
 type, extends(flex_pca_strategy) :: flex_pca_worker_strategy
     type(flex_pca_rounds_shmem) :: rounds
-contains
+  contains
     procedure :: initialize   => worker_initialize
     procedure :: execute      => worker_execute
     procedure :: finalize_run => worker_finalize_run
@@ -63,15 +63,15 @@ type, extends(flex_pca_rounds) :: flex_pca_master_rounds
     type(chash), allocatable :: part_params(:)
     integer                  :: nthr_master = 1 !< the master process's shared-memory budget (set_master_num_threads)
     integer                  :: nthr_worker = 1 !< the per-worker nthr of the command line, which the part headers request
-contains
+  contains
     procedure :: plan_partitions => master_plan_partitions
     procedure :: run_stage       => master_run_stage
 end type flex_pca_master_rounds
 
 type, extends(flex_pca_strategy) :: flex_pca_master_strategy
-        character(len=:), allocatable :: part_dir
-    type(flex_pca_master_rounds) :: rounds
-contains
+    character(len=:), allocatable :: part_dir
+    type(flex_pca_master_rounds)  :: rounds
+  contains
     procedure :: initialize   => master_initialize
     procedure :: execute      => master_execute
     procedure :: finalize_run => master_finalize_run
@@ -246,7 +246,7 @@ contains
         call self%rounds%job_descr%kill
         call qsys_cleanup(params)
         if( len_trim(self%part_dir) > 0 )then
-            call simple_rmdir(self%part_dir)   ! consumers delete every part after the reduce; the directory is empty
+            call simple_rmdir(self%part_dir) ! consumers delete every part after the reduce; the directory is empty
             call self%rounds%kill_artifacts
         endif
     end subroutine master_cleanup

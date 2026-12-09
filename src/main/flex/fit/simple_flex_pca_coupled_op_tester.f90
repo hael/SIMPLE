@@ -70,7 +70,7 @@ contains
         c   = box/2 + 1
         twopi_n = 2.0_dp * PI / real(box,dp)
         allocate(locs(3,nsamples), wts(nsamples))
-        call set_fixed_seed(20260925)   ! reproducible sample positions, volume modulation and slices
+        call set_fixed_seed(20260925) ! reproducible sample positions, volume modulation and slices
         do s = 1, nsamples
             locs(:,s) = (2.0*[ran3(), ran3(), ran3()] - 1.0) * (0.5*real(nyq))
             wts(s)    = 1.0
@@ -685,7 +685,7 @@ contains
         ! (H) the same sum with the conjugate dropped from the gather; (I) S against gather_plane, bitwise
         lhs_nc   = 0._dp
         nmiss    = 0
-        nyq_disk = op%sqlp   ! the capped disc of rec_samples new_plane at a full-Nyquist band
+        nyq_disk = op%sqlp ! the capped disc of rec_samples new_plane at a full-Nyquist band
         do p = 1, NPL
             call vol%project_plane(smp, os(p), fpls(p), fout, .false.)
             rot = os(p)%get_mat()

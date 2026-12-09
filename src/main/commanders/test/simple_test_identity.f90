@@ -6,7 +6,7 @@
 ! directory's own prefix removed. A declared pattern that selects no file fails.
 module simple_test_identity
 use, intrinsic :: iso_fortran_env, only: int8, int64
-use simple_string, only: string
+use simple_string,                 only: string
 implicit none
 
 public :: compare_run_dirs, same_bytes, same_manifest, manifest_line_kept, SIGMA2_DIGEST_BYTES
@@ -17,7 +17,7 @@ character(len=*), parameter :: MANIFEST_FNAME         = 'solve3D_manifest.txt'
 character(len=*), parameter :: SIGMA2_FNAME           = 'sigma2_state.bin'
 character(len=*), parameter :: SIGMA2_MAGIC           = 'SIMPLE_SIGMA2_V2'
 character(len=*), parameter :: RUN_ID_KEY             = 'solve3D_run_id' !< projinfo's copy of the manifest's run_id
-integer,          parameter :: SIGMA2_DIGEST_BYTES(2) = [121, 128]       !< after the 16-byte magic, word 14 of 8 bytes
+integer,          parameter :: SIGMA2_DIGEST_BYTES(2) = [121, 128] !< after the 16-byte magic, word 14 of 8 bytes
 
 contains
 
@@ -63,7 +63,7 @@ contains
         write(funit,'(a,i0,a,i0)') 'files the same: ', nsame, '; differing or missing: ', ndiff
         close(funit)
 
-      contains
+    contains
 
         subroutine record( line, ok )
             character(len=*), intent(in) :: line
@@ -189,7 +189,7 @@ contains
         close(u1)
         close(u2)
 
-      contains
+    contains
 
         subroutine next_kept( u, line, ios )
             integer,          intent(in)  :: u
@@ -262,7 +262,7 @@ contains
         call p2%kill
         deallocate(p1, p2)
 
-      contains
+    contains
 
         function segment( p, iseg ) result( os )
             class(sp_project), intent(in) :: p

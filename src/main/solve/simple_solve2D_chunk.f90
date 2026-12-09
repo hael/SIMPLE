@@ -2,11 +2,11 @@
 module simple_solve2D_chunk
 use simple_core_module_api
 use simple_defs_environment, only: SIMPLE_STREAM_CHUNK_PARTITION
-use simple_cmdline,      only: cmdline
-use simple_parameters,   only: parameters
-use simple_qsys_env,     only: qsys_env
-use simple_sp_project,   only: sp_project
-use simple_rec_list,     only: rec_list
+use simple_cmdline,          only: cmdline
+use simple_parameters,       only: parameters
+use simple_qsys_env,         only: qsys_env
+use simple_sp_project,       only: sp_project
+use simple_rec_list,         only: rec_list
 implicit none
 
 public :: solve2D_chunk
@@ -18,18 +18,18 @@ type solve2D_chunk
     private
     class(parameters), pointer :: p_ptr => null() ! parameters pointer
     ! allocatable (compile-time policy), allocated in init_chunk and released in kill
-    type(sp_project), allocatable :: spproj                ! master project
-    type(qsys_env), allocatable   :: qenv                  ! submission handler
-    type(cmdline), allocatable    :: cline                 ! command line
-    type(string), allocatable     :: orig_stks(:)          ! list of stacks
-    type(string)                  :: path, projfile_out    ! physical location
-    integer                       :: id                    ! unique id
-    integer                       :: it                    ! # of iterations performed
-    integer                       :: nmics                 ! # of micrographs
-    integer                       :: nptcls                ! # number of particles
-    logical                       :: toanalyze2D = .true.  ! whether to perform 2D analysis or only calculate sigmas2
+    type(sp_project), allocatable :: spproj ! master project
+    type(qsys_env), allocatable   :: qenv ! submission handler
+    type(cmdline), allocatable    :: cline ! command line
+    type(string), allocatable     :: orig_stks(:) ! list of stacks
+    type(string)                  :: path, projfile_out ! physical location
+    integer                       :: id ! unique id
+    integer                       :: it ! # of iterations performed
+    integer                       :: nmics ! # of micrographs
+    integer                       :: nptcls ! # number of particles
+    logical                       :: toanalyze2D = .true. ! whether to perform 2D analysis or only calculate sigmas2
     logical                       :: converged   = .false. ! whether 2D analysis is over
-    logical                       :: available   = .true.  ! has been initialized but no 2D analysis peformed
+    logical                       :: available   = .true. ! has been initialized but no 2D analysis peformed
   contains
     procedure          :: init_chunk
     procedure, private :: copy

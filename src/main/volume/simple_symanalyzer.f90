@@ -18,8 +18,8 @@ real,    parameter :: ZSCORE_LBOUND_PEAK = 1.0
 real,    parameter :: ZSCORE_LBOUND_C1   = 2.9
 integer, parameter :: MAXKMIT            = 20
 integer, parameter :: NCLS               = 4
-integer            :: nsym       ! total number of symmetries considered
-integer            :: kfromto(2) ! Fourier index range
+integer :: nsym ! total number of symmetries considered
+integer :: kfromto(2) ! Fourier index range
 
 type sym_stats
     character(len=:), allocatable :: str
@@ -163,8 +163,8 @@ contains
         kfromto(2) = calc_fourier_index(lp, ldim(1), smpd)
         ! count # symmetries
         ncsym      = cn_stop
-        nsym       = ncsym * 2          ! because we always search for dihedral symmetries
-        nsym       = nsym  - 1          ! because d1 is omitted
+        nsym       = ncsym * 2 ! because we always search for dihedral symmetries
+        nsym       = nsym  - 1 ! because d1 is omitted
         if( platonic ) nsym = nsym  + 3 ! because of the Platonics (t,o,i)
         if( platonic )then
             if( cn_stop < 5 )then
@@ -231,15 +231,15 @@ contains
         endif
         ! output
         if(present(fname_out)) then
-          call fopen(fnr, status='keep', file=fname_out, action='write')
+            call fopen(fnr, status='keep', file=fname_out, action='write')
         else
-          call fopen(fnr, status='replace', file=string('symmetry_test_output.txt'), action='write')
+            call fopen(fnr, status='replace', file=string('symmetry_test_output.txt'), action='write')
         endif
         write(fnr,'(a)') '>>> RESULTS RANKED ACCORDING TO DEGREE OF SYMMETRY'
         highest_pgrp_detected = 1 ! c1 unless a higher point group is flagged as a peak
         do isym=1,nsym
             write(fnr,'(a,f5.2,a,f5.2,a,i1)') 'POINT-GROUP: '//str_pad(trim(pgrps(isym)%str), 3)//' CORRELATION: ',&
-            &ccs(isym), ' Z-SCORE: ', zscores(isym), ' PEAK: ', peaks(isym)
+                &ccs(isym), ' Z-SCORE: ', zscores(isym), ' PEAK: ', peaks(isym)
             if( peaks(isym) == 1 ) highest_pgrp_detected = isym
         end do
         pgrp_out = trim(pgrps(highest_pgrp_detected)%str)

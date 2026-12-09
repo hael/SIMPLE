@@ -161,7 +161,7 @@ contains
         nthr_glob = nthr_saved
         !$ call omp_set_num_threads(nthr_saved)
 
-      contains
+    contains
 
         !> angular distance in degrees, in [0, 180]
         real function angdist( a, b )

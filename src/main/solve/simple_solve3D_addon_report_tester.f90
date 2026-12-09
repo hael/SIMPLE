@@ -7,7 +7,7 @@
 ! seconds and is the library sub-suite of simple_solve3D_addon_dock_tester.
 module simple_solve3D_addon_report_tester
 use simple_core_module_api
-use simple_image,                   only: image
+use simple_image,                only: image
 use simple_solve3D_addon_report, only: solve3D_addon_report
 use simple_test_utils
 implicit none

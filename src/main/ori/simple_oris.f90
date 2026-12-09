@@ -265,7 +265,7 @@ type :: oris
 end type oris
 
 interface oris
-     module procedure constructor
+    module procedure constructor
 end interface oris
 
 interface
@@ -951,8 +951,8 @@ interface
 
     module subroutine e3set( self, i, e3 )
         class(oris), intent(inout) :: self
-       integer, intent(in) :: i
-        real, intent(in) :: e3
+        integer,     intent(in)    :: i
+        real,        intent(in)    :: e3
     end subroutine e3set
 
     module subroutine set_real( self, i, key, val )
@@ -1258,7 +1258,7 @@ interface
     end subroutine sample4update_rnd
 
     module subroutine sample4update_cnt( self, fromto, update_frac, nsamples, inds, incr_sampled, allow_empty, key, &
-                                        scores )
+        scores )
         class(oris),             intent(inout) :: self
         integer,                 intent(in)    :: fromto(2)
         real,                    intent(in)    :: update_frac
@@ -1271,7 +1271,7 @@ interface
     end subroutine sample4update_cnt
 
     module subroutine sample4update_class( self, clssmp, fromto, update_frac, nsamples, inds, &
-                                        incr_sampled, allow_empty, key, scores )
+        incr_sampled, allow_empty, key, scores )
         class(oris),             intent(inout) :: self
         type(class_sample),      intent(inout) :: clssmp(:)
         integer,                 intent(in)    :: fromto(2)

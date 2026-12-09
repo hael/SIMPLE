@@ -13,7 +13,7 @@ type :: knn_table
     integer              :: k = 0
     integer, allocatable :: neighbor(:,:)
     real, allocatable    :: distance2(:,:)
-contains
+  contains
     procedure :: kill => kill_knn_table
 end type knn_table
 
@@ -29,7 +29,7 @@ type :: kd_tree
     integer, allocatable :: first(:), count(:)
     integer, allocatable :: split_dim(:)
     real, allocatable    :: split_value(:)
-contains
+  contains
     procedure :: build       => build_kd_tree
     procedure :: query       => query_kd_tree
     procedure :: query_all   => query_all_kd_tree

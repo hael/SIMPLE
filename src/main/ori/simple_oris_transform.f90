@@ -71,10 +71,10 @@ contains
         type(ori) :: o_tmp
         integer   :: i
         do i=1,self%n
-             call e%compose(self%o(i), o_tmp)
-             call self%o(i)%set_euler(o_tmp%get_euler())
-         end do
-         call o_tmp%kill
+            call e%compose(self%o(i), o_tmp)
+            call self%o(i)%set_euler(o_tmp%get_euler())
+        end do
+        call o_tmp%kill
     end subroutine rot_all
 
     module subroutine rot_by_ind( self, i, e )
@@ -95,11 +95,11 @@ contains
         e_transp = e
         call e_transp%transp
         do i=1,self%n
-             call e_transp%compose(self%o(i), o_tmp)
-             call self%o(i)%set_euler(o_tmp%get_euler())
-         end do
-         call o_tmp%kill
-         call e_transp%kill
+            call e_transp%compose(self%o(i), o_tmp)
+            call self%o(i)%set_euler(o_tmp%get_euler())
+        end do
+        call o_tmp%kill
+        call e_transp%kill
     end subroutine rot_transp_all
 
     module subroutine rot_transp_by_ind( self, i, e )

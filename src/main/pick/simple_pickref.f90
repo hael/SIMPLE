@@ -1,7 +1,7 @@
 !@descr: the abstract data type implementing particle picking using templates
 module simple_pickref
 use simple_core_module_api
-use simple_image,      only: image
+use simple_image, only: image
 use simple_segmentation
 use simple_pickref_corr_batch, only: pickref_corr_batch
 implicit none
@@ -44,7 +44,7 @@ type pickref
     logical :: l_black_ptcls_input = .true.
     logical :: l_roi               = .false.
     logical :: exists              = .false.
-contains
+  contains
     procedure          :: new
     procedure          :: refpick
     procedure, private :: setup_iterators
@@ -69,7 +69,7 @@ contains
 
     subroutine read_mic_raw_pickref( micname, smpd, subtr_backgr )
         class(string),     intent(in) :: micname !< micrograph file name
-        real,              intent(in) :: smpd    !< sampling distance in A
+        real,              intent(in) :: smpd !< sampling distance in A
         logical, optional, intent(in) :: subtr_backgr
         integer :: nframes
         ! set micrograph info

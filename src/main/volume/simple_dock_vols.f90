@@ -22,7 +22,7 @@ type dock_vols
     type(sym)             :: pgrpsym
     logical, allocatable  :: lnns(:)
     logical               :: mag
-contains
+  contains
     procedure             :: new
     procedure             :: get_dock_info
     procedure             :: set_dock_info

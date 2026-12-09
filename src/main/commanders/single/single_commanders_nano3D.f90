@@ -6,7 +6,7 @@ use simple_commanders_rec,       only: commander_rec3D
 use simple_commanders_reproject, only: commander_reproject
 use simple_commanders_refine2D
 use simple_nanoparticle
-use simple_refine3D_fnames,  only: refine3D_resolution_txt_fbody, refine3D_state_halfvol_fname, &
+use simple_refine3D_fnames, only: refine3D_resolution_txt_fbody, refine3D_state_halfvol_fname, &
     &refine3D_state_vol_fbody, refine3D_state_vol_fname
 implicit none
 #include "simple_local_flags.inc"
@@ -22,8 +22,8 @@ type, extends(commander_base) :: commander_refine3D_nano
 end type commander_refine3D_nano
 
 type, extends(commander_base) :: commander_solve3D_nano
-    contains
-        procedure :: execute      => exec_solve3D_nano
+  contains
+    procedure :: execute      => exec_solve3D_nano
 end type commander_solve3D_nano
 
 type, extends(commander_base) :: commander_trajectory_reconstruct3D_distr
@@ -115,12 +115,12 @@ contains
         ! by default the directory X_autorefine3D_nano with a copy of the project; a workflow that gives mkdir=no (trajectory_solve3D)
         ! runs it in its own stage directory on its own copy
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
-        call params%new(cline)         ! the parameters class manages directory creation and project file copying
+        call params%new(cline) ! the parameters class manages directory creation and project file copying
         if( params%l_atm_prior )then
             if( params%maxits < 2 ) THROW_HARD('autorefine3D_nano atm_prior=yes requires maxits of at least 2')
         endif
-        params%mkdir = 'no'            ! to prevent the input vol to be appended with ../
-        call cline%set('mkdir', 'no')  ! because we do not want a nested directory structure in the execution directory
+        params%mkdir = 'no' ! to prevent the input vol to be appended with ../
+        call cline%set('mkdir', 'no') ! because we do not want a nested directory structure in the execution directory
         if( cline%defined('mskdiam_detect') ) call cline%delete('mskdiam_detect')
         ! read the project file
         call spproj%read(params%projfile)
@@ -156,8 +156,8 @@ contains
         do i = 1, params%maxits
             ! first refinement pass on the initial volume uses the low-pass limit defined by the user
             call xrefine3D_nano%execute(cline_refine3D_nano)
-            call cline_refine3D_nano%delete('lp')                ! uses the default 1.0 A low-pass limit
-            call cline_refine3D_nano%delete('endit')             ! used internally but not technically allowed
+            call cline_refine3D_nano%delete('lp') ! uses the default 1.0 A low-pass limit
+            call cline_refine3D_nano%delete('endit') ! used internally but not technically allowed
             call cline_refine3D_nano%set('prg', 'refine3D_nano') ! because the command line is modified refine3D_nano -> refine3D internally
             ! model building
             call set_detection_inputs(l_atm_stage)
@@ -313,7 +313,7 @@ contains
         ! end gracefully
         call simple_end('**** AUTOREFINE3D_NANO NORMAL STOP ****')
 
-      contains
+    contains
 
         !> atoms are detected on the prior-free map: after a prior'd stage that is the _base map
         subroutine set_detection_inputs( from_atomic_stage )
@@ -442,7 +442,7 @@ contains
         call params%new(cline)
         call spproj%read(params%projfile)
         if( cline%defined('fromp') .and. cline%defined('top') )then
-            call cline%delete('nparts')   ! shared-memory implementation
+            call cline%delete('nparts') ! shared-memory implementation
             call cline%set('mkdir', 'no') ! to avoid nested directory structure
             call xrec3D%execute(cline)
             return
@@ -550,4 +550,4 @@ contains
         call simple_end('**** SIMPLE_trajectory_reconstruct3D NORMAL STOP ****', print_simple=.false.)
     end subroutine exec_commander_trajectory_reconstruct3D_distr
 
-  end module single_commanders_nano3D
+end module single_commanders_nano3D

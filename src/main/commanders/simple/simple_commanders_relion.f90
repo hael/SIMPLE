@@ -6,7 +6,7 @@ implicit none
 #include "simple_local_flags.inc"
 
 type, extends(commander_base) :: commander_export_relion
-contains
+  contains
     procedure :: execute      => exec_export_relion
 end type commander_export_relion
 

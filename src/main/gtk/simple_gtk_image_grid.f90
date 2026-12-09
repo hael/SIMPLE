@@ -5,24 +5,24 @@
 module simple_gtk_image_grid
 use, intrinsic :: iso_c_binding, only: c_ptr, c_int, c_double, c_null_char, c_null_ptr, c_funloc, c_loc, &
     c_f_pointer, c_associated
-use simple_defs,      only: dp
-use simple_defs_gtk,  only: GTKUI_GRID_MARGIN, GTKUI_GRID_SPACING, GTKUI_GRID_BORDER, GTKUI_TILE_START, &
+use simple_defs,                 only: dp
+use simple_defs_gtk,             only: GTKUI_GRID_MARGIN, GTKUI_GRID_SPACING, GTKUI_GRID_BORDER, GTKUI_TILE_START, &
     GTKUI_TILE_MIN, GTKUI_TILE_MAX, GTKUI_ZOOM_FACTOR, GTKUI_PT2PX, GTKUI_MESSAGE_PX, GTKUI_COLOR_BG, GTKUI_COLOR_FG, &
     GTKUI_COLOR_ACCENT, GTKUI_COLOR_BACKDROP, GTKUI_COLOR_SURFACE, GTKUI_COLOR_BORDER, GTKUI_COLOR_HOVER, &
     GTKUI_COLOR_MUTED, GTKUI_COLOR_SELECTED
-use simple_gtk_utils, only: gtkui_bool, gtkui_event_xy, gtkui_event_state, gtkui_event_button, gtkui_event_scroll, &
+use simple_gtk_utils,            only: gtkui_bool, gtkui_event_xy, gtkui_event_state, gtkui_event_button, gtkui_event_scroll, &
     gtkui_event_is_press, gtkui_event_context_menu
-use simple_gtk_draw,  only: gtkui_font_new, gtkui_font_free, gtkui_set_rgb, gtkui_text_size, gtkui_draw_text, &
+use simple_gtk_draw,             only: gtkui_font_new, gtkui_font_free, gtkui_set_rgb, gtkui_text_size, gtkui_draw_text, &
     gtkui_fit_text, gtkui_draw_check, gtkui_gray_surface
-use gtk,   only: gtk_box_new, gtk_box_pack_start, gtk_drawing_area_new, gtk_scrollbar_new, gtk_adjustment_new, &
+use gtk,                         only: gtk_box_new, gtk_box_pack_start, gtk_drawing_area_new, gtk_scrollbar_new, gtk_adjustment_new, &
     gtk_adjustment_get_value, gtk_adjustment_set_value, gtk_adjustment_configure, gtk_adjustment_get_page_size, &
     gtk_adjustment_get_upper, gtk_widget_set_can_focus, gtk_widget_add_events, gtk_widget_grab_focus, &
     gtk_widget_queue_draw, gtk_widget_get_allocated_width, gtk_widget_get_allocated_height, &
     gtk_widget_create_pango_layout, gtk_get_event_widget, gtk_popover_popdown, g_signal_connect, TRUE, FALSE, &
     GTK_ORIENTATION_HORIZONTAL, GTK_ORIENTATION_VERTICAL, GDK_SHIFT_MASK, GDK_CONTROL_MASK, GDK_META_MASK, GDK_MOD2_MASK, &
     GDK_BUTTON_PRESS_MASK, GDK_POINTER_MOTION_MASK, GDK_LEAVE_NOTIFY_MASK, GDK_SCROLL_MASK, GDK_SMOOTH_SCROLL_MASK
-use g,     only: g_object_unref
-use cairo, only: cairo_paint, cairo_rectangle, cairo_fill, cairo_stroke, cairo_set_line_width, &
+use g,                           only: g_object_unref
+use cairo,                       only: cairo_paint, cairo_rectangle, cairo_fill, cairo_stroke, cairo_set_line_width, &
     cairo_set_source_surface, cairo_surface_destroy
 implicit none
 
@@ -32,18 +32,18 @@ private
 ! what the grid shows and whom it tells: items 1..nids, nitems of them in display order
 type, abstract :: gtkui_grid_delegate
   contains
-    procedure(grid_count),   deferred :: nitems       ! items shown
-    procedure(grid_count),   deferred :: nids         ! item identifiers are 1..nids
-    procedure(grid_item_at), deferred :: item_at      ! the item at display position pos (1..nitems)
+    procedure(grid_count),   deferred :: nitems ! items shown
+    procedure(grid_count),   deferred :: nids ! item identifiers are 1..nids
+    procedure(grid_item_at), deferred :: item_at ! the item at display position pos (1..nitems)
     procedure(grid_flag),    deferred :: is_selected
-    procedure(grid_box),     deferred :: image_box    ! the items' image size (nx, ny)
-    procedure(grid_count),   deferred :: revision     ! changes whenever the rendered images change
-    procedure(grid_render),  deferred :: render       ! an item's image as 8 bits at size(gray)
-    procedure(grid_count),   deferred :: ncaptions    ! caption fields below each image
-    procedure(grid_caption), deferred :: caption      ! field k of an item (item 0: the widest value expected)
-    procedure(grid_click),   deferred :: click        ! a click on an item, with or without Shift
-    procedure(grid_context), deferred :: context      ! a context-menu request at (x, y) of the grid, also while
-                                                      ! the attached popover is up (re-point it there)
+    procedure(grid_box),     deferred :: image_box ! the items' image size (nx, ny)
+    procedure(grid_count),   deferred :: revision ! changes whenever the rendered images change
+    procedure(grid_render),  deferred :: render ! an item's image as 8 bits at size(gray)
+    procedure(grid_count),   deferred :: ncaptions ! caption fields below each image
+    procedure(grid_caption), deferred :: caption ! field k of an item (item 0: the widest value expected)
+    procedure(grid_click),   deferred :: click ! a click on an item, with or without Shift
+    procedure(grid_context), deferred :: context ! a context-menu request at (x, y) of the grid, also while
+    ! the attached popover is up (re-point it there)
 end type gtkui_grid_delegate
 
 abstract interface
@@ -113,7 +113,7 @@ type :: gtkui_image_grid
     type(tile_cache), allocatable       :: cache(:)
     type(caption_layout)                :: cap
     integer                             :: tile = GTKUI_TILE_START, cols = 1, card_h = 0, width = 0, height = 0
-    integer                             :: hover    = 0     ! item under the pointer
+    integer                             :: hover    = 0 ! item under the pointer
     real(dp)                            :: zoom_acc = 0._dp ! smooth-scroll steps not yet applied as zoom
   contains
     procedure :: new

@@ -2,10 +2,10 @@
 module simple_jpg_tester
 use, intrinsic :: iso_c_binding, only: c_associated, c_char, c_f_pointer, c_int, c_null_char, c_null_ptr, &
     &c_ptr, c_signed_char
-use simple_test_utils, only: assert_int, assert_real, assert_true
-use simple_string,     only: string
-use simple_syslib,     only: del_file, file_exists
-use simple_image,      only: image
+use simple_test_utils,           only: assert_int, assert_real, assert_true
+use simple_string,               only: string
+use simple_syslib,               only: del_file, file_exists
+use simple_image,                only: image
 implicit none
 private
 public :: run_all_mrc2jpeg_tests
@@ -88,9 +88,9 @@ contains
         call assert_int(2 * JPEG_DIM, int(w), 'the framed JPEG holds two tiles across')
         call assert_int(2 * JPEG_DIM, int(h), 'and two down')
         call c_f_pointer(buffer, pixels, [3 * int(w) * int(h)])
-        rgb_red    = pixel(JPEG_DIM / 2, 2)               ! tile 1, the top frame's middle row
-        rgb_orange = pixel(JPEG_DIM / 2, JPEG_DIM + 2)    ! tile 3 (column 1, row 2)
-        rgb_none   = pixel(JPEG_DIM + JPEG_DIM / 2, 2)    ! tile 2, no frame
+        rgb_red    = pixel(JPEG_DIM / 2, 2) ! tile 1, the top frame's middle row
+        rgb_orange = pixel(JPEG_DIM / 2, JPEG_DIM + 2) ! tile 3 (column 1, row 2)
+        rgb_none   = pixel(JPEG_DIM + JPEG_DIM / 2, 2) ! tile 2, no frame
         call assert_true(rgb_red(1) > 180 .and. rgb_red(2) < 90 .and. rgb_red(3) < 90, 'a red frame on tile 1')
         call assert_true(rgb_orange(1) > 180 .and. rgb_orange(2) > 100 .and. rgb_orange(2) < 210 .and. &
             &rgb_orange(3) < 90, 'an orange frame on tile 3')
@@ -100,7 +100,7 @@ contains
         call del_file(STK)
         call del_file(JPG)
 
-      contains
+    contains
 
         function pixel( px, py ) result( rgb )
             integer, intent(in) :: px, py

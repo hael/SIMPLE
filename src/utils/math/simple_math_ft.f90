@@ -53,7 +53,7 @@ contains
     !>   returns the Fourier index of res
     real pure function calc_lowpass_lim( find, box, smpd )
         integer, intent(in) :: find, box !< box size
-        real,    intent(in) :: smpd      !< smpd pixel size \f$ (\si{\angstrom}) \f$
+        real,    intent(in) :: smpd !< smpd pixel size \f$ (\si{\angstrom}) \f$
         calc_lowpass_lim = real(box)*smpd/real(find)
     end function calc_lowpass_lim
 
@@ -78,7 +78,7 @@ contains
         if( is_zero(x)) then
             sq = y*y
         else if( is_zero(y) ) then
-           sq = x*x
+            sq = x*x
         else if( x > y ) then
             frac = y/x
             sq = x*x*(1.+frac*frac)
@@ -146,7 +146,7 @@ contains
     !=============================================================
     pure function fplane_get_cmplx( fpl, h, k ) result(c)
         use, intrinsic :: iso_c_binding, only: c_float_complex
-        use simple_type_defs, only: fplane_type
+        use simple_type_defs,            only: fplane_type
         implicit none
         type(fplane_type), intent(in) :: fpl
         integer,           intent(in) :: h, k
@@ -166,7 +166,7 @@ contains
     !! inserts a particle at its extra poses from this plane, without reading or transforming the particle again
     subroutine fplane_shift( fpl, dshift, stride, fpl_out )
         use, intrinsic :: iso_c_binding, only: c_float_complex, c_float
-        use simple_type_defs, only: fplane_type
+        use simple_type_defs,            only: fplane_type
         type(fplane_type), intent(in)    :: fpl
         real,              intent(in)    :: dshift(2)
         integer,           intent(in)    :: stride
@@ -182,19 +182,19 @@ contains
         fpl_out%nyq     = fpl%nyq
         if( allocated(fpl_out%cmplx_plane) )then
             if( any(lbound(fpl_out%cmplx_plane) /= lbound(fpl%cmplx_plane)) .or. &
-               &any(ubound(fpl_out%cmplx_plane) /= ubound(fpl%cmplx_plane)) ) deallocate(fpl_out%cmplx_plane)
+                &any(ubound(fpl_out%cmplx_plane) /= ubound(fpl%cmplx_plane)) ) deallocate(fpl_out%cmplx_plane)
         endif
         if( .not. allocated(fpl_out%cmplx_plane) ) allocate(fpl_out%cmplx_plane(hlo:hhi,klo:0))
         if( allocated(fpl_out%ctfsq_plane) )then
             if( any(lbound(fpl_out%ctfsq_plane) /= lbound(fpl%ctfsq_plane)) .or. &
-               &any(ubound(fpl_out%ctfsq_plane) /= ubound(fpl%ctfsq_plane)) ) deallocate(fpl_out%ctfsq_plane)
+                &any(ubound(fpl_out%ctfsq_plane) /= ubound(fpl%ctfsq_plane)) ) deallocate(fpl_out%ctfsq_plane)
         endif
         if( .not. allocated(fpl_out%ctfsq_plane) ) allocate(fpl_out%ctfsq_plane(hlo:hhi,klo:0))
         fpl_out%ctfsq_plane = fpl%ctfsq_plane
         if( allocated(fpl%transfer_plane) )then
             if( allocated(fpl_out%transfer_plane) )then
                 if( any(lbound(fpl_out%transfer_plane) /= lbound(fpl%transfer_plane)) .or. &
-                   &any(ubound(fpl_out%transfer_plane) /= ubound(fpl%transfer_plane)) ) deallocate(fpl_out%transfer_plane)
+                    &any(ubound(fpl_out%transfer_plane) /= ubound(fpl%transfer_plane)) ) deallocate(fpl_out%transfer_plane)
             endif
             if( .not. allocated(fpl_out%transfer_plane) ) allocate(fpl_out%transfer_plane(hlo:hhi,klo:0))
         else if( allocated(fpl_out%transfer_plane) )then
@@ -219,7 +219,7 @@ contains
 
     pure function fplane_get_ctfsq( fpl, h, k ) result(v)
         use, intrinsic :: iso_c_binding, only: c_float
-         use simple_type_defs, only: fplane_type
+        use simple_type_defs,            only: fplane_type
         implicit none
         type(fplane_type), intent(in) :: fpl
         integer,           intent(in) :: h, k
@@ -292,7 +292,7 @@ contains
         if( is_zero(x) ) then
             myabs = y
         else if( is_zero(y)  ) then
-           myabs = x
+            myabs = x
         else if( x > y ) then
             frac = y/x
             myabs = x*sqrt(1.+frac*frac)
@@ -310,7 +310,7 @@ contains
         nom = aimag(comp)
         denom = real(comp)
         if( is_zero(denom) )then
-           if( is_zero(nom) )then
+            if( is_zero(nom) )then
                 phase = 0.
             else if( nom > 0. )then
                 phase = pi/2.

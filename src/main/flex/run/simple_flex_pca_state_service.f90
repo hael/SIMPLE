@@ -6,7 +6,7 @@
 !! simple_flex_pca_weights), the occupancy floor, derived settings, trial-map bandwidth CV, and the
 !! raw state half maps FLEX infers from, through the reconstruction service.
 module simple_flex_pca_state_service
-use simple_core_module_api, only: del_file, dp, dtiny, file_exists, hpsort, int2str_pad, irnd_uni, logfhandle, &
+use simple_core_module_api,       only: del_file, dp, dtiny, file_exists, hpsort, int2str_pad, irnd_uni, logfhandle, &
     &mrc_ext, simple_exception, string
 use simple_builder,               only: builder
 use simple_cmdline,               only: cmdline
@@ -35,9 +35,9 @@ real(dp), parameter :: PARTITION_ROW_TOL = 1.0e-3_dp
 ! the two-gate merge collapses the indistinct ones, so the recovered K is only ever <= it.
 ! preimage_auto=yes raises that ceiling to AUTO_NSTATES and turns the merge on, since over-provisioning
 ! is the only regime in which the merge can recover K at all.
-integer, parameter :: AUTO_NSTATES             = 8
+integer, parameter :: AUTO_NSTATES = 8
 !> provision cap of the population floor (min_state_frac > 0, refine3D_states flex initialization); independent of AUTO_NSTATES
-integer, parameter :: POP_FLOOR_MAX_NSTATES    = 32
+integer, parameter :: POP_FLOOR_MAX_NSTATES = 32
 
 contains
 
@@ -211,7 +211,7 @@ contains
     !! else from the embedding artifact the original run wrote) and replace z / precision by the
     !! posterior means / precisions under the deconvolved mixture prior.
     subroutine apply_latent_deconvolution( latent, model, sel, applied, labels, resume, adopted, srcfile )
-        type(flex_latent),    intent(inout) :: latent    !< z and precision deconvolved in place; zhalf consumed
+        type(flex_latent),    intent(inout) :: latent !< z and precision deconvolved in place; zhalf consumed
         type(flex_fit_model), intent(in)    :: model
         type(flex_selection), intent(in)    :: sel
         integer, allocatable, intent(inout) :: labels(:) !< mixture component per particle

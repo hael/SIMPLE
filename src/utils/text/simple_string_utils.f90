@@ -241,7 +241,7 @@ contains
                 str=str(i+1:)
                 exit
             end if
-            cha=str(i+1:i+1)  ! character is a space delimiter
+            cha=str(i+1:i+1) ! character is a space delimiter
             iposa=index(delim,cha)
             if(iposa > 0)then ! next character is a delimiter
                 str=str(i+2:)
@@ -252,7 +252,7 @@ contains
             end if
         end do
         if(i >= lenstr) str=''
-        str=adjustl(str)      ! remove initial spaces
+        str=adjustl(str) ! remove initial spaces
         return
     end subroutine split_char
 
@@ -282,7 +282,7 @@ contains
                 str=str(i+1:)
                 exit
             end if
-            cha=str(i+1:i+1)  ! character is a space delimiter
+            cha=str(i+1:i+1) ! character is a space delimiter
             iposa=index(delim,cha)
             if(iposa > 0)then ! next character is a delimiter
                 str=str(i+2:)
@@ -293,7 +293,7 @@ contains
             end if
         end do
         if(i >= lenstr) str=''
-        str     = adjustl(str)      ! remove initial spaces
+        str     = adjustl(str) ! remove initial spaces
         str_    = trim(adjustl(str))
         before_ = trim(adjustl(before))
         return
@@ -315,7 +315,7 @@ contains
         end do
         call add_entry(first, len(listofints))
 
-      contains
+    contains
 
         subroutine add_entry( ifirst, ilast )
             integer, intent(in) :: ifirst, ilast
@@ -342,7 +342,7 @@ contains
         end do
         call add_entry(first, len(listofstrs))
 
-      contains
+    contains
 
         subroutine add_entry( ifirst, ilast )
             integer, intent(in) :: ifirst, ilast
@@ -367,13 +367,13 @@ contains
             ch = str(i:i)
             ich = iachar(ch)
             select case(ich)
-                case(32:43)   ! exclamation double-quote hash dollar percent ampersand quote ( ) * +  characters
+                case(32:43) ! exclamation double-quote hash dollar percent ampersand quote ( ) * +  characters
                     cycle
-                case(45:47)   ! . - fwd-slash characters
+                case(45:47) ! . - fwd-slash characters
                     cycle
-                case(58:64)   ! : ; < = > question-mark at characters
+                case(58:64) ! : ; < = > question-mark at characters
                     cycle
-                case(91:94)   !  _ ^ [ ] characters
+                case(91:94) !  _ ^ [ ] characters
                     cycle
                 case(123:126) ! { | }
                     cycle
@@ -399,7 +399,7 @@ contains
             ch = str(i:i)
             ich = iachar(ch)
             select case(ich)
-                case(0:32)  ! space, tab, or control character
+                case(0:32) ! space, tab, or control character
                     cycle
                 case(33:)
                     k = k + 1
@@ -720,7 +720,7 @@ contains
                     exit
                 endif
             end do
-         end do
+        end do
     end function map_str_nrs
 
     !>  \brief  check for presence of substring
@@ -879,10 +879,10 @@ contains
     pure logical function str_is_blank( line )
         character(len=*), intent(in) :: line
         if( len_trim(line) == 0 )then
-             str_is_blank = .true.
-         else
-             str_is_blank = .false.
-         end if
+            str_is_blank = .true.
+        else
+            str_is_blank = .false.
+        end if
     end function str_is_blank
 
     !>  \brief works out whether a character string represents a true logical value
@@ -918,7 +918,7 @@ contains
 
     !>  \brief  Find the first non-blank character in a string and return its position.
     pure integer function first_non_blank( str, back )
-        character(len=*),  intent(in) :: str  !< input string
+        character(len=*),  intent(in) :: str !< input string
         logical, optional, intent(in) :: back !<  if .true., we'll look for the last non-blank character in the string
         logical :: bback
         ! reverse?
@@ -929,7 +929,7 @@ contains
 
     !>  \brief  find the first blank character in a string and return its position.
     pure integer function first_blank( str, back )
-        character(len=*),  intent(in) :: str  !< input string
+        character(len=*),  intent(in) :: str !< input string
         logical, optional, intent(in) :: back !<  if .true., we'll look for the last blank character in the string
         logical :: bback
         ! reverse?
@@ -943,8 +943,8 @@ contains
 
     !>  \brief  test whether two strings are equal, ignoring blank characters
     logical function strings_are_equal( instr1, instr2, case_sensitive )
-        character(len=*),  intent(in) :: instr1         !< input string
-        character(len=*),  intent(in) :: instr2         !< input string
+        character(len=*),  intent(in) :: instr1 !< input string
+        character(len=*),  intent(in) :: instr2 !< input string
         logical, optional, intent(in) :: case_sensitive !< is the comparison case-sensitive
         character(len=:), allocatable :: local_str1, local_str2
         integer :: first_non_blank_1, first_non_blank_2

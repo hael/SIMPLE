@@ -3,8 +3,8 @@
 ! factory returns for every branch (shared memory, the distributed master for nparts > 1, a worker part) and
 ! the worker's entries of the weighted insertion (topk > 1).
 submodule (simple_rec3D_strategy) simple_rec3D_strategy_tester
-use simple_reconstructor, only: reconstructor, REC_LAMBDA
-use simple_rec3D_exec, only: rec_extra_entries, accumulate_rec_extras
+use simple_reconstructor,      only: reconstructor, REC_LAMBDA
+use simple_rec3D_exec,         only: rec_extra_entries, accumulate_rec_extras
 use simple_eul_prob_tab_utils, only: prob_insert_poses
 use simple_type_defs,          only: CTFFLAG_NO
 use simple_rnd,                only: seed_rnd_fixed

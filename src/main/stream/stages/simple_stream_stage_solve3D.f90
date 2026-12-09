@@ -60,54 +60,54 @@
 !   folder left unfinished is first moved aside (fresh_job_dir).
 !==============================================================================
 module simple_stream_stage_solve3D
-use simple_defs,                                      only: logfhandle
-use simple_defs_fname,                                only: TERM_STREAM, METADATA_EXT, MRC_EXT, JPG_EXT, PPROC_SUFFIX,&
-                                                           &LP_SUFFIX, MIRR_SUFFIX, DIR_SNAPSHOT
-use simple_defs_stream,                               only: DIR_STREAM_COMPLETED, SHORTWAIT, WAITTIME, OPTICS_ID_DELTA
-use simple_defs_environment,                          only: SIMPLE_STREAM_SOLVE3D_PARTITION
-use simple_error,                                     only: simple_exception
-use simple_string,                                    only: string
-use simple_string_utils,                              only: int2str, int2str_pad, lex_sort
-use simple_fileio,                                    only: add2fbody, basename, del_file, file2rarr, file_exists, get_fbody, fname2ext,&
-                                                           &get_fpath, simple_abspath, simple_getcwd, swap_suffix, simple_copy_file
-use simple_syslib,                                    only: dir_exists, simple_mkdir, simple_list_dirs, simple_rmdir
-use simple_math_ft,                                   only: get_resarr
-use simple_estimate_ssnr,                             only: get_resolution
-use simple_imghead,                                   only: get_mrc_minmax, find_ldim_nptcls
-use simple_refine3D_fnames,                           only: refine3D_oris_heatmap_fname, refine3D_reprojs_fname
-use simple_oris_utils,                                only: oridist_from_oris
-use simple_cmdline,                                   only: cmdline
-use simple_parameters,                                only: parameters
-use simple_sp_project,                                only: sp_project
-use simple_qsys_env,                                  only: qsys_env
-use simple_qsys_funs,                                 only: qsys_cleanup
-use simple_qsys_async_job,                            only: qsys_async_job, ASYNC_JOB_RUNNING, ASYNC_JOB_DONE, ASYNC_JOB_FAILED
-use simple_qsys_job_record,                           only: fresh_job_dir
-use simple_rec_list,                                  only: rec_list, rec_iterator, chunk_rec
-use simple_stream_watcher,                            only: stream_watcher
-use simple_stream_state,                              only: ipc_pipe_solve3D_multistate_in, ipc_pipe_solve3D_multistate_out
-use simple_stream_utils,                              only: create_stream_project, init_stream_qenv
-use simple_cavg_quality_model,                        only: CAVG_QUALITY_MODEL_POOL_DEFAULT
-use simple_state_assignment,                          only: MIN_PTCLS_PER_STATE, SOLVE2D_DIR, CLSEXP_DIR, CAVGS3D_DIR,&
-                                                           &ASSIGN_LABEL, REFINE_DIR, REFS_DIR, REFS_RECORD, QUALITY_DIR,&
-                                                           &refs_check, assign_stats, expansion_budget, count_active_classes,&
-                                                           &fit_mskdiam, usable_job_2D, score_cavgs_with_model,&
-                                                           &select_route_classes, model_rejected_rows, check_state_refs,&
-                                                           &read_refs_record, map_assignment, write_matched_cavgs,&
-                                                           &set_refine_seeds, write_refine_project, map_refine_result,&
-                                                           &cavgs_fbody, log_jpeg, set_solve2D_route_cline, set_clsexp_cline,&
-                                                           &set_cavgs3D_cline, set_assign_cline, set_refine_cont_cline
-use simple_gui_metadata_utils,                        only: max_metadata_size
-use simple_gui_metadata_types,                        only: GUI_METADATA_STREAM_SOLVE3D_MULTISTATE_TYPE, GUI_METADATA_VOL3D_TYPE,&
-                                                           &GUI_METADATA_STREAM_SOLVE3D_MULTISTATE_REPROJ_TYPE,&
-                                                           &GUI_METADATA_STREAM_SOLVE3D_SNAPSHOT_TYPE
-use simple_gui_metadata_stream_snapshot,              only: gui_metadata_stream_snapshot
-use simple_gui_metadata_stream_update,                only: gui_metadata_stream_update
-use simple_gui_metadata_cavg2D,                       only: gui_metadata_cavg2D
-use simple_gui_metadata_vol3D,                        only: gui_metadata_vol3D, MAX_FSC_VOL3D, ORIDIST_NBINS_X, ORIDIST_NBINS_Y
+use simple_defs,                                   only: logfhandle
+use simple_defs_fname,                             only: TERM_STREAM, METADATA_EXT, MRC_EXT, JPG_EXT, PPROC_SUFFIX,&
+    &LP_SUFFIX, MIRR_SUFFIX, DIR_SNAPSHOT
+use simple_defs_stream,                            only: DIR_STREAM_COMPLETED, SHORTWAIT, WAITTIME, OPTICS_ID_DELTA
+use simple_defs_environment,                       only: SIMPLE_STREAM_SOLVE3D_PARTITION
+use simple_error,                                  only: simple_exception
+use simple_string,                                 only: string
+use simple_string_utils,                           only: int2str, int2str_pad, lex_sort
+use simple_fileio,                                 only: add2fbody, basename, del_file, file2rarr, file_exists, get_fbody, fname2ext,&
+    &get_fpath, simple_abspath, simple_getcwd, swap_suffix, simple_copy_file
+use simple_syslib,                                 only: dir_exists, simple_mkdir, simple_list_dirs, simple_rmdir
+use simple_math_ft,                                only: get_resarr
+use simple_estimate_ssnr,                          only: get_resolution
+use simple_imghead,                                only: get_mrc_minmax, find_ldim_nptcls
+use simple_refine3D_fnames,                        only: refine3D_oris_heatmap_fname, refine3D_reprojs_fname
+use simple_oris_utils,                             only: oridist_from_oris
+use simple_cmdline,                                only: cmdline
+use simple_parameters,                             only: parameters
+use simple_sp_project,                             only: sp_project
+use simple_qsys_env,                               only: qsys_env
+use simple_qsys_funs,                              only: qsys_cleanup
+use simple_qsys_async_job,                         only: qsys_async_job, ASYNC_JOB_RUNNING, ASYNC_JOB_DONE, ASYNC_JOB_FAILED
+use simple_qsys_job_record,                        only: fresh_job_dir
+use simple_rec_list,                               only: rec_list, rec_iterator, chunk_rec
+use simple_stream_watcher,                         only: stream_watcher
+use simple_stream_state,                           only: ipc_pipe_solve3D_multistate_in, ipc_pipe_solve3D_multistate_out
+use simple_stream_utils,                           only: create_stream_project, init_stream_qenv
+use simple_cavg_quality_model,                     only: CAVG_QUALITY_MODEL_POOL_DEFAULT
+use simple_state_assignment,                       only: MIN_PTCLS_PER_STATE, SOLVE2D_DIR, CLSEXP_DIR, CAVGS3D_DIR,&
+    &ASSIGN_LABEL, REFINE_DIR, REFS_DIR, REFS_RECORD, QUALITY_DIR,&
+    &refs_check, assign_stats, expansion_budget, count_active_classes,&
+    &fit_mskdiam, usable_job_2D, score_cavgs_with_model,&
+    &select_route_classes, model_rejected_rows, check_state_refs,&
+    &read_refs_record, map_assignment, write_matched_cavgs,&
+    &set_refine_seeds, write_refine_project, map_refine_result,&
+    &cavgs_fbody, log_jpeg, set_solve2D_route_cline, set_clsexp_cline,&
+    &set_cavgs3D_cline, set_assign_cline, set_refine_cont_cline
+use simple_gui_metadata_utils,                     only: max_metadata_size
+use simple_gui_metadata_types,                     only: GUI_METADATA_STREAM_SOLVE3D_MULTISTATE_TYPE, GUI_METADATA_VOL3D_TYPE,&
+    &GUI_METADATA_STREAM_SOLVE3D_MULTISTATE_REPROJ_TYPE,&
+    &GUI_METADATA_STREAM_SOLVE3D_SNAPSHOT_TYPE
+use simple_gui_metadata_stream_snapshot,           only: gui_metadata_stream_snapshot
+use simple_gui_metadata_stream_update,             only: gui_metadata_stream_update
+use simple_gui_metadata_cavg2D,                    only: gui_metadata_cavg2D
+use simple_gui_metadata_vol3D,                     only: gui_metadata_vol3D, MAX_FSC_VOL3D, ORIDIST_NBINS_X, ORIDIST_NBINS_Y
 use simple_gui_metadata_stream_solve3D_multistate, only: gui_metadata_stream_solve3D_multistate
-use simple_stream_pipe,                               only: stream_pipe
-use simple_stream_gui_senders,                        only: send_reproj_tiles
+use simple_stream_pipe,                            only: stream_pipe
+use simple_stream_gui_senders,                     only: send_reproj_tiles
 implicit none
 
 public :: stream_stage_solve3D
@@ -126,22 +126,22 @@ integer, parameter :: PHASE_EXPAND    = 5 ! cls_expansion of a publication's cla
 integer, parameter :: PHASE_ASSIGN    = 6 ! assign_cavgs_states: the (sub-)class averages matched against the references
 integer, parameter :: PHASE_REFINE    = 7 ! refine3D refine=cont: the particles' poses refined locally, the states fixed
 ! the job to start next (next_job)
-integer, parameter :: JOB_NONE        = 0
-integer, parameter :: JOB_ROUTE       = 1 ! the route to the reference volumes, on the first set
-integer, parameter :: JOB_FALLBACK    = 2 ! solve3D_cavgs on a later publication's pool class averages
-integer, parameter :: JOB_ASSIGN      = 3 ! a publication's assignment (expansion, matching, local refinement)
+integer, parameter :: JOB_NONE     = 0
+integer, parameter :: JOB_ROUTE    = 1 ! the route to the reference volumes, on the first set
+integer, parameter :: JOB_FALLBACK = 2 ! solve3D_cavgs on a later publication's pool class averages
+integer, parameter :: JOB_ASSIGN   = 3 ! a publication's assignment (expansion, matching, local refinement)
 
 ! the route's attempts, before the fallback (the method's constants: simple_state_assignment)
-integer, parameter :: ROUTE_TRIES         = 2
-logical, parameter :: L_MODEL_LOGGED      = .true. ! the pool model scores each publication, logged beside the fit
+integer, parameter :: ROUTE_TRIES    = 2
+logical, parameter :: L_MODEL_LOGGED = .true. ! the pool model scores each publication, logged beside the fit
 
-character(len=*), parameter :: ASSIGN_DIR       = 'assign'
-character(len=*), parameter :: EXPAND_DIR       = 'expand'
-character(len=*), parameter :: RESULT_PROJ      = 'assignment' ! the latest assignment's rows, refined: 3D snapshots' source
+character(len=*), parameter :: ASSIGN_DIR  = 'assign'
+character(len=*), parameter :: EXPAND_DIR  = 'expand'
+character(len=*), parameter :: RESULT_PROJ = 'assignment' ! the latest assignment's rows, refined: 3D snapshots' source
 ! the quality folders kept: the newest NQUALITY_KEPT, and those of the publications the route or
 ! the fallback started from, listed in QUALITY_RUNS
-integer,          parameter :: NQUALITY_KEPT    = 3
-character(len=*), parameter :: QUALITY_RUNS     = 'quality_selection/runs.txt'
+integer,          parameter :: NQUALITY_KEPT = 3
+character(len=*), parameter :: QUALITY_RUNS  = 'quality_selection/runs.txt'
 ! the publications passed over as unusable, one file name a line (a restart passes them over too)
 character(len=*), parameter :: REJECTED_PUBLICATIONS = 'rejected_publications.txt'
 
@@ -150,35 +150,35 @@ character(len=*), parameter :: REJECTED_PUBLICATIONS = 'rejected_publications.tx
 type :: stream_stage_solve3D
     type(parameters), allocatable :: params
     ! allocatable (compile-time policy), allocated in init_params and released in kill
-    type(sp_project), allocatable                :: spproj                       ! the rows: imported particles, their states and poses
+    type(sp_project), allocatable                :: spproj ! the rows: imported particles, their states and poses
     type(qsys_env), allocatable                  :: qenv
-    type(qsys_async_job)                         :: job                          ! the running job
-    type(stream_watcher)                         :: project_buff                 ! the publications of pool 2D
-    type(rec_list)                               :: setslist                     ! one record per publication; included once taken or passed over
-    type(stream_pipe)                            :: pipe                         ! to the master
+    type(qsys_async_job)                         :: job ! the running job
+    type(stream_watcher)                         :: project_buff ! the publications of pool 2D
+    type(rec_list)                               :: setslist ! one record per publication; included once taken or passed over
+    type(stream_pipe)                            :: pipe ! to the master
     type(gui_metadata_stream_solve3D_multistate) :: meta_status
     type(gui_metadata_cavg2D)                    :: meta_reproj
     type(gui_metadata_stream_snapshot)           :: meta_snapshot
-    type(string), allocatable                    :: stk_names(:)                 ! the stacks in the pool
-    real, allocatable                            :: state_res(:)                 ! FSC=0.143 resolution per state of the latest refinement (0: none)
-    integer, allocatable                         :: state_pop(:)                 ! population per state of the latest refinement (0: none)
-    type(string), allocatable                    :: ref_vols(:)                  ! the reference volumes, one per state (state_refs/); none before
-    real, allocatable                            :: try_angdist(:)               ! each attempt's even/odd angular distance (-1: no volumes)
-    logical, allocatable                         :: first_set(:)                 ! the rows the first publication left selected: their selection stays
-    logical, allocatable                         :: model_rej(:)                 ! the selected rows the pool model rejects in the newest publication (logged)
-    logical, allocatable                         :: fit_desel(:)                 ! the rows the latest assignment deselected: a first-set row among them is selected again by the next merge
-    type(string)                                 :: result_projfile              ! the latest local refinement's project: 3D snapshots' source
-    type(string)                                 :: assign_dir                   ! the running assignment's folder (assign/it_<n>)
-    type(string)                                 :: last_stem                    ! the latest publication taken (its quality folder's name)
+    type(string), allocatable                    :: stk_names(:) ! the stacks in the pool
+    real, allocatable                            :: state_res(:) ! FSC=0.143 resolution per state of the latest refinement (0: none)
+    integer, allocatable                         :: state_pop(:) ! population per state of the latest refinement (0: none)
+    type(string), allocatable                    :: ref_vols(:) ! the reference volumes, one per state (state_refs/); none before
+    real, allocatable                            :: try_angdist(:) ! each attempt's even/odd angular distance (-1: no volumes)
+    logical, allocatable                         :: first_set(:) ! the rows the first publication left selected: their selection stays
+    logical, allocatable                         :: model_rej(:) ! the selected rows the pool model rejects in the newest publication (logged)
+    logical, allocatable                         :: fit_desel(:) ! the rows the latest assignment deselected: a first-set row among them is selected again by the next merge
+    type(string)                                 :: result_projfile ! the latest local refinement's project: 3D snapshots' source
+    type(string)                                 :: assign_dir ! the running assignment's folder (assign/it_<n>)
+    type(string)                                 :: last_stem ! the latest publication taken (its quality folder's name)
     integer                                      :: phase              = PHASE_IMPORTING
-    integer                                      :: nassign            = 0       ! assignments started
-    integer                                      :: nroute_tries       = 0       ! the route's attempts started
-    integer                                      :: nptcls_at_last_run = 0       ! particles the latest assignment gave a state
-    integer                                      :: nptcls_selected    = 0       ! selected particles in the rows
-    integer                                      :: ref_box            = 0       ! the reference volumes' box and pixel size (A)
+    integer                                      :: nassign            = 0 ! assignments started
+    integer                                      :: nroute_tries       = 0 ! the route's attempts started
+    integer                                      :: nptcls_at_last_run = 0 ! particles the latest assignment gave a state
+    integer                                      :: nptcls_selected    = 0 ! selected particles in the rows
+    integer                                      :: ref_box            = 0 ! the reference volumes' box and pixel size (A)
     real                                         :: ref_smpd           = 0.
-    integer                                      :: last_snapshot_id   = 0       ! the latest 3D snapshot request answered; each is written once
-    integer                                      :: optics_id_offset   = 0       ! optics group ids of the snapshots' STAR files, per GUI display
+    integer                                      :: last_snapshot_id   = 0 ! the latest 3D snapshot request answered; each is written once
+    integer                                      :: optics_id_offset   = 0 ! optics group ids of the snapshots' STAR files, per GUI display
     logical                                      :: l_route_due        = .false. ! the route is to run on the first set
     logical                                      :: l_fallback_pending = .false. ! the route failed: the fallback waits for a later publication
     logical                                      :: l_fallback_due     = .false. ! that publication is in: the fallback is to run
@@ -186,18 +186,18 @@ type :: stream_stage_solve3D
     logical                                      :: l_assign_due       = .false. ! a publication waits for its assignment
     logical                                      :: l_expanded         = .false. ! the running assignment matches cls_expansion's sub-classes
     logical                                      :: l_final_seen       = .false. ! the newest publication taken is the pool's final one
-    logical                                      :: l_dock_refs        = .true.  ! the references are compared after docking (a test without the docking's
-                                            ! time sets it .false.: no comparison)
-    real    :: mskdiam          = 0.      ! pool 2D's mask diameter (A), from the latest publication taken
+    logical                                      :: l_dock_refs        = .true. ! the references are compared after docking (a test without the docking's
+    ! time sets it .false.: no comparison)
+    real    :: mskdiam          = 0. ! pool 2D's mask diameter (A), from the latest publication taken
     logical :: l_restart        = .false.
     logical :: l_attached       = .false. ! pool 2D's completed folder exists and is watched
     logical :: l_waiting_logged = .false.
     logical :: l_exists         = .false.
     ! waits (s); tests set them to 0, and settle_s to -1 to take files written in the same second
     integer :: settle_s = SHORTWAIT ! an export is taken once untouched longer than this;
-                                              ! pool 2D writes exports with a rename
+    ! pool 2D writes exports with a rename
     integer :: wait_s = WAITTIME ! pause at the end of a pass
-contains
+  contains
     procedure :: new
     procedure :: iterate
     procedure :: finished
@@ -782,7 +782,7 @@ contains
         class(stream_stage_solve3D), intent(inout) :: self
         class(sp_project),           intent(inout) :: set
         integer,                     intent(in)    :: id
-        integer,      allocatable :: kstk(:)   ! the stage's stack of each publication stack, 0 when new
+        integer,      allocatable :: kstk(:) ! the stage's stack of each publication stack, 0 when new
         logical,      allocatable :: l_seen(:) ! the stage's stacks the publication holds
         type(string), allocatable :: new_names(:)
         type(string) :: name

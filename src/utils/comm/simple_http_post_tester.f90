@@ -5,7 +5,7 @@
 module simple_http_post_tester
 use iso_c_binding
 use unix,                         only: c_pthread_mutex_init, c_pthread_mutex_destroy, c_pthread_mutex_lock, &
-                                        c_pthread_mutex_unlock, c_read, c_close
+    c_pthread_mutex_unlock, c_read, c_close
 use simple_string,                only: string
 use simple_string_utils,          only: lowercase
 use simple_http_post,             only: http_post, http_response

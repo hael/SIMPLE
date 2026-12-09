@@ -6,12 +6,12 @@
 module simple_sigma2_files
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_core_module_api
-use simple_euclid_sigma2, only: euclid_sigma2
-use simple_parameters,    only: parameters
-use simple_polarft_calc,  only: polarft_calc
-use simple_sp_project,    only: sp_project
-use simple_ptcl_layout,   only: ptcl_layout_digest
-use simple_sigma2_state,  only: sigma2_state_validate_identity
+use simple_euclid_sigma2,     only: euclid_sigma2
+use simple_parameters,        only: parameters
+use simple_polarft_calc,      only: polarft_calc
+use simple_sp_project,        only: sp_project
+use simple_ptcl_layout,       only: ptcl_layout_digest
+use simple_sigma2_state,      only: sigma2_state_validate_identity
 use simple_sigma2_state_file, only: sigma2_state_validate_file, SIGMA2_STATE_COMMITTED
 implicit none
 

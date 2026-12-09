@@ -14,7 +14,7 @@ type :: srchspace_map
     integer              :: nsub   = 0
     integer, allocatable :: full2sub_map(:) ! size(nspace)
     integer, allocatable :: sub2full_map(:) ! size(nsub)
-contains
+  contains
     procedure, private :: new_from_distmat
     procedure, private :: new_from_maps
     generic            :: new => new_from_distmat, new_from_maps

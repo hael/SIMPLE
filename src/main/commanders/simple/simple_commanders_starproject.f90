@@ -58,7 +58,7 @@ contains
                     THROW_HARD('The mic field of the destination PROJFILE should be empty!')
                 endif
             else if( str_has_substr(trim(params%import_type),'ptcl') ) then
-                 if( spproj%get_nptcls() > 0 )then
+                if( spproj%get_nptcls() > 0 )then
                     THROW_HARD('The ptcl fileds of the destination PROJFILE should be empty!')
                 endif
             endif

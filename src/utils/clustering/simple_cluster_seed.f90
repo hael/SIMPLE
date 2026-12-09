@@ -8,10 +8,10 @@ public :: gen_labelling
 private
 #include "simple_local_flags.inc"
 
-integer              :: nptcls      = 0 !< total # of particles
-integer              :: nincl_ptcls = 0 !< # of particles with nonzero state
-integer              :: nlabels     = 0 !< # of partitions
-integer, allocatable :: states(:)       !< states for all particles
+integer :: nptcls      = 0 !< total # of particles
+integer :: nincl_ptcls = 0 !< # of particles with nonzero state
+integer :: nlabels     = 0 !< # of partitions
+integer, allocatable :: states(:) !< states for all particles
 
 contains
 

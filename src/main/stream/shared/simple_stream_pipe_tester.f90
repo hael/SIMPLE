@@ -3,7 +3,7 @@ module simple_stream_pipe_tester
 use, intrinsic :: iso_c_binding, only: c_char, c_int, c_size_t, c_loc, c_sizeof
 use unix,                        only: c_pipe, c_close, c_read, c_write, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
 use simple_test_utils
-use simple_stream_pipe,          only: stream_pipe
+use simple_stream_pipe, only: stream_pipe
 implicit none
 private
 public :: run_all_stream_pipe_tests

@@ -31,7 +31,7 @@ use simple_refine3D_fnames,         only: refine3D_oris_heatmap_fname, refine3D_
 use simple_oris_utils,              only: oridist_from_oris
 use simple_gui_utils,               only: mrc2jpeg_tiled
 use simple_gui_metadata_types,      only: GUI_METADATA_MICROGRAPH_TYPE, GUI_METADATA_CAVG2D_TYPE,&
-                                         &GUI_METADATA_PTCL_TYPE, GUI_METADATA_VOL3D_TYPE
+    &GUI_METADATA_PTCL_TYPE, GUI_METADATA_VOL3D_TYPE
 use simple_gui_metadata_micrograph, only: gui_metadata_micrograph, MAX_MIC_COORDINATES
 use simple_gui_metadata_ptcl,       only: gui_metadata_ptcl
 use simple_gui_metadata_cavg2D,     only: gui_metadata_cavg2D, sprite_sheet_pos
@@ -47,46 +47,46 @@ integer, parameter :: UNSET = -1 ! a count or size the update leaves as it is
 
 ! one update of the project metadata, built from a project and applied to the record
 type :: gui_project_builder
-  private
-  type(string) :: projname, projfile
-  integer      :: stage = 1
-  ! the counts and sizes the update sets; UNSET for the others
-  integer :: nmics           = UNSET
-  integer :: nmics_selected  = UNSET
-  integer :: nstks           = UNSET
-  integer :: nptcls          = UNSET
-  integer :: nptcls_selected = UNSET
-  integer :: ncls2D          = UNSET
-  integer :: ncls2D_selected = UNSET
-  integer :: nstates3D       = UNSET
-  integer :: pspec_size      = UNSET
-  ! the sections the update sets, with what their setters take
-  logical                                    :: l_movies      = .false.
-  logical                                    :: l_micrographs = .false.
-  logical                                    :: l_particles   = .false.
-  logical                                    :: l_cavgs2D     = .false.
-  logical                                    :: l_vols3D      = .false.
-  type(gui_metadata_micrograph), allocatable :: movies(:)
-  type(gui_metadata_micrograph), allocatable :: micrographs(:)
-  integer                                    :: xdim_mic      = 0
-  integer                                    :: ydim_mic      = 0
-  real                                       :: smpd_mic      = 0.
-  type(string)                               :: ptcls_jpg
-  type(gui_metadata_ptcl), allocatable       :: ptcls(:)
-  type(gui_metadata_cavg2D), allocatable     :: cavgs(:)
-  integer                                    :: dim_cavgs     = 0
-  real                                       :: mskdiam       = 0.
-  real                                       :: mskscale      = 0.
-  type(gui_metadata_vol3D), allocatable      :: vols(:)
-contains
-  procedure          :: build
-  procedure          :: apply
-  procedure          :: kill
-  procedure, private :: add_movies
-  procedure, private :: add_micrographs
-  procedure, private :: add_particles
-  procedure, private :: add_cavgs2D
-  procedure, private :: add_vols3D
+    private
+    type(string) :: projname, projfile
+    integer      :: stage = 1
+    ! the counts and sizes the update sets; UNSET for the others
+    integer :: nmics           = UNSET
+    integer :: nmics_selected  = UNSET
+    integer :: nstks           = UNSET
+    integer :: nptcls          = UNSET
+    integer :: nptcls_selected = UNSET
+    integer :: ncls2D          = UNSET
+    integer :: ncls2D_selected = UNSET
+    integer :: nstates3D       = UNSET
+    integer :: pspec_size      = UNSET
+    ! the sections the update sets, with what their setters take
+    logical                                    :: l_movies      = .false.
+    logical                                    :: l_micrographs = .false.
+    logical                                    :: l_particles   = .false.
+    logical                                    :: l_cavgs2D     = .false.
+    logical                                    :: l_vols3D      = .false.
+    type(gui_metadata_micrograph), allocatable :: movies(:)
+    type(gui_metadata_micrograph), allocatable :: micrographs(:)
+    integer                                    :: xdim_mic      = 0
+    integer                                    :: ydim_mic      = 0
+    real                                       :: smpd_mic      = 0.
+    type(string)                               :: ptcls_jpg
+    type(gui_metadata_ptcl), allocatable       :: ptcls(:)
+    type(gui_metadata_cavg2D), allocatable     :: cavgs(:)
+    integer                                    :: dim_cavgs     = 0
+    real                                       :: mskdiam       = 0.
+    real                                       :: mskscale      = 0.
+    type(gui_metadata_vol3D), allocatable      :: vols(:)
+  contains
+    procedure          :: build
+    procedure          :: apply
+    procedure          :: kill
+    procedure, private :: add_movies
+    procedure, private :: add_micrographs
+    procedure, private :: add_particles
+    procedure, private :: add_cavgs2D
+    procedure, private :: add_vols3D
 end type gui_project_builder
 
 contains

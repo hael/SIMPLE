@@ -4,10 +4,10 @@
 submodule (simple_gpu_device) simple_gpu_device_mlx
 #ifdef USE_MLX
 use, intrinsic :: iso_fortran_env, only: real32
-use mlxf, only: mlx_array, mlx_to, mlx_last_error, mlx_metal_is_available, mlx_cuda_is_available, &
-                mlx_device_count, mlx_set_default_device, mlx_default_device, mlx_device_info_string, &
-                mlx_device_info_size, mlx_from_checked, mlx_custom_kernel, mlx_custom_kernel_spec, matmul, &
-                MLX_DEVICES, mlxf_build_description, mlxf_runtime_description
+use mlxf,                          only: mlx_array, mlx_to, mlx_last_error, mlx_metal_is_available, mlx_cuda_is_available, &
+    mlx_device_count, mlx_set_default_device, mlx_default_device, mlx_device_info_string, &
+    mlx_device_info_size, mlx_from_checked, mlx_custom_kernel, mlx_custom_kernel_spec, matmul, &
+    MLX_DEVICES, mlxf_build_description, mlxf_runtime_description
 #endif
 implicit none
 

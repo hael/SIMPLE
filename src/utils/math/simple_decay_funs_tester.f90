@@ -2,18 +2,18 @@
 ! The cosine decays that drive eps/lambda in refine3D, the sampling schedules behind the stochastic update
 ! fraction and the extremal-search neighbourhood fractions of the 2D/3D probabilistic searches.
 module simple_decay_funs_tester
-use simple_test_utils      ! assertions etc.
-use simple_defs            ! NSAMPLE_MINMAX_DEFAULT, SNHC2D_INITFRAC, MAX_EXTRLIM2D
-use simple_string_utils,   only: int2str
-use simple_decay_funs,     only: cos_decay, inv_cos_decay, calc_nsampl_fromto, inv_nsampl_decay,&
-                                &calc_update_frac, calc_update_frac_dyn, extremal_decay, extremal_decay2D
+use simple_test_utils ! assertions etc.
+use simple_defs ! NSAMPLE_MINMAX_DEFAULT, SNHC2D_INITFRAC, MAX_EXTRLIM2D
+use simple_string_utils, only: int2str
+use simple_decay_funs,   only: cos_decay, inv_cos_decay, calc_nsampl_fromto, inv_nsampl_decay,&
+    &calc_update_frac, calc_update_frac_dyn, extremal_decay, extremal_decay2D
 implicit none
 private
 public :: run_all_decay_funs_tests
 
-integer, parameter :: MAXITS      = 100
-real,    parameter :: BOUNDS(2)   = [0.05, 1.0]
-real,    parameter :: EPS         = 1.0e-5
+integer, parameter :: MAXITS    = 100
+real,    parameter :: BOUNDS(2) = [0.05, 1.0]
+real,    parameter :: EPS       = 1.0e-5
 
 contains
 

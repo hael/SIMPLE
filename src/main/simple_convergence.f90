@@ -1,7 +1,7 @@
 !@descr: for checking convergence of 2D and 3D search
 module simple_convergence
 use simple_core_module_api
-use simple_cmdline,    only: cmdline
+use simple_cmdline, only: cmdline
 use simple_progress
 implicit none
 
@@ -10,54 +10,54 @@ public :: run_all_convergence_tests
 public :: cont_particle_stable
 private
 
-integer, parameter :: STAGE_PLATEAU_PATIENCE = 3      !< solve3D stage plateau exit: iterations without gain on the stage's best
-real,    parameter :: STAGE_PLATEAU_MI_GAIN  = 0.02   !< accumulated orientation-overlap gain above the last accepted high
+integer, parameter :: STAGE_PLATEAU_PATIENCE = 3 !< solve3D stage plateau exit: iterations without gain on the stage's best
+real,    parameter :: STAGE_PLATEAU_MI_GAIN  = 0.02 !< accumulated orientation-overlap gain above the last accepted high
 real,    parameter :: FRAC_SRCH_FULL         = 99.999 !< % search space scanned at which every particle saw every reference (the row is then not printed)
 
 type convergence
     private
-    type(stats_struct) :: score                       !< objective function stats
-    type(stats_struct) :: dist                        !< angular distance stats
-    type(stats_struct) :: dist_inpl                   !< in-plane angular distance stats
-    type(stats_struct) :: frac_srch                   !< fraction of search space scanned stats
-    type(stats_struct) :: shincarg                    !< shift increment
-    type(stats_struct) :: lp                          !< low-pass limit
-    type(stats_struct) :: lp_est                      !< low-pass limit, estimated
-    type(stats_struct) :: res                         !< resolution @ FSC=0.143
-    type(stats_struct) :: res05                       !< resolution @ FSC=0.5
-    integer            :: iteration              = 0  !< current interation
+    type(stats_struct) :: score !< objective function stats
+    type(stats_struct) :: dist !< angular distance stats
+    type(stats_struct) :: dist_inpl !< in-plane angular distance stats
+    type(stats_struct) :: frac_srch !< fraction of search space scanned stats
+    type(stats_struct) :: shincarg !< shift increment
+    type(stats_struct) :: lp !< low-pass limit
+    type(stats_struct) :: lp_est !< low-pass limit, estimated
+    type(stats_struct) :: res !< resolution @ FSC=0.143
+    type(stats_struct) :: res05 !< resolution @ FSC=0.5
+    integer            :: iteration              = 0 !< current interation
     real               :: mi_class               = 0. !< class parameter distribution overlap
     real               :: mi_proj                = 0. !< projection parameter distribution overlap
     real               :: mi_state               = 0. !< state parameter distribution overlap
     real               :: frac_greedy            = 0. !< fraction of greedy searches
     real               :: cont_inpl_improved_pct = 0. !< continuous in-plane runs that improved (%)
-    integer            :: cont_inpl_attempts     = 0  !< continuous in-plane runs attempted
+    integer            :: cont_inpl_attempts     = 0 !< continuous in-plane runs attempted
     real               :: pose_cont_improved_pct = 0. !< continuous pose runs that improved (%)
-    integer            :: pose_cont_attempts     = 0  !< continuous pose runs attempted
-    integer            :: cont_streak_g0         = 0  !< refine=cont: sample generation the passing streak began with (0: none)
+    integer            :: pose_cont_attempts     = 0 !< continuous pose runs attempted
+    integer            :: cont_streak_g0         = 0 !< refine=cont: sample generation the passing streak began with (0: none)
     real               :: cont_stable_pct        = 0. !< refine=cont: stable particles of the least stable state (%)
     real               :: cont_coverage_pct      = 0. !< refine=cont: active particles sampled during the streak (%)
     real               :: progress               = 0. !< progress estimation
-    integer            :: prob_beta_tail_start   = 0  !< the probability tables' annealing tail to prob_beta_end: its first iteration (0: the run still searches at prob_beta); set when the overlap or the resolution stops gaining, or by the budget before an iteration's draws (start_budget_tail)
-    integer            :: res_hist_iter(2)       = 0  !< the iterations of the last two checks (the latest first; 0: none), for the gain test two iterations back
+    integer            :: prob_beta_tail_start   = 0 !< the probability tables' annealing tail to prob_beta_end: its first iteration (0: the run still searches at prob_beta); set when the overlap or the resolution stops gaining, or by the budget before an iteration's draws (start_budget_tail)
+    integer            :: res_hist_iter(2)       = 0 !< the iterations of the last two checks (the latest first; 0: none), for the gain test two iterations back
     real               :: res05_hist(2)          = 0. !< their FSC=0.5 resolutions
     real               :: res143_hist(2)         = 0. !< their FSC=0.143 resolutions
-    integer            :: res_best_startit       = 0  !< startit of the stage the bests belong to (0: none)
-    integer            :: res_best_iter          = 0  !< the iteration that last improved either best
+    integer            :: res_best_startit       = 0 !< startit of the stage the bests belong to (0: none)
+    integer            :: res_best_iter          = 0 !< the iteration that last improved either best
     real               :: res05_best             = 0. !< the stage's finest FSC=0.5 resolution so far
     real               :: res143_best            = 0. !< the stage's finest FSC=0.143 resolution so far
-    integer            :: mi_gain_startit        = 0  !< stage owning the overlap progress
-    integer            :: mi_gain_iter           = 0  !< last significant overlap gain in this stage
+    integer            :: mi_gain_startit        = 0 !< stage owning the overlap progress
+    integer            :: mi_gain_iter           = 0 !< last significant overlap gain in this stage
     real               :: mi_proj_anchor         = 0. !< overlap at the last significant gain
-    real, allocatable  :: res05_hist_s(:,:)           !< (2, nstates) per state FSC=0.5 of the same two checks (nstates > 1)
-    real, allocatable  :: res143_hist_s(:,:)          !< (2, nstates) per state FSC=0.143
+    real, allocatable  :: res05_hist_s(:,:) !< (2, nstates) per state FSC=0.5 of the same two checks (nstates > 1)
+    real, allocatable  :: res143_hist_s(:,:) !< (2, nstates) per state FSC=0.143
     ! the state readout of the probabilistic assignment's joint draw over states and directions (set_state_readout),
     ! written to STATS_FILE by the next check_conv3D and cleared there
     logical           :: l_state_readout = .false.
     real              :: state_neff_draw = 0. !< mean effective number of states at the draw's factor
     real              :: state_neff_phys = 0. !< the same at factor 1
     real              :: state_mode_frac = 0. !< fraction of the draws in the row mode's state
-    real, allocatable :: state_mass_unref(:)  !< per state its block's tempered mass share on unrefined entries (< 0: none)
+    real, allocatable :: state_mass_unref(:) !< per state its block's tempered mass share on unrefined entries (< 0: none)
   contains
     procedure          :: check_conv2D
     procedure, nopass  :: print_verdict
@@ -160,15 +160,15 @@ contains
         endif
         write(logfhandle,604) '>>> IN-PLANE DIST    (DEG)   AVG/SDEV/MIN/MAX ', self%dist_inpl%avg, self%dist_inpl%sdev, self%dist_inpl%minv, self%dist_inpl%maxv
         if( self%shincarg%maxv > 0. )then
-        write(logfhandle,604) '>>> SHIFT INCR ARG           AVG/SDEV/MIN/MAX ', self%shincarg%avg,  self%shincarg%sdev,  self%shincarg%minv,  self%shincarg%maxv
+            write(logfhandle,604) '>>> SHIFT INCR ARG           AVG/SDEV/MIN/MAX ', self%shincarg%avg,  self%shincarg%sdev,  self%shincarg%minv,  self%shincarg%maxv
         endif
         if( self%frac_srch%minv < FRAC_SRCH_FULL )then
-        write(logfhandle,604) '>>> % SEARCH SPACE SCANNED   AVG/SDEV/MIN/MAX ', self%frac_srch%avg, self%frac_srch%sdev, self%frac_srch%minv, self%frac_srch%maxv
+            write(logfhandle,604) '>>> % SEARCH SPACE SCANNED   AVG/SDEV/MIN/MAX ', self%frac_srch%avg, self%frac_srch%sdev, self%frac_srch%minv, self%frac_srch%maxv
         endif
         ! one low-pass for every particle: the particles' lp field, since the distributed master never sets params%lp
         write(logfhandle,601) '>>> MATCHING  LOW-PASS LIMIT (THIS ITERATION) ', self%lp%avg
         if( self%lp_est%maxv > TINY )then
-        write(logfhandle,604) '>>> ESTIMATED LOW-PASS LIMIT AVG/SDEV/MIN/MAX ', self%lp_est%avg,    self%lp_est%sdev,    self%lp_est%minv,    self%lp_est%maxv
+            write(logfhandle,604) '>>> ESTIMATED LOW-PASS LIMIT AVG/SDEV/MIN/MAX ', self%lp_est%avg,    self%lp_est%sdev,    self%lp_est%minv,    self%lp_est%maxv
         endif
         write(logfhandle,604) '>>> RESOLUTION @ FSC=0.143   AVG/SDEV/MIN/MAX ', self%res%avg,       self%res%sdev,       self%res%minv,       self%res%maxv
         ! score
@@ -176,38 +176,38 @@ contains
         write(logfhandle,609) '>>> -------------------- SETTINGS --------------------'
         write(logfhandle,609) '>>> | REFINEMENT MODE               | '//trim(params%refine)
         if( params%l_prob_align_mode )then
-        ! the probability tables' posterior draws: the tempering factor of this iteration, and the annealing tail
-        ! once the class overlap converges (exec_refine2D sets the factor; the tail as in check_conv3D)
-        if( self%prob_beta_tail_start > 0 )then
-        write(beta_str,'(F6.3,A,I0,A,I0,A,F6.3,A)') params%prob_beta, ' (annealing tail ',&
-            &min(PROB_BETA_TAIL, params%which_iter - self%prob_beta_tail_start + 1), '/', PROB_BETA_TAIL,&
-            &' to ', params%prob_beta_end, ')'
-        else if( params%prob_beta_end > TINY .and. abs(params%prob_beta_end - params%prob_beta) > TINY )then
-        write(beta_str,'(F6.3,A,F6.3,A)') params%prob_beta, ' (annealing to ', params%prob_beta_end,&
-            &' once the class overlap converges)'
-        else
-        write(beta_str,'(F6.3,A)') params%prob_beta, ' (flat)'
-        endif
-        write(logfhandle,609) '>>> | POSTERIOR DRAW BETA           | '//trim(adjustl(beta_str))
+            ! the probability tables' posterior draws: the tempering factor of this iteration, and the annealing tail
+            ! once the class overlap converges (exec_refine2D sets the factor; the tail as in check_conv3D)
+            if( self%prob_beta_tail_start > 0 )then
+                write(beta_str,'(F6.3,A,I0,A,I0,A,F6.3,A)') params%prob_beta, ' (annealing tail ',&
+                    &min(PROB_BETA_TAIL, params%which_iter - self%prob_beta_tail_start + 1), '/', PROB_BETA_TAIL,&
+                    &' to ', params%prob_beta_end, ')'
+            else if( params%prob_beta_end > TINY .and. abs(params%prob_beta_end - params%prob_beta) > TINY )then
+                write(beta_str,'(F6.3,A,F6.3,A)') params%prob_beta, ' (annealing to ', params%prob_beta_end,&
+                    &' once the class overlap converges)'
+            else
+                write(beta_str,'(F6.3,A)') params%prob_beta, ' (flat)'
+            endif
+            write(logfhandle,609) '>>> | POSTERIOR DRAW BETA           | '//trim(adjustl(beta_str))
         endif
         if( trim(params%gauref).eq.'yes' )then
-        write(logfhandle,609) '>>> | GAU REGULARIZATION            | on'
+            write(logfhandle,609) '>>> | GAU REGULARIZATION            | on'
         else
-        write(logfhandle,609) '>>> | GAU REGULARIZATION            | off'
+            write(logfhandle,609) '>>> | GAU REGULARIZATION            | off'
         endif
         if( params%l_ml_reg )then
-        numstr = string(params%tau)
-        write(logfhandle,609) '>>> | ML  REGULARIZATION            | on, TAU '//numstr%to_char()
+            numstr = string(params%tau)
+            write(logfhandle,609) '>>> | ML  REGULARIZATION            | on, TAU '//numstr%to_char()
         else
-        write(logfhandle,609) '>>> | ML  REGULARIZATION            | off'
+            write(logfhandle,609) '>>> | ML  REGULARIZATION            | off'
         endif
         write(logfhandle,609) '>>> | FILTER MODE                   | '//trim(params%filt_mode)
         if( params%l_update_frac )then
-        numstr = string(params%update_frac)
-        write(logfhandle,609) '>>> | REQUESTED UPDATE FRACTION     | '//numstr%to_char()
-        realized_update_frac = real(count(mask)) / real(count(updatecnts > 0.5 .and. states > 0.5))
-        numstr = string(realized_update_frac)
-        write(logfhandle,609) '>>> | REALIZED  UPDATE FRACTION     | '//numstr%to_char()
+            numstr = string(params%update_frac)
+            write(logfhandle,609) '>>> | REQUESTED UPDATE FRACTION     | '//numstr%to_char()
+            realized_update_frac = real(count(mask)) / real(count(updatecnts > 0.5 .and. states > 0.5))
+            numstr = string(realized_update_frac)
+            write(logfhandle,609) '>>> | REALIZED  UPDATE FRACTION     | '//numstr%to_char()
         endif
         write(logfhandle,609) '>>> --------------------------------------------------'
         ! dynamic shift search range update
@@ -423,7 +423,7 @@ contains
         write(logfhandle,609) '>>>'
         write(logfhandle,601) '>>> ORIENTATION OVERLAP                       ', self%mi_proj
         if( params%nstates > 1 )then
-        write(logfhandle,601) '>>> STATE OVERLAP                             ', self%mi_state
+            write(logfhandle,601) '>>> STATE OVERLAP                             ', self%mi_state
         endif
         write(logfhandle,602) '>>> % PARTICLES SAMPLED THIS ITERATION        ', percen_sampled, s_ratio%to_char()
         write(logfhandle,601) '>>> % PARTICLES UPDATED SO FAR                ', percen_updated
@@ -431,7 +431,7 @@ contains
         ! rows that say nothing are left out: no greedy search in the probability tables, no continuous run,
         ! no shift searched, every reference scanned
         if( .not. params%l_prob_align_mode )then
-        write(logfhandle,601) '>>> % GREEDY SEARCHES                         ', self%frac_greedy * 100.
+            write(logfhandle,601) '>>> % GREEDY SEARCHES                         ', self%frac_greedy * 100.
         endif
         if( cont_stats_available .and. self%cont_inpl_attempts > 0 )then
             cont_ratio = '('//int2str(self%cont_inpl_attempts)//' attempts)'
@@ -447,10 +447,10 @@ contains
         write(logfhandle,604) '>>> DIST BTW BEST ORIS (DEG) AVG/SDEV/MIN/MAX ', self%dist%avg,      self%dist%sdev,      self%dist%minv,      self%dist%maxv
         write(logfhandle,604) '>>> IN-PLANE DIST      (DEG) AVG/SDEV/MIN/MAX ', self%dist_inpl%avg, self%dist_inpl%sdev, self%dist_inpl%minv, self%dist_inpl%maxv
         if( self%shincarg%maxv > 0. )then
-        write(logfhandle,604) '>>> SHIFT INCR ARG           AVG/SDEV/MIN/MAX ', self%shincarg%avg,  self%shincarg%sdev,  self%shincarg%minv,  self%shincarg%maxv
+            write(logfhandle,604) '>>> SHIFT INCR ARG           AVG/SDEV/MIN/MAX ', self%shincarg%avg,  self%shincarg%sdev,  self%shincarg%minv,  self%shincarg%maxv
         endif
         if( self%frac_srch%minv < FRAC_SRCH_FULL )then
-        write(logfhandle,604) '>>> % SEARCH SPACE SCANNED   AVG/SDEV/MIN/MAX ', self%frac_srch%avg, self%frac_srch%sdev, self%frac_srch%minv, self%frac_srch%maxv
+            write(logfhandle,604) '>>> % SEARCH SPACE SCANNED   AVG/SDEV/MIN/MAX ', self%frac_srch%avg, self%frac_srch%sdev, self%frac_srch%minv, self%frac_srch%maxv
         endif
         ! The band this iteration MATCHED at is params%lp/kfromto(2), fixed by
         ! set_bp_range3D before the search (an explicit lp, or the previous
@@ -459,9 +459,9 @@ contains
         ! must not be reported as the matching band.
         write(logfhandle,601) '>>> MATCHING  LOW-PASS LIMIT (THIS ITERATION) ', params%lp
         if( params%l_nonuniform )then
-        write(logfhandle,604) '>>> NU HANDOFF LP (NEXT)     AVG/SDEV/MIN/MAX ', self%lp%avg,        self%lp%sdev,        self%lp%minv,        self%lp%maxv
+            write(logfhandle,604) '>>> NU HANDOFF LP (NEXT)     AVG/SDEV/MIN/MAX ', self%lp%avg,        self%lp%sdev,        self%lp%minv,        self%lp%maxv
         else if( self%lp_est%maxv > TINY )then
-        write(logfhandle,604) '>>> ESTIMATED LOW-PASS LIMIT AVG/SDEV/MIN/MAX ', self%lp_est%avg,    self%lp_est%sdev,    self%lp_est%minv,    self%lp_est%maxv
+            write(logfhandle,604) '>>> ESTIMATED LOW-PASS LIMIT AVG/SDEV/MIN/MAX ', self%lp_est%avg,    self%lp_est%sdev,    self%lp_est%minv,    self%lp_est%maxv
         endif
         write(logfhandle,604) '>>> RESOLUTION @ FSC=0.143   AVG/SDEV/MIN/MAX ', self%res%avg,       self%res%sdev,       self%res%minv,       self%res%maxv
         allocate(state_mask(n), source=.false.)
@@ -507,60 +507,60 @@ contains
         write(logfhandle,609) '>>> | PROB NEIGH MODE               | '//trim(params%prob_neigh_mode)
         write(logfhandle,609) '>>> | NSPACE PROJECTION DIRECTIONS  | '//trim(int2str(params%nspace))
         if( params%l_prob_align_mode )then
-        ! the probability tables' posterior draws: the tempering factor of this iteration, and the annealing to
-        ! prob_beta_end once the resolution stops gaining (the tail; exec_refine3D sets the factor)
-        if( self%prob_beta_tail_start > 0 )then
-        write(beta_str,'(F6.3,A,I0,A,I0,A,F6.3,A)') params%prob_beta, ' (annealing tail ',&
-            &min(PROB_BETA_TAIL, params%which_iter - self%prob_beta_tail_start + 1), '/', PROB_BETA_TAIL,&
-            &' to ', params%prob_beta_end, ')'
-        else if( params%prob_beta_end > TINY .and. abs(params%prob_beta_end - params%prob_beta) > TINY )then
-        write(beta_str,'(F6.3,A,F6.3,A)') params%prob_beta, ' (annealing to ', params%prob_beta_end,&
-            &' once the resolution stops gaining)'
-        else
-        write(beta_str,'(F6.3,A)') params%prob_beta, ' (flat)'
-        endif
-        write(logfhandle,609) '>>> | POSTERIOR DRAW BETA           | '//trim(adjustl(beta_str))
+            ! the probability tables' posterior draws: the tempering factor of this iteration, and the annealing to
+            ! prob_beta_end once the resolution stops gaining (the tail; exec_refine3D sets the factor)
+            if( self%prob_beta_tail_start > 0 )then
+                write(beta_str,'(F6.3,A,I0,A,I0,A,F6.3,A)') params%prob_beta, ' (annealing tail ',&
+                    &min(PROB_BETA_TAIL, params%which_iter - self%prob_beta_tail_start + 1), '/', PROB_BETA_TAIL,&
+                    &' to ', params%prob_beta_end, ')'
+            else if( params%prob_beta_end > TINY .and. abs(params%prob_beta_end - params%prob_beta) > TINY )then
+                write(beta_str,'(F6.3,A,F6.3,A)') params%prob_beta, ' (annealing to ', params%prob_beta_end,&
+                    &' once the resolution stops gaining)'
+            else
+                write(beta_str,'(F6.3,A)') params%prob_beta, ' (flat)'
+            endif
+            write(logfhandle,609) '>>> | POSTERIOR DRAW BETA           | '//trim(adjustl(beta_str))
         endif
         if( trim(params%gauref).eq.'yes' )then
-        write(logfhandle,609) '>>> | GAU REGULARIZATION            | on'
+            write(logfhandle,609) '>>> | GAU REGULARIZATION            | on'
         else
-        write(logfhandle,609) '>>> | GAU REGULARIZATION            | off'
+            write(logfhandle,609) '>>> | GAU REGULARIZATION            | off'
         endif
         if( params%l_ml_reg )then
-        numstr = string(params%tau)
-        write(logfhandle,609) '>>> | ML  REGULARIZATION            | on, TAU '//numstr%to_char()
+            numstr = string(params%tau)
+            write(logfhandle,609) '>>> | ML  REGULARIZATION            | on, TAU '//numstr%to_char()
         else
-        write(logfhandle,609) '>>> | ML  REGULARIZATION            | off'
+            write(logfhandle,609) '>>> | ML  REGULARIZATION            | off'
         endif
         if( trim(params%automsk).ne.'no' )then
-        write(logfhandle,609) '>>> | AUTOMASKING                   | on, MODE '//trim(params%automsk)
+            write(logfhandle,609) '>>> | AUTOMASKING                   | on, MODE '//trim(params%automsk)
         else
-        write(logfhandle,609) '>>> | AUTOMASKING                   | off'
+            write(logfhandle,609) '>>> | AUTOMASKING                   | off'
         endif
         write(logfhandle,609) '>>> | FILTER MODE                   | '//trim(params%filt_mode)
         if( params%l_update_frac )then
-        if( params%l_ufrac_trec_defined )then
-        if( params%nstates == 1 )then
-        trail_rec_ufrac = params%ufrac_trec
-        numstr = string(trail_rec_ufrac)
-        write(logfhandle,609) '>>> | TRAILING REC UFRAC_TREC       | '//numstr%to_char()
-        else
-        write(logfhandle,609) '>>> | TRAILING REC UPDATE FRACTION  | per-state realized'
-        endif
-        else
-        if( params%nstates == 1 )then
-        numstr = string(trail_rec_ufrac)
-        write(logfhandle,609) '>>> | TRAILING REC UPDATE FRACTION  | '//numstr%to_char()
-        else
-        write(logfhandle,609) '>>> | TRAILING REC UPDATE FRACTION  | per-state realized'
-        endif
-        endif
-        if( params%nstates > 1 )then
-        do istate = 1, params%nstates
-        write(logfhandle,'(A,I3,A,F8.4)') '>>> | TRAILING REC UPDATE FRACTION  | state ', &
-            &istate, ': ', state_update_fracs(istate)
-        enddo
-        endif
+            if( params%l_ufrac_trec_defined )then
+                if( params%nstates == 1 )then
+                    trail_rec_ufrac = params%ufrac_trec
+                    numstr = string(trail_rec_ufrac)
+                    write(logfhandle,609) '>>> | TRAILING REC UFRAC_TREC       | '//numstr%to_char()
+                else
+                    write(logfhandle,609) '>>> | TRAILING REC UPDATE FRACTION  | per-state realized'
+                endif
+            else
+                if( params%nstates == 1 )then
+                    numstr = string(trail_rec_ufrac)
+                    write(logfhandle,609) '>>> | TRAILING REC UPDATE FRACTION  | '//numstr%to_char()
+                else
+                    write(logfhandle,609) '>>> | TRAILING REC UPDATE FRACTION  | per-state realized'
+                endif
+            endif
+            if( params%nstates > 1 )then
+                do istate = 1, params%nstates
+                    write(logfhandle,'(A,I3,A,F8.4)') '>>> | TRAILING REC UPDATE FRACTION  | state ', &
+                        &istate, ': ', state_update_fracs(istate)
+                enddo
+            endif
         endif
         write(logfhandle,609) '>>> --------------------------------------------------'
         ! dynamic shift search range update
@@ -612,7 +612,7 @@ contains
             ! print the overlaps and pops for the different states
             do istate=1,params%nstates
                 write(logfhandle,'(A,1X,I3,1X,A,1X,F7.4,1X,A,1X,I8)') '>>> STATE', istate,&
-                'JOINT DISTRIBUTION OVERLAP', state_mi_joint(istate), 'POPULATION', nint(statepops(istate))
+                    'JOINT DISTRIBUTION OVERLAP', state_mi_joint(istate), 'POPULATION', nint(statepops(istate))
             end do
             if( index(trim(params%multivol_mode), 'input_oris') == 1 )then
                 converged = self%mi_state > overlap_lim
@@ -776,8 +776,8 @@ contains
         call ostats%set(1,'IN-PLANE_DIST',               self%dist_inpl%avg)
         call ostats%set(1,'SHIFT_INCR_ARG',              self%shincarg%avg)
         call ostats%set(1,'PERCEN_SEARCH_SPACE_SCANNED', self%frac_srch%avg)
-        call ostats%set(1,'LP_MATCHING',                 params%lp)       ! the band matched this iteration
-        call ostats%set(1,'LP_NU_HANDOFF',               self%lp%avg)     ! the handoff for the next
+        call ostats%set(1,'LP_MATCHING',                 params%lp) ! the band matched this iteration
+        call ostats%set(1,'LP_NU_HANDOFF',               self%lp%avg) ! the handoff for the next
         call ostats%set(1,'LP_ESTIMATED',                self%lp_est%avg)
         call ostats%set(1,'RESOLUTION',                  self%res%avg)
         call ostats%set(1,'RESOLUTION_FSC05',            self%res05%avg)
@@ -1168,7 +1168,7 @@ contains
 
     subroutine append_stats( self, params, ostats )
         use CPlot2D_wrapper_module, only: plot2D
-        use simple_parameters, only: parameters
+        use simple_parameters,      only: parameters
         class(convergence), intent(in) :: self
         class(parameters),  intent(in) :: params
         class(oris),        intent(in) :: ostats

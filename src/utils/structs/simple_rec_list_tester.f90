@@ -51,11 +51,11 @@ contains
         call lst%at_rec(1, r)
         call assert_true(allocated(r), 'result of at() is allocated polymorphic')
         select type(r)
-        type is(project_rec)
-            call assert_int(11, r%id, 'at() retrieves same ID')
-            call assert_char('alpha', r%projname%to_char(), 'stored name ok')
-        class default
-            call assert_true(.false., 'wrong dynamic type returned from at()')
+            type is(project_rec)
+                call assert_int(11, r%id, 'at() retrieves same ID')
+                call assert_char('alpha', r%projname%to_char(), 'stored name ok')
+            class default
+                call assert_true(.false., 'wrong dynamic type returned from at()')
         end select
     end subroutine test_push_back_and_at
 
@@ -95,10 +95,10 @@ contains
         call lst%replace_at(1, pr2)
         call lst%at_rec(1, r)
         select type(r)
-        type is(project_rec)
-            call assert_int(20, r%id, 'replace_at stored new value')
-        class default
-            call assert_true(.false., 'wrong type in replace_at result')
+            type is(project_rec)
+                call assert_int(20, r%id, 'replace_at stored new value')
+            class default
+                call assert_true(.false., 'wrong type in replace_at result')
         end select
     end subroutine test_replace_at
 
@@ -118,10 +118,10 @@ contains
         call it%replace(lst, p2)
         call lst%at_rec(1, r)
         select type(r)
-        type is(process_rec)
-            call assert_int(200, r%id, 'iterator replace updated record')
-        class default
-            call assert_true(.false., 'iterator replace returned wrong type')
+            type is(process_rec)
+                call assert_int(200, r%id, 'iterator replace updated record')
+            class default
+                call assert_true(.false., 'iterator replace returned wrong type')
         end select
     end subroutine test_iterator_replace
 

@@ -15,7 +15,7 @@ type :: cavg_cnn_input
     private
     integer               :: n          = 0, m = 0, box = 0
     logical               :: l_resample = .false.
-    real(dp), allocatable :: rr(:,:), ri(:,:)   !< (m, n) the operator R's real and imaginary parts
+    real(dp), allocatable :: rr(:,:), ri(:,:) !< (m, n) the operator R's real and imaginary parts
     real(dp), allocatable :: rrt(:,:), rit(:,:) !< (n, m) their transposes
     logical               :: exists     = .false.
   contains

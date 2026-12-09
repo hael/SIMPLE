@@ -11,24 +11,24 @@
 ! refine3D_pose_cont are gone.
 module simple_ui_visibility_tester
 use simple_test_utils
-use simple_linked_list,   only: linked_list, list_iterator
-use simple_string,        only: string
-use simple_ui,            only: make_ui, make_test_ui, get_prg_ptr, get_test_prg_ptr
-use simple_ui_param,      only: UI_PLACEHOLDER_MAX_LEN, ui_param
-use simple_ui_program,    only: UI_DISPLAY_NAME_MAX_LEN, UI_FILE, UI_PARM, UI_SUMMARY_MAX_LEN, &
+use simple_linked_list,         only: linked_list, list_iterator
+use simple_string,              only: string
+use simple_ui,                  only: make_ui, make_test_ui, get_prg_ptr, get_test_prg_ptr
+use simple_ui_param,            only: UI_PLACEHOLDER_MAX_LEN, ui_param
+use simple_ui_program,          only: UI_DISPLAY_NAME_MAX_LEN, UI_FILE, UI_PARM, UI_SUMMARY_MAX_LEN, &
     &category_descriptor, ui_cli_param_choices, ui_cli_param_summary, ui_program, ui_program_input, &
     &ui_activation_equals_any
-use simple_ui_default_values, only: get_ui_default
+use simple_ui_default_values,   only: get_ui_default
 use simple_ui_descriptor_types, only: ui_choices
-use simple_ui_visibility, only: UI_VIS_STANDARD, UI_VIS_ADVANCED, UI_VIS_DEVELOPER, &
-                               &ui_visibility_is_valid, ui_visibility_name
+use simple_ui_visibility,       only: UI_VIS_STANDARD, UI_VIS_ADVANCED, UI_VIS_DEVELOPER, &
+    &ui_visibility_is_valid, ui_visibility_name
 implicit none
 private
 public :: run_all_ui_visibility_tests
 
 ! shared by the lookup helpers below
 type(ui_program), pointer :: registered_prg => null()
-type(string)              :: cli_text, program_name
+type(string) :: cli_text, program_name
 
 contains
 

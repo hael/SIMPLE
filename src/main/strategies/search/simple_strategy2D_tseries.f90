@@ -72,25 +72,25 @@ contains
         else
             call os%reject(self%s%iptcl)
         endif
-        contains
+    contains
 
-            subroutine per_ref_srch
-                if( s2D%cls_pops(iref) == 0 )return
-                do i = -itrs,itrs,TRSSTEP
-                    do j = -itrs,itrs,TRSSTEP
-                        call self%s%b_ptr%pftc%gen_objfun_vals(iref, self%s%iptcl, real([i,j]), corrs)
-                        inpl_ind  = maxloc(corrs, dim=1)
-                        inpl_corr = corrs(inpl_ind)
-                        if( inpl_corr >= corr )then
-                            corr              = inpl_corr
-                            self%s%best_class = iref
-                            self%s%best_corr  = inpl_corr
-                            self%s%best_rot   = inpl_ind
-                            self%s%best_shvec = real([i,j])
-                        endif
-                    end do
+        subroutine per_ref_srch
+            if( s2D%cls_pops(iref) == 0 )return
+            do i = -itrs,itrs,TRSSTEP
+                do j = -itrs,itrs,TRSSTEP
+                    call self%s%b_ptr%pftc%gen_objfun_vals(iref, self%s%iptcl, real([i,j]), corrs)
+                    inpl_ind  = maxloc(corrs, dim=1)
+                    inpl_corr = corrs(inpl_ind)
+                    if( inpl_corr >= corr )then
+                        corr              = inpl_corr
+                        self%s%best_class = iref
+                        self%s%best_corr  = inpl_corr
+                        self%s%best_rot   = inpl_ind
+                        self%s%best_shvec = real([i,j])
+                    endif
                 end do
-            end subroutine per_ref_srch
+            end do
+        end subroutine per_ref_srch
 
     end subroutine srch_tseries
 

@@ -16,12 +16,12 @@ module simple_stream_master_stage_ids
 use unix,                only: c_pipe, c_close, c_fcntl, F_GETFL, F_SETFL, O_NONBLOCK
 use simple_error,        only: simple_exception
 use simple_defs_stream,  only: PREPROC_JOB_NAME, OPTICS_JOB_NAME, INITIAL_ANALYSIS_JOB_NAME, REFPICK_JOB_NAME,&
-                               &SIEVING_JOB_NAME, CLASS2D_JOB_NAME, MULTISTATE3D_JOB_NAME
+    &SIEVING_JOB_NAME, CLASS2D_JOB_NAME, MULTISTATE3D_JOB_NAME
 use simple_stream_state, only: ipc_pipe_preprocess_in, ipc_pipe_preprocess_out, ipc_pipe_assign_optics_in,&
-                               &ipc_pipe_assign_optics_out, ipc_pipe_initial_analysis_in, ipc_pipe_initial_analysis_out,&
-                               &ipc_pipe_refpick_in, ipc_pipe_refpick_out, ipc_pipe_sieve_cavgs_in, ipc_pipe_sieve_cavgs_out,&
-                               &ipc_pipe_pool2D_in, ipc_pipe_pool2D_out, ipc_pipe_solve3D_multistate_in,&
-                               &ipc_pipe_solve3D_multistate_out
+    &ipc_pipe_assign_optics_out, ipc_pipe_initial_analysis_in, ipc_pipe_initial_analysis_out,&
+    &ipc_pipe_refpick_in, ipc_pipe_refpick_out, ipc_pipe_sieve_cavgs_in, ipc_pipe_sieve_cavgs_out,&
+    &ipc_pipe_pool2D_in, ipc_pipe_pool2D_out, ipc_pipe_solve3D_multistate_in,&
+    &ipc_pipe_solve3D_multistate_out
 implicit none
 
 public :: NSTAGES, STAGE_PREPROCESS, STAGE_ASSIGN_OPTICS, STAGE_INITIAL_ANALYSIS, STAGE_REFERENCE_PICKING

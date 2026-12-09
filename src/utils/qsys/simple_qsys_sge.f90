@@ -7,7 +7,7 @@ implicit none
 public :: qsys_sge
 private
 
-integer, parameter :: MAXENVITEMS=100
+integer, parameter :: MAXENVITEMS = 100
 
 type, extends(qsys_base) :: qsys_sge
     private
@@ -90,10 +90,10 @@ contains
             write(fhandle,'(a)') '#$ -cwd'
             write(fhandle,'(a)') '#$ -o outfile -j y'
             if( bind2socket%is_allocated() )then
-                 write(fhandle,'(a)') bind2socket%to_char()
+                write(fhandle,'(a)') bind2socket%to_char()
             endif
             if( addon_line%is_allocated() )then
-                 write(fhandle, '(a)') addon_line%to_char()
+                write(fhandle, '(a)') addon_line%to_char()
             endif
         else
             write(logfhandle,'(a)') '#$ -V'
@@ -101,10 +101,10 @@ contains
             write(logfhandle,'(a)') '#$ -cwd'
             write(logfhandle,'(a)') '#$ -o outfile -j y'
             if( bind2socket%is_allocated() )then
-                 write(fhandle,'(a)') bind2socket%to_char()
+                write(fhandle,'(a)') bind2socket%to_char()
             endif
             if( addon_line%is_allocated() )then
-                 write(fhandle, '(a)') addon_line%to_char()
+                write(fhandle, '(a)') addon_line%to_char()
             endif
         endif
     end subroutine write_sge_header

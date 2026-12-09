@@ -1,11 +1,11 @@
 !@descr: the pose student's commanders: learn_pose_student (the teacher's rows and the training), predict_poses (the mode, the cone and the confidence of unseen particles) and the validate_pose_student controller
 module simple_commanders_pose_student
-use simple_commander_base,        only: commander_base
-use simple_cmdline,               only: cmdline
-use simple_error,                 only: simple_exception
-use simple_strategy_pose_student, only: run_learn_pose_student, run_predict_poses, run_pose_posterior_mode
+use simple_commander_base,          only: commander_base
+use simple_cmdline,                 only: cmdline
+use simple_error,                   only: simple_exception
+use simple_strategy_pose_student,   only: run_learn_pose_student, run_predict_poses, run_pose_posterior_mode
 use simple_strategy_student_common, only: fname_base
-use simple_defs_hhcnn,            only: NSPACE_STUDENT, KMAX_STUDENT, STUDENT_TRS, STUDENT_SHIFT_SIGMA, STUDENT_LP_VALIDATE, &
+use simple_defs_hhcnn,              only: NSPACE_STUDENT, KMAX_STUDENT, STUDENT_TRS, STUDENT_SHIFT_SIGMA, STUDENT_LP_VALIDATE, &
     &POSE_AGREE_DEG, POSE_TWO_STEPS_DEG, STUDENT_TRAIN_PROJ, STUDENT_UNSEEN_PROJ, POSE_STUDENT_MODEL_FNAME, &
     &POSE_STUDENT_PRED_TABLE, POSE_STUDENT_PRED_TIMES, VALIDATE_POSE_STUDENT_REPORT, VALIDATE_POSE_STUDENT_DETAILS, &
     &POSE_STUDENT_PROB_BETA, POSE_DENSE_SHIFT_SIGMA, POSE_REFERENCE_FNAME, &
@@ -139,9 +139,9 @@ contains
         type(sp_project)                   :: spproj, res, tproj
         type(cmdline)                      :: cline_entry, cl
         type(string)                       :: edir, result_proj, vol_fname, model_abs, table_abs, times_abs, fname, teacher_dir
-        real(dp)                           :: ref_cost(2)      ! the reference pass per particle (s): the table fill; setup, particles and fill
+        real(dp)                           :: ref_cost(2) ! the reference pass per particle (s): the table fill; setup, particles and fill
         real                               :: rec_res(4,NRECS) ! per map: FSC 0.5 and 0.143 against the teacher's map, then of its halves
-        real                               :: times(2)         ! the prediction's and the alignment's walls (s)
+        real                               :: times(2) ! the prediction's and the alignment's walls (s)
         integer                            :: rec_n(NRECS)
         real(timer_int_kind)               :: rt(NPHASES), rt_all
         integer(timer_int_kind)            :: t0, t_all

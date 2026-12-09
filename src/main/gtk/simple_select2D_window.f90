@@ -5,31 +5,31 @@
 module simple_select2D_window
 use, intrinsic :: iso_c_binding, only: c_ptr, c_int, c_float, c_null_char, c_null_ptr, c_funloc, c_loc, &
     c_f_pointer, c_associated
-use simple_defs,              only: dp, logfhandle
-use simple_defs_gtk,          only: GTKUI_GRID_MARGIN, GTKUI_U_MIDDOT, GTKUI_U_UP, GTKUI_U_DOWN, GTKUI_U_RIGHT, GTKUI_U_CMD, &
+use simple_defs,                 only: dp, logfhandle
+use simple_defs_gtk,             only: GTKUI_GRID_MARGIN, GTKUI_U_MIDDOT, GTKUI_U_UP, GTKUI_U_DOWN, GTKUI_U_RIGHT, GTKUI_U_CMD, &
     GTKUI_KEY_F10, GTKUI_KEY_MENU
-use simple_string,            only: string
-use simple_string_utils,      only: int2str, int2str_sep, real2str_sig
-use simple_stack_display,     only: stack_display
-use simple_cls2D_selection,   only: cls2D_selection
-use simple_gtk_utils,         only: gtkui_run_app, gtkui_bool, gtkui_margins, gtkui_choice_dialog, gtkui_event_keyval, &
+use simple_string,               only: string
+use simple_string_utils,         only: int2str, int2str_sep, real2str_sig
+use simple_stack_display,        only: stack_display
+use simple_cls2D_selection,      only: cls2D_selection
+use simple_gtk_utils,            only: gtkui_run_app, gtkui_bool, gtkui_margins, gtkui_choice_dialog, gtkui_event_keyval, &
     gtkui_event_state
-use simple_gtk_image_grid,    only: gtkui_image_grid, gtkui_grid_delegate
-use simple_gtk_display_panel, only: gtkui_display_panel
-use gtk, only: gtk_application_window_new, gtk_window_set_title, gtk_window_set_default_size, gtk_container_add, &
+use simple_gtk_image_grid,       only: gtkui_image_grid, gtkui_grid_delegate
+use simple_gtk_display_panel,    only: gtkui_display_panel
+use gtk,                         only: gtk_application_window_new, gtk_window_set_title, gtk_window_set_default_size, gtk_container_add, &
     gtk_widget_show_all, gtk_widget_set_size_request, gtk_widget_set_sensitive, gtk_widget_grab_focus, gtk_box_new, &
     gtk_box_pack_start, gtk_box_pack_end, gtk_separator_new, gtk_label_new, gtk_label_set_text, gtk_label_set_xalign, &
     gtk_label_set_ellipsize, gtk_button_new_with_label, gtk_grid_new, gtk_grid_attach, gtk_grid_set_row_spacing, &
     gtk_radio_button_new_with_label_from_widget, gtk_toggle_button_get_active, gtk_toggle_button_set_active, &
     gtk_popover_new, gtk_popover_set_pointing_to, gtk_popover_popup, gtk_popover_popdown, g_signal_connect, TRUE, FALSE, &
     GTK_ORIENTATION_HORIZONTAL, GTK_ORIENTATION_VERTICAL, PANGO_ELLIPSIZE_MIDDLE, GDK_SHIFT_MASK
-use gdk_events, only: GdkRectangle
+use gdk_events,                  only: GdkRectangle
 implicit none
 
 public :: run_select2D_window
 private
 
-integer, parameter :: FIELD_POP = 1, FIELD_RES = 2    ! caption fields
+integer, parameter :: FIELD_POP = 1, FIELD_RES = 2 ! caption fields
 
 ! the grid's view of the selection session and the display
 type, extends(gtkui_grid_delegate) :: s2d_delegate

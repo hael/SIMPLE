@@ -8,36 +8,36 @@
 ! another weight set generation is re-seeded, one of the same is blended; a
 ! state left without particles is dropped and its previous maps are carried forward.
 module simple_rec3D_service_tester
-use simple_defs,                        only: logfhandle
-use simple_string,                      only: string
-use simple_string_utils,                only: int2str_pad
-use simple_syslib,                      only: simple_mkdir, simple_chdir, simple_rename
-use simple_fileio,                      only: files_identical, simple_copy_file
-use simple_image,                       only: image
-use simple_cmdline,                     only: cmdline
-use simple_sp_project,                  only: sp_project
-use simple_commanders_rec,              only: commander_rec3D
-use simple_state_weight_set,            only: state_weight_set
-use simple_trail_chain_manifest,        only: trail_chain_manifest, TRAIL_MANIFEST_OK
-use simple_refine3D_fnames,             only: refine3D_state_vol_fname, refine3D_rec_trail_manifest_fname
-use simple_test_truth_metrics,          only: compare_to_truth, published_final_fsc_matches, final_record_field
+use simple_defs,                      only: logfhandle
+use simple_string,                    only: string
+use simple_string_utils,              only: int2str_pad
+use simple_syslib,                    only: simple_mkdir, simple_chdir, simple_rename
+use simple_fileio,                    only: files_identical, simple_copy_file
+use simple_image,                     only: image
+use simple_cmdline,                   only: cmdline
+use simple_sp_project,                only: sp_project
+use simple_commanders_rec,            only: commander_rec3D
+use simple_state_weight_set,          only: state_weight_set
+use simple_trail_chain_manifest,      only: trail_chain_manifest, TRAIL_MANIFEST_OK
+use simple_refine3D_fnames,           only: refine3D_state_vol_fname, refine3D_rec_trail_manifest_fname
+use simple_test_truth_metrics,        only: compare_to_truth, published_final_fsc_matches, final_record_field
 use simple_test_flex_phantom_fixture, only: create_flex_pca_phantom_fixture, build_flex_pca_phantom_project, &
     &FLEX_PHANTOM_BOX, FLEX_PHANTOM_NPTCLS, FLEX_PHANTOM_SMPD, FLEX_PHANTOM_MSKDIAM
-use simple_error,                       only: simple_exception
-use simple_test_utils,                  only: assert_false, assert_int, assert_true, enter_fixture, leave_fixture, tests_failed
+use simple_error,                     only: simple_exception
+use simple_test_utils,                only: assert_false, assert_int, assert_true, enter_fixture, leave_fixture, tests_failed
 implicit none
 #include "simple_local_flags.inc"
 private
 public :: run_all_rec3D_service_lib_tests
 
-integer, parameter :: NTHR       = 4
-integer, parameter :: NSTATES    = 2
-real,    parameter :: CORR_LP    = 8.0   !< same-frame low-pass of the map correlations (A)
+integer, parameter :: NTHR    = 4
+integer, parameter :: NSTATES = 2
+real,    parameter :: CORR_LP = 8.0 !< same-frame low-pass of the map correlations (A)
 ! the margin of the flex-on-SIMPLE plan, measured weighted minus hard -0.0001 to +0.0004; MASS_RELTOL is not derived
-real,    parameter :: CORR_MARGIN = 0.01
-real,    parameter :: MASS_RELTOL = 1.e-5
+real, parameter :: CORR_MARGIN = 0.01
+real, parameter :: MASS_RELTOL = 1.e-5
 ! beside a weight of one, a weight outside the particle's 95% of energy: it makes no member
-real,    parameter :: W_OUTSIDE   = 0.2
+real, parameter :: W_OUTSIDE = 0.2
 
 type(string) :: root, truth(NSTATES), oritab, stack
 
@@ -235,12 +235,12 @@ contains
     !> Replay the same cropped particle observations with a focus window and with
     !! a sphere. Only the latter half-map pair may provide the operational curve.
     subroutine test_iteration_fsc(mode,ml)
-        use simple_fileio, only: file2rarr, arr2file
-        use simple_refine3D_strategy, only: ensure_spherical_startup
-        use simple_parameters, only: parameters
+        use simple_fileio,              only: file2rarr, arr2file
+        use simple_refine3D_strategy,   only: ensure_spherical_startup
+        use simple_parameters,          only: parameters
         use simple_halfmap_diagnostics, only: spherical_fsc_valid, certify_spherical_fsc
-        use simple_refine3D_fnames, only: refine3D_fsc_fname
-        use simple_sigma2_bootstrap, only: ensure_sigma2_for_iteration
+        use simple_refine3D_fnames,     only: refine3D_fsc_fname
+        use simple_sigma2_bootstrap,    only: ensure_sigma2_for_iteration
         character(len=*), intent(in) :: mode
         logical,          intent(in) :: ml
         integer,           parameter   :: BOX       = 32
@@ -401,10 +401,10 @@ contains
     !! full-box halves equal an independent all-ones explicit-mask solve; an nu stage's final takes the density
     !! route and leaves none of the last iteration's NU products; the ML bootstrap solves its third pair on density.
     subroutine test_native_final_support()
-        use simple_parameters, only: parameters
-        use simple_final_rec, only: calc_final_rec
-        use simple_final_halfmaps, only: final_fsc_valid
-        use simple_fileio, only: file_exists
+        use simple_parameters,          only: parameters
+        use simple_final_rec,           only: calc_final_rec
+        use simple_final_halfmaps,      only: final_fsc_valid
+        use simple_fileio,              only: file_exists
         use simple_halfmap_diagnostics, only: read_support_provenance
         class(parameters), allocatable :: params
         class(sp_project), allocatable :: project
@@ -920,8 +920,8 @@ contains
     ! each planted fault, a changed mask file among them, fails it
     subroutine test_invalid_pending_report(box,smpd)
         use simple_final_halfmaps, only: final_fsc_valid
-        use simple_fileio, only: fopen, fclose, del_file
-        use simple_defs_solve3D, only: FINAL_FSC_SUFFIX
+        use simple_fileio,         only: fopen, fclose, del_file
+        use simple_defs_solve3D,   only: FINAL_FSC_SUFFIX
         integer, intent(in) :: box
         real,    intent(in) :: smpd
         class(image),      allocatable :: vol

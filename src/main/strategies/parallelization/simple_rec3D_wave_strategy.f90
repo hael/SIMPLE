@@ -18,7 +18,7 @@ use simple_eo_partition,        only: ensure_field_halves
 use simple_nlcg_solver,         only: nlcg_objective, nlcg_solver_options, nlcg_solver_outcome, nlcg_solve
 use simple_wave_imaging,        only: WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE
 use simple_wave_projector,      only: wave_projector
-use simple_reconstructor,   only: reconstructor, pcg_solver_outcome, REC_LAMBDA, REC_OP_KERNEL, &
+use simple_reconstructor,       only: reconstructor, pcg_solver_outcome, REC_LAMBDA, REC_OP_KERNEL, &
     &handle_cold_restart_outcome, validate_solved_map, report_rec_solve
 use simple_matcher_ptcl_io,     only: prepimgbatch, killimgbatch, ptcl_read_session, rec_state_half, rec_obs_oris, &
     &read_rec_obs_batch, ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, &
@@ -57,11 +57,11 @@ type, extends(nlcg_objective) :: rec3D_wave_objective
     class(reconstructor), pointer        :: recop   => null()
     type(wave_projector), allocatable    :: wp
     type(ptcl_read_session), allocatable :: rsess
-    type(image), allocatable             :: obs(:)        !< per-thread observation work images
-    integer, allocatable                 :: pinds(:)      !< the half's particles, the step subset first
+    type(image), allocatable             :: obs(:) !< per-thread observation work images
+    integer, allocatable                 :: pinds(:) !< the half's particles, the step subset first
     complex, allocatable                 :: ybatch(:,:,:) !< one batch of observation planes
-    complex, allocatable                 :: ysub(:,:,:)   !< the step subset's observation planes
-    real, allocatable                    :: supp(:,:,:)   !< the solve support, 0 or 1
+    complex, allocatable                 :: ysub(:,:,:) !< the step subset's observation planes
+    real, allocatable                    :: supp(:,:,:) !< the solve support, 0 or 1
     integer                              :: n       = 0, nsub = 0, box = 0, lims2(2,2) = 0, sqlp = 0
     real(dp)                             :: kappa2  = 0.0_dp, subscale = 1.0_dp
     real                                 :: gain    = 1.0 !< g of the scale link
@@ -268,19 +268,19 @@ contains
             integer                  :: niters
             call system_clock(t0, rate)
             associate( op => recops(ihalf_here) )
-            call op%new(params%box_crop, params%smpd_crop, REC_LAMBDA, fft_nthreads=params%nthr)
-            call set_rec_solve_support(op, params, state_support, l_state_support)
-            rt_prep = 0.
-            call accumulate_rec_state_half(params, build, rsess, pinds_here, op, rt_prep)
-            call op%end_accum(.true., d_raws(ihalf_here)%d)
-            call op%set_op_mode(REC_OP_KERNEL)
-            allocate(xbase(params%box_crop,params%box_crop,params%box_crop), source=0.0)
-            call op%solve_with_cold_restart(xbase, .false., params%maxits_rec, params%rtol, rel_res_hist, niters, rec_outcome)
-            call handle_cold_restart_outcome(rec_outcome, 'wave start', trim(HALF_NAMES(ihalf_here)), 'base')
-            call validate_solved_map(xbase, 'wave start', state, trim(HALF_NAMES(ihalf_here)), 'base')
-            call system_clock(t1)
-            call report_rec_solve('WAVE START', state, trim(HALF_NAMES(ihalf_here)), 'base', size(pinds_here), &
-                &real(t1-t0,dp)/real(rate,dp))
+                call op%new(params%box_crop, params%smpd_crop, REC_LAMBDA, fft_nthreads=params%nthr)
+                call set_rec_solve_support(op, params, state_support, l_state_support)
+                rt_prep = 0.
+                call accumulate_rec_state_half(params, build, rsess, pinds_here, op, rt_prep)
+                call op%end_accum(.true., d_raws(ihalf_here)%d)
+                call op%set_op_mode(REC_OP_KERNEL)
+                allocate(xbase(params%box_crop,params%box_crop,params%box_crop), source=0.0)
+                call op%solve_with_cold_restart(xbase, .false., params%maxits_rec, params%rtol, rel_res_hist, niters, rec_outcome)
+                call handle_cold_restart_outcome(rec_outcome, 'wave start', trim(HALF_NAMES(ihalf_here)), 'base')
+                call validate_solved_map(xbase, 'wave start', state, trim(HALF_NAMES(ihalf_here)), 'base')
+                call system_clock(t1)
+                call report_rec_solve('WAVE START', state, trim(HALF_NAMES(ihalf_here)), 'base', size(pinds_here), &
+                    &real(t1-t0,dp)/real(rate,dp))
             end associate
             call vol%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
             call vol%set_rmat(xbase, .false.)

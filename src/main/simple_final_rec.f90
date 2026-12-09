@@ -36,7 +36,7 @@ contains
         class(cmdline),        intent(in)    :: cline_refine !< refinement command line the final map continues from
         class(commander_base), intent(inout) :: xrec3D
         logical,               intent(in)    :: l_postprocess, particle_final
-        real,                  intent(in)    :: lp_snapshot  !< planned low-pass fallback for the diagnostic snapshot
+        real,                  intent(in)    :: lp_snapshot !< planned low-pass fallback for the diagnostic snapshot
         integer, allocatable :: rec_rows(:)
         type(cmdline)          :: cline_final
         type(state_weight_set) :: wset
@@ -73,7 +73,7 @@ contains
             &.and. final_stage_uses_ml_reg(cline_refine) )then
             write(logfhandle,'(A,I0,A,I0)') '>>> FINAL RECONSTRUCTION: NATIVE-BOX SUPPORT MAP, ', reg_box, ' -> ', ldim(1)
             call prep_final_rec_cline(params, projfile, cline_refine, .false., cline_final, .true., particle_final)
-            call cline_final%delete('maxits_rec')  ! the preliminary map uses the ordinary refinement budget
+            call cline_final%delete('maxits_rec') ! the preliminary map uses the ordinary refinement budget
             call xrec3D%execute(cline_final)
         endif
         call prep_final_rec_cline(params, projfile, cline_refine, l_postprocess, cline_final, .false., particle_final)

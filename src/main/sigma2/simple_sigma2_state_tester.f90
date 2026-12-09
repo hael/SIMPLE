@@ -11,14 +11,14 @@
 ! record with a non-positive shell.
 submodule (simple_sigma2_state) simple_sigma2_state_tester
 use, intrinsic :: iso_fortran_env, only: int8
-use simple_fileio,            only: simple_copy_file
-use simple_syslib,            only: file_exists, simple_mkdir, simple_rmdir
-use simple_sigma2_state_file, only: sigma2_state_init_header, sigma2_state_create_candidate,&
-                                   &sigma2_state_write_local_range, sigma2_state_read_local_range,&
-                                   &sigma2_state_write_particles, sigma2_state_read_particles,&
-                                   &sigma2_state_write_global, SIGMA2_PROV_PSPEC
-use simple_ptcl_layout,       only: ptcl_layout_digest
-use simple_test_sigma2_fixture, only: patch_sigma2_header_word
+use simple_fileio,                 only: simple_copy_file
+use simple_syslib,                 only: file_exists, simple_mkdir, simple_rmdir
+use simple_sigma2_state_file,      only: sigma2_state_init_header, sigma2_state_create_candidate,&
+    &sigma2_state_write_local_range, sigma2_state_read_local_range,&
+    &sigma2_state_write_particles, sigma2_state_read_particles,&
+    &sigma2_state_write_global, SIGMA2_PROV_PSPEC
+use simple_ptcl_layout,            only: ptcl_layout_digest
+use simple_test_sigma2_fixture,    only: patch_sigma2_header_word
 use simple_test_utils
 implicit none
 
@@ -305,7 +305,7 @@ contains
         call del_file(candidate)
         call candidate%kill
 
-      contains
+    contains
 
         subroutine write_valid_store
             call del_file(COMMITTED)

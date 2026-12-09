@@ -25,8 +25,8 @@ type, extends(commander_base) :: commander_test_solve3D_addon
 end type commander_test_solve3D_addon
 
 type, extends(commander_base) :: commander_generate_solve3D_addon_snapshots
-    contains
-        procedure :: execute      => exec_generate_solve3D_addon_snapshots
+  contains
+    procedure :: execute      => exec_generate_solve3D_addon_snapshots
 end type commander_generate_solve3D_addon_snapshots
 
 type, extends(commander_base) :: commander_test_simulated_workflow

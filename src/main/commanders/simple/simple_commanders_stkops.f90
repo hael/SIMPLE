@@ -1,7 +1,7 @@
 !@descr: operations on image stacks
 module simple_commanders_stkops
 use simple_commanders_api
-use simple_imgarr_utils, only: dealloc_imgarr, read_stk_into_imgarr, write_imgarr
+use simple_imgarr_utils,     only: dealloc_imgarr, read_stk_into_imgarr, write_imgarr
 use simple_strategy2D_utils, only: calc_cluster_cavgs_dmat, calc_match_cavgs_dmat
 implicit none
 #include "simple_local_flags.inc"

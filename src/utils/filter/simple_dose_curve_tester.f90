@@ -8,9 +8,9 @@ implicit none
 character(len=*), parameter :: FNAME = 'tmp_dose_curve_tester.txt'
 real(dp),         parameter :: TOL   = 1.e-12_dp
 ! four windows of two fractions; centres at 1, 3, 5 and 7 when a fraction carries a unit scaled dose
-real(dp),         parameter :: KNOT_C(4) = [1._dp, 0.9_dp, 0.8_dp, 0.6_dp]
-real(dp),         parameter :: KNOT_B(4) = [0._dp, 10._dp, 30._dp, 60._dp]
-real(dp),         parameter :: BETA      = 10._dp, GAMMA = 0.04_dp
+real(dp), parameter :: KNOT_C(4) = [1._dp, 0.9_dp, 0.8_dp, 0.6_dp]
+real(dp), parameter :: KNOT_B(4) = [0._dp, 10._dp, 30._dp, 60._dp]
+real(dp), parameter :: BETA      = 10._dp, GAMMA = 0.04_dp
 
 contains
 
@@ -186,7 +186,7 @@ contains
         call curve%kill
         call del_file(FNAME)
 
-      contains
+    contains
 
         subroutine expect_refused( text, n, msg )
             character(len=*), intent(in) :: text(:), msg

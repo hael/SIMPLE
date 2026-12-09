@@ -2,16 +2,16 @@
 module simple_pick_positions_window
 use, intrinsic :: iso_c_binding, only: c_ptr, c_int, c_double, c_null_ptr, c_null_char, c_funloc, c_loc, &
     c_f_pointer, c_associated
-use simple_defs,              only: dp, logfhandle
-use simple_defs_gtk,          only: GTKUI_COLOR_BACKDROP, GTKUI_ZOOM_FACTOR
-use simple_manual_picker,     only: manual_picker
-use simple_stack_display,     only: stack_display
-use simple_string_utils,      only: int2str, real2str_sig
-use simple_gtk_utils,         only: gtkui_run_app, gtkui_margins, gtkui_event_xy, gtkui_event_button, &
+use simple_defs,                 only: dp, logfhandle
+use simple_defs_gtk,             only: GTKUI_COLOR_BACKDROP, GTKUI_ZOOM_FACTOR
+use simple_manual_picker,        only: manual_picker
+use simple_stack_display,        only: stack_display
+use simple_string_utils,         only: int2str, real2str_sig
+use simple_gtk_utils,            only: gtkui_run_app, gtkui_margins, gtkui_event_xy, gtkui_event_button, &
     gtkui_event_scroll, gtkui_event_keyval, gtkui_choice_dialog, gtkui_event_is_press
-use simple_gtk_draw,          only: gtkui_gray_surface, gtkui_set_rgb
-use simple_gtk_display_panel, only: gtkui_display_panel
-use gtk, only: gtk_application_window_new, gtk_window_set_title, gtk_window_set_default_size, gtk_container_add, &
+use simple_gtk_draw,             only: gtkui_gray_surface, gtkui_set_rgb
+use simple_gtk_display_panel,    only: gtkui_display_panel
+use gtk,                         only: gtk_application_window_new, gtk_window_set_title, gtk_window_set_default_size, gtk_container_add, &
     gtk_widget_show_all, gtk_box_new, gtk_box_pack_start, gtk_box_pack_end, gtk_label_new, gtk_label_set_text, &
     gtk_button_new_with_label, gtk_drawing_area_new, gtk_widget_set_can_focus, gtk_widget_add_events, &
     gtk_label_set_max_width_chars, gtk_label_set_ellipsize, gtk_widget_set_tooltip_text, PANGO_ELLIPSIZE_MIDDLE, &
@@ -20,7 +20,7 @@ use gtk, only: gtk_application_window_new, gtk_window_set_title, gtk_window_set_
     gtk_widget_set_hexpand, g_signal_connect, TRUE, FALSE, GTK_ORIENTATION_HORIZONTAL, GTK_ORIENTATION_VERTICAL, &
     GDK_BUTTON_PRESS_MASK, GDK_BUTTON_RELEASE_MASK, GDK_POINTER_MOTION_MASK, GDK_SCROLL_MASK, GDK_SMOOTH_SCROLL_MASK, &
     GDK_KEY_PRESS_MASK, CAIRO_FILTER_NEAREST
-use cairo, only: cairo_surface_destroy, cairo_save, cairo_restore, cairo_translate, cairo_scale, &
+use cairo,                       only: cairo_surface_destroy, cairo_save, cairo_restore, cairo_translate, cairo_scale, &
     cairo_set_source_surface, cairo_paint, cairo_pattern_set_filter, cairo_get_source, cairo_rectangle, &
     cairo_set_source_rgb, cairo_stroke, cairo_set_line_width, cairo_fill
 implicit none

@@ -1,11 +1,11 @@
 !@descr: stateless helpers of the stream's 2D pool: folder clean-up, iteration files, set appending, class draws, publication building and naming, snapshot sprite sheets
 module simple_stream_refine2D_utils
 use simple_core_module_api
-use simple_sp_project,           only: sp_project
-use simple_optics_maps,          only: import_latest_optics_map
-use simple_class_frcs,           only: class_frcs
-use simple_image,                only: image
-use simple_refine2D_fnames,      only: refine2D_cavgs_fbody
+use simple_sp_project,      only: sp_project
+use simple_optics_maps,     only: import_latest_optics_map
+use simple_class_frcs,      only: class_frcs
+use simple_image,           only: image
+use simple_refine2D_fnames, only: refine2D_cavgs_fbody
 implicit none
 
 public :: cleanup_root_folder
@@ -29,7 +29,7 @@ contains
         logical, optional, intent(in) :: all
         type(string), allocatable :: files(:), folders(:)
         integer :: i
- !       call simple_rmdir(DIR_SNAPSHOT) ! need snapshots keeping 
+        !       call simple_rmdir(DIR_SNAPSHOT) ! need snapshots keeping
         call del_file(USER_PARAMS2D)
         call del_file(POOL_PROJFILE)
         call del_file(POOL_DISTR_EXEC_FNAME)

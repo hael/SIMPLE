@@ -9,25 +9,25 @@ public :: ft_expanded
 public :: ftexp_transfmat, ftexp_transfmat_init, ftexp_transfmat_kill
 #include "simple_local_flags.inc"
 
-real(dp), parameter :: num   = 1.0d8            ! numerator for rescaling of cost function
-complex,  parameter :: JJ    = complex(0., 1.)
+real(dp), parameter :: num = 1.0d8 ! numerator for rescaling of cost function
+complex,  parameter :: JJ  = complex(0., 1.)
 
-real,   allocatable :: ftexp_transfmat(:,:,:)   ! transfer matrix
-integer             :: ftexp_transf_kzero       ! index shift for transfer & b-factor matrix
+real, allocatable :: ftexp_transfmat(:,:,:) ! transfer matrix
+integer :: ftexp_transf_kzero ! index shift for transfer & b-factor matrix
 
 type :: ft_expanded
     private
-    complex, allocatable     :: cmat(:,:)           !< Fourier components
-    logical, allocatable     :: bandmsk(:,:)        !< for band-passed correlation
-    complex(dp), allocatable :: tmp_cmat12(:,:)     !< temporary matrix for shift search
-    real                     :: hp                  !< high-pass limit
-    real                     :: lp                  !< low-pass limit
-    real                     :: smpd      = 0.      !< sampling distance of originating image
-    real(dp)                 :: sumsq     = 0.d0    !< sum of squares
-    integer                  :: lims(3,2)           !< physical limits for the Fourier transform
-    integer                  :: flims(3,2)          !< shifted limits
+    complex, allocatable     :: cmat(:,:) !< Fourier components
+    logical, allocatable     :: bandmsk(:,:) !< for band-passed correlation
+    complex(dp), allocatable :: tmp_cmat12(:,:) !< temporary matrix for shift search
+    real                     :: hp !< high-pass limit
+    real                     :: lp !< low-pass limit
+    real                     :: smpd      = 0. !< sampling distance of originating image
+    real(dp)                 :: sumsq     = 0.d0 !< sum of squares
+    integer                  :: lims(3,2) !< physical limits for the Fourier transform
+    integer                  :: flims(3,2) !< shifted limits
     integer                  :: ldim(3)   = [1,1,1] !< logical dimension of originating image
-    integer                  :: kzero               !< to determine shift index to be applied to access the transfer matrix
+    integer                  :: kzero !< to determine shift index to be applied to access the transfer matrix
     logical                  :: existence = .false. !< existence
   contains
     ! constructors
@@ -212,10 +212,10 @@ contains
         class(ft_expanded), intent(in)    :: self2add
         real, optional,     intent(in)    :: w
         if( present(w) )then
-             if( w > 0. )then
-                 self%cmat  = self%cmat + self2add%cmat*w
-                 self%sumsq = self%corr_unnorm_serial(self)
-             endif
+            if( w > 0. )then
+                self%cmat  = self%cmat + self2add%cmat*w
+                self%sumsq = self%corr_unnorm_serial(self)
+            endif
         else
             self%cmat  = self%cmat + self2add%cmat
             self%sumsq = self%corr_unnorm_serial(self)

@@ -1,32 +1,32 @@
 !@descr: Routines to perform the classes restoration and processing
 submodule (simple_classaverager) simple_classaverager_restore
-use simple_imgarr_utils,     only: alloc_imgarr, dealloc_imgarr
-use simple_gridding,         only: prep2D_inv_instrfun4mul
-use simple_oris,             only: population_blend_weights
-use simple_cavg_sums,        only: cavg_sums, CAVG_SUMS_STATE, CAVG_SUMS_CONTRIB, CAVG_SUMS_OK,&
-                                  &cavg_contrib_fname
-use simple_euclid_sigma2,    only: sigma2_half
-use simple_fplane_grid,      only: fplane_grid
-use simple_bench_io,         only: open_bench_report
-use simple_string_utils,     only: fmt_dec, log_item
+use simple_imgarr_utils,  only: alloc_imgarr, dealloc_imgarr
+use simple_gridding,      only: prep2D_inv_instrfun4mul
+use simple_oris,          only: population_blend_weights
+use simple_cavg_sums,     only: cavg_sums, CAVG_SUMS_STATE, CAVG_SUMS_CONTRIB, CAVG_SUMS_OK,&
+    &cavg_contrib_fname
+use simple_euclid_sigma2, only: sigma2_half
+use simple_fplane_grid,   only: fplane_grid
+use simple_bench_io,      only: open_bench_report
+use simple_string_utils,  only: fmt_dec, log_item
 implicit none
 #include "simple_local_flags.inc"
 
 ! restoration state
-type(ptcl_record),    allocatable :: precs(:)                  !< Particle records
-type(image),          allocatable :: tmp_pad_imgs(:)           !< Temporary images for on-the-fly classes update
-type(cavgs_set)                   :: cavgs                     !< Class averages
-type(builder),        pointer     :: b_ptr           => null() !< active builder instance
-integer,              allocatable :: eo_pops(:,:)              !< Even/odd class populations
-real,                 allocatable :: center_offsets(:,:)       !< Class-centering offsets of the references (2,ncls)
-integer                           :: ncls            = 0       !< # classes
-integer                           :: ldim(3)         = [0,0,0] !< logical dimension of image
-integer                           :: ldim_crop(3)    = [0,0,0] !< logical dimension of cropped image
-integer                           :: ldim_pd(3)      = [0,0,0] !< logical dimension of image, padded
-integer                           :: ldim_croppd(3)  = [0,0,0] !< logical dimension of cropped image, padded
-real                              :: smpd            = 0.      !< sampling distance
-real                              :: smpd_crop       = 0.      !< cropped sampling distance
-logical                           :: l_cropped_ptcls = .false. !< particles handed to cavger_update_sums are at box_crop
+type(ptcl_record), allocatable :: precs(:) !< Particle records
+type(image),       allocatable :: tmp_pad_imgs(:) !< Temporary images for on-the-fly classes update
+type(cavgs_set) :: cavgs !< Class averages
+type(builder), pointer     :: b_ptr => null() !< active builder instance
+integer,       allocatable :: eo_pops(:,:) !< Even/odd class populations
+real,          allocatable :: center_offsets(:,:) !< Class-centering offsets of the references (2,ncls)
+integer :: ncls            = 0 !< # classes
+integer :: ldim(3)         = [0,0,0] !< logical dimension of image
+integer :: ldim_crop(3)    = [0,0,0] !< logical dimension of cropped image
+integer :: ldim_pd(3)      = [0,0,0] !< logical dimension of image, padded
+integer :: ldim_croppd(3)  = [0,0,0] !< logical dimension of cropped image, padded
+real    :: smpd            = 0. !< sampling distance
+real    :: smpd_crop       = 0. !< cropped sampling distance
+logical :: l_cropped_ptcls = .false. !< particles handed to cavger_update_sums are at box_crop
 
 contains
 
@@ -450,23 +450,23 @@ contains
         do istk = first_stkind,last_stkind
             ! Particles range in stack
             fromp         = b_ptr%spproj%os_stk%get_fromp(istk)
-            nptcls_in_stk = b_ptr%spproj%os_stk%get_top(istk) - fromp + 1   ! # of particles in stack
+            nptcls_in_stk = b_ptr%spproj%os_stk%get_top(istk) - fromp + 1 ! # of particles in stack
             ! batch loop
             nbatches = ceiling(real(nptcls_in_stk)/real(READBUFFSZ))
             do ibatch = 1,nbatches
-                ibatch_start = (ibatch - 1) * READBUFFSZ + 1                    ! first index in current batch
-                ibatch_end   = min(nptcls_in_stk, ibatch_start + READBUFFSZ - 1)! last  index in current batch
+                ibatch_start = (ibatch - 1) * READBUFFSZ + 1 ! first index in current batch
+                ibatch_end   = min(nptcls_in_stk, ibatch_start + READBUFFSZ - 1) ! last  index in current batch
                 ! identify valid particles
-                pinds(:)   = 0                                              ! Global valid particle indices in this batch
-                batchind   = 0                                              ! ptcl index in batch
+                pinds(:)   = 0 ! Global valid particle indices in this batch
+                batchind   = 0 ! ptcl index in batch
                 do i = ibatch_start,ibatch_end
-                    iptcl = fromp + i - 1                                   ! Global particle index
+                    iptcl = fromp + i - 1 ! Global particle index
                     if( (iptcl < p_ptr%fromp).or.(iptcl > p_ptr%top) ) cycle
                     if( (spproj_field%get_state(iptcl)==0)  )          cycle
-                    batchind        = batchind + 1                          ! index in batch
+                    batchind        = batchind + 1 ! index in batch
                     pinds(batchind) = iptcl
                 enddo
-                nptcls_eff = batchind                                       ! # valid particles in batch
+                nptcls_eff = batchind ! # valid particles in batch
                 if( nptcls_eff == 0 ) cycle
                 nptcls_tot = nptcls_tot + nptcls_eff
                 ! Transfer orientation parameters
@@ -479,8 +479,8 @@ contains
                 if( L_BENCH_GLOB ) t = tic()
                 call cavger_update_sums(nptcls_eff, b_ptr%imgbatch(1:nptcls_eff), ts_sums, wall_sums)
                 if( L_BENCH_GLOB ) rt_sums = rt_sums + toc(t)
-            enddo   ! batch loop
-        enddo       ! stack loop
+            enddo ! batch loop
+        enddo ! stack loop
         ! cleanup
         call source_stk%kill
         nullify(spproj_field)
@@ -925,7 +925,7 @@ contains
             write(fnr,'(a,1x,f0.2)') 'I/O, sum and blend    :', (rt_io/rt_tot)                 * 100.
             write(fnr,'(a,1x,f0.2)') 'merge eo-pairs & norm :', (rt_merge_eos_and_norm/rt_tot) * 100.
             write(fnr,'(a,1x,f0.2)') '% accounted for       :',&
-            &((rt_init+rt_io+rt_merge_eos_and_norm)/rt_tot) * 100.
+                &((rt_init+rt_io+rt_merge_eos_and_norm)/rt_tot) * 100.
             call fclose(fnr)
         endif
     end subroutine cavger_assemble_sums_from_parts
@@ -955,8 +955,8 @@ contains
 
     module subroutine transform_ptcls( params, build, spproj, oritype, icls, timgs, pinds, phflip, cavg, imgs_ori, pinds_in, &
         &keep_ft, gridcorr)
-        use simple_sp_project,          only: sp_project
-        use simple_matcher_ptcl_io,     only: ptcl_read_session, prepimgbatch, killimgbatch
+        use simple_sp_project,      only: sp_project
+        use simple_matcher_ptcl_io, only: ptcl_read_session, prepimgbatch, killimgbatch
         use simple_memoize_ft_maps
         class(parameters), target,          intent(in)    :: params
         class(builder), target,             intent(inout) :: build
@@ -969,7 +969,7 @@ contains
         type(image), optional,              intent(inout) :: cavg
         type(image), optional, allocatable, intent(inout) :: imgs_ori(:)
         integer, optional,                  intent(in)    :: pinds_in(:)
-        logical, optional,                  intent(in)    :: keep_ft  !< return the class-frame Fourier planes (no ifft, no gridding correction)
+        logical, optional,                  intent(in)    :: keep_ft !< return the class-frame Fourier planes (no ifft, no gridding correction)
         type(image), optional,              intent(inout) :: gridcorr !< the gridding-correction image, for the caller
         class(oris), pointer     :: pos
         type(image), allocatable :: img(:)
@@ -1023,15 +1023,15 @@ contains
         ! Phase flipping sanity check
         if( l_phflip )then
             select case( spproj%get_ctfflag_type(oritype, pinds(1)) )
-            case(CTFFLAG_NO)
-                THROW_HARD('NO CTF INFORMATION COULD BE FOUND')
-            case(CTFFLAG_FLIP)
-                THROW_WARN('Images have already been phase-flipped, phase flipping is deactivated')
-                l_phflip = .false.
-            case(CTFFLAG_YES)
-                ! all good
-            case DEFAULT
-                THROW_HARD('UNSUPPORTED CTF FLAG')
+                case(CTFFLAG_NO)
+                    THROW_HARD('NO CTF INFORMATION COULD BE FOUND')
+                case(CTFFLAG_FLIP)
+                    THROW_WARN('Images have already been phase-flipped, phase flipping is deactivated')
+                    l_phflip = .false.
+                case(CTFFLAG_YES)
+                    ! all good
+                case DEFAULT
+                    THROW_HARD('UNSUPPORTED CTF FLAG')
             end select
         endif
         ! interpolation variables

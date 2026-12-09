@@ -1,10 +1,10 @@
 !@descr: opt-in process memory telemetry for all SIMPLE commanders and processing phases
 module simple_memory_monitor
 use, intrinsic :: iso_c_binding, only: c_double, c_int, c_int64_t
-use simple_cmdline, only: cmdline
-use simple_defs,   only: STDLEN, logfhandle
-use simple_string, only: string
-use simple_syslib, only: get_current_rss_bytes, get_peak_rss_bytes, get_process_id, &
+use simple_cmdline,              only: cmdline
+use simple_defs,                 only: STDLEN, logfhandle
+use simple_string,               only: string
+use simple_syslib,               only: get_current_rss_bytes, get_peak_rss_bytes, get_process_id, &
     &memory_monitor_start_c, memory_monitor_report_c, memory_monitor_stop_c
 implicit none
 private

@@ -10,11 +10,11 @@ private
 
 type, extends(image) :: projector
     private
-    type(kbinterpol)             :: kbwin                     !< window function object
-    integer                      :: ldim_exp(3,2)   = 0       !< expanded FT matrix limits
-    complex, public, allocatable :: cmat_exp(:,:,:)           !< expanded FT matrix, public for the batch projector's fused loop
-    integer                      :: wdim            = 0       !< dimension of K-B window
-    integer                      :: iwinsz          = 0       !< integer half-window size
+    type(kbinterpol)             :: kbwin !< window function object
+    integer                      :: ldim_exp(3,2)   = 0 !< expanded FT matrix limits
+    complex, public, allocatable :: cmat_exp(:,:,:) !< expanded FT matrix, public for the batch projector's fused loop
+    integer                      :: wdim            = 0 !< dimension of K-B window
+    integer                      :: iwinsz          = 0 !< integer half-window size
     logical                      :: expanded_exists = .false. !< indicates FT matrix existence
   contains
     ! CONSTRUCTORS

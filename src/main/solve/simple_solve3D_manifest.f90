@@ -71,7 +71,7 @@ end type solve3D_stage_record
 !> the manifest of one completed solve3D or solve3D_addon run
 type :: solve3D_manifest
     private
-    type(string)      :: fname              !< the file it was read from
+    type(string)      :: fname !< the file it was read from
     character(len=64) :: run_id   = ''
     character(len=32) :: program  = ''
     logical           :: complete = .false.
@@ -576,10 +576,10 @@ contains
                             io_stat = 1
                         else
                             associate(st => self%stages(istage))
-                            read(rest,*,iostat=io_stat) istage, st%lp_planned, st%lp_emitted, st%lpstop_emitted, &
-                                &st%box_crop, st%smpd_crop, st%scale, st%trslim, st%frc_crit, word, word2
-                            st%l_autoscale = trim(word)  == 'yes'
-                            st%l_lpset     = trim(word2) == 'yes'
+                                read(rest,*,iostat=io_stat) istage, st%lp_planned, st%lp_emitted, st%lpstop_emitted, &
+                                    &st%box_crop, st%smpd_crop, st%scale, st%trslim, st%frc_crit, word, word2
+                                st%l_autoscale = trim(word)  == 'yes'
+                                st%l_lpset     = trim(word2) == 'yes'
                             end associate
                         endif
                     endif

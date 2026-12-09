@@ -65,117 +65,117 @@ contains
         counts = 0.
         lims   = self%fit%loop_lims(2)
         select case(which)
-        case('real')
-            do h=lims(1,1),lims(1,2)
-                do k=lims(2,1),lims(2,2)
-                    do l=lims(3,1),lims(3,2)
-                        sh = nint(hyp(h,k,l))
-                        if( sh == 0 .or. sh > lfny ) cycle
-                        phys       = self%fit%comp_addr_phys(h,k,l)
-                        spec(sh)   = spec(sh) + real(self%cmat(phys(1),phys(2),phys(3)))
-                        counts(sh) = counts(sh) + 1.
+            case('real')
+                do h=lims(1,1),lims(1,2)
+                    do k=lims(2,1),lims(2,2)
+                        do l=lims(3,1),lims(3,2)
+                            sh = nint(hyp(h,k,l))
+                            if( sh == 0 .or. sh > lfny ) cycle
+                            phys       = self%fit%comp_addr_phys(h,k,l)
+                            spec(sh)   = spec(sh) + real(self%cmat(phys(1),phys(2),phys(3)))
+                            counts(sh) = counts(sh) + 1.
+                        end do
                     end do
                 end do
-            end do
-        case('power')
-            do l=lims(3,1),lims(3,2)
-                do k=lims(2,1),lims(2,2)
-                    do h=lims(1,1),lims(1,2)
-                        sh = nint(hyp(h,k,l))
-                        if( sh == 0 .or. sh > lfny ) cycle
-                        phys       = self%fit%comp_addr_phys(h,k,l)
-                        spec(sh)   = spec(sh) + csq(self%cmat(phys(1),phys(2),phys(3)))
-                        counts(sh) = counts(sh) + 1.
+            case('power')
+                do l=lims(3,1),lims(3,2)
+                    do k=lims(2,1),lims(2,2)
+                        do h=lims(1,1),lims(1,2)
+                            sh = nint(hyp(h,k,l))
+                            if( sh == 0 .or. sh > lfny ) cycle
+                            phys       = self%fit%comp_addr_phys(h,k,l)
+                            spec(sh)   = spec(sh) + csq(self%cmat(phys(1),phys(2),phys(3)))
+                            counts(sh) = counts(sh) + 1.
+                        end do
                     end do
                 end do
-            end do
-        case('sqrt')
-            do h=lims(1,1),lims(1,2)
-                do k=lims(2,1),lims(2,2)
-                    do l=lims(3,1),lims(3,2)
-                        sh = nint(hyp(h,k,l))
-                        if( sh == 0 .or. sh > lfny ) cycle
-                        phys       = self%fit%comp_addr_phys(h,k,l)
-                        spec(sh)   = spec(sh) + sqrt(csq(self%cmat(phys(1),phys(2),phys(3))))
-                        counts(sh) = counts(sh) + 1.
+            case('sqrt')
+                do h=lims(1,1),lims(1,2)
+                    do k=lims(2,1),lims(2,2)
+                        do l=lims(3,1),lims(3,2)
+                            sh = nint(hyp(h,k,l))
+                            if( sh == 0 .or. sh > lfny ) cycle
+                            phys       = self%fit%comp_addr_phys(h,k,l)
+                            spec(sh)   = spec(sh) + sqrt(csq(self%cmat(phys(1),phys(2),phys(3))))
+                            counts(sh) = counts(sh) + 1.
+                        end do
                     end do
                 end do
-            end do
-        case('log')
-            do h=lims(1,1),lims(1,2)
-                do k=lims(2,1),lims(2,2)
-                    do l=lims(3,1),lims(3,2)
-                        sh = nint(hyp(h,k,l))
-                        if( sh == 0 .or. sh > lfny ) cycle
-                        phys       = self%fit%comp_addr_phys(h,k,l)
-                        spec(sh)   = spec(sh) + log(csq(self%cmat(phys(1),phys(2),phys(3))))
-                        counts(sh) = counts(sh) + 1.
+            case('log')
+                do h=lims(1,1),lims(1,2)
+                    do k=lims(2,1),lims(2,2)
+                        do l=lims(3,1),lims(3,2)
+                            sh = nint(hyp(h,k,l))
+                            if( sh == 0 .or. sh > lfny ) cycle
+                            phys       = self%fit%comp_addr_phys(h,k,l)
+                            spec(sh)   = spec(sh) + log(csq(self%cmat(phys(1),phys(2),phys(3))))
+                            counts(sh) = counts(sh) + 1.
+                        end do
                     end do
                 end do
-            end do
-        case('absreal')
-            do h=lims(1,1),lims(1,2)
-                do k=lims(2,1),lims(2,2)
-                    do l=lims(3,1),lims(3,2)
-                        sh = nint(hyp(h,k,l))
-                        if( sh == 0 .or. sh > lfny ) cycle
-                        phys       = self%fit%comp_addr_phys(h,k,l)
-                        spec(sh)   = spec(sh) + abs(real(self%cmat(phys(1),phys(2),phys(3))))
-                        counts(sh) = counts(sh) + 1.
+            case('absreal')
+                do h=lims(1,1),lims(1,2)
+                    do k=lims(2,1),lims(2,2)
+                        do l=lims(3,1),lims(3,2)
+                            sh = nint(hyp(h,k,l))
+                            if( sh == 0 .or. sh > lfny ) cycle
+                            phys       = self%fit%comp_addr_phys(h,k,l)
+                            spec(sh)   = spec(sh) + abs(real(self%cmat(phys(1),phys(2),phys(3))))
+                            counts(sh) = counts(sh) + 1.
+                        end do
                     end do
                 end do
-            end do
-        case('absimag')
-            do h=lims(1,1),lims(1,2)
-                do k=lims(2,1),lims(2,2)
-                    do l=lims(3,1),lims(3,2)
-                        sh = nint(hyp(h,k,l))
-                        if( sh == 0 .or. sh > lfny ) cycle
-                        phys       = self%fit%comp_addr_phys(h,k,l)
-                        spec(sh)   = spec(sh) + abs(aimag(self%cmat(phys(1),phys(2),phys(3))))
-                        counts(sh) = counts(sh) + 1.
+            case('absimag')
+                do h=lims(1,1),lims(1,2)
+                    do k=lims(2,1),lims(2,2)
+                        do l=lims(3,1),lims(3,2)
+                            sh = nint(hyp(h,k,l))
+                            if( sh == 0 .or. sh > lfny ) cycle
+                            phys       = self%fit%comp_addr_phys(h,k,l)
+                            spec(sh)   = spec(sh) + abs(aimag(self%cmat(phys(1),phys(2),phys(3))))
+                            counts(sh) = counts(sh) + 1.
+                        end do
                     end do
                 end do
-            end do
-        case('abs')
-            do h=lims(1,1),lims(1,2)
-                do k=lims(2,1),lims(2,2)
-                    do l=lims(3,1),lims(3,2)
-                        sh = nint(hyp(h,k,l))
-                        if( sh == 0 .or. sh > lfny ) cycle
-                        phys       = self%fit%comp_addr_phys(h,k,l)
-                        spec(sh)   = spec(sh) + cabs(self%cmat(phys(1),phys(2),phys(3)))
-                        counts(sh) = counts(sh) + 1.
+            case('abs')
+                do h=lims(1,1),lims(1,2)
+                    do k=lims(2,1),lims(2,2)
+                        do l=lims(3,1),lims(3,2)
+                            sh = nint(hyp(h,k,l))
+                            if( sh == 0 .or. sh > lfny ) cycle
+                            phys       = self%fit%comp_addr_phys(h,k,l)
+                            spec(sh)   = spec(sh) + cabs(self%cmat(phys(1),phys(2),phys(3)))
+                            counts(sh) = counts(sh) + 1.
+                        end do
                     end do
                 end do
-            end do
-        case('phase')
-            do h=lims(1,1),lims(1,2)
-                do k=lims(2,1),lims(2,2)
-                    do l=lims(3,1),lims(3,2)
-                        sh = nint(hyp(h,k,l))
-                        if( sh == 0 .or. sh > lfny ) cycle
-                        phys       = self%fit%comp_addr_phys(h,k,l)
-                        spec(sh)   = spec(sh) + phase_angle(self%cmat(phys(1),phys(2),phys(3)))
-                        counts(sh) = counts(sh) + 1.
+            case('phase')
+                do h=lims(1,1),lims(1,2)
+                    do k=lims(2,1),lims(2,2)
+                        do l=lims(3,1),lims(3,2)
+                            sh = nint(hyp(h,k,l))
+                            if( sh == 0 .or. sh > lfny ) cycle
+                            phys       = self%fit%comp_addr_phys(h,k,l)
+                            spec(sh)   = spec(sh) + phase_angle(self%cmat(phys(1),phys(2),phys(3)))
+                            counts(sh) = counts(sh) + 1.
+                        end do
                     end do
                 end do
-            end do
-        case('count')
-            do h=lims(1,1),lims(1,2)
-                do k=lims(2,1),lims(2,2)
-                    do l=lims(3,1),lims(3,2)
-                        sh = nint(hyp(h,k,l))
-                        if( sh == 0 .or. sh > lfny ) cycle
-                        phys       = self%fit%comp_addr_phys(h,k,l)
-                        spec(sh)   = spec(sh) + 1.
-                        counts(sh) = counts(sh)+1.
+            case('count')
+                do h=lims(1,1),lims(1,2)
+                    do k=lims(2,1),lims(2,2)
+                        do l=lims(3,1),lims(3,2)
+                            sh = nint(hyp(h,k,l))
+                            if( sh == 0 .or. sh > lfny ) cycle
+                            phys       = self%fit%comp_addr_phys(h,k,l)
+                            spec(sh)   = spec(sh) + 1.
+                            counts(sh) = counts(sh)+1.
+                        end do
                     end do
                 end do
-            end do
-        case DEFAULT
-            write(logfhandle,*) 'Spectrum kind: ', trim(which)
-            THROW_HARD('Unsupported spectrum kind; spectrum')
+            case DEFAULT
+                write(logfhandle,*) 'Spectrum kind: ', trim(which)
+                THROW_HARD('Unsupported spectrum kind; spectrum')
         end select
         if( which .ne. 'count' .and. nnorm )then
             where(counts > 0.)
@@ -475,12 +475,12 @@ contains
         res = self%get_res()
         do k=1,size(res)
             write(logfhandle,'(A,1X,F6.2,1X,A,1X,F15.3)') '>>> RESOLUTION:',&
-            &res(k), '>>> % pow(FCOMPS) > pow(NOISE):', 100 * (real(counts(k)) / real(counts_all(k)))
+                &res(k), '>>> % pow(FCOMPS) > pow(NOISE):', 100 * (real(counts(k)) / real(counts_all(k)))
         end do
         deallocate(res)
         write(logfhandle,'(a,f4.1)')&
-        'fraction (%) of Fourier components with power below noise power zeroed: ',&
-        &100 * (real(cnt) / product(self%ldim))
+            'fraction (%) of Fourier components with power below noise power zeroed: ',&
+            &100 * (real(cnt) / product(self%ldim))
     end subroutine fcomps_below_noise_power_stats
 
     module subroutine resmsk( self, hplim, lplim )

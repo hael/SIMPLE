@@ -18,53 +18,53 @@ real,    parameter :: TOL        = 1.e-5
 integer, parameter :: NSTEPS     = 200, NBINS=6, POLYDIM = 10
 logical, parameter :: DEBUG_HERE = .false.
 logical, parameter :: BENCH      = .false.
-integer            :: glob_count = 0 ! debug only
+integer :: glob_count = 0 ! debug only
 
 type ctf_estimate_fit
     private
     class(image), pointer         :: micrograph
-    type(image), allocatable      :: tiles(:,:)                                       ! for storing all tiles used to build power spectra
-    type(image), allocatable      :: pspec_patch(:,:)                                 ! patches micrograph powerspec
-    type(image)                   :: pspec                                            ! all micrograph powerspec
-    type(image)                   :: pspec_ctf                                        ! CTF powerspec
-    type(image)                   :: pspec4ctfres                                     ! powerspec for CTFres calculation
-    type(ctf)                     :: tfun                                             ! transfer function object
-    type(ctfparams)               :: parms                                            ! for storing ctf parameters
-    type(ctfparams), allocatable  :: parms_patch(:,:)                                 ! for storing patch ctf parameters
-    type(ctf_estimate_cost2D)     :: cost2D                                           ! 2D discrete optimization object
-    type(ctf_estimate_cost4Dcont) :: costcont                                         ! 4D continuous optimization object
-    real, allocatable             :: roavg_spec1d(:)                                  ! 1D rotational average spectrum
-    integer, allocatable          :: inds_msk(:,:)                                    ! indices of pixels within resolution mask
-    integer, allocatable          :: tiles_centers(:,:,:)                             ! location of tiles centers
-    logical, allocatable          :: cc_msk(:,:,:)                                    ! redundant (including Friedel symmetry) resolution mask
-    logical, allocatable          :: resmsk1D(:)                                      ! 1D resolution mask
+    type(image), allocatable      :: tiles(:,:) ! for storing all tiles used to build power spectra
+    type(image), allocatable      :: pspec_patch(:,:) ! patches micrograph powerspec
+    type(image)                   :: pspec ! all micrograph powerspec
+    type(image)                   :: pspec_ctf ! CTF powerspec
+    type(image)                   :: pspec4ctfres ! powerspec for CTFres calculation
+    type(ctf)                     :: tfun ! transfer function object
+    type(ctfparams)               :: parms ! for storing ctf parameters
+    type(ctfparams), allocatable  :: parms_patch(:,:) ! for storing patch ctf parameters
+    type(ctf_estimate_cost2D)     :: cost2D ! 2D discrete optimization object
+    type(ctf_estimate_cost4Dcont) :: costcont ! 4D continuous optimization object
+    real, allocatable             :: roavg_spec1d(:) ! 1D rotational average spectrum
+    integer, allocatable          :: inds_msk(:,:) ! indices of pixels within resolution mask
+    integer, allocatable          :: tiles_centers(:,:,:) ! location of tiles centers
+    logical, allocatable          :: cc_msk(:,:,:) ! redundant (including Friedel symmetry) resolution mask
+    logical, allocatable          :: resmsk1D(:) ! 1D resolution mask
     integer, allocatable          :: centers(:,:,:)
     real(dp)                      :: polyx(POLYDIM), polyy(POLYDIM)
     real                          :: smpd            = 0.
     real                          :: df_lims(2)      = [DFMIN_DEFAULT, DFMAX_DEFAULT] ! defocus range
-    real                          :: df_step         = 0.05                           ! defocus step for grid search
-    real                          :: astigtol        = 0.05                           ! tolerated astigmatism
-    real                          :: phshift_lims(2) = [0., PI]                       ! phase-shift fitting range (radians)
-    real                          :: phshift_step    = 0.174532925                    ! initial phase grid step (radians)
-    real                          :: hp              = 0.                             ! high-pass limit
-    real                          :: lp              = 0.                             ! low-pass limit
+    real                          :: df_step         = 0.05 ! defocus step for grid search
+    real                          :: astigtol        = 0.05 ! tolerated astigmatism
+    real                          :: phshift_lims(2) = [0., PI] ! phase-shift fitting range (radians)
+    real                          :: phshift_step    = 0.174532925 ! initial phase grid step (radians)
+    real                          :: hp              = 0. ! high-pass limit
+    real                          :: lp              = 0. ! low-pass limit
     real                          :: cc_fit          = -1.
     real                          :: ctfres          = -1.
     real                          :: icefrac         = 0.
-    integer                       :: box             = 0                              ! box size
-    integer                       :: ntiles(2)       = 0                              ! # tiles along x/y
+    integer                       :: box             = 0 ! box size
+    integer                       :: ntiles(2)       = 0 ! # tiles along x/y
     integer                       :: ntotpatch       = 0
     integer                       :: npatches(2)     = 0
-    integer                       :: flims(3,2)      = 0                              ! fourier dimensions
-    integer                       :: flims1d(2)      = 0                              ! fourier dimensions
-    integer                       :: freslims1d(2)   = 0                              ! fourier dimensions
-    integer                       :: ldim_box(3)     = 0                              ! box logical dimensions
-    integer                       :: ldim_mic(3)     = 0                              ! logical dimensions
-    integer                       :: npix_msk        = 0                              ! # pixels in non-redudant resolution mask
+    integer                       :: flims(3,2)      = 0 ! fourier dimensions
+    integer                       :: flims1d(2)      = 0 ! fourier dimensions
+    integer                       :: freslims1d(2)   = 0 ! fourier dimensions
+    integer                       :: ldim_box(3)     = 0 ! box logical dimensions
+    integer                       :: ldim_mic(3)     = 0 ! logical dimensions
+    integer                       :: npix_msk        = 0 ! # pixels in non-redudant resolution mask
     logical                       :: exists          = .false.
     integer(timer_int_kind)       :: t, t_tot
     real(timer_int_kind)          :: rt_gen_tiles, rt_mic2spec, rt_2Dprep, rt_2D, rt_stats, rt_tot, rt_patch, rt_icefrac
-contains
+  contains
     ! constructor
     procedure          :: new
     procedure          :: read_doc
@@ -108,14 +108,14 @@ contains
 
     subroutine new( self, micrograph, box, parms, dfrange, resrange, astigtol_in, phshift_lims, phshift_step)
         class(ctf_estimate_fit), intent(inout) :: self
-        class(image), target,    intent(inout) :: micrograph      !< all micrograph powerspec
+        class(image), target,    intent(inout) :: micrograph !< all micrograph powerspec
         integer,                 intent(in)    :: box
         class(ctfparams),        intent(in)    :: parms
-        real,                    intent(in)    :: dfrange(2)      !< defocus range, [30.0,5.0] default
-        real,                    intent(in)    :: resrange(2)     !< resolution range, [30.0,5.0] default
-        real,                    intent(in)    :: astigtol_in     !< tolerated astigmatism, 0.05 microns default
+        real,                    intent(in)    :: dfrange(2) !< defocus range, [30.0,5.0] default
+        real,                    intent(in)    :: resrange(2) !< resolution range, [30.0,5.0] default
+        real,                    intent(in)    :: astigtol_in !< tolerated astigmatism, 0.05 microns default
         real,                    intent(in)    :: phshift_lims(2) !< phase-shift range (radians)
-        real,                    intent(in)    :: phshift_step    !< phase-shift grid step (radians)
+        real,                    intent(in)    :: phshift_step !< phase-shift grid step (radians)
         integer :: i,j,sh
         call self%kill
         if( BENCH ) self%t_tot = tic()
@@ -737,7 +737,7 @@ contains
         limits(1,2) = max(self%df_lims(1),self%parms%dfy - half_range)
         limits(2,1) = min(self%df_lims(2),self%parms%dfx + half_range)
         limits(2,2) = min(self%df_lims(2),self%parms%dfy + half_range)
-        limits(1,3) = self%parms%angast - 30.       ! degrees
+        limits(1,3) = self%parms%angast - 30. ! degrees
         limits(2,3) = self%parms%angast + 30.
         if( self%parms%l_fit_phshift )then
             limits(1,4) = max(self%phshift_lims(1), self%parms%phshift - max(PI/6.,self%phshift_step))
@@ -811,10 +811,10 @@ contains
     !>  \brief  is for making a |CTF| spectrum image
     subroutine ctf2pspecimg( self, img, dfx, dfy, angast, phshift )
         class(ctf_estimate_fit), intent(inout) :: self
-        class(image),            intent(inout) :: img     !< image (output)
-        real,                    intent(in)    :: dfx     !< defocus x-axis
-        real,                    intent(in)    :: dfy     !< defocus y-axis
-        real,                    intent(in)    :: angast  !< angle of astigmatism
+        class(image),            intent(inout) :: img !< image (output)
+        real,                    intent(in)    :: dfx !< defocus x-axis
+        real,                    intent(in)    :: dfy !< defocus y-axis
+        real,                    intent(in)    :: angast !< angle of astigmatism
         real,                    intent(in)    :: phshift !< additive phase shift (radians)
         real    :: ang, tval, spaFreqSq, hinv, kinv, inv_ldim(3), canonical_phase
         integer :: lims(3,2),h,mh,k,mk,ldim(3), i,j
@@ -869,8 +869,8 @@ contains
         class(ctf_estimate_fit), intent(inout) :: self
         real,                    intent(in)    :: ctfresthreshold
         real,    parameter   :: target_smpd     = 1.40 ! Angs
-        real,    parameter   :: min_angdist     = 10.  ! degrees
-        integer, parameter   :: cross_halfwidth = 10   ! pixels
+        real,    parameter   :: min_angdist     = 10. ! degrees
+        integer, parameter   :: cross_halfwidth = 10 ! pixels
         real,    pointer     :: ppspec(:,:,:)
         real,    allocatable :: spec1d(:),spec1d_fit(:),spec1d_rank(:),ctf1d(:),nextrema1d(:),frc(:)
         integer, allocatable :: nvals1d(:)
@@ -987,268 +987,268 @@ contains
         self%pspec4ctfres = pspec
         ! cleanup
         call pspec%kill
-        contains
+    contains
 
-            integer function ctfres_shell()
-                real, parameter :: low_threshold          = 0.1
-                real, parameter :: significance_threshold = 0.5
-                integer :: h, n_abovelow, n_abovesig, hstart
-                logical :: found
-                found        = .false.
-                n_abovelow   = 0
-                n_abovesig   = 0
-                ctfres_shell = -1
-                ! hstart = nint(sqrt(tfun%SpaFreqSqAtNthZero(1,phshift,deg2rad(self%parms%angast)))*real(self%box)/scale) ! ctffind 4.1.9
-                hstart = nint(0.1 * real(nshells)) ! ctffind 4.1.14
-                do h = hstart,nshells
-                    found = ((n_abovelow>3)  .and. (frc(h)<low_threshold))&
-                            &.or.((n_abovesig>3) .and. (frc(h)<significance_threshold))&
-                            &.or.(count(frc(h-4:h) < significance_threshold) > 3) ! custom & more stringent
-                    if( found )then
-                        ctfres_shell = h
-                        exit
-                    endif
-                    if( frc(h) > low_threshold )          n_abovelow  = n_abovelow+1
-                    if( frc(h) > significance_threshold ) n_abovesig  = n_abovesig+1
-                enddo
-                ! signal all the way
-                if( n_abovesig == nshells-hstart+1 ) ctfres_shell = nshells
-                ! no signal
-                if( n_abovesig == 0 ) ctfres_shell = 1
-                ! bounds
-                ctfres_shell = max(0,min(ctfres_shell,nshells))
-            end function ctfres_shell
+        integer function ctfres_shell()
+            real, parameter :: low_threshold          = 0.1
+            real, parameter :: significance_threshold = 0.5
+            integer :: h, n_abovelow, n_abovesig, hstart
+            logical :: found
+            found        = .false.
+            n_abovelow   = 0
+            n_abovesig   = 0
+            ctfres_shell = -1
+            ! hstart = nint(sqrt(tfun%SpaFreqSqAtNthZero(1,phshift,deg2rad(self%parms%angast)))*real(self%box)/scale) ! ctffind 4.1.9
+            hstart = nint(0.1 * real(nshells)) ! ctffind 4.1.14
+            do h = hstart,nshells
+                found = ((n_abovelow>3)  .and. (frc(h)<low_threshold))&
+                        &.or.((n_abovesig>3) .and. (frc(h)<significance_threshold))&
+                        &.or.(count(frc(h-4:h) < significance_threshold) > 3) ! custom & more stringent
+                if( found )then
+                    ctfres_shell = h
+                    exit
+                endif
+                if( frc(h) > low_threshold )          n_abovelow  = n_abovelow+1
+                if( frc(h) > significance_threshold ) n_abovesig  = n_abovesig+1
+            enddo
+            ! signal all the way
+            if( n_abovesig == nshells-hstart+1 ) ctfres_shell = nshells
+            ! no signal
+            if( n_abovesig == 0 ) ctfres_shell = 1
+            ! bounds
+            ctfres_shell = max(0,min(ctfres_shell,nshells))
+        end function ctfres_shell
 
-            subroutine calc_frc
-                integer :: winhalfwidth(0:nshells)
-                real    :: spec_avg,spec_sdev,fit_avg,fit_sdev,product
-                integer :: nh,h,sh,sh_prev,lefth,righth,min_winhalfwidth,hp_ind
-                winhalfwidth = 0
-                hp_ind       = ceiling(hp_rad)
-                ! FRC window sizes
-                min_winhalfwidth = nint(real(nshells)/40.0/sqrt(2.))
-                sh_prev = 0
-                do sh = 1,nshells
-                    if( .not.is_equal(nextrema1d(sh),nextrema1d(sh-1)) )then
-                        do ish = sh_prev,sh-1
-                            winhalfwidth(ish) = nint((1.+0.1*real(nextrema1d(sh)))) * (sh-sh_prev+1)
-                            winhalfwidth(ish) = max(winhalfwidth(ish), min_winhalfwidth)
-                            winhalfwidth(ish) = min(winhalfwidth(ish), nint(real(nshells)/2)-1)
-                        enddo
-                        sh_prev = sh
-                    endif
-                enddo
-                winhalfwidth(0) = winhalfwidth(1)
-                winhalfwidth(sh_prev:nshells) = winhalfwidth(sh_prev-1)
-                ! FRC
-                frc(:) = 1.
-                do h = hp_ind,nshells
-                    spec_avg  = 0.
-                    spec_sdev = 0.
-                    fit_avg   = 0.
-                    fit_sdev  = 0.
-                    lefth  = h-winhalfwidth(h)
-                    righth = h+winhalfwidth(h)
-                    if( lefth < hp_ind )then
-                        lefth  = hp_ind
-                        righth = lefth + 2*winhalfwidth(h)+1
-                    endif
-                    if( righth > nshells )then
-                        righth = nshells
-                        lefth  = righth - 2*winhalfwidth(h)-1
-                    endif
-                    nh        = righth-lefth+1
-                    spec_avg  = sum(spec1d_rank(lefth:righth))/ real(nh)
-                    fit_avg   = sum(spec1d_fit(lefth:righth)) / real(nh)
-                    product   = dot_product(spec1d_rank(lefth:righth)-spec_avg, spec1d_fit(lefth:righth)-fit_avg) / real(nh)
-                    spec_sdev = sum((spec1d_rank(lefth:righth)-spec_avg)**2.)
-                    fit_sdev  = sum((spec1d_fit(lefth:righth) -fit_avg )**2.)
-                    if( spec_sdev>TINY .and. fit_sdev>TINY )then
-                        spec_sdev = sqrt(spec_sdev/real(nh))
-                        fit_sdev  = sqrt(fit_sdev /real(nh))
-                        frc(h)    = product / (spec_sdev*fit_sdev)
-                    else
-                        frc(h) = 0.
-                    endif
-                enddo
-            end subroutine
-
-            subroutine rank_spec
-                real    :: vec(0:nshells), rankvec(0:nshells), rmin, rmax, areal,  n_extr_diff
-                integer :: inds(0:nshells), sh, sh_prev, h, sh_zero, ind, firstsh
-                vec     = 0.
-                rankvec = 0.
-                inds    = 0
-                sh_prev = 0
-                sh      = 0
-                firstsh = nshells
-                do h=1,nshells
-                    n_extr_diff = nextrema1d(h)-nextrema1d(h-1)
-                    if( (n_extr_diff < 0.9) .or. (n_extr_diff > 1.9) ) cycle
-                    sh = h-1 ! extremum at h-1
-                    if( sh_prev > 0 )then
-                        if( nextrema1d(h) < 7. )then
-                            ! identify zero
-                            sh_zero = sh_prev + nint(real(sh-sh_prev)/2.)
-                            do ish = sh_prev,sh-1
-                                if( (spec1d_fit(ish)<spec1d_fit(ish-1)) .and. (spec1d_fit(ish)<spec1d_fit(ish+1)) ) sh_zero = ish
-                            enddo
-                            ! downslope ranking
-                            n   = sh_zero-sh_prev+1
-                            vec = -huge(areal)
-                            inds = 0
-                            inds(sh_prev:sh_zero) = (/(ish,ish=sh_prev,sh_zero)/)
-                            vec(sh_prev:sh_zero)  = spec1d_rank(sh_prev:sh_zero)
-                            rankvec(nshells-n+1:nshells) = sin(PIO2*(/(real(ish)/real(n-1),ish=0,n-1)/))
-                            call hpsort(vec,inds)
-                            do ind = nshells,nshells-n+1,-1
-                                ish              = inds(ind)
-                                spec1d_rank(ish) = rankvec(ind)
-                                firstsh          = min(firstsh,ish)
-                            enddo
-                            ! upslope ranking
-                            n    = sh-sh_zero-1
-                            vec  = -huge(areal)
-                            inds = 0
-                            inds(sh_zero+1:sh-1) = (/(ish,ish=sh_zero+1,sh-1)/)
-                            vec(sh_zero+1:sh-1)  = spec1d_rank(sh_zero+1:sh-1)
-                            rankvec(nshells-n+1:nshells) = sin(PIO2*(/(real(ish)/real(n),ish=0,n-1)/))
-                            call hpsort(vec,inds)
-                            do ind = nshells,nshells-n+1,-1
-                                ish              = inds(ind)
-                                spec1d_rank(ish) = rankvec(ind)
-                                firstsh          = min(firstsh,ish)
-                            enddo
-                        else
-                            rmin = minval(spec1d_rank(sh_prev:sh-1))
-                            rmax = maxval(spec1d_rank(sh_prev:sh-1))
-                            spec1d_rank(sh_prev:sh-1) = spec1d_rank(sh_prev:sh-1) - rmin
-                            if( rmax-rmin > 1.e-4 )then
-                                spec1d_rank(sh_prev:sh-1) = spec1d_rank(sh_prev:sh-1) / (rmax-rmin)
-                            endif
-                            firstsh = min(firstsh,sh_prev)
-                            firstsh = min(firstsh,sh-1)
-                        endif
-                    endif
+        subroutine calc_frc
+            integer :: winhalfwidth(0:nshells)
+            real    :: spec_avg,spec_sdev,fit_avg,fit_sdev,product
+            integer :: nh,h,sh,sh_prev,lefth,righth,min_winhalfwidth,hp_ind
+            winhalfwidth = 0
+            hp_ind       = ceiling(hp_rad)
+            ! FRC window sizes
+            min_winhalfwidth = nint(real(nshells)/40.0/sqrt(2.))
+            sh_prev = 0
+            do sh = 1,nshells
+                if( .not.is_equal(nextrema1d(sh),nextrema1d(sh-1)) )then
+                    do ish = sh_prev,sh-1
+                        winhalfwidth(ish) = nint((1.+0.1*real(nextrema1d(sh)))) * (sh-sh_prev+1)
+                        winhalfwidth(ish) = max(winhalfwidth(ish), min_winhalfwidth)
+                        winhalfwidth(ish) = min(winhalfwidth(ish), nint(real(nshells)/2)-1)
+                    enddo
                     sh_prev = sh
-                enddo
-                if( firstsh >= 0 ) spec1d_rank(:firstsh) = 1.0
-            end subroutine rank_spec
+                endif
+            enddo
+            winhalfwidth(0) = winhalfwidth(1)
+            winhalfwidth(sh_prev:nshells) = winhalfwidth(sh_prev-1)
+            ! FRC
+            frc(:) = 1.
+            do h = hp_ind,nshells
+                spec_avg  = 0.
+                spec_sdev = 0.
+                fit_avg   = 0.
+                fit_sdev  = 0.
+                lefth  = h-winhalfwidth(h)
+                righth = h+winhalfwidth(h)
+                if( lefth < hp_ind )then
+                    lefth  = hp_ind
+                    righth = lefth + 2*winhalfwidth(h)+1
+                endif
+                if( righth > nshells )then
+                    righth = nshells
+                    lefth  = righth - 2*winhalfwidth(h)-1
+                endif
+                nh        = righth-lefth+1
+                spec_avg  = sum(spec1d_rank(lefth:righth))/ real(nh)
+                fit_avg   = sum(spec1d_fit(lefth:righth)) / real(nh)
+                product   = dot_product(spec1d_rank(lefth:righth)-spec_avg, spec1d_fit(lefth:righth)-fit_avg) / real(nh)
+                spec_sdev = sum((spec1d_rank(lefth:righth)-spec_avg)**2.)
+                fit_sdev  = sum((spec1d_fit(lefth:righth) -fit_avg )**2.)
+                if( spec_sdev>TINY .and. fit_sdev>TINY )then
+                    spec_sdev = sqrt(spec_sdev/real(nh))
+                    fit_sdev  = sqrt(fit_sdev /real(nh))
+                    frc(h)    = product / (spec_sdev*fit_sdev)
+                else
+                    frc(h) = 0.
+                endif
+            enddo
+        end subroutine
 
-            integer function get_shell(ctf2d, extremum2d)
-                real, intent(in) :: ctf2d, extremum2d
-                real    :: diff, diff_prev, diff_next, ctf_diff, ctf_diff_saved
-                integer :: ih
-                get_shell = -1
-                ctf_diff  = huge(ctf_diff)
-                do ih=0,nshells
-                    diff = abs(extremum2d-real(nextrema1d(ih)))
-                    if( ih == 0 )then
-                        diff_prev = huge(diff_prev)
+        subroutine rank_spec
+            real    :: vec(0:nshells), rankvec(0:nshells), rmin, rmax, areal,  n_extr_diff
+            integer :: inds(0:nshells), sh, sh_prev, h, sh_zero, ind, firstsh
+            vec     = 0.
+            rankvec = 0.
+            inds    = 0
+            sh_prev = 0
+            sh      = 0
+            firstsh = nshells
+            do h=1,nshells
+                n_extr_diff = nextrema1d(h)-nextrema1d(h-1)
+                if( (n_extr_diff < 0.9) .or. (n_extr_diff > 1.9) ) cycle
+                sh = h-1 ! extremum at h-1
+                if( sh_prev > 0 )then
+                    if( nextrema1d(h) < 7. )then
+                        ! identify zero
+                        sh_zero = sh_prev + nint(real(sh-sh_prev)/2.)
+                        do ish = sh_prev,sh-1
+                            if( (spec1d_fit(ish)<spec1d_fit(ish-1)) .and. (spec1d_fit(ish)<spec1d_fit(ish+1)) ) sh_zero = ish
+                        enddo
+                        ! downslope ranking
+                        n   = sh_zero-sh_prev+1
+                        vec = -huge(areal)
+                        inds = 0
+                        inds(sh_prev:sh_zero) = (/(ish,ish=sh_prev,sh_zero)/)
+                        vec(sh_prev:sh_zero)  = spec1d_rank(sh_prev:sh_zero)
+                        rankvec(nshells-n+1:nshells) = sin(PIO2*(/(real(ish)/real(n-1),ish=0,n-1)/))
+                        call hpsort(vec,inds)
+                        do ind = nshells,nshells-n+1,-1
+                            ish              = inds(ind)
+                            spec1d_rank(ish) = rankvec(ind)
+                            firstsh          = min(firstsh,ish)
+                        enddo
+                        ! upslope ranking
+                        n    = sh-sh_zero-1
+                        vec  = -huge(areal)
+                        inds = 0
+                        inds(sh_zero+1:sh-1) = (/(ish,ish=sh_zero+1,sh-1)/)
+                        vec(sh_zero+1:sh-1)  = spec1d_rank(sh_zero+1:sh-1)
+                        rankvec(nshells-n+1:nshells) = sin(PIO2*(/(real(ish)/real(n),ish=0,n-1)/))
+                        call hpsort(vec,inds)
+                        do ind = nshells,nshells-n+1,-1
+                            ish              = inds(ind)
+                            spec1d_rank(ish) = rankvec(ind)
+                            firstsh          = min(firstsh,ish)
+                        enddo
                     else
-                        diff_prev = abs(extremum2d-nextrema1d(ih-1))
-                    endif
-                    if( ih == nshells )then
-                        diff_next = huge(diff_next)
-                    else
-                        diff_next = abs(extremum2d-nextrema1d(ih+1))
-                    endif
-                    if( extremum2d > nextrema1d(nshells) )then
-                        get_shell = nshells
-                    else
-                        if( (diff <= 0.01) .or.((diff < diff_prev).and.(diff <= diff_next).and.&
-                            &(.not.is_equal(nextrema1d(max(0,ih-1)),nextrema1d(min(ih+1,nshells))))) )then
-                            ctf_diff_saved = ctf_diff
-                            ctf_diff       = abs(ctf2d-ctf1d(ih))
-                            if( ctf_diff < ctf_diff_saved ) get_shell = ih
+                        rmin = minval(spec1d_rank(sh_prev:sh-1))
+                        rmax = maxval(spec1d_rank(sh_prev:sh-1))
+                        spec1d_rank(sh_prev:sh-1) = spec1d_rank(sh_prev:sh-1) - rmin
+                        if( rmax-rmin > 1.e-4 )then
+                            spec1d_rank(sh_prev:sh-1) = spec1d_rank(sh_prev:sh-1) / (rmax-rmin)
                         endif
+                        firstsh = min(firstsh,sh_prev)
+                        firstsh = min(firstsh,sh-1)
                     endif
-                enddo
-                if( get_shell < 0 )THROW_WARN('no shell found')
-            end function get_shell
+                endif
+                sh_prev = sh
+            enddo
+            if( firstsh >= 0 ) spec1d_rank(:firstsh) = 1.0
+        end subroutine rank_spec
 
-            ! for making a CTF & calculate #of astigmatism extrema
-            subroutine gen_profiles
-                real    :: sc_correction, ang, spaFreqSq, ctf, nextr
-                integer :: i,j,sh,h,k
-                nvals1d = 0
-                spec1d  = 0.
-                sc_correction = scale**2
-                !$omp parallel do collapse(2) default(shared) private(ctf,nextr,h,k,i,j,spaFreqSq,ang,sh) &
-                !$omp schedule(static) proc_bind(close) reduction(+:spec1d,nvals1d)
-                do j=1,self%box
-                    do i=1,self%box
-                        h         = pix2logical(i)
-                        k         = pix2logical(j)
-                        ang       = ft_map_astigang(h,k)
-                        spaFreqSq = sc_correction * ft_map_spafreqsq(h,k)
-                        ! # of extrema
-                        nextr = real(tfun%nextrema(spaFreqSq, ang, phshift))
-                        ! CTF
-                        ctf  = -tfun%eval_canonical(spaFreqSq, ang, phshift)
-                        ! 1D rotational average
-                        sh = get_shell(ctf, nextr)
-                        if( sh > nshells ) cycle
-                        nvals1d(sh) = nvals1d(sh)+ 1
-                        spec1d(sh)  = spec1d(sh) + ppspec(i,j,1)
-                    enddo
-                enddo
-                !$omp end parallel do
-                where( nvals1d > 0 ) spec1d = spec1d / real(nvals1d)
-            end subroutine gen_profiles
+        integer function get_shell(ctf2d, extremum2d)
+            real, intent(in) :: ctf2d, extremum2d
+            real    :: diff, diff_prev, diff_next, ctf_diff, ctf_diff_saved
+            integer :: ih
+            get_shell = -1
+            ctf_diff  = huge(ctf_diff)
+            do ih=0,nshells
+                diff = abs(extremum2d-real(nextrema1d(ih)))
+                if( ih == 0 )then
+                    diff_prev = huge(diff_prev)
+                else
+                    diff_prev = abs(extremum2d-nextrema1d(ih-1))
+                endif
+                if( ih == nshells )then
+                    diff_next = huge(diff_next)
+                else
+                    diff_next = abs(extremum2d-nextrema1d(ih+1))
+                endif
+                if( extremum2d > nextrema1d(nshells) )then
+                    get_shell = nshells
+                else
+                    if( (diff <= 0.01) .or.((diff < diff_prev).and.(diff <= diff_next).and.&
+                        &(.not.is_equal(nextrema1d(max(0,ih-1)),nextrema1d(min(ih+1,nshells))))) )then
+                        ctf_diff_saved = ctf_diff
+                        ctf_diff       = abs(ctf2d-ctf1d(ih))
+                        if( ctf_diff < ctf_diff_saved ) get_shell = ih
+                    endif
+                endif
+            enddo
+            if( get_shell < 0 )THROW_WARN('no shell found')
+        end function get_shell
 
-            subroutine mask_central_disc( radius, val )
-                real, intent(in) :: radius, val
-                real    :: shsq, radiussq
-                integer :: i,j,h,k
-                radiussq = real(ceiling(radius)**2)
-                do j = 1,self%box
-                    k = pix2logical(j)
-                    do i = 1,self%box
-                        h = pix2logical(i)
-                        shsq = real(h*h+k*k)
-                        if( shsq < radiussq ) ppspec(i,j,1) = val
-                    enddo
+        ! for making a CTF & calculate #of astigmatism extrema
+        subroutine gen_profiles
+            real    :: sc_correction, ang, spaFreqSq, ctf, nextr
+            integer :: i,j,sh,h,k
+            nvals1d = 0
+            spec1d  = 0.
+            sc_correction = scale**2
+            !$omp parallel do collapse(2) default(shared) private(ctf,nextr,h,k,i,j,spaFreqSq,ang,sh) &
+            !$omp schedule(static) proc_bind(close) reduction(+:spec1d,nvals1d)
+            do j=1,self%box
+                do i=1,self%box
+                    h         = pix2logical(i)
+                    k         = pix2logical(j)
+                    ang       = ft_map_astigang(h,k)
+                    spaFreqSq = sc_correction * ft_map_spafreqsq(h,k)
+                    ! # of extrema
+                    nextr = real(tfun%nextrema(spaFreqSq, ang, phshift))
+                    ! CTF
+                    ctf  = -tfun%eval_canonical(spaFreqSq, ang, phshift)
+                    ! 1D rotational average
+                    sh = get_shell(ctf, nextr)
+                    if( sh > nshells ) cycle
+                    nvals1d(sh) = nvals1d(sh)+ 1
+                    spec1d(sh)  = spec1d(sh) + ppspec(i,j,1)
                 enddo
-            end subroutine mask_central_disc
+            enddo
+            !$omp end parallel do
+            where( nvals1d > 0 ) spec1d = spec1d / real(nvals1d)
+        end subroutine gen_profiles
 
-            subroutine calc_pspec_stats( minsh, maxsh, ave, sdev)
-                real, intent(in)  :: minsh, maxsh
-                real, intent(out) :: ave, sdev
-                real    :: hsq,shsq,v,sumsq,sum,minshsq,maxshsq,cross_halfwidthsq,ksq
-                integer :: i,j,h,k,n
-                minshsq = minsh*minsh
-                maxshsq = maxsh*maxsh
-                cross_halfwidthsq = cross_halfwidth**2
-                n     = 0
-                sum   = 0.
-                sumsq = 0.
-                do j = 1,self%box
-                    k   = pix2logical(j)
-                    ksq = real(k*k)
-                    if( ksq <= cross_halfwidthsq ) cycle
-                    if( ksq >= maxshsq )           cycle
-                    do i = 1,self%box
-                        h   = pix2logical(i)
-                        hsq = real(h*h)
-                        if( hsq <= cross_halfwidthsq ) cycle
-                        shsq = hsq+ksq
-                        if( shsq >= maxshsq ) cycle
-                        if( shsq <= minshsq ) cycle
-                        v = ppspec(i,j,1)
-                        sum   = sum+ v
-                        sumsq = sumsq + v*v
-                        n = n + 1
-                    enddo
+        subroutine mask_central_disc( radius, val )
+            real, intent(in) :: radius, val
+            real    :: shsq, radiussq
+            integer :: i,j,h,k
+            radiussq = real(ceiling(radius)**2)
+            do j = 1,self%box
+                k = pix2logical(j)
+                do i = 1,self%box
+                    h = pix2logical(i)
+                    shsq = real(h*h+k*k)
+                    if( shsq < radiussq ) ppspec(i,j,1) = val
                 enddo
-                ave  = sum / real(n)
-                sdev = sqrt(sumsq/real(n) - ave*ave)
-            end subroutine calc_pspec_stats
+            enddo
+        end subroutine mask_central_disc
 
-            elemental integer function pix2logical( i )
-                integer, intent(in) :: i
-                pix2logical = i-cenbox
-            end function pix2logical
+        subroutine calc_pspec_stats( minsh, maxsh, ave, sdev)
+            real, intent(in)  :: minsh, maxsh
+            real, intent(out) :: ave, sdev
+            real    :: hsq,shsq,v,sumsq,sum,minshsq,maxshsq,cross_halfwidthsq,ksq
+            integer :: i,j,h,k,n
+            minshsq = minsh*minsh
+            maxshsq = maxsh*maxsh
+            cross_halfwidthsq = cross_halfwidth**2
+            n     = 0
+            sum   = 0.
+            sumsq = 0.
+            do j = 1,self%box
+                k   = pix2logical(j)
+                ksq = real(k*k)
+                if( ksq <= cross_halfwidthsq ) cycle
+                if( ksq >= maxshsq )           cycle
+                do i = 1,self%box
+                    h   = pix2logical(i)
+                    hsq = real(h*h)
+                    if( hsq <= cross_halfwidthsq ) cycle
+                    shsq = hsq+ksq
+                    if( shsq >= maxshsq ) cycle
+                    if( shsq <= minshsq ) cycle
+                    v = ppspec(i,j,1)
+                    sum   = sum+ v
+                    sumsq = sumsq + v*v
+                    n = n + 1
+                enddo
+            enddo
+            ave  = sum / real(n)
+            sdev = sqrt(sumsq/real(n) - ave*ave)
+        end subroutine calc_pspec_stats
+
+        elemental integer function pix2logical( i )
+            integer, intent(in) :: i
+            pix2logical = i-cenbox
+        end function pix2logical
 
     end subroutine calc_ctfres
 
@@ -1306,22 +1306,22 @@ contains
         ! clean up
         if(allocated(res)) deallocate(res)
 
-        contains
+    contains
         
-            real function mean_positive_amps(peak, width)
-                integer, intent(in) :: peak, width
-                integer :: cnt, n
-                real    :: peaksum
-                peaksum = 0.
-                n = 0
-                do cnt = peak - width, min(self%flims1d(2),peak + width)
-                    if(self%roavg_spec1d(cnt) > 0.) then 
-                        peaksum = peaksum + self%roavg_spec1d(cnt)
-                        n = n + 1
-                    end if
-                end do
-                mean_positive_amps = peaksum / n
-            end function mean_positive_amps
+        real function mean_positive_amps(peak, width)
+            integer, intent(in) :: peak, width
+            integer :: cnt, n
+            real    :: peaksum
+            peaksum = 0.
+            n = 0
+            do cnt = peak - width, min(self%flims1d(2),peak + width)
+                if(self%roavg_spec1d(cnt) > 0.) then
+                    peaksum = peaksum + self%roavg_spec1d(cnt)
+                    n = n + 1
+                end if
+            end do
+            mean_positive_amps = peaksum / n
+        end function mean_positive_amps
         
     end subroutine calc_icefrac
     
@@ -1374,12 +1374,12 @@ contains
         dfx = real(poly2val(self%polyx,xp,yp))
         dfy = real(poly2val(self%polyy,xp,yp))
 
-        contains
+    contains
 
-            real(dp) function poly2val(p,x,y)
-                real(dp), intent(in) :: p(POLYDIM),x,y
-                poly2val = dot_product(p, [1.d0, x, x*x, x*x*x, y, y*y, y*y*y, x*y, x*y*y, x*x*y])
-            end function poly2val
+        real(dp) function poly2val(p,x,y)
+            real(dp), intent(in) :: p(POLYDIM),x,y
+            poly2val = dot_product(p, [1.d0, x, x*x, x*x*x, y, y*y, y*y*y, x*y, x*y*y, x*x*y])
+        end function poly2val
 
     end subroutine pix2polyvals
 

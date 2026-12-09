@@ -20,7 +20,7 @@ type stack_io
     integer                     :: ldim(3)         = [0,0,0]
     real                        :: smpd            = 0.
     logical                     :: ft              = .false., l_read = .false., l_open = .false.
-contains
+  contains
     procedure, private :: open_box, open_ldim
     generic            :: open => open_box, open_ldim
     procedure          :: stk_is_open

@@ -1,23 +1,23 @@
 !@descr: execution of solve3D commanders
 module simple_exec_solve3D
-use simple_cmdline,             only: cmdline
-use simple_string,              only: string
-use simple_exec_helpers,        only: restarted_exec, exec_screen
-use simple_commanders_solve3D, only: commander_solve3D_cavgs, commander_solve3D,&
-                                    & commander_solve3D_cavgs_conditional_restarts, commander_solve3D_addon
+use simple_cmdline,                 only: cmdline
+use simple_string,                  only: string
+use simple_exec_helpers,            only: restarted_exec, exec_screen
+use simple_commanders_solve3D,      only: commander_solve3D_cavgs, commander_solve3D,&
+    & commander_solve3D_cavgs_conditional_restarts, commander_solve3D_addon
 use simple_commanders_pose_student, only: commander_validate_pose_student
-use simple_commanders_volops,   only: commander_noisevol
+use simple_commanders_volops,       only: commander_noisevol
 implicit none
 
 public :: exec_solve3D_commander
 private
 
-type(commander_solve3D)                               :: xsolve3D
-type(commander_solve3D_cavgs)                         :: xsolve3D_cavgs
-type(commander_solve3D_addon)                         :: xsolve3D_addon
-type(commander_validate_pose_student)                 :: xvalidate_pose_student
-type(commander_solve3D_cavgs_conditional_restarts)    :: xsolve3D_cavgs_conditional_restarts
-type(commander_noisevol)                              :: xnoisevol
+type(commander_solve3D)                            :: xsolve3D
+type(commander_solve3D_cavgs)                      :: xsolve3D_cavgs
+type(commander_solve3D_addon)                      :: xsolve3D_addon
+type(commander_validate_pose_student)              :: xvalidate_pose_student
+type(commander_solve3D_cavgs_conditional_restarts) :: xsolve3D_cavgs_conditional_restarts
+type(commander_noisevol)                           :: xnoisevol
 
 contains
 

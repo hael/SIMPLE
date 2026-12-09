@@ -52,8 +52,8 @@ contains
             if( spproj_glob%os_stk%get_int(istk,'nptcls') == 0) cycle
             fromp = spproj_glob%os_stk%get_fromp(istk)
             top   = spproj_glob%os_stk%get_top(istk)
-            stk_all_nptcls(istk) = top - fromp + 1          ! all particles (any state)
-            do iptcl = fromp, top                           ! selected particles (state > 0)
+            stk_all_nptcls(istk) = top - fromp + 1 ! all particles (any state)
+            do iptcl = fromp, top ! selected particles (state > 0)
                 if( spproj_glob%os_ptcl2D%get_state(iptcl) == 0 ) cycle
                 stk_nptcls(istk) = stk_nptcls(istk) + 1
             enddo
@@ -111,8 +111,8 @@ contains
                     end if
                 end if
                 ichunk = ichunk + 1
-                chunks_map(ichunk,1) = tail_start            ! first active stack in chunk
-                chunks_map(ichunk,2) = istk                  ! last active stack in chunk
+                chunks_map(ichunk,1) = tail_start ! first active stack in chunk
+                chunks_map(ichunk,2) = istk ! last active stack in chunk
                 cnt     = 0
                 cnt_stk = 0
                 tail_start = 0

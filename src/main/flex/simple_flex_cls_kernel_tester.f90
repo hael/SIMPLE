@@ -9,7 +9,7 @@ use simple_test_utils,         only: assert_true, assert_false, assert_int, asse
 implicit none
 
 integer, parameter :: TBOX  = 32
-integer, parameter :: KFIT  = 8         !< fit band (shell)
+integer, parameter :: KFIT  = 8 !< fit band (shell)
 integer, parameter :: SEED0 = 20261013
 
 contains
@@ -303,7 +303,7 @@ contains
         call model%kill
         call k%kill
 
-      contains
+    contains
 
         !> the deviation of an average from the true mean along v, in latent units
         real(dp) function latent_dev( a )

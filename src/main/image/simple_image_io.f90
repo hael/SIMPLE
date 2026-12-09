@@ -65,7 +65,7 @@ contains
         ldim  = self%ldim
         smpd  = self%smpd
         isvol = .true. ! assume volume by default
-        ii    = 1      ! default location
+        ii    = 1 ! default location
         if( present(i) )then
             ! we are reading from a stack & in SIMPLE volumes are not allowed
             ! to be stacked so the image object must be 2D
@@ -247,19 +247,19 @@ contains
             if( self%ft )return
             form = fname2format(fname)
             select case(form)
-            case('M','F')
-                ! pixel size of object overrides pixel size in header
-                call ioimg%open(fname, self%ldim, self%smpd, del_if_exists=.false., formatchar=form, readhead=.true.)
-                !  updates header
-                call ioimg%update_MRC_stats(stats)
-                ! writes header & close unit
-                call ioimg%close
-            case('S')
-                ! spider stacks have one header each so we do nothing
-                return
-            case DEFAULT
-                write(logfhandle,*) 'format descriptor: ', form
-                THROW_HARD('unsupported file format; update_stats_header')
+                case('M','F')
+                    ! pixel size of object overrides pixel size in header
+                    call ioimg%open(fname, self%ldim, self%smpd, del_if_exists=.false., formatchar=form, readhead=.true.)
+                    !  updates header
+                    call ioimg%update_MRC_stats(stats)
+                    ! writes header & close unit
+                    call ioimg%close
+                case('S')
+                    ! spider stacks have one header each so we do nothing
+                    return
+                case DEFAULT
+                    write(logfhandle,*) 'format descriptor: ', form
+                    THROW_HARD('unsupported file format; update_stats_header')
             end select
         else
             THROW_HARD('nonexisting image cannot be updated; update_header_stats')

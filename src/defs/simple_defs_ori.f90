@@ -332,7 +332,7 @@ contains
         if( ind < 1 .or. ind > N_PTCL_ORIPARAMS ) return
         if( oriparam_is_spare(ind) ) return
         select case(ind)
-            ! these variables cannot be zero if defined
+                ! these variables cannot be zero if defined
             case(I_CLASS)
                 oriparam_isthere = abs(val) > TINY
             case(I_CORR)

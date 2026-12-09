@@ -10,7 +10,7 @@ implicit none
 public :: strategy2D_snhc
 private
 
-logical, parameter :: DEBUG   = .false.
+logical, parameter :: DEBUG = .false.
 
 type, extends(strategy2D) :: strategy2D_snhc
   contains

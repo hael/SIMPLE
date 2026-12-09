@@ -153,7 +153,7 @@ contains
     end subroutine new
 
     subroutine add_input_num( self, which, key, keytype, label, help, placeholder, required, default_value, &
-                            group, visibility, activation, choices, preserve_default )
+        group, visibility, activation, choices, preserve_default )
         class(ui_program),             intent(inout) :: self
         integer,                       intent(in)    :: which
         character(len=*),              intent(in)    :: key, keytype, label, help, placeholder
@@ -173,7 +173,7 @@ contains
     end subroutine add_input_num
 
     subroutine add_input_str( self, which, key, keytype, label, help, placeholder, required, default_value, &
-                            group, visibility, activation, choices, preserve_default )
+        group, visibility, activation, choices, preserve_default )
         class(ui_program),             intent(inout) :: self
         integer,                       intent(in)    :: which
         character(len=*),              intent(in)    :: key, keytype, label, help, placeholder
@@ -193,7 +193,7 @@ contains
     end subroutine add_input_str
 
     subroutine add_input_param( self, which, param, label_override, help_override, placeholder_override,&
-    &required_override, group, visibility, activation, choices_override, preserve_default )
+        &required_override, group, visibility, activation, choices_override, preserve_default )
         class(ui_program),             intent(inout) :: self
         integer,                       intent(in)    :: which
         type(ui_param),                intent(in)    :: param
@@ -844,13 +844,13 @@ contains
             i = i + 1
             call it%getter(tmp)
             select type(t => tmp)
-            type is (ui_program_input)
-                call ch%push(t%param%key%to_char(), ui_cli_param_summary(t%param))
-                keys(i) = t%param%key%to_char()
-                req(i)  = t%param%required
-            class default
-                if (allocated(tmp)) deallocate(tmp)
-                THROW_HARD('print_param_hash: list element is not ui_program_input')
+                type is (ui_program_input)
+                    call ch%push(t%param%key%to_char(), ui_cli_param_summary(t%param))
+                    keys(i) = t%param%key%to_char()
+                    req(i)  = t%param%required
+                class default
+                    if (allocated(tmp)) deallocate(tmp)
+                    THROW_HARD('print_param_hash: list element is not ui_program_input')
             end select
             if (allocated(tmp)) deallocate(tmp)
             call it%next()
@@ -950,13 +950,13 @@ contains
             do while (it%has_value())
                 call it%getter(tmp)
                 select type(t => tmp)
-                type is (ui_program_input)
-                    call json%create_object(entry, t%param%key%to_char())
-                    call add_program_input_json(json, entry, t)
-                    call json%add(section, entry)
-                class default
-                    if (allocated(tmp)) deallocate(tmp)
-                    THROW_HARD('create_section_from_list: list element is not ui_program_input')
+                    type is (ui_program_input)
+                        call json%create_object(entry, t%param%key%to_char())
+                        call add_program_input_json(json, entry, t)
+                        call json%add(section, entry)
+                    class default
+                        if (allocated(tmp)) deallocate(tmp)
+                        THROW_HARD('create_section_from_list: list element is not ui_program_input')
                 end select
                 if (allocated(tmp)) deallocate(tmp)
                 call it%next()
@@ -1171,13 +1171,13 @@ contains
         do while (it%has_value())
             call it%getter(tmp)
             select type(t => tmp)
-            type is (ui_program_input)
-                if (t%param%required) then
-                    ireq = ireq + 1
-                    keys(ireq) = t%param%key
-                end if
-            class default
-                THROW_HARD('append_required_keys_from_list: list element is not ui_program_input')
+                type is (ui_program_input)
+                    if (t%param%required) then
+                        ireq = ireq + 1
+                        keys(ireq) = t%param%key
+                    end if
+                class default
+                    THROW_HARD('append_required_keys_from_list: list element is not ui_program_input')
             end select
             if (allocated(tmp)) deallocate(tmp)
             call it%next()
@@ -1195,10 +1195,10 @@ contains
         do while (it%has_value())
             call it%getter(tmp)
             select type(t => tmp)
-            type is (ui_program_input)
-                l_has = t%param%key%to_char() == key
-            class default
-                THROW_HARD('list_has_key: list element is not ui_program_input')
+                type is (ui_program_input)
+                    l_has = t%param%key%to_char() == key
+                class default
+                    THROW_HARD('list_has_key: list element is not ui_program_input')
             end select
             if (allocated(tmp)) deallocate(tmp)
             if (l_has) return

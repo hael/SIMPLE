@@ -66,8 +66,8 @@ contains
 
     subroutine fileiochk( message, iostat , die )
         character(len=*),  intent(in) :: message !< error message
-        integer,           intent(in) :: iostat  !< error status
-        logical, optional, intent(in) :: die     !< do you want to terminate or not
+        integer,           intent(in) :: iostat !< error status
+        logical, optional, intent(in) :: die !< do you want to terminate or not
         logical :: die_this
         if( iostat == 0 ) return
         die_this=.true.
@@ -391,7 +391,7 @@ contains
                     if( lopen )then
                         if( step == 1 )then ! count the number of opened units
                             nbunits = nbunits + 1
-                        else                 ! store the number of opened units
+                        else ! store the number of opened units
                             nbunits = nbunits + 1
                             units ( nbunits ) = iunit
                         endif
@@ -511,7 +511,7 @@ contains
         if( l_separator )then
             pos = index(fname_tmp, '.'//suffix%to_char()) ! position of suffix
         else
-            pos = index(fname_tmp, suffix%to_char())      ! position of suffix
+            pos = index(fname_tmp, suffix%to_char()) ! position of suffix
         endif
         fbody = fname_tmp(:pos-1)
         if( allocated(fname_tmp) ) deallocate(fname_tmp)
@@ -531,7 +531,7 @@ contains
         if( l_separator )then
             pos = index(fname_tmp, '.'//trim(adjustl(suffix))) ! position of suffix
         else
-            pos = index(fname_tmp, trim(adjustl(suffix)))      ! position of suffix
+            pos = index(fname_tmp, trim(adjustl(suffix))) ! position of suffix
         endif
         fbody = fname_tmp(:pos-1)
         if( allocated(fname_tmp) ) deallocate(fname_tmp)
@@ -741,9 +741,9 @@ contains
 
     !> \brief  is for deleting consecutively numbered files with padded number strings
     subroutine del_files_numbered( body, n, ext, numlen, suffix )
-        character(len=*),           intent(in) :: body   !< input filename body
-        integer,                    intent(in) :: n      !< total num for del, formatted as body[n].ext
-        character(len=*), optional, intent(in) :: ext    !< input filename extension
+        character(len=*),           intent(in) :: body !< input filename body
+        integer,                    intent(in) :: n !< total num for del, formatted as body[n].ext
+        character(len=*), optional, intent(in) :: ext !< input filename extension
         integer, optional,          intent(in) :: numlen !< number length
         character(len=*), optional, intent(in) :: suffix !< file suffix
         type(string), allocatable :: names(:)
@@ -853,7 +853,7 @@ contains
     end function fname2format
 
     subroutine read_filetable( filetable, filenames )
-        class(string),             intent(in)    :: filetable    !< input table filename
+        class(string),             intent(in)    :: filetable !< input table filename
         type(string), allocatable, intent(inout) :: filenames(:) !< array of filenames
         integer :: nl, funit, iline, io_stat
         nl = nlines(filetable)
@@ -873,7 +873,7 @@ contains
 
     !>  \brief  writes a filetable array to a text file
     subroutine write_filetable( filetable, filenames )
-        class(string), intent(in) :: filetable    !< output table filename
+        class(string), intent(in) :: filetable !< output table filename
         class(string), intent(in) :: filenames(:) !< array of filenames
         type(string) :: str_line
         integer      :: nl, funit, iline, io_stat
@@ -1032,7 +1032,7 @@ contains
     ! f.close()
     subroutine rmat2file( mat, fname )
         real,          intent(in) :: mat(:,:) !< Input matrix
-        class(string), intent(in) :: fname    !< Output filename
+        class(string), intent(in) :: fname !< Output filename
         integer :: funit,io_stat
         call fopen(funit, fname, access='STREAM', action='WRITE', status='REPLACE', iostat=io_stat)
         call fileiochk("mat2file fopen failed: "//fname%to_char(),io_stat)
@@ -1044,7 +1044,7 @@ contains
     !> \brief  for converting a logical matrix to file
     subroutine lmat2file( mat, fname )
         logical,       intent(in) :: mat(:,:) !< Input matrix
-        class(string), intent(in) :: fname    !< Output filename
+        class(string), intent(in) :: fname !< Output filename
         integer :: funit,io_stat
         call fopen(funit, fname, access='STREAM', action='WRITE', status='REPLACE', iostat=io_stat)
         call fileiochk("lmat2file fopen failed: "//fname%to_char(),io_stat)
@@ -1053,10 +1053,10 @@ contains
         call fclose(funit)
     end subroutine lmat2file
 
-     !> \brief  for converting an integer matrix to file
+    !> \brief  for converting an integer matrix to file
     subroutine imat2file( mat, fname )
         integer,       intent(in) :: mat(:,:) !< Input matrix
-        class(string), intent(in) :: fname    !< Output filename
+        class(string), intent(in) :: fname !< Output filename
         integer :: funit, io_stat
 
         call fopen(funit, fname, access='STREAM', action='WRITE', status='REPLACE', iostat=io_stat)
@@ -1068,7 +1068,7 @@ contains
 
     !> \brief  for converting a file generated by rmat2file back to a matrix
     subroutine file2rmat( fname, rmat )
-        class(string),     intent(in)    :: fname     !< input filename
+        class(string),     intent(in)    :: fname !< input filename
         real, allocatable, intent(inout) :: rmat(:,:) !< output matrix
         integer :: dims(2), funit,io_stat
         if( .not.file_exists(fname) ) THROW_HARD(fname%to_char()//' does not exist')
@@ -1083,7 +1083,7 @@ contains
 
     !> \brief  for converting a file generated by lmat2file back to a logical matrix
     subroutine file2lmat( fname, mat )
-        class(string),        intent(in)    :: fname    !< input filename
+        class(string),        intent(in)    :: fname !< input filename
         logical, allocatable, intent(inout) :: mat(:,:) !< output matrix
         integer :: dims(2), funit,io_stat
         if( .not.file_exists(fname) ) THROW_HARD(fname%to_char()//' does not exist')
@@ -1098,7 +1098,7 @@ contains
 
     !> \brief  for converting a file generated by imat2file back to an integer matrix
     subroutine file2imat( fname, imat )
-        class(string),        intent(in)    :: fname     !< input filename
+        class(string),        intent(in)    :: fname !< input filename
         integer, allocatable, intent(inout) :: imat(:,:) !< output matrix
         integer :: dims(2), funit, io_stat
 

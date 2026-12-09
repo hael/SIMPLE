@@ -22,7 +22,7 @@ type class_frcs
     real, allocatable :: res4frc_calc(:)
     real, allocatable :: frcs(:,:,:)
     logical           :: exists       = .false.
-contains
+  contains
     ! constructor
     procedure          :: new
     ! exception
@@ -415,7 +415,7 @@ contains
             write(logfhandle,'(A,1X,I4)') '>>> FRC FOR clsECTION INDEX:', icls
             write(logfhandle,*) ''
             do j=1,size(res)
-               write(logfhandle,'(A,1X,F6.2,1X,A,1X,F7.3)') '>>> RESOLUTION:', res(j), '>>> CORRELATION:', self%frcs(sstate,icls,j)
+                write(logfhandle,'(A,1X,F6.2,1X,A,1X,F7.3)') '>>> RESOLUTION:', res(j), '>>> CORRELATION:', self%frcs(sstate,icls,j)
             end do
             write(logfhandle,*) ''
         end do

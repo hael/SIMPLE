@@ -12,7 +12,7 @@ use simple_fileio,             only: file_exists, simple_getcwd
 use simple_parameters,         only: parameters
 use simple_sp_project,         only: sp_project
 use simple_starproject_stream, only: starproject_stream
-use simple_starfile_wrappers, only: starfile_table_type, starfile_table__new, starfile_table__read, &
+use simple_starfile_wrappers,  only: starfile_table_type, starfile_table__new, starfile_table__read, &
     &starfile_table__firstobject, starfile_table__nextobject, starfile_table__getValue_double, starfile_table__delete, &
     &EMDL_ORIENT_ORIGIN_X_ANGSTROM, EMDL_ORIENT_ORIGIN_Y_ANGSTROM
 implicit none

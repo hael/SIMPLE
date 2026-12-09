@@ -16,27 +16,27 @@ implicit none
 
 ! singleton variables
 type(lp_crop_inf), allocatable :: lpinfo(:)
-logical                        :: l_srch4symaxis             = .false., l_symran = .false.
-logical                        :: l_ini3D                    = .false.
-logical                        :: l_cavg_ini                 = .false. !< particle stages of a cavg_ini run: the entry stage runs its full budget
-logical                        :: l_nonuniform               = .false.
-logical                        :: l_state_continue_mode      = .false.
-logical                        :: l_refine3D_mode_override   = .false.
-logical                        :: l_refine3D_lp_override     = .false.
-logical                        :: l_refine3D_lpstop_override = .false.
-logical                        :: l_refine3D_trs_override    = .false. !< the user set a positive solve3D shift limit
-logical                        :: l_prob_beta_end_override   = .false. !< the user set prob_beta_end: the stages keep it
-logical                        :: l_cavgs_mode               = .false.
-type(sym)                      :: se1, se2
-type(cmdline)                  :: cline_refine3D, cline_symmap, cline_reconstruct3D, cline_reproject
-type(string)                   :: refine3D_mode_override
-real                           :: update_frac                = 1.0
-integer                        :: nstates_glob               = 1, nptcls_eff = 0
-integer                        :: nstages_refine3D           = 0
-integer,           parameter   :: FINAL_REC_MAXITS_FLOOR     = 5
+logical       :: l_srch4symaxis             = .false., l_symran = .false.
+logical       :: l_ini3D                    = .false.
+logical       :: l_cavg_ini                 = .false. !< particle stages of a cavg_ini run: the entry stage runs its full budget
+logical       :: l_nonuniform               = .false.
+logical       :: l_state_continue_mode      = .false.
+logical       :: l_refine3D_mode_override   = .false.
+logical       :: l_refine3D_lp_override     = .false.
+logical       :: l_refine3D_lpstop_override = .false.
+logical       :: l_refine3D_trs_override    = .false. !< the user set a positive solve3D shift limit
+logical       :: l_prob_beta_end_override   = .false. !< the user set prob_beta_end: the stages keep it
+logical       :: l_cavgs_mode               = .false.
+type(sym)     :: se1, se2
+type(cmdline) :: cline_refine3D, cline_symmap, cline_reconstruct3D, cline_reproject
+type(string)  :: refine3D_mode_override
+real          :: update_frac                = 1.0
+integer       :: nstates_glob               = 1, nptcls_eff = 0
+integer       :: nstages_refine3D           = 0
+integer, parameter :: FINAL_REC_MAXITS_FLOOR = 5
 ! state reseeding of multi-state solve3D_cavgs (reseed_states=yes); provisional until validated
-integer, parameter :: RESEED_MIN_POP  = 5     ! a state of no more entries leaves the probabilistic search (eul_prob_tab MIN_POP)
-real,    parameter :: RESEED_MIN_FRAC = 0.02  ! a state with less of the selected entries is reseeded too
+integer, parameter :: RESEED_MIN_POP  = 5 ! a state of no more entries leaves the probabilistic search (eul_prob_tab MIN_POP)
+real,    parameter :: RESEED_MIN_FRAC = 0.02 ! a state with less of the selected entries is reseeded too
 
 !> Immutable solve3D_addon context for the stage controller. Absent (or
 !! inactive) means the standard solve3D path; present and active it gives the add-on's
@@ -49,9 +49,9 @@ real,    parameter :: RESEED_MIN_FRAC = 0.02  ! a state with less of the selecte
 !! entry stage's box and planned limit.
 type :: solve3D_addon_ctx
     logical      :: active     = .false.
-    real         :: overlap    = 0.95    !< stage-3 early-stopping overlap target
+    real         :: overlap    = 0.95 !< stage-3 early-stopping overlap target
     logical      :: l_register = .false. !< the next stage command line is the registration pass
-    type(string) :: frozen_rec           !< frozen run context file
+    type(string) :: frozen_rec !< frozen run context file
 end type solve3D_addon_ctx
 
 ! In submodule: simple_solve3D_controller.f90
@@ -225,7 +225,7 @@ contains
         call cline_symmap%set('projfile',                   projfile)
         call cline_symmap%set('center',                        'yes')
         if( .not. cline_symmap%defined('cenlp') )then
-        call cline_symmap%set('cenlp',                 solve3D_cenlp_default())
+            call cline_symmap%set('cenlp',                 solve3D_cenlp_default())
         endif
         ! re-reconstruct volume
         call cline_reconstruct3D%set('prg',          'reconstruct3D')
@@ -1003,7 +1003,7 @@ contains
         integer      :: state, ifoo, ldim(3)
         real         :: smpd
         do state = 1, params%nstates
-            if( .not.spproj%isthere_in_osout('vol', state) )cycle   ! empty-state case
+            if( .not.spproj%isthere_in_osout('vol', state) )cycle ! empty-state case
             fname = refine3D_state_vol_fname(state)
             if( .not. file_exists(fname) )cycle
             exit

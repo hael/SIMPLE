@@ -33,10 +33,10 @@ real,    parameter :: TARGET_UPDATES_PER_PARTICLE_REFINE3D_STATES = 4.0
 
 !> the settings that differ between the lineages the controller serves; the defaults are the particle lineage's
 type :: refine3D_states_policy
-    character(len=STDLEN)           :: label        = ''      !< workflow label of the log lines and errors
-    type(refine3D_flex_init_policy) :: flex                   !< the flex_pca initialization; its weights are discarded
+    character(len=STDLEN)           :: label        = '' !< workflow label of the log lines and errors
+    type(refine3D_flex_init_policy) :: flex !< the flex_pca initialization; its weights are discarded
     logical                         :: l_full_batch = .false. !< every active row in every iteration, no sample
-    logical                         :: l_gui_stages = .true.  !< every stage map is published to the GUI
+    logical                         :: l_gui_stages = .true. !< every stage map is published to the GUI
 end type refine3D_states_policy
 
 type :: refine3D_states_controller
@@ -718,12 +718,12 @@ contains
 
     subroutine run_stage( self, params, cline, xrefine3D, gui_comm, stage, refine_mode, nspace_stage, &
         &nspace_sub_stage, min_stage_iters, niters, max_stage_iters, stage_overlap_target )
-        use simple_defs_fname,      only: LP_SUFFIX, MRC_EXT
-        use simple_fileio,          only: add2fbody
-        use simple_refine3D_fnames, only: refine3D_state_vol_fname
-        use simple_solve3D_utils,   only: gen_ortho_reprojs4viz
+        use simple_defs_fname,       only: LP_SUFFIX, MRC_EXT
+        use simple_fileio,           only: add2fbody
+        use simple_refine3D_fnames,  only: refine3D_state_vol_fname
+        use simple_solve3D_utils,    only: gen_ortho_reprojs4viz
         use simple_vol_pproc_policy, only: write_lowpass_volume
-        use simple_string_utils,    only: int2str_pad
+        use simple_string_utils,     only: int2str_pad
         class(refine3D_states_controller), intent(inout) :: self
         class(parameters),                 intent(in)    :: params
         class(cmdline),                    intent(inout) :: cline

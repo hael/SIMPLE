@@ -193,7 +193,7 @@ contains
     subroutine test_support_provenance()
         use simple_halfmap_diagnostics, only: write_support_provenance, read_support_provenance, &
             &remove_support_provenance
-        use simple_test_utils, only: assert_char
+        use simple_test_utils,          only: assert_char
         character(len=8), parameter :: KINDS(6) = [character(len=8) :: 'sphere', 'none', 'density', 'nu', 'order', 'explicit']
         type(string)      :: fname
         character(len=32) :: kind, solve
@@ -217,7 +217,7 @@ contains
 
     ! Small files exercise identity and interrupted publication without a refinement run.
     subroutine test_provenance()
-        use simple_fileio,              only: arr2file
+        use simple_fileio, only: arr2file
         class(sp_project), allocatable :: project
         class(parameters), allocatable :: params
         class(image),      allocatable :: volume

@@ -3,13 +3,13 @@
 !! (sub-suite 'binary image'); this module is for the routines of simple_segmentation
 !! and the thresholding utilities of simple_math that feed them.
 module simple_segmentation_tester
-use simple_test_utils        ! assertions etc.
+use simple_test_utils ! assertions etc.
 use simple_defs
-use simple_math,             only: otsu
-use simple_rnd,              only: gasdev
-use simple_image,            only: image
-use simple_segmentation,     only: detect_peak_thres_fdr, detect_peak_thres, detect_peak_thres_for_npeaks,&
-                                  &refine_peak_thres_sortmeans, otsu_img, otsu_robust_fast, sauvola, sobel, canny
+use simple_math,         only: otsu
+use simple_rnd,          only: gasdev
+use simple_image,        only: image
+use simple_segmentation, only: detect_peak_thres_fdr, detect_peak_thres, detect_peak_thres_for_npeaks,&
+    &refine_peak_thres_sortmeans, otsu_img, otsu_robust_fast, sauvola, sobel, canny
 implicit none
 private
 public :: run_all_segmentation_tests
@@ -112,7 +112,7 @@ contains
         call img%new([BOX,BOX,1], 1.0)
         do j = 1,BOX
             do i = 1,BOX
-                call img%set([i,j,1], real((j-1)*BOX + i))   ! 1..BOX*BOX, distinct
+                call img%set([i,j,1], real((j-1)*BOX + i)) ! 1..BOX*BOX, distinct
             end do
         end do
         ! threshold form, in place: >= thres is foreground
@@ -273,7 +273,7 @@ contains
         do j = 1,BOX
             do i = 1,BOX
                 t = avgs(i,j) * (1.0 + BIAS * (sd(i,j)/smax - 1.0))
-                if( abs(ref(i,j) - t) < 1.0e-4 ) cycle   ! on the threshold: rounding decides
+                if( abs(ref(i,j) - t) < 1.0e-4 ) cycle ! on the threshold: rounding decides
                 if( (ref(i,j) >= t) .neqv. (img%get([i,j,1]) > 0.5) ) nmismatch = nmismatch + 1
             end do
         end do
@@ -395,10 +395,10 @@ contains
         integer :: i
         write(*,'(A)') 'test_detect_peak_thres'
         do i = 1,NBG
-            x(i) = real(i-1) / real(NBG)              ! 0 .. 0.995, distinct
+            x(i) = real(i-1) / real(NBG) ! 0 .. 0.995, distinct
         end do
         do i = 1,NPK
-            x(NBG+i) = 5.0 + real(i-1) / real(NPK)    ! 5 .. 5.95, distinct
+            x(NBG+i) = 5.0 + real(i-1) / real(NPK) ! 5 .. 5.95, distinct
         end do
         ! upper bound only (level 0): the n_ub largest
         call detect_peak_thres(N, 50, 0, x, t)

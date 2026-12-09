@@ -35,7 +35,7 @@ use simple_cmdline,                       only: cmdline
 use simple_commander_base,                only: commander_base
 use simple_stream_stage_initial_analysis, only: stream_stage_initial_analysis
 use simple_stream_sigterm,                only: install_sigterm_handler, restore_sigterm_handler, sigterm_received
-use simple_defs_stream_commanders,       only: P03_NPARTS2D, P03_NTHR2D, P03_NCHUNKS, NSTATES_PICKREFS, NSTAGES_PICKREFS,&
+use simple_defs_stream_commanders,        only: P03_NPARTS2D, P03_NTHR2D, P03_NCHUNKS, NSTATES_PICKREFS, NSTAGES_PICKREFS,&
     &LPSTOP_PICKREFS, NSPACE_PICKREFS, NTHR3D_PICKREFS, NRESTARTS_COLLAPSE, LPSTART_INI3D, LPSTOP_INI3D
 implicit none
 

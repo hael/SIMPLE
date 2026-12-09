@@ -127,7 +127,7 @@ contains
         call assert_char('abcdef', s%to_char(), 'to_char() trims trailing blanks only')
         ! to_char([i,j]) returns exact slice of buffer (including spaces if any)
         s = string('  abcdef  ')
-        sub = s%to_char([3,5])  ! positions 3:5 are 'abc'
+        sub = s%to_char([3,5]) ! positions 3:5 are 'abc'
         call assert_char('abc', sub,            'to_char([3,5]) substring from buffer')
         sub = s%to_char([1,2])
         call assert_char('  ', sub,             'to_char([1,2]) returns leading spaces')
@@ -222,7 +222,7 @@ contains
 
     subroutine test_ends_with()
         type(string) :: s, sub
-         write(*,'(A)') 'test_ends_with'
+        write(*,'(A)') 'test_ends_with'
         s   = string('foo_bar  ')
         sub = string('bar  ')
         call assert_true(s%ends_with_substr(sub),         'ends_with_substr(string) true including spaces')
@@ -347,12 +347,12 @@ contains
         ! write 3 lines with various spaces
         do i = 1, 3
             select case(i)
-            case(1)
-                s_out = string('  line1  ')
-            case(2)
-                s_out = string('   line2   ')
-            case(3)
-                s_out = string('line3')
+                case(1)
+                    s_out = string('  line1  ')
+                case(2)
+                    s_out = string('   line2   ')
+                case(3)
+                    s_out = string('line3')
             end select
             call s_out%writeline(unit, ios)
             call assert_int(0, ios, 'writeline ios=0 (multi)')
@@ -387,7 +387,7 @@ contains
         s_out = string('first')
         call s_out%writeline(unit, ios)
         call assert_int(0, ios, 'writeline first')
-        s_out = string('')   ! empty string -> writes empty line
+        s_out = string('') ! empty string -> writes empty line
         call s_out%writeline(unit, ios)
         call assert_int(0, ios, 'writeline empty')
         s_out = string('third')

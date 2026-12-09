@@ -12,7 +12,7 @@ private
 
 integer, parameter :: LEN_FLAG             = 64
 real,    parameter :: RELION_PHASE_DEG2RAD = PI/180.
-logical            :: VERBOSE_OUTPUT       = .false.
+logical :: VERBOSE_OUTPUT = .false.
 
 type star_flag
     character(LEN=LEN_FLAG) :: rlnflag
@@ -46,7 +46,7 @@ type star_file
     type(star_data)      :: particles3D
     type(star_data)      :: clusters2D
     integer, allocatable :: opticsmap(:)
-    integer, allocatable :: stkmap(:,:)                ! per STAR line: (stack id, project particle index, z in stack)
+    integer, allocatable :: stkmap(:,:) ! per STAR line: (stack id, project particle index, z in stack)
     integer, allocatable :: stkstates(:)
     integer              :: stkptclcount
     integer              :: fd
@@ -163,9 +163,9 @@ contains
     ! distance threshold based yerarchical clustering
     ! Source https://www.mathworks.com/help/stats/hierarchical-clustering.html#bq_679x-10
     subroutine h_clust(data_in, thresh,labels, centroids, populations)
-        real,                 intent(in)  :: data_in(:,:)   ! input data, point coords
-        real,                 intent(in)  :: thresh         ! threshold for class merging
-        integer,              intent(out) :: labels(:)      ! labels of the elements in vec
+        real,                 intent(in)  :: data_in(:,:) ! input data, point coords
+        real,                 intent(in)  :: thresh ! threshold for class merging
+        integer,              intent(out) :: labels(:) ! labels of the elements in vec
         real, allocatable,    intent(out) :: centroids(:,:) ! centroids of the classes
         integer, allocatable, intent(out) :: populations(:) ! number of elements belonging to each class
         real,    allocatable :: mat(:,:) ! pariwise distances matrix

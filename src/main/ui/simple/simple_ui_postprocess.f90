@@ -5,9 +5,9 @@ implicit none
 
 type(category_descriptor), parameter :: UI_CATEGORY = &
     category_descriptor('postprocess', 'Post-processing', 69)
-type(ui_program), target :: postprocess
-type(ui_program), target :: postprocess_pdb
-type(ui_program), target :: enhance
+type(ui_program),          target    :: postprocess
+type(ui_program),          target    :: postprocess_pdb
+type(ui_program),          target    :: enhance
 
 contains
 
@@ -22,43 +22,43 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION
         call postprocess%new(&
-        &'postprocess',&                                                      ! name
-        &'Classical and locally filtered displays of a reconstructed state',& ! summary
-        &'Writes _pproc and _lp. Adds _pproc_nu for a nonzero B-factor, prior-free halves and a usable FSC crossing. The per-state density envelope windows the Guinier fit. A final map follows RELION''s postprocessing, replayed from its record: corrected FSC, its mask, unmasked and masked displays, and B fitted on the FSC-weighted map, which only the final does. A class-average volume is only low-passed (_lp), at lp or its FSC=0.143 resolution.',& ! help
-        &'simple_exec',&                                                      ! executable
-        &.true., &
-        &visibility=UI_VIS_STANDARD, display_name='Post-process Density Map') ! requires sp_project
+            &'postprocess',& ! name
+            &'Classical and locally filtered displays of a reconstructed state',& ! summary
+            &'Writes _pproc and _lp. Adds _pproc_nu for a nonzero B-factor, prior-free halves and a usable FSC crossing. The per-state density envelope windows the Guinier fit. A final map follows RELION''s postprocessing, replayed from its record: corrected FSC, its mask, unmasked and masked displays, and B fitted on the FSC-weighted map, which only the final does. A class-average volume is only low-passed (_lp), at lp or its FSC=0.143 resolution.',& ! help
+            &'simple_exec',& ! executable
+            &.true., &
+            &visibility=UI_VIS_STANDARD, display_name='Post-process Density Map') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         ! image input/output
         call postprocess%add_input(UI_IMG, 'vol1', 'file', 'State 1 volume override', 'Use vol1 for state 1, vol2 for state 2, and so on', &
             &'input volume e.g. vol_state01.mrc', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! parameter input/output
         call postprocess%add_input(UI_PARM, 'state', 'num', 'State to postprocess', 'State to postprocess{1}', 'Input state{1}', .false., 1.0, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call postprocess%add_input(UI_PARM, 'imgkind', 'str', 'Volume kind', 'Project output volume kind; unfil = the unfiltered (base) pair average beside the volume{vol}', &
             &'project output kind: vol, vol_cavg or unfil', .false., 'vol', &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! <no additional inputs>
         ! <empty>
         ! search controls
         ! <empty>
         ! filter controls
         call postprocess%add_input(UI_FILT, 'lp', 'num', 'Low-pass limit for map filtering', 'Low-pass limit for map filtering', 'low-pass limit in Angstroms', .false., 20., &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call postprocess%add_input(UI_FILT, 'fsc', 'file', 'FSC file', 'Binary FSC curve to use for weighting and the FSC=0.143 cutoff', &
             &'e.g. fsc_state01.bin file', .false., '', &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call postprocess%add_input(UI_FILT, bfac, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call postprocess%add_input(UI_FILT, mirr, &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         ! mask controls
         call postprocess%add_input(UI_MASK, mskdiam, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! computer controls
         call postprocess%add_input(UI_COMP, nthr, &
-        &visibility=UI_VIS_STANDARD)
+            &visibility=UI_VIS_STANDARD)
         ! add to ui_hash
         call add_ui_program('postprocess', postprocess, prgtab, UI_CATEGORY)
     end subroutine new_postprocess
@@ -67,15 +67,15 @@ contains
     subroutine new_enhance( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         call enhance%new(&
-        &'enhance',&
-        &'Enhance unprocessed half-maps with local agreement filtering and bounded sharpening',&
-        &'is a deterministic, model-free half-map postprocessor. It estimates outer-shell noise and a conservative '//&
-        &'molecular envelope, derives local FSC support in overlapping tapered windows, applies FSC-derived Wiener '//&
-        &'suppression and bounded local Guinier sharpening, and overlap-adds the windows. It writes outvol plus '//&
-        &'matching _confidence, _locres and _envelope maps. All outputs are interpretation products; only the input '//&
-        &'half-maps retain resolution authority',&
-        &'simple_exec',&
-        &.false., visibility=UI_VIS_STANDARD, display_name='Enhance Half-maps')
+            &'enhance',&
+            &'Enhance unprocessed half-maps with local agreement filtering and bounded sharpening',&
+            &'is a deterministic, model-free half-map postprocessor. It estimates outer-shell noise and a conservative '//&
+            &'molecular envelope, derives local FSC support in overlapping tapered windows, applies FSC-derived Wiener '//&
+            &'suppression and bounded local Guinier sharpening, and overlap-adds the windows. It writes outvol plus '//&
+            &'matching _confidence, _locres and _envelope maps. All outputs are interpretation products; only the input '//&
+            &'half-maps retain resolution authority',&
+            &'simple_exec',&
+            &.false., visibility=UI_VIS_STANDARD, display_name='Enhance Half-maps')
         call enhance%add_input(UI_IMG, 'vol_even', 'file', 'Even half-map', &
             &'Unprocessed even half-map with independent noise', 'even_half.mrc file', .true., '', &
             &visibility=UI_VIS_STANDARD)
@@ -94,36 +94,36 @@ contains
     subroutine new_postprocess_pdb( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         call postprocess_pdb%new(&
-        &'postprocess_pdb',&
-        &'Post-process a density map inside a docked atomic-model envelope',&
-        &'docks PDB-derived density to the input map over 100-20 Angstroms, builds a soft envelope with a '//&
-        &'six-pixel cosine edge, and applies half-map FSC weighting, low-pass filtering and global B-factor '//&
-        &'sharpening. Requires matching <map>_even and <map>_odd half-maps beside the input volume. Their unmasked '//&
-        &'FSC determines the filter and FSC=0.143 cutoff. Writes <map>_lp, <map>_pproc, the simulated and docked '//&
-        &'model densities, and a binary FSC curve.',&
-        &'simple_exec',&
-        &.false., visibility=UI_VIS_STANDARD, display_name='Post-process with Atomic-Model Envelope')
+            &'postprocess_pdb',&
+            &'Post-process a density map inside a docked atomic-model envelope',&
+            &'docks PDB-derived density to the input map over 100-20 Angstroms, builds a soft envelope with a '//&
+            &'six-pixel cosine edge, and applies half-map FSC weighting, low-pass filtering and global B-factor '//&
+            &'sharpening. Requires matching <map>_even and <map>_odd half-maps beside the input volume. Their unmasked '//&
+            &'FSC determines the filter and FSC=0.143 cutoff. Writes <map>_lp, <map>_pproc, the simulated and docked '//&
+            &'model densities, and a binary FSC curve.',&
+            &'simple_exec',&
+            &.false., visibility=UI_VIS_STANDARD, display_name='Post-process with Atomic-Model Envelope')
         call postprocess_pdb%add_input(UI_IMG, 'vol1', 'file', 'Volume', &
-        &'Input density map with matching _even and _odd half-maps in the same directory', &
-        &'e.g. map.mrc', .true., '', visibility=UI_VIS_STANDARD)
+            &'Input density map with matching _even and _odd half-maps in the same directory', &
+            &'e.g. map.mrc', .true., '', visibility=UI_VIS_STANDARD)
         call postprocess_pdb%add_input(UI_FILE, 'pdbfile', 'file', 'Atomic model', &
-        &'PDB coordinates used to generate and dock the masking envelope', &
-        &'e.g. model.pdb', .true., '', visibility=UI_VIS_STANDARD)
+            &'PDB coordinates used to generate and dock the masking envelope', &
+            &'e.g. model.pdb', .true., '', visibility=UI_VIS_STANDARD)
         call postprocess_pdb%add_input(UI_PARM, smpd, required_override=.false., &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call postprocess_pdb%add_input(UI_PARM, center_pdb, visibility=UI_VIS_ADVANCED)
         call postprocess_pdb%add_input(UI_FILE, 'fsc', 'file', 'FSC output', &
-        &'Output binary FSC curve, recalculated from the half-maps; overwrites this path when supplied. '//&
-        &'Otherwise writes <map>_fsc.bin in the execution directory', &
-        &'e.g. map_fsc.bin', .false., '', visibility=UI_VIS_ADVANCED)
+            &'Output binary FSC curve, recalculated from the half-maps; overwrites this path when supplied. '//&
+            &'Otherwise writes <map>_fsc.bin in the execution directory', &
+            &'e.g. map_fsc.bin', .false., '', visibility=UI_VIS_ADVANCED)
         call postprocess_pdb%add_input(UI_FILT, bfac, &
-        &help_override='B-factor in Angstroms^2; when omitted, estimated by a Guinier fit if the FSC cutoff is '//&
-        &'better than 5 Angstroms, otherwise zero', visibility=UI_VIS_ADVANCED)
+            &help_override='B-factor in Angstroms^2; when omitted, estimated by a Guinier fit if the FSC cutoff is '//&
+            &'better than 5 Angstroms, otherwise zero', visibility=UI_VIS_ADVANCED)
         call postprocess_pdb%add_input(UI_PARM, mirr, &
-        &help_override='Write an additional x-mirrored postprocessed map; mirr=no disables this output', &
-        &visibility=UI_VIS_ADVANCED)
+            &help_override='Write an additional x-mirrored postprocessed map; mirr=no disables this output', &
+            &visibility=UI_VIS_ADVANCED)
         call postprocess_pdb%add_input(UI_MASK, mskdiam, required_override=.false., &
-        &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED)
         call postprocess_pdb%add_input(UI_COMP, nthr, visibility=UI_VIS_STANDARD)
         call add_ui_program('postprocess_pdb', postprocess_pdb, prgtab, UI_CATEGORY)
     end subroutine new_postprocess_pdb

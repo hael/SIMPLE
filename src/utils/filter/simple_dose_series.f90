@@ -19,48 +19,48 @@ private
 
 !> the accumulation schemes: the measured model, the Grant & Grigorieff control, the flat mean (a = 1)
 integer, parameter :: DOSE_WEIGHTS_MODEL = 1, DOSE_WEIGHTS_CONTROL = 2, DOSE_WEIGHTS_FLAT = 3
-integer, parameter :: N_SCHEMES          = 3
+integer, parameter :: N_SCHEMES = 3
 
-integer,  parameter :: MIN_BAND_SHELLS = 6         !< a line in k^2 needs a band to be a line over
-integer,  parameter :: N_ALT_PASSES    = 3         !< alternating passes of the rank-one fit
-integer,  parameter :: N_LM_ITER       = 50        !< Levenberg-Marquardt iterations of the Guinier fit
+integer,  parameter :: MIN_BAND_SHELLS = 6 !< a line in k^2 needs a band to be a line over
+integer,  parameter :: N_ALT_PASSES    = 3 !< alternating passes of the rank-one fit
+integer,  parameter :: N_LM_ITER       = 50 !< Levenberg-Marquardt iterations of the Guinier fit
 real(dp), parameter :: GUINIER_REL_TOL = 1.e-10_dp !< the Guinier fit's relative stops (predicted, accepted reduction)
-integer,  parameter :: N_BANDS         = 8         !< resolution bands of the readout
+integer,  parameter :: N_BANDS         = 8 !< resolution bands of the readout
 real(dp), parameter :: OWN_FSC_FLOOR   = 0.1_dp
-real(dp), parameter :: SE_RATIO        = 2.0_dp    !< shells entering the log-domain start of the Guinier fit
-real(dp), parameter :: C_DETECT        = 5.0_dp    !< errors a window's scale must clear to count as measured
+real(dp), parameter :: SE_RATIO        = 2.0_dp !< shells entering the log-domain start of the Guinier fit
+real(dp), parameter :: C_DETECT        = 5.0_dp !< errors a window's scale must clear to count as measured
 
 type :: dose_series
     private
     integer               :: nwin          = 0, nsh = 0, klo = 0, khi = 0
     real(dp)              :: kv            = 300._dp
     real(dp)              :: rscale        = 1._dp, mask_frac = 1._dp
-    real(dp)              :: shell_corr    = 1._dp                                                 !< variance inflation of a fit across shells, from their correlation
+    real(dp)              :: shell_corr    = 1._dp !< variance inflation of a fit across shells, from their correlation
     logical               :: l_line        = .true.
     logical               :: l_paired      = .false.
     logical               :: l_exists      = .false.
-    integer, allocatable  :: nshell(:)                                                             !< (nsh) coefficients per shell in the statistics
-    real(dp), allocatable :: kfreq(:)                                                              !< (nsh) spatial frequency of each shell, 1/A
-    real(dp), allocatable :: dose(:)                                                               !< (nwin) scaled accumulated dose at the window centre
-    real(dp), allocatable :: ddose(:)                                                              !< (nwin) scaled dose span of the window
-    real(dp), allocatable :: sigma2(:,:)                                                           !< (nwin,nsh) one half's noise variance
-    real(dp), allocatable :: prec(:,:)                                                             !< (nwin,nsh) 1/sigma2
-    real(dp), allocatable :: gram(:,:,:)                                                           !< (2*nwin,2*nwin,nsh) Gram matrix of the halves
-    real(dp), allocatable :: cvar(:,:,:)                                                           !< (nwin,nwin,nsh) variance of the cross-half products
-    real(dp), allocatable :: atten(:,:)                                                            !< (nwin,nsh) model-free relative attenuation
-    real(dp), allocatable :: atten_se(:,:)                                                         !< (nwin,nsh) its standard error
-    real(dp), allocatable :: atten_cov(:,:,:)                                                      !< (nwin,nwin,nsh) joint attenuation covariance
-    real(dp), allocatable :: bw_cov(:,:)                                                           !< (nwin,nwin) covariance of the measured B-factors
-    real(dp), allocatable :: sigpow(:)                                                             !< (nsh) signal power of window 1
+    integer, allocatable  :: nshell(:) !< (nsh) coefficients per shell in the statistics
+    real(dp), allocatable :: kfreq(:) !< (nsh) spatial frequency of each shell, 1/A
+    real(dp), allocatable :: dose(:) !< (nwin) scaled accumulated dose at the window centre
+    real(dp), allocatable :: ddose(:) !< (nwin) scaled dose span of the window
+    real(dp), allocatable :: sigma2(:,:) !< (nwin,nsh) one half's noise variance
+    real(dp), allocatable :: prec(:,:) !< (nwin,nsh) 1/sigma2
+    real(dp), allocatable :: gram(:,:,:) !< (2*nwin,2*nwin,nsh) Gram matrix of the halves
+    real(dp), allocatable :: cvar(:,:,:) !< (nwin,nwin,nsh) variance of the cross-half products
+    real(dp), allocatable :: atten(:,:) !< (nwin,nsh) model-free relative attenuation
+    real(dp), allocatable :: atten_se(:,:) !< (nwin,nsh) its standard error
+    real(dp), allocatable :: atten_cov(:,:,:) !< (nwin,nwin,nsh) joint attenuation covariance
+    real(dp), allocatable :: bw_cov(:,:) !< (nwin,nwin) covariance of the measured B-factors
+    real(dp), allocatable :: sigpow(:) !< (nsh) signal power of window 1
     real(dp), allocatable :: cw(:), cw_se(:), bw(:), bw_se(:), bw_star(:), zw(:), grms(:)
-    logical, allocatable  :: l_rejected(:)                                                         !< (nwin) no fit of the window's attenuation
-    real(dp), allocatable :: weight(:,:,:)                                                         !< (nwin,nsh,N_SCHEMES) accumulation weights
-    real(dp), allocatable :: ess(:), abar(:)                                                       !< (nsh) of the model's weights
-    real(dp), allocatable :: cv(:,:)                                                               !< (N_SCHEMES,nsh) mean whitened cross-half prediction error
-    real(dp), allocatable :: dsum(:)                                                               !< (nsh) sum of paired model-minus-control errors
-    real(dp), allocatable :: paired_delta(:)                                                       !< (nsh) paired mean error difference; descriptive only
-    real(dp), allocatable :: ne_shell(:), ne_se(:)                                                 !< (nsh) model-free critical exposure and its error
-    real(dp), allocatable :: ne_model_est(:)                                                       !< (nsh) the per-window model's, through the same estimator
+    logical, allocatable  :: l_rejected(:) !< (nwin) no fit of the window's attenuation
+    real(dp), allocatable :: weight(:,:,:) !< (nwin,nsh,N_SCHEMES) accumulation weights
+    real(dp), allocatable :: ess(:), abar(:) !< (nsh) of the model's weights
+    real(dp), allocatable :: cv(:,:) !< (N_SCHEMES,nsh) mean whitened cross-half prediction error
+    real(dp), allocatable :: dsum(:) !< (nsh) sum of paired model-minus-control errors
+    real(dp), allocatable :: paired_delta(:) !< (nsh) paired mean error difference; descriptive only
+    real(dp), allocatable :: ne_shell(:), ne_se(:) !< (nsh) model-free critical exposure and its error
+    real(dp), allocatable :: ne_model_est(:) !< (nsh) the per-window model's, through the same estimator
     real(dp)              :: b0            = 0._dp, beta = 0._dp, beta_se = 0._dp, tau = 0._dp
     real(dp)              :: lnc0          = 0._dp, gamma = 0._dp, gamma_se = 0._dp, tau_c = 0._dp !< ln c = lnc0 - gamma D
     logical               :: l_line_fitted = .false.
@@ -113,7 +113,7 @@ end type dose_series
 type, extends(lm_problem) :: guinier_problem
     real(dp), allocatable :: atten(:), wgt(:), k2(:) !< the resolved shells: attenuation, 1/se^2, k^2
     real(dp)              :: x(2) = 0._dp, trial(2) = 0._dp
-contains
+  contains
     procedure :: eval       => guinier_eval
     procedure :: limit_step => guinier_limit_step
     procedure :: propose    => guinier_propose
@@ -175,8 +175,8 @@ contains
         frac  = 0._dp
         if( total <= 0._dp ) return
         g = real(n(1),dp)*real(n(2),dp) * sum(sum(m2, dim=3)**2) + &
-           &real(n(1),dp)*real(n(3),dp) * sum(sum(m2, dim=2)**2) + &
-           &real(n(2),dp)*real(n(3),dp) * sum(sum(m2, dim=1)**2)
+            &real(n(1),dp)*real(n(3),dp) * sum(sum(m2, dim=2)**2) + &
+            &real(n(2),dp)*real(n(3),dp) * sum(sum(m2, dim=1)**2)
         frac = 3._dp * total**2 / g
     end function shell_independence
 
@@ -293,9 +293,9 @@ contains
     subroutine accumulate_gram( self, em, om, shell, mask_frac, shell_corr )
         class(dose_series), intent(inout) :: self
         complex(sp),        intent(in)    :: em(:,:), om(:,:) !< (ncoeff,nwin) masked halves
-        integer,            intent(in)    :: shell(:)         !< (ncoeff) shell of each coefficient
-        real(dp),           intent(in)    :: mask_frac        !< fraction of a shell's coefficients the mask leaves independent
-        real(dp),           intent(in)    :: shell_corr       !< variance inflation of a fit across shells (shell_correlation)
+        integer,            intent(in)    :: shell(:) !< (ncoeff) shell of each coefficient
+        real(dp),           intent(in)    :: mask_frac !< fraction of a shell's coefficients the mask leaves independent
+        real(dp),           intent(in)    :: shell_corr !< variance inflation of a fit across shells (shell_correlation)
         integer, allocatable :: offset(:), order(:)
         complex(dp) :: y(2*self%nwin)
         real(dp)    :: x, invn, invneff, pwr, nvals, vx(self%nwin,self%nwin)
@@ -685,7 +685,7 @@ contains
             enddo
         enddo
 
-      contains
+    contains
 
         !> the objective (10) of window w at (cc, bb)
         real(dp) function guinier_obj( cc, bb ) result( f )

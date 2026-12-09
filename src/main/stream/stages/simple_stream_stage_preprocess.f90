@@ -40,14 +40,14 @@ module simple_stream_stage_preprocess
 use simple_defs,                           only: logfhandle, STDLEN, PATH_HERE
 use simple_defs_fname,                     only: DIR_CTF_ESTIMATE, DIR_MOTION_CORRECT, TERM_STREAM, GAIN_THUMBNAIL
 use simple_defs_stream,                    only: DIR_STREAM, DIR_STREAM_COMPLETED, STREAM_NMOVS_SET, LONGTIME,&
-                                                &SHORTWAIT, WAITTIME, INACTIVE_TIME, CTFRES_BINS, ICESCORE_BINS, ASTIG_BINS,&
-                                                &STREAM_IDLE_MARKER, STREAM_FINISHED_MARKER, MOVIES_IDLE_TIME_S
+    &SHORTWAIT, WAITTIME, INACTIVE_TIME, CTFRES_BINS, ICESCORE_BINS, ASTIG_BINS,&
+    &STREAM_IDLE_MARKER, STREAM_FINISHED_MARKER, MOVIES_IDLE_TIME_S
 use simple_defs_environment,               only: SIMPLE_STREAM_PREPROC_PARTITION
 use simple_type_defs,                      only: ctfparams, CTFFLAG_YES
 use simple_error,                          only: simple_exception
 use simple_string,                         only: string
 use simple_fileio,                         only: basename, del_file, file_exists, filepath, fname2format, simple_touch,&
-                                                &simple_abspath, simple_getcwd, stemname
+    &simple_abspath, simple_getcwd, stemname
 use simple_syslib,                         only: simple_mkdir, dir_exists, simple_rename
 use simple_timer,                          only: simple_gettime, cast_time_char
 use simple_cmdline,                        only: cmdline
@@ -63,17 +63,17 @@ use simple_stream_state,                   only: ipc_pipe_preprocess_in, ipc_pip
 use simple_motion_correct_utils,           only: flip_gain
 use simple_motion_gain_analysis,           only: gain_flip_analyzer
 use simple_motion_gain_helpers,            only: gainref_to_jpg, read_movies_and_sum_frames, add_movies_to_gain_sum,&
-                                                &write_gain_from_sum
+    &write_gain_from_sum
 use simple_gui_metadata_utils,             only: max_metadata_size
 use simple_gui_metadata_types,             only: GUI_METADATA_STREAM_PREPROCESS_TYPE,&
-                                                &GUI_METADATA_STREAM_PREPROCESS_MICROGRAPH_TYPE,&
-                                                &GUI_METADATA_STREAM_PREPROCESS_HISTOGRAM_CTFRES_TYPE,&
-                                                &GUI_METADATA_STREAM_PREPROCESS_HISTOGRAM_ICEFRAC_TYPE,&
-                                                &GUI_METADATA_STREAM_PREPROCESS_HISTOGRAM_ASTIG_TYPE,&
-                                                &GUI_METADATA_STREAM_PREPROCESS_TIMEPLOT_CTFRES_TYPE,&
-                                                &GUI_METADATA_STREAM_PREPROCESS_TIMEPLOT_ASTIG_TYPE,&
-                                                &GUI_METADATA_STREAM_PREPROCESS_TIMEPLOT_DF_TYPE,&
-                                                &GUI_METADATA_STREAM_PREPROCESS_TIMEPLOT_RATE_TYPE
+    &GUI_METADATA_STREAM_PREPROCESS_MICROGRAPH_TYPE,&
+    &GUI_METADATA_STREAM_PREPROCESS_HISTOGRAM_CTFRES_TYPE,&
+    &GUI_METADATA_STREAM_PREPROCESS_HISTOGRAM_ICEFRAC_TYPE,&
+    &GUI_METADATA_STREAM_PREPROCESS_HISTOGRAM_ASTIG_TYPE,&
+    &GUI_METADATA_STREAM_PREPROCESS_TIMEPLOT_CTFRES_TYPE,&
+    &GUI_METADATA_STREAM_PREPROCESS_TIMEPLOT_ASTIG_TYPE,&
+    &GUI_METADATA_STREAM_PREPROCESS_TIMEPLOT_DF_TYPE,&
+    &GUI_METADATA_STREAM_PREPROCESS_TIMEPLOT_RATE_TYPE
 use simple_gui_metadata_micrograph,        only: gui_metadata_micrograph
 use simple_gui_metadata_histogram,         only: gui_metadata_histogram
 use simple_gui_metadata_timeplot,          only: gui_metadata_timeplot
@@ -95,13 +95,13 @@ private
 ! the micrograph rejection thresholds last set from the GUI, kept in the stage's folder for a restart
 character(len=*), parameter :: GUI_THRESHOLDS = 'gui_thresholds.txt'
 
-integer, parameter :: PLOT_WINDOW         = 500  ! micrographs per point of the windowed time plots
-integer, parameter :: NTHUMBS             = 10   ! most recent micrograph thumbnails sent to the GUI
+integer, parameter :: PLOT_WINDOW         = 500 ! micrographs per point of the windowed time plots
+integer, parameter :: NTHUMBS             = 10 ! most recent micrograph thumbnails sent to the GUI
 integer, parameter :: STAR_EVERY_NMICS    = 1000 ! below this many micrographs the STAR file is rewritten on every import...
-integer, parameter :: STAR_STEP_NMICS     = 100  ! ...above it, every this many new micrographs
-integer, parameter :: GAIN_BATCH_NMOVIES  = 10   ! movies per batch handed to the gain analysis/estimation
-integer, parameter :: PARTIAL_SET_QUIET_S = 180  ! movies short of a set go as a partial set after this long (s)
-                                                ! without a new movie; below MOVIES_IDLE_TIME_S, so before idling
+integer, parameter :: STAR_STEP_NMICS     = 100 ! ...above it, every this many new micrographs
+integer, parameter :: GAIN_BATCH_NMOVIES  = 10 ! movies per batch handed to the gain analysis/estimation
+integer, parameter :: PARTIAL_SET_QUIET_S = 180 ! movies short of a set go as a partial set after this long (s)
+! without a new movie; below MOVIES_IDLE_TIME_S, so before idling
 character(len=*), parameter :: GENERATED_GAINREF = 'gainref_generated.mrc'
 
 ! Components and steps are public so simple_stream_stage_preprocess_tester can assemble a
@@ -109,17 +109,17 @@ character(len=*), parameter :: GENERATED_GAINREF = 'gainref_generated.mrc'
 type :: stream_stage_preprocess
     type(parameters), allocatable :: params
     ! allocatable (compile-time policy), allocated in init_params and released in kill
-    type(cmdline), allocatable           :: cline_exec  ! command line of the preprocess worker jobs
+    type(cmdline), allocatable           :: cline_exec ! command line of the preprocess worker jobs
     type(qsys_env), allocatable          :: qenv
     type(sp_project), allocatable        :: spproj_glob ! every imported micrograph
     type(stream_watcher)                 :: movie_buff
     type(starproject_stream)             :: starproj_stream
-    type(stream_pipe)                    :: pipe        ! to and from the master
+    type(stream_pipe)                    :: pipe ! to and from the master
     type(gui_metadata_stream_preprocess) :: meta_status
     type(gui_metadata_micrograph)        :: meta_micrograph
     type(gui_metadata_histogram)         :: meta_hist_ctfres, meta_hist_icefrac, meta_hist_astig
     type(gui_metadata_timeplot)          :: meta_plot_ctfres, meta_plot_astig, meta_plot_df, meta_plot_rate
-    type(stream_job_sets)                :: sets        ! the movie sets the worker jobs run on
+    type(stream_job_sets)                :: sets ! the movie sets the worker jobs run on
     ! settled after params%new: the gain reference and its flip once resolved (resolve_gain), and
     ! the micrograph rejection thresholds the GUI may change (set_threshold)
     type(string)          :: gainref
@@ -127,26 +127,26 @@ type :: stream_stage_preprocess
     real                  :: ctfres_thres        = 0.
     real                  :: astig_thres         = 0.
     real                  :: icefrac_thres       = 0.
-    integer               :: import_counter      = 0       ! last import index given to a movie
-    integer               :: last_movie_time     = 0       ! when a new movie was last seen
-    integer               :: nmic_star           = 0       ! micrographs in the last STAR snapshot (above STAR_EVERY_NMICS)
+    integer               :: import_counter      = 0 ! last import index given to a movie
+    integer               :: last_movie_time     = 0 ! when a new movie was last seen
+    integer               :: nmic_star           = 0 ! micrographs in the last STAR snapshot (above STAR_EVERY_NMICS)
     integer               :: n_failed_jobs       = 0
     integer               :: prev_stacksz        = 0
-    integer               :: last_injection      = 0       ! time of the last import
+    integer               :: last_injection      = 0 ! time of the last import
     integer               :: nmovs2importperiter = 0
     logical               :: l_sj_dirs           = .false. ! movies arrive in <dir_movies>/<xx>/Data/ folders
     logical               :: l_xml_meta          = .false. ! per-movie XML metadata in dir_meta
     logical               :: l_movies_left       = .false. ! the watcher returned more movies than were submitted
-    integer               :: nmovies_unset       = 0       ! movies short of a set at the end of the last pass
+    integer               :: nmovies_unset       = 0 ! movies short of a set at the end of the last pass
     logical               :: l_haschanged        = .false. ! imports since the last idle STAR snapshot
     logical               :: l_nmics_reached     = .false.
     logical               :: l_restart           = .false. ! the output directory existed before params%new
     logical               :: l_exists            = .false.
     ! waits (s); tests set them to 0
-    integer :: settle_s     = LONGTIME  ! a file is taken once untouched this long
-    integer :: wait_s       = WAITTIME  ! idle pause between iterations
+    integer :: settle_s     = LONGTIME ! a file is taken once untouched this long
+    integer :: wait_s       = WAITTIME ! idle pause between iterations
     integer :: sniff_wait_s = SHORTWAIT ! pause while waiting for the first movie or a gain batch
-contains
+  contains
     procedure :: new
     procedure :: iterate
     procedure :: finished

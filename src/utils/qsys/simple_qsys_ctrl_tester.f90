@@ -8,19 +8,19 @@
 ! Scripts are written in the suite's directory and deleted.
 module simple_qsys_ctrl_tester
 use simple_core_module_api
-use simple_qsys_local, only: qsys_local
-use simple_qsys_ctrl,  only: qsys_ctrl
+use simple_qsys_local,      only: qsys_local
+use simple_qsys_ctrl,       only: qsys_ctrl
 use simple_qsys_job_record, only: cancel_queued_job, cancel_unfinished_jobs, job_left_unfinished, fresh_job_dir,&
-                                  &query_job, check_job_lost, JOB_ALIVE, JOB_GONE, JOB_UNKNOWN, JOB_LOST_EXIT_CODE
-use simple_cmdline,    only: cmdline
+    &query_job, check_job_lost, JOB_ALIVE, JOB_GONE, JOB_UNKNOWN, JOB_LOST_EXIT_CODE
+use simple_cmdline,         only: cmdline
 use simple_test_utils
 implicit none
 private
 public :: run_all_qsys_ctrl_tests
 
-integer, parameter :: NPARTS  = 4    ! partitions
-integer, parameter :: NPTCLS  = 100  ! particles, split evenly: 1-25, 26-50, 51-75, 76-100
-integer, parameter :: NCUNITS = 2    ! computing units (< NPARTS)
+integer, parameter :: NPARTS  = 4 ! partitions
+integer, parameter :: NPTCLS  = 100 ! particles, split evenly: 1-25, 26-50, 51-75, 76-100
+integer, parameter :: NCUNITS = 2 ! computing units (< NPARTS)
 
 contains
 
@@ -273,7 +273,7 @@ contains
         call assert_true(ctrl%exists(), 'the controller exists after new')
         call ctrl%kill
         call assert_false(ctrl%exists(), 'the controller does not exist after kill')
-        call ctrl%kill   ! a second kill is a no-op
+        call ctrl%kill ! a second kill is a no-op
         call assert_false(ctrl%exists(), 'a second kill is harmless')
         call qsys_obj%kill
     end subroutine test_constructor_and_kill

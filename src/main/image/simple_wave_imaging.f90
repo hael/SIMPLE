@@ -16,10 +16,10 @@ private
 
 public :: wave_imaging, WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE, detect_intensity
 
-integer, parameter :: WAVE_PROJECTION = 1   !< exp(c u) of the central section
-integer, parameter :: WAVE_FIRST_BORN = 2   !< 1 + c u
-integer, parameter :: WAVE_RYTOV      = 3   !< exp(c u) of the paraboloid section
-integer, parameter :: WAVE_MSLICE     = 4   !< the exit wave is given (simple_wave_multislice): lens and detection
+integer, parameter :: WAVE_PROJECTION = 1 !< exp(c u) of the central section
+integer, parameter :: WAVE_FIRST_BORN = 2 !< 1 + c u
+integer, parameter :: WAVE_RYTOV      = 3 !< exp(c u) of the paraboloid section
+integer, parameter :: WAVE_MSLICE     = 4 !< the exit wave is given (simple_wave_multislice): lens and detection
 
 !> One thread's image formation from a native-disk spectrum s (volts times voxels, unnormalised native DFT):
 !! exit wave, lens, intensity, crop (wave_model_policy.md, section 3); forward stores psi and psi_T, linearize and
@@ -31,22 +31,22 @@ type :: wave_imaging
     integer              :: n        = 0
     integer              :: osf      = 0
     integer              :: model    = 0
-    complex              :: c        = cmplx(0.,0.)     !< the scattering coefficient of the current particle
-    real                 :: wl       = 0.               !< the current particle's wavelength in native pixels
-    type(wave_field)     :: fpsi                        !< psi, the exit wave on the fine grid
-    type(wave_field)     :: fpt                         !< psi_T, the wave after the lens
-    type(wave_field)     :: fw                          !< work field
-    complex, allocatable :: tlens(:,:)                  !< T P^-1 on the fine grid, FFT order
-    complex, allocatable :: pexit(:,:)                  !< P on the native disk (Rytov), 1 otherwise
-    real, allocatable    :: fsq(:,:)                    !< |k|^2 of the fine grid in native cycles per pixel
-    real, allocatable    :: c2ang(:,:), s2ang(:,:)      !< cos and sin of twice the azimuth atan2(k,h) of the fine grid
-    real, allocatable    :: env(:,:)                    !< the B-factor envelope of env_bfac at env_smpd
-    complex, allocatable :: pinv(:,:)                   !< P^-1 on the fine grid, of pexit_wl and pexit_d
+    complex              :: c        = cmplx(0.,0.) !< the scattering coefficient of the current particle
+    real                 :: wl       = 0. !< the current particle's wavelength in native pixels
+    type(wave_field)     :: fpsi !< psi, the exit wave on the fine grid
+    type(wave_field)     :: fpt !< psi_T, the wave after the lens
+    type(wave_field)     :: fw !< work field
+    complex, allocatable :: tlens(:,:) !< T P^-1 on the fine grid, FFT order
+    complex, allocatable :: pexit(:,:) !< P on the native disk (Rytov), 1 otherwise
+    real, allocatable    :: fsq(:,:) !< |k|^2 of the fine grid in native cycles per pixel
+    real, allocatable    :: c2ang(:,:), s2ang(:,:) !< cos and sin of twice the azimuth atan2(k,h) of the fine grid
+    real, allocatable    :: env(:,:) !< the B-factor envelope of env_bfac at env_smpd
+    complex, allocatable :: pinv(:,:) !< P^-1 on the fine grid, of pexit_wl and pexit_d
     real                 :: env_bfac = 0., env_smpd = 0.
     real                 :: pexit_wl = 0., pexit_d = 0. !< the wavelength and depth of pexit
     logical              :: l_env    = .false., l_pexit = .false.
     logical              :: l_optics = .false.
-    logical              :: l_point  = .false.          !< forward has stored a point
+    logical              :: l_point  = .false. !< forward has stored a point
   contains
     procedure          :: new
     procedure          :: set_optics
@@ -246,8 +246,8 @@ contains
         w   => self%fw%ptr()
         call self%fw%embed(ds * self%pexit, self%R)
         call self%fw%bwd
-        w = self%c * w                              ! da
-        if( self%model /= WAVE_FIRST_BORN ) w = psi * w   ! d psi = psi da
+        w = self%c * w ! da
+        if( self%model /= WAVE_FIRST_BORN ) w = psi * w ! d psi = psi da
         call self%lens_linearize(dihat)
     end subroutine linearize
 
@@ -275,8 +275,8 @@ contains
         r  => self%fw%rptr()
         call self%fw%fwd
         w = w * self%tlens
-        call self%fw%bwd                            ! d psi_T
-        r = 2. * real(conjg(pt) * w)                ! dI = 2 Re(conj(psi_T) d psi_T)
+        call self%fw%bwd ! d psi_T
+        r = 2. * real(conjg(pt) * w) ! dI = 2 Re(conj(psi_T) d psi_T)
         call self%fw%fwd_real_crop(dihat, self%R)
     end subroutine lens_linearize
 
