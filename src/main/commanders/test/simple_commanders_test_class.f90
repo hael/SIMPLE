@@ -111,7 +111,7 @@ use simple_wave_projector,                    only: run_all_wave_projector_tests
 use simple_simulator_tester,                  only: run_all_simulator_tests
 use simple_pftc_inplane_tester,               only: run_all_pftc_inplane_tests
 use simple_polarft_mlx_tester,                only: run_all_polarft_mlx_tests
-use simple_compute_route_tester,              only: run_all_compute_route_tests, run_all_gpu_node_tests, set_gpu_node_key
+use simple_compute_route_tester,              only: run_all_compute_route_tests, run_all_gpu_node_tests, run_all_gpu_node_required_tests
 use simple_gpu_traffic_tester,                only: run_all_gpu_traffic_tests
 use simple_strategy3D_inplane_tester,         only: run_all_strategy3D_inplane_tests
 use simple_refine3D_local_tester,             only: run_all_refine3D_local_tests
@@ -1013,15 +1013,22 @@ contains
         type(unit_suite) :: s(4)
         type(string)     :: key
         integer          :: n
-        if( cline%defined('mlx') )then
-            key = cline%get_carg('mlx')
-            call set_gpu_node_key(key%to_char())
-        endif
+        procedure(no_arg_test), pointer :: node_tests
+        key = 'auto'
+        if( cline%defined('mlx') ) key = cline%get_carg('mlx')
         n = 0
         call add_suite(s, n, 'compute route', run_all_compute_route_tests)
         call add_suite(s, n, 'GPU traffic',   run_all_gpu_traffic_tests)
         call add_suite(s, n, 'polar device',  run_all_polarft_mlx_tests)
-        call add_suite(s, n, 'GPU node',      run_all_gpu_node_tests)
+        select case(key%to_char())
+            case('auto')
+                node_tests => run_all_gpu_node_tests
+            case('yes')
+                node_tests => run_all_gpu_node_required_tests
+            case default
+                THROW_HARD('mlx must be yes or auto; test=gpu_route')
+        end select
+        call add_suite(s, n, 'GPU node',      node_tests)
         call run_unit_suites('gpu_route', cline, s(1:n))
     end subroutine exec_test_gpu_route
 

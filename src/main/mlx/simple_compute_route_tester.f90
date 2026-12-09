@@ -5,10 +5,7 @@ use simple_gpu_device,    only: gpu_device
 use simple_test_utils,    only: assert_true, assert_false, assert_char
 implicit none
 private
-public :: run_all_compute_route_tests, run_all_gpu_node_tests, set_gpu_node_key
-
-! the key the node's test builds its route with (test=gpu_route passes its own mlx=; yes requires a usable GPU)
-character(len=4) :: node_key = 'auto'
+public :: run_all_compute_route_tests, run_all_gpu_node_tests, run_all_gpu_node_required_tests
 
 contains
 
@@ -18,14 +15,20 @@ contains
         call test_fall_back_and_no_form()
     end subroutine run_all_compute_route_tests
 
-    subroutine set_gpu_node_key( key )
-        character(len=*), intent(in) :: key
-        node_key = key
-    end subroutine set_gpu_node_key
-
-    !> This node under the key given (auto unless set): with a usable GPU the route is the GPU; without one, or in
-    !! a build without MLX, mlx=auto is the CPU route and says why, and mlx=yes fails the test
+    !> this node under mlx=auto: the CPU route with its reason passes where no GPU can be used
     subroutine run_all_gpu_node_tests()
+        call test_gpu_node('auto')
+    end subroutine run_all_gpu_node_tests
+
+    !> this node under mlx=yes: a node without a usable GPU fails
+    subroutine run_all_gpu_node_required_tests()
+        call test_gpu_node('yes')
+    end subroutine run_all_gpu_node_required_tests
+
+    !> This node under the key: with a usable GPU the route is the GPU; without one, or in a build without MLX,
+    !! mlx=auto is the CPU route and says why, and mlx=yes fails the test
+    subroutine test_gpu_node( node_key )
+        character(len=*), intent(in) :: node_key
         type(compute_route) :: r
         type(gpu_device)    :: gpu
         write(*,'(A)') '**** running the GPU node test (mlx='//trim(node_key)//') ****'
@@ -42,7 +45,7 @@ contains
             call assert_true(index(r%describe(), 'CPU (mlx=auto: ') == 1, 'mlx=auto on the CPU route says why')
         endif
         call r%kill
-    end subroutine run_all_gpu_node_tests
+    end subroutine test_gpu_node
 
     !> the key (no, yes, auto) by the build (with or without MLX) by the node (usable or not, with or without
     !! custom kernels): the route, whether it waits for a look, whether the owner stops, and what it says

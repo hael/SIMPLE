@@ -1,9 +1,9 @@
 !@descr: measure-only benchmark of the dense probability table's euclid scoring layouts (polar_matching_bench)
 ! Synthetic references and CTF-weighted particles at production polar sizes. Layout 1 is the production per-pair
 ! routine as fill_tab_range calls it; the replica and layouts 2-4 score the same data from a memo rebuilt here
-! with FFTW plans of production's geometry. See doc/implementation_notes/planned/polar_matching_layout_bench.md.
+! with FFTW plans of production's geometry.
 ! The neighbourhood route (polar_neigh_bench) scores the neighbourhood table's candidates by the per-pair routine
-! and by the block kernel's paths (doc/implementation_notes/planned/prob_table_matrix_scoring.md, decision 19).
+! and by the block kernel's paths.
 module simple_polar_matching_bench
 use, intrinsic :: iso_c_binding,   only: c_ptr, c_null_ptr, c_associated, c_float, c_float_complex
 use, intrinsic :: iso_fortran_env, only: int64
@@ -42,7 +42,7 @@ integer,  parameter :: PMB_PER_PAIR_CC  = 7           !< layout 1 with objfun=cc
 integer,  parameter :: PMB_BLOCK_PROD   = 8           !< production's block kernel (score_block_posterior) on blocks of B particles
 integer,  parameter :: PMB_SHSRCH       = 9           !< the dense table's shift search (pftc_shsrch_grad, the cell refinement) per pair
 integer,  parameter :: PMB_SHSRCH_NCAND = 4           !< its references per particle (the shift maps' candidate stride)
-integer,  parameter :: PMB_SHSRCH_NREC  = 6           !< its record per search: cost, x, y, rotation, cost-and-gradient evaluations, alternations
+integer,  parameter :: PMB_SHSRCH_NREC  = 6           !< its record per search: cost, x, y, rotation, evaluations, alternations
 integer,  parameter :: PMB_SCREEN_MAP   = 1           !< the dense fill's screen by shift maps (gen_shiftmap, shiftmap_mode)
 integer,  parameter :: PMB_SCREEN_ROWS  = 2           !< the same screen by rows of shifted particles (shiftrows_copies, shiftrows_screen)
 integer,  parameter :: PMB_SCREEN_NREC  = 5           !< a screened pair's record: loss, width, rotation, shift in the reference's frame
@@ -56,7 +56,7 @@ real,     parameter :: PMB_LP           = 6.          !< matching limit (A)
 real,     parameter :: PMB_FALLOFF      = 40.         !< e-fold of the synthetic spectra's radial amplitude (shells)
 real,     parameter :: PMB_KV           = 300., PMB_CS = 2.7, PMB_FRACA = 0.1
 integer,  parameter :: PMB_SEED         = 20261021
-! the fill harness (suite=fills of polar_matching_bench; prob_align_batch_pipeline.md, level 2 of section 8): each
+! the fill harness (suite=fills of polar_matching_bench): each
 ! probabilistic route's batch pipeline (the fill, the selection and the extras of the matchers) on the synthetic
 ! data, in parts as the distributed parts run it, compared by particle and reference identity between thread
 ! counts, batch sizes and part counts
@@ -66,16 +66,16 @@ integer, parameter :: PMB_ROUTE_2D_DENSE   = 3 !< refine=prob on ptcl2D: the den
 integer, parameter :: PMB_ROUTE_2D_SPARSE  = 4 !< refine=prob_neigh on ptcl2D: the candidate stream (eul_prob_tab2D)
 integer, parameter :: PMB_ROUTE_3D_SEEDED  = 5 !< the dense table without the polar shift map (shift_sigma=0): the seed and its bank
 integer, parameter :: PMB_ROUTE_3D_NOSHIFT = 6 !< the dense table without shifts (trs=0)
-integer, parameter :: PMB_ROUTE_3D_STATE   = 7 !< refine=prob_neigh prob_neigh_mode=state: the representatives, the peaks, the pooled cells
+integer, parameter :: PMB_ROUTE_3D_STATE   = 7 !< refine=prob_neigh prob_neigh_mode=state: representatives, peaks, pooled cells
 integer, parameter :: PMB_ROUTE_3D_GEOM    = 8 !< refine=prob_neigh prob_neigh_mode=geom: the cones about the previous direction
 integer, parameter :: PMB_NROUTES          = 8
 ! the device the harness's calculator adopts before its references are memoised: none (the CPU route), the host
 ! stand-in (the port on the CPU kernels), or the GPU's through the calculator's factory
 integer, parameter :: PMB_DEVICE_NONE = 0, PMB_DEVICE_HOST = 1, PMB_DEVICE_GPU = 2
 real,    parameter :: PMB_TRS   = 3.   !< the fills' shift window (pixels); the polar shift map is on, as in production
-real,    parameter :: PMB_RES05 = 300. !< the insertion cone's FSC=0.5 resolution of every state (A): above the mask diameter, so that every refined entry is an eligible extra on random rows (the extras path is exercised)
+real,    parameter :: PMB_RES05 = 300. !< every state's FSC=0.5 resolution (A): above the mask diameter, so every refined entry is an eligible extra
 integer, parameter :: PMB_NDIFF = 7    !< the categories compare_fill_results counts
-! the neighbourhood route (decision 19): bgal's late stages (stage 8 of solve3D: box 256 at 1.275 A cropped to 162,
+! the neighbourhood route: bgal's late stages (stage 8 of solve3D: box 256 at 1.275 A cropped to 162,
 ! mask 180 A, lp 4.03 A, shells 2-81)
 integer, parameter :: PNB_PATH_REPS    = 1   !< (a) state's coarse pass: a block against every state's representatives
 integer, parameter :: PNB_PATH_MEMBERS = 2   !< (b) state's member pass: a pooled cell's members against its sub-block
@@ -104,8 +104,8 @@ type :: pmb_fill_result
     integer,  allocatable :: assign_ref(:)    !< (nptcls) the assigned reference
     integer,  allocatable :: assign_inpl(:)   !< (nptcls) its in-plane index
     real(sp), allocatable :: assign_vals(:,:) !< (4, nptcls) its distance, shift and posterior shift width
-    real(sp), allocatable :: extras(:,:,:)    !< (5, topk, nptcls) the weighted insertion's extras: reference, in-plane, shift, weight (3D)
-    integer               :: nptcls   = 0, nrefs = 0, nentries = 0 !< entries of the rows (dense: references x particles; sparse: the candidates)
+    real(sp), allocatable :: extras(:,:,:)    !< (5, topk, nptcls) the insertion's extras: reference, in-plane, shift, weight (3D)
+    integer               :: nptcls   = 0, nrefs = 0, nentries = 0 !< the rows' entries (dense: references x particles; sparse: candidates)
     integer               :: projs_ns = 0 !< the dense 3D fill's refined-reference budget (the iteration's model)
 end type pmb_fill_result
 
@@ -132,8 +132,8 @@ type :: polar_matching_bench
     real(sp),            allocatable :: dists(:,:)  !< table rows (nrefs, nptcls): the drawn distance
     integer,             allocatable :: irots(:,:)  !< and its in-plane rotation
     ! the benchmark memo: production's arrays rebuilt (first index the angular bin, shells kfromto(1):kfromto(2))
-    complex(sp),         allocatable :: ft_ref(:,:,:,:), ft_ref2(:,:,:,:)  !< (pftsz+1, k, nrefs, half)
-    complex(sp),         allocatable :: ft_ptcl_ctf(:,:,:), ft_ctf2(:,:,:) !< (pftsz+1, k, nptcls)
+    complex(sp),         allocatable :: ft_ref(:,:,:,:),    ft_ref2(:,:,:,:) !< (pftsz+1, k, nrefs, half)
+    complex(sp),         allocatable :: ft_ptcl_ctf(:,:,:), ft_ctf2(:,:,:)   !< (pftsz+1, k, nptcls)
     complex(sp),         allocatable :: gmat(:,:,:,:) !< layout 4 bin-major (2nk, nrefs, pftsz+1, half)
     real(dp),            allocatable :: wk8(:,:)      !< k/sigma2 (shell, half)
     real(dp),            allocatable :: norms(:)      !< wsqsum * 2 nrots per particle
@@ -149,7 +149,7 @@ type :: polar_matching_bench
     real(dp)                         :: t_parts(3)         = 0._dp !< last score's thread seconds per part (replica, matrix)
     logical                          :: with_prod_refs     = .false., with_memo = .false., with_gmat = .false., l_cc = .false.
     logical                          :: exists             = .false.
-    class(builder),      allocatable :: build !< the fill harness's toolbox (fill_route > 0): the same references and particles in build%pftc, the particle field of previous poses, the direction space
+    class(builder),      allocatable :: build !< the fill harness's toolbox (fill_route > 0)
     integer                          :: fill_route         = 0 !< the harness's route (PMB_ROUTE_*; 0: no harness)
     integer                          :: device_kind        = PMB_DEVICE_NONE !< the device of the harness's calculator
     type(gpu_budget),    allocatable :: gpu_share      !< the harness's share of the GPU (PMB_DEVICE_GPU)
@@ -213,16 +213,16 @@ type :: pnb_pass
     integer(int64)        :: nrows   = 0_int64             !< their particles, summed
     integer(int64)        :: ncols   = 0_int64             !< their references, summed
     integer(int64)        :: nslots  = 0_int64             !< the pairs their products computed (16 x 32 per tile)
-    integer               :: bsz(2)  = 0 !< the blocks of the halves (decision 3)
+    integer               :: bsz(2)  = 0 !< the blocks of the halves
 end type pnb_pass
 
-!> The neighbourhood route (decision 19 of prob_table_matrix_scoring.md): the candidates of fill_tab_subspace_range's
+!> The neighbourhood route: the candidates of fill_tab_subspace_range's
 !! state and geom modes on a direction space with its subspace map, scored by the per-pair routine and by the block
 !! kernel over the same pairs: (a) a block's particles against every state's representatives; (b) each pooled cell's
 !! members (every state's) against the particles of the block that pooled it; (c) each reachable cell's members
 !! against the particles of the block whose cone reaches it, the entries inside a particle's cone recorded and the
-!! others wasted. A cell's members are the list of one call, so that each reference keeps its column (decision 2's
-!! revision) whatever the block. The references are smooth over the directions and every particle is its previous
+!! others wasted. A cell's members are the list of one call, so that each reference keeps its column whatever
+!! the block. The references are smooth over the directions and every particle is its previous
 !! direction's reference, in-plane rotated, under its CTF and noise, so that the peaks lie about that direction
 type :: polar_neigh_bench
     private
@@ -240,7 +240,7 @@ type :: polar_neigh_bench
     integer,             allocatable :: rep_refs(:)             !< (a) every state's representatives, state-major in subspace order
     integer,             allocatable :: npooled(:), pooled(:,:) !< state mode: the particles' pooled cells (ncap, nptcls)
     integer,             allocatable :: mem_off(:), mem_ref(:)  !< (b) the members each particle scores (CSR, production's order)
-    integer,             allocatable :: mem_cell(:,:,:)         !< (b) where a pooled cell's members of a state start (ncap, nstates, nptcls)
+    integer,             allocatable :: mem_cell(:,:,:)         !< (b) the start of a pooled cell's members of a state (ncap, nstates, nptcls)
     logical,             allocatable :: reach(:,:) !< geom: the cells each particle's cone reaches (nsubs, nptcls)
     integer,             allocatable :: cone_off(:), cone_ref(:) !< (c) the references inside each particle's cone (CSR, ascending)
     integer                          :: nspace = 0, nstates = 0, nrefs = 0, nptcls = 0, nsubs = 0, npeak = 0, ncap = 0, nthr_max = 0
@@ -677,8 +677,8 @@ contains
 
     end subroutine new
 
-    !> The dense rows of the harness's calculator on its device against the block kernel's (the measures of the
-    !! MLX plan's section 6, compare_device_rows), per half: in tiles of the device's capacity; whether a second run
+    !> The dense rows of the harness's calculator on its device against the block kernel's (compare_device_rows),
+    !! per half: in tiles of the device's capacity; whether a second run
     !! gives the same bytes; whether tiles of tile2 particles do (a pair's row must not depend on its tile). us_host
     !! and us_dev are the wall microseconds a pair of the block kernel at the full team and of the device's tiles;
     !! over_refs is the largest peak of MLX's memory during one of its tiles less the resident references (-1 when the
@@ -2260,7 +2260,7 @@ contains
         end select
     end function pmb_route_name
 
-    ! ---- the neighbourhood route (decision 19) ----
+    ! ---- the neighbourhood route ----
 
     !> The route's case: nspace directions of point group pgrp with nsubs representatives (solve3D's subspace map), nstates
     !! states, nptcls particles for teams of up to nthr_max threads; the candidates of the state mode (the per-pair
@@ -2724,8 +2724,8 @@ contains
 
     end subroutine pool_particles
 
-    !> decision 18's order (by half, even first, then by the cell of the previous direction, then by index) cut into
-    !! decision 3's blocks per half, B = min(PFTC_BLOCK_NB, max(4, n_half / (2 nteam)))
+    !> The particles in cell order (by half, even first, then by the cell of the previous direction, then by index)
+    !! cut into blocks per half, B = min(PFTC_BLOCK_NB, max(4, n_half / (2 nteam)))
     subroutine neigh_blocks( self, nteam, porder, blocks, bsz )
         class(polar_neigh_bench), intent(in)    :: self
         integer,                  intent(in)    :: nteam
@@ -2763,8 +2763,8 @@ contains
 
     !> One pass of a path on a team of nthr threads at the particles' temperatures times tscale: the per-pair routine
     !! (a thread takes a particle and scores its pairs in production's order, gen_posterior_val) or the block kernel
-    !! (a thread takes a block of decision 18's order and scores it as the path does); the entries in res (npairs).
-    !! With l_cellorder the per-pair routine takes the blocks of decision 18's order instead of single particles, as a
+    !! (a thread takes a block of the cell order and scores it as the path does); the entries in res (npairs).
+    !! With l_cellorder the per-pair routine takes the blocks of the cell order instead of single particles, as a
     !! fill in blocks would score a path left on it (reported, not judged)
     subroutine score_path( self, path, l_block, nthr, tscale, res, l_cellorder )
         class(polar_neigh_bench), intent(inout) :: self

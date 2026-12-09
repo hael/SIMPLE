@@ -58,6 +58,7 @@ contains
         if( route%needs_look() )then
             t_look = tic()
             call gpu%new
+            call traffic%called_by_look(gpu%library_calls())
             call route%look(gpu%is_usable(), gpu%has_kernels(), gpu%why_not())
             call traffic%add_startup(GPU_START_LOOK, real(toc(t_look), dp))
             if( route%on_gpu() )then

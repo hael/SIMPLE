@@ -3,7 +3,7 @@ module simple_gpu_traffic_tester
 use, intrinsic :: iso_fortran_env, only: int64, real64
 use simple_defs,                   only: GIB
 use simple_gpu_budget,             only: gpu_budget
-use simple_gpu_traffic,            only: gpu_traffic, gpu_library_calls, GPU_SENT_REFS, GPU_SENT_PTCLS, GPU_FETCHED_DENSE, &
+use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_REFS, GPU_SENT_PTCLS, GPU_FETCHED_DENSE, &
     &GPU_START_REFS
 use simple_test_utils,             only: assert_true, assert_int
 implicit none
@@ -47,23 +47,22 @@ contains
         call b%kill
     end subroutine test_budget
 
-    !> calls, bytes by kind and start-up seconds add up per object; the process's tally follows every object's
-    !! calls; of the memory figures a device notes the largest peak and the last active one are kept; a new object
+    !> calls, bytes by kind and start-up seconds add up per object; the look's calls are counted beside the
+    !! device's; of the memory figures a device notes the largest peak and the last active one are kept; a new object
     !! starts at zero with no memory noted, and a record without calls is one line
     subroutine test_counters()
         type(gpu_traffic)  :: a, b
-        integer(int64)     :: tally0
         integer            :: funit, ios, nlines
         character(len=256) :: line, last
         write(*,'(A)') 'test_counters'
-        tally0 = gpu_library_calls()
         call a%new
         call b%new
         call a%called(3)
         call b%called(2)
         call a%called(1)
         call assert_true(a%calls() == 4_int64 .and. b%calls() == 2_int64, 'each object counts its own calls')
-        call assert_true(gpu_library_calls() - tally0 == 6_int64, 'the process tally counts every object''s calls')
+        call a%called_by_look(1)
+        call assert_true(a%calls() == 4_int64 .and. a%all_calls() == 5_int64 .and. b%all_calls() == 2_int64, 'the look''s calls are counted beside the device''s')
         call a%add_sent(GPU_SENT_REFS, 1000_int64)
         call a%add_sent(GPU_SENT_REFS, 24_int64)
         call a%add_sent(GPU_SENT_PTCLS, 7_int64)
@@ -87,7 +86,7 @@ contains
         call a%new
         call assert_true(a%calls() == 0_int64 .and. a%bytes_sent(GPU_SENT_REFS) == 0_int64, 'a new object starts at zero')
         call assert_true(a%peak_bytes() == -1_int64 .and. a%active_bytes() == -1_int64, 'and with no memory figure noted')
-        ! a pass that made no call writes the process's tally alone
+        ! a pass that made no call writes its count alone
         open(newunit=funit, status='scratch', action='readwrite')
         call a%write_bench(funit, 'test')
         rewind(funit)
@@ -100,7 +99,7 @@ contains
         end do
         close(funit)
         call assert_int(1, nlines, 'a pass without calls writes one line')
-        if( nlines == 1 ) call assert_true(index(last, 'GPU library calls (process)') > 0, 'which is the process''s calls')
+        if( nlines == 1 ) call assert_true(index(last, 'GPU library calls (look and pass)') > 0, 'which is its calls with its look''s')
         call a%kill
         call b%kill
     end subroutine test_counters

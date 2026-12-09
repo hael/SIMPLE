@@ -15,7 +15,7 @@ public :: run_all_eul_prob_fill_tests, run_all_eul_prob_fill_matrix_tests
 
 ! six particles a state at four states: the table counts a state populated from five
 integer, parameter :: NSPACE = 20, NPTCLS = 24, NTHR_TEAM = 4
-! the changed-draw rule's cap a table (doc/implementation_notes/planned/mlx_backend_polar_matching.md, decision 44)
+! the changed-draw rule's cap a table
 integer, parameter :: CHANGED_PER_10000 = 10, CHANGED_SMALL = 2
 
 contains

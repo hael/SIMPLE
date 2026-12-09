@@ -2582,6 +2582,28 @@ Asked of the code in master's working tree before its commit; each answered with
    scenario (each scenario's calls and order unchanged), and `test_stops` as a loop over a table of scenario,
    process name, expected status and message. The five cases and their five assertions are the same; the
    tester is 50 lines shorter.
+6. After the commit, three module variables the run had added, on the maintainer's word (the first "inserted in
+   the middle of a long list of parameter constants", then "fix those too"). None is left:
+   the bench's `device_failures` is a local of its entry, passed to `device_case`; the node test's key comes
+   through its entry (`run_all_gpu_node_tests` for `auto`, `run_all_gpu_node_required_tests` for `yes`, both
+   on one private `test_gpu_node(key)`) and `set_gpu_node_key` is gone; the traffic's process-wide tally of
+   library calls is gone with `gpu_library_calls` and `tally_library_calls`. The look counts its own calls
+   (`gpu_device%library_calls`), the pass hands them to its traffic (`called_by_look`), and the bench record's
+   first line is "GPU library calls (look and pass)", the device's calls with the look's, where it was
+   "GPU library calls (process)". A pass with the key off still writes 0 there. In a process that runs
+   several passes the line is now each pass's count and no longer a running total. `simple_gpu_device` no
+   longer imports the traffic.
+7. The maintainer's style edits in `simple_polar_matching_bench.f90` (2026-12-09), and "comments should be short
+   and self-contained, not refer to other docs. This is a rule that should apply to the whole library", with
+   "this should be extended rather than you layering something else on top of what already exists". Done in the
+   existing machinery: `scripts/align_fortran_decls.py` aligns a type's components by type, attributes and
+   `::`, also across a group comment; neighbouring trailing comments share a column while their code lengths
+   lie within 12 columns; a continued declaration is a run of its own; an OpenMP-guarded import joins the
+   imports. Its fixtures follow (19), and the library was formatted with it: whitespace only in 407 sources.
+   The skills `simple-fortran-style` and `simple-modern-fortran` state the rules, the second the comment rule,
+   and `doc/how2s/how2write_agent_plans.md` tells a plan to keep its numbers out of the code. The bench module
+   and the MLX work's own files cite no document any more. Not done: the 500 or so other comment lines of the
+   library that cite a document, and a gate check for the rule.
 
 With these: `scripts/fsrc.py` lists a tracked Fortran file only while it is in the working tree, so the
 layout check does not stop on a file deleted and not yet staged.

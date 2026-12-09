@@ -11,19 +11,18 @@ use simple_bench_io,             only: load_average
 implicit none
 #include "simple_local_flags.inc"
 
-character(len=*), parameter :: MATCHBENCH_TSV  = 'polar_matching_bench.tsv'
-character(len=*), parameter :: MATCHCHECK_TSV  = 'polar_matching_check.tsv'
-character(len=*), parameter :: BLOCKCHECK_TSV  = 'polar_block_check.tsv'
-character(len=*), parameter :: IDENTITY_TSV    = 'polar_kernel_identity.tsv'
-character(len=*), parameter :: FILLS_TSV       = 'polar_fill_identity.tsv'
-character(len=*), parameter :: NEIGH_TSV       = 'polar_neigh_bench.tsv'
-character(len=*), parameter :: NEIGHCHECK_TSV  = 'polar_neigh_check.tsv'
-character(len=*), parameter :: SHIFTMAP_TSV    = 'polar_shiftmap_bench.tsv'
-character(len=*), parameter :: ROWS_TSV        = 'polar_rows_bench.tsv'
-character(len=*), parameter :: ROWSCHECK_TSV   = 'polar_rows_check.tsv'
-character(len=*), parameter :: DEVICECHECK_TSV = 'polar_mlx_check.tsv'
-integer,          parameter :: NPTCLS_DEVICE   = 256 !< particles of suite mlx unless nptcls is given
-integer :: device_failures = 0 !< suite mlx: the halves that failed, over its cases
+character(len=*), parameter :: MATCHBENCH_TSV    = 'polar_matching_bench.tsv'
+character(len=*), parameter :: MATCHCHECK_TSV    = 'polar_matching_check.tsv'
+character(len=*), parameter :: BLOCKCHECK_TSV    = 'polar_block_check.tsv'
+character(len=*), parameter :: IDENTITY_TSV      = 'polar_kernel_identity.tsv'
+character(len=*), parameter :: FILLS_TSV         = 'polar_fill_identity.tsv'
+character(len=*), parameter :: NEIGH_TSV         = 'polar_neigh_bench.tsv'
+character(len=*), parameter :: NEIGHCHECK_TSV    = 'polar_neigh_check.tsv'
+character(len=*), parameter :: SHIFTMAP_TSV      = 'polar_shiftmap_bench.tsv'
+character(len=*), parameter :: ROWS_TSV          = 'polar_rows_bench.tsv'
+character(len=*), parameter :: ROWSCHECK_TSV     = 'polar_rows_check.tsv'
+character(len=*), parameter :: DEVICECHECK_TSV   = 'polar_mlx_check.tsv'
+integer,          parameter :: NPTCLS_DEVICE     = 256          !< particles of suite mlx unless nptcls is given
 integer,          parameter :: NSPACE_FILLS      = 200          !< directions of suite fills unless nspace is given
 integer,          parameter :: NSTATES_FILLS(2)  = [1, 2]       !< its states unless nstates is given
 integer,          parameter :: NPTCLS_FILLS      = 64           !< its particles unless nptcls is given
@@ -51,13 +50,13 @@ integer,          parameter :: NSTATES_MAPS(1)   = [4]          !< its states un
 integer,          parameter :: NCAND_MAPS        = 16           !< its candidate references per particle (at most nrefs)
 integer,          parameter :: NCHECK_MAPS       = 64           !< its team identity: particles compared at one thread and the full team
 integer,          parameter :: NSTATES_ROWS(2)   = [1, 4]       !< suite rows: its states unless nstates is given
-integer,          parameter :: ROWS_POOLS(4)     = [16, 64, 80, 256] !< its pools (decision 7 of polar_shift_rows_and_patch.md)
+integer,          parameter :: ROWS_POOLS(4)     = [16, 64, 80, 256] !< its pools
 integer,          parameter :: ROWS_POOL_VERDICT = 80     !< the pool of the verdict, the agreement's and the outcome's
 integer,          parameter :: ROWS_PAIRS_THREAD = 1100   !< pooled pairs a thread per timed screen
 integer,          parameter :: NCHECK_ROWS       = 32     !< particles of the agreement and of the team identity
 integer,          parameter :: NOUTCOME_ROWS     = 192    !< particles of the refinement's outcome
-real(dp),         parameter :: ROWS_AGREE_TOL    = 1.d-4  !< the agreement at whole direction steps (plan, section 6; frozen)
-real(dp),         parameter :: ROWS_OUTCOME_LOGP = 0.01d0 !< the outcome's resolution in log-probability (plan, section 6; frozen)
+real(dp),         parameter :: ROWS_AGREE_TOL    = 1.d-4  !< the agreement at whole direction steps (frozen)
+real(dp),         parameter :: ROWS_OUTCOME_LOGP = 0.01d0 !< the outcome's resolution in log-probability (frozen)
 
 contains
 
@@ -70,10 +69,11 @@ contains
         type(string) :: suite, fftw_plans
         integer      :: nptcls, nthr_max, ispace, istate
         logical      :: l_check, l_identity, l_fills, l_neigh, l_maps, l_measure, l_planner, l_rows, l_device
-        integer      :: ipg
+        integer      :: ipg, device_failures
         suite    = ''
         nptcls   = 2000
         nthr_max = 1
+        device_failures = 0
         !$ nthr_max = omp_get_num_procs()
         if( cline%defined('suite')  ) suite    = cline%get_carg('suite')
         if( cline%defined('nptcls') ) nptcls   = cline%get_iarg('nptcls')
@@ -188,7 +188,7 @@ contains
                 else if( l_rows )then
                     call rows_case(nspaces(ispace), nstates_list(istate), nptcls, nthrs, l_measure)
                 else if( l_device )then
-                    call device_case(nspaces(ispace), nstates_list(istate), nptcls, nthr_max)
+                    call device_case(nspaces(ispace), nstates_list(istate), nptcls, nthr_max, device_failures)
                     if( ispace == size(nspaces) .and. istate == size(nstates_list) .and. device_failures > 0 )&
                         &THROW_HARD('the device''s dense rows fail their acceptance; see '//DEVICECHECK_TSV)
                 else if( l_identity )then
@@ -445,7 +445,7 @@ contains
             &' us/map/thread, ', maps_per_s, ' maps/s'
     end subroutine time_maps
 
-    !> The maps' screen against the rows of shifted particles on one case (decision 7 of polar_shift_rows_and_patch.md): per
+    !> The maps' screen against the rows of shifted particles on one case: per
     !! map and pool both forms on the same particles and pools, interleaved per team (best of NREPS); at the verdict's pool
     !! the agreement at whole direction steps, the rows' team identity and the refinement's outcome under either screen
     subroutine rows_case( nspace, nstates, nptcls, nthrs, l_measure )
@@ -532,7 +532,7 @@ contains
                     call write_rows_check(MAPNAMES(imap), nspace, nstates, npool, 'rows_team_identity', nchk*npool,&
                         &real(ndiff,dp), 0._dp, ndiff == 0)
                 endif
-                ! the refinement's outcome under either screen (section 6's sign rule) and its team identity
+                ! the refinement's outcome under either screen (the sign rule) and its team identity
                 nuse = min(NOUTCOME_ROWS, nptcls)
                 call bench%screen_outcome(MAPS(imap), PMB_SCREEN_MAP,  maxval(nthrs), nuse, npool, e_map,  f_map,  tph)
                 call bench%screen_outcome(MAPS(imap), PMB_SCREEN_ROWS, maxval(nthrs), nuse, npool, e_rows, f_rows, tph)
@@ -874,12 +874,13 @@ contains
     !! kernel on the same pairs, keys and temperatures) plus two and at most 10 in 10,000 pairs, invalid entries
     !! invalid on both sides, the same bytes from a second run and from tiles of another size. Rows of
     !! polar_mlx_check.tsv; the run fails on any of them, and on MLX's peak memory less the resident references
-    !! above the budget's tile (decision 48 of the MLX plan). The times are reported, never judged
-    subroutine device_case( nspace, nstates, nptcls, nthr_max )
+    !! above the budget's tile. The times are reported, never judged
+    subroutine device_case( nspace, nstates, nptcls, nthr_max, nfailed )
         use, intrinsic :: iso_fortran_env,        only: int64
         use simple_polar_matching_bench,          only: PMB_DEVICE_GPU
         use simple_test_pftc_host_device_fixture, only: device_rows_agreement
-        integer, intent(in) :: nspace, nstates, nptcls, nthr_max
+        integer, intent(in)    :: nspace, nstates, nptcls, nthr_max
+        integer, intent(inout) :: nfailed !< the suite's halves that failed, over its cases
         integer,                     parameter           :: TILE_OTHER = 7
         class(polar_matching_bench), allocatable, target :: bench
         type(device_rows_agreement) :: agree(2)
@@ -929,10 +930,10 @@ contains
         call bench%kill
         deallocate(bench)
         ! every case is run and written before the suite fails
-        device_failures = device_failures + nfail
+        nfailed = nfailed + nfail
     end subroutine device_case
 
-    !> The frozen-input harness of the probabilistic routes (prob_align_batch_pipeline.md, level 2 of section 8): each
+    !> The frozen-input harness of the probabilistic routes: each
     !! route's batch pipeline (the fill, the selection and the extras the matchers run, in parts as the distributed
     !! parts run it) on the bench's synthetic references and particles at one thread, one batch and one part (the
     !! reference), then repeated as it is, at the full team, in batches of a third, in three parts, all three together,
@@ -1045,11 +1046,11 @@ contains
         if( nover > 0 ) THROW_HARD('the dense fill refines more than a state''s share or the budget')
     end subroutine check_dense_refinement
 
-    !> The neighbourhood route of one case (decision 19 of prob_table_matrix_scoring.md): per path and team (the full one,
+    !> The neighbourhood route of one case: per path and team (the full one,
     !! then one thread), NEIGH_NREPS repeats of the per-pair routine and of the block path at the particles' temperatures
     !! (timed; their entries against the first repeat at the full team), and the per-pair routine over the blocks of
-    !! decision 18's order (reported: how a fill in blocks would score a path left per pair); the block path once at a
-    !! team of NEIGH_TEAM_ID (identity); then the check (rulings R7): at the temperature scale that makes the draw the best
+    !! the cell order (reported: how a fill in blocks would score a path left per pair); the block path once at a
+    !! team of NEIGH_TEAM_ID (identity); then the check: at the temperature scale that makes the draw the best
     !! rotation, the best rotations differ in at most max(1, BLOCK_FLIP_RATE of the pairs) and the distances lie
     !! within BLOCK_RTOL where they agree; the drawn rotations' differences at the particles' temperatures are reported
     subroutine neigh_case( nspace, nstates, pgrp, nptcls, nthr_max )

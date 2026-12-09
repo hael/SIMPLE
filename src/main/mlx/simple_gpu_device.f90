@@ -1,8 +1,7 @@
 !@descr: the node's GPU: what it is, whether this process can use it, and its description for a log
 ! The one module outside a class's device folder and its factory that names mlx-fortran (under USE_MLX): the look
 ! at the node happens before any device exists. Host code imports this module, never mlxf. The usability check
-! is mlx-fortran's gpu_usable (its doc/how2s/how2use_from_simple.md): four checked calls, none of which can stop
-! the process. Domain model: doc/implementation_notes/planned/mlx_backend_polar_matching.md.
+! is mlx-fortran's gpu_usable: four checked calls, none of which can stop the process.
 module simple_gpu_device
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_string,                 only: string
@@ -12,7 +11,6 @@ use mlxf,                          only: mlx_array, mlx_to, mlx_last_error, mlx_
     &mlx_device_count, mlx_set_default_device, mlx_default_device, mlx_device_info_string, &
     &mlx_device_info_size, mlx_from_checked, mlx_custom_kernel, mlx_custom_kernel_spec, matmul, &
     &MLX_DEVICES, mlxf_build_description, mlxf_runtime_description
-use simple_gpu_traffic,            only: tally_library_calls
 #endif
 implicit none
 
@@ -30,6 +28,7 @@ type :: gpu_device
     integer(int64)                :: max_buffer_length = -1
     integer(int64)                :: max_working_set   = -1
     integer                       :: ndevices          = 0
+    integer                       :: ncalls            = 0       ! the calls into the library the look made, counted whole
     logical                       :: usable            = .false. ! opens, takes an upload and evaluates
     logical                       :: kernels           = .false. ! compiles and runs a custom kernel
     logical                       :: full_products     = .false. ! the library's matrix products are full float32 (described, never required)
@@ -42,6 +41,7 @@ type :: gpu_device
     procedure          :: why_not
     procedure          :: memory_bytes
     procedure          :: largest_buffer_bytes
+    procedure          :: library_calls
     procedure          :: kill
     procedure, private :: probe
 end type gpu_device
@@ -162,6 +162,12 @@ contains
         if( largest_buffer_bytes <= 0 ) largest_buffer_bytes = -1
     end function largest_buffer_bytes
 
+    !> the calls into the library the look made (none in a build without MLX)
+    integer function library_calls( self )
+        class(gpu_device), intent(in) :: self
+        library_calls = self%ncalls
+    end function library_calls
+
     subroutine kill( self )
         class(gpu_device), intent(inout) :: self
         if( allocated(self%backend)      ) deallocate(self%backend)
@@ -174,6 +180,7 @@ contains
         self%max_buffer_length = -1
         self%max_working_set   = -1
         self%ndevices          = 0
+        self%ncalls            = 0
         self%usable            = .false.
         self%kernels           = .false.
         self%full_products     = .false.
@@ -218,7 +225,7 @@ contains
         endif
         call gpu_usable(self%usable, self%kernels, self%full_products, self%why)
         ! the look is counted whole: the process has spoken to the library
-        call tally_library_calls(1)
+        self%ncalls = 1
 #else
         self%backend      = 'none'
         self%name         = ''

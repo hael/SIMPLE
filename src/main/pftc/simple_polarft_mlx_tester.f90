@@ -359,7 +359,7 @@ contains
     !> The dense rows on the GPU against the block kernel's, on random references and particles that cross a
     !! reference tile and an engine tile, both halves, one particle's image not a number: the row minima and the
     !! distances drawn at the same rotation within 2e-6 of the row's largest distance, the changed draws at the rate
-    !! of the host's own two kernels (decision 44), invalid entries invalid on both sides; the same bytes from a
+    !! of the host's own two kernels, invalid entries invalid on both sides; the same bytes from a
     !! second run and from tiles of another size
     subroutine test_gpu_rows()
         integer,             parameter           :: NR = 300, NP = 180

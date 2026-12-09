@@ -1,13 +1,13 @@
 !@descr: what crosses between SIMPLE and the GPU library in one pass: calls, bytes by kind, start-up seconds, memory
 ! A step with a GPU route counts on one of these and prints it in its bench record. The object stores and
 ! reports; it speaks to no library: the device that works for the pass records in it what it sent and fetched,
-! its calls and the library's memory figures at its own steps. Beside the object a process-wide tally counts
-! every call into the library, so that a run on the CPU route can show that it made none.
+! its calls and the library's memory figures at its own steps. The pass's look at the node makes calls no device
+! makes: the pass counts them here too, so that a pass on the CPU route can show that it made none.
 module simple_gpu_traffic
 use, intrinsic :: iso_fortran_env, only: int64, real64
 implicit none
 
-public :: gpu_traffic, gpu_library_calls, tally_library_calls
+public :: gpu_traffic
 public :: GPU_SENT_REFS, GPU_SENT_PTCLS, GPU_SENT_PAIRS, GPU_SENT_VARIATES, GPU_FETCHED_DENSE, GPU_FETCHED_SCREEN
 public :: GPU_START_LOOK, GPU_START_DEVICE, GPU_START_REFS
 private
@@ -22,12 +22,10 @@ character(len=*), parameter :: SENT_NAMES(NSENT) = [character(len=15) :: 'refere
 character(len=*), parameter :: FETCHED_NAMES(NFETCHED) = [character(len=14) :: 'dense results', 'screen results']
 character(len=*), parameter :: START_NAMES(NSTART)     = [character(len=15) :: 'look at the GPU', 'device', 'references']
 
-! every call into the library by this process, whoever made it
-integer(int64) :: process_calls = 0_int64
-
 type :: gpu_traffic
     private
     integer(int64) :: ncalls            = 0_int64
+    integer(int64) :: nlook             = 0_int64  !< the calls of the pass's look at the node
     integer(int64) :: sent(NSENT)       = 0_int64
     integer(int64) :: fetched(NFETCHED) = 0_int64
     real(real64)   :: startup(NSTART)   = 0._real64
@@ -36,11 +34,13 @@ type :: gpu_traffic
   contains
     procedure :: new
     procedure :: called
+    procedure :: called_by_look
     procedure :: add_sent
     procedure :: add_fetched
     procedure :: add_startup
     procedure :: note_memory
     procedure :: calls
+    procedure :: all_calls
     procedure :: bytes_sent
     procedure :: bytes_fetched
     procedure :: startup_seconds
@@ -52,17 +52,6 @@ end type gpu_traffic
 
 contains
 
-    !> the calls into the library this process has made
-    integer(int64) function gpu_library_calls()
-        gpu_library_calls = process_calls
-    end function gpu_library_calls
-
-    !> n calls into the library that no traffic object counts (the look at the node)
-    subroutine tally_library_calls( n )
-        integer, intent(in) :: n
-        process_calls = process_calls + int(n, int64)
-    end subroutine tally_library_calls
-
     subroutine new( self )
         class(gpu_traffic), intent(inout) :: self
         call self%kill
@@ -72,9 +61,15 @@ contains
     subroutine called( self, n )
         class(gpu_traffic), intent(inout) :: self
         integer,            intent(in)    :: n
-        self%ncalls   = self%ncalls   + int(n, int64)
-        process_calls = process_calls + int(n, int64)
+        self%ncalls = self%ncalls + int(n, int64)
     end subroutine called
+
+    !> n calls into the library made by the pass's look at the node, before any device exists
+    subroutine called_by_look( self, n )
+        class(gpu_traffic), intent(inout) :: self
+        integer,            intent(in)    :: n
+        self%nlook = self%nlook + int(n, int64)
+    end subroutine called_by_look
 
     subroutine add_sent( self, kind, nbytes )
         class(gpu_traffic), intent(inout) :: self
@@ -112,6 +107,12 @@ contains
         calls = self%ncalls
     end function calls
 
+    !> the device's calls and the look's
+    integer(int64) function all_calls( self )
+        class(gpu_traffic), intent(in) :: self
+        all_calls = self%ncalls + self%nlook
+    end function all_calls
+
     integer(int64) function bytes_sent( self, kind )
         class(gpu_traffic), intent(in) :: self
         integer,            intent(in) :: kind
@@ -142,13 +143,13 @@ contains
         active_bytes = self%active
     end function active_bytes
 
-    !> the pass's lines of a bench record: the process's calls always, the rest when this pass made any
+    !> the pass's lines of a bench record: its calls with its look's always, the rest when its device made any
     subroutine write_bench( self, fnr, label )
         class(gpu_traffic), intent(in) :: self
         integer,            intent(in) :: fnr
         character(len=*),   intent(in) :: label
         integer :: i
-        write(fnr,'(a,i0)') key('GPU library calls (process)'), process_calls
+        write(fnr,'(a,i0)') key('GPU library calls (look and pass)'), self%ncalls + self%nlook
         if( self%ncalls < 1 ) return
         write(fnr,'(a,i0)') key('GPU library calls (pass)'), self%ncalls
         do i = 1, NSTART
@@ -178,6 +179,7 @@ contains
     subroutine kill( self )
         class(gpu_traffic), intent(inout) :: self
         self%ncalls  = 0_int64
+        self%nlook   = 0_int64
         self%sent    = 0_int64
         self%fetched = 0_int64
         self%startup = 0._real64

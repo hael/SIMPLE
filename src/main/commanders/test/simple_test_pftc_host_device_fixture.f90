@@ -169,8 +169,8 @@ contains
     end subroutine kill
 
     !> The dense rows of particles iptcls (one half, l_even) against references irefs from the calculator's device,
-    !! in tiles of tile_size particles, beside the block kernel's on the host: the measures of section 6 of the MLX
-    !! plan. scope is the calculator's draw scope. dd, di and dm return the device's drawn distances, rotations and
+    !! in tiles of tile_size particles, beside the block kernel's on the host.
+    !! scope is the calculator's draw scope. dd, di and dm return the device's drawn distances, rotations and
     !! row minima
     subroutine compare_device_rows( calc, scope, l_even, n, iptcls, nr, irefs, tile_size, agree, dd, di, dm, l_control )
         use simple_pftc_device, only: pftc_tile
@@ -269,7 +269,7 @@ contains
 
     end subroutine compare_device_rows
 
-    !> the changed draws' rule (decision 44 of the MLX plan): the device's changed draws against the block kernel at
+    !> the changed draws' rule: the device's changed draws against the block kernel at
     !! most twice the control's plus two, and at most 10 in 10,000 pairs; the control must have been counted
     pure logical function draws_within_rate( self )
         class(device_rows_agreement), intent(in) :: self
