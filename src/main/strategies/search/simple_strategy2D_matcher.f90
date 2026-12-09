@@ -571,7 +571,7 @@ contains
             rt_tot = toc(t_tot)
             peak_rss = get_peak_rss_bytes()
             peak_rss_gib = -1.0_real64
-            if( peak_rss >= 0_int64 ) peak_rss_gib = real(peak_rss,real64) / real(1024_int64**3,real64)
+            if( peak_rss >= 0_int64 ) peak_rss_gib = real(peak_rss,real64) / real(GIB,real64)
             ! every partition writes its own report, so worker time and load imbalance can be aggregated
             call open_bench_report(fnr, 'REFINE2D', iter=which_iter, part=p_ptr%part, numlen=p_ptr%numlen)
             write(fnr,'(a)') '*** BENCHMARK CONTEXT ***'

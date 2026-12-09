@@ -2,7 +2,8 @@
 module simple_eul_prob_tab_utils
 use, intrinsic :: iso_fortran_env, only: int64
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use simple_defs,                   only: TINY, dp, DPI, PI, logfhandle
+use simple_defs,                   only: TINY, dp, DPI, PI, logfhandle, EXP_NEG_XCUT
+use simple_defs_pftc,              only: PFTC_DIST_VALID_BELOW
 use simple_linalg,                 only: rad2deg
 use simple_error,                  only: simple_exception
 use simple_math,                   only: hpsort, exp_neg_array, sum_compensated, cumsum_compensated
@@ -432,6 +433,8 @@ type :: prob_fill_profile
     integer(int64) :: rows_counts(3)    = 0_int64 !< and its copies made, rows reduced, pairs screened
     integer(int64) :: rows_map_pairs(3) = 0_int64 !< the pairs screened on the full/disk/window map's lattice
     integer(int64) :: fit_counts(0:5)   = 0_int64 !< quadratic grid step: (0) fits kept, (1:5) fallbacks per reason; all zero in a single-state table
+    integer(int64) :: tiles             = 0_int64 !< tiles scored on the calculator's device (the tile fill; 0: the block fill)
+    real(dp)       :: tile_times(2)     = 0.d0 !< the submitting thread's seconds: the tiles' submits, their collects
     !> Is the refinement budget binding? Per particle of the dense fill, the rank in the unrefined row of the entry
     !! that is lowest after the shift refinement: (0) rank 1, the unrefined argmin kept; (1:10) the rank by decile
     !! of the refined count projs_ns (rank 1 is in decile 1); (11) an unrefined entry below every refined one. Mass
@@ -915,14 +918,13 @@ contains
         integer,                  intent(in)    :: n
         real,                     intent(in)    :: dists(n), temp
         real, allocatable :: tmp(:)
-        real    :: dmin, invalid
+        real    :: dmin
         integer :: r, nvalid, need
         if( .not. (temp > 0.) ) return
-        invalid = 0.1 * huge(invalid)
         nvalid  = 0
         dmin    = huge(dmin)
         do r = 1,n
-            if( ieee_is_finite(dists(r)) .and. dists(r) < invalid )then
+            if( ieee_is_finite(dists(r)) .and. dists(r) < PFTC_DIST_VALID_BELOW )then
                 nvalid = nvalid + 1
                 dmin   = min(dmin, dists(r))
             endif
@@ -935,7 +937,7 @@ contains
             call move_alloc(tmp, self%dists)
         endif
         do r = 1,n
-            if( ieee_is_finite(dists(r)) .and. dists(r) < invalid )then
+            if( ieee_is_finite(dists(r)) .and. dists(r) < PFTC_DIST_VALID_BELOW )then
                 self%nvals             = self%nvals + 1
                 self%dists(self%nvals) = dists(r) - dmin
             endif
@@ -965,7 +967,7 @@ contains
             s = 0.d0
             do k = self%offs(irow), self%offs(irow + 1) - 1
                 a = real(beta,dp) * real(self%temps(irow),dp) * real(self%dists(k),dp)
-                if( a < 80.d0 )then
+                if( a < real(EXP_NEG_XCUT,dp) )then
                     e = exp(-a)
                     z = z + e
                     s = s + a * e
@@ -1029,11 +1031,9 @@ contains
         logical,                   intent(in)    :: l_refined(n)
         real(dp) :: m_draw(self%nstates), m_phys(self%nstates), dmin_s(self%nstates), wsum(self%nstates)
         real(dp) :: wunref(self%nstates), dmin
-        real     :: invalid
         integer  :: r, s, nvalid
         if( self%nstates < 1 ) return
         if( .not. (temp > 0.) ) return
-        invalid = 0.1 * huge(invalid)
         dmin   = huge(dmin)
         dmin_s = huge(dmin)
         nvalid = 0
@@ -1075,14 +1075,14 @@ contains
             integer, intent(in) :: r_loc
             valid = .false.
             if( states_c(r_loc) < 1 .or. states_c(r_loc) > self%nstates ) return
-            valid = ieee_is_finite(dists(r_loc)) .and. dists(r_loc) < invalid
+            valid = ieee_is_finite(dists(r_loc)) .and. dists(r_loc) < PFTC_DIST_VALID_BELOW
         end function valid
 
         !> exp(-a), 0 below exp(-80) as in draw_posterior_row
         real(dp) function weight( a )
             real(dp), intent(in) :: a
             weight = 0.d0
-            if( a < 80.d0 ) weight = exp(-a)
+            if( a < real(EXP_NEG_XCUT,dp) ) weight = exp(-a)
         end function weight
 
         !> the entropy of the normalised masses (the row mode's state holds at least weight 1)
@@ -1291,6 +1291,15 @@ contains
         real(dp) :: ts_sum
         if( fill%nptcls < 1 ) return
         write(fnr,'(a,i0)') key('fill particles'), fill%nptcls
+        if( fill%tiles > 0 )then
+            ! the dense rows came from the calculator's device, tile by tile
+            write(fnr,'(a,a)')       key('fill route'), 'tiles'
+            write(fnr,'(a,i0)')      key('fill tiles'), fill%tiles
+            write(fnr,'(a,1x,f0.4)') key('fill tile submits (s)'), fill%tile_times(1)
+            write(fnr,'(a,1x,f0.4)') key('fill tile collects (s)'), fill%tile_times(2)
+        else
+            write(fnr,'(a,a)')       key('fill route'), 'blocks'
+        endif
         if( fill%nscored > 0 )then
             ! a neighbourhood table (and the 2D prob_neigh table) scores a different set of references per particle
             write(fnr,'(a,i0)') key('fill scored references (all)'), fill%nscored
@@ -1831,15 +1840,14 @@ contains
         real(dp), intent(in)    :: u
         integer,  intent(out)   :: which
         real,     intent(out)   :: dist
-        real    :: wsum, tgt, prefix(n), dmin, invalid
+        real    :: wsum, tgt, prefix(n), dmin
         integer :: r, imin
-        invalid = 0.1 * huge(invalid)
         which   = 0
         dist    = huge(dist)
         imin    = 0
         dmin    = huge(dmin)
         do r = 1,n
-            if( ieee_is_finite(dists(r)) .and. dists(r) < invalid )then
+            if( ieee_is_finite(dists(r)) .and. dists(r) < PFTC_DIST_VALID_BELOW )then
                 if( dists(r) < dmin )then
                     dmin = dists(r)
                     imin = r
@@ -1848,7 +1856,7 @@ contains
         enddo
         if( imin == 0 ) return
         ! the mode's weight is exp(0) = 1 whatever temp, so wsum >= 1
-        call posterior_weights(n, dists, temp, dmin, invalid, w(1:n))
+        call posterior_weights(n, dists, temp, dmin, PFTC_DIST_VALID_BELOW, w(1:n))
         ! The GPU tail's policy: float32 weights, compensated total/prefixes, and a float32 variate.
         wsum = sum_compensated(w(1:n))
         tgt = real(u) * wsum
@@ -1876,13 +1884,13 @@ contains
         integer :: r
         tpos = max(0., temp)
         lim  = huge(lim)
-        if( tpos > 0. ) lim = real(min(80.d0 / real(tpos,dp), real(huge(lim),dp)))
+        if( tpos > 0. ) lim = real(min(real(EXP_NEG_XCUT,dp) / real(tpos,dp), real(huge(lim),dp)))
         do r = 1,n
             lvalid = ieee_is_finite(dists(r)) .and. dists(r) < invalid
             dd     = merge(dists(r) - dmin, 0., lvalid)
             lcut   = dd > lim .or. .not. lvalid
             dd     = merge(lim, dd, dd > lim)
-            arg(r) = merge(80., tpos * dd, lcut)
+            arg(r) = merge(EXP_NEG_XCUT, tpos * dd, lcut)
         enddo
         call exp_neg_array(n, arg, w)
     end subroutine posterior_weights
@@ -1907,7 +1915,7 @@ contains
         real, optional,     intent(out) :: dmin
         real, optional,     intent(out) :: post(n)
         real(dp) :: wsum, csum, tgt, p, h
-        real     :: dmin_row, invalid, wr(n)
+        real     :: dmin_row, wr(n)
         integer  :: cnt(k), r, j, imin, rlast
         nent = 0
         inds = 0
@@ -1917,11 +1925,10 @@ contains
         if( present(lnz)  ) lnz  = 0.d0
         if( present(dmin) ) dmin = 0.
         if( present(post) ) post = 0.
-        invalid  = 0.1 * huge(invalid)
         imin     = 0
         dmin_row = huge(dmin_row)
         do r = 1,n
-            if( ieee_is_finite(dists(r)) .and. dists(r) < invalid )then
+            if( ieee_is_finite(dists(r)) .and. dists(r) < PFTC_DIST_VALID_BELOW )then
                 if( dists(r) < dmin_row )then
                     dmin_row = dists(r)
                     imin     = r
@@ -1929,7 +1936,7 @@ contains
             endif
         enddo
         if( imin == 0 ) return
-        call posterior_weights(n, dists, temp, dmin_row, invalid, wr)
+        call posterior_weights(n, dists, temp, dmin_row, PFTC_DIST_VALID_BELOW, wr)
         wsum  = 0.d0
         rlast = imin
         do r = 1,n
@@ -2350,7 +2357,7 @@ contains
         do i = 0,n
             if( basin(i) == 0 ) cycle
             arg = real(max(0.,temp),dp) * real(loss(i) - lmin,dp)
-            if( arg < 80.d0 ) u(i) = exp(-arg)
+            if( arg < real(EXP_NEG_XCUT,dp) ) u(i) = exp(-arg)
             wb(basin(i)) = wb(basin(i)) + u(i)
         enddo
         tot = sum(wb(1:nbasins))
@@ -2416,30 +2423,29 @@ contains
         integer, intent(out) :: nkept, inds(:), nelig
         real,    intent(out) :: w(:)
         real(dp) :: arg, tot
-        real     :: dmin, invalid, wr
+        real     :: dmin, wr
         integer  :: r, k, m, nsel
         nkept   = 1
         inds(1) = ifirst
         w(1)    = 1.
         nelig   = 0
-        invalid = 0.1 * huge(invalid)
         dmin    = huge(dmin)
         ! the local normaliser over the committed entry and the eligible ones: an excluded row never changes their weights
         do r = 1,n
             if( r /= ifirst .and. .not. mask(r) ) cycle
-            if( ieee_is_finite(dists(r)) .and. dists(r) < invalid ) dmin = min(dmin, dists(r))
+            if( ieee_is_finite(dists(r)) .and. dists(r) < PFTC_DIST_VALID_BELOW ) dmin = min(dmin, dists(r))
         enddo
-        if( dmin >= invalid ) return
+        if( dmin >= PFTC_DIST_VALID_BELOW ) return
         do r = 1,n
             if( r == ifirst .or. .not. mask(r) ) cycle
-            if( ieee_is_finite(dists(r)) .and. dists(r) < invalid ) nelig = nelig + 1
+            if( ieee_is_finite(dists(r)) .and. dists(r) < PFTC_DIST_VALID_BELOW ) nelig = nelig + 1
         enddo
         if( kmax <= 1 .or. nelig < 1 ) return
         ! the unnormalised posterior of the committed entry
         w(1) = 0.
-        if( ieee_is_finite(dists(ifirst)) .and. dists(ifirst) < invalid )then
+        if( ieee_is_finite(dists(ifirst)) .and. dists(ifirst) < PFTC_DIST_VALID_BELOW )then
             arg = real(max(0.,temp),dp) * real(dists(ifirst) - dmin,dp)
-            if( arg < 80.d0 ) w(1) = real(exp(-arg))
+            if( arg < real(EXP_NEG_XCUT,dp) ) w(1) = real(exp(-arg))
         endif
         ! the kmax - 1 eligible entries of highest weight, kept in descending order in inds(2:) and w(2:); weights
         ! below exp(-80) are zero (not exp'd: a single-precision underflow would flag) and never selected; on a tie
@@ -2447,9 +2453,9 @@ contains
         nsel = 0
         do r = 1,n
             if( r == ifirst .or. .not. mask(r) ) cycle
-            if( .not. (ieee_is_finite(dists(r)) .and. dists(r) < invalid) ) cycle
+            if( .not. (ieee_is_finite(dists(r)) .and. dists(r) < PFTC_DIST_VALID_BELOW) ) cycle
             arg = real(max(0.,temp),dp) * real(dists(r) - dmin,dp)
-            if( .not. (arg < 80.d0) ) cycle
+            if( .not. (arg < real(EXP_NEG_XCUT,dp)) ) cycle
             wr = real(exp(-arg))
             if( nsel == kmax - 1 )then
                 if( .not. (wr > w(nsel + 1)) ) cycle
@@ -2512,7 +2518,7 @@ contains
         integer, intent(out)   :: imin, k99, nvalid
         real,    intent(out)   :: pmax, neff
         real(dp) :: z, h, csum
-        real     :: dmin, invalid_dist, arg
+        real     :: dmin, arg
         integer  :: i
         imin   = 0
         nvalid = 0
@@ -2523,10 +2529,9 @@ contains
         do i = 1,n
             inds(i) = i
         end do
-        invalid_dist = 0.1 * huge(invalid_dist)
         dmin = huge(dmin)
         do i = 1,n
-            if( ieee_is_finite(dists(i)) .and. dists(i) < invalid_dist )then
+            if( ieee_is_finite(dists(i)) .and. dists(i) < PFTC_DIST_VALID_BELOW )then
                 nvalid = nvalid + 1
                 if( dists(i) < dmin )then
                     dmin = dists(i)
@@ -2537,7 +2542,7 @@ contains
         if( nvalid == 0 ) return
         z = 0.d0
         do i = 1,n
-            if( ieee_is_finite(dists(i)) .and. dists(i) < invalid_dist )then
+            if( ieee_is_finite(dists(i)) .and. dists(i) < PFTC_DIST_VALID_BELOW )then
                 arg = temp * (dists(i) - dmin)
                 if( arg < 80. ) w(i) = exp(-arg)
                 z = z + real(w(i),dp)

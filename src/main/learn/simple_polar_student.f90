@@ -6,6 +6,7 @@ module simple_polar_student
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_defs,                   only: sp, dp
+use simple_defs_pftc,              only: PFTC_DIST_VALID_BELOW
 use simple_error,                  only: simple_exception
 use simple_string,                 only: string
 use simple_fileio,                 only: fopen, fclose, fileiochk, basename, get_fpath
@@ -178,14 +179,13 @@ contains
         real(sp), intent(in)  :: dists(n), temp
         real(sp), intent(out) :: t(n)
         real(dp) :: z, arg
-        real(sp) :: dmin, invalid
+        real(sp) :: dmin
         integer  :: i, imin
-        invalid = 0.1 * huge(invalid)
         dmin    = huge(dmin)
         imin    = 0
         t       = 0.
         do i = 1,n
-            if( ieee_is_finite(dists(i)) .and. dists(i) < invalid )then
+            if( ieee_is_finite(dists(i)) .and. dists(i) < PFTC_DIST_VALID_BELOW )then
                 if( dists(i) < dmin )then
                     dmin = dists(i)
                     imin = i
@@ -199,7 +199,7 @@ contains
         endif
         z = 0.d0
         do i = 1,n
-            if( ieee_is_finite(dists(i)) .and. dists(i) < invalid )then
+            if( ieee_is_finite(dists(i)) .and. dists(i) < PFTC_DIST_VALID_BELOW )then
                 arg = real(temp,dp) * real(dists(i) - dmin,dp)
                 if( arg < 80.d0 )then
                     t(i) = real(exp(-arg))

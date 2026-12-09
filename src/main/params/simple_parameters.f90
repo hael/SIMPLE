@@ -87,6 +87,7 @@ type :: parameters
     character(len=3)      :: mirr                   = 'no' !< mirror(no|x|y){no}
     character(len=3)      :: mirr_proj              = 'no' !< generate paired 3D references by mirroring(no|yes){no}
     character(len=3)      :: mkdir                  = 'no' !< make auto-named execution directory(yes|no){no}
+    character(len=8)      :: mlx                    = 'no' !< GPU route through MLX for the steps that have one: no, yes (stop without a usable GPU) or auto (each part looks at its node)(no|yes|auto){no}
     character(len=3)      :: ml_reg                 = 'yes' !< apply ML regularization to class averages or volume(yes|no){yes}
     character(len=3)      :: ml_reg_chunk           = 'no' !< apply ML regularization to class averages or volume in chunks(yes|no){no}
     character(len=3)      :: ml_reg_pool            = 'no' !< apply ML regularization to class averages or volume in pool(yes|no){no}

@@ -8,10 +8,16 @@ use simple_matcher_ptcl_io, only: prepimgbatch, ptcl_read_session, killimgbatch,
 use simple_matcher_2Dprep,         only: prepimg4align, prepimg4align_cropped, prepimg4align_cart, ptcl_on_disk
 use simple_cartft_calc,            only: cartft_calc
 use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_read_header
+use simple_compute_route,          only: compute_route, gpu_route_built
+use simple_gpu_budget,             only: gpu_budget
+use simple_gpu_device,             only: gpu_device
+use simple_gpu_traffic,            only: gpu_traffic, GPU_START_LOOK
+use simple_pftc_device,            only: pftc_device
+use simple_pftc_device_factory,    only: make_pftc_device
 use, intrinsic :: iso_fortran_env, only: int64
 implicit none
 
-public :: prep_sigmas_objfun, alloc_ptcl_imgs, check_pass_team
+public :: prep_sigmas_objfun, prep_pftc_device, alloc_ptcl_imgs, check_pass_team
 public :: write_sigma2_bench_context, write_sigma2_bench_timings
 public :: build_batch_particles3D, build_batch_particles2D, prep_cart_batch, crop_particles2D
 public :: clean_batch_particles2D, clean_batch_particles3D
@@ -27,6 +33,49 @@ integer              :: sigma2_bench_nrows    = 0
 integer(int64)       :: sigma2_bench_nbytes   = 0_int64
 
 contains
+
+    !> The route of a pass that has a step with a GPU form (l_form) and, on the GPU route, the calculator's device:
+    !! the look at the node when the key asks for it, this part's budget, the device made and adopted. After
+    !! pftc%new, before memoize_refs. The route, the budget and the traffic are the pass's and outlive the calculator
+    subroutine prep_pftc_device( params, build, l_form, route, budget, traffic )
+        class(parameters),         intent(in)    :: params
+        class(builder),            intent(inout) :: build
+        logical,                   intent(in)    :: l_form
+        type(compute_route),       intent(inout) :: route
+        type(gpu_budget), target,  intent(inout) :: budget
+        type(gpu_traffic), target, intent(inout) :: traffic
+        class(pftc_device), allocatable :: device
+        type(gpu_device) :: gpu
+        character(len=:), allocatable :: message
+        integer(timer_int_kind) :: t_look
+        integer                 :: status
+        call traffic%new
+        call route%new(trim(params%mlx), gpu_route_built())
+        if( .not. l_form )then
+            if( route%needs_look() ) call route%no_gpu_form('this pass')
+            return
+        endif
+        if( route%needs_look() )then
+            t_look = tic()
+            call gpu%new
+            call route%look(gpu%is_usable(), gpu%has_kernels(), gpu%why_not())
+            call traffic%add_startup(GPU_START_LOOK, real(toc(t_look), dp))
+            if( route%on_gpu() )then
+                ! the parts of a run on one machine share its GPU
+                call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), params%nparts)
+                call make_pftc_device(budget, traffic, device, status, message)
+                if( status == 0 )then
+                    call build%pftc%adopt_device(device, route%required())
+                else
+                    call route%fall_back(message)
+                endif
+            endif
+            call gpu%kill
+        endif
+        if( route%refused() ) THROW_HARD(route%why())
+        write(logfhandle,'(A)') '>>> COMPUTE ROUTE    '//route%describe()
+        if( route%on_gpu() ) write(logfhandle,'(A)') '>>> GPU BUDGET       '//budget%describe()
+    end subroutine prep_pftc_device
 
     !> The sigma2 state of a pass that needs it (Euclidean scoring, or the CC residual update of
     !! the polar CC pose initialization); a Cartesian cc pass reads none (C5). A continuous pass starts from

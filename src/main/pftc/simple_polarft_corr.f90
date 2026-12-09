@@ -1,6 +1,7 @@
 !@descr: polarft class submodule for objective function evaluations
 submodule (simple_polarft_calc) simple_polarft_corr
 use simple_defs,               only: DTWOPI
+use simple_defs_pftc,          only: PFTC_DIST_INVALID, PFTC_DIST_CEILING
 use simple_eul_prob_tab_utils, only: sample_bounded_dists, sample_power_dists, draw_posterior_row, posterior_temperature
 use simple_rnd,                only: rnd_keyed, rnd_draw_key, RND_FAM_INPL
 use simple_linalg,             only: cdotc_sub
@@ -336,10 +337,10 @@ contains
         real(sp) :: rnorm, vmax, v
         integer  :: p
         rnorm = real(1.d0 / norm, sp)
-        vmax  = real(-log(real(TINY,dp)), sp)
+        vmax  = real(PFTC_DIST_CEILING, sp)
         do p = 1,n
             v        = 1. + r(p) * rnorm
-            dists(p) = merge(huge(dists), v, v > vmax)
+            dists(p) = merge(PFTC_DIST_INVALID, v, v > vmax)
         enddo
     end subroutine euclid_dists_from_crvec
 

@@ -1,6 +1,8 @@
 !@descr: polarft class complete interface
 module simple_polarft_calc
 use simple_pftc_api
+use simple_defs_pftc,      only: REF_EVEN, REF_ODD, N_REF_PARITIES
+use simple_pftc_device,    only: pftc_device, pftc_tile
 use simple_polar_shiftmap, only: polar_shiftmap
 use simple_rnd,            only: rnd_key
 implicit none
@@ -14,10 +16,7 @@ public :: run_all_polarft_shiftmap_tests, run_all_polarft_mirr_tests, run_all_po
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: REF_EVEN       = 1
-integer, parameter :: REF_ODD        = 2
-integer, parameter :: N_REF_PARITIES = 2
-real,    parameter :: SHERRSQ        = 0.00001 !< squared shift below which the memoised unshifted terms are used
+real, parameter :: SHERRSQ = 0.00001 !< squared shift below which the memoised unshifted terms are used
 ! the calculator's shift maps: the full band's, and the screen's over a coarser band and grid (the candidates' choice)
 integer, parameter :: SHIFTMAP_FULL = 1, SHIFTMAP_SCREEN = 2, SHIFTMAP_WINDOW = 3, NSHIFTMAPS = 3
 ! the block kernel's product shape (score_block_posterior): at most NB particles of a block, NR references per tile
@@ -228,14 +227,27 @@ type :: polarft_calc
     integer(int64) :: ptcl_gen      = 0_int64
     integer(int64) :: ptcl_gen_memo = -1_int64
     ! the spectra owner's generation (assign_sigma2_noise) and its value when the weights were formed
-    integer(int64), pointer :: sigma2_gen            => null()
-    integer(int64)          :: sigma2_gen_memo       = -1_int64
-    logical                 :: benchmark_measure_fft = .false. !< measured FFTW plans under a fixed seed (benchmarks)
-    logical                 :: existence             = .false. !< to indicate existence
+    integer(int64), pointer :: sigma2_gen      => null()
+    integer(int64)          :: sigma2_gen_memo = -1_int64
+    ! the calculator's state on the GPU: allocated, it is the GPU route (adopt_device before memoize_refs, which
+    ! loads it); device_required says what a refused load does (a stop, or the CPU route with a line in the log)
+    class(pftc_device), allocatable :: device
+    logical                         :: device_required       = .false.
+    integer(int64)                  :: ref_gen               = 0_int64 !< counts memoize_refs: the references' generation
+    logical                         :: benchmark_measure_fft = .false. !< measured FFTW plans under a fixed seed (benchmarks)
+    logical                         :: existence             = .false. !< to indicate existence
   contains
     ! ===== CORE (new, kill, setters, getters, pointer helpers): simple_polarft_core.f90
     procedure          :: new
     procedure          :: kill
+    procedure          :: adopt_device
+    procedure          :: on_device
+    procedure          :: describe_device
+    ! ===== TILES (the device's tile calls): simple_polarft_tiles.f90
+    procedure          :: tile_capacity
+    procedure          :: open_tile
+    procedure          :: submit_tile_rows
+    procedure          :: collect_tile_rows
     procedure          :: reallocate_ptcls
     procedure          :: set_ref_pft
     procedure          :: set_ptcl_pft
@@ -297,6 +309,7 @@ type :: polarft_calc
     procedure, private :: check_ptcl_memo, check_euclid_weights, bump_ptcl_gen
     procedure          :: memoize_shifted_ptcl
     procedure, private :: kill_memo_ptcls, kill_memo_refs
+    procedure, private :: load_device
     procedure, private :: allocate_memo_workspace, kill_memo_workspace
     procedure, private :: alloc_memo_ptcls, alloc_memo_refs
     ! ===== CORR: simple_polarft_corr.f90
@@ -391,6 +404,49 @@ interface
     module subroutine kill(self)
         class(polarft_calc), intent(inout) :: self
     end subroutine kill
+
+    module subroutine adopt_device( self, device, required )
+        class(polarft_calc),             intent(inout) :: self
+        class(pftc_device), allocatable, intent(inout) :: device
+        logical,                         intent(in)    :: required
+    end subroutine adopt_device
+
+    module logical function on_device( self )
+        class(polarft_calc), intent(in) :: self
+    end function on_device
+
+    module function describe_device( self ) result( line )
+        class(polarft_calc), intent(in) :: self
+        character(len=:), allocatable :: line
+    end function describe_device
+
+    ! ===== TILES =====
+
+    module integer function tile_capacity( self )
+        class(polarft_calc), intent(in) :: self
+    end function tile_capacity
+
+    module subroutine open_tile( self, l_even, tile )
+        class(polarft_calc),           intent(inout) :: self
+        logical,                       intent(in)    :: l_even
+        class(pftc_tile), allocatable, intent(out)   :: tile
+    end subroutine open_tile
+
+    module subroutine submit_tile_rows( self, tile, nptcls, iptcls, nrefs, irefs, temps )
+        class(polarft_calc), intent(inout) :: self
+        class(pftc_tile),    intent(inout) :: tile
+        integer,             intent(in)    :: nptcls, nrefs
+        integer,             intent(in)    :: iptcls(nptcls), irefs(nrefs)
+        real(sp),            intent(in)    :: temps(nptcls)
+    end subroutine submit_tile_rows
+
+    module subroutine collect_tile_rows( self, tile, nrefs, nptcls, dists, irots, dmins )
+        class(polarft_calc), intent(inout) :: self
+        class(pftc_tile),    intent(inout) :: tile
+        integer,             intent(in)    :: nrefs, nptcls
+        real(sp),            intent(out)   :: dists(nrefs,nptcls), dmins(nrefs,nptcls)
+        integer,             intent(out)   :: irots(nrefs,nptcls)
+    end subroutine collect_tile_rows
 
     module subroutine reallocate_ptcls(self, nptcls, pinds)
         class(polarft_calc), intent(inout) :: self
@@ -742,6 +798,10 @@ interface
         class(polarft_calc),   intent(inout) :: self
         class(oris), optional, intent(in)    :: eulspace
     end subroutine memoize_refs
+
+    module subroutine load_device( self )
+        class(polarft_calc), intent(inout) :: self
+    end subroutine load_device
 
     module subroutine memoize_shifted_ptcl(self, iptcl, shift, bank)
         class(polarft_calc), intent(inout) :: self

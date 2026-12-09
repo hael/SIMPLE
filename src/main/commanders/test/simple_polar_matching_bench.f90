@@ -13,6 +13,8 @@ use simple_parameters,             only: parameters
 use simple_polarft_calc,           only: polarft_calc, PFTC_BLOCK_NB, PFTC_BLOCK_NR, SHIFTMAP_SCREEN, SHIFTMAP_WINDOW, NSHIFTMAPS
 use simple_linalg,                 only: cgemm
 use simple_builder,                only: builder
+use simple_gpu_budget,             only: gpu_budget
+use simple_gpu_traffic,            only: gpu_traffic
 use simple_oris,                   only: oris
 use simple_sym,                    only: sym
 !$ use omp_lib,          only: omp_get_wtime, omp_get_thread_num, omp_get_max_threads, omp_set_num_threads
@@ -20,6 +22,7 @@ implicit none
 #include "simple_local_flags.inc"
 
 public :: polar_matching_bench
+public :: PMB_DEVICE_NONE, PMB_DEVICE_HOST, PMB_DEVICE_GPU
 public :: PMB_PER_PAIR, PMB_REPLICA, PMB_BLOCKED, PMB_STATES_INNER, PMB_MATRIX, PMB_MATRIX_T, PMB_PER_PAIR_CC, PMB_BLOCK_PROD
 public :: PMB_SHSRCH, PMB_SHSRCH_NREC, PMB_SCREEN_MAP, PMB_SCREEN_ROWS, PMB_SCREEN_NREC
 public :: PMB_NKINDS
@@ -66,9 +69,12 @@ integer, parameter :: PMB_ROUTE_3D_NOSHIFT = 6 !< the dense table without shifts
 integer, parameter :: PMB_ROUTE_3D_STATE   = 7 !< refine=prob_neigh prob_neigh_mode=state: the representatives, the peaks, the pooled cells
 integer, parameter :: PMB_ROUTE_3D_GEOM    = 8 !< refine=prob_neigh prob_neigh_mode=geom: the cones about the previous direction
 integer, parameter :: PMB_NROUTES          = 8
-real,    parameter :: PMB_TRS              = 3. !< the fills' shift window (pixels); the polar shift map is on, as in production
-real,    parameter :: PMB_RES05            = 300. !< the insertion cone's FSC=0.5 resolution of every state (A): above the mask diameter, so that every refined entry is an eligible extra on random rows (the extras path is exercised)
-integer, parameter :: PMB_NDIFF            = 7 !< the categories compare_fill_results counts
+! the device the harness's calculator adopts before its references are memoised: none (the CPU route), the host
+! stand-in (the port on the CPU kernels), or the GPU's through the calculator's factory
+integer, parameter :: PMB_DEVICE_NONE = 0, PMB_DEVICE_HOST = 1, PMB_DEVICE_GPU = 2
+real,    parameter :: PMB_TRS   = 3. !< the fills' shift window (pixels); the polar shift map is on, as in production
+real,    parameter :: PMB_RES05 = 300. !< the insertion cone's FSC=0.5 resolution of every state (A): above the mask diameter, so that every refined entry is an eligible extra on random rows (the extras path is exercised)
+integer, parameter :: PMB_NDIFF = 7 !< the categories compare_fill_results counts
 ! the neighbourhood route (decision 19): bgal's late stages (stage 8 of solve3D: box 256 at 1.275 A cropped to 162,
 ! mask 180 A, lp 4.03 A, shells 2-81)
 integer,          parameter :: PNB_PATH_REPS    = 1 !< (a) state's coarse pass: a block against every state's representatives
@@ -134,17 +140,20 @@ type :: polar_matching_bench
     real(sp), allocatable    :: temps(:) !< the temperature of every draw (ptcl_posterior_temp)
     logical, allocatable     :: iseven(:)
     ! check records of particles 1..nkeep: the full rows over the rotations (the distances; the correlations with cc)
-    real(sp), allocatable       :: vecs(:,:,:) !< (nrots, nrefs, nkeep)
-    type(c_ptr)                 :: plan_c2r           = c_null_ptr, plan_bat = c_null_ptr, plan_bins = c_null_ptr
-    integer                     :: plan_bins_shape(3) = 0 !< R, B and layout the plan was made for
-    integer                     :: nspace             = 0, nstates = 0, nrefs = 0, nptcls = 0, nthr_max = 0, nkeep = 0
-    integer                     :: pftsz              = 0, nrots = 0, kfromto(2) = 0, nk = 0, interpklim = 0
-    real(dp)                    :: t_gmat             = 0._dp !< seconds spent building gmat
-    real(dp)                    :: t_parts(3)         = 0._dp !< last score's thread seconds per part (replica, matrix)
-    logical                     :: with_prod_refs     = .false., with_memo = .false., with_gmat = .false., l_cc = .false.
-    logical                     :: exists             = .false.
-    class(builder), allocatable :: build !< the fill harness's toolbox (fill_route > 0): the same references and particles in build%pftc, the particle field of previous poses, the direction space
-    integer                     :: fill_route         = 0 !< the harness's route (PMB_ROUTE_*; 0: no harness)
+    real(sp), allocatable          :: vecs(:,:,:) !< (nrots, nrefs, nkeep)
+    type(c_ptr)                    :: plan_c2r           = c_null_ptr, plan_bat = c_null_ptr, plan_bins = c_null_ptr
+    integer                        :: plan_bins_shape(3) = 0 !< R, B and layout the plan was made for
+    integer                        :: nspace             = 0, nstates = 0, nrefs = 0, nptcls = 0, nthr_max = 0, nkeep = 0
+    integer                        :: pftsz              = 0, nrots = 0, kfromto(2) = 0, nk = 0, interpklim = 0
+    real(dp)                       :: t_gmat             = 0._dp !< seconds spent building gmat
+    real(dp)                       :: t_parts(3)         = 0._dp !< last score's thread seconds per part (replica, matrix)
+    logical                        :: with_prod_refs     = .false., with_memo = .false., with_gmat = .false., l_cc = .false.
+    logical                        :: exists             = .false.
+    class(builder), allocatable    :: build !< the fill harness's toolbox (fill_route > 0): the same references and particles in build%pftc, the particle field of previous poses, the direction space
+    integer                        :: fill_route         = 0 !< the harness's route (PMB_ROUTE_*; 0: no harness)
+    integer                        :: device_kind        = PMB_DEVICE_NONE !< the device of the harness's calculator
+    type(gpu_budget), allocatable  :: gpu_share !< the harness's share of the GPU (PMB_DEVICE_GPU)
+    type(gpu_traffic), allocatable :: gpu_work !< what crosses to the GPU and back
     ! the shift maps (score_maps): the dense fill's screen and window maps on the production calculator
     real(dp), allocatable :: map_temps(:) !< the maps' tempered temperature per particle (the fill's temp_s)
     real(dp), allocatable :: map_res(:,:,:) !< last score_maps (5, ncand, nptcls_use): loss, width, rotation, radius, direction
@@ -163,6 +172,7 @@ type :: polar_matching_bench
   contains
     procedure          :: new
     procedure          :: run_fill
+    procedure          :: check_device_rows
     procedure          :: kill
     procedure          :: score
     procedure          :: score_maps
@@ -253,7 +263,7 @@ contains
     !! (memo) and in layout 4's bin-major copy (gmat); the data are the same in every combination.
     !! objfun (euclid by default) is the objective of the production calculator. fills_route (PMB_ROUTE_*) builds
     !! the fill harness's toolbox beside: the same data in a builder's calculator and a particle field (run_fill).
-    subroutine new( self, nspace, nstates, nptcls, nthr_max, prod_refs, memo, gmat, nkeep, objfun, fills_route, fftw_measure )
+    subroutine new( self, nspace, nstates, nptcls, nthr_max, prod_refs, memo, gmat, nkeep, objfun, fills_route, fftw_measure, device )
         use simple_cmdline,              only: cmdline
         use simple_sp_project,           only: sp_project
         use simple_math_ft,              only: calc_fourier_index
@@ -268,6 +278,7 @@ contains
         character(len=*), optional,          intent(in)    :: objfun
         integer, optional,                   intent(in)    :: fills_route
         logical, optional,                   intent(in)    :: fftw_measure
+        integer, optional,                   intent(in)    :: device
         class(cmdline),           allocatable :: cline
         class(sp_project),        allocatable :: spproj
         complex(sp),              allocatable :: pft(:,:)
@@ -293,6 +304,9 @@ contains
         if( present(objfun) ) self%l_cc = objfun == 'cc'
         self%fill_route = 0
         if( present(fills_route) ) self%fill_route = fills_route
+        self%device_kind = PMB_DEVICE_NONE
+        if( present(device) ) self%device_kind = device
+        if( self%device_kind /= PMB_DEVICE_NONE .and. self%fill_route < 1 ) THROW_HARD('a device goes with the fill harness')
         if( self%fill_route < 0 .or. self%fill_route > PMB_NROUTES ) THROW_HARD('invalid fill route')
         if( self%fill_route > 0 .and. (self%l_cc .or. .not. prod_refs) )&
             &THROW_HARD('the fill harness needs production references and objfun=euclid')
@@ -583,10 +597,44 @@ contains
         ! that every state is populated), a previous pose of random direction, a previous class, the sampling
         ! bookkeeping calc_num2sample reads and the centring status of the polar shift map (odd particles not yet
         ! centred take the disk, even ones the window); the direction space is the point group's spiral
+        ! the harness's calculator takes its device as the matcher's pass gives one: after new, before memoize_refs;
+        ! a device that cannot be made or loaded stops the harness
+        subroutine adopt_harness_device
+            use simple_gpu_device,                    only: gpu_device
+            use simple_pftc_device,                   only: pftc_device
+            use simple_pftc_device_factory,           only: make_pftc_device
+            use simple_test_pftc_host_device_fixture, only: pftc_device_host
+            class(pftc_device), allocatable :: dev
+            type(gpu_device) :: gpu
+            character(len=:), allocatable :: message
+            integer :: status
+            select case(self%device_kind)
+                case(PMB_DEVICE_HOST)
+                    allocate(pftc_device_host :: dev)
+                    select type( d => dev )
+                        type is( pftc_device_host )
+                            call d%new(self%build%pftc, .false.)
+                    end select
+                case(PMB_DEVICE_GPU)
+                    call gpu%new
+                    if( .not. gpu%is_usable() ) THROW_HARD('the harness was asked for the GPU and this process cannot use one')
+                    allocate(self%gpu_share, self%gpu_work)
+                    call self%gpu_work%new
+                    call self%gpu_share%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+                    call make_pftc_device(self%gpu_share, self%gpu_work, dev, status, message)
+                    if( status /= 0 ) THROW_HARD(message)
+                    call gpu%kill
+                case DEFAULT
+                    return
+            end select
+            call self%build%pftc%adopt_device(dev, .true.)
+        end subroutine adopt_harness_device
+
         subroutine build_fill_toolbox
             integer :: istate
             call self%build%pftc%create_polar_absctfmats(spproj, 'ptcl3D')
             call self%build%pftc%assign_sigma2_noise(self%sigma2)
+            call adopt_harness_device
             call self%build%pftc%memoize_refs
             call self%build%pftc%memoize_ptcls
             call self%build%spproj%os_ptcl3D%copy(spproj%os_ptcl3D, is_ptcl=.true.)
@@ -629,12 +677,99 @@ contains
 
     end subroutine new
 
+    !> The dense rows of the harness's calculator on its device against the block kernel's (the measures of the
+    !! MLX plan's section 6, compare_device_rows), per half: in tiles of the device's capacity; whether a second run
+    !! gives the same bytes; whether tiles of tile2 particles do (a pair's row must not depend on its tile). us_host
+    !! and us_dev are the wall microseconds a pair of the block kernel at the full team and of the device's tiles;
+    !! over_refs is the largest peak of MLX's memory during one of its tiles less the resident references (-1 when the
+    !! device records none), tile_b the budget's tile
+    subroutine check_device_rows( self, tile2, agree, l_repeat, l_tile, us_host, us_dev, capacity, over_refs, tile_b )
+        use simple_rnd,                           only: rnd_key, rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
+        use simple_pftc_device,                   only: pftc_tile
+        use simple_test_pftc_host_device_fixture, only: device_rows_agreement, compare_device_rows
+        class(polar_matching_bench), target, intent(inout) :: self
+        integer,                             intent(in)    :: tile2
+        type(device_rows_agreement),         intent(out)   :: agree(2)
+        logical,                             intent(out)   :: l_repeat(2), l_tile(2)
+        real(dp),                            intent(out)   :: us_host, us_dev
+        integer,                             intent(out)   :: capacity
+        integer(int64),                      intent(out)   :: over_refs, tile_b
+        type(device_rows_agreement) :: other
+        type(rnd_key)               :: scope
+        class(pftc_tile), allocatable :: tile
+        integer,          allocatable :: iptcls(:), irefs(:), di(:,:), di2(:,:)
+        real(sp),         allocatable :: dd(:,:), dm(:,:), dd2(:,:), dm2(:,:), temps(:)
+        real(dp) :: t0, t_host, t_dev
+        integer  :: ih, i, nh, b0, b1, npairs
+        if( self%fill_route < 1 .or. self%device_kind == PMB_DEVICE_NONE ) THROW_HARD('the harness holds no device; check_device_rows')
+        scope = rnd_scope_key(int(PMB_SEED, int64), RND_PROG_REFINE3D, RND_PASS_ALIGN, 1)
+        call self%build%pftc%set_rnd_scope(scope)
+        capacity = self%build%pftc%tile_capacity()
+        ! a clean record: the peak read below is the largest of this check's tiles
+        if( allocated(self%gpu_work) ) call self%gpu_work%new
+        irefs    = [(i, i=1,self%nrefs)]
+        t_host   = 0._dp
+        t_dev    = 0._dp
+        npairs   = 0
+        do ih = 1,2
+            iptcls = pack([(i, i=1,self%nptcls)], self%iseven .eqv. (ih == 1))
+            nh     = size(iptcls)
+            agree(ih)    = device_rows_agreement()
+            l_repeat(ih) = .true.
+            l_tile(ih)   = .true.
+            if( nh < 1 ) cycle
+            allocate(dd(self%nrefs,nh), dm(self%nrefs,nh), di(self%nrefs,nh), dd2(self%nrefs,nh), dm2(self%nrefs,nh),&
+                &di2(self%nrefs,nh), temps(nh))
+            call compare_device_rows(self%build%pftc, scope, ih == 1, nh, iptcls, self%nrefs, irefs, capacity, agree(ih), dd, di, dm,&
+                &l_control=.true.)
+            call compare_device_rows(self%build%pftc, scope, ih == 1, nh, iptcls, self%nrefs, irefs, capacity, other, dd2, di2, dm2)
+            l_repeat(ih) = all(dd2 == dd) .and. all(di2 == di) .and. all(dm2 == dm)
+            call compare_device_rows(self%build%pftc, scope, ih == 1, nh, iptcls, self%nrefs, irefs, tile2, other, dd2, di2, dm2)
+            l_tile(ih)   = all(dd2 == dd) .and. all(di2 == di) .and. all(dm2 == dm)
+            ! the two routes' wall time on these pairs: the block kernel on the team, the device's tiles
+            do i = 1,nh
+                temps(i) = self%build%pftc%ptcl_posterior_temp(iptcls(i))
+            enddo
+            t0 = omp_get_wtime()
+            !$omp parallel do default(shared) private(b0,b1) proc_bind(close) schedule(dynamic)
+            do b0 = 1,nh,PFTC_BLOCK_NB
+                b1 = min(nh, b0 + PFTC_BLOCK_NB - 1)
+                call self%build%pftc%score_block_posterior(b1-b0+1, iptcls(b0:b1), self%nrefs, irefs, temps(b0:b1),&
+                    &dd2(:,b0:b1), di2(:,b0:b1), dmins=dm2(:,b0:b1))
+            enddo
+            !$omp end parallel do
+            t_host = t_host + (omp_get_wtime() - t0)
+            t0 = omp_get_wtime()
+            do b0 = 1,nh,capacity
+                b1 = min(nh, b0 + capacity - 1)
+                call self%build%pftc%open_tile(ih == 1, tile)
+                call self%build%pftc%submit_tile_rows(tile, b1-b0+1, iptcls(b0:b1), self%nrefs, irefs, temps(b0:b1))
+                call self%build%pftc%collect_tile_rows(tile, self%nrefs, b1-b0+1, dd2(:,b0:b1), di2(:,b0:b1), dm2(:,b0:b1))
+                call tile%kill
+                deallocate(tile)
+            enddo
+            t_dev  = t_dev + (omp_get_wtime() - t0)
+            npairs = npairs + nh * self%nrefs
+            deallocate(dd, dm, di, dd2, dm2, di2, temps, iptcls)
+        enddo
+        us_host   = 1.e6_dp * t_host / real(max(1,npairs), dp)
+        us_dev    = 1.e6_dp * t_dev  / real(max(1,npairs), dp)
+        over_refs = -1_int64
+        tile_b    = -1_int64
+        if( allocated(self%gpu_work) .and. allocated(self%gpu_share) )then
+            if( self%gpu_work%peak_bytes() >= 0_int64 ) over_refs = self%gpu_work%peak_bytes() - self%gpu_share%resident_bytes()
+            tile_b = self%gpu_share%tile_bytes()
+        endif
+    end subroutine check_device_rows
+
     subroutine kill( self )
         use simple_fftw3, only: fftwf_destroy_plan
         class(polar_matching_bench), intent(inout) :: self
         if( allocated(self%build) )then
             nullify(self%build%spproj_field)
             call self%build%pftc%kill
+            if( allocated(self%gpu_share) ) deallocate(self%gpu_share)
+            if( allocated(self%gpu_work)  ) deallocate(self%gpu_work)
             call self%build%spproj%kill
             call self%build%eulspace%kill
             call self%build%pgrpsyms%kill
@@ -1796,7 +1931,7 @@ contains
     !! is changed as a commit would change it (their distances, states, classes and shift increments), so that the
     !! later parts' rows show whether a fill reads other particles' outputs (the input-boundary regression of the
     !! iteration's model); the field is restored afterwards.
-    subroutine run_fill( self, nthr, batchsz, nparts, res, l_perturb )
+    subroutine run_fill( self, nthr, batchsz, nparts, res, l_perturb, l_tiles )
         use simple_eul_prob_tab,       only: eul_prob_tab
         use simple_eul_prob_tab_neigh, only: eul_prob_tab_neigh
         use simple_eul_prob_tab2D,     only: eul_prob_tab2D
@@ -1809,6 +1944,7 @@ contains
         integer,                             intent(in)    :: nthr, batchsz, nparts
         type(pmb_fill_result),               intent(inout) :: res
         logical, optional,                   intent(in)    :: l_perturb
+        logical, optional,                   intent(in)    :: l_tiles
         type(eul_prob_tab),       allocatable :: tab3D
         type(eul_prob_tab_neigh), allocatable :: tabnb
         type(eul_prob_tab2D),     allocatable :: tab2D
@@ -1857,6 +1993,7 @@ contains
                 case(PMB_ROUTE_3D_DENSE, PMB_ROUTE_3D_SEEDED, PMB_ROUTE_3D_NOSHIFT)
                     allocate(tab3D)
                     call tab3D%new_pipeline(self%params, self%build, pinds)
+                    call give_tile_fill(tab3D)
                     call tab3D%set_iteration_model(projs_ns_model, sigma2_model)
                     call tab3D%set_insert_cone(cone)
                     call tab3D%open_assignment(nglob=self%nptcls, rank0=ioff)
@@ -1915,6 +2052,18 @@ contains
         !$ call omp_set_num_threads(self%nthr_max)
 
     contains
+
+        !> with l_tiles the dense table fills by tiles, on the device the harness's calculator holds
+        subroutine give_tile_fill( tab )
+            use simple_eul_prob_tab,        only: eul_prob_fill_base
+            use simple_eul_prob_fill_tiles, only: eul_prob_fill_tiles
+            class(eul_prob_tab), intent(inout) :: tab
+            class(eul_prob_fill_base), allocatable :: fill
+            if( .not. present(l_tiles) ) return
+            if( .not. l_tiles ) return
+            allocate(eul_prob_fill_tiles :: fill)
+            call tab%set_fill(fill)
+        end subroutine give_tile_fill
 
         !> the batch's dense 3D rows and refined shifts, from the store the fill kept
         subroutine gather_dense_batch3D( tab, ifirst, ilast )

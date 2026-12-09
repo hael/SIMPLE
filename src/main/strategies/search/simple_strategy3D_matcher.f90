@@ -8,7 +8,8 @@ use simple_strategy3D_alloc,        only: clean_strategy3D, prep_strategy3D
 use simple_binoris_io,              only: binwrite_oritab
 use simple_builder,                 only: builder
 use simple_eo_partition,            only: ensure_field_halves
-use simple_eul_prob_tab,            only: eul_prob_tab
+use simple_eul_prob_tab,            only: eul_prob_tab, eul_prob_fill_base
+use simple_eul_prob_fill_tiles,     only: eul_prob_fill_tiles
 use simple_eul_prob_tab_neigh,      only: eul_prob_tab_neigh
 use simple_eul_prob_tab_utils,      only: prob_insert_poses, insert_cone_from_fsc, prob_readout, prob_readout_fname, &
     &prob_fill_profile, write_fill_profile_bench, &
@@ -17,6 +18,9 @@ use simple_rec3D_exec,              only: rec3D_worker_exec
 use simple_matcher_smpl_and_lplims, only: sample_ptcls4iter3D, master_draws_sample3D, sample_ptcls4prob3D
 use simple_qsys_funs,               only: qsys_declare_part_finished
 use simple_bench_io,                only: open_bench_report
+use simple_compute_route,           only: compute_route
+use simple_gpu_budget,              only: gpu_budget
+use simple_gpu_traffic,             only: gpu_traffic
 use simple_syslib,                  only: get_peak_rss_bytes, get_current_rss_bytes, get_node_mem_in_use_bytes
 use simple_matcher_ptcl_io,         only: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, &
     &write_ptcl_read_bench_context, ptcl_read_session, ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, &
@@ -69,10 +73,15 @@ contains
         logical,                      intent(inout) :: converged
         logical,                      intent(in)    :: l_write_partial_recs
         type(prob_readout), optional, intent(out)   :: readout
-        class(parameters),       pointer             :: p_ptr
-        class(builder),          pointer             :: b_ptr
-        class(eul_prob_tab),     allocatable, target :: eulprob_obj_part !< the part's assignment (a neighbourhood table on the pipeline's prob_neigh route)
-        type(prob_insert_poses), target              :: extra_poses !< the weighted insertion's poses of this part (topk > 1)
+        class(parameters),         pointer             :: p_ptr
+        class(builder),            pointer             :: b_ptr
+        class(eul_prob_tab),       allocatable, target :: eulprob_obj_part !< the part's assignment (a neighbourhood table on the pipeline's prob_neigh route)
+        class(eul_prob_fill_base), allocatable         :: tile_fill !< the dense table's fill on the GPU route, handed to the table
+        type(prob_insert_poses),   target              :: extra_poses !< the weighted insertion's poses of this part (topk > 1)
+        type(compute_route) :: route !< CPU or GPU for the pass's steps that have both
+        type(gpu_budget),  target :: gpu_share !< this part's share of the GPU (GPU route)
+        type(gpu_traffic), target :: gpu_work !< what crossed to the GPU and back in this pass
+        logical :: l_gpu_form
         type :: strategy3D_per_ptcl
             class(strategy3D), pointer :: ptr => null()
         end type strategy3D_per_ptcl
@@ -112,6 +121,7 @@ contains
         type(ptcl_read_counts)  :: reads0, reads_srch, reads_rec, reads_fill
         type(ptcl_read_session) :: reads
         integer(int64)          :: buffer_budget, buffer_bytes
+        integer(int64)          :: gpu_resident !< the device's resident bytes once the references are loaded
         integer                 :: buffer_status
         integer(timer_int_kind) :: t_fill, t_cart_refs
         real(timer_int_kind)    :: rt_fill, rt_cart_refs
@@ -209,7 +219,18 @@ contains
         call prepare_refs_sigmas_and_pftc()
         if( ctrl%do_bench ) t_memoize_refs = tic()
         ! the memoized reference terms: the fill of the pipeline scores with them
+        gpu_resident = 0_int64
         if( .not. p_ptr%l_cart_refine ) call build%pftc%memoize_refs(eulspace=build%eulspace)
+        ! a device the references' load refused has been dropped by the calculator (mlx=auto)
+        if( route%on_gpu() )then
+            if( build%pftc%on_device() )then
+                write(logfhandle,'(A)') '>>> GPU DEVICE       '//build%pftc%describe_device()
+                gpu_resident = gpu_share%resident_bytes()
+            else
+                call route%fall_back('the device refused the references')
+                write(logfhandle,'(A)') '>>> COMPUTE ROUTE    '//route%describe()
+            endif
+        endif
         if( ctrl%do_bench )then
             rt_memoize_refs = toc(t_memoize_refs)
             t_prep_orisrch  = tic()
@@ -403,14 +424,14 @@ contains
             rt_tot = toc(t_tot)
             peak_rss = get_peak_rss_bytes()
             peak_rss_gib = -1.0_real64
-            if( peak_rss >= 0_int64 ) peak_rss_gib = real(peak_rss,real64) / real(1024_int64**3,real64)
+            if( peak_rss >= 0_int64 ) peak_rss_gib = real(peak_rss,real64) / real(GIB,real64)
             rss_after_teardown_gib = -1.0_real64
             if( rss_after_teardown >= 0_int64 )then
-                rss_after_teardown_gib = real(rss_after_teardown,real64) / real(1024_int64**3,real64)
+                rss_after_teardown_gib = real(rss_after_teardown,real64) / real(GIB,real64)
             endif
             rss_after_reconstruction_gib = -1.0_real64
             if( rss_after_reconstruction >= 0_int64 )then
-                rss_after_reconstruction_gib = real(rss_after_reconstruction,real64) / real(1024_int64**3,real64)
+                rss_after_reconstruction_gib = real(rss_after_reconstruction,real64) / real(GIB,real64)
             endif
             ! every partition writes its own collision-free record so worker time,
             ! load imbalance and memory can be aggregated
@@ -444,6 +465,14 @@ contains
             write(fnr,'(a,f0.3)') 'match3D RSS after reconstruction (GiB)  : ', rss_after_reconstruction_gib
             write(fnr,'(a,i0)') 'match3D node memory in use (bytes)  : ', get_node_mem_in_use_bytes()
             call write_sigma2_bench_context(fnr, 'match3D', nptcls2update)
+            write(fnr,'(a,a)') 'match3D compute route               : ', route%describe()
+            if( route%on_gpu() )then
+                write(fnr,'(a,a)') 'match3D GPU budget                  : ', gpu_share%describe()
+                ! what the memory rule reads: the peak less the resident references against the tile
+                write(fnr,'(a,i0)') 'match3D GPU tile (bytes)            : ', gpu_share%tile_bytes()
+                write(fnr,'(a,i0)') 'match3D GPU resident (bytes)        : ', gpu_resident
+            endif
+            call gpu_work%write_bench(fnr, 'match3D')
             write(fnr,'(a,i0)') 'match3D particle buffer budget (bytes): ', buffer_budget
             write(fnr,'(a,i0)') 'match3D particle buffer (bytes)     : ', buffer_bytes
             write(fnr,'(a,a)')  'match3D particle buffer             : ', pass_buffer_status_name(buffer_status)
@@ -628,6 +657,10 @@ contains
                 endif
             endif
             call prep_sigmas_objfun(p_ptr, b_ptr)
+            ! the GPU form of this pass: the dense table's fill on the map path
+            l_gpu_form = ctrl%do_pipeline .and. trim(ctrl%refine_mode) == 'prob' .and. p_ptr%l_centring .and.&
+                &p_ptr%l_doshift .and. p_ptr%cc_objfun == OBJFUN_EUCLID .and. .not. p_ptr%l_cart_refine
+            call prep_pftc_device(p_ptr, b_ptr, l_gpu_form, route, gpu_share, gpu_work)
             if( ctrl%do_bench ) rt_prep_refs = toc(t_prep_refs)
             if( ctrl%do_bench ) t_alloc_ptcl_imgs = tic()
             call alloc_ptcl_imgs(p_ptr, b_ptr, ptcl_match_imgs, ptcl_match_imgs_pad, batchsz_max)
@@ -652,6 +685,12 @@ contains
             else
                 allocate(eul_prob_tab :: eulprob_obj_part)
                 call eulprob_obj_part%new_pipeline(p_ptr, b_ptr, pinds)
+                ! the GPU route: the calculator holds its device, and the dense table fills by tiles on it
+                if( route%on_gpu() )then
+                    allocate(eul_prob_fill_tiles :: tile_fill)
+                    write(logfhandle,'(A)') '>>> FILL ROUTE       '//tile_fill%route_name()
+                    call eulprob_obj_part%set_fill(tile_fill)
+                endif
             endif
             call eulprob_obj_part%set_model_from_field
             if( p_ptr%topk > 1 ) call eulprob_obj_part%set_insert_cone(insert_cone_from_fsc(p_ptr, lp_cone, l_report=.not. p_ptr%l_distr_worker))

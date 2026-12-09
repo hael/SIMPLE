@@ -8,7 +8,8 @@ module simple_eul_prob_tab_tester
 use simple_core_module_api
 use simple_builder,                only: builder
 use simple_parameters,             only: parameters
-use simple_eul_prob_tab,           only: eul_prob_tab
+use simple_eul_prob_tab,           only: eul_prob_tab, eul_prob_fill_base
+use simple_eul_prob_fill_blocks,   only: eul_prob_fill_blocks
 use simple_eul_prob_tab_neigh,     only: eul_prob_tab_neigh
 use simple_eul_prob_tab_utils,     only: record_seed_shift, cone_view_dist, cone_cell_radii, cone_reachable_cells, &
     &sample_bounded_dists, sample_power_dists, prob_candidate, prob_dense_entry, prob_refined_entry, &
@@ -45,6 +46,15 @@ integer, parameter :: SEED_DRAW  = 20261017 !< the assignment's draws
 integer,  parameter           :: MG_BOX = 48, MG_PFTSZ = 16, MG_NREFS = 6, MG_NPTCLS = 3, MG_KIN = 3, MG_KFROMTO(2) = [2, 10]
 real(sp), allocatable, target :: mg_sigma2(:,:) !< the calculator keeps a reference to its sigma2: module lifetime
 
+!> a fill that only records what the table asked of it
+type, extends(eul_prob_fill_base) :: recording_fill
+    integer :: calls = 0, range(2) = 0
+  contains
+    procedure :: run        => recording_run
+    procedure :: route_name => recording_name
+    procedure :: kill       => recording_kill
+end type recording_fill
+
 contains
 
     subroutine run_all_eul_prob_tab_tests()
@@ -78,6 +88,8 @@ contains
         call test_invalid_row_commits_nothing()
         write(*,'(A)') 'test_joint_state_draw'
         call test_joint_state_draw()
+        write(*,'(A)') 'test_fill_object'
+        call test_fill_object()
         write(*,'(A)') 'test_prob_beta_at'
         call test_prob_beta_at()
         write(*,'(A)') 'test_ref_assign_neigh_posterior'
@@ -1500,6 +1512,85 @@ contains
         end subroutine assign_rows_all
 
     end subroutine check_posterior_assignment
+
+    subroutine recording_run( self, tab, i_first, i_last )
+        class(recording_fill), intent(inout) :: self
+        class(eul_prob_tab),   intent(inout) :: tab
+        integer,               intent(in)    :: i_first, i_last
+        self%calls = self%calls + 1
+        self%range = [i_first, i_last]
+    end subroutine recording_run
+
+    function recording_name( self ) result( name )
+        class(recording_fill), intent(in) :: self
+        character(len=:), allocatable :: name
+        name = 'recording'
+    end function recording_name
+
+    subroutine recording_kill( self )
+        class(recording_fill), intent(inout) :: self
+        self%calls = 0
+        self%range = 0
+    end subroutine recording_kill
+
+    !> The table's fill: new_pipeline gives the CPU route's blocks, set_fill replaces it and takes it from the
+    !! caller, fill_tab_range is one call of the fill held with the range given and leaves it in the table, and
+    !! kill releases it
+    subroutine test_fill_object()
+        integer,                   parameter           :: NJ = 8
+        class(parameters),         allocatable, target :: params
+        class(builder),            allocatable, target :: build
+        class(eul_prob_fill_base), allocatable         :: fill
+        type(eul_prob_tab) :: tab
+        logical            :: l_block
+        integer            :: i, calls, range(2)
+        allocate(params, build)
+        params%nspace  = 4
+        params%nstates = 1
+        allocate(build%spproj_field)
+        call build%spproj_field%new(NJ, is_ptcl=.true.)
+        do i = 1,NJ
+            call build%spproj_field%set_state(i, 1)
+        enddo
+        call tab%new_pipeline(params, build, [(i, i=1,NJ)])
+        call assert_true(allocated(tab%fill), 'the fill: a new table holds one')
+        l_block = .false.
+        if( allocated(tab%fill) )then
+            select type( f => tab%fill )
+                type is( eul_prob_fill_blocks )
+                    l_block = .true.
+            end select
+            call assert_true(tab%fill%route_name() == 'blocks (the CPU route)', 'the fill: the blocks name their route')
+        endif
+        call assert_true(l_block, 'the fill: a new table holds the blocks')
+        allocate(recording_fill :: fill)
+        call tab%set_fill(fill)
+        call assert_true(.not. allocated(fill), 'the fill: the table takes the fill given')
+        call tab%fill_tab_range(3, 7)
+        calls = -1
+        range = -1
+        if( allocated(tab%fill) )then
+            select type( f => tab%fill )
+                type is( recording_fill )
+                    calls = f%calls
+                    range = f%range
+            end select
+        endif
+        call assert_int(1, calls, 'the fill: the fill is one call of the fill held, which the table keeps')
+        call assert_true(all(range == [3, 7]), 'the fill: with the range given')
+        call tab%new_pipeline(params, build, [(i, i=1,NJ)])
+        l_block = .false.
+        select type( f => tab%fill )
+            type is( eul_prob_fill_blocks )
+                l_block = .true.
+        end select
+        call assert_true(l_block, 'the fill: a table made again holds the blocks again')
+        call tab%kill
+        call assert_true(.not. allocated(tab%fill), 'the fill: kill releases it')
+        call build%spproj_field%kill
+        deallocate(build%spproj_field)
+        deallocate(params, build)
+    end subroutine test_fill_object
 
     !> The state marginal of the joint draw and its readout on a two-state batch of NJ identical rows (four
     !! directions; state 1 holds the row minimum 0 and an entry at 1, state 2 three entries at 0.5; the rest far; the

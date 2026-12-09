@@ -7,6 +7,7 @@ use simple_builder,            only: builder
 use simple_pftc_shsrch_grad,   only: pftc_shsrch_grad
 use simple_polarft_calc,       only: SHERRSQ, SHIFTMAP_SCREEN, SHIFTMAP_WINDOW, NSHIFTMAPS, shift_ptcl2ref, shift_ref2ptcl
 use simple_type_defs,          only: OBJFUN_EUCLID
+use simple_defs_pftc,          only: PFTC_DIST_VALID_BELOW
 use simple_srch_sort_loc,      only: minnloc
 use simple_decay_funs,         only: extremal_decay2D
 use simple_eul_prob_tab_utils, only: update_screen_best, eulprob_dist_switch, eulprob_corr_switch, record_seed_shift,&
@@ -1139,7 +1140,7 @@ contains
             ! weighing; the row is read at beta times it, as the drawn losses are
             call self%marg%get_marginal(i, marg)
             do j = 1,n
-                if( marg%dmin(j) < 0.1 * huge(1.) ) drow(j) = marginal_dist(marg%lnz(j) - marg%pen(j), marg%dmin(j), &
+                if( marg%dmin(j) < PFTC_DIST_VALID_BELOW ) drow(j) = marginal_dist(marg%lnz(j) - marg%pen(j), marg%dmin(j), &
                     &marg%temp)
             enddo
         endif
@@ -1413,14 +1414,13 @@ contains
         class(eul_prob_tab2D), intent(inout) :: self
         integer,               intent(in)    :: i_first, i_last
         real, allocatable :: w(:), dists_act(:)
-        real    :: temp, dist, best_loc, invalid_loc
+        real    :: temp, dist, best_loc
         integer :: i_loc, iact_loc, which, iact_best, icls
         if( .not. self%l_assign_open ) THROW_HARD('no open assignment; eul_prob_tab2D%assign_rows_dense')
-        invalid_loc = 0.1 * huge(invalid_loc)
         allocate(w(self%nactive), dists_act(self%nactive))
         do i_loc = i_first,i_last
             iact_best = 1
-            best_loc  = invalid_loc
+            best_loc  = PFTC_DIST_VALID_BELOW
             do iact_loc = 1,self%nactive
                 icls = self%active_cls(iact_loc)
                 dists_act(iact_loc) = self%batch_rows(icls,i_loc)%dist

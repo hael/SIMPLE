@@ -5,6 +5,7 @@
 module simple_pose_student
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_defs,                   only: sp, dp, logfhandle
+use simple_defs_pftc,              only: PFTC_DIST_VALID_BELOW
 use simple_error,                  only: simple_exception
 use simple_string,                 only: string
 use simple_oris,                   only: oris
@@ -193,15 +194,14 @@ contains
         integer,  intent(in)  :: n
         real(sp), intent(in)  :: dists(n), temp, tphys
         real(dp), intent(out) :: dev(2)
-        real(sp) :: t(n), dmin, dmax, invalid
+        real(sp) :: t(n), dmin, dmax
         real(dp) :: m(n), bound
         logical  :: valid(n)
         integer  :: i
         dev     = 0.d0
-        invalid = 0.1 * huge(invalid)
         do i = 1,n
             valid(i) = ieee_is_finite(dists(i))
-            if( valid(i) ) valid(i) = dists(i) < invalid
+            if( valid(i) ) valid(i) = dists(i) < PFTC_DIST_VALID_BELOW
         enddo
         if( .not. any(valid) ) return
         call polar_student_targets(n, dists, temp, t)

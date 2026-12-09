@@ -339,7 +339,10 @@ contains
             &'rows of shifted particles against the maps (rows: both screens on the same pools of 16, 64, 80 and 256 '//&
             &'references, both maps, interleaved per team, at 2500 directions and 1 and 4 states unless given; the '//&
             &'agreement at whole direction steps, the team identity and the refinement''s outcome under either '//&
-            &'screen at the pool of 80; rows to ./polar_rows_bench.tsv and ./polar_rows_check.tsv); list '//&
+            &'screen at the pool of 80; rows to ./polar_rows_bench.tsv and ./polar_rows_check.tsv), or the dense '//&
+            &'rows on the GPU (mlx: the calculator''s device against the block kernel on the same pairs, 256 particles '//&
+            &'unless given; the agreement, the changed draws, repeatability and independence of the tile; rows to '//&
+            &'./polar_mlx_check.tsv; needs a build with MLX and a usable GPU); list '//&
             &'prints them. Default times all euclid layouts', '', .false., '')
         call polar_matching_bench%add_input(UI_PARM, 'nspace', 'num', 'Directions', &
             &'Run one number of projection directions. Default runs 1000 and 2500', '', .false., 0.)

@@ -95,6 +95,7 @@ type(ui_param) :: nsearch
 type(ui_param) :: nsig
 type(ui_param) :: nspace
 type(ui_param) :: mirr_proj
+type(ui_param) :: mlx
 type(ui_param) :: nstates
 type(ui_param) :: nthr
 type(ui_param) :: numlen
@@ -188,6 +189,10 @@ contains
         call mirr_proj%set_param('mirr_proj', 'binary', 'Mirror reference projections', &
             'Project half the 3D reference directions and generate their paired views by mirroring', &
             '', .false., mirror_default, choices=ui_choices([character(len=3) :: 'no', 'yes']))
+        call mlx%set_param('mlx', 'multi', 'GPU route through MLX', &
+            'Route of the steps that have a GPU form: no = CPU, yes = GPU (a part without a usable GPU stops), '//&
+            &'auto = each part takes the GPU where its node has a usable one(no|yes|auto){no}', &
+            '', .false., 'no', choices=ui_choices([character(len=4) :: 'no', 'yes', 'auto']))
         call algorithm%set_param(      'algorithm',       'multi',  'Algorithm for motion correction', &
                                        'Algorithm for motion correction(iso|patch){patch}','', .false., 'patch', &
             &choices=ui_choices([character(len=5) :: 'iso', 'patch']))

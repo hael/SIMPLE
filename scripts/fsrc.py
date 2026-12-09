@@ -36,13 +36,14 @@ def fortran_files(root, dirs, skip_extlibs=True):
 
 
 def tracked_fortran_files(root):
-    """The .f90 files git tracks outside src/extlibs; every .f90 under the source dirs outside git."""
+    """The .f90 files git tracks outside src/extlibs that are in the working tree (a file deleted there and not
+    yet staged is still tracked); every .f90 under the source dirs outside git."""
     try:
         out = subprocess.check_output(['git', '-C', root, 'ls-files', '*.f90'],
                                       stderr=subprocess.DEVNULL).decode()
     except (OSError, subprocess.CalledProcessError):
         return fortran_files(root, ['src', 'production', 'scripts'])
-    return [f for f in out.split('\n') if f and not f.startswith(EXTLIBS + os.sep)]
+    return [f for f in out.split('\n') if f and not f.startswith(EXTLIBS + os.sep) and os.path.isfile(os.path.join(root, f))]
 
 
 def comment_start(line, quote=None):

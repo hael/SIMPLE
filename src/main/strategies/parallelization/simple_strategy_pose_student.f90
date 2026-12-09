@@ -6,6 +6,7 @@ module simple_strategy_pose_student
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int32
 use simple_core_module_api
+use simple_defs_pftc,               only: PFTC_DIST_VALID_BELOW
 use simple_builder,                 only: builder
 use simple_cmdline,                 only: cmdline
 use simple_parameters,              only: parameters
@@ -112,7 +113,7 @@ contains
         type(student_train_profile) :: prof_cand(size(STUDENT_WIDTHS))
         integer(timer_int_kind)     :: tb
         integer                     :: ntried, ntry
-        real                        :: euls_ref(3), euls_mode(3), euls_sym(3), euldist, inpldist, temp, dmin, w_ref, invalid, shift_aug
+        real                        :: euls_ref(3), euls_mode(3), euls_sym(3), euldist, inpldist, temp, dmin, w_ref, shift_aug
         real                        :: recov_cand(size(STUDENT_WIDTHS)), loss_cand(size(STUDENT_WIDTHS)), gain_q(size(STUDENT_WIDTHS))
         real                        :: conf_threshold, heldout_seeded, heldout_recovered, cone_bound
         real(dp)                    :: z
@@ -238,7 +239,6 @@ contains
         allocate(dists(params%nspace))
         call reads%new(params)
         call reads%expect(pinds)
-        invalid = 0.1 * huge(invalid)
         do ibatch = 1,nbatches
             b0      = batches(ibatch,1)
             b1      = batches(ibatch,2)
@@ -729,7 +729,7 @@ contains
 
         logical function valid_dist( d )
             real, intent(in) :: d
-            valid_dist = ieee_is_finite(d) .and. d < invalid
+            valid_dist = ieee_is_finite(d) .and. d < PFTC_DIST_VALID_BELOW
         end function valid_dist
 
         !> the student grid: one line per direction, its index and Euler angles

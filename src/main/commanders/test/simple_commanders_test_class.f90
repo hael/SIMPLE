@@ -75,6 +75,7 @@ use simple_sigma2_bootstrap_tester,           only: run_all_sigma2_bootstrap_tes
 use simple_sigma2_anchor_tester,              only: run_all_sigma2_anchor_tests
 use simple_eul_prob_tab2D_tester,             only: run_all_eul_prob_tab2D_tests
 use simple_eul_prob_tab_tester,               only: run_all_eul_prob_tab_tests
+use simple_eul_prob_fill_tester,              only: run_all_eul_prob_fill_tests, run_all_eul_prob_fill_matrix_tests
 use simple_matcher_memory_tester,             only: run_all_matcher_memory_tests
 use simple_cavg_sums,                         only: run_all_cavg_sums_tests
 use simple_classaverager,                     only: run_all_cavger_insert_tests
@@ -109,6 +110,9 @@ use simple_wave_multislice_tester,            only: run_all_wave_multislice_test
 use simple_wave_projector,                    only: run_all_wave_projector_tests
 use simple_simulator_tester,                  only: run_all_simulator_tests
 use simple_pftc_inplane_tester,               only: run_all_pftc_inplane_tests
+use simple_polarft_mlx_tester,                only: run_all_polarft_mlx_tests
+use simple_compute_route_tester,              only: run_all_compute_route_tests, run_all_gpu_node_tests, set_gpu_node_key
+use simple_gpu_traffic_tester,                only: run_all_gpu_traffic_tests
 use simple_strategy3D_inplane_tester,         only: run_all_strategy3D_inplane_tests
 use simple_refine3D_local_tester,             only: run_all_refine3D_local_tests
 use simple_refine3D_startup,                  only: run_all_refine3D_startup_tests
@@ -272,6 +276,11 @@ type, extends(commander_base) :: commander_test_unit_pftc_align2D3D
     procedure :: execute      => exec_test_unit_pftc_align2D3D
 end type commander_test_unit_pftc_align2D3D
 
+type, extends(commander_base) :: commander_test_lib_polar_matching
+  contains
+    procedure :: execute      => exec_test_lib_polar_matching
+end type commander_test_lib_polar_matching
+
 type, extends(commander_base) :: commander_test_unit_cart_align3D
   contains
     procedure :: execute      => exec_test_unit_cart_align3D
@@ -331,6 +340,11 @@ type, extends(commander_base) :: commander_test_gtk
   contains
     procedure :: execute      => exec_test_gtk
 end type commander_test_gtk
+
+type, extends(commander_base) :: commander_test_gpu_route
+  contains
+    procedure :: execute      => exec_test_gpu_route
+end type commander_test_gpu_route
 
 ! a sub-suite: a name and a no-argument procedure that asserts through simple_test_utils
 abstract interface
@@ -541,9 +555,11 @@ contains
         call add_suite(s, n, 'polar shift map kernel',   run_all_polarft_shiftmap_tests)
         call add_suite(s, n, 'polar shift rows',         run_all_polarft_shiftrows_tests)
         call add_suite(s, n, 'continuous in-plane',      run_all_pftc_inplane_tests)
+        call add_suite(s, n, 'polar device',             run_all_polarft_mlx_tests)
         call add_suite(s, n, 'refine3D in-plane state',  run_all_strategy3D_inplane_tests)
         call add_suite(s, n, '2D probability table',     run_all_eul_prob_tab2D_tests)
         call add_suite(s, n, '3D probability table',     run_all_eul_prob_tab_tests)
+        call add_suite(s, n, 'fill tiles',               run_all_eul_prob_fill_tests)
         call add_suite(s, n, 'matcher memory',           run_all_matcher_memory_tests)
         call add_suite(s, n, 'sigma2 state',             run_all_sigma2_state_tests)
         call add_suite(s, n, 'sigma2 bootstrap',         run_all_sigma2_bootstrap_tests)
@@ -552,6 +568,14 @@ contains
         call add_suite(s, n, 'cavgs state match',          run_all_cavgs_state_match_tests)
         call add_suite(s, n, 'solve2D stage rules',        run_all_solve2D_stage_rule_tests)
     end subroutine suites_pftc_align2D3D
+
+    !> nightly: the polar matching tests too heavy for the fast gate: the stand-in device's matrix of the dense
+    !! table's tile fill against its block fill, and the tile fill on the GPU
+    subroutine suites_lib_polar_matching( s, n )
+        type(unit_suite), intent(inout) :: s(:)
+        integer,          intent(inout) :: n
+        call add_suite(s, n, 'fill tiles matrix', run_all_eul_prob_fill_matrix_tests)
+    end subroutine suites_lib_polar_matching
 
     !> the Cartesian (continuous) 3D registration: the neutral Cartesian Fourier layer (shared
     !! with PCG), the Cartesian calculator and pose optimizer, the Cartesian 3D strategy, and
@@ -649,6 +673,8 @@ contains
         call add_suite(s, n, 'qsys control',     run_all_qsys_ctrl_tests)
         call add_suite(s, n, 'qsys environment', run_all_qsys_env_tests)
         call add_suite(s, n, 'test tools',       run_all_test_tools_tests)
+        call add_suite(s, n, 'compute route',    run_all_compute_route_tests)
+        call add_suite(s, n, 'GPU traffic',      run_all_gpu_traffic_tests)
     end subroutine suites_parallel
 
     !> heterogeneity analysis (flex_pca): latent model, state weights, deconvolution,
@@ -833,6 +859,16 @@ contains
         call run_unit_suites('unit_pftc_align2D3D', cline, s(1:n))
     end subroutine exec_test_unit_pftc_align2D3D
 
+    subroutine exec_test_lib_polar_matching( self, cline )
+        class(commander_test_lib_polar_matching), intent(inout) :: self
+        class(cmdline),                           intent(inout) :: cline
+        type(unit_suite) :: s(MAX_SUITES)
+        integer          :: n
+        n = 0
+        call suites_lib_polar_matching(s, n)
+        call run_unit_suites('lib_polar_matching', cline, s(1:n))
+    end subroutine exec_test_lib_polar_matching
+
     subroutine exec_test_unit_cart_align3D( self, cline )
         class(commander_test_unit_cart_align3D), intent(inout) :: self
         class(cmdline),                          intent(inout) :: cline
@@ -967,6 +1003,27 @@ contains
         call add_suite(s, n, 'window',     run_all_gtk_window_tests)
         call run_unit_suites('gtk', cline, s(1:n))
     end subroutine exec_test_gtk
+
+    !> The GPU route on this node: the route's table, the traffic counters, the look at the node under the key
+    !! mlx (auto unless given: the CPU route with its reason where no GPU can be used; mlx=yes fails there) and
+    !! the calculator's device; label `platform`, registered with USE_MLX
+    subroutine exec_test_gpu_route( self, cline )
+        class(commander_test_gpu_route), intent(inout) :: self
+        class(cmdline),                  intent(inout) :: cline
+        type(unit_suite) :: s(4)
+        type(string)     :: key
+        integer          :: n
+        if( cline%defined('mlx') )then
+            key = cline%get_carg('mlx')
+            call set_gpu_node_key(key%to_char())
+        endif
+        n = 0
+        call add_suite(s, n, 'compute route', run_all_compute_route_tests)
+        call add_suite(s, n, 'GPU traffic',   run_all_gpu_traffic_tests)
+        call add_suite(s, n, 'polar device',  run_all_polarft_mlx_tests)
+        call add_suite(s, n, 'GPU node',      run_all_gpu_node_tests)
+        call run_unit_suites('gpu_route', cline, s(1:n))
+    end subroutine exec_test_gpu_route
 
     ! ---- the runner ----------------------------------------------------------
 

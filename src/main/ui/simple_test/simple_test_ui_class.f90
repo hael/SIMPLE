@@ -18,6 +18,7 @@ type(ui_program),          target    :: lib_reconstruction
 type(ui_program),          target    :: unit_pftc_align2D3D
 type(ui_program),          target    :: unit_cart_align3D
 type(ui_program),          target    :: lib_cart_align3D
+type(ui_program),          target    :: lib_polar_matching
 type(ui_program),          target    :: unit_heterogeneity
 type(ui_program),          target    :: unit_parallel
 type(ui_program),          target    :: unit_single
@@ -27,6 +28,7 @@ type(ui_program),          target    :: lib_stream
 type(ui_program),          target    :: lib_heterogeneity
 type(ui_program),          target    :: forked_process
 type(ui_program),          target    :: gtk
+type(ui_program),          target    :: gpu_route
 
 contains
 
@@ -46,6 +48,7 @@ contains
         call new_unit_pftc_align2D3D(tsttab)
         call new_unit_cart_align3D(tsttab)
         call new_lib_cart_align3D(tsttab)
+        call new_lib_polar_matching(tsttab)
         call new_unit_heterogeneity(tsttab)
         call new_lib_heterogeneity(tsttab)
         call new_unit_parallel(tsttab)
@@ -55,6 +58,7 @@ contains
         call new_lib_stream(tsttab)
         call new_forked_process(tsttab)
         call new_gtk(tsttab)
+        call new_gpu_route(tsttab)
     end subroutine construct_test_class_programs
 
     subroutine new_units( tsttab )
@@ -212,7 +216,7 @@ contains
             &'simple_test_exec',&
             &.false., display_name='Unit Tests: Polar Alignment')
         call unit_pftc_align2D3D%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this area to run alone (polar_correlation, mirrored_references, polar_shift_map, polar_shift_map_kernel, polar_shift_rows, continuous_in_plane, refine3d_in_plane_state, 2d_probability_table, 3d_probability_table, matcher_memory, sigma2_state, sigma2_bootstrap, sigma2_anchor, cavg_registration, cavgs_state_match, solve2d_stage_rules)', '', .false., '')
+            &'One sub-suite of this area to run alone (polar_correlation, mirrored_references, polar_shift_map, polar_shift_map_kernel, polar_shift_rows, continuous_in_plane, polar_device, refine3d_in_plane_state, 2d_probability_table, 3d_probability_table, fill_tiles, matcher_memory, sigma2_state, sigma2_bootstrap, sigma2_anchor, cavg_registration, cavgs_state_match, solve2d_stage_rules)', '', .false., '')
         call add_ui_program('unit_pftc_align2D3D', unit_pftc_align2D3D, tsttab, UI_CATEGORY)
     end subroutine new_unit_pftc_align2D3D
 
@@ -243,6 +247,19 @@ contains
             &'One sub-suite of this suite to run alone (pose_1jyx_recovery)', '', .false., '')
         call add_ui_program('lib_cart_align3D', lib_cart_align3D, tsttab, UI_CATEGORY)
     end subroutine new_lib_cart_align3D
+
+    subroutine new_lib_polar_matching( tsttab )
+        class(ui_hash), intent(inout) :: tsttab
+        call lib_polar_matching%new(&
+            &'lib_polar_matching',&
+            &'library tests: polar matching too heavy for the fast gate',&
+            &'is the nightly library suite of polar matching: the dense table''s tile fill on the stand-in device against its block fill at one, two and four states, tile capacities 1, 7 and a whole half, one thread and a team, and the tile fill on the GPU where one is usable',&
+            &'simple_test_exec',&
+            &.false., display_name='Library Tests: Polar Matching')
+        call lib_polar_matching%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
+            &'One sub-suite of this suite to run alone (fill_tiles_matrix)', '', .false., '')
+        call add_ui_program('lib_polar_matching', lib_polar_matching, tsttab, UI_CATEGORY)
+    end subroutine new_lib_polar_matching
 
     subroutine new_unit_single( tsttab )
         class(ui_hash), intent(inout) :: tsttab
@@ -305,7 +322,7 @@ contains
             &'simple_test_exec',&
             &.false., display_name='Unit Tests: Distributed Execution')
         call unit_parallel%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this area to run alone (qsys_control, qsys_environment, test_tools)', '', .false., '')
+            &'One sub-suite of this area to run alone (qsys_control, qsys_environment, test_tools, compute_route, gpu_traffic)', '', .false., '')
         call add_ui_program('unit_parallel', unit_parallel, tsttab, UI_CATEGORY)
     end subroutine new_unit_parallel
 
@@ -365,5 +382,21 @@ contains
             &'One sub-suite of this suite to run alone (cairo_tile, window)', '', .false., '')
         call add_ui_program('gtk', gtk, tsttab, UI_CATEGORY)
     end subroutine new_gtk
+
+    subroutine new_gpu_route( tsttab )
+        class(ui_hash), intent(inout) :: tsttab
+        call gpu_route%new(&
+            &'gpu_route',&
+            &'the GPU route through MLX on this node',&
+            &'checks the compute route for every key, build and node, the traffic counters, this node under the key mlx (the GPU route where a GPU can be used, otherwise the CPU route with its reason) and the polar calculator''s device behind its port; platform label',&
+            &'simple_test_exec',&
+            &.false., display_name='GPU Route Test')
+        call gpu_route%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
+            &'One sub-suite of this suite to run alone (compute_route, gpu_traffic, polar_device, gpu_node)', '', .false., '')
+        call gpu_route%add_input(UI_PARM, 'mlx', 'multi', 'Key the node is looked at with', &
+            &'auto = the CPU route with its reason passes where no GPU can be used, yes = a node without a usable GPU '//&
+            &'fails(yes|auto){auto}', '', .false., 'auto', choices=ui_choices([character(len=4) :: 'yes', 'auto']))
+        call add_ui_program('gpu_route', gpu_route, tsttab, UI_CATEGORY)
+    end subroutine new_gpu_route
 
 end module simple_test_ui_class

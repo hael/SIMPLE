@@ -1,0 +1,108 @@
+!@descr: unit tests of the GPU traffic counters and of the GPU budget's arithmetic
+module simple_gpu_traffic_tester
+use, intrinsic :: iso_fortran_env, only: int64, real64
+use simple_defs,                   only: GIB
+use simple_gpu_budget,             only: gpu_budget
+use simple_gpu_traffic,            only: gpu_traffic, gpu_library_calls, GPU_SENT_REFS, GPU_SENT_PTCLS, GPU_FETCHED_DENSE, &
+    &GPU_START_REFS
+use simple_test_utils,             only: assert_true, assert_int
+implicit none
+private
+public :: run_all_gpu_traffic_tests
+
+contains
+
+    subroutine run_all_gpu_traffic_tests()
+        write(*,'(A)') '**** running all GPU traffic tests ****'
+        call test_counters()
+        call test_budget()
+    end subroutine run_all_gpu_traffic_tests
+
+    !> The budget's arithmetic on devices of 80, 16 and unknown bytes: the share is the device over the parts less
+    !! the runtime's 4 GiB, a tile is half of it between 1/16 and 1 GiB, and the cache's cap is what the tile and
+    !! the resident bytes leave, never under 1/4 GiB
+    subroutine test_budget()
+        type(gpu_budget) :: b
+        write(*,'(A)') 'test_budget'
+        call b%new(80_int64 * GIB, 60_int64 * GIB, 4)
+        call assert_true(b%share_bytes() == 16_int64 * GIB, 'the share: the device over the parts less the reserve')
+        call assert_true(b%tile_bytes() == GIB, 'a tile is capped')
+        call assert_true(b%cache_bytes() == 15_int64 * GIB, 'the cache takes what the tile leaves')
+        call assert_true(b%largest_buffer() == 60_int64 * GIB, 'the largest buffer is kept')
+        call b%hold_resident(7_int64 * GIB)
+        call assert_true(b%cache_bytes() == 8_int64 * GIB, 'resident bytes lower the cache''s cap')
+        call b%hold_resident(20_int64 * GIB)
+        call assert_true(b%cache_bytes() == GIB / 4_int64, 'never under its floor')
+        call b%hold_resident(-27_int64 * GIB)
+        call assert_true(b%cache_bytes() == 15_int64 * GIB, 'released bytes raise it again')
+        call b%new(16_int64 * GIB, -1_int64, 4)
+        call assert_true(b%share_bytes() == 0_int64, 'a share the reserve uses up is zero')
+        call assert_true(b%tile_bytes() == GIB / 16_int64, 'and still gets the smallest tile')
+        call b%new(16_int64 * GIB, -1_int64, 2)
+        call assert_true(b%tile_bytes() == GIB, 'half a share above the cap is the cap')
+        call b%new(9_int64 * GIB, -1_int64, 2)
+        call assert_true(b%tile_bytes() == GIB / 4_int64, 'a small share gives half of itself')
+        call b%new(-1_int64, -1_int64, 3)
+        call assert_true(b%share_bytes() == 0_int64 .and. b%tile_bytes() == GIB, 'a device that does not say its memory: the capped tile')
+        call b%kill
+    end subroutine test_budget
+
+    !> calls, bytes by kind and start-up seconds add up per object; the process's tally follows every object's
+    !! calls; of the memory figures a device notes the largest peak and the last active one are kept; a new object
+    !! starts at zero with no memory noted, and a record without calls is one line
+    subroutine test_counters()
+        type(gpu_traffic)  :: a, b
+        integer(int64)     :: tally0
+        integer            :: funit, ios, nlines
+        character(len=256) :: line, last
+        write(*,'(A)') 'test_counters'
+        tally0 = gpu_library_calls()
+        call a%new
+        call b%new
+        call a%called(3)
+        call b%called(2)
+        call a%called(1)
+        call assert_true(a%calls() == 4_int64 .and. b%calls() == 2_int64, 'each object counts its own calls')
+        call assert_true(gpu_library_calls() - tally0 == 6_int64, 'the process tally counts every object''s calls')
+        call a%add_sent(GPU_SENT_REFS, 1000_int64)
+        call a%add_sent(GPU_SENT_REFS, 24_int64)
+        call a%add_sent(GPU_SENT_PTCLS, 7_int64)
+        call a%add_fetched(GPU_FETCHED_DENSE, 12_int64)
+        call a%add_startup(GPU_START_REFS, 0.25_real64)
+        call a%add_startup(GPU_START_REFS, 0.5_real64)
+        call assert_true(a%bytes_sent(GPU_SENT_REFS) == 1024_int64 .and. a%bytes_sent(GPU_SENT_PTCLS) == 7_int64, 'bytes sent add up by kind')
+        call assert_true(a%bytes_fetched(GPU_FETCHED_DENSE) == 12_int64, 'bytes fetched add up by kind')
+        call assert_true(abs(a%startup_seconds(GPU_START_REFS) - 0.75_real64) < 1.e-12_real64, 'start-up seconds add up by step')
+        call assert_true(b%bytes_sent(GPU_SENT_REFS) == 0_int64, 'another object is untouched')
+        call assert_true(a%peak_bytes() == -1_int64 .and. a%active_bytes() == -1_int64, 'no memory figure before a device notes one')
+        call a%note_memory(-1_int64, 100_int64)
+        call assert_true(a%peak_bytes() == -1_int64 .and. a%active_bytes() == 100_int64, 'a figure that was not read changes nothing')
+        call a%note_memory(700_int64, 300_int64)
+        call a%note_memory(500_int64, 200_int64)
+        call assert_true(a%peak_bytes() == 700_int64, 'the largest peak noted is kept')
+        call assert_true(a%active_bytes() == 200_int64, 'the active figure is the last one noted')
+        call a%note_memory(900_int64, -1_int64)
+        call assert_true(a%peak_bytes() == 900_int64 .and. a%active_bytes() == 200_int64, 'a peak alone leaves the active figure')
+        call assert_true(b%peak_bytes() == -1_int64, 'another object''s memory figures are untouched')
+        call a%new
+        call assert_true(a%calls() == 0_int64 .and. a%bytes_sent(GPU_SENT_REFS) == 0_int64, 'a new object starts at zero')
+        call assert_true(a%peak_bytes() == -1_int64 .and. a%active_bytes() == -1_int64, 'and with no memory figure noted')
+        ! a pass that made no call writes the process's tally alone
+        open(newunit=funit, status='scratch', action='readwrite')
+        call a%write_bench(funit, 'test')
+        rewind(funit)
+        nlines = 0
+        do
+            read(funit,'(A)',iostat=ios) line
+            if( ios /= 0 ) exit
+            nlines = nlines + 1
+            last   = line
+        end do
+        close(funit)
+        call assert_int(1, nlines, 'a pass without calls writes one line')
+        if( nlines == 1 ) call assert_true(index(last, 'GPU library calls (process)') > 0, 'which is the process''s calls')
+        call a%kill
+        call b%kill
+    end subroutine test_counters
+
+end module simple_gpu_traffic_tester

@@ -292,7 +292,25 @@ contains
             enddo
             !$omp end parallel do
         endif
+        self%ref_gen = self%ref_gen + 1_int64
+        if( allocated(self%device) ) call self%load_device
     end subroutine memoize_refs
+
+    !> The memoised reference terms of both halves to the device. A refusal of the first load stops when the device
+    !! is required; otherwise the device is dropped with the reason in the log, and the calculator is on the CPU
+    !! route. A refused later load always stops: the route does not change once it has been taken
+    module subroutine load_device( self )
+        class(polarft_calc), intent(inout) :: self
+        character(len=:), allocatable :: message
+        integer :: status
+        call self%device%load_refs(self%pftsz, self%nk, self%nrefs, self%ft_ref_terms, status, message)
+        if( status == 0 ) return
+        message = 'the GPU device refused the references: '//message
+        if( self%device_required .or. self%ref_gen > 1_int64 ) THROW_HARD(message)
+        write(logfhandle,'(A)') '>>> POLAR CALCULATOR: '//message//'; CPU route'
+        call self%device%kill
+        deallocate(self%device)
+    end subroutine load_device
 
     !> Transform one reference's two halves using the calling thread's existing FFT workspace.
     subroutine memoize_one_ref(self, iref, ithr)

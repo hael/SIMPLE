@@ -7,12 +7,12 @@ use simple_commanders_test_class, only: commander_test_units, &
     commander_test_unit_ui, &
     commander_test_unit_ipc, commander_test_forked_process, &
     commander_test_unit_reconstruction, commander_test_lib_reconstruction, &
-    commander_test_unit_pftc_align2D3D, &
+    commander_test_unit_pftc_align2D3D, commander_test_lib_polar_matching, &
     commander_test_unit_cart_align3D, commander_test_lib_cart_align3D, &
     commander_test_unit_heterogeneity, commander_test_lib_heterogeneity, &
     commander_test_unit_parallel, commander_test_unit_single, commander_test_lib_single, &
     commander_test_unit_stream, commander_test_lib_stream, commander_test_stream_chains, &
-    commander_test_gtk
+    commander_test_gtk, commander_test_gpu_route
 implicit none
 
 public :: exec_test_class_commander
@@ -30,6 +30,7 @@ type(commander_test_unit_ipc)            :: xunit_ipc
 type(commander_test_unit_reconstruction) :: xunit_reconstruction
 type(commander_test_lib_reconstruction)  :: xlib_reconstruction
 type(commander_test_unit_pftc_align2D3D) :: xunit_pftc_align2D3D
+type(commander_test_lib_polar_matching)  :: xlib_polar_matching
 type(commander_test_unit_cart_align3D)   :: xunit_cart_align3D
 type(commander_test_lib_cart_align3D)    :: xlib_cart_align3D
 type(commander_test_unit_heterogeneity)  :: xunit_heterogeneity
@@ -42,6 +43,7 @@ type(commander_test_stream_chains)       :: xstream_chains
 type(commander_test_lib_heterogeneity)   :: xlib_heterogeneity
 type(commander_test_forked_process)      :: xforked_process
 type(commander_test_gtk)                 :: xgtk
+type(commander_test_gpu_route)           :: xgpu_route
 
 contains
 
@@ -80,6 +82,8 @@ contains
                 call xunit_pftc_align2D3D%execute(cline)
             case( 'unit_cart_align3D' )
                 call xunit_cart_align3D%execute(cline)
+            case( 'lib_polar_matching' )
+                call xlib_polar_matching%execute(cline)
             case( 'lib_cart_align3D' )
                 call xlib_cart_align3D%execute(cline)
             case( 'unit_heterogeneity' )
@@ -102,6 +106,8 @@ contains
                 call xforked_process%execute(cline)
             case( 'gtk' )
                 call xgtk%execute(cline)
+            case( 'gpu_route' )
+                call xgpu_route%execute(cline)
             case default
                 l_did_execute = .false.
         end select

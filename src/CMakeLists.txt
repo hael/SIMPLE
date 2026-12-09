@@ -165,6 +165,14 @@ if(NOT USE_GTK)
     endif()
 endif()
 
+# MLX device code (USE_MLX=OFF, cmake/MLXF.cmake): a class's device folder src/main/<class>/mlx/ is left out;
+# its factory compiles to the branch without a device. The general GPU classes in src/main/mlx/ are built
+# either way; the look at the node (simple_gpu_device.f90) compiles to its branch without the library.
+# scripts/checks/mlx_seam.py holds what may import what.
+if(NOT USE_MLX)
+    list(FILTER SIMPLE_ALL_SOURCES EXCLUDE REGEX "/src/main/[^/]+/mlx/[^/]+$")
+endif()
+
 # ------------------------------------------------------------------------------
 # Library target
 # ------------------------------------------------------------------------------

@@ -123,6 +123,7 @@ contains
         call reg%add_char('mirr', self%mirr)
         call reg%add_yesno('mirr_proj', self%mirr_proj)
         call reg%add_yesno('mkdir', self%mkdir)
+        call reg%add_char('mlx', self%mlx)
         call reg%add_yesno('ml_reg', self%ml_reg)
         call reg%add_yesno('ml_reg_chunk', self%ml_reg_chunk)
         call reg%add_yesno('ml_reg_pool', self%ml_reg_pool)

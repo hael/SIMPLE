@@ -15,6 +15,11 @@ the first run's tree onto it, Phase 9 is the rework the read ruled and judges Ph
 ends there for the read. Phases 4 and 5 are the third run; Phase 6 is held. Decision 53 (the nightly entry
 `lib_polar_matching` for the stand-in's matrix) was ruled after the read ("Yes, new entry"); decision 52 is a
 default taken at the read.
+Status, 2026-12-09: the second run (`mlx_backend_b`, from SIMPLE `9c8ca9ba6` and mlx-fortran `c7f3058`) did
+Phases 8 and 9 without a stop; Phase 3's exit passes. The maintainer had its diff read (Progress, "the read of the
+second run") and had it applied to master's working tree with the read's five findings fixed (Hans: "Yes, apply
+and fix"). Nothing is committed. Open: the Linux x86 gate of the build without MLX; then the third run, Phases 4
+and 5.
 Earlier the same day the architecture was locked (section 2a, decisions 30 to 43) and every decision to 43 ruled
 (Hans: "I rule as recommended"; of the architecture: "1. one port per class, agreed. 2. agreed. 3. ok . 4-6 all
 good"). Phase 1 is done in part (Progress).
@@ -146,7 +151,7 @@ memory a part holds and the tiles its budget allows (decision 29).
 ## 2. Contract
 
 - **Two off-states.** With `USE_MLX=OFF` (the default where MLX has no GPU, decision 9) nothing of the library is fetched, compiled or linked, no
-  MLX name is compiled, and the factory and the general classes' glue compile to their `built without MLX` branch.
+  MLX name is compiled, and the factory and the look at the node (`simple_gpu_device.f90`) compile to their `built without MLX` branch.
   With `USE_MLX=ON` and the key off (the default) no device is made and the block fill runs: no library call
   is made (a counter proves it) and the fill's identity files are the base's byte for byte at one thread.
 - **Additive.** The MLX route is a second route beside the CPU route. No CPU result and no CPU timing changes
@@ -158,8 +163,8 @@ memory a part holds and the tiles its budget allows (decision 29).
 - **The seam** is section 2a's. Host files import no MLX name and do not test `USE_MLX`. No type is without
   data but an abstract port, whose extensions hold it (decision 49). A class with a GPU route
   holds one allocatable component of its port's abstract type; the component allocated is the GPU route, and
-  there is no flag beside it. One factory a class tests `USE_MLX` (and the glue submodules of the general classes
-  in `src/main/mlx/`). Device modules are compiled only with `USE_MLX=ON` and import the port and the library,
+  there is no flag beside it. One factory a class tests `USE_MLX` (and the look at the node,
+  `src/main/mlx/simple_gpu_device.f90`; the other general classes compute and record and name no library). Device modules are compiled only with `USE_MLX=ON` and import the port and the library,
   never a host class.
 - **One submitting thread.** Library calls are made by one thread outside every OpenMP parallel region.
 - **One GPU state a part process.** A part's references stay on the GPU across the calls of an iteration, and a
@@ -197,8 +202,10 @@ redesign by the run (section 7). Argument lists are the run's to write, in the t
 3. the fill (`eul_prob_fill`): the table (which declares the fill's abstract port), the calculator;
 4. the calculator (`polarft_calc`): the port;
 5. the port (`simple_pftc_device`): kinds only;
-6. the device (`src/main/pftc/mlx/`): the port, the general GPU classes, mlx-fortran;
-7. the general GPU classes (`src/main/mlx/`): mlx-fortran, in their glue.
+6. the device (`src/main/pftc/mlx/`): the port, the general GPU classes, its class's constants
+   (`simple_defs_pftc`, and `simple_defs`), mlx-fortran;
+7. the general GPU classes (`src/main/mlx/`): mlx-fortran only in the look at the node (`simple_gpu_device.f90`,
+   under `USE_MLX`); the budget and the traffic none (Progress, 2026-12-09, the architecture after the read).
 
 The route is carried by run-time polymorphism at two seams, each where the two routes have the same shape, and
 by no test in between (decisions 43 and 49): the table's fill (blocks or tiles) and the calculator's device (MLX
@@ -1124,10 +1131,11 @@ of `scripts/`, Phase 8 makes it a check of `scripts/checks/`.
 | `scripts/simple_args_generator.pl` | the accepted keys, if needed | 2 |
 | `src/utils/qsys/simple_qsys_ctrl.f90` | decision 21's line (2), ported (8) and removed with its tester's case by decision 45 (9) | 2, 8, 9 |
 | `src/main/mlx/mlx.inf` | new: the general controllers' folder (decision 16) | 1 |
-| `src/main/mlx/simple_gpu_device.f90`, `simple_gpu_device_mlx.f90` | new: the device and its glue (decision 17); used by `info_machine` in 1 and by a part's look at its node in 2; the product check in 3; the `setenv` removed and the check a line of the description in 9 (decision 45) | 1, 2, 3, 8, 9 |
+| `src/main/mlx/simple_gpu_device.f90` | new: the look at the node, its calls into the library folded in under `USE_MLX` (decision 17; Progress 2026-12-09); used by `info_machine` in 1 and by a part's look at its node in 2; the product check in 3; the `setenv` removed and the check a line of the description in 9 (decision 45) | 1, 2, 3, 8, 9 |
 | `src/main/mlx/simple_compute_route.f90` | new: the route (decision 17); what it reads of the node's look once the product check refuses nothing (9, decision 45) | 2, 8, 9 |
-| `src/main/mlx/simple_gpu_budget.f90`, `simple_gpu_budget_mlx.f90` | new: the budget and its glue (decisions 17 and 29) | 2, 3, 8, 9 |
-| `src/main/mlx/simple_gpu_traffic.f90`, `simple_gpu_traffic_mlx.f90` | new: the traffic and its glue (decision 17) | 2, 3, 4, 8, 9 |
+| `src/main/mlx/simple_gpu_budget.f90` | new: the budget; it computes and has no glue (the device sets the cache's cap, Progress 2026-12-09) (decisions 17 and 29) | 2, 3, 8, 9 |
+| `src/main/mlx/simple_gpu_traffic.f90` | new: the traffic; it stores and reports and has no glue (the device and its tiles record the library's memory figures in it, Progress 2026-12-09) (decision 17) | 2, 3, 4, 8, 9 |
+| `src/defs/simple_defs_pftc.f90` | new: the calculator's constants that host and device code share (the references' halves, the invalid distance, the bound below which a distance is valid, the distances' ceiling); `EXP_NEG_XCUT` and `GIB` are in `simple_defs.f90` (Progress 2026-12-09) | after 9 |
 | `src/utils/text/simple_string_utils.f90` | `bytes2str`, a byte count in GiB for the logs | 1 |
 | `src/fileio/simple_posix.c`, `src/fileio/simple_syslib.f90` | the node's processor (`simple_cpu_info`, `get_cpu_info`) for `info_machine` | 1 |
 | `src/main/ui/simple/simple_ui_print.f90`, `src/main/exec/simple_exec_print.f90`, `src/main/commanders/simple/simple_commanders_checks.f90` | the program `info_machine` | 1 |
@@ -1884,6 +1892,699 @@ of `scripts/`, Phase 8 makes it a check of `scripts/checks/`.
   the OpenMP rule in `simple-modern-fortran`) are not applied: skill edits wait for the maintainer's word. The
   second run's specification is not written. `~/SIMPLE_in_progress` is a copy of the run's tree as it was at
   19:42, before its last edits.
+
+- 2026-12-09, **Phase 8, the base again and the port: done** (the second unattended run, `mlx_backend_b`, on the
+  M5 Ultra; paths below are under the run's directory `~/agent_runs/mlx_backend_b/`, `keep/` is `scratch/keep/`,
+  and `A/` is the first run's directory `~/agent_runs/mlx_backend_a/`, read only). The first run's final tree now
+  stands on master's head, merged with master's changes and with nothing of its behaviour changed; the base was
+  measured again first.
+
+  *Rulings applied here for the first time* (`spec/rulings.md`): R1 (the run worked on its copy; the
+  maintainer's checkout was only read, its `.deps/` copied without `mlx/`); R2 (every timed step waited for a
+  one-minute load of at most 2.0 and records the load before and after); R3 (nothing pinned: the base is the
+  copy's HEAD, mlx-fortran the export of its checkout's head; the routines the first run touched were re-read at
+  this base, below); R6 (`~/data`, `~/data2`, `~/src/mlx-fortran` and the first run's directory were only read,
+  mlx-fortran through `git archive`); R7 (the file table was not edited; before the phase ended its rows were
+  compared with the maintainer's copy, `spec/file_table.md`: the same); R8 (no run of the MLX route in this phase
+  but `info_machine` and the testers, each started without `MLX_ENABLE_TF32`, which this session's environment
+  does not hold); R9 (the before-profile below is this run's reference; the first run's is its control).
+
+  *The commits and the machine.* SIMPLE `9c8ca9ba69ccd1379088faccbdbe595439cb83ac`, with no launch difference
+  (the plan's update of the read is in that commit). mlx-fortran `c7f3058bc7f3f06939d660983eff64b207eec831`,
+  its checkout clean: the commit the first run built. Exported to `keep/src_mlxf` and given to every build with
+  MLX as `SIMPLE_MLXF_SOURCE_DIR`. Homebrew's MLX 0.32.4 and mlx-c 0.8.0; gfortran, gcc and g++ 16.2.0 (Homebrew),
+  CMake 4.5.1, Python 3.15.2, findent 4.4.3 (on the path now, so the formatter ran with `--indent`); macOS
+  27.2.1 on the Apple M5 Ultra, 30 cores, 96 GB. Load at the start 3.93 (the maintainer was working); the
+  machine's load at each timed step is in the logs named below.
+
+  *The base builds and gates* (`keep/build_base*.logs/`): from one base tree (`keep/src_base`, `git archive
+  HEAD`), Release with MLX (`keep/build_base`, 69 s of `make -j24`), Release without MLX (`keep/build_base_off`)
+  and Debug with MLX (`keep/build_base_debug`). The fast gate passes 15 of 15 in each, twice in the Release trees;
+  `unit_pftc_align2D3D` took 9.34 and 9.79 s in the two gates of the Release tree with MLX (under the builds'
+  load), and on a quiet machine (load at most 2.0) 9.70 and 9.46 s with MLX and 9.46 s without
+  (`keep/logs/chain_p8_final_gates.log`). No compiler warning; the linker's two lines about Homebrew's harfbuzz
+  (GTK) in each tree, as at the first run's base. `simple_exec prg=info_machine` of the base build
+  (`keep/logs/info/info_machine_base.log`): Metal, `applegpu_g17d`, 96.0 GiB, largest buffer 58.3 GiB, working
+  set 77.8 GiB, "usable: yes, custom kernels included". The configure and `info_machine` name no commit of the
+  exported library, as in the first run.
+
+  *On the base build* (`keep/logs/chain_p8_base_checks.log`). `unit_pftc_align2D3D` passes (16 groups, 8,146
+  assertions; `keep/bench/p8_unit_base`). `suite=fills` at one thread from the instrumented copy
+  (`keep/src_base_dump`, the first run's 15-line patch `keep/patches/fill_identity_dump.patch` applied, built as
+  `keep/build_base_dump`, its gate 15 of 15; both deleted after use, the build's logs kept in
+  `keep/build_base_dump.logs`): sixteen identity files in `keep/identity/base/fills_t1/`, and at 30 threads every
+  configuration gives the one-thread entries (`keep/bench/p8_fills_t30`). `suite=rows` at 30 threads: its 16 checks
+  pass, the rows agree with the maps within 4.8e-7 of a row's loss (bound 1e-4), team identity exact
+  (`keep/bench/p8_rows`). `suite=block_prod` at 30 threads and at one thread under `fftw_plans=estimate`
+  (`keep/bench/p8_block_prod`, `p8_block_prod_est_t1`). `simulated_workflow suite=6vxx` at one thread, base against
+  base: `test=identity` finds 183 files the same and none differing (`keep/identity/6vxx/cmp_base_a_b`; the workflow
+  declares 183 outputs at this base, 190 at the first run's). Run `keep/identity/6vxx/base_a` is the base later
+  comparisons use.
+
+  *The before-profile* (section 6, ruling R9): `solve3D` on the base build on the CPU route, 3 parts of 10
+  threads, the commands of the frozen set's `scripts/run_real.sh` on remapped copies of its inputs, one run at a
+  time, each started at a one-minute load between 1.31 and 1.98 after a wait of 0 to 300 s; all 21 runs exit 0,
+  3 h 35 min with the waits (`keep/logs/chain_p8_profile.log`). The first run's tools, copied to `keep/tools/`;
+  rows in `keep/real/runs.tsv` and `fills.tsv`, each run's logs, `BENCH/`, `fill_by_iteration.tsv`, readout and
+  final maps in `keep/real/build_base/<set>_s<seed>[_rep]/`; tables by `keep/tools/profile_tables.py`. The
+  finals' delivery (`cbc8ea711`) removed the file and the log line the first run's parser took the final
+  resolution from; the FSC columns are now the final half maps' direct FSC of the line `>>> FINAL FSC CHECK`,
+  the quantity the first run's columns hold, with the corrected FSC of the same line in brackets (decision 4
+  below). Thread-seconds are the fill's seed, score and refinement summed over parts and iterations; "region" is
+  the fill's parallel region's wall time summed the same way.
+
+  | Set, seed | Wall s | FSC 0.143 Å (corrected) | FSC 0.5 Å | Iterations (dense) | Fill thread-s, run | Fill region s, run | Thread-s, dense | Region s, dense | Screened pairs | Particles on the disk | Disk maps | Window maps |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | bgal 1 | 331.6 | 4.03 (3.75) | 5.10 | 108 (40) | 2110.33 | 243.24 | 1637.15 | 183.57 | 6,790,088 | 6,312 | 320 | 425,160 |
+  | bgal 1 rep | 301.7 | 4.03 (3.75) | 5.02 | 103 (41) | 2061.93 | 235.49 | 1694.43 | 189.20 | 6,904,299 | 6,320 | 180 | 334,090 |
+  | bgal 2 | 294.0 | 4.03 (3.75) | 4.73 | 99 (37) | 2015.91 | 232.25 | 1644.53 | 185.50 | 6,436,936 | 6,215 | 280 | 334,040 |
+  | bgal 3 | 301.1 | 4.03 (3.75) | 5.02 | 100 (36) | 1986.27 | 229.49 | 1577.84 | 177.43 | 5,952,917 | 5,557 | 260 | 364,430 |
+  | bgal 4 | 285.2 | 4.03 (3.75) | 4.95 | 98 (35) | 1837.74 | 211.50 | 1451.76 | 163.22 | 5,718,634 | 5,767 | 540 | 349,100 |
+  | bgal 5 | 290.7 | 4.03 (3.75) | 4.73 | 98 (35) | 1948.69 | 223.94 | 1562.19 | 175.62 | 5,668,167 | 5,425 | 180 | 349,280 |
+  | bgal 6 | 328.7 | 4.47 (4.08) | 7.77 | 105 (39) | 2215.55 | 254.51 | 1782.18 | 199.66 | 6,686,907 | 6,898 | 260 | 394,810 |
+  | bgal 7 | 279.0 | 4.03 (3.80) | 5.10 | 97 (32) | 1810.63 | 208.92 | 1416.68 | 159.44 | 5,624,446 | 5,813 | 320 | 379,590 |
+  | bgal 8 | 300.1 | 4.03 (3.75) | 6.40 | 101 (37) | 1968.27 | 226.81 | 1564.70 | 175.47 | 6,211,172 | 5,711 | 400 | 364,360 |
+  | bgal 9 | 276.9 | 4.03 (3.75) | 5.02 | 95 (35) | 1864.46 | 215.10 | 1523.10 | 171.36 | 5,655,267 | 5,343 | 800 | 303,400 |
+  | bgal 10 | 274.1 | 4.03 (3.75) | 5.10 | 95 (35) | 1852.06 | 213.27 | 1510.58 | 169.69 | 5,762,648 | 5,522 | 720 | 303,440 |
+  | strep 1 | 475.6 | 3.12 (2.74) | 3.61 | 88 (31) | 8137.51 | 937.13 | 7454.89 | 844.09 | 43,833,909 | 20,908 | 6293 | 847,610 |
+  | strep 2 | 446.3 | 3.12 (2.86) | 3.61 | 88 (30) | 7323.40 | 847.32 | 6615.00 | 751.55 | 38,541,838 | 20,079 | 3499 | 899,010 |
+  | strep 3 | 437.3 | 3.12 (2.69) | 3.61 | 86 (29) | 7257.58 | 841.65 | 6575.55 | 748.82 | 39,535,551 | 20,222 | 6125 | 847,720 |
+  | strep 4 | 455.2 | 3.12 (2.8) | 3.61 | 88 (31) | 7546.07 | 871.29 | 6871.05 | 780.02 | 39,641,437 | 20,427 | 3348 | 849,020 |
+  | strep 5 | 478.7 | 3.12 (2.8) | 3.61 | 86 (31) | 8313.12 | 962.42 | 7703.85 | 878.86 | 45,935,630 | 20,963 | 5742 | 747,790 |
+  | strep 6 | 512.9 | 3.12 (2.86) | 3.61 | 98 (43) | 8825.24 | 1018.47 | 8225.78 | 936.77 | 53,998,167 | 25,955 | 2378 | 749,490 |
+  | strep 7 | 439.5 | 3.12 (2.8) | 3.52 | 86 (31) | 7399.38 | 850.18 | 6797.74 | 768.21 | 38,100,744 | 19,919 | 3135 | 749,100 |
+  | strep 8 | 442.3 | 3.05 (2.74) | 3.61 | 86 (31) | 7436.97 | 853.01 | 6835.35 | 770.85 | 39,051,863 | 20,155 | 3329 | 749,060 |
+  | strep 9 | 486.1 | 3.52 (3.19) | 3.92 | 91 (31) | 8208.73 | 950.28 | 7467.78 | 849.84 | 46,169,756 | 20,117 | 5104 | 998,530 |
+  | strep 10 | 503.5 | 3.12 (2.86) | 3.52 | 98 (41) | 8393.47 | 972.88 | 7716.35 | 880.05 | 50,803,012 | 24,366 | 3368 | 849,070 |
+
+  The data stop is not met: every run counts shift maps under the stop's own keys (`fill disk maps` 180 to 800 a
+  run on bgal, 2,378 to 6,293 on strep; `fill window maps` 303,400 to 425,160 and 747,790 to 998,530), made by
+  the `prob_neigh` stages, and screens by rows in its dense stages (the table's screened pairs).
+
+  The profile's ranges, which Phase 4's verdict reads: bgal's final FSC 0.143 resolution 4.03 to 4.47 Å (median
+  4.03; nine of ten at 4.03, seed 6 at 4.47), strep's 3.05 to 3.52 Å (median 3.12; eight at 3.12, seed 8 at
+  3.05, seed 9 at 3.52).
+
+  *Against the first run's profile* (`A/scratch/keep/real`, at `b7533c070`; reported, not a gate). The FSC 0.143
+  medians are the same (bgal 4.03, strep 3.12 Å) and seed by seed the resolutions are the same but for two
+  seeds: bgal seed 2 (4.03 here, 3.98 there) and strep seed 8 (3.05 here, 3.12 there); the poor seeds are the
+  same (bgal 6 at 4.47, strep 9 at 3.52). FSC 0.5: bgal median 5.06 here and 5.02 there, both 4.73 to 7.77;
+  strep median 3.61 in both, 3.52 to 3.92 in both. Wall time: bgal median 292 s here (274 to 332), 285 there
+  (268 to 341); strep 465 s here (437 to 513), 462 there (419 to 504). Some runs repeat the first run's
+  trajectory in every count: bgal seeds 4 and 5 screen the same pairs and put the same particles on the disk as
+  there, and seed 1 here has the counts of the first run's repeat of seed 1. The finals' delivery and the
+  reformatting changed nothing that the dense fill's counts or the final resolutions show.
+
+  *Against the model's ten runs a set* (the frozen set's `runs.tsv` at `603c44490`, 16 threads in one process on
+  dell2; reported, not a gate). bgal there 3.98 to 5.10 Å at FSC 0.143, median 4.03, with seeds 2 and 6 the
+  poor ones (4.66, 5.10); here seed 6 alone (4.47). Strep there nine at 3.12 and seed 9 at 3.35; here eight at
+  3.12, seed 8 at 3.05 and seed 9 at 3.52. FSC 0.5: bgal 4.73 to 7.96 there, 4.73 to 7.77 here; strep 3.52 to
+  3.81 there, 3.52 to 3.92 here. As in the first run, two CPU profiles a base and a layout apart share their
+  medians and their poor seeds and differ by at most 0.63 Å in a set's worst run.
+
+  *Does the CPU route repeat at a fixed seed in this layout? No, as in the first run.* bgal seed 1 and its repeat
+  end at the same FSC 0.143 (4.03 Å, corrected 3.75) but at FSC 0.5 of 5.10 and 5.02 Å, after 108 and 103
+  iterations (40 and 41 dense).
+
+  *Phase 7's timing rule, its two numbers at this base* (section 6; written before any reshaped build exists, for
+  Phase 9): from bgal seed 1 and its repeat the fill's thread-seconds over the run are 2,110.33 and 2,061.93 and
+  its region's wall time 243.24 and 235.49 s. The bounds, the larger plus the difference: **2,158.73
+  thread-seconds and 250.99 s**. Beside them, for the diagnosis only, the dense stages alone: 1,637.15 and
+  1,694.43 thread-seconds, 183.57 and 189.20 s.
+
+  *The routines the first run's diff touches, re-read at this base.* `git diff -w b7533c070 HEAD` of every file
+  that holds or calls them (`fill_tab_range` and its callers, among them the pose student and the neighbourhood
+  table; `new_pipeline` and `begin_pipeline`; `memoize_refs`; `prep_sigmas_objfun` and the pass around it in
+  `refine3D_exec`; `read_reprojection_model`; the key's chain through the parameters and the UI;
+  `write_seed_export`) shows only the reformatting and the order of declarations: no premise of the first run
+  changed. What master changed in the 28 files the first run edited, white space ignored: the plan (master's
+  update, not ported); `production/CMakeLists.txt` and `src/CMakeLists.txt` (the checks' new names in comments,
+  `scripts/fsrc.py` in two lists); `scripts/run_fast_gate.sh` (the checks behind `simple_check.py all`, the
+  formatter's tests); of the 24 Fortran files, 12 in format only (the formatter with `--indent` on the base's
+  text gives master's text byte for byte; at preparation, without findent, 3 of them byte for byte and 9 up to
+  indentation) and 12 in format and the order of declarations, with one comment in
+  `simple_commanders_test_class.f90` that names `simple_check.py test_registry` (lines beyond the format: 4, 8,
+  26, 2, 2, 2, 14, 46, 6, 2, 8 and 40 in the order of the plan's list).
+
+  *The port.* Each file the first run edited: in `keep/port/<path>/`, `base` (`A/scratch/keep/src_base`'s text),
+  `theirs` (`A/repo`'s), `cur` (this base's), `change.diff` (`diff -u base theirs`), `out` (`cur` with `patch -l`
+  of the change, then `scripts/align_fortran_decls.py --indent`); tool `keep/tools/port_file.sh`. Two hunks did
+  not apply and were done by hand: in `simple_commanders_test_highlevel_matchbench.f90` the new `device_case`
+  after `identity_case` (the context's indentation had changed; the result equals `out` plus exactly the 56
+  rejected lines), and in `simple_eul_prob_tab.f90` the removal of `fill_tab_range` with its contained procedures
+  (815 lines; master's block holds the same lines as the base's up to format and the order of its declarations,
+  checked as sorted line sets, and was removed whole). The proofs: where master changed the format only, the port
+  equals the formatter on the first run's text byte for byte; where it changed more, master's own change applied
+  the other way (to the formatted first-run text) gives the port with white space ignored, and the port differs
+  from the formatted first-run text by exactly master's lines beyond the format (in `simple_eul_prob_tab.f90` 4 of
+  its 14, the other 10 lay inside the removed routine). The indentation of the lines the first run added is the
+  formatter's (findent), not set by hand. Every file of the first run (`git -C A/repo status --porcelain`, 28
+  edited and 24 new):
+
+  | # | File of the first run | Account | Proof |
+  | --- | --- | --- | --- |
+  | 1 | `doc/implementation_notes/planned/mlx_backend_polar_matching.md` | dropped: the note is master's (decision 51) | nothing of the first run's copy taken |
+  | 2 | `production/CMakeLists.txt` | merged | patch whole; master's change is elsewhere in the file |
+  | 3 | `scripts/run_fast_gate.sh` | converted: only the checker of handle lifetimes kept, after `simple_check.py all`; the library's prefix read from `CMakeFiles/Makefile.cmake` | by hand (the hunk did not apply); the checker runs in the MLX build, 13 files, no finding |
+  | 4 | `src/CMakeLists.txt` | merged | patch whole; master's change is elsewhere in the file |
+  | 5 | `src/main/commanders/test/simple_commanders_test_class.f90` | merged (master: format and the order of declarations) | port == first run's formatted text plus master's lines, white space ignored |
+  | 6 | `src/main/commanders/test/simple_commanders_test_highlevel_matchbench.f90` | merged (master: format and the order of declarations) | port == first run's formatted text plus master's lines, white space ignored; one hunk (`device_case`) by hand |
+  | 7 | `src/main/commanders/test/simple_polar_matching_bench.f90` | merged (master: format and the order of declarations) | port == first run's formatted text plus master's lines, white space ignored |
+  | 8 | `src/main/exec/simple_test_exec_class.f90` | merged (master: format only) | port == formatter on the first run's text, byte for byte |
+  | 9 | `src/main/mlx/simple_gpu_device.f90` | merged (master: format only) | port == formatter on the first run's text, byte for byte |
+  | 10 | `src/main/mlx/simple_gpu_device_mlx.f90` | merged (master: format and the order of declarations) | port == first run's formatted text plus master's lines, white space ignored |
+  | 11 | `src/main/params/simple_parameters.f90` | merged (master: format only) | port == formatter on the first run's text, byte for byte |
+  | 12 | `src/main/params/simple_parameters_parse.f90` | merged (master: format only) | port == formatter on the first run's text, byte for byte |
+  | 13 | `src/main/params/simple_parameters_phases.f90` | merged (master: format and the order of declarations) | port == first run's formatted text plus master's lines, white space ignored |
+  | 14 | `src/main/pftc/simple_polarft_calc.f90` | merged (master: format only) | port == formatter on the first run's text, byte for byte |
+  | 15 | `src/main/pftc/simple_polarft_core.f90` | merged (master: format only) | port == formatter on the first run's text, byte for byte |
+  | 16 | `src/main/pftc/simple_polarft_memo.f90` | merged (master: format and the order of declarations) | port == first run's formatted text plus master's lines, white space ignored |
+  | 17 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab.f90` | merged (master: format and the order of declarations) | port == first run's formatted text plus master's lines, white space ignored; the removal of `fill_tab_range` (815 lines) by hand, master's lines shown to be the base's up to format |
+  | 18 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab_tester.f90` | merged (master: format and the order of declarations) | port == first run's formatted text plus master's lines, white space ignored |
+  | 19 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab_utils.f90` | merged (master: format and the order of declarations) | port == first run's formatted text plus master's lines, white space ignored |
+  | 20 | `src/main/strategies/search/simple_matcher_ptcl_batch.f90` | merged (master: format and the order of declarations) | port == first run's formatted text plus master's lines, white space ignored |
+  | 21 | `src/main/strategies/search/simple_strategy3D_matcher.f90` | merged (master: format and the order of declarations) | port == first run's formatted text plus master's lines, white space ignored |
+  | 22 | `src/main/ui/simple/simple_ui_refine3D.f90` | merged (master: format only) | port == formatter on the first run's text, byte for byte |
+  | 23 | `src/main/ui/simple/simple_ui_solve3D.f90` | merged (master: format only) | port == formatter on the first run's text, byte for byte |
+  | 24 | `src/main/ui/simple_test/simple_test_ui_class.f90` | merged (master: format only) | port == formatter on the first run's text, byte for byte |
+  | 25 | `src/main/ui/simple_test/simple_test_ui_highlevel.f90` | merged (master: format only) | port == formatter on the first run's text, byte for byte |
+  | 26 | `src/main/ui/simple_ui_params_common.f90` | merged (master: format only) | port == formatter on the first run's text, byte for byte |
+  | 27 | `src/utils/qsys/simple_qsys_ctrl.f90` | merged (master: format only) | port == formatter on the first run's text, byte for byte |
+  | 28 | `src/utils/qsys/simple_qsys_ctrl_tester.f90` | merged (master: format and the order of declarations) | port == first run's formatted text plus master's lines, white space ignored |
+  | 29 | `doc/implementation_notes/planned/mlx_backend_polar_matching_report.md` | taken as it is (rewritten in Phase 9) | identical |
+  | 30 | `scripts/check_mlx_seam.py` | converted to `scripts/checks/mlx_seam.py`, a check of the gate's list | rules and plants unchanged; header, messages and entry point changed |
+  | 31 | `src/main/commanders/test/simple_test_pftc_host_device_fixture.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 32 | `src/main/mlx/simple_compute_route.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 33 | `src/main/mlx/simple_compute_route_tester.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 34 | `src/main/mlx/simple_gpu_budget.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 35 | `src/main/mlx/simple_gpu_budget_mlx.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 36 | `src/main/mlx/simple_gpu_traffic.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 37 | `src/main/mlx/simple_gpu_traffic_mlx.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 38 | `src/main/mlx/simple_gpu_traffic_tester.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 39 | `src/main/pftc/mlx/mlx.inf` | taken (new) | identical |
+  | 40 | `src/main/pftc/mlx/simple_pftc_device_mlx.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 41 | `src/main/pftc/mlx/simple_pftc_refs_mlx.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 42 | `src/main/pftc/mlx/simple_pftc_rows_mlx.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 43 | `src/main/pftc/mlx/simple_pftc_tile_mlx.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 44 | `src/main/pftc/simple_pftc_device.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 45 | `src/main/pftc/simple_pftc_device_factory.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 46 | `src/main/pftc/simple_polarft_mlx_tester.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 47 | `src/main/pftc/simple_polarft_tiles.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 48 | `src/main/strategies/search/probabilistic/simple_eul_prob_block_driver.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 49 | `src/main/strategies/search/probabilistic/simple_eul_prob_fill.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 50 | `src/main/strategies/search/probabilistic/simple_eul_prob_fill_tester.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 51 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab_fill.f90` | taken (new) | formatted with `--indent`: white space only |
+  | 52 | `src/main/strategies/search/probabilistic/simple_eul_prob_tile_driver.f90` | taken (new) | formatted with `--indent`: white space only |
+
+  *After the port* (`keep/logs/chain_p8_port_builds.log`, `chain_p8_port_identity.log`, `chain_p8_final_gates.log`).
+  - Builds: Release with MLX (`repo/build`), Release without MLX (`repo/build_off`, links no `libmlx`) and Debug
+    (`repo/build_debug`), each with the linker's two harfbuzz lines and no other warning. The fast gate passes 15 of
+    15 in each, with `decl_layout`, `omp_allocatable` and the new `mlx_seam` among the checks (`unit_pftc_align2D3D`
+    on a quiet machine: 25.1 and 25.0 s with MLX, 21.1 s without, against the base's 9.5 to 9.7 s; 82.8 s in Debug
+    under load: the stand-in's matrix, decision 47's cause, which Phase 9 removes). The first gate of `repo/build`
+    failed (below, decision 1) and passes since the fix.
+  - `align_fortran_decls.py --indent --check` on the 45 Fortran files the port added or edited: no difference.
+  - Key off, `suite=fills`: the instrumented copy of the ported tree (`keep/src_p8_dump`, `keep/build_p8_dump`,
+    deleted after use, logs in `keep/build_p8_dump.logs`) writes sixteen identity files, each byte for byte the
+    base's (`keep/identity/p8/fills_t1/`).
+  - Key off, `simulated_workflow suite=6vxx` at one thread on the frozen install `keep/frozen/p8_port`: 183 files
+    the same as the base's, none differing (`keep/identity/6vxx/cmp_base_p8`); all 85 part records of its
+    `refine3D` passes say "GPU library calls (process): 0" and "compute route: CPU (mlx=no)".
+  - `unit_pftc_align2D3D` in the three trees: 18 groups pass, among them the first run's "polar device" (69
+    assertions with MLX, 32 without) and "fill tiles", the stand-in's matrix as the first run left it (50 and 42
+    assertions; 16.4 s, 11.7 s and 51.7 s in Release, Release without MLX and Debug, under a load of 8 to 12).
+  - `git diff` of `simple_polarft_block.f90`, `simple_polarft_shiftrows.f90` and `simple_polarft_corr.f90`
+    against this base: empty. The benchmark's suite `mlx` was not run: it fails on the old boundary rule, which is
+    Phase 9's (decision 44).
+
+  *Decisions taken under delegation.*
+  1. **The gate finds the library's checker through the configure's record.** The first run's lines read
+     `mlxf_DIR` from `CMakeCache.txt`; master's `cmake/MLXF.cmake` (`e99b5e034`) sets it as a plain variable, so
+     the cache holds none and the gate stopped with "no check_consumer.py in the mlx-fortran prefix". The prefix
+     is now taken from `CMakeFiles/Makefile.cmake`, which lists the package's `mlxfConfig.cmake` the configure read.
+     `cmake/MLXF.cmake` is not a file of this phase. The checker then reads 13 files and finds nothing.
+  2. **The seam check as a check of the entry point** keeps the first run's six rules and fourteen plants; it
+     prints nothing when its plants are caught and the tree holds (as `omp_allocatable`), and runs before
+     `decl_layout`. The header of `run_fast_gate.sh`, which lists the checks by name, is left as master wrote it
+     (the port keeps only the checker's lines there); `simple_check.py --list` names the new one.
+  3. **The base was measured from an export of HEAD** (`keep/src_base`) while the port was being written in the
+     repository, so no edit reached a base build or run.
+  4. **The final resolution at this base.** The finals' delivery (`cbc8ea711`) removed the file and the log line
+     the first run's parser read. The profile's FSC columns are the final half maps' direct FSC of the line
+     `>>> FINAL FSC CHECK` (the quantity the first run's columns hold); the corrected FSC of the same line is
+     given beside it. The parser is the run's tool, `keep/tools/parse_real.py`.
+
+  *For Phase 9 and the report* (found, not fixed here). The Debug gate's `unit_pftc_align2D3D` takes 82.8 s with
+  the stand-in's matrix in it (decision 47's cause, measured again); the suite `mlx` still asserts the boundary
+  rule (decision 44); the job-script line and the `setenv` of decision 45 are in place; `scripts/run_fast_gate.sh`
+  names its checks in its header without the seam check.
+
+  *Exit.* Both commits, MLX's and mlx-c's versions and the compilers: above. The base's identity files
+  (`keep/identity/base/fills_t1/`), before-profile and the timing rule's numbers: kept and written. Every file the
+  first run changed or added: the 52 rows above. The three trees build without a new warning and pass the fast
+  gate with `decl_layout`, `omp_allocatable` and `mlx_seam`, and the formatter's check passes on the files the
+  port added. Key off: the `suite=fills` files and the 6vxx identity are this base's byte for byte, and every
+  part record says zero library calls. The stand-in's matrix passes as the first run left it. `git diff` of the
+  CPU kernels' submodules against this base: empty. Files changed in the repository: 29 edited (the first run's 27
+  other than this note, `scripts/simple_check.py`, and this note) and 24 new (the first run's 22 new sources, its
+  report, and `scripts/checks/mlx_seam.py`).
+
+  *In short:* master's head measures as the first run's base did; the first run's code stands on it unchanged
+  in behaviour, every file accounted for, and the gate now holds the seam among master's own checks.
+
+- 2026-12-09, **Phase 9, step 1: the fill reshaped** (decision 49; run `mlx_backend_b`, the M5 Ultra; base
+  `9c8ca9ba6` with Phase 8's port; paths under `~/agent_runs/mlx_backend_b/`, `keep/` is `scratch/keep/`). The
+  phase-start text of every file of the phase is in `keep/phase9_start/`; Phase 8's installs are frozen as
+  `keep/frozen/p8_final` and `p8_final_off`.
+
+  *The reading, before the first edit.* Where each local of the two drivers' `run` went:
+
+  | Local of `run` | Driver | Goes to |
+  | --- | --- | --- |
+  | `fill` (the session, an allocatable local) | both | `self`: the route is an extension of the fill |
+  | `slots(:)` | both | a component of the route (`slots`, a slot a thread) |
+  | `blocks(:,:)`, `nblocks` | blocks | components (`blocks`, `nblocks`), cut by the private binding `cut_blocks` (it was a contained procedure outside the region) |
+  | `tile` | tiles | a component (`tile`, the open tile) |
+  | `l_disk(:)`, `l_prior(:)` | tiles | components (a particle of the tile) |
+  | `capacity` | tiles | a component |
+  | `t_region` | both | stays a local: a scalar of one call |
+  | `l_doshift`, `l_map` | blocks | stay locals: scalars of one call, read in the loop |
+  | `ib`, `ithr`, `ih`, `j0`, `j1`, `t0`, `t1`, `j` | both | stay locals: loop variables |
+  | the locals of `process_block` (`shift_seed_b`, `temps_b`, `iptcls_b`, `i_b`, `l_bank_b`, `l_disk_b`, `l_prior_b`, `nb_loc`, `b`) and of `seed_particle` (`no_seed`, `no_bank`, `i_loc`) | both | locals of `run`, private in the parallel loop: work of one iteration |
+
+  The contained procedures `process_block`, `seed_particle` and `finish_particle` are gone: their bodies are the
+  loops' bodies, which call the stages on `self`. The bindings of `eul_prob_fill` the routes call: `new`,
+  `half_range`, `particle_at`, `on_map_path`, `new_slot`, the stages `seed`, `score`, `pool`, `screen`, `keep`,
+  `refine`, `refine_seeded`, `diagnose`, `temper`, the tile's `submit_tile` and `collect_tile`, then `deliver` and
+  `kill_fill`. `fill_tab_range` moves the fill out of the table into a local `class(eul_prob_fill_base),
+  allocatable`, calls its `run` with the table, and moves it back; while `run` runs the table holds no fill. A
+  fill that stops stops the program (a `THROW_HARD`), as before; nothing recovers the table's fill.
+
+  *As built.* `simple_eul_prob_tab.f90`: the abstract `eul_prob_fill_base` (deferred `run(self, tab, i_first,
+  i_last)`, `route_name()`, `kill()`) in place of `eul_prob_fill_driver`; the component `fill`; `set_fill` (the
+  table takes the fill, killing the one it held) and the private `set_default_fill` in place of the driver's
+  names. `simple_eul_prob_tab_fill.f90`: `fill_tab_range` as above and the default allocation of
+  `eul_prob_fill_blocks`. `simple_eul_prob_fill.f90`: `eul_prob_fill` is abstract and extends the port; its data
+  and stages are unchanged. `simple_eul_prob_fill_blocks.f90` and `simple_eul_prob_fill_tiles.f90` (new): the two
+  routes, each `run` the driver's `run` with `self` for the session; `route_name` gives "blocks (the CPU route)" and
+  "tiles (the dense rows on the GPU)"; each `kill` releases its own components and then the fill's. The two driver
+  modules are deleted. The pass (`simple_strategy3D_matcher.f90`) gives the table `eul_prob_fill_tiles` through
+  `set_fill` and logs `>>> FILL ROUTE       tiles (the dense rows on the GPU)`; the benchmark's harness does the
+  same (`give_tile_fill`). The bench record's key `fill driver` (tile or block) is now `fill route` (tiles or
+  blocks). The table's tester (`test_fill_object`, was `test_fill_driver`) records the call in a fill with
+  components (`calls`, `range`), read back from the table after the call. The other callers of what was renamed
+  (the neighbourhood table, the students, the 2D tables) need no edit: they keep `new_pipeline`'s default fill.
+
+  *Choices that were the run's to make* (argument lists and helpers; for the report's deviations):
+  1. The range's counters go into the table's cost record in `deliver` (with the rows and the diagnostic), and
+     `kill(self)` releases: the port's `kill` takes no table, and the table cannot be an argument beside its
+     fill (section 2a); the plan's table gave `kill` both. The order of the work is unchanged: the counters are
+     read before the search objects are killed.
+  2. `eul_prob_fill` has a second binding of its release, `kill_fill` (non-overridable), which a route's `kill`
+     calls after its own: gfortran refuses `self%eul_prob_fill%kill` on an abstract parent.
+  3. The route's name is logged by the pass where it gives the tile fill (as the driver's line was), not by the
+     block fill, which would log once a batch.
+
+  *The gate* (`keep/logs/chain_p9_gate_p9s1.log`, `fills_identity_p9s1.log`, `chain_p9_timing_p9s1.log`).
+  - The three trees build with no warning beyond the linker's two harfbuzz lines and pass the fast gate
+    (`unit_pftc_align2D3D` 25.3 s with MLX, 21.3 s without, 80.8 s in Debug: step 2's to bring down). The install
+    is frozen as `keep/frozen/p9s1`.
+  - The identity files: the instrumented copy of the reshaped tree writes sixteen `suite=fills` files, each byte for
+    byte the base's (`keep/identity/base/fills_t1/`). The run's identity script needed `patch -l` for the
+    reformatted tree; that was its first run on this tree, not a rerun of a failed comparison.
+  - `simulated_workflow suite=6vxx` at one thread on the frozen install: 183 files the same as the base's, none
+    differing (`keep/identity/6vxx/cmp_base_p9s1`); its 85 part records say zero library calls.
+  - The team: `suite=fills` twenty times at 30 threads, 20 of 20 identical to the one-thread entries in every
+    configuration (`keep/bench/p9s1_fills_stress/`); `unit_pftc_align2D3D` at 30 threads, 18 groups, 8,273
+    assertions, all pass (`keep/bench/p9s1_unit_t30/`).
+  - The stand-in's matrix (`fill tiles`, still whole in the fast gate's entry at this step) passes in the three
+    trees.
+  - No slower (Phase 8's bounds 2,158.73 thread-seconds and 250.99 s of region): two runs of beta-galactosidase
+    seed 1, 3 parts of 10 threads, the key off, on the frozen install, one after the other, started at loads of
+    1.28 and 1.93: 1,950.46 thread-seconds and 222.80 s; 2,049.88 and 235.63 s. Both pass both bounds. The dense
+    stages alone: 1,648.38 and 1,585.01 thread-seconds, 184.76 and 177.70 s (the base's 1,637.15 and 1,694.43,
+    183.57 and 189.20). FSC 0.143 at 4.03 and 3.93 Å after 97 and 108 iterations (`keep/real/runs.tsv`, rows
+    `p9s1`).
+  - No type of the fill without a component but `eul_prob_fill_base`; no module of the two drivers; no
+    contained procedure in either route.
+
+- 2026-12-09, **Phase 9, step 2: the gate split and the nightly entry** (decisions 47 and 53). The fill's tester
+  keeps for the fast gate one comparison, `run_all_eul_prob_fill_tests` (two states, tile capacity 7, the tile
+  fill at a team of four against the block fill at one thread); the stale-tile stop stays where it was, in the
+  suite `polar device` of the same entry. The matrix (one, two and four states, capacities 1, 7 and a whole half,
+  one thread and a team of four), with the tile fill on the GPU where the process can use one, is
+  `run_all_eul_prob_fill_matrix_tests`, the suite `fill tiles matrix` (`suite=fill_tiles_matrix`) of the new test
+  program `lib_polar_matching`, wired as `lib_cart_align3D` is: the commander `commander_test_lib_polar_matching`
+  with its suite table and `exec` (`simple_commanders_test_class.f90`), its UI program
+  (`simple_test_ui_class.f90`), its route (`simple_test_exec_class.f90`), and the CTest entry
+  `simple_add_test(lib_polar_matching library 3600 8 RUN_SERIAL ...)` with `SIMPLE_CTEST_BUDGET` at 47 (15 fast,
+  1 platform, 23 highlevel, 8 library) in `production/CMakeLists.txt`. `doc/policies/test_environment_policy.md`:
+  the budget's number (47, 48 with GTK), the library tier's count (six `lib_<area>` suites) and the entry's row.
+  Placing the GPU cases in the nightly suite is the run's choice: the fast gate keeps only the stand-in's case
+  and the device's unit suite (decision 47's list).
+
+  *The gate* (`keep/logs/chain_p9_gate_p9s2.log`, `quiet_gates_p9s2.log`). The three trees configure (the count:
+  49 entries with MLX, that is 47 and the platform entries `gtk` and `mlx`; 48 without MLX) and build with no new
+  warning; `scripts/simple_check.py all` (the registry among its checks) passes. The fast gate's entry
+  `unit_pftc_align2D3D`, three gates a tree, each started at a one-minute load at most 2.0: 10.99, 10.93 and
+  10.98 s with MLX, 10.84, 10.86 and 10.89 s without, 33.80, 33.67 and 33.81 s in Debug; the largest against the
+  bounds of 12 s and 40 s: within (at step 1 it was 25.3, 21.3 and 80.8 s). Of the entry, `fill tiles` now takes
+  0.9 s and `polar device` 0.7 s. `test=lib_polar_matching` passes in the three trees: the suite 15.2 s with MLX
+  (50 assertions, the GPU cases run), 11.4 s without (42, the GPU cases skipped and saying so), 49.3 s in Debug
+  (`keep/bench/p9s2_lib_build*/`). Installs frozen as `keep/frozen/p9s2`, `p9s2_off`.
+
+- 2026-12-09, **Phase 9, step 3: the draws' rule** (decisions 44 and 46). The fixture's comparison
+  (`compare_device_rows`, `simple_test_pftc_host_device_fixture.f90`) counts the device's changed draws and, with
+  the control asked for, the host's per-pair kernel's (`gen_posterior_val`) against the block kernel on the same
+  pairs, keys and temperatures; the boundary's measure, its counters and the check that a changed draw's row is
+  the block kernel's own (which needed the rescored row) are gone. The rule is a binding of the comparison's
+  record, `draws_within_rate`: the device's changed draws at most twice the control's plus two, and at most 10 in
+  10,000 pairs. The tester `polar device` (`test_gpu_rows`) asserts it on each half and prints both counts; the
+  benchmark's suite `mlx` asserts it on each case and half and writes both counts and the rule's verdict
+  (`polar_mlx_check.tsv`, columns `control_changed` and `rate_rule` in place of the boundary's four).
+  `block_kernel_row` is deleted with its binding and interface in `simple_polarft_calc.f90` and its body in
+  `simple_polarft_tiles.f90`; `rg block_kernel_row src` finds nothing.
+
+  *The gate* (`keep/logs/chain_p9_gate_p9s3.log`). The three trees build with no new warning and pass the fast
+  gate (the tester's GPU case: 27,000 pairs a half, 0 changed draws, control 0). The suite `mlx` at 30 threads on
+  the frozen install `keep/frozen/p9s3`, started at a load of 1.87, exits 0: all twelve half-cases pass every rule
+  (`keep/bench/p9s3_mlx/polar_mlx_check.tsv`). Changed draws 40 to 440 against the control's 36 to 414 (their
+  ratio 0.83 to 1.22, the largest at 2,500 directions, one state, even half: 123 against 101), 2.9 to 3.8 in
+  10,000 pairs; rows within 3.2e-7 to
+  4.0e-7 of the row's largest distance. At this step the engine still uses the library's matrix product, with the
+  variable the glue still set (step 4 removes both).
+
+- 2026-12-09, **Phase 9, step 4: no variable** (decision 45). In this order, each built and run before the next:
+  - *A, the engine's own product.* The rows' engine (`simple_pftc_rows_mlx.f90`) sums each pair over the band in
+    a custom kernel of its own, `simple_pftc_rows_sums` (Metal and CUDA sources of one text, the fused
+    multiply-add spelled for each): a thread sums a block of four particles by four reference rows of one angular
+    bin, each sum over the packed band in order, so a pair's sums depend neither on the other pairs nor on the
+    GPU's matrix units. It takes the place of the one call of the library's matrix product; the rest of the
+    engine (the complex bins, the full-length inverse transform, the drawing kernel) is unchanged. The device
+    folder imports no matrix product of the library.
+  - *The variable's two setters removed.* The job-script line (`write_gpu_exports`, its five calls and its
+    tester's case) goes by restoring `simple_qsys_ctrl.f90` and `simple_qsys_ctrl_tester.f90` to this base's
+    text, since the first run's change to them was only that; the `setenv` interface and its call leave the glue
+    of `gpu_device`.
+  - *The product check a line of the description.* The node's look keeps its 2 by 2 product, exact in float32 and
+    in nothing shorter, and refuses nothing for it: `gpu_device` holds whether the library's products are full
+    float32 and its description says it (`matrix products : full float32`, or `reduced precision (the device's
+    engines sum on their own)`, which is what `info_machine` prints on the M5 with the variable unset). The route
+    (`simple_compute_route.f90`) reads the look's usable and kernels as before and needed no edit. The
+    description's table had room for eleven lines and the twelfth aborted `info_machine` on the first build of
+    the step: its size is twelve now (found by running `info_machine` on the frozen install, before any timing).
+  - *The seam check's rule 7* (`scripts/checks/mlx_seam.py`): a device file imports `mlxf` with an only-list, and
+    the list names none of the library's procedures built on MLX's matrix product. The list, read from this
+    run's export of mlx-fortran (`src/core/linalg/mlxf_linalg.f90`, `mlxf_conv.f90`, `src/core/fast/mlxf_fast.f90`):
+    `matmul`, `mlx_gather_mm`, `mlx_block_masked_mm`, `mlx_segmented_mm`, `mlx_addmm`, `mlx_inner`,
+    `mlx_tensordot`, `mlx_einsum`, `mlx_vecdot`, `mlx_scaled_dot_product_attention` and the seven convolutions
+    (`mlx_conv1d` to `mlx_conv_transpose3d`); `mlx_vecdot` and the convolutions are listed to be safe, not because
+    their MLX source was read. Two plants (a device file importing `matmul` across a continuation line, and one
+    importing `mlxf` without an only-list) are caught at every run with the other fourteen.
+
+  *The gate* (`keep/logs/chain_p9_gate_p9s4.log`, `chain_p9_bar.log`). One new warning on the first build (an
+  integer division of constants in the sums kernel's grid) was removed in the code before the gate's builds; the
+  three trees then build with no new warning and pass the fast gate (the tester `polar device` runs its GPU
+  cases with the variable unset: 27,000 pairs a half, rows within 2e-6, no changed draw). The suite `mlx` at 30
+  threads on the frozen install `keep/frozen/p9s4`, the variable unset: all twelve half-cases pass, the rows
+  within 1.59e-7 to 1.60e-7 of the row's largest distance (3.2e-7 to 4.0e-7 with the library's product), changed
+  draws 33 to 414 against the control's 36 to 414, the rate rule held in every half-case
+  (`keep/bench/p9s4_mlx/`). `rg -i 'MLX_ENABLE_TF32|setenv|putenv' src production scripts`: no hit for MLX; the
+  hits are master's own (`simple_rnd.f90` sets and unsets `SIMPLE_SEED`, the test dispatcher sets the variables a
+  test program asks for, `scripts/add2.tcshrc.template` is a shell template for users).
+
+  *The bar*: the suite at 30 threads, four runs interleaved, each started at a one-minute load at most 2.0 (1.26
+  to 1.98) with nothing else of the run on the machine: the matrix-product form (the frozen install of step 3's
+  end, `keep/frozen/p9s3`, started by the run's script with `MLX_ENABLE_TF32=0`, ruling R8) and the engine's own
+  product (`keep/frozen/p9s4`, the variable unset). The device's time a pair in microseconds:
+
+  | Directions, states | matrix product, runs 1 and 2 | own product, runs 1 and 2 | ratio of the means |
+  | --- | --- | --- | --- |
+  | 1000, 1 | 0.2434, 0.2443 | 0.1821, 0.1748 | 0.732 |
+  | 1000, 2 | 0.2077, 0.2106 | 0.1461, 0.1480 | 0.703 |
+  | 1000, 4 | 0.1911, 0.1913 | 0.1320, 0.1303 | 0.686 |
+  | 2500, 1 | 0.2016, 0.2016 | 0.1414, 0.1389 | 0.695 |
+  | 2500, 2 | 0.1868, 0.1867 | 0.1266, 0.1246 | 0.673 |
+  | 2500, 4 | 0.1795, 0.1791 | 0.1190, 0.1191 | 0.664 |
+
+  The largest ratio is 0.73 against the bar of 2.0: A is kept, and it is faster (the library's product went
+  through a batched product of one particle a batch element). Decision 45's B is not needed; nothing is asked of
+  mlx-fortran for it (`keep/bench/bar_mm1`, `bar_own1`, `bar_mm2`, `bar_own2`).
+
+- 2026-12-09, **Phase 9, step 5: what a tile has in evaluation** (decision 48). First the measure, built and run
+  on the code as it was: the traffic's `reset_peak` (its glue calls `mlx_reset_peak_memory`), the budget's
+  `resident_bytes`, the suite `mlx` reading MLX's peak over its device checks less the resident references and
+  writing it beside the budget's tile (`peak_less_refs`, `tile_bytes`, `memory_rule`) and failing a case above
+  it, and the pass's bench record writing the tile and the resident bytes for the real-data summary
+  (`keep/tools/gpu_summary.py` prints the rule). Before the rework (frozen `keep/frozen/p9s5pre`, the suite at
+  30 threads at a load of 1.88): MLX's peak less the references 1.71 to 2.38 GB against a tile of 1.07 GB, every
+  case above it (`keep/bench/p9s5_before/`). Then the rework:
+  - `submit_rows` (`simple_pftc_tile_mlx.f90`) evaluates each engine tile against each reference tile and waits
+    for it before the next (`mlx_eval` in place of `mlx_async_eval`), so one product is in evaluation, which is
+    what `tile_capacity` counts; each product's results stay on the device as they are (an array of handles by
+    reference tile and engine tile), and `collect_rows` fetches them piece by piece, so the two concatenations
+    and their copies are gone.
+  - `transient_bytes` (`simple_pftc_rows_mlx.f90`) counts every array of an evaluation as if all were alive at
+    once: a pair's sums, complex bins, their contiguous copy and the weighted ones (8 bytes a bin each), the
+    full-length complex transform (8 a rotation, which the count left out) and its real part (4 a rotation), the
+    variates' contiguous copy (4) and the results (12), and the engine tile's particle terms.
+  - The tile holds allocatable arrays of the library's handles, which the library's checker of handle lifetimes
+    refuses without a defined assignment (its binding contract); a tile is never copied, so its defined
+    assignment stops (`assign_tile`).
+  - The pass resets MLX's peak once the references are loaded, so the bench record's peak is the fills' (the
+    references are the resident bytes the rule subtracts); this is the production caller of `reset_peak`.
+  After it (frozen `keep/frozen/p9s5post`, load 1.92): MLX's peak less the references 0.235 to 0.254 GB in the
+  twelve half-cases, all within the tile; the rows and the changed draws are the same numbers as before the rework
+  (the same pairs in the same order); the device's time a pair 0.13 to 0.19 µs against 0.12 to 0.18 µs before
+  (about 7 % slower; a slower engine is not a stop, decisions 8 and 29). The tile's capacity is smaller where the
+  larger count binds (3,648, 3,456 and 2,624 particles against 3,968, 3,712 and 2,816 in the three largest
+  cases). The step's gate is the three trees built and gated and the suite on the frozen install `p9s5`,
+  reported with step 6.
+
+- 2026-12-09, **Phase 9, step 6: Phase 3's exit, again; and the phase's exit.** Two last edits came from the
+  first real-data run of the step (on the install `keep/frozen/p9s5`): the pass's bench record wrote the resident
+  bytes when it was written, after the calculator had released its device, so it said 0; the pass now keeps the
+  resident bytes it reads when the references are loaded (`gpu_resident` in `simple_strategy3D_matcher.f90`).
+  The final tree was then built in the three configurations, gated and frozen as `keep/frozen/p9final` and
+  `p9final_off`, and everything below ran on it (`keep/logs/chain_p9_final.log`).
+
+  *The dense acceptance* (section 6, with decision 44's rule and decision 48's memory rule; the suite `mlx` at 30
+  threads on the frozen final install, the variable unset, started at a load of 1.99;
+  `keep/bench/p9final_mlx/polar_mlx_check.tsv`), the twelve half-cases (1,000 and 2,500 directions, one, two and
+  four states, both halves, 256 particles), beside the first run's stop (`A/scratch/keep/bench/p3_mlx_final/`):
+
+  | Rule of section 6 | Bound | This run | First run |
+  | --- | --- | --- | --- |
+  | largest difference of a particle's row, relative to its largest distance | 2e-6 | 1.59e-7 to 1.60e-7, passes | 3.2e-7 to 4.0e-7 |
+  | cells outside `1e-6 + 1e-6*abs(host)` (reported) | | 0 | 0 |
+  | changed draws, at most twice the control's plus two (decision 44) | | 33 to 414 against 36 to 414 (ratio 0.80 to 1.36; the closest case 27 below its bound), passes | 40 to 440 against 36 to 414 (not then the rule) |
+  | changed draws, at most 10 in 10,000 pairs | 10 | 2.5 to 4.1, passes | 2.9 to 3.8 |
+  | a changed draw's distance from a boundary | withdrawn (decision 44) | not measured | fails, up to 1.76e-5 |
+  | invalid rows and entries agree in kind | 0 | 0, passes | 0 |
+  | repeatability, same bytes | | yes, passes | yes |
+  | a pair's row in tiles of two sizes (the capacity and 7) | same bytes | same bytes, passes | same bytes |
+  | thread identity of the GPU route's table (the matrix's GPU cases, one thread and a team of four) | same bytes | same bytes, passes (`lib_polar_matching`) | same bytes |
+  | no variable: every item with `MLX_ENABLE_TF32` unset | | yes | the glue set it |
+  | memory: MLX's peak less the resident references, at most the budget's tile | 1.07 GB | 0.235 to 0.254 GB, passes | 3.1 GB on average, 7.7 GB at most, in the real-data run |
+  | the engine's own product against the matrix product (step 4) | 2.0 | 0.66 to 0.73 | |
+
+  The device's time a pair 0.13 to 0.20 µs, the block kernel's at the full team 0.86 to 0.88 µs; tile capacities
+  2,624 to 4,096 particles.
+
+  *One `solve3D mlx=yes`* of beta-galactosidase, seed 1, 3 parts of 10 threads, the commands of the frozen set,
+  the variable unset, started at a load of 1.63 (`keep/real/p9final/bgal_s1_mlxyes/`, the bench records in
+  `keep/p9_runs/p9final_bgal_s1_mlxyes_BENCH/`, their summary `p9final_bgal_s1_mlxyes_gpu_summary.txt`): exit 0 in
+  291.8 s; final FSC 0.143 at 4.03 Å (corrected 3.67 Å), FSC 0.5 at 4.95 Å, after 104 iterations, 40 of them
+  dense; this run's before-profile has bgal at 4.03 to 4.47 Å (median 4.03) and its seed 1 at 4.03 Å in both
+  runs. One run; the verdict is Phase 5's ten. All 120 dense part records: route "GPU (mlx=yes)", fill route
+  "tiles", 2 to 4 tiles a pass. The fill by stage against the base's seed 1 (the dense stages 3, 4 and 5):
+
+  | Dense stage | score thread-s, base / GPU | refinement thread-s, base / GPU | region s, base / GPU |
+  | --- | --- | --- | --- |
+  | 3 (14 iterations) | 62.6 / 2.4 | 199.4 / 199.0 | 29.4 / 23.0 |
+  | 4 (15 iterations) | 71.3 / 2.8 | 164.5 / 168.2 | 26.7 / 20.1 |
+  | 5 (11 and 11 iterations) | 364.0 / 8.7 | 775.3 / 752.9 | 127.5 / 88.8 |
+  | dense, all | 497.9 / 13.9 (the host's share of the device calls) | 1,139.2 / 1,120.1 | 183.6 / 131.9 |
+
+  The score leaves the host; the refinement (the screen and the searches, Phase 4's and 6's subjects) is the
+  fill now. The bytes a part an iteration, mean (largest): reference terms 394 MB (1.16 GB), particle terms 32 MB
+  (89 MB), variates 3.4 MB (7.7 MB), dense results fetched 10 MB (23 MB), pooled pairs and screen results 0. The
+  budget: a share of 21.9 GiB of 77.8 GiB over 3 parts, the tile 1.0 GiB, the cache's cap 20.9 GiB. Memory
+  (decision 48): MLX's peak a pass, taken from the references' load on, less the resident references, 0.124 to
+  0.207 GB (mean 0.146) against the tile of 1.07 GB in all 120 records: passes. The resident references 0.11 to
+  1.16 GB. The `solve3D` process's peak resident set 7.40 GB (`time.txt`); the parts' own resident sets are in
+  their bench records. Start-up a pass: the look 0.030 s, the references 0.06 s on average.
+
+  *The exit.*
+  Each step's gate passed (the entries above). On the final tree:
+  - The three trees build with no warning beyond the linker's two harfbuzz lines and pass the fast gate, three
+    times each on a quiet machine (each gate started at a one-minute load of 1.60 to 1.99): `unit_pftc_align2D3D`
+    11.06, 10.99 and 11.01 s with MLX, 10.77, 10.78 and 10.78 s without, 33.83, 33.70 and 33.88 s in Debug: the
+    largest within the bounds of 12 s and 40 s (`keep/logs/quiet_gates_p9final.log`). `decl_layout`,
+    `omp_allocatable` and `mlx_seam` pass among the gate's checks; `align_fortran_decls.py --indent --check` on
+    the 43 Fortran files the run's diff adds or edits: no difference.
+  - `test=lib_polar_matching` (the stand-in's matrix and the GPU route's table at one thread and at a team)
+    passes in the three trees: 15.4 s with MLX, 11.3 s without, 49.5 s in Debug (`keep/bench/p9final_lib_*`).
+  - Key off: the sixteen `suite=fills` identity files of the instrumented copy of the final tree are the base's
+    byte for byte (`keep/logs/fills_identity_p9final.log`); `simulated_workflow suite=6vxx` at one thread on the
+    frozen final install, 183 files the same as the base's, none differing (`keep/identity/6vxx/cmp_base_p9final`),
+    and its 85 part records say zero library calls. Phase 7's three items for the reshaped fill passed at step 1.
+  - `rg -i 'MLX_ENABLE_TF32|setenv|putenv' src production scripts`: no line sets a variable for MLX; the hits are
+    master's (`SIMPLE_SEED` in `simple_rnd.f90`, the test dispatcher's variables of a test program, the users'
+    shell template `scripts/add2.tcshrc.template`).
+  - No type of the fill without a component but `eul_prob_fill_base`; no module of the two drivers;
+    `block_kernel_row` gone.
+  - The probe of skill `simple-dead-code` on what this phase made public (`gpu_traffic%reset_peak`,
+    `gpu_budget%resident_bytes`, `eul_prob_fill%kill_fill`, `eul_prob_tab%set_fill`, the module entity
+    `eul_prob_fill_tiles`), on a copy of the tree built without MLX (`keep/probe/probe.log`, two runs: the first
+    stopped at the two routes, which were then accepted): each has a production user (the pass in
+    `simple_strategy3D_matcher.f90`, the two routes); none is public for a test alone. The fixture's
+    `draws_within_rate` and the tester's `run_all_eul_prob_fill_matrix_tests` are test code. Public entities of
+    the first run that only test code names (candidates by search, not probed, for the maintainer):
+    `gpu_budget`'s `share_bytes` and `cache_bytes`, `gpu_traffic`'s `bytes_sent`, `bytes_fetched`,
+    `startup_seconds` and `gpu_library_calls`.
+  - `git diff` of `simple_polarft_block.f90`, `simple_polarft_shiftrows.f90` and `simple_polarft_corr.f90` against
+    this base: empty.
+  - The rows of this note's file table and of the maintainer's copy (`spec/file_table.md`): the same.
+
+  Files changed in Phase 9 (the plan's rows): the fill (`simple_eul_prob_tab.f90`, `simple_eul_prob_tab_fill.f90`,
+  `simple_eul_prob_fill.f90`, new `simple_eul_prob_fill_blocks.f90` and `simple_eul_prob_fill_tiles.f90`,
+  deleted `simple_eul_prob_block_driver.f90` and `simple_eul_prob_tile_driver.f90`, `simple_eul_prob_tab_utils.f90`,
+  the testers `simple_eul_prob_tab_tester.f90` and `simple_eul_prob_fill_tester.f90`); the pass
+  (`simple_strategy3D_matcher.f90`); the calculator (`simple_polarft_calc.f90`, `simple_polarft_tiles.f90`); the
+  device (`src/main/pftc/mlx/simple_pftc_rows_mlx.f90`, `simple_pftc_tile_mlx.f90`); the general classes
+  (`simple_gpu_device.f90` and its glue, `simple_gpu_budget.f90`, `simple_gpu_traffic.f90` and its glue); the
+  job scripts (`simple_qsys_ctrl.f90` and its tester, back to this base's text); the tests
+  (`simple_test_pftc_host_device_fixture.f90`, `simple_polarft_mlx_tester.f90`, `simple_polar_matching_bench.f90`,
+  `simple_commanders_test_highlevel_matchbench.f90`, `simple_commanders_test_class.f90`,
+  `simple_test_ui_class.f90`, `simple_test_exec_class.f90`); `production/CMakeLists.txt`;
+  `scripts/checks/mlx_seam.py`; `doc/policies/test_environment_policy.md`; this note and the report.
+  No job of the run is left running; `keep/` holds the frozen installs `p8_final`, `p9s3` (the matrix-product
+  arm) and `p9final`, the base's identity files and 6vxx run (`identity/base`, `identity/6vxx/base_a`), the
+  before-profile's runs and tables (`real/`), the suites' tables (`bench/`), the tools and the logs.
+
+  *In short:* the fill is one object with its data and two routes as its extensions; the fast gate is back within
+  its bound with the matrix in a nightly entry; the changed draws are judged against the host's own kernels and
+  pass; SIMPLE sets no variable for MLX, and its own product is more accurate than the library's and faster;
+  what a tile holds in evaluation is what its capacity counts; Phase 3's exit passes on the final tree, and the
+  key off is still byte for byte the base.
+
+### 2026-12-09, the read of the second run, and what was fixed in master's working tree
+
+Not a phase: the maintainer's read of `mlx_backend_b` (its `review/full.diff`, 52 files), done with Claude in the
+maintainer's session, and the fixes made after it. Nothing committed.
+
+- *Against the rulings.* Decisions 44 to 50 and 53 are in the code as ruled: the fill is one object held by the
+  table (the port in the table's module, `eul_prob_fill` with the data and the stages, the two routes as
+  extensions with their own state, `fill_tab_range` moving the fill out for the call); no variable is set and the
+  seam check refuses the library's matrix products in device code; the gate keeps one fill case and the matrix is
+  the nightly entry; `block_kernel_row` is gone; the tile's evaluation memory is inside its capacity's count.
+- *The run's numbers against its logs.* The suite's twelve half-cases (agreement 1.6e-7, changed draws 33 to 414
+  against the control's 36 to 414, at most 4.1 per 10,000), the bar's four runs (the engine's own sums at 0.66
+  to 0.73 of the `matmul` form's time), the memory rule (0.24 GB against the 1.07 GB tile in the suite, 0.12 to
+  0.21 GB in the run), the gates' entry times (11.0 s Release, 33.9 s Debug) and the real-data rows were read in
+  `scratch/keep` and are as the Progress entries say. bgal seed 1 with `mlx=yes`: fill thread-seconds 1,545
+  against the base's 2,062 and 2,110, the dense region 132 s against 184 and 189 s, wall 272 and 292 s against
+  277 to 332 s (inside the run-to-run spread), final resolution 4.03 A on both routes.
+- *Findings, all fixed in the working tree.*
+  1. The gate found mlx-fortran's checker by reading `CMakeFiles/Makefile.cmake`, which only the Makefile
+     generator writes. `cmake/MLXF.cmake` now records the install in the cache (`SIMPLE_MLXF_PREFIX`) and
+     `scripts/run_fast_gate.sh` reads it there. `cmake/MLXF.cmake` was outside the run's file table; the
+     maintainer's session edited it.
+  2. The node's look no longer refused a GPU that evaluates the small product wrongly (it only recorded whether
+     the product is exact). A product further than a hundredth from the host's is refused again; a reduced
+     mantissa (a thousandth) is not, and is described.
+  3. The nightly GPU test accepted in-plane indices differing in up to 2 % of the entries, a number without an
+     origin. It is now decision 44's cap, 10 per 10,000 entries, and two more for a table this small (measured
+     on the M5: none of 480, one of 960).
+  4. The tile port said a submit returns and a collect waits. Since step 5 the MLX tile evaluates every product
+     inside the submit; the comments say so, and that a caller plans no host work between the two calls. Phase 4
+     must not assume an overlap there.
+  5. `pftc_tile_mlx`'s defined assignment (asked for by mlx-fortran's checker of a type with allocatable
+     handles) refused behind a condition that was always true; it refuses plainly.
+  Also: the policy's tier table and budget paragraph name the capability-gated entry `mlx`.
+- *Built and run in master's tree* (the existing Debug build with MLX, mlx-fortran `c7f3058`): the build without a
+  warning; the fast gate 15 of 15 (`unit_pftc_align2D3D` 34.8 s), the static checks and the library's consumer
+  check (13 files, no finding) with it; `test=gpu_route` 4 groups, 109 assertions; `test=lib_polar_matching` 50
+  assertions, the GPU against the CPU with no in-plane index of 480 differing and one of 960. Not run there: a
+  Release build, the real-data runs, the build without MLX.
+- *Left as they are.* Both routes allocate and release their slots in the same lines (the parent could hold
+  them); `eul_prob_fill%new` does not release first and two of its messages still name `fill_tab_range`;
+  `fill_tab_range` does not check that the table holds a fill. The fast gate's entry is at 11.0 s of its 12 s.
+- *Master.* The diff applied to `9c8ca9ba6` without a reject. `origin/master` was three commits ahead at the
+  time (`8796c9c8f`): they touch `cmake/MLXF.cmake` and `simple_eul_prob_tab_utils.f90` in other lines than
+  this change does.
+
+### 2026-12-09, the architecture after the read: the maintainer's questions
+
+Asked of the code in master's working tree before its commit; each answered with the options and ruled.
+
+1. *"simple_gpu_budget_mlx # why is this small module needed?"* It held one line, `mlx_set_cache_limit`, behind
+   the seam's rule that a host module names no library; the budget was otherwise arithmetic. Ruled ("Yes, make
+   change B"): the budget computes and speaks to no library, and the device that counts on it sets the cache's
+   cap after every change of what is resident (`pftc_device_mlx%hold`: the budget's count, then the cap). The
+   submodule and its stub are deleted. The cap is first set when the device is made, not when the budget is;
+   a budget made beside the host stand-in no longer touches MLX's cache. A later device class sets the cap the
+   same way.
+2. *"simple_gpu_traffic_mlx # same question, why is this needed?"* It held three calls (MLX's peak memory, its
+   active memory and the peak's reset) that host code made through the traffic object: the matcher's reset once
+   the references were loaded, the bench record's two lines, the harness's reset and read around a device check,
+   the device tester's leak checks. Ruled ("Yes, option B"): the traffic stores and reports and speaks to no
+   library (`note_memory`, `peak_bytes`, `active_bytes`; -1 when no device noted a figure, as in a build without
+   MLX or on the CPU route), and device code records. `pftc_device_mlx` notes MLX's active memory when it is
+   made, after a load and after its release; `pftc_tile_mlx` resets MLX's peak at its submit and notes the peak
+   and the active memory at its collect, so the pass's peak is the largest of any one tile, which is the figure
+   decision 48's memory rule judges against the budget's tile (before: the peak since the references' load).
+   The submodule and its stubs are deleted and the matcher's reset line with them; the harness starts a check
+   from a new record; the tester's baseline is what the device recorded when it was made. The bench record's
+   two keys are unchanged. A host caller can no longer ask for a figure at a moment of its own: it reads what
+   the device last recorded. About three more library calls a tile and three a device.
+3. *"simple_gpu_device_mlx # why can this not be folded into simple_gpu_device?"* Nothing but the seam's rule
+   of this plan kept them apart (a host module names no library, so the calls sat in a glue submodule). Ruled
+   ("Yes, fold it"): one module, `simple_gpu_device`, with its imports from mlx-fortran and the bodies that call
+   it under `USE_MLX` and the branch without the library beside them; the submodule is deleted. It is the one
+   file outside a class's device folder and its factory that names the library, because the look at the node
+   happens before any device exists. The seam check knows it by its path (kind `look`): `USE_MLX` only in
+   factories and the look, `use mlxf` only in device folders and the look, and a file named `*_mlx` or a name
+   ending in `_mlx` outside a device folder is a violation, in `src/main/mlx/` too; the look may import the
+   library's matrix product, which it describes. No glue submodule is left: decision 16's and 17's glue of the
+   general classes is replaced by this. Cost taken: a change of the look recompiles the modules that import it
+   (the matcher's batch module, `info_machine`'s commander, the testers).
+
+4. *"what parameter constants are re-used across modules and should be put in a defs module?"* Five were
+   written in more than one module, four of them once in host code and again in the device, so that a change
+   on one side would have moved the GPU route away from the CPU route without a compile error. Ruled ("Yes,
+   both"): each has one home, with its value unchanged.
+   A new `src/defs/simple_defs_pftc.f90` holds the calculator's: the references' halves (`REF_EVEN`, `REF_ODD`,
+   `N_REF_PARITIES`, out of `simple_polarft_calc`; the device's `NHALVES` and its bare `merge(1, 2, l_even)`
+   use them), the invalid distance `PFTC_DIST_INVALID` (the largest real), the bound below which a distance is
+   valid `PFTC_DIST_VALID_BELOW` (a tenth of it; it was written in the table, the fill, the fixture, six
+   routines of the table's utilities and the device) and the distances' ceiling `PFTC_DIST_CEILING`
+   (`-log(TINY)`; the calculator's `euclid_dists_from_crvec` and the device's kernel, which spelled `TINY` as a
+   literal).
+   `simple_defs.f90` holds two that are not the calculator's. `EXP_NEG_XCUT` (80) is the argument bound of
+   `exp_neg_array`, whose owner is the general routine in `simple_math`: from there on a weight is exactly 0.
+   It replaces that routine's local, the shift rows' `SR_ARGMAX`, the literals of the table's utilities and the
+   device's `ARG_CUTOFF`; the testers keep their own 80, which states the rule independently. `GIB` is a unit:
+   it replaces the budget's constant, two testers' locals and the literal on five lines of the 2D and 3D
+   matchers and the refine3D strategy.
+   The seam's rule 4 lets a device file import its own class's constants (`simple_defs_<class>`) and no other
+   class's; the check has a plant for the other class's. Left as they were: `posterior_weights` keeps its
+   `invalid` argument (its callers pass the constant), and the sizes written with a real `1024` are other kinds.
+   The same threshold was written at eight more sites outside the MLX work (the 2D table, the marginal, the
+   class and pose student strategies, the pose and polar students); ruled ("Yes, those too"): they use
+   `PFTC_DIST_VALID_BELOW` as well, so no host module outside the testers spells the threshold. The testers
+   that state a rule on their own keep their literals.
+5. *"simple_polarft_mlx_tester: what is going on with all the extensions of forked_process?"* Each was one
+   scenario of the device's contract that has to run in a process of its own, since four of the five must stop
+   it; the run wrote a data-free type with one bound procedure for each, and their bodies repeated one frame.
+   Ruled ("Yes, one type"): one `pftc_contract_child` that holds its scenario, one `execute` with a case a
+   scenario (each scenario's calls and order unchanged), and `test_stops` as a loop over a table of scenario,
+   process name, expected status and message. The five cases and their five assertions are the same; the
+   tester is 50 lines shorter.
+
+With these: `scripts/fsrc.py` lists a tracked Fortran file only while it is in the working tree, so the
+layout check does not stop on a file deleted and not yet staged.
 
 ### The first check on a Blackwell host (not run)
 

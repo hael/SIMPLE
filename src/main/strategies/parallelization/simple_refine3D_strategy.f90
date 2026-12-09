@@ -2065,7 +2065,7 @@ contains
         secs     = real(toc(t_start))
         peak_rss = get_peak_rss_bytes()
         peak_gib = -1.0_real64
-        if( peak_rss >= 0_int64 ) peak_gib = real(peak_rss,real64) / real(1024_int64**3,real64)
+        if( peak_rss >= 0_int64 ) peak_gib = real(peak_rss,real64) / real(GIB,real64)
         write(elapsed,'(F32.1)') secs
         write(rss,'(F32.2)') peak_gib
         write(logfhandle,'(A)') log_item('MASTER PHASE', trim(adjustl(elapsed))//' s on '//int2str(nthr)//&

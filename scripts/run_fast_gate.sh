@@ -45,6 +45,14 @@ if ! unit_out=$("$PY" -m unittest discover -s "$ROOT/scripts/tests" -p test_alig
     echo "$unit_out" >&2; exit 1
 fi
 "$PY" "$ROOT/scripts/simple_check.py" --root "$ROOT" all || exit 1
+# In a build with MLX the library's installed checker of handle lifetimes reads the device and glue files.
+# The configure records the library's install in the cache (SIMPLE_MLXF_PREFIX, cmake/MLXF.cmake).
+if grep -q '^USE_MLX:BOOL=ON' "$BUILD/CMakeCache.txt"; then
+    MLXF_CHECKER="$(sed -n 's/^SIMPLE_MLXF_PREFIX:INTERNAL=//p' "$BUILD/CMakeCache.txt")/share/mlxf/check_consumer.py"
+    [ -f "$MLXF_CHECKER" ] || { echo "run_fast_gate: no check_consumer.py in the mlx-fortran install of $BUILD (configure it again)" >&2; exit 1; }
+    find "$ROOT/src/main" -path '*/mlx/*' -name '*.[fF]90' -print0 | xargs -0 "$PY" "$MLXF_CHECKER" > "$BUILD/mlxf_check_consumer.log" 2>&1 ||
+        { cat "$BUILD/mlxf_check_consumer.log" >&2; exit 1; }
+fi
 # The nightly build broke twice on commits that left out a new source file
 # (2026-10-28, 2026-10-31). Untracked work in progress is normal: warn, never fail.
 if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then

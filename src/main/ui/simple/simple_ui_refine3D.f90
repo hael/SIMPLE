@@ -169,6 +169,7 @@ contains
         ! computer controls
         call refine3D%add_input(UI_COMP, nparts, required_override=.false., group="compute", visibility=UI_VIS_STANDARD)
         call refine3D%add_input(UI_COMP, nthr,                              group="compute", visibility=UI_VIS_STANDARD)
+        call refine3D%add_input(UI_COMP, mlx, group="compute", visibility=UI_VIS_ADVANCED)
         ! add to ui_hash
         call add_ui_program('refine3D', refine3D, prgtab, UI_CATEGORY)
     end subroutine new_refine3D

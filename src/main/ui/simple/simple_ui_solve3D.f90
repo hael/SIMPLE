@@ -50,6 +50,7 @@ contains
             &'or ordered-density envelope. Earlier stages use spherical support(density|nu|order|no){no}', '', .false., 'no', &
             &group='mask', choices=ui_choices([character(len=7) :: 'density', 'nu', 'order', 'no']), &
             &visibility=UI_VIS_ADVANCED)
+        call solve3D%add_input(UI_COMP, mlx, group="compute", visibility=UI_VIS_ADVANCED)
         ! add to ui_hash
         call add_ui_program('solve3D', solve3D, prgtab, UI_CATEGORY)
     end subroutine new_solve3D

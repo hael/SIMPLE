@@ -296,6 +296,8 @@ file(WRITE "${_simple_mlxf_stamp}" "${_simple_mlxf_recipe}\n")
 
 # the package of that prefix and no other: it brings mlx-c, OpenMP and, with a CUDA MLX, what the toolkit needs
 set(mlxf_DIR "${_simple_mlxf_prefix}/lib/cmake/mlxf")
+# the fast gate runs the library's own checker of its consumers from this install (scripts/run_fast_gate.sh)
+set(SIMPLE_MLXF_PREFIX "${_simple_mlxf_prefix}" CACHE INTERNAL "the mlx-fortran install this build links")
 find_package(mlxf CONFIG PATHS "${_simple_mlxf_prefix}" NO_DEFAULT_PATH)
 if(NOT mlxf_FOUND)
     simple_mlxf_stop("no usable package in ${_simple_mlxf_prefix}" "  ${mlxf_NOT_FOUND_MESSAGE}")

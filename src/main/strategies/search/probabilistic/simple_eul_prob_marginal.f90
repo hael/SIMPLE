@@ -9,6 +9,7 @@
 ! audit_entry recomputes one entry by the insertion's route and reports the differences.
 module simple_eul_prob_marginal
 use simple_defs,               only: sp, dp, INPL_POSTERIOR_BUDGET
+use simple_defs_pftc,          only: PFTC_DIST_VALID_BELOW
 use simple_error,              only: simple_exception
 use simple_polarft_calc,       only: polarft_calc, SHERRSQ
 use simple_eul_prob_tab_utils, only: draw_posterior_row, inpl_quadrature, inpl_view_weights, prob_row_marginal, &
@@ -144,7 +145,7 @@ contains
         tins          = inpl_insert_temp(pftc, iptcl)
         nvalid = 0
         do ri = 1,self%nrefs
-            if( self%dmin(ri,i) < 0.1 * huge(1.) )then
+            if( self%dmin(ri,i) < PFTC_DIST_VALID_BELOW )then
                 lm(ri) = -marginal_dist(self%lnz(ri,i) - self%pen(ri,i), self%dmin(ri,i), self%temp(i))
                 nvalid = nvalid + 1
             else

@@ -278,6 +278,13 @@ if(BUILD_TESTS)
   # (plan, section 9.7, pose).
   simple_add_test(lib_cart_align3D library 7200 8 RUN_SERIAL
     COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=lib_cart_align3D)
+  # lib_polar_matching: the stand-in device's matrix of the dense table's tile
+  # fill against its block fill (one, two and four states, three tile capacities,
+  # one thread and a team), too heavy for the fast gate, which keeps one case of
+  # it; with a usable GPU also the tile fill on it (mlx_backend_polar_matching.md,
+  # decisions 47 and 53).
+  simple_add_test(lib_polar_matching library 3600 8 RUN_SERIAL
+    COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=lib_polar_matching)
   # lib_heterogeneity: project-backed two-state flex_pca application phantom,
   # deconvolution of 20 000 particles at realistic noise, the PCG M-step operator
   # at box 64 against the exact Gram, and the twelve-setting PCG solve sweep.
@@ -445,6 +452,13 @@ if(BUILD_TESTS)
     simple_add_test(gtk platform 120 1 RUN_SERIAL
       COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=gtk)
   endif()
+  if(USE_MLX)
+    # The GPU route through MLX on this node, in a process that owns the GPU while it runs: the route, the
+    # traffic, the look at the node and the polar calculator's device. Without a usable GPU it checks that
+    # mlx=auto takes the CPU route and says why; `test=gpu_route mlx=yes` is the mode that fails there.
+    simple_add_test(mlx platform 300 1 RUN_SERIAL
+      COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=gpu_route)
+  endif()
   if(USE_COARRAYS AND Coarray_CAFRUN_EXECUTABLE)
     # Capability-gated launcher suite: the coarray-enabled private executable
     # starts two images and synchronizes without exercising an MPI RMA window.
@@ -456,14 +470,17 @@ if(BUILD_TESTS)
   # A CTest entry is an isolation unit, not an assertion: checks grow inside
   # existing suites, a new process needs a stated reason, and this number only
   # goes down. Raising it is an owner decision recorded in the plan. Entries
-  # that depend on a capability (gtk, coarrays) are counted only
+  # that depend on a capability (gtk, mlx, coarrays) are counted only
   # when registered.
   # particle_sieving_2: a program of its own whose children are whole programs; no existing entry runs it
   # gtk: the GTK main loop and its window in a process of their own; USE_GTK only
   # (doc/implementation_notes/planned/optional_gtk_build.md, decision 8)
-  set(SIMPLE_CTEST_BUDGET 46)   # 15 fast + 1 platform + 23 highlevel + 7 library
+  set(SIMPLE_CTEST_BUDGET 47)   # 15 fast + 1 platform + 23 highlevel + 8 library
   set(_simple_expected ${SIMPLE_CTEST_BUDGET})
   if(TEST gtk)
+    math(EXPR _simple_expected "${_simple_expected} + 1")
+  endif()
+  if(TEST mlx)
     math(EXPR _simple_expected "${_simple_expected} + 1")
   endif()
   if(TEST coarrays)

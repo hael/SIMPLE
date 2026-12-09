@@ -11,16 +11,19 @@ use simple_bench_io,             only: load_average
 implicit none
 #include "simple_local_flags.inc"
 
-character(len=*), parameter :: MATCHBENCH_TSV    = 'polar_matching_bench.tsv'
-character(len=*), parameter :: MATCHCHECK_TSV    = 'polar_matching_check.tsv'
-character(len=*), parameter :: BLOCKCHECK_TSV    = 'polar_block_check.tsv'
-character(len=*), parameter :: IDENTITY_TSV      = 'polar_kernel_identity.tsv'
-character(len=*), parameter :: FILLS_TSV         = 'polar_fill_identity.tsv'
-character(len=*), parameter :: NEIGH_TSV         = 'polar_neigh_bench.tsv'
-character(len=*), parameter :: NEIGHCHECK_TSV    = 'polar_neigh_check.tsv'
-character(len=*), parameter :: SHIFTMAP_TSV      = 'polar_shiftmap_bench.tsv'
-character(len=*), parameter :: ROWS_TSV          = 'polar_rows_bench.tsv'
-character(len=*), parameter :: ROWSCHECK_TSV     = 'polar_rows_check.tsv'
+character(len=*), parameter :: MATCHBENCH_TSV  = 'polar_matching_bench.tsv'
+character(len=*), parameter :: MATCHCHECK_TSV  = 'polar_matching_check.tsv'
+character(len=*), parameter :: BLOCKCHECK_TSV  = 'polar_block_check.tsv'
+character(len=*), parameter :: IDENTITY_TSV    = 'polar_kernel_identity.tsv'
+character(len=*), parameter :: FILLS_TSV       = 'polar_fill_identity.tsv'
+character(len=*), parameter :: NEIGH_TSV       = 'polar_neigh_bench.tsv'
+character(len=*), parameter :: NEIGHCHECK_TSV  = 'polar_neigh_check.tsv'
+character(len=*), parameter :: SHIFTMAP_TSV    = 'polar_shiftmap_bench.tsv'
+character(len=*), parameter :: ROWS_TSV        = 'polar_rows_bench.tsv'
+character(len=*), parameter :: ROWSCHECK_TSV   = 'polar_rows_check.tsv'
+character(len=*), parameter :: DEVICECHECK_TSV = 'polar_mlx_check.tsv'
+integer,          parameter :: NPTCLS_DEVICE   = 256 !< particles of suite mlx unless nptcls is given
+integer :: device_failures = 0 !< suite mlx: the halves that failed, over its cases
 integer,          parameter :: NSPACE_FILLS      = 200 !< directions of suite fills unless nspace is given
 integer,          parameter :: NSTATES_FILLS(2)  = [1, 2] !< its states unless nstates is given
 integer,          parameter :: NPTCLS_FILLS      = 64 !< its particles unless nptcls is given
@@ -66,7 +69,7 @@ contains
         integer, allocatable :: nspaces(:), nstates_list(:), nthrs(:), layouts(:)
         type(string) :: suite, fftw_plans
         integer      :: nptcls, nthr_max, ispace, istate
-        logical      :: l_check, l_identity, l_fills, l_neigh, l_maps, l_measure, l_planner, l_rows
+        logical      :: l_check, l_identity, l_fills, l_neigh, l_maps, l_measure, l_planner, l_rows, l_device
         integer      :: ipg
         suite    = ''
         nptcls   = 2000
@@ -85,10 +88,11 @@ contains
         l_neigh    = .false.
         l_maps     = .false.
         l_rows     = .false.
+        l_device   = .false.
         select case(suite%to_char())
             case('list')
                 write(logfhandle,'(a)') 'Available suites for polar_matching_bench: per_pair, replica, blocked, states_inner,&
-                & matrix, matrix_t, block_prod, per_pair_cc, shsrch, check, identity, fills, neigh, shiftmap, rows'
+                & matrix, matrix_t, block_prod, per_pair_cc, shsrch, check, identity, fills, neigh, shiftmap, rows, mlx'
                 return
             case('')
                 layouts = [PMB_PER_PAIR, PMB_REPLICA, PMB_BLOCKED, PMB_STATES_INNER, PMB_MATRIX, PMB_MATRIX_T, PMB_BLOCK_PROD]
@@ -137,6 +141,10 @@ contains
                 l_rows = .true.
                 if( .not. cline%defined('nspace')  ) nspaces      = [NSPACE_MAPS]
                 if( .not. cline%defined('nstates') ) nstates_list = NSTATES_ROWS
+            case('mlx')
+                ! the dense rows on the GPU against the block kernel's, on the benchmark's cases
+                l_device = .true.
+                if( .not. cline%defined('nptcls') ) nptcls = NPTCLS_DEVICE
             case default
                 THROW_HARD('no suite '//suite%to_char()//' in polar_matching_bench; use suite=list')
         end select
@@ -179,6 +187,10 @@ contains
                     call shiftmap_case(nspaces(ispace), nstates_list(istate), nptcls, nthrs, l_measure)
                 else if( l_rows )then
                     call rows_case(nspaces(ispace), nstates_list(istate), nptcls, nthrs, l_measure)
+                else if( l_device )then
+                    call device_case(nspaces(ispace), nstates_list(istate), nptcls, nthr_max)
+                    if( ispace == size(nspaces) .and. istate == size(nstates_list) .and. device_failures > 0 )&
+                        &THROW_HARD('the device''s dense rows fail their acceptance; see '//DEVICECHECK_TSV)
                 else if( l_identity )then
                     if( cline%defined('nptcls') )then
                         call identity_case(nspaces(ispace), nstates_list(istate), nptcls, nthr_max)
@@ -855,6 +867,70 @@ contains
         enddo
         deallocate(bench)
     end subroutine identity_case
+
+    !> The dense rows on the GPU (the calculator's device through its port) against score_block_posterior's on the
+    !! same pairs, both halves: the row minima and the distances drawn at the same rotation within 2e-6 of the row's
+    !! largest distance, the changed draws at most twice the control's (the host's per-pair kernel against its block
+    !! kernel on the same pairs, keys and temperatures) plus two and at most 10 in 10,000 pairs, invalid entries
+    !! invalid on both sides, the same bytes from a second run and from tiles of another size. Rows of
+    !! polar_mlx_check.tsv; the run fails on any of them, and on MLX's peak memory less the resident references
+    !! above the budget's tile (decision 48 of the MLX plan). The times are reported, never judged
+    subroutine device_case( nspace, nstates, nptcls, nthr_max )
+        use, intrinsic :: iso_fortran_env,        only: int64
+        use simple_polar_matching_bench,          only: PMB_DEVICE_GPU
+        use simple_test_pftc_host_device_fixture, only: device_rows_agreement
+        integer, intent(in) :: nspace, nstates, nptcls, nthr_max
+        integer,                     parameter           :: TILE_OTHER = 7
+        class(polar_matching_bench), allocatable, target :: bench
+        type(device_rows_agreement) :: agree(2)
+        logical                     :: l_repeat(2), l_tile(2), l_new, l_pass
+        real(dp)                    :: us_host, us_dev
+        integer(int64)              :: over_refs, tile
+        integer                     :: capacity, ih, funit, nfail
+        logical                     :: l_mem
+        allocate(bench)
+        call bench%new(nspace, nstates, nptcls, nthr_max, .true., .false., .false., 0, fills_route=PMB_ROUTE_3D_DENSE,&
+            &device=PMB_DEVICE_GPU)
+        call report_case(bench, nspace, nstates)
+        call bench%check_device_rows(TILE_OTHER, agree, l_repeat, l_tile, us_host, us_dev, capacity, over_refs, tile)
+        l_mem = over_refs <= tile
+        nfail = 0
+        inquire(file=DEVICECHECK_TSV, exist=l_new)
+        l_new = .not. l_new
+        open(newunit=funit, file=DEVICECHECK_TSV, position='append', action='write', status='unknown')
+        if( l_new ) write(funit,'(a)') 'nspace'//achar(9)//'nstates'//achar(9)//'half'//achar(9)//'pairs'//achar(9)//&
+            &'max_rel'//achar(9)//'bound_rel'//achar(9)//'changed_draws'//achar(9)//'changed_per_10000'//achar(9)//&
+            &'control_changed'//achar(9)//'rate_rule'//achar(9)//'kind_mismatch'//achar(9)//'outside_1e-6'//achar(9)//&
+            &'repeat_same'//achar(9)//'tile_same'//achar(9)//'tile_capacity'//achar(9)//'us_pair_host'//achar(9)//&
+            &'us_pair_device'//achar(9)//'nthr'//achar(9)//'pass'//achar(9)//'peak_less_refs'//achar(9)//'tile_bytes'//&
+            &achar(9)//'memory_rule'
+        do ih = 1,2
+            l_pass = agree(ih)%max_rel <= 2.e-6_dp .and. agree(ih)%draws_within_rate() .and. agree(ih)%nkind == 0 .and.&
+                &l_repeat(ih) .and. l_tile(ih) .and. l_mem
+            if( .not. l_pass ) nfail = nfail + 1
+            write(funit,'(i0,a,i0,a,a,a,i0,a,es11.4,a,es11.4,a,i0,a,f0.3,a,i0,a,l1,a,i0,a,i0,a,l1,a,l1,a,i0,a,f0.4,a,f0.4,a,i0,a,l1,a,i0,a,i0,a,l1)')&
+                &nspace, achar(9), nstates, achar(9), merge('even', 'odd ', ih == 1), achar(9), agree(ih)%npairs, achar(9),&
+                &agree(ih)%max_rel, achar(9), 2.e-6_dp, achar(9), agree(ih)%nchanged, achar(9),&
+                &1.e4_dp * real(agree(ih)%nchanged, dp) / real(max(1, agree(ih)%npairs), dp), achar(9),&
+                &agree(ih)%nchanged_host, achar(9), agree(ih)%draws_within_rate(), achar(9), agree(ih)%nkind, achar(9),&
+                &agree(ih)%ncells, achar(9), l_repeat(ih), achar(9), l_tile(ih), achar(9), capacity, achar(9), us_host,&
+                &achar(9), us_dev, achar(9), nthr_max, achar(9), l_pass, achar(9), over_refs, achar(9), tile, achar(9), l_mem
+            write(logfhandle,'(4x,a,a,i0,a,es10.3,a,i0,a,i0,a,l1,a,i0,a,i0,a,l1,a,l1)') merge('even', 'odd ', ih == 1),&
+                &' half: pairs ', agree(ih)%npairs, ', largest relative difference ', agree(ih)%max_rel, ', changed draws ',&
+                &agree(ih)%nchanged, ' (control ', agree(ih)%nchanged_host, ', within the rate rule ',&
+                &agree(ih)%draws_within_rate(), '), kind mismatches ', agree(ih)%nkind, ', outside 1e-6 ', agree(ih)%ncells,&
+                &', repeatable ', l_repeat(ih), ', independent of the tile ', l_tile(ih)
+        enddo
+        close(funit)
+        write(logfhandle,'(4x,a,i0,a,f0.4,a,i0,a,f0.4)') 'tile capacity ', capacity, ' particles; block kernel ', us_host,&
+            &' us a pair at ', nthr_max, ' threads, device ', us_dev
+        write(logfhandle,'(4x,a,i0,a,i0,a,l1)') 'MLX''s peak less the resident references ', over_refs,&
+            &' bytes against the tile''s ', tile, ': within ', l_mem
+        call bench%kill
+        deallocate(bench)
+        ! every case is run and written before the suite fails
+        device_failures = device_failures + nfail
+    end subroutine device_case
 
     !> The frozen-input harness of the probabilistic routes (prob_align_batch_pipeline.md, level 2 of section 8): each
     !! route's batch pipeline (the fill, the selection and the extras the matchers run, in parts as the distributed

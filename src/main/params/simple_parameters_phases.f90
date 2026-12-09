@@ -3,6 +3,7 @@ submodule(simple_parameters) simple_parameters_phases
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_sp_project,             only: sp_project
 use simple_atoms,                  only: parse_element_list
+use simple_compute_route,          only: gpu_route_built
 implicit none
 #include "simple_local_flags.inc"
 
@@ -720,6 +721,14 @@ contains
                 self%l_prob_post_diag = .false.
             case DEFAULT
                 THROW_HARD('prob_post_diag must be yes or no')
+        end select
+        ! the GPU route's key: a build without MLX has the CPU route alone
+        select case(trim(self%mlx))
+            case('no','auto')
+            case('yes')
+                if( .not. gpu_route_built() ) THROW_HARD('mlx=yes needs a build with MLX (USE_MLX=ON); this build has none: use mlx=no or mlx=auto')
+            case DEFAULT
+                THROW_HARD('mlx must be no, yes or auto')
         end select
         select case(trim(self%shift_prior))
             case('yes')

@@ -1,6 +1,7 @@
 !@descr: closed-form capacity and geometry checks for matcher memory planning
 module simple_matcher_memory_tester
 use, intrinsic :: iso_fortran_env, only: int64
+use simple_defs,                   only: GIB
 use simple_matcher_memory,         only: matcher_batch_capacity, matcher_memory_terms
 use simple_parameters,             only: parameters
 use simple_test_utils,             only: assert_int, assert_true
@@ -11,7 +12,7 @@ public :: run_all_matcher_memory_tests
 contains
 
     subroutine run_all_matcher_memory_tests()
-        integer(int64),    parameter   :: GIB = 1024_int64**3, SLOT = 256_int64*1024_int64
+        integer(int64),    parameter   :: SLOT = 256_int64*1024_int64
         class(parameters), allocatable :: params
         integer(int64) :: fixed, slot_bytes, larger_fixed, larger_slot
         write(*,'(A)') '**** running matcher memory tests ****'

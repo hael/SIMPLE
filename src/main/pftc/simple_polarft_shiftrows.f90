@@ -11,8 +11,7 @@ use simple_math,   only: exp_neg_array
 implicit none
 
 complex(sp), parameter :: SR_ONE   = cmplx(1.,0.,kind=sp), SR_ZERO = cmplx(0.,0.,kind=sp)
-real(sp),    parameter :: SR_WCUT   = 40. !< a cell this many nats below the physical peak weighs nothing (the map's cut)
-real(sp),    parameter :: SR_ARGMAX = 80. !< exp_neg_array's argument bound
+real(sp),    parameter :: SR_WCUT = 40. !< a cell this many nats below the physical peak weighs nothing (the map's cut)
 
 contains
 
@@ -439,7 +438,7 @@ contains
         if( lph <= acc(5) - real(SR_WCUT, dp) ) return
         tf = real(tphys, sp)
         do p = 1, n
-            rowv(p) = min(SR_ARGMAX, tf * ((1. + out(p) * rnorm) - lmin))
+            rowv(p) = min(EXP_NEG_XCUT, tf * ((1. + out(p) * rnorm) - lmin))
         enddo
         call exp_neg_array(n, rowv, roww)
         srow = 0.d0

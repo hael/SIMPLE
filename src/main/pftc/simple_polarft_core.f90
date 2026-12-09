@@ -170,7 +170,45 @@ contains
         self%ptcl_gen_memo   = -1_int64
         self%sigma2_gen_memo = -1_int64
         nullify(self%sigma2_gen)
+        if( allocated(self%device) )then
+            call self%device%kill
+            deallocate(self%device)
+        endif
+        self%device_required = .false.
+        self%ref_gen         = 0_int64
     end subroutine kill
+
+    !> Takes the calculator's device for the GPU route (the caller's is left unallocated), after new and before
+    !! memoize_refs, which loads it. required: a refused load stops; otherwise the calculator drops the device, says
+    !! why in the log and stays on the CPU route
+    module subroutine adopt_device( self, device, required )
+        class(polarft_calc),             intent(inout) :: self
+        class(pftc_device), allocatable, intent(inout) :: device
+        logical,                         intent(in)    :: required
+        if( .not. self%existence ) THROW_HARD('a device is adopted after new; polarft_calc%adopt_device')
+        if( self%ref_gen > 0_int64 ) THROW_HARD('a device is adopted before memoize_refs; polarft_calc%adopt_device')
+        if( .not. allocated(device) ) THROW_HARD('no device given; polarft_calc%adopt_device')
+        if( allocated(self%device) ) THROW_HARD('the calculator holds a device already; polarft_calc%adopt_device')
+        call move_alloc(device, self%device)
+        self%device_required = required
+    end subroutine adopt_device
+
+    !> whether the calculator holds a device: the GPU route
+    module logical function on_device( self )
+        class(polarft_calc), intent(in) :: self
+        on_device = allocated(self%device)
+    end function on_device
+
+    !> the device's line for a log; 'no device' on the CPU route
+    module function describe_device( self ) result( line )
+        class(polarft_calc), intent(in) :: self
+        character(len=:), allocatable :: line
+        if( allocated(self%device) )then
+            line = self%device%describe()
+        else
+            line = 'no device'
+        endif
+    end function describe_device
 
     module subroutine reallocate_ptcls(self, nptcls, pinds)
         class(polarft_calc), intent(inout) :: self

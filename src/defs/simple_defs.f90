@@ -43,6 +43,9 @@ real(dp),    parameter :: DSMALL      = 1.d-6
 real(dp),    parameter :: PISQR       = DPI*DPI
 complex(sp), parameter :: CMPLX_ZERO  = cmplx(0.,0.)
 complex(dp), parameter :: DCMPLX_ZERO = cmplx(0.d0,0.d0, kind=dp)
+! a bound and a unit that several modules use
+real(sp),       parameter :: EXP_NEG_XCUT = 80. !< exp_neg_array's argument bound: from there on exp(-x) is exactly 0
+integer(int64), parameter :: GIB          = 1024_int64**3 !< the bytes of a GiB
 ! directory-based execution model
 character(len=:), allocatable :: CWD_GLOB_ORIG, CWD_GLOB
 character(len=*), parameter   :: LOGFNAME = 'simple.log' !< log file name

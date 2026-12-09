@@ -5,6 +5,7 @@
 module simple_strategy_class_student
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_core_module_api
+use simple_defs_pftc,               only: PFTC_DIST_VALID_BELOW
 use simple_builder,                 only: builder
 use simple_cmdline,                 only: cmdline
 use simple_parameters,              only: parameters
@@ -366,7 +367,7 @@ contains
             lm    = -huge(1.d0)
             dmax  = 0.
             do k = 1,ncls
-                if( marg%dmin(k) < 0.1 * huge(1.) )then
+                if( marg%dmin(k) < PFTC_DIST_VALID_BELOW )then
                     lm(k) = marg%lnz(k) - tphys * real(marg%dmin(k),dp) - marg%pen(k)
                     dmax  = max(dmax, abs(dists(k)))
                 endif
@@ -416,7 +417,7 @@ contains
                     kbest   = 0
                     lm_best = -huge(1.d0)
                     do k = 1,ncls
-                        if( .not. (marg%dmin(k) < 0.1 * huge(1.)) ) cycle
+                        if( .not. (marg%dmin(k) < PFTC_DIST_VALID_BELOW) ) cycle
                         lm_k = -real(marg%dmin(k),dp) ! a particle without a temperature is read at its argmin
                         if( marg%temp > 0. ) lm_k = marg%lnz(k) - real(marg%temp,dp) * real(marg%dmin(k),dp) - marg%pen(k)
                         if( lm_k > lm_best )then

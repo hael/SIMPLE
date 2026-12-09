@@ -69,23 +69,22 @@ contains
         integer, intent(in)  :: n
         real,    intent(in)  :: x(n)
         real,    intent(out) :: y(n)
-        real, parameter :: XCUT = 80.
         real, parameter :: INVLN2 = 1.44269504088896341, LN2HI = 0.693359375, LN2LO = -2.12194440e-4
         real, parameter :: C2 = 4.999999404e-1, C3 = 1.666652113e-1, C4 = 4.166838527e-2
         real, parameter :: C5 = 8.368721232e-3, C6 = 1.381466398e-3
-        real, parameter :: RND  = 12582912. ! 1.5 2^23: adding and subtracting it rounds to the nearest integer
+        real, parameter :: RND = 12582912. ! 1.5 2^23: adding and subtracting it rounds to the nearest integer
         real    :: xc, kf, t, p, s
         integer :: i, k
         do i = 1,n
-            xc   = merge(XCUT, x(i), x(i) > XCUT)
+            xc   = merge(EXP_NEG_XCUT, x(i), x(i) > EXP_NEG_XCUT)
             kf   = xc * INVLN2 + RND
             kf   = kf - RND
             k    = int(kf)
             t    = (kf * LN2HI - xc) + kf * LN2LO
             p    = C2 + t * (C3 + t * (C4 + t * (C5 + t * C6)))
             p    = 1. + (t + t * t * p)
-            ! from XCUT on the scale's exponent field is 0: the scale, and y, are exactly 0
-            k    = merge(127, k, x(i) >= XCUT)
+            ! from EXP_NEG_XCUT on the scale's exponent field is 0: the scale, and y, are exactly 0
+            k    = merge(127, k, x(i) >= EXP_NEG_XCUT)
             s    = transfer(ishft(127 - k, 23), s)
             y(i) = p * s
         enddo
