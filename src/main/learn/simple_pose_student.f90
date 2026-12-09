@@ -42,14 +42,14 @@ end type student_pred
 type :: pose_student
     private
     type(polar_student), allocatable :: core            !< the network, the features, the band, the training, the common model file
-    integer                          :: nspace     = 0
+    integer                          :: nspace = 0
     character(len=:),    allocatable :: pgrp
     type(oris),          allocatable :: grid
     integer,             allocatable :: mirr(:)         !< the grid's mirror partner per direction (the antipode's class)
     integer,             allocatable :: rep(:)          !< (nspace/2) the network's classes: the unmirrored direction of each mirror pair
     integer,             allocatable :: pair_of(:)      !< (nspace) the class of each direction, the pair it belongs to
     real(sp),            allocatable :: frame(:)        !< (nspace/2) each pair's mirror frame angle (the partner's psi, degrees)
-    integer                          :: nclass     = 0
+    integer                          :: nclass = 0
     type(sym),           allocatable :: symop
     real(sp)                         :: cone_bound = 0. !< the route's bound on the folded cone's radius (degrees; the dense search's cell), recorded with the threshold it was calibrated with
     integer(int64)                   :: vol1_hash  = 0_int64

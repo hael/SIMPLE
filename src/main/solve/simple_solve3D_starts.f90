@@ -22,13 +22,13 @@ character(len=*), parameter :: TMP_ROT  = 'stage1_starts_tmp_rot'
 
 type :: solve3D_starts
     private
-    integer                    :: n        = 0 !< number of starts
-    integer                    :: iref     = 0 !< the start whose state continues
-    real,          allocatable :: agree(:,:)   !< pair agreement, the better hand
-    logical,       allocatable :: l_mirr(:,:)  !< the better hand of the pair is the mirrored one
-    real,          allocatable :: signal(:)    !< a start's signal fraction, from the pair agreements
-    real,          allocatable :: weights(:)   !< normalized weights of the average
-    type(cmdline), allocatable :: clines(:)    !< the stage command line: 0 before stage 1, k after start k
+    integer                    :: n    = 0    !< number of starts
+    integer                    :: iref = 0    !< the start whose state continues
+    real,          allocatable :: agree(:,:)  !< pair agreement, the better hand
+    logical,       allocatable :: l_mirr(:,:) !< the better hand of the pair is the mirrored one
+    real,          allocatable :: signal(:)   !< a start's signal fraction, from the pair agreements
+    real,          allocatable :: weights(:)  !< normalized weights of the average
+    type(cmdline), allocatable :: clines(:)   !< the stage command line: 0 before stage 1, k after start k
     logical                    :: l_scored = .false.
   contains
     procedure :: new

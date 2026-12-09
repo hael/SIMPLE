@@ -8,13 +8,13 @@ use simple_memoize_ft_maps, only: memoize_ft_maps
 use simple_linalg,          only: cholesky
 implicit none
 
-integer,  parameter :: CBOX           = 128
+integer,  parameter :: CBOX = 128
 real,     parameter :: CSMPD          = 1.5, CKV = 300., CCS = 2.7, CFRACA = 0.1, CHP = 30., CLP = 5.
 real,     parameter :: TRUE_DFX       = 2.0, TRUE_DFY = 2.3, TRUE_ANGAST = 27., CASTIGTOL = 0.05
 real(dp), parameter :: ORACLE_RTOL    = 1.d-3 !< guessed: the ftexp gradient check's relative tolerance
 real,     parameter :: ANGLE_KEEP_TOL = 1.e-4 !< degrees, guessed: single-precision radians-degrees round trip
 ! starts inside the cost's capture basin, as the grid search leaves them: at CLP the phase moves about 25 rad per um
-real, parameter :: ISO_OFFSET = 0.02 !< um
+real,     parameter :: ISO_OFFSET     = 0.02  !< um
 
 contains
 

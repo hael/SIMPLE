@@ -24,9 +24,9 @@ character(len=1), parameter :: NL          = achar(10)
 ! the draw's target is never below the smallest real. The host's rules the kernel takes with it are the defs
 ! modules': the distances' ceiling, the invalid distance and the bound below which one is valid
 ! (simple_defs_pftc), and the weights' argument bound (EXP_NEG_XCUT)
-real(real32), parameter :: DRAW_FLOOR = tiny(1._real32)
+real(real32),     parameter :: DRAW_FLOOR  = tiny(1._real32)
 ! a distance below every finite one is not finite: invalid, as the host's draw has it
-real(real32), parameter :: DIST_LOWEST = -huge(1._real32)
+real(real32),     parameter :: DIST_LOWEST = -huge(1._real32)
 
 ! the kernel's text in pieces, each backend's spelling where they differ. The rows (nrots, rt, bt) are MLX's
 ! [bt, rt, nrots]: pair e of the element order of (rt, bt) reads raw[e nrots + i]
@@ -118,16 +118,16 @@ character(len=*), parameter :: SRC_SUMS = &
 character(len=*), parameter :: METAL_FMA = '#define FMA(x, y, z) metal::fma(x, y, z)'//NL
 character(len=*), parameter :: CUDA_FMA  = '#define FMA(x, y, z) fmaf(x, y, z)'//NL
 ! Metal's and CUDA's spellings: the pair's index, the fused distance, the exponential, the larger of two
-character(len=*), parameter :: METAL_E = 'uint e = thread_position_in_grid.x;'//NL
-character(len=*), parameter :: CUDA_E  = 'typedef unsigned int uint;'//NL//'uint e = blockIdx.x * blockDim.x + threadIdx.x;'//NL
-character(len=*), parameter :: METAL_D = '  float d = fma(raw[base + i], w, 1.0f);'//NL
-character(len=*), parameter :: CUDA_D  = '  float d = fmaf(raw[base + i], w, 1.0f);'//NL
-character(len=*), parameter :: METAL_Y = '  float y = metal::precise::exp(-a) - c;'//NL
-character(len=*), parameter :: CUDA_Y  = '  float y = expf(-a) - c;'//NL
-character(len=*), parameter :: METAL_T = 'float tgt = metal::max(uu * s, flr);'//NL
-character(len=*), parameter :: CUDA_T  = 'float tgt = fmaxf(uu * s, flr);'//NL
-character(len=*), parameter :: METAL_P = 'float dp = fma(raw[base + pick], w, 1.0f);'//NL
-character(len=*), parameter :: CUDA_P  = 'float dp = fmaf(raw[base + pick], w, 1.0f);'//NL
+character(len=*), parameter :: METAL_E   = 'uint e = thread_position_in_grid.x;'//NL
+character(len=*), parameter :: CUDA_E    = 'typedef unsigned int uint;'//NL//'uint e = blockIdx.x * blockDim.x + threadIdx.x;'//NL
+character(len=*), parameter :: METAL_D   = '  float d = fma(raw[base + i], w, 1.0f);'//NL
+character(len=*), parameter :: CUDA_D    = '  float d = fmaf(raw[base + i], w, 1.0f);'//NL
+character(len=*), parameter :: METAL_Y   = '  float y = metal::precise::exp(-a) - c;'//NL
+character(len=*), parameter :: CUDA_Y    = '  float y = expf(-a) - c;'//NL
+character(len=*), parameter :: METAL_T   = 'float tgt = metal::max(uu * s, flr);'//NL
+character(len=*), parameter :: CUDA_T    = 'float tgt = fmaxf(uu * s, flr);'//NL
+character(len=*), parameter :: METAL_P   = 'float dp = fma(raw[base + pick], w, 1.0f);'//NL
+character(len=*), parameter :: CUDA_P    = 'float dp = fmaf(raw[base + pick], w, 1.0f);'//NL
 
 type :: pftc_rows_mlx
     private

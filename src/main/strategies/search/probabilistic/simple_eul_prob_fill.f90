@@ -31,19 +31,19 @@ private
 !! thread that runs them; a route keeps the slots
 type :: eul_prob_slot
     private
-    type(pftc_shsrch_grad), pointer     :: gso    => null() !< the particle's search object: the window's or the disk's
-    integer,                allocatable :: pool(:)          !< the row's references, best first
+    type(pftc_shsrch_grad), pointer     :: gso => null()                      !< the particle's search object: the window's or the disk's
+    integer,                allocatable :: pool(:)                            !< the row's references, best first
     integer,                allocatable :: rw_ref(:), rw_ri(:), rw_irot(:)    !< the pool's calculator and table references, the rows' modes' rotations
     real(sp),               allocatable :: rw_xy(:,:), rw_loss(:), rw_sdev(:) !< and their shifts, losses and widths, in the pool's order
     real,                   allocatable :: scr_xy(:,:), scr_loss(:)           !< the screen's coarse optima and losses
-    real,                   allocatable :: scr_sdev(:) !< the screen's posterior widths
-    real,                   allocatable :: scr_dist(:), scr_pdist(:) !< the origin row's distances, and in the pool's order
+    real,                   allocatable :: scr_sdev(:)                        !< the screen's posterior widths
+    real,                   allocatable :: scr_dist(:), scr_pdist(:)          !< the origin row's distances, and in the pool's order
     integer,                allocatable :: scr_irot(:)
-    real,                   allocatable :: width_best(:,:)           !< each state's budget of best losses so far
-    integer,                allocatable :: locn(:)          !< the references to refine
+    real,                   allocatable :: width_best(:,:)                    !< each state's budget of best losses so far
+    integer,                allocatable :: locn(:)                            !< the references to refine
     real(dp)                            :: temp_i = 0.d0, temp_s = 0.d0, prior_w_map = 0.d0
     integer                             :: imap = 0, npool = 0, nblk = 0, nrw = 0
-    logical                             :: l_live = .false. !< the particle's row has a valid distance
+    logical                             :: l_live = .false.                   !< the particle's row has a valid distance
   contains
     procedure :: new  => new_slot
     procedure :: kill => kill_slot
@@ -53,8 +53,8 @@ end type eul_prob_slot
 type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     private
     integer                                :: i_first = 0, i_last = 0
-    type(pftc_shsrch_grad),    pointer     :: grad_shsrch_obj(:)   => null() !< the shift search object, L-BFGS with gradient
-    type(pftc_shsrch_grad),    pointer     :: grad_shsrch_disk(:)  => null() !< the disk's (shift_sigma > 0): its limits bound the refinement box
+    type(pftc_shsrch_grad),    pointer     :: grad_shsrch_obj(:)  => null() !< the shift search object, L-BFGS with gradient
+    type(pftc_shsrch_grad),    pointer     :: grad_shsrch_disk(:) => null() !< the disk's (shift_sigma > 0): its limits bound the refinement box
     type(prob_dense_entry),    allocatable :: rows_batch(:,:)    !< the batch's rows (nrefs,i_first:i_last)
     type(prob_refined_entry),  allocatable :: refined_batch(:,:) !< refined entries per particle (projs_ns,i_first:i_last)
     integer,                   allocatable :: nrefined_batch(:)
@@ -70,20 +70,20 @@ type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     real,                      allocatable :: post_x(:,:)        !< per thread: the deterministic row, other real half
     real,                      allocatable :: post_wx(:,:)       !< per thread: its posterior, sorted
     integer,                   allocatable :: post_indsx(:,:)    !< per thread: its reference order
-    logical                                :: l_post               = .false.
+    logical                                :: l_post = .false.
     integer                                :: projs_ns = 0, nper = 0, ncap = 0, nteam = 0
     logical                                :: l_sh_first = .false., l_grid = .false.
-    real                                   :: sigma2_prior         = 0. !< the shift prior's variance per axis (shift_prior=yes)
-    complex(sp),               allocatable :: seed_bank(:,:,:,:)        !< per thread: the block's seed-shifted particle memos (single state)
-    real(sp),                  allocatable :: dists_blk(:,:)            !< per lane: the block kernel's drawn distances (references x particles in work)
-    integer,                   allocatable :: irots_blk(:,:)            !< per lane: its drawn in-plane indices
-    real(sp),                  allocatable :: dmins_blk(:,:)            !< per lane, the map's path: each pair's least distance at the stored shift
-    integer,                   allocatable :: locn(:,:)    !< per thread, the seeded path: the references to refine
-    integer,                   allocatable :: irefs_tab(:) !< the calculator's reference of every table reference
-    integer,                   allocatable :: porder(:)    !< the batch's particles by half
-    integer                                :: nhalf(2)             = 0 !< their count per half, even first
-    integer(int64)                         :: seed_builds          = 0_int64
-    integer(int64),            allocatable :: rank_ithr(:,:)           !< per thread: the refined argmin's unrefined rank (bench, prob_fill_profile%rank_counts)
+    real                                   :: sigma2_prior = 0.  !< the shift prior's variance per axis (shift_prior=yes)
+    complex(sp),               allocatable :: seed_bank(:,:,:,:) !< per thread: the block's seed-shifted particle memos (single state)
+    real(sp),                  allocatable :: dists_blk(:,:)     !< per lane: the block kernel's drawn distances (references x particles in work)
+    integer,                   allocatable :: irots_blk(:,:)     !< per lane: its drawn in-plane indices
+    real(sp),                  allocatable :: dmins_blk(:,:)     !< per lane, the map's path: each pair's least distance at the stored shift
+    integer,                   allocatable :: locn(:,:)          !< per thread, the seeded path: the references to refine
+    integer,                   allocatable :: irefs_tab(:)       !< the calculator's reference of every table reference
+    integer,                   allocatable :: porder(:)          !< the batch's particles by half
+    integer                                :: nhalf(2)    = 0    !< their count per half, even first
+    integer(int64)                         :: seed_builds = 0_int64
+    integer(int64),            allocatable :: rank_ithr(:,:)     !< per thread: the refined argmin's unrefined rank (bench, prob_fill_profile%rank_counts)
     real(dp),                  allocatable :: ts_seed(:), ts_score(:), ts_refine(:)
     integer(int64),            allocatable :: ndisk_thr(:), nscreens_thr(:)
     real(dp)                               :: prior_w = 0.d0, radius_disk = 0.d0

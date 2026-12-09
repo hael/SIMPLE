@@ -23,7 +23,6 @@ use simple_ui,                        only: make_ui
 implicit none
 #include "simple_local_flags.inc"
 
-
 integer, parameter :: BOX                = FLEX_PHANTOM_BOX
 integer, parameter :: DEFAULT_NPTCLS     = FLEX_PHANTOM_NPTCLS
 real,    parameter :: SMPD               = FLEX_PHANTOM_SMPD
@@ -34,11 +33,11 @@ integer, parameter :: NTHR               = 4
 integer, parameter :: SEED_APP           = 202610063
 real,    parameter :: MAP_CORR_LP        = 8.0
 
-character(len=18), parameter :: ARM_TAG(NARMS) = [character(len=18) :: 'basis', 'cv_crop48']
+character(len=18), parameter :: ARM_TAG(NARMS)      = [character(len=18) :: 'basis', 'cv_crop48']
 !> bandwidth cross-validation bins of each arm; 1 skips the cross-validation
-integer, parameter :: ARM_NBINS(NARMS) = [1, 4]
+integer,           parameter :: ARM_NBINS(NARMS)    = [1, 4]
 !> covariance box of each arm (box_crop)
-integer, parameter :: ARM_BOX_CROP(NARMS) = [BOX, 48]
+integer,           parameter :: ARM_BOX_CROP(NARMS) = [BOX, 48]
 
 type :: arm_result
     integer :: nstates        = 0

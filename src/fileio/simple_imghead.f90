@@ -99,44 +99,44 @@ type ImgHead
 end type ImgHead
 
 type, extends(ImgHead) :: MrcImgHead
-    integer           :: nx           !< number of columns (fastest changing in map)
-    integer           :: ny           !< number of rows
-    integer           :: nz           !< number of sections (slowest changing in map)
-    integer           :: mode         !< data type: 0 image: signed 8-bit bytes range -128 to 127
+    integer           :: nx       !< number of columns (fastest changing in map)
+    integer           :: ny       !< number of rows
+    integer           :: nz       !< number of sections (slowest changing in map)
+    integer           :: mode     !< data type: 0 image: signed 8-bit bytes range -128 to 127
     !!            1 image: 16-bit halfwords
     !!            2 image: 32-bit reals (DEFAULT MODE)
     !!            3 transform: complex 16-bit integers
     !!            4 transform: complex 32-bit reals (THIS WOULD BE THE DEFAULT FT MODE)
     !!           12 image: IEEE 754 binary16 reals
-    integer           :: nxstart      !< number of first column in map (default = 0)
-    integer           :: nystart      !< number of first row in map
-    integer           :: nzstart      !< number of first section in map
-    integer           :: mx           !< number of intervals along x
-    integer           :: my           !< number of intervals along y
-    integer           :: mz           !< number of intervals along z
-    real              :: cella1       !< cell dims in angstroms
+    integer           :: nxstart  !< number of first column in map (default = 0)
+    integer           :: nystart  !< number of first row in map
+    integer           :: nzstart  !< number of first section in map
+    integer           :: mx       !< number of intervals along x
+    integer           :: my       !< number of intervals along y
+    integer           :: mz       !< number of intervals along z
+    real              :: cella1   !< cell dims in angstroms
     real              :: cella2
     real              :: cella3
-    real              :: cellb1       !< cell angles in degrees
+    real              :: cellb1   !< cell angles in degrees
     real              :: cellb2
     real              :: cellb3
-    integer           :: mapc         !< axis corresponding to columns  (1,2,3 for x,y,z)
-    integer           :: mapr         !< axis corresponding to rows     (1,2,3 for x,y,z)
-    integer           :: maps         !< axis corresponding to sections (1,2,3 for x,y,z)
-    real              :: dmin         !< minimum density value
-    real              :: dmax         !< maximum density value
-    real              :: dmean        !< mean density value
-    integer           :: ispg         !< space group number 0 or 1 (default=1)
-    integer           :: nsymbt       !< number of bytes used for symmetry data (0 or 80)
-    integer           :: extra        !< extra space used for anything - 0 by default
-    integer           :: nversion     !< MRC format version (word 28)
-    integer           :: originx      !< origin in x used for transforms
-    integer           :: originy      !< origin in y used for transforms
-    integer           :: originz      !< origin in z used for transforms
-    character(len=4)  :: map          !< character string 'map' to identify file type
-    integer           :: machst       !< machine stamp
-    real              :: rms          !< rms deviation of map from mean density
-    integer           :: nlabl        !< number of labels being used
+    integer           :: mapc     !< axis corresponding to columns  (1,2,3 for x,y,z)
+    integer           :: mapr     !< axis corresponding to rows     (1,2,3 for x,y,z)
+    integer           :: maps     !< axis corresponding to sections (1,2,3 for x,y,z)
+    real              :: dmin     !< minimum density value
+    real              :: dmax     !< maximum density value
+    real              :: dmean    !< mean density value
+    integer           :: ispg     !< space group number 0 or 1 (default=1)
+    integer           :: nsymbt   !< number of bytes used for symmetry data (0 or 80)
+    integer           :: extra    !< extra space used for anything - 0 by default
+    integer           :: nversion !< MRC format version (word 28)
+    integer           :: originx  !< origin in x used for transforms
+    integer           :: originy  !< origin in y used for transforms
+    integer           :: originz  !< origin in z used for transforms
+    character(len=4)  :: map      !< character string 'map' to identify file type
+    integer           :: machst   !< machine stamp
+    real              :: rms      !< rms deviation of map from mean density
+    integer           :: nlabl    !< number of labels being used
     character(len=80) :: label(NLABL) !< 10 80-character text labels
 end type MrcImgHead
 

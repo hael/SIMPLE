@@ -30,7 +30,6 @@ type, extends(commander_base) :: commander_validate_pose_student
     procedure :: execute => exec_validate_pose_student
 end type commander_validate_pose_student
 
-
 contains
 
     !> The teacher's rows of the project's selected particles at the student grid (nspace) and band (lp) against the
@@ -97,7 +96,6 @@ contains
         call cline%set('center',      'no')
         call run_pose_posterior_mode(cline)
     end subroutine pose_posterior_mode
-
 
     !> validate_pose_student: a class-balanced greedy sample of nsample particles of the 2D solution, solve3D on all of
     !! it (the teacher; or the frozen teacher of a solve3D directory dir_refine run on the same sample), the student

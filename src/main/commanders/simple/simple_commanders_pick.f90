@@ -39,7 +39,6 @@ end type commander_make_pickrefs
 
 contains
 
-
     subroutine exec_pick( self, cline )
         use simple_core_module_api, only: simple_end
         use simple_pick_strategy,   only: pick_strategy, create_pick_strategy

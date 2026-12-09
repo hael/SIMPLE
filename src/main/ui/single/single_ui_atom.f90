@@ -337,5 +337,4 @@ contains
         call add_ui_program('simulate_nanoparticle', simulate_nanoparticle, prgtab, UI_CATEGORY)
     end subroutine new_simulate_nanoparticle
 
-
 end module single_ui_atom

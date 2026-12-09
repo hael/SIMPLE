@@ -26,7 +26,7 @@ type strategy2D_alloc
     real,    allocatable :: class_space_corrs(:,:)          !< class vs. particle correlations
     real,    allocatable :: class_space_best0(:,:)          !< the stored shift's best over the rotations (the map's origin)
     integer, allocatable :: class_space_inplinds(:,:)       !< in-plane rotation indices
-    complex, allocatable :: inpl_bank(:,:,:) !< shifted-particle memo of the in-plane insertion's row
+    complex, allocatable :: inpl_bank(:,:,:)                !< shifted-particle memo of the in-plane insertion's row
 end type strategy2D_alloc
 
 type(strategy2D_alloc) :: s2D

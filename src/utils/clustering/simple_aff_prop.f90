@@ -11,7 +11,7 @@ integer, parameter :: EXEMPLAR_STABLE_CHECKS = 10
 
 type aff_prop
     private
-    integer           :: N !< nr of data entries
+    integer           :: N                !< nr of data entries
     real, allocatable :: A(:,:), R(:,:)   !< A is affinities & R responsibilities
     real, allocatable :: Aold(:,:), Rold(:,:)
     real, allocatable :: Rp(:,:), AS(:,:)
@@ -34,8 +34,8 @@ contains
     !>  \brief  is a constructor
     subroutine new( self, N, S, ftol, lam, pref, maxits )
         class(aff_prop),   intent(inout) :: self
-        integer,           intent(in)    :: N      ! # data entries
-        real,              intent(in)    :: S(N,N) ! similarity matrix
+        integer,           intent(in)    :: N               ! # data entries
+        real,              intent(in)    :: S(N,N)          ! similarity matrix
         real, optional,    intent(in)    :: ftol, lam, pref ! tolerance, dampening factor, preference thres
         integer, optional, intent(in)    :: maxits
         integer :: i, j

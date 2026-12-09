@@ -487,7 +487,7 @@ contains
     ! bfac_pdb: a Pt atom's occupancy scales the amplitude and beta is added to every b_j beside the blur
     ! bfac = (8 smpd)**2 of convolve; without the flag neither column is read, and a pseudo-atom ignores the flag
     subroutine test_element_bfac()
-        integer, parameter :: BX      = 64
+        integer, parameter :: BX = 64
         real,    parameter :: SMPD    = 0.358, BFAC_PT = 20., CUTOFF = 10.
         real,    parameter :: A_PT(5) = [0.9148, 1.8096, 3.2134, 3.2953, 1.5754]
         real,    parameter :: B_PT(5) = [0.2263, 1.3813, 5.3243, 17.5987, 60.0171]

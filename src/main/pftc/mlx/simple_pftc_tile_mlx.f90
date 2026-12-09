@@ -27,10 +27,10 @@ type, extends(pftc_tile) :: pftc_tile_mlx
     type(pftc_rows_mlx), pointer     :: rows    => null() !< the device's engine of the dense rows
     type(gpu_traffic),   pointer     :: traffic => null() !< the pass's counters
     type(mlx_array),     allocatable :: dists(:,:), irots(:,:), dmins(:,:) !< the results of each reference tile by engine tile (REFS_TILE, ROWS_TILE)
-    integer,             allocatable :: irefs(:)  !< the references asked for
-    logical,             allocatable :: needed(:) !< the reference tiles that hold one of them: the others are not scored
-    integer                          :: ihalf   = 1
-    integer                          :: nptcls  = 0
+    integer,             allocatable :: irefs(:)          !< the references asked for
+    logical,             allocatable :: needed(:)         !< the reference tiles that hold one of them: the others are not scored
+    integer                          :: ihalf  = 1
+    integer                          :: nptcls = 0
     integer                          :: rpad   = 0, bpad = 0
   contains
     procedure :: new

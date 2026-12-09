@@ -43,82 +43,81 @@ end type nu_display_field
 ! Static-bank cap: with fsc_res, keep rungs at or coarser than fsc_res/NU_BANK_FSC_HEADROOM (>= 2);
 ! without it (nu_filt3D) the bank is uncapped. Above the two-rung floor the cap bounds the
 ! handoff's lead over the FSC.
-real, parameter :: NU_BANK_FSC_HEADROOM = 1.5
+real,    parameter :: NU_BANK_FSC_HEADROOM             = 1.5
 ! Hard cap on mask-packed distance-matrix columns retained for NU optimization.
-integer, parameter :: NU_DMAT_CANDIDATE_CAP = 24
+integer, parameter :: NU_DMAT_CANDIDATE_CAP            = 24
 ! Candidate-scale objective smoothing. The normalized unary objective for a
 ! candidate with low-pass L is averaged over an AWF-like local support:
 ! radius_A = 0.5 * NU_OBJECTIVE_SMOOTH_AWF * L, capped below. Increasing AWF
 ! makes local evidence more collective; lowering it makes assignments more
 ! voxel-local. The cap prevents very coarse candidates from washing out the
 ! objective over an unrealistically large support.
-real, parameter :: NU_OBJECTIVE_SMOOTH_AWF          = 3.0
-real, parameter :: NU_OBJECTIVE_SMOOTH_RADIUS_FRAC  = 0.5
-real, parameter :: NU_OBJECTIVE_SMOOTH_MAX_RADIUS_A = 30.0
+real,    parameter :: NU_OBJECTIVE_SMOOTH_AWF          = 3.0
+real,    parameter :: NU_OBJECTIVE_SMOOTH_RADIUS_FRAC  = 0.5
+real,    parameter :: NU_OBJECTIVE_SMOOTH_MAX_RADIUS_A = 30.0
 ! Largest representable NU unary with useful relative precision. The image
 ! objective uses the same bound before its single-precision smoothing volume
 ! is formed. This is still overwhelmingly unfavorable relative to ordinary
 ! noise-normalized squared-error costs, without behaving like a numeric sentinel.
-real, parameter :: NU_OBJECTIVE_UNARY_CAP = 1. / epsilon(1.)
+real,    parameter :: NU_OBJECTIVE_UNARY_CAP           = 1. / epsilon(1.)
 ! Report continuity health using the same hinge as the ordered-label prior:
 ! one-step retained-bank transitions are tolerated, larger jumps are penalized.
-integer, parameter :: DISCONT_STEP_THRESH    = 1
-integer, parameter :: NU_LABEL_SMOOTH_MAXITS = 6
+integer, parameter :: DISCONT_STEP_THRESH              = 1
+integer, parameter :: NU_LABEL_SMOOTH_MAXITS           = 6
 ! Adjacent ladder-coordinate jumps are tolerated by the ordered-label Potts prior; the linear-quadratic
 ! hinge prices larger ones. The auxiliary label shares the finest rung's coordinate (setup_nu_candidate_coords).
-integer, parameter :: NU_LABEL_SMOOTH_STEP_TOL  = 1
-integer, parameter :: NU_LABEL_SMOOTH_NNEIGH    = 26
-integer, parameter :: NU_LABEL_SMOOTH_NCOLORS   = 8
-real,    parameter :: NU_LABEL_SMOOTH_BETA_FRAC = 2.0
-real,    parameter :: NU_LABEL_SMOOTH_QUAD_FRAC = 1.0
-real,    parameter :: NU_LABEL_SMOOTH_TIE_EPS   = 1.e-6
+integer, parameter :: NU_LABEL_SMOOTH_STEP_TOL         = 1
+integer, parameter :: NU_LABEL_SMOOTH_NNEIGH           = 26
+integer, parameter :: NU_LABEL_SMOOTH_NCOLORS          = 8
+real,    parameter :: NU_LABEL_SMOOTH_BETA_FRAC        = 2.0
+real,    parameter :: NU_LABEL_SMOOTH_QUAD_FRAC        = 1.0
+real,    parameter :: NU_LABEL_SMOOTH_TIE_EPS          = 1.e-6
 ! Fixed standalone NU-envelope policy. Only the evidence threshold and scale
 ! remain user-tunable; morphology lengths are physical and converted to pixels
 ! by nu_filt3D at the input-map sampling distance.
 ! Binary MRF boundary smoothness; higher values give smoother boundaries.
-real, parameter :: NU_ENVMASK_BETA = 1.0
+real,    parameter :: NU_ENVMASK_BETA                  = 1.0
 ! Weight of local density evidence, which can retain strong but poorly ordered density.
-real, parameter :: NU_ENVMASK_DENS_WEIGHT = 0.0
+real,    parameter :: NU_ENVMASK_DENS_WEIGHT           = 0.0
 ! A scale-free ratio can stop a high-contrast core outvoting weak, ordered density.
-logical, parameter :: NU_ENVMASK_RELATIVE = .false.
+logical, parameter :: NU_ENVMASK_RELATIVE              = .false.
 ! Smallest connected component kept, expressed as a fraction of the largest.
-real, parameter :: NU_ENVMASK_MINVOL_FRAC = 0.1
+real,    parameter :: NU_ENVMASK_MINVOL_FRAC           = 0.1
 ! Physical binary growth applied before the soft edge. Callers floor the pixel
 ! conversion at one layer, so at any sampling coarser than ~1 A this is a
 ! single-voxel dilation rather than a true 1 A margin. Raise it if envelopes are
 ! observed to clip flexible periphery: reference masking suppresses whatever it
 ! excludes, so a slightly generous margin is much cheaper than a clipped domain.
-real, parameter :: NU_ENVMASK_GROW_A = 1.0
+real,    parameter :: NU_ENVMASK_GROW_A                = 1.0
 ! Physical cosine-edge width used to soften the molecular envelope.
-real, parameter :: NU_ENVMASK_EDGE_A = 6.0
+real,    parameter :: NU_ENVMASK_EDGE_A                = 6.0
 !> score, in null MADs, assigned to voxels outside the evidence calibration
 !! domain: a fixed solvent label the ICM boundary term (beta ~ 1) cannot flip
-real, parameter :: NU_ENVMASK_EXCLUDED_SCORE = -1.0e3
+real,    parameter :: NU_ENVMASK_EXCLUDED_SCORE        = -1.0e3
 !> a Euclidean null shell must carry at least this many voxels, and this
 !! fraction of the label domain, for its median/MAD to be trusted
-integer, parameter :: NU_ENVMASK_MIN_NULL_VOX  = 1000
-real,    parameter :: NU_ENVMASK_MIN_NULL_FRAC = 0.02
+integer, parameter :: NU_ENVMASK_MIN_NULL_VOX          = 1000
+real,    parameter :: NU_ENVMASK_MIN_NULL_FRAC         = 0.02
 ! Order envelope (automsk=order): the ordered set keeps NU_ORDER_KEEP of the dense set's cross-half signal finer than
 ! the coarsest candidate, the band a micelle hardly carries; the outline takes the evidence envelope's morphology
 ! (NU_ENVMASK_MINVOL_FRAC, _GROW_A, _EDGE_A) at the volume's sampling.
-real,    parameter :: NU_ORDER_KEEP      = 0.95
-integer, parameter :: NU_ORDER_MIN_VOX   = 1000
-real,    parameter :: NU_ORDER_FRAC_STEP = 0.01
+real,    parameter :: NU_ORDER_KEEP                    = 0.95
+integer, parameter :: NU_ORDER_MIN_VOX                 = 1000
+real,    parameter :: NU_ORDER_FRAC_STEP               = 0.01
 ! Sentinel floor above which a mask-packed unary entry is treated as unpopulated.
 ! Columns are allocated with huge() and compaction can leave stale members behind,
 ! so evidence comparisons must ignore anything at that magnitude.
-real, parameter :: NU_EVIDENCE_INVALID = 0.5 * huge(1.)
+real,    parameter :: NU_EVIDENCE_INVALID              = 0.5 * huge(1.)
 !> Default gate of get_nu_filtmap_finest_selected_lp: the finest cutoff selected (it or finer) by at
 !! least this percentage of the assigned voxels. Diagnostic.
-real, parameter :: NU_ALIGN_LP_MIN_ASSIGNED_PCT = 5.0
+real,    parameter :: NU_ALIGN_LP_MIN_ASSIGNED_PCT     = 5.0
 ! Diagnostic only: finest label whose cumulative population reaches this % of the signal voxels
 ! (mask minus the background clamp), quoted on the NU HANDOFF line.
 ! The handoff itself is the finest bank member (get_nu_filter_bank_finest_lp).
-real, parameter :: NU_ALIGN_LP_MIN_SIGNAL_PCT = 1.0
+real,    parameter :: NU_ALIGN_LP_MIN_SIGNAL_PCT       = 1.0
 ! Opt-in diagnostics for NU-filter development. Keep normal runs concise; this
 ! flag restores the detailed candidate, smoothing, and continuity logs.
 logical :: NU_DEV_OUTPUT = .false.
-
 
 ! Controls for NU-evidence-driven envelope masking. beta regularizes boundary
 ! area only; connectivity and hole filling are the caller's responsibility.
@@ -135,8 +134,8 @@ type :: nu_envmask_params
 end type nu_envmask_params
 
 type :: nu_order_stats
-    logical           :: l_off           = .true.
-    logical           :: l_density       = .false. !< the dense set has positive cross-half signal: removed_density is a ratio
+    logical           :: l_off     = .true.
+    logical           :: l_density = .false. !< the dense set has positive cross-half signal: removed_density is a ratio
     integer           :: n_dense         = 0, n_unobserved = 0, n_ordered = 0, n_ccs_kept = 0
     real              :: fraction        = 0., threshold = 0., kept_fine = 0., vol_frac = 0.
     real              :: removed_density = -1.
@@ -304,7 +303,6 @@ interface
         type(image), intent(inout) :: filt_even, filt_odd
     end subroutine filter_nu_candidate
 
-
     ! In submodule: simple_nu_filter_bank.f90
     module subroutine setup_nu_dmats( vol_even, vol_odd, mskdiam, aux_resolutions, aux_even, aux_odd, fsc_res )
         class(image),          intent(in) :: vol_even, vol_odd
@@ -387,7 +385,6 @@ interface
         integer(kind=NU_LABEL_KIND), intent(in) :: candmap(:,:,:)
         real,                        intent(in) :: beta
     end function calc_nu_label_smooth_site_energy
-
 
     ! In submodule: simple_nu_filter_apply.f90
     !> Filtered even/odd references from the competition pair and current label field;

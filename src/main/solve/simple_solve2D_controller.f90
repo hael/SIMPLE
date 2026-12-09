@@ -18,25 +18,25 @@ private
 #include "simple_local_flags.inc"
 
 ! Dimensions
-real,    parameter :: SMPD_TARGET = 2.67
-integer, parameter :: MINBOXSZ    = 88
+real,             parameter :: SMPD_TARGET            = 2.67
+integer,          parameter :: MINBOXSZ               = 88
 ! Stages
 integer,          parameter :: NSTAGES_CLS            = 6
 integer,          parameter :: ITS_INCR               = 5
 integer,          parameter :: PHASES(2)              = [4, 6]
 integer,          parameter :: EXTR_LIM_LOCAL         = 20
 integer,          parameter :: PROBREFINE_STAGE       = 3
-integer,          parameter :: STICKY_SAMPL_STAGE     = 1 ! the only sticky stage (startit == 1): later stages sample freely
-integer,          parameter :: FRAC_UPDATE_STAGE      = 2 ! fractional class-average carry-over starts here
-integer,          parameter :: FIRST_SHIFT_STAGE      = 2 ! the first stage with shifts: the dense table under the key, the box's mask for an automatic run's mask estimate
-integer,          parameter :: GOLD_STD_STAGE         = 2 ! half-specific references from the first regularized stage
-integer,          parameter :: SIGMA2_FLAT_LAST_STAGE = 3 ! scoring-noise annealing reaches the smoothed bootstrap at this stage's end
+integer,          parameter :: STICKY_SAMPL_STAGE     = 1   ! the only sticky stage (startit == 1): later stages sample freely
+integer,          parameter :: FRAC_UPDATE_STAGE      = 2   ! fractional class-average carry-over starts here
+integer,          parameter :: FIRST_SHIFT_STAGE      = 2   ! the first stage with shifts: the dense table under the key, the box's mask for an automatic run's mask estimate
+integer,          parameter :: GOLD_STD_STAGE         = 2   ! half-specific references from the first regularized stage
+integer,          parameter :: SIGMA2_FLAT_LAST_STAGE = 3   ! scoring-noise annealing reaches the smoothed bootstrap at this stage's end
 integer,          parameter :: NSAMPLE_DEFAULT_2D     = 200000
 integer,          parameter :: COVERAGE_NITS_CAP      = 10
 character(len=3), parameter :: EO_STAGE               = 'yes'
 ! Stage omission: a stage whose planned limit the class averages already resolve past is omitted
-integer, parameter :: SKIP_MIN_STAGE       = 2   ! never the first two stages (the second is the centring stage)
-real,    parameter :: FRC05_SKIP_PTCL_FRAC = 0.5 ! the fraction of the particles whose classes must resolve past the limit at FRC=0.5
+integer,          parameter :: SKIP_MIN_STAGE         = 2   ! never the first two stages (the second is the centring stage)
+real,             parameter :: FRC05_SKIP_PTCL_FRAC   = 0.5 ! the fraction of the particles whose classes must resolve past the limit at FRC=0.5
 
 ! convenience type
 type stage_params
@@ -51,7 +51,7 @@ end type stage_params
 type refine2D_stage_cfg
     type(string) :: refine, center, objfun, refs, gauref, ml_reg
     integer      :: iphase               = 0, iter=0, imaxits=0, minits=0, extr_iter=0
-    integer      :: gold_std_stage       = 0
+    integer      :: gold_std_stage = 0
     real         :: trs                  = 0., gaufreq=0., mskdiam=0., shift_sigma=0.
     logical      :: l_prob_beta_end_user = .false. !< the user set prob_beta_end: the stages keep it
     logical      :: l_anneal_tail        = .false. !< the last probabilistic stage anneals its draws to the physical posterior

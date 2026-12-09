@@ -65,17 +65,17 @@ private
 public :: run_all_stream_chain_sieve_tests, run_all_stream_chain_movie_tests
 
 ! the particles
-integer, parameter :: BOX        = 64   ! sieve working and movie projection box (px)
-integer, parameter :: BOX_DIRECT = 108  ! direct fixture's native particle box (px)
-real,    parameter :: SMPD       = 2.0  ! A
-real,    parameter :: MSKDIAM    = 100. ! A
-real,    parameter :: KV         = 300.
-real,    parameter :: CS         = 2.7
-real,    parameter :: FRACA      = 0.1
-real,    parameter :: DEFOCUS    = 1.5  ! microns
+integer, parameter :: BOX            = 64       ! sieve working and movie projection box (px)
+integer, parameter :: BOX_DIRECT     = 108      ! direct fixture's native particle box (px)
+real,    parameter :: SMPD           = 2.0      ! A
+real,    parameter :: MSKDIAM        = 100.     ! A
+real,    parameter :: KV             = 300.
+real,    parameter :: CS             = 2.7
+real,    parameter :: FRACA          = 0.1
+real,    parameter :: DEFOCUS        = 1.5      ! microns
 ! the driver
-integer, parameter :: PASS_WAIT_S  = 5        ! between passes
-integer, parameter :: TIME_LIMIT_S = 3 * 3600 ! a test that has not finished by then fails
+integer, parameter :: PASS_WAIT_S    = 5        ! between passes
+integer, parameter :: TIME_LIMIT_S   = 3 * 3600 ! a test that has not finished by then fails
 ! the stages' work, small enough for a test
 integer, parameter :: NCLS2D         = 10
 integer, parameter :: NPTCLS_COARSE  = 300

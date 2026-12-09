@@ -14,7 +14,7 @@ public :: ctf_estimate_fit
 private
 #include "simple_local_flags.inc"
 
-real,    parameter :: TOL        = 1.e-5
+real,    parameter :: TOL = 1.e-5
 integer, parameter :: NSTEPS     = 200, NBINS=6, POLYDIM = 10
 logical, parameter :: DEBUG_HERE = .false.
 logical, parameter :: BENCH      = .false.
@@ -35,9 +35,9 @@ type ctf_estimate_fit
     type(ctf_estimate_cost4Dcont) :: costcont         ! 4D continuous optimization object
     real,            allocatable  :: roavg_spec1d(:)  ! 1D rotational average spectrum
     integer,         allocatable  :: inds_msk(:,:)    ! indices of pixels within resolution mask
-    integer,         allocatable  :: tiles_centers(:,:,:) ! location of tiles centers
-    logical,         allocatable  :: cc_msk(:,:,:)        ! redundant (including Friedel symmetry) resolution mask
-    logical,         allocatable  :: resmsk1D(:)          ! 1D resolution mask
+    integer,         allocatable  :: tiles_centers(:,:,:)          ! location of tiles centers
+    logical,         allocatable  :: cc_msk(:,:,:)                 ! redundant (including Friedel symmetry) resolution mask
+    logical,         allocatable  :: resmsk1D(:)                   ! 1D resolution mask
     integer,         allocatable  :: centers(:,:,:)
     real(dp)                      :: polyx(POLYDIM), polyy(POLYDIM)
     real                          :: smpd            = 0.

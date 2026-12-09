@@ -34,11 +34,11 @@ integer,          parameter :: PTCL_REC_NBYTES  = N_PTCL_RECORD_REALS * 4
 integer,          parameter :: NRELEASE3_VALUES = 53 ! the particle record width of release 3
 integer,          parameter :: NOLDER_VALUES    = 40 ! a narrower record from before the last slot additions
 integer,          parameter :: NMICS             = 3, NSTKS = 2, NPTCLS = 6
-real,             parameter :: TOL              = 1.0e-5
-character(len=*), parameter :: BIN_FILE         = 'tmp_binoris_test.simple'
-character(len=*), parameter :: TXT_FILE         = 'tmp_binoris_test.txt'
-character(len=*), parameter :: PROJ_FILE        = 'tmp_binoris_project.simple'
-character(len=*), parameter :: PROJ_FILE2       = 'tmp_binoris_project_missing.simple'
+real,             parameter :: TOL        = 1.0e-5
+character(len=*), parameter :: BIN_FILE   = 'tmp_binoris_test.simple'
+character(len=*), parameter :: TXT_FILE   = 'tmp_binoris_test.txt'
+character(len=*), parameter :: PROJ_FILE  = 'tmp_binoris_project.simple'
+character(len=*), parameter :: PROJ_FILE2 = 'tmp_binoris_project_missing.simple'
 
 contains
 
@@ -340,7 +340,6 @@ contains
         call os%kill
         call o%kill
     end subroutine test_earlier_release_particle_records
-
 
     !---------------- in-place rewrite of one segment ----------------
 

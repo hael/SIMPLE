@@ -35,20 +35,20 @@ integer, allocatable :: mem_pspec_shell(:,:), mem_pspec_counts(:)
 
 type :: image
     private
-    logical                                :: ft          = .false. !< Fourier transformed or not
-    integer                                :: ldim(3)     = [1,1,1] !< logical image dimensions
-    integer                                :: nc   !< number of F-comps
-    real                                   :: smpd !< sampling distance
-    type(ftiter)                           :: fit  !< Fourier iterator object
-    type(c_ptr)                            :: p    !< c pointer for fftw allocation
+    logical                                :: ft      = .false.     !< Fourier transformed or not
+    integer                                :: ldim(3) = [1,1,1]     !< logical image dimensions
+    integer                                :: nc                    !< number of F-comps
+    real                                   :: smpd                  !< sampling distance
+    type(ftiter)                           :: fit                   !< Fourier iterator object
+    type(c_ptr)                            :: p                     !< c pointer for fftw allocation
     real(kind=c_float),            pointer :: rmat(:,:,:) => null() !< image pixels/voxels (in data)
     complex(kind=c_float_complex), pointer :: cmat(:,:,:) => null() !< Fourier components
     real                                   :: shconst(3)            !< shift constant
-    type(c_ptr)                            :: plan_fwd       !< fftw plan for the image (fwd)
-    type(c_ptr)                            :: plan_bwd       !< fftw plan for the image (bwd)
-    integer                                :: array_shape(3) !< shape of complex array
-    logical                                :: wthreads    = .false. !< with threads flag
-    logical                                :: existence   = .false. !< indicates existence
+    type(c_ptr)                            :: plan_fwd              !< fftw plan for the image (fwd)
+    type(c_ptr)                            :: plan_bwd              !< fftw plan for the image (bwd)
+    integer                                :: array_shape(3)        !< shape of complex array
+    logical                                :: wthreads  = .false.   !< with threads flag
+    logical                                :: existence = .false.   !< indicates existence
   contains
     ! CONSTRUCTORS / LIFECYCLE, file: simple_image_core.f90
     procedure          :: new
@@ -807,7 +807,6 @@ interface
         complex(kind=c_float_complex), intent(inout) :: cmat_sums(self1%array_shape(1),&
                                             &self1%array_shape(2),self1%array_shape(3),4)
     end subroutine add_cmats_to_cmat
-
 
     ! ===== FFT procedure interfaces =====
     
@@ -1643,7 +1642,7 @@ interface
 
     module subroutine calc_gradient(self, grad, Dc, Dr)
         class(image),   intent(inout) :: self
-        real,           intent(out)   :: grad(self%ldim(1), self%ldim(2), self%ldim(3)) ! gradient matrix
+        real,           intent(out)   :: grad(self%ldim(1), self%ldim(2), self%ldim(3))                                             ! gradient matrix
         real, optional, intent(out)   :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), Dr(self%ldim(1), self%ldim(2), self%ldim(3)) ! derivates column and row matrices
     end subroutine calc_gradient
 
@@ -1679,7 +1678,7 @@ interface
         real,         intent(in)  :: radius
         real,         intent(out) :: eccentricity, anisotropy   ! dimensionless
         real,         intent(out) :: asphericity, acylindricity ! dimensionless, normalized by rg_sq
-        real,         intent(out) :: rg_sq ! voxel squared
+        real,         intent(out) :: rg_sq                      ! voxel squared
     end subroutine calc_3D_shape_descriptors
 
     !--- Physical coords helpers ---!
@@ -2323,14 +2322,14 @@ interface
     end subroutine memoize4polarize_oversamp
 
     module subroutine polarize( self, pdim, pft )
-        class(image), intent(in)    :: self    !< image instance to polarize
-        integer,      intent(in)    :: pdim(3) !< pftsz,kfrom,kto: must be the memoised geometry
+        class(image), intent(in)    :: self                         !< image instance to polarize
+        integer,      intent(in)    :: pdim(3)                      !< pftsz,kfrom,kto: must be the memoised geometry
         complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft to be filled
     end subroutine polarize
 
     module subroutine polarize_oversamp( self, pdim, pft )
-        class(image), intent(in)    :: self    !< padded image instance to polarize
-        integer,      intent(in)    :: pdim(3) !< pftsz,kfrom,kto: must be the memoised geometry
+        class(image), intent(in)    :: self                         !< padded image instance to polarize
+        integer,      intent(in)    :: pdim(3)                      !< pftsz,kfrom,kto: must be the memoised geometry
         complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft (original image dims)
     end subroutine polarize_oversamp
 

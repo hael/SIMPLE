@@ -30,13 +30,13 @@ logical       :: l_cavgs_mode               = .false.
 type(sym)     :: se1, se2
 type(cmdline) :: cline_refine3D, cline_symmap, cline_reconstruct3D, cline_reproject
 type(string)  :: refine3D_mode_override
-real          :: update_frac                = 1.0
+real          :: update_frac = 1.0
 integer       :: nstates_glob               = 1, nptcls_eff = 0
-integer       :: nstages_refine3D           = 0
+integer       :: nstages_refine3D = 0
 integer, parameter :: FINAL_REC_MAXITS_FLOOR = 5
 ! state reseeding of multi-state solve3D_cavgs (reseed_states=yes); provisional until validated
-integer, parameter :: RESEED_MIN_POP  = 5    ! a state of no more entries leaves the probabilistic search (eul_prob_tab MIN_POP)
-real,    parameter :: RESEED_MIN_FRAC = 0.02 ! a state with less of the selected entries is reseeded too
+integer, parameter :: RESEED_MIN_POP         = 5    ! a state of no more entries leaves the probabilistic search (eul_prob_tab MIN_POP)
+real,    parameter :: RESEED_MIN_FRAC        = 0.02 ! a state with less of the selected entries is reseeded too
 
 !> Immutable solve3D_addon context for the stage controller. Absent (or
 !! inactive) means the standard solve3D path; present and active it gives the add-on's
@@ -68,7 +68,6 @@ interface
         real, intent(in) :: mskdiam
         real :: lims(2)
     end function solve3D_size_lplims
-
 
     module function solve3D_cenlp_default() result(cenlp)
         real :: cenlp

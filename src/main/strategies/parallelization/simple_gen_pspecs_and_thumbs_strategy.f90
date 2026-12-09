@@ -36,7 +36,6 @@ type, abstract :: gen_pspecs_and_thumbs_strategy
     procedure(endmsg_interface),         deferred :: end_message
 end type gen_pspecs_and_thumbs_strategy
 
-
 ! Worker/shared-memory implementation
 type, extends(gen_pspecs_and_thumbs_strategy) :: gen_pspecs_and_thumbs_inmem_strategy
   contains
@@ -46,7 +45,6 @@ type, extends(gen_pspecs_and_thumbs_strategy) :: gen_pspecs_and_thumbs_inmem_str
     procedure :: cleanup        => inmem_cleanup
     procedure :: end_message    => inmem_end_message
 end type gen_pspecs_and_thumbs_inmem_strategy
-
 
 ! Distributed-master implementation
 type, extends(gen_pspecs_and_thumbs_strategy) :: gen_pspecs_and_thumbs_distr_strategy

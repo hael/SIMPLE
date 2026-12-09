@@ -174,7 +174,7 @@ contains
         integer,                intent(in) :: state, nspace
         class(string),          intent(in) :: fname
         type(string), optional, intent(in) :: legend
-        integer, parameter   :: JPEG_QUALITY      = 96
+        integer, parameter   :: JPEG_QUALITY = 96
         integer, parameter   :: ANGLE_LABEL_WIDTH = 24, ANGLE_LABEL_HEIGHT = 24
         integer, parameter   :: TICK_LABEL_WIDTH  = 10, TICK_LABEL_HEIGHT  = 14, TICK_LABEL_ADVANCE = 12
         integer, parameter   :: PLOT_WIDTH        = 540, PLOT_HEIGHT       = 270
@@ -496,7 +496,7 @@ contains
             integer,          intent(in)    :: xpos, ypos
             character(len=*), intent(in)    :: glyph
             real,             intent(in)    :: ink
-            integer, parameter :: SUPERSAMPLE      = 4
+            integer, parameter :: SUPERSAMPLE = 4
             real,    parameter :: ZERO_INNER_SQ    = 0.50, ZERO_OUTER_SQ = 1.00
             real,    parameter :: STROKE_RADIUS_SQ = 0.75**2
             real    :: coverage, ellipse_radius_sq, sample_x, sample_y

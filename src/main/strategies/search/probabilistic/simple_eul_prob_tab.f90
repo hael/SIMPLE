@@ -34,15 +34,15 @@ type, abstract :: eul_prob_fill_base
 end type eul_prob_fill_base
 
 type :: eul_prob_tab
-    class(builder),            pointer     :: b_ptr                => null()
-    class(parameters),         pointer     :: p_ptr                => null()
+    class(builder),            pointer     :: b_ptr => null()
+    class(parameters),         pointer     :: p_ptr => null()
     type(ptcl_ref),            allocatable :: assgn_map(:)     !< assignment map                  (nptcls)
     real,                      allocatable :: seed_shifts(:,:) !< per-particle seeded shift       (2,nptcls)
     real,                      allocatable :: temps(:)         !< per-particle posterior temperature pi wsqsum / (2 pftsz) (nptcls; the fill writes it, the selection draws at it)
     logical,                   allocatable :: seed_has_sh(:)   !< per-particle seeded shift flag  (nptcls)
-    integer                                :: seed_nrots           = 0 !< rotation grid of the table (checked when the parts are read)
-    integer,                   allocatable :: pinds(:)  !< particle indices for processing
-    integer,                   allocatable :: ssinds(:) !< non-empty state indices
+    integer                                :: seed_nrots = 0   !< rotation grid of the table (checked when the parts are read)
+    integer,                   allocatable :: pinds(:)         !< particle indices for processing
+    integer,                   allocatable :: ssinds(:)        !< non-empty state indices
     integer,                   allocatable :: state_to_active_rank(:)        !< requested state -> compact active-state rank
     logical,                   allocatable :: state_exists(:)
     integer                                :: post_unit            = -1      !< the pose-posterior diagnostic file (prob_post_diag=yes)
@@ -50,33 +50,33 @@ type :: eul_prob_tab
     logical                                :: post_slots_identical = .false. !< the two reference slots hold the same sections (header)
     logical                                :: post_has_halves      = .false. !< the real halves are loaded beside the references (header)
     integer                                :: post_ref_offset      = 0       !< the diagnostic model's first reference minus one: the full production model's size nspace*nstates (not nrefs, which counts the active states only)
-    integer                                :: nptcls       !< size of pinds array
-    integer                                :: nstates      !< states number
-    integer                                :: nrefs        !< reference number
-    type(prob_fill_profile)                :: fill_profile !< accumulated cost record of fill_tab_range (bench file)
-    type(prob_insert_table)                :: insert_tab   !< the weighted insertion's extra poses of the assignment (topk > 1)
-    type(prob_insert_cone)                 :: insert_cone  !< the weighted insertion's cone about the committed pose (set_insert_cone; unset: no extras)
-    type(rnd_key)                          :: rnd_scope    !< the keyed draws' scope of the iteration (prob_rnd_scope), taken at every fill and assignment
-    integer                                :: projs_ns_model       = 0       !< the iteration's refined-reference budget (calc_num2sample), set by the fill's caller
-    real                                   :: sigma2_prior_model   = 0.      !< the iteration's shift prior variance per axis (shift_prior_sigma2), set by the fill's caller
-    logical                                :: l_model_set          = .false. !< set_iteration_model called
+    integer                                :: nptcls                         !< size of pinds array
+    integer                                :: nstates                        !< states number
+    integer                                :: nrefs                          !< reference number
+    type(prob_fill_profile)                :: fill_profile                   !< accumulated cost record of fill_tab_range (bench file)
+    type(prob_insert_table)                :: insert_tab                     !< the weighted insertion's extra poses of the assignment (topk > 1)
+    type(prob_insert_cone)                 :: insert_cone                    !< the weighted insertion's cone about the committed pose (set_insert_cone; unset: no extras)
+    type(rnd_key)                          :: rnd_scope                      !< the keyed draws' scope of the iteration (prob_rnd_scope), taken at every fill and assignment
+    integer                                :: projs_ns_model     = 0         !< the iteration's refined-reference budget (calc_num2sample), set by the fill's caller
+    real                                   :: sigma2_prior_model = 0.        !< the iteration's shift prior variance per axis (shift_prior_sigma2), set by the fill's caller
+    logical                                :: l_model_set        = .false.   !< set_iteration_model called
     ! the batch's rows, kept by the fill for the batch's own selection
-    type(prob_dense_entry),    allocatable :: batch_rows(:,:)    !< (nrefs, i_first:i_last) the batch's rows
-    type(prob_refined_entry),  allocatable :: batch_refined(:,:) !< (max(1,projs_ns), i_first:i_last) its refined entries
-    integer,                   allocatable :: batch_nrefined(:)  !< (i_first:i_last)
+    type(prob_dense_entry),    allocatable :: batch_rows(:,:)                !< (nrefs, i_first:i_last) the batch's rows
+    type(prob_refined_entry),  allocatable :: batch_refined(:,:)             !< (max(1,projs_ns), i_first:i_last) its refined entries
+    integer,                   allocatable :: batch_nrefined(:)              !< (i_first:i_last)
     ! the assignment across the batches (open_assignment .. close_assignment): the readout and the counts
     type(prob_neff_readout)                :: neff
-    type(prob_state_readout)               :: state_rd           !< the state readout of the joint draw (more than one active state)
-    type(prob_readout)                     :: rec_last           !< the last closed assignment's readout record (get_readout)
+    type(prob_state_readout)               :: state_rd                       !< the state readout of the joint draw (more than one active state)
+    type(prob_readout)                     :: rec_last                       !< the last closed assignment's readout record (get_readout)
     integer                                :: view_nptcls   = 0, view_npose = 0, view_nmerged = 0 !< the extras after the view solves (set_view_readout)
-    real(dp)                               :: view_wc_sum          = 0.d0
-    integer(int64)                         :: disk_ntable          = 0_int64 !< table cell refinements the disk rejected (the fills)
-    integer(int64)                         :: disk_njoint          = 0_int64 !< continuous solves the disk demoted (set_disk_readout)
-    logical                                :: l_assign_open        = .false.
-    logical                                :: l_extras             = .false. !< the weighted insertion's extras are selected (topk > 1, a cone)
-    integer                                :: kmax                 = 1       !< poses per particle of the weighted insertion
+    real(dp)                               :: view_wc_sum   = 0.d0
+    integer(int64)                         :: disk_ntable   = 0_int64        !< table cell refinements the disk rejected (the fills)
+    integer(int64)                         :: disk_njoint   = 0_int64        !< continuous solves the disk demoted (set_disk_readout)
+    logical                                :: l_assign_open = .false.
+    logical                                :: l_extras      = .false.        !< the weighted insertion's extras are selected (topk > 1, a cone)
+    integer                                :: kmax          = 1              !< poses per particle of the weighted insertion
     integer                                :: nmode         = 0, ntemp_missing = 0, nbad = 0, nflat = 0
-    class(eul_prob_fill_base), allocatable :: fill !< the fill of a range (new_pipeline: the CPU route's blocks)
+    class(eul_prob_fill_base), allocatable :: fill                           !< the fill of a range (new_pipeline: the CPU route's blocks)
   contains
     ! CONSTRUCTOR
     procedure          :: new_pipeline

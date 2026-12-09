@@ -15,8 +15,8 @@ public :: motion_align_hybrid
 private
 #include "simple_local_flags.inc"
 
-real,    parameter :: SMALLSHIFT    = 1.
-real,    parameter :: SRCH_TOL      = 1.e-2
+real,    parameter :: SMALLSHIFT = 1.
+real,    parameter :: SRCH_TOL   = 1.e-2
 real,    parameter :: CFTOL         = 1e-4, CGTOL=1e-4
 integer, parameter :: MINITS_DCORR  = 3, MAXITS_DCORR  = 10
 integer, parameter :: MINITS_CORR   = 2, MAXITS_CORR   = 5
@@ -42,27 +42,27 @@ type :: motion_align_hybrid
     real                           :: ftol             = CFTOL, gtol=CGTOL !< tolerance parameters for minimizer
     real                           :: hp               = -1.,      lp=-1.  !< high/low pass value
     real                           :: lpstart          = -1., lpstop=-1.   !< resolutions limits
-    real                           :: bfactor          = -1.      !< b-factor for alignment weights
-    real                           :: resstep          = 0.       !< resolution step
-    real                           :: corr             = -1.      !< correlation
-    real                           :: shsrch_tol       = SRCH_TOL !< tolerance parameter for continuous srch update
-    real                           :: smpd             = 0.       !< sampling distance
-    real                           :: scale_factor     = 1.       !< local frame scaling
-    real                           :: scale_factors(2) = 1.       !< per-axis crop ratios
-    real                           :: scale_movies     = 1.       !< scaling of movies for shift search
-    real                           :: trs              = 10.      !< half correlation disrete search bound
+    real                           :: bfactor          = -1.               !< b-factor for alignment weights
+    real                           :: resstep          = 0.                !< resolution step
+    real                           :: corr             = -1.               !< correlation
+    real                           :: shsrch_tol       = SRCH_TOL          !< tolerance parameter for continuous srch update
+    real                           :: smpd             = 0.                !< sampling distance
+    real                           :: scale_factor     = 1.                !< local frame scaling
+    real                           :: scale_factors(2) = 1.                !< per-axis crop ratios
+    real                           :: scale_movies     = 1.                !< scaling of movies for shift search
+    real                           :: trs              = 10.               !< half correlation disrete search bound
     integer                        :: ldim(3)          = 0, ldim_sc(3) = 0 !< frame dimensions
-    integer                        :: cdim(3)          = 0
-    integer                        :: iwcrit           = 0            !< wcrit enumerator
-    integer                        :: maxits_dcorr     = MAXITS_DCORR !< maximum number of iterations for discrete search
-    integer                        :: maxits_corr      = MAXITS_CORR  !< maximum number of iterations for continuous search
-    integer                        :: nframes          = 0            !< number of frames
-    integer                        :: fixed_frame      = 1            !< fixed (non-shifted) frame
-    integer                        :: px               = 0 , py=0     !< patch x/y id
-    integer                        :: lp_updates       = 1            !< # of resolution updates performed [0;3]
-    logical                        :: l_bfac           = .false.      !< whether to use b-factor weights
-    logical                        :: fitshifts        = .false.      ! whether to perform iterative incremental shifts fitting
-    logical                        :: rand_init_shifts = .false.      !< randomize initial condition?
+    integer                        :: cdim(3)      = 0
+    integer                        :: iwcrit       = 0                     !< wcrit enumerator
+    integer                        :: maxits_dcorr = MAXITS_DCORR          !< maximum number of iterations for discrete search
+    integer                        :: maxits_corr  = MAXITS_CORR           !< maximum number of iterations for continuous search
+    integer                        :: nframes      = 0                     !< number of frames
+    integer                        :: fixed_frame  = 1                     !< fixed (non-shifted) frame
+    integer                        :: px               = 0 , py=0          !< patch x/y id
+    integer                        :: lp_updates       = 1                 !< # of resolution updates performed [0;3]
+    logical                        :: l_bfac           = .false.           !< whether to use b-factor weights
+    logical                        :: fitshifts        = .false.           ! whether to perform iterative incremental shifts fitting
+    logical                        :: rand_init_shifts = .false.           !< randomize initial condition?
     logical                        :: existence        = .false.
     ! benchmarking
     logical                        :: L_BENCH          = .false.

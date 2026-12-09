@@ -24,15 +24,14 @@ private
 
 !> kernel scale relative to the native-lattice density: the native-lattice normal operator is (1/N^3) T under
 !! the forward-normalised FFT, the 2x-lattice kernel path returns (1/(2N)^3) T, so the ratio is padf**3
-real, parameter :: FLEX_MSTEP_KSCALE = real(OSMPL_PAD_FAC)**3
+real,     parameter :: FLEX_MSTEP_KSCALE             = real(OSMPL_PAD_FAC)**3
 !> relative ridge of the preconditioner's per-voxel coupled inverse
-real(dp), parameter :: FLEX_MSTEP_RIDGE_REL = 1.0d-8
+real(dp), parameter :: FLEX_MSTEP_RIDGE_REL          = 1.0d-8
 !> default Tikhonov term relative to the low-band mean density (production REC_LAMBDA)
-real, parameter :: FLEX_MSTEP_LAMBDA_REL_DEFAULT = 1.0e-3
+real,     parameter :: FLEX_MSTEP_LAMBDA_REL_DEFAULT = 1.0e-3
 !> resampled support values below this are outside the hard domain (no larger
 !! than the solver's REC_SUPPORT_DIV_MIN = 0.1)
-real, parameter :: FLEX_MSTEP_SUPPORT_FLOOR = 0.05
-
+real,     parameter :: FLEX_MSTEP_SUPPORT_FLOOR      = 0.05
 
 !> A run-owned support/window environment or a fit-owned exact copy. Its optional envelope
 !! image follows the caller's lifecycle rather than being cached at module scope.
@@ -69,7 +68,7 @@ type, extends(rec_lattice) :: flex_coupled_op
     integer,     allocatable :: eijk(:,:)           !< (3,nexp) expanded slot -> index triple
     integer,     allocatable :: pijk(:,:)           !< (3,npk)  physical slot -> (i,j,k)
     integer,     allocatable :: eorder(:), efold(:) !< (nfold) fold pairs: kpk(:,efold(t)) += kacc(:,eorder(t))
-    logical                  :: l_lists   = .false.
+    logical                  :: l_lists = .false.
     real,        allocatable :: dep_c(:,:,:)        !< the 2x-lattice deposition envelope cropped to the native box (RHS deapodization)
     real,        allocatable :: khat(:,:,:,:)       !< (npairs, cdim) finalized pair kernels
     real,        allocatable :: ridge(:,:)          !< (ncomp, nshell) optional Fourier shell ridge in the operator
@@ -77,23 +76,23 @@ type, extends(rec_lattice) :: flex_coupled_op
     real,        allocatable :: rhothr(:,:)         !< (ncomp, 0:padf*Rnat) measured thresholds per padded shell
     real,        allocatable :: pdens(:,:)          !< (npairs, npk) the preconditioner density, kpk x FLEX_MSTEP_KSCALE
     real,        allocatable :: pinv(:,:)           !< (npairs, npk) packed per-slot inverses of the preconditioner
-    real,        allocatable :: lam(:) !< (ncomp) Tikhonov term of the operator and preconditioner
-    real                     :: lam_rel   = FLEX_MSTEP_LAMBDA_REL_DEFAULT !< lam = lam_rel x low-band mean of the diagonal density
-    integer                  :: verbose   = 0    !< CG iteration log level (set_verbose; 0 = outcome lines only)
+    real,        allocatable :: lam(:)              !< (ncomp) Tikhonov term of the operator and preconditioner
+    real                     :: lam_rel = FLEX_MSTEP_LAMBDA_REL_DEFAULT !< lam = lam_rel x low-band mean of the diagonal density
+    integer                  :: verbose = 0         !< CG iteration log level (set_verbose; 0 = outcome lines only)
     logical                  :: l_kernel = .false., l_ridge = .false., l_floor = .false.
-    type(image)              :: wimg             !< persistent boxpd^3 work image (keeps its plans)
-    type(image)              :: nimg             !< persistent box^3 work image (band limit, ridge, precond)
+    type(image)              :: wimg                !< persistent boxpd^3 work image (keeps its plans)
+    type(image)              :: nimg                !< persistent box^3 work image (band limit, ridge, precond)
     ! Per-thread transform pool: independent transforms run one per thread on single-threaded FFTW plans
     ! (the image%construct_thread_safe_tmp_imgs idiom); threaded plans stalled in os_sem_down. Width nthr.
-    type(image), allocatable :: wpool(:)         !< per-thread boxpd^3 images
-    type(image), allocatable :: npool(:)         !< per-thread box^3 images (band limit)
-    real,        allocatable :: tp_work(:,:,:,:) !< (box,box,box,nthr_pool)
-    real,        allocatable :: tp_emb(:,:,:,:)  !< (boxpd,boxpd,boxpd,nthr_pool)
-    complex,     allocatable :: tp_acc(:,:,:,:)  !< (cdim,nthr_pool)
+    type(image), allocatable :: wpool(:)            !< per-thread boxpd^3 images
+    type(image), allocatable :: npool(:)            !< per-thread box^3 images (band limit)
+    real,        allocatable :: tp_work(:,:,:,:)    !< (box,box,box,nthr_pool)
+    real,        allocatable :: tp_emb(:,:,:,:)     !< (boxpd,boxpd,boxpd,nthr_pool)
+    complex,     allocatable :: tp_acc(:,:,:,:)     !< (cdim,nthr_pool)
     integer                  :: nthr_pool = 0
-    complex,     allocatable :: op_hq(:,:,:,:)   !< coupled-multiply output, one plane set per component
-    integer,     allocatable :: pidx(:,:)        !< pair_index(min(q,r),max(q,r)) lookup, built once
-    logical                  :: exists    = .false.
+    complex,     allocatable :: op_hq(:,:,:,:)      !< coupled-multiply output, one plane set per component
+    integer,     allocatable :: pidx(:,:)           !< pair_index(min(q,r),max(q,r)) lookup, built once
+    logical                  :: exists = .false.
   contains
     procedure          :: new
     procedure          :: kill
@@ -201,7 +200,6 @@ contains
         self%lam_rel = FLEX_MSTEP_LAMBDA_REL_DEFAULT
         self%exists = .true.
     end subroutine new
-
 
     !> Tikhonov term relative to the low-band mean of each component's diagonal density (set before
     !! the solve; 0 disables it)
@@ -1636,7 +1634,6 @@ contains
         class(flex_support_environment), intent(in) :: self
         flex_env_active = self%l_initialized .and. self%l_active
     end function flex_env_active
-
 
     !> the window every basis-shaped volume is multiplied by: the envelope when it is set, else the
     !! soft sphere (mask3D_soft at msk_crop). A typed entry point on purpose: a

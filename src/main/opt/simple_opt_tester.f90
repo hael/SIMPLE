@@ -37,8 +37,8 @@ end type dense_pcg_operator
 ! L4: the objective (x1 - c)^2/2 + (x2 + 2)^2/2, whose centre c the callback moves once (a discrete
 ! choice, as the polar search's angle), and the record of the evaluations and callbacks
 type :: lm_recorder
-    real(dp)                :: c               = 1._dp
-    real(dp)                :: cb_x(2)         = huge(1._dp)
+    real(dp)                :: c       = 1._dp
+    real(dp)                :: cb_x(2) = huge(1._dp)
     integer                 :: nev             = 0, ncb = 0, nreeval = 0, nrepeat = 0
     logical                 :: pending         = .false.
     logical                 :: clear_unchanged = .false. !< L4b: after its first call the callback reports the objective unchanged

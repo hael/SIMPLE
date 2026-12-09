@@ -5,14 +5,14 @@ implicit none
 
 ! the benchmark workload:
 ! E25's 1JYX extent on a 256 native grid, at a typical particle SNR (realistic data is 0.02 or better)
-character(len=*), parameter :: CONT_BENCH_DIR    = 'cont_refine3D_bench'
-integer,          parameter :: CONT_BENCH_BOX    = 256
-real,             parameter :: CONT_BENCH_EXTENT = 187.2 !< Angstroms, E25's box 144 at 1.3 A
-integer,          parameter :: CONT_BENCH_NPTCLS = 10000
-real,             parameter :: CONT_BENCH_SNR    = 0.05
+character(len=*), parameter :: CONT_BENCH_DIR     = 'cont_refine3D_bench'
+integer,          parameter :: CONT_BENCH_BOX     = 256
+real,             parameter :: CONT_BENCH_EXTENT  = 187.2 !< Angstroms, E25's box 144 at 1.3 A
+integer,          parameter :: CONT_BENCH_NPTCLS  = 10000
+real,             parameter :: CONT_BENCH_SNR     = 0.05
 ! the final's workload (A4): E25's 1JYX fixture, 2 500 particles per half
-integer, parameter :: FINAL_BENCH_NPTCLS = 5000
-real,    parameter :: FINAL_BENCH_SNR    = 1.
+integer,          parameter :: FINAL_BENCH_NPTCLS = 5000
+real,             parameter :: FINAL_BENCH_SNR    = 1.
 
 contains
 
@@ -117,25 +117,25 @@ contains
         class(string), intent(in)    :: metrics_file
         logical,       intent(inout) :: all_ok
         logical,       intent(in)    :: nu_handoff_only
-        character(len=*), parameter :: GATE_DIR             = 'cont_refine3D_gate'
-        character(len=*), parameter :: ATOM_VOL             = '1JYX_atoms.mrc'
-        character(len=*), parameter :: TRUTH_VOL            = '1JYX.mrc'
-        character(len=*), parameter :: PTCL_STK             = 'simulated_particles.mrc'
-        character(len=*), parameter :: TRUTH_ORIS           = 'simulated_oris.txt'
-        character(len=*), parameter :: PROJNAME             = 'cont_gate'
-        integer,          parameter :: BOX                  = 144
-        integer,          parameter :: NPTCLS               = 1000
-        real,             parameter :: SMPD                 = 1.3
-        real,             parameter :: MSKDIAM              = 120.
-        real,             parameter :: MSKRAD               = 46. !< pixels, the soft mask of the truth reference (E25)
-        real,             parameter :: SNR                  = 1.
-        real,             parameter :: LP                   = 8.
+        character(len=*), parameter :: GATE_DIR   = 'cont_refine3D_gate'
+        character(len=*), parameter :: ATOM_VOL   = '1JYX_atoms.mrc'
+        character(len=*), parameter :: TRUTH_VOL  = '1JYX.mrc'
+        character(len=*), parameter :: PTCL_STK   = 'simulated_particles.mrc'
+        character(len=*), parameter :: TRUTH_ORIS = 'simulated_oris.txt'
+        character(len=*), parameter :: PROJNAME   = 'cont_gate'
+        integer,          parameter :: BOX        = 144
+        integer,          parameter :: NPTCLS     = 1000
+        real,             parameter :: SMPD       = 1.3
+        real,             parameter :: MSKDIAM    = 120.
+        real,             parameter :: MSKRAD     = 46.        !< pixels, the soft mask of the truth reference (E25)
+        real,             parameter :: SNR        = 1.
+        real,             parameter :: LP         = 8.
         real,             parameter :: TRS                  = 5., ATHRES_CONT = 15. !< the bounds of E25
-        real,             parameter :: ROT_ERR              = 15. !< injected rotation (deg)
-        real,             parameter :: SH_ERR               = 2.  !< injected shift (pixels)
-        integer,          parameter :: PERTURBATION_SEED    = 20260915
-        integer,          parameter :: NPAIRS               = 20000
-        integer,          parameter :: GATE_SEED            = 20260930
+        real,             parameter :: ROT_ERR           = 15. !< injected rotation (deg)
+        real,             parameter :: SH_ERR            = 2.  !< injected shift (pixels)
+        integer,          parameter :: PERTURBATION_SEED = 20260915
+        integer,          parameter :: NPAIRS            = 20000
+        integer,          parameter :: GATE_SEED         = 20260930
         integer,          parameter :: AUTO_MAXITS          = 4, AUTO_NSAMPLE = 500, CONT_MAXITS = 2
         integer,          parameter :: FOLLOWUP_MAXITS      = 2
         real,             parameter :: FOLLOWUP_UPDATE_FRAC = 0.3

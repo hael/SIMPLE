@@ -22,7 +22,7 @@ integer(kind(ENUM_ORISEG)), parameter :: MAX_N_SEGMENTS     = 20
 integer(kind=8),            parameter :: N_VARS_HEAD_SEG    = 5
 integer(kind=8),            parameter :: N_BYTES_HEADER     = MAX_N_SEGMENTS * N_VARS_HEAD_SEG * 8 ! because dp integer
 integer,                    parameter :: THREAD_NSTRINGS    = 2000
-integer,                    parameter :: PTCL_BYTES_PER_REC = N_PTCL_RECORD_REALS * 4 ! padded on disk
+integer,                    parameter :: PTCL_BYTES_PER_REC = N_PTCL_RECORD_REALS * 4              ! padded on disk
 
 type binoris_seginfo
     integer(kind=8) :: fromto(2)          = 0

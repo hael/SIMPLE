@@ -25,7 +25,7 @@ contains
         class(parameters), intent(in) :: params
         real,             parameter   :: SMPD_TARGET = 1.0
         integer,          parameter   :: GRPFREQ     = 10, NFRAMESGRP = 5, BATCHSZ = 100
-        character(len=*), parameter   :: FILT_DIR    = 'filtered/'
+        character(len=*), parameter   :: FILT_DIR = 'filtered/'
         type(string),     allocatable :: framenames(:)
         type(image),      allocatable :: frames(:), frames_sc(:), denoised_frames_sc(:)
         type(string)     :: fname

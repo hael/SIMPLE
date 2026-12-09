@@ -11,12 +11,12 @@ public :: compare_raw, rec_bench_phantom, rec_bench_views, rec_bench_planes
 
 ! the synthetic systems: Gaussian atoms of strong Nyquist content on a jittered grid (as the sparse-sampling
 ! tester's atoms), and five CTF groups at 300 kV
-real,     parameter :: ATOM_SIGMA        = 0.55 !< px
-real,     parameter :: ATOM_SPACING      = 2.6  !< px, the grid the atoms are jittered about
-real,     parameter :: ATOM_JITTER       = 0.3  !< px, the largest jitter per coordinate
-real,     parameter :: ATOM_RADFRAC      = 0.3  !< atoms lie within this fraction of the box from the centre
-integer,  parameter :: ATOM_REACH        = 2    !< voxels about an atom's nearest voxel it is rendered on (3.6 sigma)
-integer,  parameter :: NCTF              = 5
+real,     parameter :: ATOM_SIGMA   = 0.55 !< px
+real,     parameter :: ATOM_SPACING = 2.6  !< px, the grid the atoms are jittered about
+real,     parameter :: ATOM_JITTER  = 0.3  !< px, the largest jitter per coordinate
+real,     parameter :: ATOM_RADFRAC = 0.3  !< atoms lie within this fraction of the box from the centre
+integer,  parameter :: ATOM_REACH   = 2    !< voxels about an atom's nearest voxel it is rendered on (3.6 sigma)
+integer,  parameter :: NCTF         = 5
 real,     parameter :: CTF_KV       = 300., CTF_CS = 2.7, CTF_FRACA = 0.1
 real,     parameter :: DFX_VALS(NCTF)    = [1.0, 1.5, 2.0, 2.5, 3.0]
 real,     parameter :: ASTIG_VALS(NCTF)  = [0.10, 0.15, 0.20, 0.12, 0.18]

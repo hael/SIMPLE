@@ -33,8 +33,8 @@ real,    parameter :: TARGET_UPDATES_PER_PARTICLE_REFINE3D_STATES = 4.0
 
 !> the settings that differ between the lineages the controller serves; the defaults are the particle lineage's
 type :: refine3D_states_policy
-    character(len=STDLEN)           :: label        = '' !< workflow label of the log lines and errors
-    type(refine3D_flex_init_policy) :: flex !< the flex_pca initialization; its weights are discarded
+    character(len=STDLEN)           :: label = ''             !< workflow label of the log lines and errors
+    type(refine3D_flex_init_policy) :: flex                   !< the flex_pca initialization; its weights are discarded
     logical                         :: l_full_batch = .false. !< every active row in every iteration, no sample
     logical                         :: l_gui_stages = .true.  !< every stage map is published to the GUI
 end type refine3D_states_policy

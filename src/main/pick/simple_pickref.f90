@@ -24,7 +24,7 @@ type pickref
     private
     ! control parameters
     real                     :: smpd_shrink      = 0., maxdiam = 0., t = 0.
-    real                     :: dist_thres          = 0.
+    real                     :: dist_thres = 0.
     integer                  :: ldim(3), ldim_box(3), ldim_raw_box(3), nboxes = 0, nboxes_ub = 0, nx = 0, ny = 0
     integer                  :: nx_offset        = 0, ny_offset = 0, npeaks = 0, nrefs = 0, offset = 0, offset_ub = 0
     integer                  :: peak_thres_level = 2, nboxes_max = 0
@@ -726,7 +726,6 @@ contains
     end subroutine kill
 
     ! PUBLIC UTILITY
-
 
     ! Competitive reference picking
     ! the first picker contains the positions

@@ -55,7 +55,7 @@ end type ui_requirement_group
 
 type :: ui_program_input
     type(ui_param)       :: param
-    integer              :: section    = 0
+    integer              :: section = 0
     type(ui_input_group) :: group
     integer              :: visibility = UI_VIS_DEVELOPER
     type(ui_activation)  :: activation
@@ -71,7 +71,7 @@ type :: ui_program
     type(string)                            :: summary
     type(string)                            :: help
     type(string)                            :: executable
-    integer                                 :: visibility     = UI_VIS_DEVELOPER
+    integer                                 :: visibility = UI_VIS_DEVELOPER
     type(ui_input_group),       allocatable :: groups(:)
     type(ui_requirement_group), allocatable :: requirements(:)
     ! image input/output
@@ -89,9 +89,9 @@ type :: ui_program
     ! computer controls
     type(linked_list)                       :: comp_ctrls
     ! sp_project required flag
-    logical                                 :: sp_required    = .true.
+    logical                                 :: sp_required = .true.
     ! existence flag
-    logical                                 :: exists         = .false.
+    logical                                 :: exists      = .false.
   contains
     procedure          :: new
     procedure, private :: add_input_num

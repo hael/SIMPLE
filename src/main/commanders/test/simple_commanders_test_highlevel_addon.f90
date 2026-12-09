@@ -183,10 +183,10 @@ contains
         character(len=*), parameter :: GATE_DIR     = 'solve3D_addon_gate'
         character(len=*), parameter :: TRUTH_VOL    = 'truth_6VXX_blob.mrc'
         character(len=*), parameter :: PTCL_STK     = 'simulated_particles.mrc'
-        character(len=*), parameter :: STK_BASE     = 'particles_base.mrc' !< the base set: particles 1-NBASE
-        character(len=*), parameter :: STK_NEW1     = 'particles_new1.mrc' !< the set the first add-on appends
-        character(len=*), parameter :: STK_NEW2     = 'particles_new2.mrc' !< the set the second add-on appends
-        character(len=*), parameter :: MID_DIR      = 'mid' !< the first add-on's project and run
+        character(len=*), parameter :: STK_BASE     = 'particles_base.mrc'  !< the base set: particles 1-NBASE
+        character(len=*), parameter :: STK_NEW1     = 'particles_new1.mrc'  !< the set the first add-on appends
+        character(len=*), parameter :: STK_NEW2     = 'particles_new2.mrc'  !< the set the second add-on appends
+        character(len=*), parameter :: MID_DIR      = 'mid'                 !< the first add-on's project and run
         character(len=*), parameter :: TRUTH_ORIS   = 'simulated_oris.txt'
         character(len=*), parameter :: PROJNAME     = 'addon_gate'
         character(len=*), parameter :: STRICT_DIR   = 'strict'

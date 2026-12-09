@@ -40,7 +40,7 @@ type :: polarft_cont_calc
     integer                            :: kfromto(2) = 0
     real(sp),              allocatable :: q(:,:,:) !< (2, pftsz, kfrom:kto) polar sample positions in the section frame
     type(cont_sect_cache), allocatable :: cache(:) !< one per thread of the team at new
-    logical                            :: exists     = .false.
+    logical                            :: exists = .false.
   contains
     procedure          :: new
     procedure          :: kill

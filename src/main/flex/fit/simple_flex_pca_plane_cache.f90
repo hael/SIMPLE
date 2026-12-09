@@ -25,14 +25,14 @@ public :: flex_pca_plane_cache
 public :: plane_cache_contract_header, plane_cache_master_matches, plane_cache_worker_matches
 
 integer(8),       parameter :: PLANE_CACHE_MAGIC   = 7134151962_8
-integer(8),       parameter :: PLANE_CACHE_VERSION = 3_8 ! 3: FNV-1a project-path hash (string%to_fnv1a_hash64)
+integer(8),       parameter :: PLANE_CACHE_VERSION = 3_8                 ! 3: FNV-1a project-path hash (string%to_fnv1a_hash64)
 integer,          parameter :: NHEAD               = 11
 integer,          parameter :: IH_NROWS            = 5, IH_SMPD = 8, IH_NSEL = 9, IH_HIGHROW = 11
-character(len=*), parameter :: CACHE_DIR_ENV       = 'SIMPLE_PTCL_CACHE_DIR'
-integer(8),       parameter :: FREE_SPACE_DENOM    = 4_8
+character(len=*), parameter :: CACHE_DIR_ENV    = 'SIMPLE_PTCL_CACHE_DIR'
+integer(8),       parameter :: FREE_SPACE_DENOM = 4_8
 ! rolling-hash constants of the run token
-integer(8), parameter :: HASH_M1 = 2147483647_8, HASH_A1 = 16807_8 ! 2^31-1
-integer(8), parameter :: HASH_M2 = 2147483629_8, HASH_A2 = 48271_8 ! largest prime < 2^31-1
+integer(8),       parameter :: HASH_M1 = 2147483647_8, HASH_A1 = 16807_8 ! 2^31-1
+integer(8),       parameter :: HASH_M2 = 2147483629_8, HASH_A2 = 48271_8 ! largest prime < 2^31-1
 
 type :: flex_pca_plane_cache
     private

@@ -342,7 +342,6 @@ contains
         end do
     end function append
 
-    
     !======================
     ! Slice/append
     !======================

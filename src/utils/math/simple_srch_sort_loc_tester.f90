@@ -11,7 +11,7 @@ implicit none
 private
 public :: run_all_srch_sort_loc_tests
 
-integer, parameter :: NARR = 12
+integer, parameter :: NARR        = 12
 ! fixed unsorted data with a duplicate (2.5 twice) and a tie in the integers (7 twice)
 real,    parameter :: RVALS(NARR) = [3.5, -1.0, 2.5, 9.25, 0.0, 2.5, -4.75, 6.0, 1.5, 8.0, -2.0, 7.25]
 integer, parameter :: IVALS(NARR) = [7, -3, 12, 0, 7, 5, -8, 19, 2, 11, -1, 4]

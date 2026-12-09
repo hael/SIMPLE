@@ -20,17 +20,17 @@ use simple_ui,                        only: make_ui
 implicit none
 #include "simple_local_flags.inc"
 
-integer, parameter :: FLEX_GATE_SEED = 202610063
+integer,          parameter :: FLEX_GATE_SEED      = 202610063
 !> the per-state refinement: its seed, its iteration budget and how much the weighted map may trail the
 !! hard one in truth correlation; it runs with twice the FLEX modes' threads, the
 !! processors this serial entry reserves
-integer, parameter :: STATE_REFINE_SEED   = 202610071
-integer, parameter :: STATE_REFINE_MAXITS = 5
-real,    parameter :: STATE_REFINE_MARGIN = 0.01
-real,    parameter :: MAP_CORR_LP         = 8.0
+integer,          parameter :: STATE_REFINE_SEED   = 202610071
+integer,          parameter :: STATE_REFINE_MAXITS = 5
+real,             parameter :: STATE_REFINE_MARGIN = 0.01
+real,             parameter :: MAP_CORR_LP         = 8.0
 !> the support file of the hard state sweep and its direct runs, given by its name relative to the run directory:
 !! a relative input file must resolve to the entry directory's in every child (the sweep's directory is another)
-character(len=*), parameter :: SWEEP_SUPPORT = 'sweep_support.mrc'
+character(len=*), parameter :: SWEEP_SUPPORT       = 'sweep_support.mrc'
 !> the class-average state refinement (refine3D_states_cavgs): CAVGS_NVIEWS directions, each an exact 2D
 !! class of 60 particles over CAVGS_NSTATES planted states, split by cls_expansion into CAVGS_NSUB
 !! sub-classes each (ncls is the total; the project has no class averages, so every view is its own group,
@@ -40,16 +40,16 @@ character(len=*), parameter :: SWEEP_SUPPORT = 'sweep_support.mrc'
 !! not a fair correctness case for flex_pca; blob states that each carry a large blob of their own
 !! were tried and give the pose-less sub-averages no orientation at the fit band);
 !! CAVGS_EXPANSION_LP is the fit band (8 A was tried: noisier poses, no better states)
-integer, parameter :: CAVGS_NPTCLS  = 3600
-integer, parameter :: CAVGS_NSTATES = 3
-integer, parameter :: CAVGS_NVIEWS  = 60
-integer, parameter :: CAVGS_NSUB    = 3
-integer, parameter :: CAVGS_MINPOP  = 20
+integer,          parameter :: CAVGS_NPTCLS        = 3600
+integer,          parameter :: CAVGS_NSTATES       = 3
+integer,          parameter :: CAVGS_NVIEWS        = 60
+integer,          parameter :: CAVGS_NSUB          = 3
+integer,          parameter :: CAVGS_MINPOP        = 20
 ! the route's own minimum: 200 rows for the 10 % floor of 20
-integer, parameter :: CAVGS_MIN_SUBAVGS  = 100
-integer, parameter :: CAVGS_NPAIRS       = 2000
-integer, parameter :: CAVGS_SEED         = 202610092
-real,    parameter :: CAVGS_EXPANSION_LP = 12.0
+integer,          parameter :: CAVGS_MIN_SUBAVGS   = 100
+integer,          parameter :: CAVGS_NPAIRS        = 2000
+integer,          parameter :: CAVGS_SEED          = 202610092
+real,             parameter :: CAVGS_EXPANSION_LP  = 12.0
 !> The class-average state route is a robustness profile, not a gate: its profile of 2026-10-18
 !! (scratch/keep/profiles/phase5/flex_f, 20 seed offsets at 8 threads, on the compositional states)
 !! leaves no admissible floor. Three runs delivered fewer than two states; in the other 17 the
@@ -63,7 +63,7 @@ real,    parameter :: CAVGS_EXPANSION_LP = 12.0
 !! scratch/keep/profiles/phase8/main) is the same: four runs of 20 delivered one state, the others a
 !! sub-average state accuracy of median 0.41 (0.35-0.69) against a null 99.9th percentile of 0.41.
 !! 90 was sized for the retired accuracy floor 0.60: chance reaches it with p < 27 exp(-2*90*0.267**2) < 1e-4
-integer, parameter :: CAVGS_MIN_COMMITTED = 90
+integer,          parameter :: CAVGS_MIN_COMMITTED = 90
 
 !> the datasets come from the multi-state test fixture: two blob states at their true poses (known
 !! mode) for the FLEX modes, three beta-galactosidase states in exact views (views mode) for the

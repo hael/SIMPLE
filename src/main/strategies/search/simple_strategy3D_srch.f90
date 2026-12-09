@@ -40,15 +40,15 @@ type strategy3D_spec
 end type strategy3D_spec
 
 type strategy3D_srch
-    character(len=:),    allocatable :: refine           !< 3D refinement flag
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj  !< origin shift search object, L-BFGS with gradient
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj2 !<
+    character(len=:),    allocatable :: refine                !< 3D refinement flag
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj       !< origin shift search object, L-BFGS with gradient
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj2      !<
     type(pftc_shsrch_grad)           :: grad_shsrch_first_obj !< origin shift search object, L-BFGS with gradient, used for initial shift search on previous ref
     type(pftc_shsrch_grad)           :: joint_inpl_optimizer  !< selected-reference joint (sx,sy,rotind_frac) refinement
     type(pftc_shsrch_grad)           :: view_optimizer        !< the committed pose's joint solve with its view (cont_view)
-    type(shiftmap_srch), allocatable :: smap   !< the polar shift map under the key (l_map)
-    type(ori)                        :: o_prev !< previous orientation
-    type(oris)                       :: opeaks !< peak orientations to consider for refinement
+    type(shiftmap_srch), allocatable :: smap                  !< the polar shift map under the key (l_map)
+    type(ori)                        :: o_prev                !< previous orientation
+    type(oris)                       :: opeaks                !< peak orientations to consider for refinement
     class(parameters),   pointer     :: p_ptr                    => null() !< global parameters
     class(builder),      pointer     :: b_ptr                    => null() !< build handle for access to spproj/eulspace/symmetry
     integer                          :: iptcl                    = 0       !< global particle index
@@ -83,15 +83,15 @@ type strategy3D_srch
     logical                          :: continuous_active        = .false. !< selected candidates receive continuous in-plane refinement
     integer                          :: continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED !< final selected-reference route outcome
     logical                          :: view_active              = .false. !< the committed pose's view is refined (cont_view)
-    type(view_solve)                 :: view !< the committed pose's view solve
-    real                             :: tilt_bound               = 0.      !< the tilts' bound, two grid spacings
-    integer                          :: view_nsolved             = 0       !< the extras given the view solve (cont_view, topk > 1)
-    integer                          :: view_ninserted           = 0       !< of them inserted as basins of their own after the merge
-    integer                          :: view_nmerged             = 0       !< merged into another basin
-    real                             :: view_wc                  = 1.      !< the committed basin's weight after the merge
-    logical                          :: view_extras_done         = .false. !< the extras were resolved with the view
-    logical                          :: doshift                  = .true.  !< 2 indicate whether 2 serch shifts
-    logical                          :: exists                   = .false. !< 2 indicate existence
+    type(view_solve)                 :: view                               !< the committed pose's view solve
+    real                             :: tilt_bound       = 0.              !< the tilts' bound, two grid spacings
+    integer                          :: view_nsolved     = 0               !< the extras given the view solve (cont_view, topk > 1)
+    integer                          :: view_ninserted   = 0               !< of them inserted as basins of their own after the merge
+    integer                          :: view_nmerged     = 0               !< merged into another basin
+    real                             :: view_wc          = 1.              !< the committed basin's weight after the merge
+    logical                          :: view_extras_done = .false.         !< the extras were resolved with the view
+    logical                          :: doshift          = .true.          !< 2 indicate whether 2 serch shifts
+    logical                          :: exists           = .false.         !< 2 indicate existence
   contains
     procedure          :: new
     procedure          :: prep4srch

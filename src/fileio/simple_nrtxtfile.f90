@@ -17,7 +17,7 @@ integer, parameter :: OPEN_TO_WRITE = 2
 
 type :: nrtxtfile
     private
-    integer      :: funit         = 0 !< FILE*
+    integer      :: funit = 0         !< FILE*
     type(string) :: fname             !< filename
     integer      :: recs_per_line = 0 !< recordings per line
     integer      :: ndatalines    = 0 !< # lines

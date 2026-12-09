@@ -129,7 +129,6 @@ contains
         call write_probe_part_kernels(funit, part%kpk_e, part%kpk_o, part%rpk_e, part%rpk_o, 'write_probe_part_fit')
     end subroutine write_probe_part_fit
 
-
     !> trailing PCG kernel block of one fit: the pair count (0 when the fit does not solve by PCG), then
     !! the packed even and odd kernel sums
     !> PCG kernel and rhs payload of a part: the packed arrays on the band list, slot for slot. Every

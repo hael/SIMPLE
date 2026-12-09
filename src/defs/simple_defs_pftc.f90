@@ -8,9 +8,9 @@ public :: REF_EVEN, REF_ODD, N_REF_PARITIES
 public :: PFTC_DIST_INVALID, PFTC_DIST_VALID_BELOW, PFTC_DIST_CEILING
 
 ! the references' halves: the index of the even and of the odd half in the calculator's reference arrays
-integer, parameter :: REF_EVEN       = 1
-integer, parameter :: REF_ODD        = 2
-integer, parameter :: N_REF_PARITIES = 2
+integer,  parameter :: REF_EVEN              = 1
+integer,  parameter :: REF_ODD               = 2
+integer,  parameter :: N_REF_PARITIES        = 2
 ! a Euclidean distance above the ceiling -log(TINY) is invalid; an invalid distance is set to the largest real,
 ! and a distance is valid when it is finite and below a tenth of that
 real(sp), parameter :: PFTC_DIST_INVALID     = huge(1._sp)

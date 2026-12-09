@@ -16,8 +16,8 @@ use simple_fileio,       only: simple_touch
 use simple_syslib,       only: simple_mkdir
 implicit none
 
-character(len=*), parameter :: TEST_PROJFILE                  = 'test_optics_stage.simple'
-character(len=*), parameter :: UPSTREAM                       = 'preproc' ! the preprocessing stage directory (dir_target)
+character(len=*), parameter :: TEST_PROJFILE = 'test_optics_stage.simple'
+character(len=*), parameter :: UPSTREAM      = 'preproc' ! the preprocessing stage directory (dir_target)
 real,             parameter :: SMPD                           = 1.3, CS = 2.7, KV = 300.0, FRACA = 0.1
 real,             parameter :: TILT_THRES                     = 0.5
 real,             parameter :: SHIFT_X(STREAM_NMOVS_SET)      = [0.0, 0.1, 5.0, 5.1, 4.9]

@@ -55,8 +55,8 @@ type :: stream_pipe
     integer                       :: expected_len        = -1      ! payload bytes of the frame being assembled; -1 before its header
     integer                       :: max_partial_retries = 0       ! EAGAIN retries before a part-written frame is abandoned; 0: no limit
     logical                       :: l_broken            = .false. ! a frame was abandoned part-written: sends are dropped until discard
-    character(len=:), allocatable :: pending ! bytes read and not yet returned
-    character(len=:), allocatable :: label   ! names the channel in diagnostics
+    character(len=:), allocatable :: pending                       ! bytes read and not yet returned
+    character(len=:), allocatable :: label                         ! names the channel in diagnostics
   contains
     procedure          :: new
     procedure          :: send

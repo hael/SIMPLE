@@ -65,7 +65,6 @@ type, extends(commander_base) :: commander_solve3D_addon
     procedure :: execute => exec_solve3D_addon
 end type commander_solve3D_addon
 
-
 contains
 
     !> for de novo map determination from class averages
@@ -920,7 +919,7 @@ contains
         ! solve3D_addon route, selected only by the internal addon_manifest
         ! handshake that commander_solve3D_addon sets (outside the argument
         ! vocabulary, so no command line can select it)
-        integer,          allocatable :: members_frz(:) !< its membership: state per frozen-project row, 0 outside
+        integer,          allocatable :: members_frz(:)                 !< its membership: state per frozen-project row, 0 outside
         character(len=*), parameter   :: ADDON_DIAG_DIR  = 'addon_diag' !< addon_diag=yes: the cohort-only map
         character(len=*), parameter   :: FROZEN_COPY_DIR = 'frozen'     !< the frozen project's copy
         real(dp),         allocatable :: stage_seconds(:)

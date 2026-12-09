@@ -29,7 +29,6 @@ implicit none
 public :: add_simple_programs
 private
 
-
 contains
 
     subroutine add_simple_programs( prgtab )
@@ -57,6 +56,5 @@ contains
         call construct_other_programs(prgtab)
         call construct_viewer_programs(prgtab)
     end subroutine add_simple_programs
-
 
 end module simple_ui_simple_group

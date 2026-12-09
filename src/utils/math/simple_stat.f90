@@ -52,7 +52,6 @@ interface normalize_minmax
     module procedure normalize_minmax_2d
 end interface
 
-
 interface normalize_sigm
     module procedure normalize_sigm_1d
     module procedure normalize_sigm_2d

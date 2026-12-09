@@ -51,9 +51,9 @@ end type raw_density
 !! losses on the step subset
 type, extends(nlcg_objective) :: rec3D_wave_objective
     private
-    class(parameters),       pointer     :: params  => null()
-    class(builder),          pointer     :: build   => null()
-    class(reconstructor),    pointer     :: recop   => null()
+    class(parameters),       pointer     :: params => null()
+    class(builder),          pointer     :: build  => null()
+    class(reconstructor),    pointer     :: recop  => null()
     type(wave_projector),    allocatable :: wp
     type(ptcl_read_session), allocatable :: rsess
     type(image),             allocatable :: obs(:)        !< per-thread observation work images
@@ -63,7 +63,7 @@ type, extends(nlcg_objective) :: rec3D_wave_objective
     real,                    allocatable :: supp(:,:,:)   !< the solve support, 0 or 1
     integer                              :: n       = 0, nsub = 0, box = 0, lims2(2,2) = 0, sqlp = 0
     real(dp)                             :: kappa2  = 0.0_dp, subscale = 1.0_dp
-    real                                 :: gain    = 1.0 !< g of the scale link
+    real                                 :: gain = 1.0    !< g of the scale link
     integer                              :: npasses = 0, nsubpasses = 0
     real(timer_int_kind)                 :: rt_prep = 0.
   contains

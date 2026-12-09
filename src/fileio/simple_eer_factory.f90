@@ -36,13 +36,13 @@ integer(kind=8), parameter :: EER_SYMBOL_MASK8         = int(15,kind=8)
 
 type eer_decoder
     private
-    type(c_ptr)                  :: fhandle       = c_null_ptr !< File handle
-    type(string)                 :: fname        !< File name
-    integer(kind=1), allocatable :: raw_bytes(:) !< parsed raw bytes
+    type(c_ptr)                  :: fhandle = c_null_ptr          !< File handle
+    type(string)                 :: fname                         !< File name
+    integer(kind=1), allocatable :: raw_bytes(:)                  !< parsed raw bytes
     integer(kind=8), allocatable :: frames_start(:), frames_sz(:) !< temporal dimensions
-    real                         :: smpd          = 0.            !< physical pixel size
-    real                         :: osmpd         = 0.            !< output pixel size
-    integer(kind=8)              :: filesz        = 0             !< file size, upper bound to # of electrons
+    real                         :: smpd   = 0.                   !< physical pixel size
+    real                         :: osmpd  = 0.                   !< output pixel size
+    integer(kind=8)              :: filesz = 0                    !< file size, upper bound to # of electrons
     integer                      :: nx, ny        = 0             !< base dimensions
     integer                      :: onx, ony      = 0             !< physical output dimensions
     integer                      :: upsampling    = 1             !< desired sampling: 1=4K, 2=8K

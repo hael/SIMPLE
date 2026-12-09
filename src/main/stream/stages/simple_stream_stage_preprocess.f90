@@ -95,31 +95,31 @@ private
 ! the micrograph rejection thresholds last set from the GUI, kept in the stage's folder for a restart
 character(len=*), parameter :: GUI_THRESHOLDS = 'gui_thresholds.txt'
 
-integer, parameter :: PLOT_WINDOW         = 500  ! micrographs per point of the windowed time plots
-integer, parameter :: NTHUMBS             = 10   ! most recent micrograph thumbnails sent to the GUI
-integer, parameter :: STAR_EVERY_NMICS    = 1000 ! below this many micrographs the STAR file is rewritten on every import...
-integer, parameter :: STAR_STEP_NMICS     = 100  ! ...above it, every this many new micrographs
-integer, parameter :: GAIN_BATCH_NMOVIES  = 10   ! movies per batch handed to the gain analysis/estimation
-integer, parameter :: PARTIAL_SET_QUIET_S = 180  ! movies short of a set go as a partial set after this long (s)
+integer,          parameter :: PLOT_WINDOW         = 500  ! micrographs per point of the windowed time plots
+integer,          parameter :: NTHUMBS             = 10   ! most recent micrograph thumbnails sent to the GUI
+integer,          parameter :: STAR_EVERY_NMICS    = 1000 ! below this many micrographs the STAR file is rewritten on every import...
+integer,          parameter :: STAR_STEP_NMICS     = 100  ! ...above it, every this many new micrographs
+integer,          parameter :: GAIN_BATCH_NMOVIES  = 10   ! movies per batch handed to the gain analysis/estimation
+integer,          parameter :: PARTIAL_SET_QUIET_S = 180  ! movies short of a set go as a partial set after this long (s)
 ! without a new movie; below MOVIES_IDLE_TIME_S, so before idling
-character(len=*), parameter :: GENERATED_GAINREF = 'gainref_generated.mrc'
+character(len=*), parameter :: GENERATED_GAINREF   = 'gainref_generated.mrc'
 
 ! Components and steps are public so simple_stream_stage_preprocess_tester can assemble a
 ! stage and run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_preprocess
     type(parameters), allocatable        :: params
     ! allocatable, allocated in init_params and released in kill
-    type(cmdline),    allocatable        :: cline_exec  ! command line of the preprocess worker jobs
+    type(cmdline),    allocatable        :: cline_exec                      ! command line of the preprocess worker jobs
     type(qsys_env),   allocatable        :: qenv
-    type(sp_project), allocatable        :: spproj_glob ! every imported micrograph
+    type(sp_project), allocatable        :: spproj_glob                     ! every imported micrograph
     type(stream_watcher)                 :: movie_buff
     type(starproject_stream)             :: starproj_stream
-    type(stream_pipe)                    :: pipe        ! to and from the master
+    type(stream_pipe)                    :: pipe                            ! to and from the master
     type(gui_metadata_stream_preprocess) :: meta_status
     type(gui_metadata_micrograph)        :: meta_micrograph
     type(gui_metadata_histogram)         :: meta_hist_ctfres, meta_hist_icefrac, meta_hist_astig
     type(gui_metadata_timeplot)          :: meta_plot_ctfres, meta_plot_astig, meta_plot_df, meta_plot_rate
-    type(stream_job_sets)                :: sets        ! the movie sets the worker jobs run on
+    type(stream_job_sets)                :: sets                            ! the movie sets the worker jobs run on
     ! settled after params%new: the gain reference and its flip once resolved (resolve_gain), and
     ! the micrograph rejection thresholds the GUI may change (set_threshold)
     type(string)                         :: gainref
@@ -640,7 +640,6 @@ contains
         ! gainref now names the reference as it must be used: workers must not flip it again
         if( self%cline_exec%defined('flipgain') ) call self%cline_exec%set('flipgain', 'no')
     end subroutine build_worker_cline
-
 
     !---------------- submission ----------------
 

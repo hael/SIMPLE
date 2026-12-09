@@ -28,7 +28,7 @@ integer,  parameter :: CART_REFVOLS_FORMAT_VERSION = 1 !< format_version of the 
 integer,  parameter :: CART_REFVOLS_NHEADER        = 5 !< [format_version, box_crop, nstates, kfrom, kto]
 ! the single-precision pose kernels' float32 partial sums: blocks of CART_POSE_BLOCK pixel-table entries added in
 ! double; the euclid kernel takes each block in passes of at most CART_POSE_CHUNK pixels (gather, then arithmetic)
-integer, parameter :: CART_POSE_BLOCK = 64, CART_POSE_CHUNK = 256
+integer,  parameter :: CART_POSE_BLOCK = 64, CART_POSE_CHUNK = 256
 
 !> One reference: the padded Fourier transform of a prepared physical volume, weighted by
 !! ref_weight, times padf**3 (matcher side), or the staged prepared volume itself (materializer
@@ -46,7 +46,7 @@ type :: cartft_ptcl
     real,    allocatable :: transfer(:,:)
     ! the pixel table of a slot: its band's half-plane pixels without DC, in the kernel's order (k outer, h inner),
     ! with the observation and transfer in that order (the single-precision kernels read them contiguously)
-    integer              :: tab_n      = 0
+    integer              :: tab_n = 0
     integer, allocatable :: tab_h(:), tab_k(:), tab_shell(:)
     real,    allocatable :: tab_fh(:), tab_fk(:), tab_transfer(:)
     complex, allocatable :: tab_observed(:)
@@ -80,7 +80,7 @@ type :: cartft_calc
     real,              allocatable :: sigma2(:,:)       !< (shell, half) the two global spectra (OBJFUN_EUCLID)
     real,              allocatable :: rsqrt_sigma2(:,:) !< 1/sqrt(sigma2) where valid
     logical,           allocatable :: sigma2_ok(:,:)    !< finite and positive
-    logical                        :: exists     = .false.
+    logical                        :: exists = .false.
   contains
     ! lifecycle
     procedure          :: new

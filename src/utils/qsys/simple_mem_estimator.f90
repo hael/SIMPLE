@@ -163,5 +163,4 @@ contains
         if(part == 1) write(logfhandle,'(A)') '>>> ESTIMATED MEMORY REQUIREMENT (EXTRACT) : ' // trim(int2str(memusagerounded)) // ' (' // trim(int2str(ceiling(memusage / 1000))) // ') MB'
     end function estimate_mem_usage_extract
 
-    
 end module simple_mem_estimator

@@ -26,8 +26,8 @@ integer  :: kscreen_run          = 0
 
 type :: shiftmap_srch
     private
-    class(parameters), pointer     :: p_ptr   => null()
-    class(builder),    pointer     :: b_ptr   => null()
+    class(parameters), pointer     :: p_ptr => null()
+    class(builder),    pointer     :: b_ptr => null()
     type(pftc_shsrch_grad)         :: gso_win        !< the refinement within the window
     type(pftc_shsrch_grad)         :: gso_disk       !< the refinement within the disk
     real(dp)                       :: temp_i  = 0.d0 !< the tempered temperature of the full band (the pool's size)
@@ -40,8 +40,8 @@ type :: shiftmap_srch
     integer,           allocatable :: res_irot(:)
     real,              allocatable :: res_corr(:), res_sh(:,:), res_sdev(:)
     logical,           allocatable :: res_valid(:)   !< the refinement or its cell beat the candidate's stored-shift score
-    integer                        :: nres    = 0
-    logical                        :: exists  = .false.
+    integer                        :: nres   = 0
+    logical                        :: exists = .false.
   contains
     procedure :: new
     procedure :: prep

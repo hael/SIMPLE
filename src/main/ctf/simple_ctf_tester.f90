@@ -20,21 +20,21 @@ integer, parameter :: LDIM(3) = [64,64,1]
 integer, parameter :: H       = 5, K = 3
 real,    parameter :: SMPD    = 1.0, DFX = 2.0, DFY = 2.3, ANGAST = 27.
 real,    parameter :: KV      = 300., CS = 2.0, AC = 0.1
-real,    parameter :: TOL     = 2.e-6 ! Fortran-vs-Fortran comparisons
+real,    parameter :: TOL         = 2.e-6        ! Fortran-vs-Fortran comparisons
 ! 3.0 rad ~ 172 deg exercises the near-pi regime typical of a laser phase plate,
 ! where an erroneous fold at pi would flip the sign of the transfer function
-real, parameter :: PHASES(4) = [0., PI/4., PIO2, 3.0]
+real,    parameter :: PHASES(4)   = [0., PI/4., PIO2, 3.0]
 ! closed-form references, computed in double precision
-real, parameter :: WL_300KV    = 0.0196808236 ! Angstrom, 12.26/sqrt(V + 0.9784 V^2/1e6)
-real, parameter :: WL_200KV    = 0.0250707883
-real, parameter :: AC_CONST    = 0.1001674212 ! atan(0.1/sqrt(1-0.01))
-real, parameter :: CTF_5_3_0   = -0.8021261   ! (h,k) = (5,3), phase shift 0, chi = 10.3 rad
-real, parameter :: CTF_5_3_Q   = -0.9894409   ! (h,k) = (5,3), phase shift pi/4
-real, parameter :: CTF_10_M7_0 = -0.2373072   ! (h,k) = (10,-7), phase shift 0, chi = 49.9 rad
-real, parameter :: CTF_10_M7_Q = 0.5191065    ! (h,k) = (10,-7), phase shift pi/4
-real, parameter :: CTF_20_12_0 = -0.0059576   ! (h,k) = (20,12), phase shift 0, chi = 160 rad
+real,    parameter :: WL_300KV    = 0.0196808236 ! Angstrom, 12.26/sqrt(V + 0.9784 V^2/1e6)
+real,    parameter :: WL_200KV    = 0.0250707883
+real,    parameter :: AC_CONST    = 0.1001674212 ! atan(0.1/sqrt(1-0.01))
+real,    parameter :: CTF_5_3_0   = -0.8021261   ! (h,k) = (5,3), phase shift 0, chi = 10.3 rad
+real,    parameter :: CTF_5_3_Q   = -0.9894409   ! (h,k) = (5,3), phase shift pi/4
+real,    parameter :: CTF_10_M7_0 = -0.2373072   ! (h,k) = (10,-7), phase shift 0, chi = 49.9 rad
+real,    parameter :: CTF_10_M7_Q = 0.5191065    ! (h,k) = (10,-7), phase shift pi/4
+real,    parameter :: CTF_20_12_0 = -0.0059576   ! (h,k) = (20,12), phase shift 0, chi = 160 rad
 ! the first three zeros along the astigmatism axis (df = 2.0 um): 20.2, 14.1 and 11.5 Angstrom
-real, parameter :: S2_ZEROS(3) = [0.00246071, 0.00500494, 0.00755167]
+real,    parameter :: S2_ZEROS(3) = [0.00246071, 0.00500494, 0.00755167]
 
 contains
 

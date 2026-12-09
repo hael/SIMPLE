@@ -16,7 +16,7 @@ use simple_optics_maps,  only: publish_optics_map
 implicit none
 
 character(len=*), parameter :: TEST_PROJFILE                  = 'test_refpick.simple'
-character(len=*), parameter :: UPSTREAM                       = 'preproc' ! the preprocessing stage directory (dir_target)
+character(len=*), parameter :: UPSTREAM                       = 'preproc'                ! the preprocessing stage directory (dir_target)
 character(len=*), parameter :: PICKREFS_IN                    = 'refs/selected_refs.mrc' ! the input picking references
 real,             parameter :: SMPD                           = 1.3
 integer,          parameter :: ALL_ACCEPTED(STREAM_NMOVS_SET) = 1

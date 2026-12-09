@@ -25,7 +25,6 @@ public :: cavg_quality_model
 public :: cavg_quality_model_spec
 public :: write_cavg_quality_model_builtin_code
 
-
 ! Built-in presets are complete model specifications. To promote a learned
 ! model into the code, add a named preset and include it in both public and
 ! printable built-in model inventories below.
@@ -45,7 +44,6 @@ character(len=*), parameter :: BUILTIN_MODEL_NAMES = CAVG_QUALITY_MODEL_CHUNK_DE
 !! have. A learned nano model ranked the classes exactly as lattice_peak alone and was not promoted.
 !! The scale sets the probability's slope only: one tenth of a log10 unit.
 real, parameter :: NANO_LATTICE_PEAK_SCALE = 0.1
-
 
 ! Default chunk class-average quality model, promoted from the pairwise
 ! logistic artifact learned from

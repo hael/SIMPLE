@@ -42,22 +42,22 @@ end type matrix_ptrs
 
 ! To handle sets of cavgs Fourier images & CTF^2
 type :: stack
-    type(c_ptr)                                :: p           = c_null_ptr ! allocation pointer
-    type(c_ptr)                                :: plan_fwd    = c_null_ptr ! forward plan
-    type(c_ptr)                                :: plan_bwd    = c_null_ptr ! backward plan
-    type(ftiter)                               :: fit   ! convenience fourier iterator
-    type(kbinterpol)                           :: kbwin ! shared 2D KB interpolation kernel
+    type(c_ptr)                                :: p        = c_null_ptr ! allocation pointer
+    type(c_ptr)                                :: plan_fwd = c_null_ptr ! forward plan
+    type(c_ptr)                                :: plan_bwd = c_null_ptr ! backward plan
+    type(ftiter)                               :: fit                   ! convenience fourier iterator
+    type(kbinterpol)                           :: kbwin                 ! shared 2D KB interpolation kernel
     real(kind=c_float),            pointer     :: rmat(:,:,:) => null() ! pointer to real cavgs array
     complex(kind=c_float_complex), pointer     :: cmat(:,:,:) => null() ! pointer to complex cavgs array
     type(matrix_ptrs),             allocatable :: slices(:)             ! pointers to individual slices/cavgs
     real,                          allocatable :: ctfsq(:,:,:)          ! CTF^2 array
     real,                          allocatable :: soft_mask(:,:)        ! convenience soft mask
     logical,                       allocatable :: nyq_mask(:,:)         ! convenience resolution mask
-    integer                                    :: ldim(2)     = 0       ! slice dimension
-    integer                                    :: rshape(2)   = 0       ! slice real space physical dimensions
-    integer                                    :: cshape(2)   = 0       ! slice complex physical dimensions
-    integer                                    :: flims(3,2)  = 0       ! slice non-redundant Fourier limits
-    integer                                    :: nslices     = 0       ! # of slices/cavgs
+    integer                                    :: ldim(2)    = 0        ! slice dimension
+    integer                                    :: rshape(2)  = 0        ! slice real space physical dimensions
+    integer                                    :: cshape(2)  = 0        ! slice complex physical dimensions
+    integer                                    :: flims(3,2) = 0        ! slice non-redundant Fourier limits
+    integer                                    :: nslices    = 0        ! # of slices/cavgs
   contains
     procedure          :: new_stack
     procedure          :: zero, zero_slice

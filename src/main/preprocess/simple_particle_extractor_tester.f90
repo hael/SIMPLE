@@ -380,7 +380,7 @@ contains
         use simple_test_utils, only: assert_real
         !$ use omp_lib,        only: omp_get_max_threads, omp_set_num_threads
         integer,               parameter           :: NX               = 48, NY = 40, NFR = 3, REF_FRAME = 2, NPTCLS = 2
-        integer,               parameter           :: BOXES(3)         = [8,10,10]
+        integer,               parameter           :: BOXES(3) = [8,10,10]
         real,                  parameter           :: SAMPLINGS(3)     = [1.5,1.5,2.0], PIXEL_TOL = 1024. * epsilon(1.)
         integer,               parameter           :: COORDS(2,NPTCLS) = reshape([10,10,24,19], [2,NPTCLS])
         class(ptcl_extractor), allocatable         :: extractor, other, mic_extractor

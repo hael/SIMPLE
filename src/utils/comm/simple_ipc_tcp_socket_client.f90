@@ -46,8 +46,8 @@ end type c_timeval
 
 type :: ipc_tcp_socket_client
     private
-    integer             :: port             = -1
-    integer(kind=c_int) :: fd               = -1
+    integer             :: port = -1
+    integer(kind=c_int) :: fd   = -1
     type(string)        :: server_ips
     type(string)        :: server_ip
     integer             :: retry_backoff_ms = TCP_TIMEOUT_MS !< pause between send_recv_msg retries

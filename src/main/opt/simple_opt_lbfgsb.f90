@@ -3194,7 +3194,6 @@ contains
             stp = stpf
         end subroutine dcstep
 
-
         subroutine dpofa(a,lda,n,info)
             integer  :: lda,n,info
             real(dp) :: a(lda,*)

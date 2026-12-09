@@ -45,9 +45,9 @@ integer, parameter :: JOIN_POLL_US         = 100000 !< polling interval while wa
 ! Per-thread state: task description + pthread bookkeeping
 ! ------------------------------------------------------------------
 type :: worker_thread_args
-    type(qsys_persistent_worker_message_task) :: task_msg !< task being executed
-    type(c_pthread_mutex_t)                   :: mutex    !< guards all mutable fields below
-    type(c_pthread_t)                         :: thread   !< pthread handle
+    type(qsys_persistent_worker_message_task) :: task_msg            !< task being executed
+    type(c_pthread_mutex_t)                   :: mutex               !< guards all mutable fields below
+    type(c_pthread_t)                         :: thread              !< pthread handle
     logical                                   :: started   = .false. !< true after successful pthread_create
     logical                                   :: complete  = .false. !< set by thread on exit
     integer                                   :: nthr      = 0       !< >0 while slot is occupied

@@ -26,22 +26,22 @@ integer, parameter :: WAVE_MSLICE     = 4 !< the exit wave is given (simple_wave
 !! adjoint act at that point under Re<a,b>. The fine grid's real-space origin is its first point
 type :: wave_imaging
     private
-    integer              :: nat      = 0
-    integer              :: R        = 0
-    integer              :: n        = 0
-    integer              :: osf      = 0
-    integer              :: model    = 0
-    complex              :: c        = cmplx(0.,0.) !< the scattering coefficient of the current particle
-    real                 :: wl       = 0.           !< the current particle's wavelength in native pixels
-    type(wave_field)     :: fpsi       !< psi, the exit wave on the fine grid
-    type(wave_field)     :: fpt        !< psi_T, the wave after the lens
-    type(wave_field)     :: fw         !< work field
-    complex, allocatable :: tlens(:,:) !< T P^-1 on the fine grid, FFT order
-    complex, allocatable :: pexit(:,:) !< P on the native disk (Rytov), 1 otherwise
-    real,    allocatable :: fsq(:,:)   !< |k|^2 of the fine grid in native cycles per pixel
-    real,    allocatable :: c2ang(:,:), s2ang(:,:) !< cos and sin of twice the azimuth atan2(k,h) of the fine grid
-    real,    allocatable :: env(:,:)  !< the B-factor envelope of env_bfac at env_smpd
-    complex, allocatable :: pinv(:,:) !< P^-1 on the fine grid, of pexit_wl and pexit_d
+    integer              :: nat   = 0
+    integer              :: R     = 0
+    integer              :: n     = 0
+    integer              :: osf   = 0
+    integer              :: model = 0
+    complex              :: c     = cmplx(0.,0.)        !< the scattering coefficient of the current particle
+    real                 :: wl    = 0.                  !< the current particle's wavelength in native pixels
+    type(wave_field)     :: fpsi                        !< psi, the exit wave on the fine grid
+    type(wave_field)     :: fpt                         !< psi_T, the wave after the lens
+    type(wave_field)     :: fw                          !< work field
+    complex, allocatable :: tlens(:,:)                  !< T P^-1 on the fine grid, FFT order
+    complex, allocatable :: pexit(:,:)                  !< P on the native disk (Rytov), 1 otherwise
+    real,    allocatable :: fsq(:,:)                    !< |k|^2 of the fine grid in native cycles per pixel
+    real,    allocatable :: c2ang(:,:), s2ang(:,:)      !< cos and sin of twice the azimuth atan2(k,h) of the fine grid
+    real,    allocatable :: env(:,:)                    !< the B-factor envelope of env_bfac at env_smpd
+    complex, allocatable :: pinv(:,:)                   !< P^-1 on the fine grid, of pexit_wl and pexit_d
     real                 :: env_bfac = 0., env_smpd = 0.
     real                 :: pexit_wl = 0., pexit_d = 0. !< the wavelength and depth of pexit
     logical              :: l_env    = .false., l_pexit = .false.

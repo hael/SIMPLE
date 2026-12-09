@@ -1813,8 +1813,8 @@ contains
         ! The map's floors (MIN_VOL_CORR, MAX_FSC0143), on the same wurtzite profile: correlation median
         ! 0.979, s 0.003, worst 0.905, admissible to 0.902; FSC median 1.59 A, s 0.97, worst 3.0, admissible
         ! from 4.49 A
-        integer, parameter :: NCONT_ITERS       = 2
-        real,    parameter :: MAX_PAIR_LOSS     = 0.5
+        integer, parameter :: NCONT_ITERS   = 2
+        real,    parameter :: MAX_PAIR_LOSS = 0.5
         integer, parameter :: NREPROJS          = 300, MASKDIAM = 40, NREFINE_ITERS = 3, NTHR = 1
         integer, parameter :: NSPACE            = 5000, NITERS_BETWEEN = 4
         integer, parameter :: TEST_SEED         = 20260923

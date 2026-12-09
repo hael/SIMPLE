@@ -71,10 +71,10 @@ end type ctfparams
 
 ! type for CTF parameters
 type ctfvars
-    real :: smpd    = 0.
-    real :: kv      = 0.
-    real :: cs      = 0.
-    real :: wl      = 0.
+    real :: smpd = 0.
+    real :: kv   = 0.
+    real :: cs   = 0.
+    real :: wl   = 0.
     real :: amp_contr_const
     real :: dfx     = 0.
     real :: dfy     = 0.
@@ -112,10 +112,10 @@ type clust_inpl
 end type clust_inpl
 
 type clust_info
-    integer          :: nptcls      = 0
-    integer          :: pop         = 0
-    integer          :: good_bad    = 0
-    integer          :: scoreclust  = 0
+    integer          :: nptcls     = 0
+    integer          :: pop        = 0
+    integer          :: good_bad   = 0
+    integer          :: scoreclust = 0
     type(clust_inpl) :: algninfo
     real             :: res         = 0.
     real             :: euclid      = 0.

@@ -30,8 +30,8 @@ implicit none
 private
 public :: run_all_strategy3D_cont_tests
 
-integer, parameter :: BOX        = 16, NPTCLS = 6
-integer, parameter :: KFROMTO(2) = [2, BOX/2 - 1]
+integer,  parameter :: BOX        = 16, NPTCLS = 6
+integer,  parameter :: KFROMTO(2)   = [2, BOX/2 - 1]
 ! single-precision Euler angles of the stored poses limit the recovered rotation
 real(dp), parameter :: ROTATION_TOL = 2.e-3_dp
 real,     parameter :: SHIFT_TOL    = 5.e-3

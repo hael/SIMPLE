@@ -146,7 +146,7 @@ contains
         real,              parameter   :: SMPD       = 1.5
         real,              parameter   :: CTRS(3,NB) = reshape([-5., 3., 2., 6., -4., -3.], [3,NB]) !< A from the box centre
         real,              parameter   :: SIGS(NB)   = [2.5, 2.0], AMPS(NB) = [1.0, 0.7]
-        real,              parameter   :: SHIFT_X    = 60. !< A, the negative control's displacement
+        real,              parameter   :: SHIFT_X = 60.                                             !< A, the negative control's displacement
         real,              parameter   :: MASS_FLOOR = 0.999, CONTROL_CEIL = 0.5
         class(parameters), allocatable :: params
         real,              allocatable :: rho(:,:,:), sup(:,:,:), cor(:,:,:)
@@ -606,7 +606,6 @@ contains
         call assert_real(1.0, vol%get([1,1,1]),   EPS, 'mask3D_softavg: constant volume stays constant outside')
         call vol%kill
     end subroutine test_mask3D_semantics
-
 
     !---------------- helpers ----------------
 

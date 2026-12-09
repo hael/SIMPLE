@@ -47,7 +47,7 @@ integer,                           parameter, public             :: MAX_TOKEN_CH
 real(timer_int_kind),              allocatable, public           :: elapsed_times(:)        !< timer loop storage of elapsed times
 real(timer_int_kind),              allocatable, public           :: profile_matrix(:, :)    !< profiler storage of elapsed times for each token
 integer(timer_int_kind),           dimension(MAX_TOKENS), public :: profile_last_timerstamp !< storage of time stamps for profiler
-character(len=MAX_TOKEN_CHARSIZE), dimension(MAX_TOKENS), public :: profile_labels     = ""
+character(len=MAX_TOKEN_CHARSIZE), dimension(MAX_TOKENS), public :: profile_labels = ""
 
 public :: simple_gettime,cast_time_char, timer_int_kind
 public :: tic, tickrate
@@ -70,7 +70,6 @@ contains
         cast_time_char = ctime(arg)
     end function cast_time_char
 
-
     !< Force timestamps and clock rate to zero
     subroutine reset_timer
         last_time_point = INT(0, timer_int_kind)
@@ -82,7 +81,6 @@ contains
         call system_clock(count=tic)
         last_time_point = tic
     end function tic
-
 
     !< The clock now, leaving the module's timer state (last_time_point, the cached rate) untouched:
     !  safe from concurrent threads, unlike tic/toc
@@ -157,7 +155,6 @@ contains
         write (*, '(A,A,A,A,A,A,A)') 'Date: ', date(7:8), '-', date(5:6), '-', date(1:4), '\n'
         write (*, '(A,A,A,A,A,A,A)') 'Time: ', time(1:2), ':', time(3:4), ':', time(5:10), '\n'
     end subroutine now
-
 
     !< in_timer_loop checks the time within a timer loop
     ! It does not start the timer or set the in_loop variable
@@ -451,16 +448,13 @@ contains
         profile_last_timerstamp = INT(0, timer_int_kind)
     end subroutine timer_profile_report
 
-
     !!! Testing I4 system_clock
-
 
     !< Get system_clock timestamp
     integer(kind=4) function tic_i4()
         call system_clock(count=tic_i4)
         last_time_point = INT(tic_i4, timer_int_kind)
     end function tic_i4
-
 
     !< Get the clock tick count per second
     integer(kind=4) function tickrate_i4()

@@ -32,11 +32,11 @@ implicit none
 private
 public :: run_all_starproject_tests
 
-character(len=*), parameter :: TMPDIR = "test_star_tmp"
+character(len=*), parameter :: TMPDIR           = "test_star_tmp"
 ! the origins fixture: particle i alone in stack i, optics group i, at ORIGINS_SMPDS(i) A per pixel
-real, parameter :: ORIGINS_SMPDS(2) = [1.3, 0.9]
-real, parameter :: ORIGINS_PX(2,2)  = reshape([2., -1., -3., 0.5], [2,2]) ! (x|y, particle)
-real, parameter :: ORIGINS_EUL(3,2) = reshape([10., 20., 30., 40., 50., 60.], [3,2])
+real,             parameter :: ORIGINS_SMPDS(2) = [1.3, 0.9]
+real,             parameter :: ORIGINS_PX(2,2)  = reshape([2., -1., -3., 0.5], [2,2]) ! (x|y, particle)
+real,             parameter :: ORIGINS_EUL(3,2) = reshape([10., 20., 30., 40., 50., 60.], [3,2])
 
 !> a particle import in a child: 0 finalised once, 1 finalised twice, 2 exported unfinalised
 type, extends(forked_process) :: star_import_child
@@ -254,7 +254,6 @@ contains
         call assert_int(nexpected, count, "particle export: number of objects == nptcls")
         call starfile_table__delete(tbl)
     end subroutine test_particle_export_readback
-
 
     !=======================================================================
     !  SECTION 1: BASIC TESTS FOR simple_starfile

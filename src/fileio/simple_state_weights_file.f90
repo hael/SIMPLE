@@ -27,9 +27,9 @@ integer,           parameter :: MANIFEST_VERSION             = 2
 integer,           parameter :: NHEADER_WORDS                = 8
 integer(int64),    parameter :: HEADER_BYTES                 = 16_int64 + 8_int64 * NHEADER_WORDS
 !> rows are mixture responsibilities: every weighted row sums to one across the states
-integer, parameter :: STATE_WEIGHTS_KIND_PARTITION = 1
+integer,           parameter :: STATE_WEIGHTS_KIND_PARTITION = 1
 !> rows are kernel coefficients in [0,1] that need not sum to one
-integer, parameter :: STATE_WEIGHTS_KIND_KERNEL = 2
+integer,           parameter :: STATE_WEIGHTS_KIND_KERNEL    = 2
 
 !> The header of one state file; the manifest's identity is repeated so a mixed delivery is detected
 type :: state_weights_file_header

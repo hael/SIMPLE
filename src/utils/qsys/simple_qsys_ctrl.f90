@@ -33,7 +33,7 @@ end interface
 
 !> Poll interval (seconds) of the blocking scheduler loops on batch queues and the persistent
 !! worker backend, whose done files may sit on a shared file system.
-integer, parameter :: SHORTTIME = 1
+integer, parameter :: SHORTTIME     = 1
 !> Poll interval (microseconds) of the blocking scheduler loops on the local queue: a part's done
 !! file appears on the local file system, so the master notices it within 0.1 s instead of 1-2 s.
 integer, parameter :: LOCAL_POLL_US = 100000
@@ -44,38 +44,38 @@ integer, parameter :: LOCAL_POLL_US = 100000
 type qsys_ctrl
     private
     ! --- job scripts and sentinel files ---
-    type(string)                                       :: exec_binary         !< executable launched by every generated script
-    type(string)                                       :: phase_label         !< prg of the current distributed phase, for the one-line completion summary
-    type(string),                      allocatable     :: script_names(:)     !< per-partition script file paths
-    type(string),                      allocatable     :: coarray_job_args(:) !< direct per-partition command arguments for coarray dispatch
-    type(string),                      allocatable     :: jobs_done_fnames(:) !< per-partition completion sentinel file paths
-    type(string),                      allocatable     :: jobs_exit_code_fnames(:) !< per-partition exit-code file paths
-    integer,                           allocatable     :: jobs_last_check(:)       !< per-partition latest liveness check
-    integer,                           allocatable     :: jobs_nmisses(:)          !< per-partition liveness checks in a row that found the job gone
+    type(string)                                       :: exec_binary                      !< executable launched by every generated script
+    type(string)                                       :: phase_label                      !< prg of the current distributed phase, for the one-line completion summary
+    type(string),                      allocatable     :: script_names(:)                  !< per-partition script file paths
+    type(string),                      allocatable     :: coarray_job_args(:)              !< direct per-partition command arguments for coarray dispatch
+    type(string),                      allocatable     :: jobs_done_fnames(:)              !< per-partition completion sentinel file paths
+    type(string),                      allocatable     :: jobs_exit_code_fnames(:)         !< per-partition exit-code file paths
+    integer,                           allocatable     :: jobs_last_check(:)               !< per-partition latest liveness check
+    integer,                           allocatable     :: jobs_nmisses(:)                  !< per-partition liveness checks in a row that found the job gone
     ! --- scheduler state ---
     class(qsys_base),                  pointer         :: myqsys                 => null() !< polymorphic scheduler backend (not owned)
     integer,                           pointer         :: parts(:,:)             => null() !< fromp/top particle ranges for all partitions (not owned)
-    integer                                            :: fromto_part(2)         = 0       !< [first, last] partition index managed by this instance
-    integer                                            :: nparts_tot             = 0       !< total number of partitions across all instances
-    integer                                            :: ncomputing_units       = 0       !< total computing slots available to this instance
-    integer                                            :: ncomputing_units_avail = 0       !< slots currently free for new submissions
-    integer                                            :: nthr_worker            = 1       !< thread slots required per job (persistent worker backend only)
-    integer                                            :: numlen                 = 0       !< zero-padding width for partition index in file names
+    integer                                            :: fromto_part(2)         = 0 !< [first, last] partition index managed by this instance
+    integer                                            :: nparts_tot             = 0 !< total number of partitions across all instances
+    integer                                            :: ncomputing_units       = 0 !< total computing slots available to this instance
+    integer                                            :: ncomputing_units_avail = 0 !< slots currently free for new submissions
+    integer                                            :: nthr_worker            = 1 !< thread slots required per job (persistent worker backend only)
+    integer                                            :: numlen                 = 0 !< zero-padding width for partition index in file names
     ! --- job tracking ---
-    logical,                           allocatable     :: jobs_done(:)          !< .true. once a partition job has finished
-    logical,                           allocatable     :: jobs_submitted(:)     !< .true. once a partition job has been submitted
-    logical,                           allocatable     :: jobs_failed(:)        !< .true. once a partition job exited non-zero or vanished (batch)
+    logical,                           allocatable     :: jobs_done(:)               !< .true. once a partition job has finished
+    logical,                           allocatable     :: jobs_submitted(:)          !< .true. once a partition job has been submitted
+    logical,                           allocatable     :: jobs_failed(:)             !< .true. once a partition job exited non-zero or vanished (batch)
     ! --- streaming state ---
-    class(cmdline),                    allocatable     :: stream_cline_stack(:) !< pending command lines waiting for a free slot
-    class(cmdline),                    allocatable     :: stream_cline_submitted(:)        !< command lines currently running in each slot
-    class(cmdline),                    allocatable     :: stream_cline_done_stack(:)       !< command lines that completed successfully
-    class(cmdline),                    allocatable     :: stream_cline_fail_stack(:)       !< command lines that exited with an error
-    integer                                            :: n_stream_updates       = 0       !< number of times update_queue has been called
-    integer                                            :: cline_stacksz          = 0       !< current number of entries in stream_cline_stack
-    logical                                            :: stream                 = .false. !< .true. when running in streaming (continuous) mode
-    logical                                            :: existence              = .false. !< .true. after new(); .false. after kill()
-    logical                                            :: worker_priority        = .false. !< .true. for high priority workers (persistent worker backend only)
-    procedure(worker_warmup_callback), pointer, nopass :: warmup_callback        => null() !< optional callback used to relaunch workers on warm-up requests
+    class(cmdline),                    allocatable     :: stream_cline_stack(:)      !< pending command lines waiting for a free slot
+    class(cmdline),                    allocatable     :: stream_cline_submitted(:)  !< command lines currently running in each slot
+    class(cmdline),                    allocatable     :: stream_cline_done_stack(:) !< command lines that completed successfully
+    class(cmdline),                    allocatable     :: stream_cline_fail_stack(:) !< command lines that exited with an error
+    integer                                            :: n_stream_updates = 0       !< number of times update_queue has been called
+    integer                                            :: cline_stacksz    = 0       !< current number of entries in stream_cline_stack
+    logical                                            :: stream           = .false. !< .true. when running in streaming (continuous) mode
+    logical                                            :: existence        = .false. !< .true. after new(); .false. after kill()
+    logical                                            :: worker_priority  = .false. !< .true. for high priority workers (persistent worker backend only)
+    procedure(worker_warmup_callback), pointer, nopass :: warmup_callback  => null() !< optional callback used to relaunch workers on warm-up requests
   contains
     ! CONSTRUCTORS
     procedure          :: new

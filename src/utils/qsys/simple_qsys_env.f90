@@ -27,17 +27,17 @@ private
 
 type :: qsys_env
     ! --- public state (read directly by callers) ---
-    integer,            allocatable, public :: parts(:,:)        !< particle ranges [ipart, start/end]
-    type(qsys_ctrl),    public              :: qscripts          !< script controller for the dispatch path
-    type(chash),        public              :: qdescr            !< key/value queue-job description
+    integer,            allocatable, public :: parts(:,:)                !< particle ranges [ipart, start/end]
+    type(qsys_ctrl),    public              :: qscripts                  !< script controller for the dispatch path
+    type(chash),        public              :: qdescr                    !< key/value queue-job description
     ! --- private implementation details ---
-    type(qsys_ctrl),    private             :: base_qscripts     !< script controller for the base/worker-launch path
-    type(string),       private             :: simple_exec_bin   !< fully resolved path to submission executable
-    type(qsys_factory), private             :: qsys_fac_base     !< factory that owns base_qsys
-    type(qsys_factory), private             :: qsys_fac_dispatch !< factory that owns dispatch_qsys
-    class(qsys_base),   pointer, private    :: base_qsys       => null() !< base backend (local/slurm/lsf/…)
-    class(qsys_base),   pointer, private    :: dispatch_qsys   => null() !< dispatch backend (persistent_worker)
-    integer,            private             :: nparts !< number of job partitions
+    type(qsys_ctrl),    private             :: base_qscripts             !< script controller for the base/worker-launch path
+    type(string),       private             :: simple_exec_bin           !< fully resolved path to submission executable
+    type(qsys_factory), private             :: qsys_fac_base             !< factory that owns base_qsys
+    type(qsys_factory), private             :: qsys_fac_dispatch         !< factory that owns dispatch_qsys
+    class(qsys_base),   pointer, private    :: base_qsys     => null()   !< base backend (local/slurm/lsf/…)
+    class(qsys_base),   pointer, private    :: dispatch_qsys => null()   !< dispatch backend (persistent_worker)
+    integer,            private             :: nparts                    !< number of job partitions
     logical,            private             :: existence       = .false. !< .true. after new(); .false. after kill()
     logical,            private             :: worker_priority = .false. !< .true. if tasks should be prioritised when dispatching to workers
   contains

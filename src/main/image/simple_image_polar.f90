@@ -144,7 +144,7 @@ contains
 
     ! keep serial
     module subroutine polarize( self, pdim, pft )
-        class(image), intent(in)    :: self !< image instance to polarize
+        class(image), intent(in)    :: self                         !< image instance to polarize
         integer,      intent(in)    :: pdim(3)
         complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft to be filled
         complex(kind=c_float_complex) :: acc, fcomp

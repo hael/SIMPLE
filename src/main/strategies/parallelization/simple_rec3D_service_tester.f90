@@ -30,14 +30,14 @@ implicit none
 private
 public :: run_all_rec3D_service_lib_tests
 
-integer, parameter :: NTHR    = 4
-integer, parameter :: NSTATES = 2
-real,    parameter :: CORR_LP = 8.0 !< same-frame low-pass of the map correlations (A)
+integer, parameter :: NTHR        = 4
+integer, parameter :: NSTATES     = 2
+real,    parameter :: CORR_LP     = 8.0 !< same-frame low-pass of the map correlations (A)
 ! the weighted map may correlate CORR_MARGIN below the hard one; MASS_RELTOL is not derived
-real, parameter :: CORR_MARGIN = 0.01
-real, parameter :: MASS_RELTOL = 1.e-5
+real,    parameter :: CORR_MARGIN = 0.01
+real,    parameter :: MASS_RELTOL = 1.e-5
 ! beside a weight of one, a weight outside the particle's 95% of energy: it makes no member
-real, parameter :: W_OUTSIDE = 0.2
+real,    parameter :: W_OUTSIDE   = 0.2
 
 type(string) :: root, truth(NSTATES), oritab, stack
 

@@ -144,16 +144,16 @@ type :: prob_readout
     integer                  :: kmax          = 1       !< topk
     logical                  :: l_extras      = .false. !< the insertion table was filled (a cone was open)
     integer                  :: ins_nptcls    = 0, ins_npose = 0, ins_ncapped = 0
-    integer(int64)           :: ins_nelig     = 0_int64
-    real(dp)                 :: ins_wc_sum    = 0.d0    !< the committed weights' sum
+    integer(int64)           :: ins_nelig  = 0_int64
+    real(dp)                 :: ins_wc_sum = 0.d0       !< the committed weights' sum
     integer                  :: view_nptcls   = 0, view_npose = 0, view_nmerged = 0 !< cont_view's extras: particles, basins inserted, extras merged
-    real(dp)                 :: view_wc_sum   = 0.d0 !< the committed basins' weights' sum
+    real(dp)                 :: view_wc_sum   = 0.d0    !< the committed basins' weights' sum
     integer                  :: neff_nrows    = 0
-    real(dp)                 :: neff_sum_draw = 0.d0 !< sum over the kept rows of exp(entropy) at the draw's factor
-    real(dp)                 :: neff_sum_phys = 0.d0 !< the same at factor 1
-    type(prob_state_readout) :: states            !< the dense 3D table's state readout (nstates 0: none)
-    integer                  :: inpl_kmax     = 1 !< in-plane posterior quadrature budget (2D)
-    integer                  :: inpl_mmax     = 0 !< the band's highest angular harmonic at the rim, pi mskdiam / lp
+    real(dp)                 :: neff_sum_draw = 0.d0    !< sum over the kept rows of exp(entropy) at the draw's factor
+    real(dp)                 :: neff_sum_phys = 0.d0    !< the same at factor 1
+    type(prob_state_readout) :: states                  !< the dense 3D table's state readout (nstates 0: none)
+    integer                  :: inpl_kmax     = 1       !< in-plane posterior quadrature budget (2D)
+    integer                  :: inpl_mmax     = 0       !< the band's highest angular harmonic at the rim, pi mskdiam / lp
     integer(int64)           :: inpl_nptcls   = 0_int64 !< particles whose row was evaluated
     integer(int64)           :: inpl_npose    = 0_int64 !< entries inserted (a collapsed particle counts one)
     integer(int64)           :: inpl_nsingle  = 0_int64 !< particles whose quadrature collapsed to one angle
@@ -297,7 +297,7 @@ type :: prob_row_record
     real                 :: wtail     = 0.
     real                 :: lmin      = 0. !< the mode's loss
     real                 :: x_mode    = 0., y_mode = 0.
-    logical              :: has_sh    = .false.
+    logical              :: has_sh = .false.
     integer, allocatable :: inds(:)
     real,    allocatable :: w(:)
   contains
@@ -397,7 +397,7 @@ type :: prob_posterior_stat
     ! the particle, favours that pose. ctrl_nats the same difference a half turn away in-plane, where the
     ! particle's own contribution does not correlate with it: the noise scale of self_nats. iproj_p 0: no
     ! previous pose (a virgin field, an invalid state)
-    integer :: iproj_p  = 0
+    integer :: iproj_p = 0
     real    :: self_nats = 0., ctrl_nats = 0.
 end type prob_posterior_stat
 

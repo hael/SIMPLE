@@ -39,23 +39,23 @@ type, extends(rec_lattice) :: wave_projector
     real                               :: gain         = 1.0 !< g = sqrt(dose a^2)
     real                               :: bfac         = 0.0 !< B-factor of the lens envelope (A^2), unless per particle
     integer                            :: fft_nthreads = 1
-    type(image)                        :: wimg           !< persistent padded work image (keeps its FFTW plans)
-    complex,               allocatable :: cmat_x(:,:,:)  !< packed transform of the current volume
-    complex,               allocatable :: cmat_d(:,:,:)  !< packed transform of the search direction
-    real,                  allocatable :: invenv(:,:,:)  !< KB deapodisation of the native box
-    integer                            :: nsym         = 1
-    real,                  allocatable :: symmats(:,:,:) !< (3,3,nsym), symmats(:,:,1) = I
+    type(image)                        :: wimg               !< persistent padded work image (keeps its FFTW plans)
+    complex,               allocatable :: cmat_x(:,:,:)      !< packed transform of the current volume
+    complex,               allocatable :: cmat_d(:,:,:)      !< packed transform of the search direction
+    real,                  allocatable :: invenv(:,:,:)      !< KB deapodisation of the native box
+    integer                            :: nsym = 1
+    real,                  allocatable :: symmats(:,:,:)     !< (3,3,nsym), symmats(:,:,1) = I
     ! ---- particles ----
-    integer                            :: nptcls       = 0
-    real,                  allocatable :: rotmats(:,:,:) !< (3,3,nptcls)
-    real,                  allocatable :: shifts(:,:)    !< (2,nptcls), native pixels
-    real,                  allocatable :: curvs(:)       !< (nptcls) paraboloid coefficient
-    type(ctfparams),       allocatable :: ctfparms(:)    !< (nptcls), at the native sampling
-    real,                  allocatable :: wts(:)         !< (nptcls) particle weights
-    real,                  allocatable :: bfacs(:)       !< (nptcls) lens B-factors (A^2)
-    type(wave_imaging),    allocatable :: imgs(:)        !< one per thread (the single-scatter models)
-    type(wave_multislice), allocatable :: ms(:)          !< one per thread (multislice)
-    type(pass_work),       allocatable :: work(:)        !< one per thread
+    integer                            :: nptcls = 0
+    real,                  allocatable :: rotmats(:,:,:)     !< (3,3,nptcls)
+    real,                  allocatable :: shifts(:,:)        !< (2,nptcls), native pixels
+    real,                  allocatable :: curvs(:)           !< (nptcls) paraboloid coefficient
+    type(ctfparams),       allocatable :: ctfparms(:)        !< (nptcls), at the native sampling
+    real,                  allocatable :: wts(:)             !< (nptcls) particle weights
+    real,                  allocatable :: bfacs(:)           !< (nptcls) lens B-factors (A^2)
+    type(wave_imaging),    allocatable :: imgs(:)            !< one per thread (the single-scatter models)
+    type(wave_multislice), allocatable :: ms(:)              !< one per thread (multislice)
+    type(pass_work),       allocatable :: work(:)            !< one per thread
     ! ---- gradient accumulator ----
     complex,               allocatable :: gacc(:,:,:)
     logical                            :: l_vol = .false., l_dir = .false., l_grad = .false., exists = .false.

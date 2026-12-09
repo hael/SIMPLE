@@ -406,7 +406,6 @@ contains
                                        'Low-pass limit in Angs{2.3}', &
                                        'lp in Angs{2.3}', .false., 2.3)
 
-
         call lplim_crit%set_param(     'lplim_crit',      'num',    'Low-pass limit FSC criterion', &
                                        'FSC criterion for determining the low-pass limit(0.143-0.5){0.143}', &
                                        'low-pass FSC criterion(0.143-0.5){0.143}', .false., 0.143)
@@ -791,11 +790,9 @@ contains
                                        'Particle image stack', &
                                        'xxx.mrc file with particles', .false., '')
 
-
         call stk_backgr%set_param(      'stk_backgr',      'file',   'background power spectra stack, eg NP_X_background_pspec.mrc', &
                                        'background power spectra stack', &
                                        'xxx.mrc file with bg spectra', .true., '')
-
 
         call stk2%set_param(           'stk2',            'file',   'Second Particle image stack', &
                                        'Particle image stack', &

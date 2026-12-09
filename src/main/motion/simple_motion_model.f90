@@ -16,12 +16,12 @@ integer, parameter :: FILE_VERSION  = 1  ! Version 1 adds flipgain after the gai
 integer, parameter :: MODELSZ       = 18 ! number of the models polynomial coefficients
 
 type :: motion_model
-    class(parameters), pointer     :: p_ptr          => null()
+    class(parameters), pointer     :: p_ptr => null()
     ! Files
     type(string)                   :: file_name
     type(string)                   :: movie
     type(string)                   :: gain
-    character(len=STDLEN)          :: flipgain       = 'no'
+    character(len=STDLEN)          :: flipgain = 'no'
     ! Decoded movie geometry and scaled motion-correction geometry
     real                           :: smpd_movie
     integer                        :: ldim_movie(2)
@@ -45,18 +45,18 @@ type :: motion_model
     real,              allocatable :: frameweights(:)
     ! Local motion & patches
     integer                        :: npatch         = 0, nx_patch=0, ny_patch=0
-    integer                        :: ldim_patch(2)  = 0
-    integer,           allocatable :: patch_bounds(:,:,:,:) ! Patch boundaries
-    real,              allocatable :: patch_coords(:,:,:)   ! Patch center coordinates
-    real,              allocatable :: local_offsets_x(:,:,:), local_offsets_y(:,:,:) ! Local offsets
+    integer                        :: ldim_patch(2) = 0
+    integer,           allocatable :: patch_bounds(:,:,:,:)                            ! Patch boundaries
+    real,              allocatable :: patch_coords(:,:,:)                              ! Patch center coordinates
+    real,              allocatable :: local_offsets_x(:,:,:), local_offsets_y(:,:,:)   ! Local offsets
     real                           :: rmsd_fit(2)    = 0.0
     logical                        :: patch_accepted = .true.
     ! Polynomial models
-    integer                        :: fixed_frame ! Index of reference frame
+    integer                        :: fixed_frame                                      ! Index of reference frame
     real(dp)                       :: model_coeffs_x(MODELSZ), model_coeffs_y(MODELSZ) ! Polynomial model coefficients
     ! outliers
     integer,           allocatable :: outlier_coords(:,:)
-    logical                        :: exists         = .false.
+    logical                        :: exists = .false.
   contains
     procedure          :: new
     procedure          :: add_patches

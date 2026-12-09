@@ -46,7 +46,7 @@ type star_file
     type(star_data)      :: particles3D
     type(star_data)      :: clusters2D
     integer, allocatable :: opticsmap(:)
-    integer, allocatable :: stkmap(:,:) ! per STAR line: (stack id, project particle index, z in stack)
+    integer, allocatable :: stkmap(:,:)                ! per STAR line: (stack id, project particle index, z in stack)
     integer, allocatable :: stkstates(:)
     integer              :: stkptclcount
     integer              :: fd

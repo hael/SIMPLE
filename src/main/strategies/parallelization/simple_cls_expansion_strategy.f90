@@ -27,9 +27,9 @@ public :: create_cls_expansion_strategy
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: FLEX_CLS_NEIGS_DEFAULT = 16       !< rank of the per-class covariance model
-integer,          parameter :: FLEX_CLS_SEED_BASE     = 20260930 !< per-class random seed = base + class index
-real,             parameter :: FLEX_CLS_BAND_FIRST_LP = 20.      !< the band-selection fit stops here at most (A); lp= sets the band
+integer,          parameter :: FLEX_CLS_NEIGS_DEFAULT = 16                             !< rank of the per-class covariance model
+integer,          parameter :: FLEX_CLS_SEED_BASE     = 20260930                       !< per-class random seed = base + class index
+real,             parameter :: FLEX_CLS_BAND_FIRST_LP = 20.                            !< the band-selection fit stops here at most (A); lp= sets the band
 character(len=*), parameter :: FLEX_CLS_MAP_FILE      = 'cls_expansion_class_map.txt'  !< subclass parent local pop neff sep repro
 character(len=*), parameter :: FLEX_CLS_ALLOC_FILE    = 'cls_expansion_allocation.txt' !< class group pop nsub: the split's budget
 character(len=*), parameter :: FLEX_CLS_GROUPS_FBODY  = 'cls_expansion_groups'         !< class-average groups: stacks and table
@@ -1218,7 +1218,7 @@ contains
         real,             intent(in)    :: sep_of_subcls(:)   !< Ashman's D of the parent's split (same for its subclasses)
         real,             intent(in)    :: repro_of_subcls(:) !< cross-half reproducibility of the subclass difference
         integer,          intent(in)    :: pop_even_of_subcls(:), pop_odd_of_subcls(:) !< members in the even, odd half
-        type(string),     intent(in)    :: cavgs_stk !< the sub-class average stack to register
+        type(string),     intent(in)    :: cavgs_stk          !< the sub-class average stack to register
         integer :: i
         call spproj%os_ptcl2D%set_all2single('class',   0)
         call spproj%os_ptcl2D%set_all2single('cluster', 0)

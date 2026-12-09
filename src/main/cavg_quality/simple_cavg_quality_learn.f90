@@ -374,7 +374,6 @@ contains
         end do
     end subroutine require_relational_training_datasets
 
-
     integer function n_feature_policies( context )
         character(len=*), intent(in) :: context
         if( trim(context) == CAVG_QUALITY_CONTEXT_NANO )then
@@ -448,7 +447,6 @@ contains
             if( trim(cavg_quality_feature_family(ifeat, context)) == trim(family) ) mask(ifeat) = .true.
         end do
     end subroutine append_feature_family
-
 
     subroutine feature_policy_indices( ipolicy, context, inds, ninds )
         integer,          intent(in)  :: ipolicy
@@ -655,7 +653,6 @@ contains
             endif
         end do
     end subroutine require_analysis_columns
-
 
     integer function count_trainable_classes( dset )
         type(cavg_quality_training_dataset), intent(in) :: dset
@@ -871,7 +868,6 @@ contains
         call calc_confusion(pred, ref, tp, fp, tn, fn)
         deallocate(pred, ref)
     end subroutine classify_training_dataset_detail
-
 
     subroutine write_cavg_quality_logistic_learn_report( fname, dsets, learned_model, best_score, &
         n_candidates, best_objective )
@@ -1138,7 +1134,6 @@ contains
         call write_evaluate_diagnostic(funit, 'note', 'errors', 'fixed_model', trim(detail))
     end subroutine write_evaluate_diagnostics
 
-
     subroutine write_evaluate_diagnostic( funit, level, param, status, detail )
         integer,          intent(in) :: funit
         character(len=*), intent(in) :: level, param, status, detail
@@ -1169,7 +1164,6 @@ contains
         end do
         write(funit,*)
     end subroutine write_feature_policy_grid
-
 
     subroutine kill_training_datasets( dsets )
         type(cavg_quality_training_dataset), intent(inout) :: dsets(:)

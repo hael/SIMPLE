@@ -71,18 +71,18 @@ end type solve3D_stage_record
 !> the manifest of one completed solve3D or solve3D_addon run
 type :: solve3D_manifest
     private
-    type(string)                            :: fname !< the file it was read from
-    character(len=64)                       :: run_id        = ''
-    character(len=32)                       :: program       = ''
-    logical                                 :: complete      = .false.
-    logical                                 :: eligible      = .false. !< may serve as a frozen input of solve3D_addon
+    type(string)                            :: fname              !< the file it was read from
+    character(len=64)                       :: run_id   = ''
+    character(len=32)                       :: program  = ''
+    logical                                 :: complete = .false.
+    logical                                 :: eligible = .false. !< may serve as a frozen input of solve3D_addon
     ! project and particle-layout identity
-    integer                                 :: nrows         = 0
+    integer                                 :: nrows    = 0
     integer(int64)                          :: layout_digest = 0_int64, stack_digest = 0_int64, optics_digest = 0_int64
     ! the solution
     integer                                 :: nstates = 0, box = 0
     real                                    :: smpd    = 0., mskdiam = 0.
-    character(len=16)                       :: pgrp          = ''
+    character(len=16)                       :: pgrp = ''
     ! effective and provenance values of the base population
     integer                                 :: nsample       = 0, nptcls_eff = 0
     real                                    :: update_frac   = 1.
@@ -102,7 +102,7 @@ type :: solve3D_manifest
     integer(int64),             allocatable :: artifact_digest(:)
     type(string),               allocatable :: artifact_path(:)
     ! a record the text format cannot hold; write refuses to publish
-    character(len=STDLEN)                   :: defect        = ''
+    character(len=STDLEN)                   :: defect = ''
   contains
     ! construction by the completed run
     procedure          :: new

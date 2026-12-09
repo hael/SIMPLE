@@ -40,7 +40,6 @@ public :: run_learn_class_student, learn_class_student_exec, run_class_posterior
 private
 #include "simple_local_flags.inc"
 
-
 contains
 
     ! ===== LEARN_CLASS_STUDENT =====

@@ -190,7 +190,7 @@ contains
 
     !> A shared reference-energy offset changes evidence but cannot change a shift posterior or its resolved mode.
     subroutine test_shiftmap_energy_offset()
-        integer,             parameter           :: NA       = 8
+        integer,             parameter           :: NA = 8
         real(dp),            parameter           :: RHOS(1) = [1.d0], OFFSETS(3) = [0.d0, 1.d0, 8.d0]
         real(dp),            parameter           :: TEMPS(3) = [128.d0, 8192.d0, 1048576.d0], GAP = 0.03125d0
         real(dp),            parameter           :: PROB_TOL = 128.d0*real(epsilon(1.),dp)

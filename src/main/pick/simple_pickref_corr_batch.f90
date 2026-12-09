@@ -17,12 +17,12 @@ type :: pickref_corr_batch
     real,     allocatable :: mic(:,:), refs(:,:), ref_sums(:)
     real,     allocatable :: windows(:,:,:), dots(:,:,:) !< (npix|nrefs, batch_size, team) per thread
     real(dp), allocatable :: sat(:,:), sat2(:,:)
-    real(dp)              :: mic_scale         = 1.0_dp
+    real(dp)              :: mic_scale = 1.0_dp
     real(dp)              :: prepare_seconds   = 0.0_dp, gather_seconds = 0.0_dp
     real(dp)              :: gemm_seconds      = 0.0_dp, reduce_seconds = 0.0_dp
     integer(kind=8)       :: candidates_scored = 0_8
     logical,  allocatable :: ref_valid(:)
-    logical               :: exists            = .false.
+    logical               :: exists = .false.
   contains
     procedure :: new
     procedure :: score_positions

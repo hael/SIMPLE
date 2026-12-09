@@ -32,32 +32,32 @@ real(dp), parameter :: C_DETECT        = 5.0_dp    !< errors a window's scale mu
 type :: dose_series
     private
     integer               :: nwin          = 0, nsh = 0, klo = 0, khi = 0
-    real(dp)              :: kv            = 300._dp
+    real(dp)              :: kv = 300._dp
     real(dp)              :: rscale        = 1._dp, mask_frac = 1._dp
-    real(dp)              :: shell_corr    = 1._dp !< variance inflation of a fit across shells, from their correlation
-    logical               :: l_line        = .true.
-    logical               :: l_paired      = .false.
-    logical               :: l_exists      = .false.
+    real(dp)              :: shell_corr = 1._dp    !< variance inflation of a fit across shells, from their correlation
+    logical               :: l_line     = .true.
+    logical               :: l_paired   = .false.
+    logical               :: l_exists   = .false.
     integer,  allocatable :: nshell(:)             !< (nsh) coefficients per shell in the statistics
-    real(dp), allocatable :: kfreq(:)         !< (nsh) spatial frequency of each shell, 1/A
-    real(dp), allocatable :: dose(:)          !< (nwin) scaled accumulated dose at the window centre
-    real(dp), allocatable :: ddose(:)         !< (nwin) scaled dose span of the window
-    real(dp), allocatable :: sigma2(:,:)      !< (nwin,nsh) one half's noise variance
-    real(dp), allocatable :: prec(:,:)        !< (nwin,nsh) 1/sigma2
-    real(dp), allocatable :: gram(:,:,:)      !< (2*nwin,2*nwin,nsh) Gram matrix of the halves
-    real(dp), allocatable :: cvar(:,:,:)      !< (nwin,nwin,nsh) variance of the cross-half products
-    real(dp), allocatable :: atten(:,:)       !< (nwin,nsh) model-free relative attenuation
-    real(dp), allocatable :: atten_se(:,:)    !< (nwin,nsh) its standard error
-    real(dp), allocatable :: atten_cov(:,:,:) !< (nwin,nwin,nsh) joint attenuation covariance
-    real(dp), allocatable :: bw_cov(:,:)      !< (nwin,nwin) covariance of the measured B-factors
-    real(dp), allocatable :: sigpow(:)        !< (nsh) signal power of window 1
+    real(dp), allocatable :: kfreq(:)              !< (nsh) spatial frequency of each shell, 1/A
+    real(dp), allocatable :: dose(:)               !< (nwin) scaled accumulated dose at the window centre
+    real(dp), allocatable :: ddose(:)              !< (nwin) scaled dose span of the window
+    real(dp), allocatable :: sigma2(:,:)           !< (nwin,nsh) one half's noise variance
+    real(dp), allocatable :: prec(:,:)             !< (nwin,nsh) 1/sigma2
+    real(dp), allocatable :: gram(:,:,:)           !< (2*nwin,2*nwin,nsh) Gram matrix of the halves
+    real(dp), allocatable :: cvar(:,:,:)           !< (nwin,nwin,nsh) variance of the cross-half products
+    real(dp), allocatable :: atten(:,:)            !< (nwin,nsh) model-free relative attenuation
+    real(dp), allocatable :: atten_se(:,:)         !< (nwin,nsh) its standard error
+    real(dp), allocatable :: atten_cov(:,:,:)      !< (nwin,nwin,nsh) joint attenuation covariance
+    real(dp), allocatable :: bw_cov(:,:)           !< (nwin,nwin) covariance of the measured B-factors
+    real(dp), allocatable :: sigpow(:)             !< (nsh) signal power of window 1
     real(dp), allocatable :: cw(:), cw_se(:), bw(:), bw_se(:), bw_star(:), zw(:), grms(:)
-    logical,  allocatable :: l_rejected(:)    !< (nwin) no fit of the window's attenuation
-    real(dp), allocatable :: weight(:,:,:)    !< (nwin,nsh,N_SCHEMES) accumulation weights
-    real(dp), allocatable :: ess(:), abar(:)  !< (nsh) of the model's weights
-    real(dp), allocatable :: cv(:,:)          !< (N_SCHEMES,nsh) mean whitened cross-half prediction error
-    real(dp), allocatable :: dsum(:)          !< (nsh) sum of paired model-minus-control errors
-    real(dp), allocatable :: paired_delta(:)  !< (nsh) paired mean error difference; descriptive only
+    logical,  allocatable :: l_rejected(:)         !< (nwin) no fit of the window's attenuation
+    real(dp), allocatable :: weight(:,:,:)         !< (nwin,nsh,N_SCHEMES) accumulation weights
+    real(dp), allocatable :: ess(:), abar(:)       !< (nsh) of the model's weights
+    real(dp), allocatable :: cv(:,:)               !< (N_SCHEMES,nsh) mean whitened cross-half prediction error
+    real(dp), allocatable :: dsum(:)               !< (nsh) sum of paired model-minus-control errors
+    real(dp), allocatable :: paired_delta(:)       !< (nsh) paired mean error difference; descriptive only
     real(dp), allocatable :: ne_shell(:), ne_se(:) !< (nsh) model-free critical exposure and its error
     real(dp), allocatable :: ne_model_est(:)       !< (nsh) the per-window model's, through the same estimator
     real(dp)              :: b0            = 0._dp, beta = 0._dp, beta_se = 0._dp, tau = 0._dp

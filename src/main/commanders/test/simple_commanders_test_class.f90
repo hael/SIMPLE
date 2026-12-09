@@ -214,7 +214,6 @@ implicit none
 ! lib_<area> are nightly library suites; forked_process and gtk are label
 ! `platform`. SIMPLE_UNIT_ORDER=reverse runs a table backwards: a differing result is a state leak.
 
-
 type, extends(commander_base) :: commander_test_units
   contains
     procedure :: execute      => exec_test_units

@@ -89,11 +89,11 @@ public :: run_all_stream_stage_refpick_tests
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: NTHUMB_MAX          = 20 ! most recent micrograph thumbnails sent to the GUI
+integer,          parameter :: NTHUMB_MAX          = 20                 ! most recent micrograph thumbnails sent to the GUI
 integer,          parameter :: DEFAULT_EXTRACT_BOX = DEFAULT_COARSE_BOX ! smallest extraction box
-integer,          parameter :: STAR_EVERY_NMICS    = 1000            ! below this many micrographs the STAR file is rewritten on every import...
-integer,          parameter :: STAR_STEP_NMICS     = 100             ! ...above it, every this many new micrographs
-character(len=*), parameter :: PICKREFS_JOB_DIR    = 'make_pickrefs' ! the folder of the make_pickrefs job
+integer,          parameter :: STAR_EVERY_NMICS    = 1000               ! below this many micrographs the STAR file is rewritten on every import...
+integer,          parameter :: STAR_STEP_NMICS     = 100                ! ...above it, every this many new micrographs
+character(len=*), parameter :: PICKREFS_JOB_DIR    = 'make_pickrefs'    ! the folder of the make_pickrefs job
 
 ! Components and steps are public so simple_stream_stage_refpick_tester can assemble a stage
 ! and run one step at a time; production code uses new/iterate/finished/finalize/kill.
@@ -114,8 +114,8 @@ type :: stream_stage_refpick
     type(gui_metadata_micrograph)     :: meta_micrograph
     type(gui_metadata_cavg2D)         :: meta_pickrefs
     type(string),     allocatable     :: set_projects(:) ! imported sets (completed folder), in import order
-    type(string),     allocatable     :: restored_sources(:) ! restart: upstream projects for the watcher history
-    type(string)                      :: cwd ! absolute stage directory
+    type(string),     allocatable     :: restored_sources(:)             ! restart: upstream projects for the watcher history
+    type(string)                      :: cwd                             ! absolute stage directory
     integer                           :: n_mics_submitted    = 0         ! micrographs sent to picking
     integer                           :: nptcls_glob         = 0         ! particles of the imported micrographs
     integer                           :: n_failed_jobs       = 0

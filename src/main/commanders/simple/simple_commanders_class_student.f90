@@ -27,7 +27,6 @@ type, extends(commander_base) :: commander_validate_class_student
     procedure :: execute => exec_validate_class_student
 end type commander_validate_class_student
 
-
 contains
 
     !> The teacher's rows of the project's selected particles against the class averages refs at the band lp, with

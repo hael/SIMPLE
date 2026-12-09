@@ -17,13 +17,13 @@ integer, parameter :: NSPACE_SUB_BASE     = 2500
 integer, parameter :: NSPACE_MULTI_MAX    = 2500 ! multi-state cap on nspace
 
 ! Stage transition policy
-integer,          parameter :: GAUREF_LAST_STAGE       = 2 ! stop gaussian filtering after early stages
-integer,          parameter :: ML_REG_START_STAGE      = 3 ! first stage with ml_reg=yes; must match set_refine3D_stage_controls case split
-integer,          parameter :: SYMSRCH_STAGE           = 4 ! search symmetry axis after this stage (3 until 2026-10-17)
-integer,          parameter :: NOSYMSRCH_STAGE         = 3 ! its counterpart in a run that searches no axis
+integer,          parameter :: GAUREF_LAST_STAGE       = 2   ! stop gaussian filtering after early stages
+integer,          parameter :: ML_REG_START_STAGE      = 3   ! first stage with ml_reg=yes; must match set_refine3D_stage_controls case split
+integer,          parameter :: SYMSRCH_STAGE           = 4   ! search symmetry axis after this stage (3 until 2026-10-17)
+integer,          parameter :: NOSYMSRCH_STAGE         = 3   ! its counterpart in a run that searches no axis
 integer,          parameter :: VOL_SUPPLIED_STAGE      = NOSYMSRCH_STAGE + 1 ! first stage for supplied volumes
-integer,          parameter :: PROB_REFINE_STAGE       = 3 ! prob refinement stages 3-5
-integer,          parameter :: STICKY_LAST_STAGE       = 4 ! single state holds its sticky subset through this stage, free from the next
+integer,          parameter :: PROB_REFINE_STAGE       = 3   ! prob refinement stages 3-5
+integer,          parameter :: STICKY_LAST_STAGE       = 4   ! single state holds its sticky subset through this stage, free from the next
 integer,          parameter :: TRAILREC_STAGE_SINGLE   = STICKY_LAST_STAGE + 1 ! single state trails from the first freely sampled stage
 integer,          parameter :: NU_FILTER_STAGE         = 5   ! switch on staged NU filtering (6 until 2026-10-18)
 integer,          parameter :: GOLD_STD_STAGE          = 6   ! first eligible single-state gold-standard stage

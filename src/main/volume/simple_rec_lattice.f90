@@ -49,12 +49,12 @@ type :: rec_lattice
     integer              :: wlims(2)   = 0   !< [lo,hi] canonical period-box wrap range
     integer              :: sq_rim     = 0   !< below this h^2+k^2 a KB window cannot wrap
     integer, allocatable :: wrap(:)          !< cyci_1d over every index a KB window can reach
-    integer              :: hlims(2)   = 0   !< first-index bounds of a half accumulator: margin rows, h >= 0, mate, sink
+    integer              :: hlims(2) = 0     !< first-index bounds of a half accumulator: margin rows, h >= 0, mate, sink
     integer, allocatable :: hrow(:)          !< a tap's h (wrap's domain) -> its row in a half accumulator, see new_lattice
     real,    allocatable :: dep1d(:)         !< 1D deposition envelope of the padded lattice
     real,    allocatable :: mask(:,:,:)      !< hard solve support P (window > 0)
     real,    allocatable :: window(:,:,:)    !< soft output window; the shipped map is window*u
-    logical              :: l_mask     = .false.
+    logical              :: l_mask = .false.
   contains
     procedure :: new_lattice
     procedure :: set_window_sphere

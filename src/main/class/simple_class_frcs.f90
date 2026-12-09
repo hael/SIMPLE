@@ -17,11 +17,11 @@ type class_frcs
     integer           :: headsz       = 0
     integer           :: hpind_frc    = 0
     real              :: file_header(4)
-    real              :: smpd         = 0.0
-    real              :: dstep        = 0.0
+    real              :: smpd  = 0.0
+    real              :: dstep = 0.0
     real, allocatable :: res4frc_calc(:)
     real, allocatable :: frcs(:,:,:)
-    logical           :: exists       = .false.
+    logical           :: exists = .false.
   contains
     ! constructor
     procedure          :: new

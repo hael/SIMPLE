@@ -50,8 +50,8 @@ end type s2d_delegate
 
 ! one window run, shared with the GTK handlers through their user data
 type :: s2d_window
-    type(cls2D_selection), pointer     :: sel     => null()
-    type(stack_display),   pointer     :: disp    => null()
+    type(cls2D_selection), pointer     :: sel  => null()
+    type(stack_display),   pointer     :: disp => null()
     character(len=:),      allocatable :: projname, projfile
     type(s2d_delegate)                 :: dlg
     type(gtkui_image_grid)             :: grid

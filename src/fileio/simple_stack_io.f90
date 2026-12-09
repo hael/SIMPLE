@@ -17,8 +17,8 @@ type stack_io
     type(image)                 :: buffer
     type(imgfile)               :: ioimg
     integer                     :: nptcls          = 0, fromp = 0, top = 0, bufsz = 0, n_in_buf = 0
-    integer                     :: ldim(3)         = [0,0,0]
-    real                        :: smpd            = 0.
+    integer                     :: ldim(3) = [0,0,0]
+    real                        :: smpd    = 0.
     logical                     :: ft              = .false., l_read = .false., l_open = .false.
   contains
     procedure, private :: open_box, open_ldim

@@ -48,27 +48,27 @@ use simple_test_state_fixture, only: state_fixture, FIX_SEARCH, FIX_KNOWN
 implicit none
 #include "simple_local_flags.inc"
 
-integer, parameter :: NSTATES = 3
-integer, parameter :: NPTCLS  = 3000
+integer,          parameter :: NSTATES                 = 3
+integer,          parameter :: NPTCLS                  = 3000
 ! The class averages: about 600 in all, each with even and odd halves that are
 ! independent noise realisations of the same state, view and shift, no CTF, small shift errors. Each
 ! half at SNR 2.5 makes the imported image (their average) SNR 5: 600 images of SNR 5 carry about
 ! the signal of the particle route's 3 000 particles of SNR 1
-integer, parameter :: NCAVGS        = 600 !< the simulated images imported as class averages
-real,    parameter :: CAVG_SNR      = 2.5 !< of each half of an imported image
-real,    parameter :: CAVG_SHERR    = 1.0 !< pixels: the largest shift of an image (both halves share it)
-integer, parameter :: NSHUFFLE      = 1000
-integer, parameter :: GOLD_STD_3D   = 9   ! past the 8 solve3D stages: no gold-standard stage (single state only)
-real,    parameter :: POPS(NSTATES) = [0.5, 0.3, 0.2]
-real,    parameter :: SNR           = 1.0
+integer,          parameter :: NCAVGS                  = 600 !< the simulated images imported as class averages
+real,             parameter :: CAVG_SNR                = 2.5 !< of each half of an imported image
+real,             parameter :: CAVG_SHERR              = 1.0 !< pixels: the largest shift of an image (both halves share it)
+integer,          parameter :: NSHUFFLE                = 1000
+integer,          parameter :: GOLD_STD_3D             = 9   ! past the 8 solve3D stages: no gold-standard stage (single state only)
+real,             parameter :: POPS(NSTATES)           = [0.5, 0.3, 0.2]
+real,             parameter :: SNR                     = 1.0
 ! the hard profile: the tetramer and the tetramer with chain D rotated by 10 degrees
-integer, parameter :: HARD_NSTATES            = 2
-real,    parameter :: HARD_POPS(HARD_NSTATES) = [0.8, 0.2]
-real,    parameter :: HARD_SNR                = 0.5
-real,    parameter :: DOCK_HP                 = 40. !< A, the docking band
-real,    parameter :: DOCK_LP                 = 10.
-real,    parameter :: DIFF_FRAC               = 0.1 !< the difference mask: where two truths differ by this fraction of the larger maximum,
-integer, parameter :: DIFF_DILATE             = 1   !< dilated by this many pixels
+integer,          parameter :: HARD_NSTATES            = 2
+real,             parameter :: HARD_POPS(HARD_NSTATES) = [0.8, 0.2]
+real,             parameter :: HARD_SNR                = 0.5
+real,             parameter :: DOCK_HP                 = 40. !< A, the docking band
+real,             parameter :: DOCK_LP                 = 10.
+real,             parameter :: DIFF_FRAC               = 0.1 !< the difference mask: where two truths differ by this fraction of the larger maximum,
+integer,          parameter :: DIFF_DILATE             = 1   !< dilated by this many pixels
 ! The state labels of the de novo multi-state routes (shc, cavgs) are reported, a robustness profile: a
 ! single run may merge or lose a state, so whether every true state is resolved
 ! is a success, held over 20 seeds by test=profile. The labels of the states and consensus routes are
@@ -83,8 +83,8 @@ integer, parameter :: DIFF_DILATE             = 1   !< dilated by this many pixe
 ! Both stay admissible on the profile of the merged code (2026-10-19, msw_t8_shc): rotation median
 ! 1.83 deg, s 0.065, worst 1.99, admissible from 2.05; shift median 0.075 px, s 0.008, worst 0.082,
 ! admissible from 0.098.
-real, parameter :: SHC_MAX_ROT_ERR = 2.5
-real, parameter :: SHC_MAX_SH_ERR  = 0.15
+real,             parameter :: SHC_MAX_ROT_ERR         = 2.5
+real,             parameter :: SHC_MAX_SH_ERR          = 0.15
 ! Ceilings of the poses and shifts of the class-average route (cavgs), from its profile of 2026-10-18
 ! (scratch/keep/profiles/phase5/ms_cavgs, 20 seed offsets at 8 threads):
 ! median rotation error median 1.79 deg, s 0.35, worst 3.92, admissible from 4.27; median shift error
@@ -92,8 +92,8 @@ real, parameter :: SHC_MAX_SH_ERR  = 0.15
 ! zero shifts by about 0.6 px (the simulated shifts are uniform within one pixel). Both stay admissible on
 ! the profile of the merged code (2026-10-19, msw_t8_cavgs): rotation median 1.82 deg, s 0.25, worst
 ! 2.86, admissible from 3.11; shift median 0.092 px, s 0.012, worst 0.258, admissible from 0.270.
-real, parameter :: CAVGS_MAX_ROT_ERR = 4.5
-real, parameter :: CAVGS_MAX_SH_ERR  = 0.40
+real,             parameter :: CAVGS_MAX_ROT_ERR       = 4.5
+real,             parameter :: CAVGS_MAX_SH_ERR        = 0.40
 ! The states route (refine3D_states) resolves every state in all 20 runs of its profile of
 ! 2026-10-18 (scratch/keep/profiles/phase5/ms_states, 8 threads, after the flex_pca population-floor
 ! fix), so its labels, maps and poses are gated again, by the floor rule:
@@ -107,9 +107,9 @@ real, parameter :: CAVGS_MAX_SH_ERR  = 0.40
 ! worst 0.9977 (s 0.0006), accuracy worst 0.9993, smallest recall worst 0.9987, population error worst
 ! 0.0007, margin median 0.450, worst 0.446, rotation median 1.44 deg, worst 1.52 (s 0.02), shift worst
 ! 0.051 px
-real, parameter :: STATES_MIN_ARI      = 0.99, STATES_MIN_ACC = 0.99, STATES_MIN_RECALL = 0.99
-real, parameter :: STATES_MAX_POP_ERR  = 0.01, STATES_MIN_MARGIN = 0.40
-real, parameter :: STATES_MAX_ROT_ERR  = 2.0,  STATES_MAX_SH_ERR = 0.10
+real,             parameter :: STATES_MIN_ARI      = 0.99, STATES_MIN_ACC = 0.99, STATES_MIN_RECALL = 0.99
+real,             parameter :: STATES_MAX_POP_ERR  = 0.01, STATES_MIN_MARGIN = 0.40
+real,             parameter :: STATES_MAX_ROT_ERR  = 2.0,  STATES_MAX_SH_ERR = 0.10
 ! The fractions of 20 seed offsets in which a de novo route must resolve every true state:
 ! the count k observed in its profile less three binomial standard deviations
 ! (sqrt(20 p (1-p)), p = k/20), rounded down, over 20. The profiles of 2026-10-19 at 8 threads
@@ -117,7 +117,7 @@ real, parameter :: STATES_MAX_ROT_ERR  = 2.0,  STATES_MAX_SH_ERR = 0.10
 ! cavgs 9 of 20, so 9 - 3 x 2.22 = 2.3, floor 2 (0.10). The shuffled-label control resolved every
 ! state in none of the runs of either. In every run of both profiles the path assertions, the checks
 ! and the pose ceilings held, so the nightly keeps them as gates
-real, parameter :: SHC_RESOLVED_FLOOR = 0.30, CAVGS_RESOLVED_FLOOR = 0.10
+real,             parameter :: SHC_RESOLVED_FLOOR = 0.30, CAVGS_RESOLVED_FLOOR = 0.10
 ! The consensus route (gated on what holds run to run, by the floor rule) resolved
 ! every true state in all 40 runs of its profiles of 2026-10-19 (scratch/keep/profiles/phase8/
 ! msw_t8_consensus and msw_t1_consensus, 20 seed offsets each at 8 threads and at one thread), so the
@@ -141,8 +141,8 @@ real, parameter :: SHC_RESOLVED_FLOOR = 0.30, CAVGS_RESOLVED_FLOOR = 0.10
 !   90 deg: ceiling 2.5; median shift error 0.073 px, 0.008, 0.086; 0.072, 0.007, 0.086: from 0.096,
 !   zero shifts err by about 2 px: ceiling 0.15.
 ! The maintainer's Mac has not profiled this route yet.
-real, parameter :: CONSENSUS_LABEL_FLOORS(5) = [0.40, 0.70, -1., 0.30, -1.]
-real, parameter :: CONSENSUS_MAX_ROT_ERR     = 2.5, CONSENSUS_MAX_SH_ERR = 0.15
+real,             parameter :: CONSENSUS_LABEL_FLOORS(5) = [0.40, 0.70, -1., 0.30, -1.]
+real,             parameter :: CONSENSUS_MAX_ROT_ERR     = 2.5, CONSENSUS_MAX_SH_ERR = 0.15
 ! The label-recovery route (labels): one refine3D refine=prob block from the true poses and random
 ! balanced labels, at a fixed band and direction count (the direction count of solve3D's stages 3-4)
 ! and an iteration budget that leaves the annealing tail (PROB_BETA_TAIL iterations) its room after a
@@ -163,20 +163,20 @@ real, parameter :: CONSENSUS_MAX_ROT_ERR     = 2.5, CONSENSUS_MAX_SH_ERR = 0.15
 ! ceiling 2.0; median shift error 0.0574 px, 0.0033, 0.0612, from 0.0674 (zero shifts about 2 px):
 ! ceiling 0.10
 integer,          parameter :: LABELS_NSPACE          = 1000
-real,             parameter :: LABELS_LP              = 8. !< A
+real,             parameter :: LABELS_LP              = 8.   !< A
 integer,          parameter :: LABELS_MAXITS          = 10
 real,             parameter :: LABELS_UPDATE_FRAC     = 0.9
 real,             parameter :: LABELS_RESOLVED_FLOOR  = 0.30
 real,             parameter :: LABELS_LABEL_FLOORS(5) = [0.70, 0.75, -1., 0.30, -1.]
 real,             parameter :: LABELS_MAX_ROT_ERR     = 2.0, LABELS_MAX_SH_ERR = 0.10
-character(len=*), parameter :: LABELS_START           = 'states_start.txt' !< the drawn labels, as refine3D prints its iterations'
-integer,          parameter :: ASSIGNMENT_NPTCLS      = 1500
-integer,          parameter :: ASSIGNMENT_NSPACE      = 2500
-integer,          parameter :: ASSIGNMENT_NSPACE_SUB  = 500
-integer,          parameter :: ASSIGNMENT_MAXITS      = 1
-integer,          parameter :: ASSIGNMENT_NPARTS      = 2
-real,             parameter :: ASSIGNMENT_SNR         = 2.0
-real,             parameter :: ASSIGNMENT_LP          = 8.0
+character(len=*), parameter :: LABELS_START          = 'states_start.txt' !< the drawn labels, as refine3D prints its iterations'
+integer,          parameter :: ASSIGNMENT_NPTCLS     = 1500
+integer,          parameter :: ASSIGNMENT_NSPACE     = 2500
+integer,          parameter :: ASSIGNMENT_NSPACE_SUB = 500
+integer,          parameter :: ASSIGNMENT_MAXITS     = 1
+integer,          parameter :: ASSIGNMENT_NPARTS     = 2
+real,             parameter :: ASSIGNMENT_SNR        = 2.0
+real,             parameter :: ASSIGNMENT_LP         = 8.0
 character(len=*), parameter :: SUITES = 'assignment, labels, cavgs, shc, states, consensus, labels_identical, '//&
     &'cavgs_identical, shc_identical, states_identical, consensus_identical, hard_labels, hard_cavgs, hard_shc, '//&
     &'hard_states, hard_consensus, cavgs_single, cavgs_as_particles'

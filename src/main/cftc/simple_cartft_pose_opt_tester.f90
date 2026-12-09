@@ -14,11 +14,11 @@ use simple_type_defs,         only: ctfparams, CTFFLAG_NO, OBJFUN_CC, OBJFUN_EUC
 use simple_test_utils
 implicit none
 
-integer,  parameter :: TEST_BOX       = 24
-integer,  parameter :: SMALL_BOX      = 16
-real(dp), parameter :: ORTHOGONAL_TOL = 2.e-12_dp
-real(dp), parameter :: ROTATION_TOL   = 8.e-4_dp
-real(dp), parameter :: SHIFT_TOL      = 2.e-3_dp
+integer,  parameter :: TEST_BOX        = 24
+integer,  parameter :: SMALL_BOX       = 16
+real(dp), parameter :: ORTHOGONAL_TOL  = 2.e-12_dp
+real(dp), parameter :: ROTATION_TOL    = 8.e-4_dp
+real(dp), parameter :: SHIFT_TOL       = 2.e-3_dp
 ! the seed rotations come from single-precision Euler angles, orthonormal to ~1e-7; the
 ! trace form of the geodesic distance used as the expected value then carries an error of
 ! about 1e-7*3/sin(angle), 3e-6 rad at the 1.8 degree pose update of the fixture

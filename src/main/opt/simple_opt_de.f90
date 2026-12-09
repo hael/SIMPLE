@@ -13,14 +13,12 @@ integer, parameter :: N_COMMON = 100, N_GENERAL = 136,    N_VALLEY = 126,    N_M
 real,    parameter :: F_COMMON = 0.5, F_GENERAL = 0.2790, F_VALLEY = 0.4027, F_MULTIMODAL = 0.3976, F_FLAT = 0.5860
 real,    parameter :: X_COMMON = 0.5, X_GENERAL = 0.9813, X_VALLEY = 0.9211, X_MULTIMODAL = 0.9794, X_FLAT = 0.3345
 
-
-
 type, extends(optimizer) :: opt_de
     private
-    real, allocatable :: pop(:,:) !< solution vector population
-    real, allocatable :: costs(:) !< costs
-    integer           :: best     !< index of best population member
-    integer           :: worst    !< index of worst population member
+    real, allocatable :: pop(:,:)              !< solution vector population
+    real, allocatable :: costs(:)              !< costs
+    integer           :: best                  !< index of best population member
+    integer           :: worst                 !< index of worst population member
     real              :: F      = F_MULTIMODAL !< amplification factor
     real              :: CR     = X_MULTIMODAL !< cross-over rate
     logical           :: exists = .false.      !< to indicate existence

@@ -23,7 +23,6 @@ private
 !> the KB window width of the particle-plane samplers (the polar bank's 2D gather)
 integer, parameter :: LATENT_WDIM = 2 * ceiling(KBWINSZ - 0.5) + 1
 
-
 contains
 
     !> The mean's and the basis volumes' central sections (S) at the samples of plane fpl_ref (orientation o),

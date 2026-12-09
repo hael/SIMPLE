@@ -34,7 +34,7 @@ public :: run_all_sigma2_bootstrap_tests
 character(len=*), parameter :: PROJ_FNAME  = 'tmp_sigma2_bootstrap_tester.simple'
 character(len=*), parameter :: SIGMA_FNAME = 'tmp_sigma2_bootstrap_tester_sigma2.bin'
 integer,          parameter :: NPTCLS      = 12, BOX = 8, KTO = 4 ! shells 1..fdim(BOX)-1
-real,             parameter :: SMPD        = 1.3
+real,             parameter :: SMPD = 1.3
 
 contains
 

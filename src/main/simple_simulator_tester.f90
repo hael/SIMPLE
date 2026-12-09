@@ -23,11 +23,11 @@ private
 public :: run_all_simulator_tests
 #include "simple_local_flags.inc"
 
-integer, parameter :: BOX    = 64
+integer, parameter :: BOX = 64
 real,    parameter :: SMPD   = 1.0, KV = 300., CS = 2.7, FRACA = 0.1, DOSE = 40.
-real,    parameter :: S_BLOB = 2.0
+real,    parameter :: S_BLOB      = 2.0
 ! the lattice's interpolation error against an exact reference (TOL_GOLDEN of the wave projector tests)
-real, parameter :: TOL_LATTICE = 1.10e-2
+real,    parameter :: TOL_LATTICE = 1.10e-2
 
 contains
 

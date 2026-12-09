@@ -13,8 +13,8 @@ public :: run_all_tseries_denoise_tests
 
 integer, parameter :: NX = 24, NY = 16, NFRAMES = 24
 ! Two single-precision transforms and the kernel reductions, with amplitude bounded by five.
-real, parameter :: FFT_TOL  = 64.*epsilon(1.)*5., SMPD = 1.
-real, parameter :: NOISE_SD = 0.2, ERROR_RATIO_MAX = 0.95
+real,    parameter :: FFT_TOL  = 64.*epsilon(1.)*5., SMPD = 1.
+real,    parameter :: NOISE_SD = 0.2, ERROR_RATIO_MAX = 0.95
 
 contains
 

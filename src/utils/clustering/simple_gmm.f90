@@ -42,7 +42,7 @@ type gmm
     real(dp), allocatable :: pival(:)           !< (k) mixing proportions
     real(dp), allocatable :: resp(:,:)          !< (n,k) responsibilities
     real(dp), allocatable :: nresp(:)           !< (k) responsibility mass
-    logical               :: exists     = .false.
+    logical               :: exists = .false.
   contains
     procedure          :: new
     procedure          :: fit

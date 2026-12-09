@@ -34,11 +34,11 @@ public :: covariance_kfromto, orthonormalize_representatives, align_basis_to_ref
 public :: basis_vols_from_images, deflate_against_basis, cross_half_subspace_angles, COV_EIG_REL_FLOOR, COV_MAX_DTILDE
 public :: COV_DEFAULT_DTILDE, COV_SAMPLES_PER_PARAM, COV_UNIT_CONTRAST, COV_PROBE_META
 
-real(dp), parameter :: COV_EIG_REL_FLOOR = 1.0d-6
+real(dp),         parameter :: COV_EIG_REL_FLOOR     = 1.0d-6
 ! Calibration estimates two global scalars; 20k particles keeps the master-only pass bounded.
-integer, parameter :: COV_CALIB_MAX_PTCLS = 20000
+integer,          parameter :: COV_CALIB_MAX_PTCLS   = 20000
 ! Rank cap on the orthonormalised representative subspace (orthonormalize_representatives).
-integer, parameter :: COV_MAX_DTILDE = 320
+integer,          parameter :: COV_MAX_DTILDE        = 320
 ! Default column-subspace dimension, applied as a min against the memory budget so the rank follows
 ! the data rather than free RAM.
 integer,          parameter :: COV_DEFAULT_DTILDE    = 128
@@ -47,7 +47,6 @@ logical,          parameter :: COV_UNIT_CONTRAST     = .true.
 character(len=*), parameter :: COV_PROBE_META        = 'flex_pca_probe.txt'
 
 character(len=*), parameter :: MEAN_SCALE_FNAME = 'flex_pca_mean_scale.bin'
-
 
 contains
 

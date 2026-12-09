@@ -192,7 +192,6 @@ contains
             &'zero shift limit keeps the automatic plan')
     end subroutine test_trslim_override
 
-
     !---------------- FSC weightings ----------------
 
     ! fsc2optlp = 2f/(1+f) (zero for f <= 0, capped at 0.99999); fsc2cref = its square root (Rosenthal &

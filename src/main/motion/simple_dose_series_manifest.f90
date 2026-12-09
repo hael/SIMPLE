@@ -13,7 +13,7 @@ public :: dose_series_manifest
 character(len=*), parameter :: VERSION_LINE = '# SIMPLE dose series 1'
 integer,          parameter :: LINE_CHUNK   = 1024, MAX_LINE = 65536, MAX_PATH = 4095
 real(dp),         parameter :: SMPD_ATOL    = 1.e-4_dp, VALUE_RTOL = 1.e-5_dp, KV_ATOL = 1.e-3_dp
-real(dp),         parameter :: ANGLE_ATOL   = 1.e-3_dp
+real(dp),         parameter :: ANGLE_ATOL = 1.e-3_dp
 
 type :: dose_window
     type(string) :: even, odd

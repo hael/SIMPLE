@@ -32,7 +32,7 @@ end type flex_tree_model
 
 ! Reports carry split/site evidence; small state-tree merge statistics stay directly accessible.
 type :: flex_tree_decision
-    integer                   :: outcome         = TREE_UNASSESSED
+    integer                   :: outcome = TREE_UNASSESSED
     type(string)              :: reason
     type(string), allocatable :: reports(:)
     logical                   :: has_merge_stats = .false.

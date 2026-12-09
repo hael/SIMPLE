@@ -50,9 +50,9 @@ real,             parameter :: CAVG_RELATIONAL_DEFAULT_CORR_HP           = 100.0
 real,             parameter :: CAVG_RELATIONAL_DEFAULT_CORR_LP           = 15.0
 real,             parameter :: CAVG_RELATIONAL_DEFAULT_CORR_TRS          = 10.0
 ! nano: high-pass below the particle, low-pass at the lattice, shift range in pixels
-real, parameter :: CAVG_RELATIONAL_NANO_CORR_HP  = 15.0
-real, parameter :: CAVG_RELATIONAL_NANO_CORR_LP  = 1.5
-real, parameter :: CAVG_RELATIONAL_NANO_CORR_TRS = 3.0
+real,             parameter :: CAVG_RELATIONAL_NANO_CORR_HP              = 15.0
+real,             parameter :: CAVG_RELATIONAL_NANO_CORR_LP              = 1.5
+real,             parameter :: CAVG_RELATIONAL_NANO_CORR_TRS             = 3.0
 
 ! Class-average quality contexts select the hard gates that run before the
 ! logistic model:

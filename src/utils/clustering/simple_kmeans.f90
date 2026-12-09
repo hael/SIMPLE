@@ -24,7 +24,7 @@ type kmeans
     integer               :: nchanged = 0 !< reassignments on the last iteration of the last cluster call
     real(dp), allocatable :: X(:,:)       !< (n,d) points
     real(dp), allocatable :: wdim(:)      !< (d) per-dimension weights of the squared distance
-    logical               :: exists   = .false.
+    logical               :: exists = .false.
   contains
     procedure :: new
     procedure :: cluster

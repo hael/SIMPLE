@@ -63,7 +63,6 @@ contains
         call add_ui_program('postprocess', postprocess, prgtab, UI_CATEGORY)
     end subroutine new_postprocess
 
-
     subroutine new_enhance( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         call enhance%new(&

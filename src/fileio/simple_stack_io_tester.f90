@@ -27,9 +27,9 @@ implicit none
 private
 public :: run_all_stack_io_tests
 
-integer, parameter :: BOX   = 16 ! box size of the small synthetic stacks
-integer, parameter :: NIMGS = 5  ! odd, so a buffer of two ends in a partial flush/refill
-integer, parameter :: BUFSZ = 2
+integer,          parameter :: BOX               = 16 ! box size of the small synthetic stacks
+integer,          parameter :: NIMGS             = 5  ! odd, so a buffer of two ends in a partial flush/refill
+integer,          parameter :: BUFSZ             = 2
 ! 1025**2 * 2 elements exceed two float16 write buffers (FLOAT16_WRITE_BUFFER_ELEMS = 1024**2 in
 ! simple_imgfile) and 1025 does not divide the buffer length, so every row boundary case of the
 ! chunked float16 writer is exercised: two full flushes and a partial tail
@@ -47,10 +47,10 @@ character(len=*), parameter :: ROUND_STACK       = 'tmp_stack_io_float16_roundin
 character(len=*), parameter :: F16_IMAGE         = 'tmp_stack_io_float16_image.mrc'
 character(len=*), parameter :: F16_BOUNDS        = 'tmp_stack_io_float16_boundaries.mrc'
 ! discrete reads: twelve stacks of four images, three stacks open and read concurrently
-integer, parameter :: DSTK_NSTKS = 12, DSTK_NIMGS = 4, DSTK_WINDOW = 3
+integer,          parameter :: DSTK_NSTKS = 12, DSTK_NIMGS = 4, DSTK_WINDOW = 3
 ! read session: stacks of 1, 5 and 200 images; a large-box stack for the gap budget
-integer, parameter :: SESS_NIMGS(3) = [1, 5, 200]
-integer, parameter :: NMANY_STKS    = 20 ! more stacks than the read streams of any device (16 at most)
+integer,          parameter :: SESS_NIMGS(3) = [1, 5, 200]
+integer,          parameter :: NMANY_STKS    = 20     ! more stacks than the read streams of any device (16 at most)
 
 ! a child whose read must stop it: a stack of another box, a missing or truncated stack, or descriptors exhausted
 integer, parameter :: FAIL_BOX = 1, FAIL_MISSING = 2, FAIL_TRUNCATED = 3, FAIL_NOFILES = 4
@@ -284,7 +284,6 @@ contains
         call source%kill
         call actual%kill
     end subroutine test_float16_chunked_roundtrip
-
 
     !> values that float16 cannot hold are rounded half to even; the bits on disk are the IEEE half encodings
     subroutine test_float16_rounding_and_payload()

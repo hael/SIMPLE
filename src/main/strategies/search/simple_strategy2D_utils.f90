@@ -21,9 +21,9 @@ private
 #include "simple_local_flags.inc"
 
 ! objective function weights
-real, private, parameter :: W_HIST_SIG   = 0.5, W_POW_SIG=(1. - W_HIST_SIG)
-real, private, parameter :: W_SIG        = 0.5, W_CC=0.2, W_RES=0.3
-real, private, parameter :: W_SCORE_HOMO = 0.2, W_SCORE_RES=0.5, W_SCORE_CLUST=0.3
+real,    private, parameter :: W_HIST_SIG   = 0.5, W_POW_SIG=(1. - W_HIST_SIG)
+real,    private, parameter :: W_SIG        = 0.5, W_CC=0.2, W_RES=0.3
+real,    private, parameter :: W_SCORE_HOMO = 0.2, W_SCORE_RES=0.5, W_SCORE_CLUST=0.3
 ! common control params
 integer, private, parameter :: NHISTBINS = 128
 real,    private, parameter :: HP_SPEC   = 20., LP_SPEC=6.

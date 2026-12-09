@@ -17,8 +17,8 @@ private
 !> the device's route: the fill's stages tile by tile, the dense rows of a tile on the calculator's device
 type, extends(eul_prob_fill) :: eul_prob_fill_tiles
     private
-    type(eul_prob_slot), allocatable :: slots(:) !< a thread's slot
-    class(pftc_tile),    allocatable :: tile     !< the open tile
+    type(eul_prob_slot), allocatable :: slots(:)              !< a thread's slot
+    class(pftc_tile),    allocatable :: tile                  !< the open tile
     logical,             allocatable :: l_disk(:), l_prior(:) !< a particle of the tile: the disk's box, the shift prior
     integer                          :: capacity = 0          !< the particles of one half a tile holds
   contains

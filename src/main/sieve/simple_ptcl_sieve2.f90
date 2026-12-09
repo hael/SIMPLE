@@ -31,11 +31,11 @@ type :: sieve2_settings
     real(dp)             :: junk_thres     = SIEVE2_JUNK_THRES
     real                 :: round_old_frac = SIEVE2_ROUND_OLD_FRAC
     real                 :: freeze_corr    = SIEVE2_FREEZE_CORR !< above 1 the references never freeze
-    integer              :: nparts         = 0             !< the children's parts; 0 runs them in shared memory
-    real                 :: mskdiam        = 0.            !< the mask diameter (A, mskdiam); 0: the seed's solve2D estimates it
-    real                 :: lpstop         = SIEVE2_LPSTOP !< the alignment's finest low-pass limit (A, lpstop)
-    logical              :: final_restore  = .false.       !< restore_cavgs: a frozen last round restores the references
-    integer, allocatable :: retrain_rounds(:) !< greedy rounds after which the student is trained again (retrain)
+    integer              :: nparts         = 0                  !< the children's parts; 0 runs them in shared memory
+    real                 :: mskdiam        = 0.                 !< the mask diameter (A, mskdiam); 0: the seed's solve2D estimates it
+    real                 :: lpstop         = SIEVE2_LPSTOP      !< the alignment's finest low-pass limit (A, lpstop)
+    logical              :: final_restore  = .false.            !< restore_cavgs: a frozen last round restores the references
+    integer, allocatable :: retrain_rounds(:)                   !< greedy rounds after which the student is trained again (retrain)
 end type sieve2_settings
 
 type :: ptcl_sieve2
@@ -47,7 +47,7 @@ type :: ptcl_sieve2
     type(string)                  :: copy_name !< its name, the name of every step's copy
     type(string)                  :: weights   !< the class-average CNN's weights
     type(string)                  :: cavgs, frcs, sigma2, model !< the current artifacts, absolute
-    type(string)                  :: carried         !< the carried class sums at the full box, from round 1 on
+    type(string)                  :: carried   !< the carried class sums at the full box, from round 1 on
     real                          :: mskdiam    = 0.
     real                          :: smpd       = 0. !< the particles' and the class averages' sampling (A)
     integer                       :: box        = 0  !< the full box of the class averages the rounds compare
@@ -73,7 +73,7 @@ type :: ptcl_sieve2
     integer,          allocatable :: cls_into(:)     !< new particles their first round put in a class
     integer,          allocatable :: lab_frame(:)    !< the labelling's frame by class: 1 junk, 2 junk the CNN's most probable group, 0 neither
     integer,          allocatable :: ptcl_batch(:)   !< 0 the seed, b > 0 batch b, -1 not selected
-    logical                       :: exists     = .false.
+    logical                       :: exists = .false.
   contains
     procedure                  :: new
     procedure                  :: run

@@ -34,12 +34,12 @@ end type ctf_estimate_cost1D
 
 type ctf_estimate_cost2D
     private
-    class(image),     pointer :: pspec     !< reference SQRT( power spectrum )
-    class(ctfparams), pointer :: parms     !< For microscope characteristics
-    integer,          pointer :: inds(:,:) !< Mask indices
-    type(opt_spec)            :: ospec     !< optimizer specification
-    type(opt_de)              :: diffevol  !< DE optimizer
-    type(ctf)                 :: tfun      !< Transfer function
+    class(image),     pointer :: pspec             !< reference SQRT( power spectrum )
+    class(ctfparams), pointer :: parms             !< For microscope characteristics
+    integer,          pointer :: inds(:,:)         !< Mask indices
+    type(opt_spec)            :: ospec             !< optimizer specification
+    type(opt_de)              :: diffevol          !< DE optimizer
+    type(ctf)                 :: tfun              !< Transfer function
     real                      :: astigtol   = 0.05 !< Astigmatic tolerance
     integer                   :: ndim       = 0    !< # of dimensions to optimize
     integer                   :: ldim(3)    = 0
@@ -57,11 +57,11 @@ end type ctf_estimate_cost2D
 
 type ctf_estimate_cost4Dcont
     private
-    class(image),     pointer :: pspec            => null() !< reference SQRT( power spectrum ) normalized
-    class(ctfparams), pointer :: parms            => null() !< For microscope characteristics
-    class(optimizer), pointer :: opt_obj          => null() !< optimizer object
-    integer,          pointer :: inds(:,:) !< Mask indices
-    type(opt_spec)            :: ospec     !< optimizer specification object
+    class(image),     pointer :: pspec   => null()         !< reference SQRT( power spectrum ) normalized
+    class(ctfparams), pointer :: parms   => null()         !< For microscope characteristics
+    class(optimizer), pointer :: opt_obj => null()         !< optimizer object
+    integer,          pointer :: inds(:,:)                 !< Mask indices
+    type(opt_spec)            :: ospec                     !< optimizer specification object
     real(dp)                  :: kv, cs, angast, phshift, smpd, amp_contr_const, wl, wlsq ! CTF
     real(dp)                  :: conversionfactor = 0.d0   ! unit conversion
     real(dp)                  :: astigtol         = 0.05d0 !< Astigmatic tolerance (microns)

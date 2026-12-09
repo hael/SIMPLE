@@ -21,23 +21,23 @@ real(dp), parameter :: SIEVE2_JUNK_THRES     = 0.9d0 !< a populated class is jun
 real,     parameter :: SIEVE2_LPSTOP         = 10.   !< the alignment's finest low-pass limit (A, lpstop)
 !> the references freeze once SIEVE2_FREEZE_NROUNDS rounds running moved the class averages less than this (weighted
 !! correlation with the previous ones); later rounds search the new particles only and keep the references
-real,    parameter :: SIEVE2_FREEZE_CORR    = 0.99
-integer, parameter :: SIEVE2_FREEZE_NROUNDS = 2
+real,     parameter :: SIEVE2_FREEZE_CORR    = 0.99
+integer,  parameter :: SIEVE2_FREEZE_NROUNDS = 2
 !> the refine2D iteration of the first greedy round: past the in-plane shift search's onset (3) and the band from the
 !! class FRCs (LPLIM1ITERBOUND), as solve2D's terminal pass is
-integer, parameter :: SIEVE2_ROUND_ITER0 = LPLIM3ITERBOUND + 1
+integer,  parameter :: SIEVE2_ROUND_ITER0    = LPLIM3ITERBOUND + 1
 
 ! ---- the folders of the steps and their files, in the execution directory; a step's copy of the work project keeps
 !      its file name, so that side files tied to the particle layout (the sigma2 store) stay valid
 character(len=*), parameter :: SIEVE2_SEED_DIR        = 'seed'
-character(len=*), parameter :: SIEVE2_BATCH_DIR       = 'batch_' !< + the batch, three digits
-character(len=*), parameter :: SIEVE2_ROUND_DIR       = 'round_' !< + the round, two digits
-character(len=*), parameter :: SIEVE2_LEARN_DIR       = 'learn_' !< + the rounds done before it, two digits
-character(len=*), parameter :: SIEVE2_ROUND_CAVGS_DIR = '_cavgs' !< round_<nn> + it: a frozen round's diagnostic averages
+character(len=*), parameter :: SIEVE2_BATCH_DIR       = 'batch_'                    !< + the batch, three digits
+character(len=*), parameter :: SIEVE2_ROUND_DIR       = 'round_'                    !< + the round, two digits
+character(len=*), parameter :: SIEVE2_LEARN_DIR       = 'learn_'                    !< + the rounds done before it, two digits
+character(len=*), parameter :: SIEVE2_ROUND_CAVGS_DIR = '_cavgs'                    !< round_<nn> + it: a frozen round's diagnostic averages
 character(len=*), parameter :: SIEVE2_ROUND_CAVGS     = 'cavgs_round_particles.mrc' !< of the particles the round aligned only
 character(len=*), parameter :: SIEVE2_ROUND_CAVGS_JPG = 'cavgs_round_particles.jpg' !< its montage, framed by the labels
-character(len=*), parameter :: SIEVE2_LABELS_FBODY    = 'labels_' !< + seed or round_<nn>, .txt: the CNN's labels
+character(len=*), parameter :: SIEVE2_LABELS_FBODY    = 'labels_'                   !< + seed or round_<nn>, .txt: the CNN's labels
 character(len=*), parameter :: SIEVE2_REPORT          = 'particle_sieving_2_report.txt'
-character(len=*), parameter :: SIEVE2_STUDENT_TABLE   = 'student_by_class.txt' !< the student's agreement by class, ranked
+character(len=*), parameter :: SIEVE2_STUDENT_TABLE   = 'student_by_class.txt'      !< the student's agreement by class, ranked
 
 end module simple_defs_sieve2

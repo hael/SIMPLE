@@ -22,35 +22,35 @@ private
 public :: create_flex_pca_phantom_fixture, build_flex_pca_phantom_project, read_state_weight_table
 public :: configure_flex_pca_phantom, write_phantom_truths
 
-integer, parameter :: BOX            = 64
-integer, parameter :: DEFAULT_NPTCLS = 2000
-integer, parameter :: MIN_NEFF       = 100
-integer, parameter :: SEED_A         = 202610061
-integer, parameter :: SEED_B         = 202610062
-integer, parameter :: SEED_C         = 202610091
-real,    parameter :: SMPD           = 2.0
-real,    parameter :: MSKDIAM        = 100.0
-real,    parameter :: KV             = 300.0
-real,    parameter :: CS             = 2.7
-real,    parameter :: FRACA          = 0.1
-real,    parameter :: DEFOCUS        = 1.5
-real,    parameter :: SIM_SNR        = 1.0
+integer,          parameter         :: BOX                             = 64
+integer,          parameter         :: DEFAULT_NPTCLS                  = 2000
+integer,          parameter         :: MIN_NEFF                        = 100
+integer,          parameter         :: SEED_A                          = 202610061
+integer,          parameter         :: SEED_B                          = 202610062
+integer,          parameter         :: SEED_C                          = 202610091
+real,             parameter         :: SMPD                            = 2.0
+real,             parameter         :: MSKDIAM                         = 100.0
+real,             parameter         :: KV                              = 300.0
+real,             parameter         :: CS                              = 2.7
+real,             parameter         :: FRACA                           = 0.1
+real,             parameter         :: DEFOCUS                         = 1.5
+real,             parameter         :: SIM_SNR                         = 1.0
 ! The delivered state ids are recoded independently to their majority truth class. With at most
 ! three state ids there are only 2^3 binary recodings; under random truth labels Hoeffding's union
 ! bound puts P(best accuracy >= 0.60) below 8*exp(-2*DEFAULT_NPTCLS*0.10^2) < 4e-17. This is an independent
 ! detection floor, not the phase-0 production observation used later as a regression floor.
-real,    parameter         :: LABEL_ACCURACY_MIN      = 0.60
-integer, parameter, public :: FLEX_PHANTOM_BOX        = BOX
-integer, parameter, public :: FLEX_PHANTOM_NPTCLS     = DEFAULT_NPTCLS
-integer, parameter, public :: FLEX_PHANTOM_NCOMP      = 2
-integer, parameter, public :: FLEX_PHANTOM_MAX_STATES = 3
+real,             parameter         :: LABEL_ACCURACY_MIN              = 0.60
+integer,          parameter, public :: FLEX_PHANTOM_BOX                = BOX
+integer,          parameter, public :: FLEX_PHANTOM_NPTCLS             = DEFAULT_NPTCLS
+integer,          parameter, public :: FLEX_PHANTOM_NCOMP              = 2
+integer,          parameter, public :: FLEX_PHANTOM_MAX_STATES         = 3
 !> flex_pca's default min_neff (2000) is every phantom particle: the kernels would span the whole set
-integer, parameter, public :: FLEX_PHANTOM_MIN_NEFF           = MIN_NEFF
-real,    parameter, public :: FLEX_PHANTOM_SMPD               = SMPD
-real,    parameter, public :: FLEX_PHANTOM_MSKDIAM            = MSKDIAM
-real,    parameter, public :: FLEX_PHANTOM_LABEL_ACCURACY_MIN = LABEL_ACCURACY_MIN
+integer,          parameter, public :: FLEX_PHANTOM_MIN_NEFF           = MIN_NEFF
+real,             parameter, public :: FLEX_PHANTOM_SMPD               = SMPD
+real,             parameter, public :: FLEX_PHANTOM_MSKDIAM            = MSKDIAM
+real,             parameter, public :: FLEX_PHANTOM_LABEL_ACCURACY_MIN = LABEL_ACCURACY_MIN
 !> file tags of the phantom states
-character(len=1), parameter :: STATE_TAGS(3) = ['a', 'b', 'c']
+character(len=1), parameter         :: STATE_TAGS(3)                   = ['a', 'b', 'c']
 
 contains
 

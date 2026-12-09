@@ -205,9 +205,9 @@ def format_table(table):
     aw = max([len(d.cell2) for d in with2] or [0])
     col = max([tw + 1 + aw if with2 else 0] + [len(d.cell1) for d in table if d.cell2 is None])
     inits = [split_init(d.entity) if d.first == d.last else None for d in table]
-    nw = max([len(x[0]) for x in inits if x] or [0])
+    widths = init_widths(inits)
     code = []
-    for d, ini in zip(table, inits):
+    for d, ini, nw in zip(table, inits, widths):
         if d.cell2 is not None:
             lead = d.cell1.ljust(tw) + ' ' + d.cell2.ljust(col - tw - 1)
         else:
@@ -217,29 +217,58 @@ def format_table(table):
     return code
 
 
+def init_widths(inits):
+    """the width each row's name is padded to before its = or =>: adjacent single-entity initializers share one;
+    a declaration of several entities keeps its text and ends the group."""
+    out = [0] * len(inits)
+    k = 0
+    while k < len(inits):
+        j = k
+        while j < len(inits) and inits[j]:
+            j += 1
+        nw = max([len(x[0]) for x in inits[k:j]] or [0])
+        out[k:j] = [nw] * (j - k)
+        k = j + 1
+    return out
+
+
+NEVER = 10 ** 9
+COMMENT_BREAK = 96
+COMMENT_ALONE = 48
 COMMENT_SPREAD = 12
 
 
 def comment_columns(rows):
-    """the column each row's code is padded to before its trailing comment: neighbouring commented rows whose
-    code lengths lie within COMMENT_SPREAD of each other share one column; a longer row keeps its own."""
+    """the column each row's code is padded to before its trailing comment. The commented rows of a run split
+    into groups of neighbours that share a column; a row more than COMMENT_SPREAD longer than its group's column
+    may keep its own. Of all such layouts the cheapest is taken: a space of padding costs 1, a row that keeps
+    its own column COMMENT_ALONE, a group COMMENT_BREAK. Equal costs take the longer last group and the nearer
+    column."""
     out = [n for n, _ in rows]
-    group = []
-
-    def flush():
-        col = max([rows[k][0] for k in group] or [0])
-        for k in group:
-            out[k] = col
-        del group[:]
-
-    for k, (n, commented) in enumerate(rows):
-        if not commented:
-            continue
-        lens = [rows[j][0] for j in group] + [n]
-        if group and max(lens) - min(lens) > COMMENT_SPREAD:
-            flush()
-        group.append(k)
-    flush()
+    idx = [k for k, (_, commented) in enumerate(rows) if commented]
+    w = [rows[k][0] for k in idx]
+    n = len(w)
+    best = [0] + [None] * n
+    choice = [None] * (n + 1)
+    for i in range(n):
+        cols = sorted(set(w[i:]))
+        cost = [0] * len(cols)
+        base = best[i] + COMMENT_BREAK
+        for j in range(i, n):
+            wj = w[j]
+            cost = [x + (c - wj if c >= wj else COMMENT_ALONE if wj - c > COMMENT_SPREAD else NEVER)
+                    for x, c in zip(cost, cols)]
+            low = min(cost)
+            if best[j + 1] is None or base + low < best[j + 1]:
+                best[j + 1] = base + low
+                choice[j + 1] = (i, cols[cost.index(low)])
+    j = n
+    while j > 0:
+        i, col = choice[j]
+        for t in range(i, j):
+            if w[t] <= col:
+                out[idx[t]] = col
+        j = i
     return out
 
 
@@ -276,8 +305,21 @@ def space_trailing_comments(lines, protected):
             quote = None
 
 
+def single_blank_lines(lines):
+    """the lines with each run of blank lines before a line of text cut to one."""
+    out, pending = [], []
+    for line in lines:
+        if not line.strip():
+            pending.append(line)
+            continue
+        out.extend(pending[:1])
+        del pending[:]
+        out.append(line)
+    return out + pending
+
+
 def reformat(text):
-    lines = text.split('\n')
+    lines = single_blank_lines(text.split('\n'))
     protected = preprocessor_lines(lines)
     space_trailing_comments(lines, protected)
     stmts = statement_ranges(lines)
@@ -302,7 +344,7 @@ def reformat(text):
         word = _FIRST_WORD.match(code)
         word = word.group(1).lower() if word else ''
         if first in protected or (word not in SCOPE_WORDS and not (word == 'end' and _END_SCOPE.match(code))):
-            if stack and stack[-1] == 'type' and raw.lstrip().startswith('!') and first not in protected:
+            if stack and stack[-1] in ('type', 'module') and raw.lstrip().startswith('!') and first not in protected:
                 skipped.add(first)
                 continue
             close()
@@ -374,7 +416,7 @@ def main(argv):
             return 2
         if new == old:
             continue
-        old_lines, new_lines = old.split('\n'), new.split('\n')
+        old_lines, new_lines = single_blank_lines(old.split('\n')), new.split('\n')
         # In a continued literal, spaces after the leading & are significant.
         # Compare those lines verbatim after allowing the verified comment gap.
         space_trailing_comments(old_lines, preprocessor_lines(old_lines))

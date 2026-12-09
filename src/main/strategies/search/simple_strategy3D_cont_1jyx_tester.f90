@@ -46,44 +46,44 @@ private
 
 public :: run_all_strategy3D_cont_1jyx_tests
 
-integer, parameter :: TEST_BOX          = 144
-integer, parameter :: TEST_PARTICLES    = 1000
-integer, parameter :: SIMULATION_SEED   = 20260914
-integer, parameter :: PERTURBATION_SEED = 20260915
-integer, parameter :: NOISE_SEED        = 20260916
-real,    parameter :: TEST_SMPD         = 1.3
-real,    parameter :: TEST_MSKDIAM      = 120.
-real,    parameter :: TEST_MSKRAD       = 46.
-real,    parameter :: TEST_SNR          = 1.
-real,    parameter :: TEST_LPS(2)       = [8., 4.] !< the E25 band and its high-resolution case
-real,    parameter :: TEST_KV           = 300.
-real,    parameter :: TEST_CS           = 2.7
-real,    parameter :: TEST_FRACA        = 0.1
-real,    parameter :: TEST_DEFOCUS      = 1.5
-real,    parameter :: TEST_DFERR        = 0.5
-real,    parameter :: TEST_ASTIGERR     = 0.1
+integer,           parameter :: TEST_BOX                    = 144
+integer,           parameter :: TEST_PARTICLES              = 1000
+integer,           parameter :: SIMULATION_SEED             = 20260914
+integer,           parameter :: PERTURBATION_SEED           = 20260915
+integer,           parameter :: NOISE_SEED                  = 20260916
+real,              parameter :: TEST_SMPD                   = 1.3
+real,              parameter :: TEST_MSKDIAM                = 120.
+real,              parameter :: TEST_MSKRAD                 = 46.
+real,              parameter :: TEST_SNR                    = 1.
+real,              parameter :: TEST_LPS(2)                 = [8., 4.]       !< the E25 band and its high-resolution case
+real,              parameter :: TEST_KV                     = 300.
+real,              parameter :: TEST_CS                     = 2.7
+real,              parameter :: TEST_FRACA                  = 0.1
+real,              parameter :: TEST_DEFOCUS                = 1.5
+real,              parameter :: TEST_DFERR                  = 0.5
+real,              parameter :: TEST_ASTIGERR               = 0.1
 ! inside the 15 deg rotation bound (athres_cont): at 15 deg the truth sat on the search boundary and the
 ! particles that did not reach it never moved, so the basin fractions changed with the rounding of
 ! the platform (2026-11-02; at 10 deg over 20 seed offsets every check passes, the weakest basin
 ! fraction median 0.999, worst 0.996)
-real(dp),         parameter :: ROTATION_ERROR              = 10._dp*real(PI, dp)/180._dp
-real(dp),         parameter :: SHIFT_ERROR                 = 2._dp
-character(len=*), parameter :: ATOM_VOLUME_FILE            = '1JYX_atoms.mrc'
-character(len=*), parameter :: TRUTH_VOLUME_FILE           = '1JYX.mrc'
-character(len=*), parameter :: PARTICLE_FILE               = '1JYX_particles.mrcs'
-character(len=*), parameter :: SIMULATION_ORIENTATION_FILE = '1JYX_simulation_orientations.txt'
-character(len=*), parameter :: TRUTH_ORIENTATION_FILE      = '1JYX_truth_orientations.txt'
+real(dp),          parameter :: ROTATION_ERROR              = 10._dp*real(PI, dp)/180._dp
+real(dp),          parameter :: SHIFT_ERROR                 = 2._dp
+character(len=*),  parameter :: ATOM_VOLUME_FILE            = '1JYX_atoms.mrc'
+character(len=*),  parameter :: TRUTH_VOLUME_FILE           = '1JYX.mrc'
+character(len=*),  parameter :: PARTICLE_FILE               = '1JYX_particles.mrcs'
+character(len=*),  parameter :: SIMULATION_ORIENTATION_FILE = '1JYX_simulation_orientations.txt'
+character(len=*),  parameter :: TRUTH_ORIENTATION_FILE      = '1JYX_truth_orientations.txt'
 ! bounds of the baseline: trs (pixels, box_crop == box) and athres_cont (degrees)
 real,              parameter :: TEST_TRS               = 5., TEST_ATHRES_CONT = 15.
-integer,           parameter :: NROUTES                = 1
-character(len=16), parameter :: ROUTE_NAMES(NROUTES)   = [character(len=16) :: 'joint']
-integer,           parameter :: NOBJFUNS               = 2
-integer,           parameter :: TEST_OBJFUNS(NOBJFUNS) = [OBJFUN_CC, OBJFUN_EUCLID]
-character(len=6),  parameter :: OBJFUN_NAMES(NOBJFUNS) = ['cc    ', 'euclid']
+integer,           parameter :: NROUTES                 = 1
+character(len=16), parameter :: ROUTE_NAMES(NROUTES)    = [character(len=16) :: 'joint']
+integer,           parameter :: NOBJFUNS                = 2
+integer,           parameter :: TEST_OBJFUNS(NOBJFUNS)  = [OBJFUN_CC, OBJFUN_EUCLID]
+character(len=6),  parameter :: OBJFUN_NAMES(NOBJFUNS)  = ['cc    ', 'euclid']
 ! floors, declared before the first run of the code they judge
-real(dp), parameter :: TRUTH_FACTOR            = 0.1_dp             !< median error / injected error
-real(dp), parameter :: BASIN_FRACTION_FLOOR(2) = [0.95_dp, 0.90_dp] !< per band
-real(dp), parameter :: MAP_CORR_MARGIN         = 0.01_dp            !< below the exact-pose map
+real(dp),          parameter :: TRUTH_FACTOR            = 0.1_dp             !< median error / injected error
+real(dp),          parameter :: BASIN_FRACTION_FLOOR(2) = [0.95_dp, 0.90_dp] !< per band
+real(dp),          parameter :: MAP_CORR_MARGIN         = 0.01_dp            !< below the exact-pose map
 
 contains
 

@@ -68,15 +68,15 @@ type :: gui_project_builder
     logical                                    :: l_vols3D        = .false.
     type(gui_metadata_micrograph), allocatable :: movies(:)
     type(gui_metadata_micrograph), allocatable :: micrographs(:)
-    integer                                    :: xdim_mic        = 0
-    integer                                    :: ydim_mic        = 0
-    real                                       :: smpd_mic        = 0.
+    integer                                    :: xdim_mic = 0
+    integer                                    :: ydim_mic = 0
+    real                                       :: smpd_mic = 0.
     type(string)                               :: ptcls_jpg
     type(gui_metadata_ptcl),       allocatable :: ptcls(:)
     type(gui_metadata_cavg2D),     allocatable :: cavgs(:)
-    integer                                    :: dim_cavgs       = 0
-    real                                       :: mskdiam         = 0.
-    real                                       :: mskscale        = 0.
+    integer                                    :: dim_cavgs = 0
+    real                                       :: mskdiam   = 0.
+    real                                       :: mskscale  = 0.
     type(gui_metadata_vol3D),      allocatable :: vols(:)
   contains
     procedure          :: build

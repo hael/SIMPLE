@@ -61,24 +61,24 @@ type :: polar_student
     integer                       :: pftsz    = 0, pftsz_net = 0, nrots = 0, nk = 0, kfromto(2) = 0, box = 0, box_crop = 0, width = 0
     integer                       :: nclass   = 0, nweights = 0
     real(sp)                      :: lp       = 0., smpd = 0., mskdiam = 0.
-    logical                       :: with_ctf       = .true.
-    logical                       :: l_refl         = .true.  !< the classes score the reflected map too (the pose student's mirror pairs)
-    logical                       :: l_lse          = .false. !< the log-sum-exp readout: a class's logit is its in-plane marginal
-    real(sp),         allocatable :: wk(:,:) !< (kfromto(1):kfromto(2), 2) the frozen shell weights per half
+    logical                       :: with_ctf = .true.
+    logical                       :: l_refl   = .true.  !< the classes score the reflected map too (the pose student's mirror pairs)
+    logical                       :: l_lse    = .false. !< the log-sum-exp readout: a class's logit is its in-plane marginal
+    real(sp),         allocatable :: wk(:,:)            !< (kfromto(1):kfromto(2), 2) the frozen shell weights per half
     type(polar_feats)             :: feats
     type(hhcnn),      allocatable :: net
     ! the teacher and the training record
-    real(sp)                      :: prob_beta      = 0.
-    real(sp)                      :: shift_aug_px   = 0.
+    real(sp)                      :: prob_beta    = 0.
+    real(sp)                      :: shift_aug_px = 0.
     real(sp)                      :: side_mean      = 0., side_sd = 1. !< the side scalar's standardisation over the training rows
-    integer(int64)                :: seed           = 0_int64
+    integer(int64)                :: seed = 0_int64
     integer                       :: nptcls_train   = 0, nheldout = 0, batch_size = 0, epochs_run = 0, best_epoch = 0
     real(sp)                      :: loss_train     = 0., loss_held = 0., mode_held = 0., time_train_s = 0.
-    real(dp)                      :: rt_assemble    = 0.d0             !< the last training's batch assembly (wall seconds)
+    real(dp)                      :: rt_assemble = 0.d0 !< the last training's batch assembly (wall seconds)
     real(sp)                      :: conf_threshold = 0., conf_fraction = 0., heldout_seeded = 0., heldout_recovered = 0. !< the confidence threshold (0: none), the declared fraction above it, the held-out fraction seeded and, of the seeded, recovered
     integer(int64)                :: selection_hash = 0_int64
     character(len=:), allocatable :: teacher_project, holdout_rule
-    logical                       :: exists         = .false.
+    logical                       :: exists = .false.
   contains
     procedure :: new
     procedure :: init_templates

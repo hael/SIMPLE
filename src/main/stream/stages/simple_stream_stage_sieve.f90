@@ -81,12 +81,12 @@ integer, parameter :: MAX_PROJECTS_IMPORT = 20 ! completed upstream sets taken p
 type :: stream_stage_sieve
     type(parameters), allocatable              :: params
     ! allocatable, allocated in init_params and released in kill
-    type(qsys_env),   allocatable              :: qenv         ! starts the persistent workers the sieve's chunk jobs run on
-    type(sp_project), allocatable              :: spproj       ! the stage's project
-    type(stream_watcher)                       :: project_buff ! completed reference-picking sets
-    type(rec_list)                             :: project_list ! one record per imported micrograph
+    type(qsys_env),   allocatable              :: qenv                            ! starts the persistent workers the sieve's chunk jobs run on
+    type(sp_project), allocatable              :: spproj                          ! the stage's project
+    type(stream_watcher)                       :: project_buff                    ! completed reference-picking sets
+    type(rec_list)                             :: project_list                    ! one record per imported micrograph
     type(ptcl_sieve), allocatable              :: sieve
-    type(stream_pipe)                          :: pipe         ! to the master
+    type(stream_pipe)                          :: pipe                            ! to the master
     type(gui_metadata_stream_particle_sieving) :: meta_status
     type(gui_metadata_cavg2D)                  :: meta_cavgs
     type(string),     allocatable              :: restored_imports(:)             ! restart: the sets the sieve has chunked from

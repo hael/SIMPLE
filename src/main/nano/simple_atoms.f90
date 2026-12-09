@@ -20,8 +20,8 @@ character(len=78), parameter :: pdbfmt_anisou = "(A6,I5,1X,A4,A1,A3,1X,A1,I4,A1,
 !>  \brief type for dealing with atomic structures
 type :: atoms
     private
-    integer                       :: n       = 0
-    integer                       :: nres    = 0
+    integer                       :: n    = 0
+    integer                       :: nres = 0
     character(len=4), allocatable :: name(:)
     character(len=1), allocatable :: altloc(:)
     character(len=3), allocatable :: resname(:)

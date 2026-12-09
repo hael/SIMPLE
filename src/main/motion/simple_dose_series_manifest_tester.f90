@@ -266,7 +266,6 @@ contains
         call series%kill
     end subroutine test_publication
 
-
     !> A complete last row without a terminating newline is still a complete manifest.
     subroutine test_final_line()
         character(len=:), allocatable :: content

@@ -23,7 +23,7 @@ contains
         class(commander_test_rec3D_solve), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
         integer, parameter :: BOX             = 32, CROP_BOX = 16, NPROJS = 40, NBLOBS = 4, NCTF = 5
-        integer, parameter :: BATCHSZ         = 7 ! deliberately not a divisor of NPROJS
+        integer, parameter :: BATCHSZ = 7 ! deliberately not a divisor of NPROJS
         real,    parameter :: SMPD            = 1.5, LAMBDA = 1.0e-3
         real,    parameter :: CROP_SMPD       = SMPD * real(BOX) / real(CROP_BOX)
         real,    parameter :: MASS_LAMBDA_REL = 1.0e-3
@@ -59,7 +59,7 @@ contains
         ! operator reach a near-null mode of P(H+lambda I)P (PCG_STOP_INDEFINITE).
         real,    parameter :: SUPPORT_MSKRAD = real(BOX)/2.0 - 2.0
         integer, parameter :: SUPPORT_ITS     = 5, SUPPORT_NREP = 6
-        real,    parameter :: SUPPORT_RTOL   = 1.0e-4
+        real,    parameter :: SUPPORT_RTOL = 1.0e-4
         real,    parameter :: SUPPORT_BAND_LO = 0.15, SUPPORT_BAND_HI = 0.85
         ! not derived
         real, parameter :: SUPPORT_STABILITY_FRAC = 0.9
@@ -75,8 +75,8 @@ contains
             &4.0, 5.0,-3.0,&
             &0.0,-6.0,-5.0,&
             &3.0,-2.0, 6.0], [3,NBLOBS])
-        real,    parameter   :: SIGMAS(NBLOBS)    = [2.0, 2.5, 1.8, 2.2]
-        real,    parameter   :: AMPS(NBLOBS)      = [1.0, 0.8, 0.6, 0.5]
+        real,    parameter   :: SIGMAS(NBLOBS) = [2.0, 2.5, 1.8, 2.2]
+        real,    parameter   :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
         real,    parameter   :: KV                = 300., CS = 2.7, FRACA = 0.1
         real,    parameter   :: DFX_VALS(NCTF)    = [1.0, 1.5, 2.0, 2.5, 3.0]
         real,    parameter   :: ASTIG_VALS(NCTF)  = [0.10, 0.15, 0.20, 0.12, 0.18]

@@ -22,11 +22,11 @@ contains
         class(commander_test_particle_sieving_2), intent(inout) :: self
         class(cmdline),                           intent(inout) :: cline
         integer, parameter :: NPTCLS           = 2000
-        integer, parameter :: NSTKS            = 20  !< one stack per micrograph, 100 particles each
-        integer, parameter :: NSEED_MICS       = 5   !< the seed's stacks, ended by its particle cap
-        integer, parameter :: NMICS            = 10  !< nmics, which the cap comes before
+        integer, parameter :: NSTKS            = 20   !< one stack per micrograph, 100 particles each
+        integer, parameter :: NSEED_MICS       = 5    !< the seed's stacks, ended by its particle cap
+        integer, parameter :: NMICS            = 10   !< nmics, which the cap comes before
         integer, parameter :: NCLS             = 10
-        integer, parameter :: BATCH_NPTCLS     = 300 !< three stacks, so that every batch closes at it
+        integer, parameter :: BATCH_NPTCLS     = 300  !< three stacks, so that every batch closes at it
         integer, parameter :: ROUND_NBATCHES   = 2
         integer, parameter :: TRAIN_NPTCLS     = 400
         integer, parameter :: NSEED_PTCLS      = NSEED_MICS * (NPTCLS / NSTKS)

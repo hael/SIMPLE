@@ -30,7 +30,7 @@ integer, parameter :: BOX       = 128, NPTCLS = 300, NATOMS = 150, NTHR = 4
 integer, parameter :: WAVE_SEED = 20260923 !< the test seed of simple_test_exec, so the draws stay those of the gate's profile
 real,    parameter :: SMPD      = 1.0, KV = 100., CS = 2.7, FRACA = 0.07, MSKDIAM = 110., NOISE = 0.002
 real,    parameter :: ATOM_PEAK = 15., ATOM_SDEV = 0.7, RADIUS = 50. !< volts, A, A
-real,    parameter :: BAND_LO   = 2.72 !< sqrt(2 lambda D), A
+real,    parameter :: BAND_LO = 2.72       !< sqrt(2 lambda D), A
 
 contains
 

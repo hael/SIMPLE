@@ -11,16 +11,16 @@ implicit none
 private
 public :: run_all_linalg_tests
 
-integer, parameter :: N   = 5
-real,    parameter :: TOL = 1.0e-4 ! single-precision LAPACK on a well-conditioned 5x5
+integer, parameter :: N              = 5
+real,    parameter :: TOL            = 1.0e-4 ! single-precision LAPACK on a well-conditioned 5x5
 ! the LAPACK ssyevr example matrix (symmetric positive definite); reference values from numpy.linalg
-real, parameter :: EIGVALS_ASC(N) = [0.43302180, 2.14494666, 3.36808674, 4.27915302, 6.93479178]
-real, parameter :: INV_ROW1(N)    = [ 2.22312154, -0.01178349, -0.08938773,  0.37958447, -0.15761941]
-real, parameter :: INV_ROW2(N)    = [-0.01178349,  0.27781983,  0.00522982, -0.04844234,  0.02416600]
-real, parameter :: INV_ROW3(N)    = [-0.08938773,  0.00522982,  0.34880701, -0.04165620, -0.10759382]
-real, parameter :: INV_ROW4(N)    = [ 0.37958447, -0.04844234, -0.04165620,  0.25340427,  0.02720249]
-real, parameter :: INV_ROW5(N)    = [-0.15761941,  0.02416600, -0.10759382,  0.02720249,  0.34720798]
-real, parameter :: TRACE_REF      = 17.16
+real,    parameter :: EIGVALS_ASC(N) = [0.43302180, 2.14494666, 3.36808674, 4.27915302, 6.93479178]
+real,    parameter :: INV_ROW1(N)    = [ 2.22312154, -0.01178349, -0.08938773,  0.37958447, -0.15761941]
+real,    parameter :: INV_ROW2(N)    = [-0.01178349,  0.27781983,  0.00522982, -0.04844234,  0.02416600]
+real,    parameter :: INV_ROW3(N)    = [-0.08938773,  0.00522982,  0.34880701, -0.04165620, -0.10759382]
+real,    parameter :: INV_ROW4(N)    = [ 0.37958447, -0.04844234, -0.04165620,  0.25340427,  0.02720249]
+real,    parameter :: INV_ROW5(N)    = [-0.15761941,  0.02416600, -0.10759382,  0.02720249,  0.34720798]
+real,    parameter :: TRACE_REF      = 17.16
 
 contains
 

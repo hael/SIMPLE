@@ -17,8 +17,8 @@ public :: rec_samples
 !! particle by particle allocates nothing.
 type :: rec_samples
     private
-    integer              :: n       = 0
-    integer              :: wdim    = 0
+    integer              :: n    = 0
+    integer              :: wdim = 0
     integer, allocatable :: i0(:,:)    !< (3,n) window lower corner on the padded lattice
     real,    allocatable :: w(:,:,:,:) !< (wdim,wdim,wdim,n) KB weights
     integer, allocatable :: hk(:,:)    !< (2,n) plane index of a plane set

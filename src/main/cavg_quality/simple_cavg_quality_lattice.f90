@@ -24,26 +24,26 @@ public :: model_gate_states
 public :: run_all_cavg_quality_lattice_tests
 
 ! the six lattice features, in the order of the nano bank
-integer, parameter :: LAT_NFEATS        = 6
-integer, parameter :: LAT_LATTICE_PEAK  = 1, LAT_SPOT_COUNT = 2, LAT_SPOT_ARC = 3, LAT_SPOT_DIAM = 4, LAT_SPOT_SNR = 5
-integer, parameter :: LAT_BAND_PRESENCE = 6
-integer, parameter :: NLOC              = 64 !< local maxima kept per class, strongest first (spot_count)
-integer, parameter :: SPOT_HALFWIN      = 7  !< the 15 x 15 window about the strongest spot
-integer, parameter :: NWIN              = (2 * SPOT_HALFWIN + 1)**2
-real,    parameter :: BAND_LOW_RES      = 3. !< the band runs from this resolution (A) to Nyquist
+integer,  parameter :: LAT_NFEATS = 6
+integer,  parameter :: LAT_LATTICE_PEAK  = 1, LAT_SPOT_COUNT = 2, LAT_SPOT_ARC = 3, LAT_SPOT_DIAM = 4, LAT_SPOT_SNR = 5
+integer,  parameter :: LAT_BAND_PRESENCE = 6
+integer,  parameter :: NLOC              = 64  !< local maxima kept per class, strongest first (spot_count)
+integer,  parameter :: SPOT_HALFWIN      = 7   !< the 15 x 15 window about the strongest spot
+integer,  parameter :: NWIN              = (2 * SPOT_HALFWIN + 1)**2
+real,     parameter :: BAND_LOW_RES      = 3.  !< the band runs from this resolution (A) to Nyquist
 !> the lattice grade: a smoothed peak at least this far (log10) above its ring mean, 4.5 times the ring. The nano
 !! preset's threshold on lattice_peak and the bar a local maximum must clear to count in spot_count. Set for recall:
 !! on three labeled platinum trajectories 0.65 keeps 98-99% of the maintainer's selected classes and lets 27-56% of
 !! his rejected ones through, which is the trade wanted for these time series (losing useful frames costs more than
 !! carrying some junk into 3D); the balanced-accuracy optimum, 0.90-0.95, rejected faint-fringe classes the
 !! maintainer keeps
-real, parameter :: LAT_PEAK_MIN = 0.65
+real,     parameter :: LAT_PEAK_MIN      = 0.65
 !> the lattice grade of class averages of raw (not denoised) graphene-subtracted frames, which trajectory_solve3D
 !! gates before denoising: the same rule as LAT_PEAK_MIN (the strictest threshold that keeps at least 98% of the
 !! maintainer's selected classes on each of the three labeled trajectories, here rebuilt on the raw frames) gives
 !! 0.52 (recall 0.995, 0.995, 0.985; 0.53 gave 0.977 on 71-6/traj04), where 0.65 keeps 0.984, 0.962, 0.939.
 !! The program passes it as thres
-real, parameter :: LAT_PEAK_MIN_RAW = 0.52
+real,     parameter :: LAT_PEAK_MIN_RAW  = 0.52
 !> the model gate (gate 2 of trajectory_solve3D, model_gate_states): a class gate 1 kept is rejected when its
 !! correlation to its best reprojection of the simulated start model lies more than this many robust spreads
 !! (1.4826 x MAD) below the median of the kept classes. Set for recall on the three labeled platinum trajectories:
@@ -51,15 +51,15 @@ real, parameter :: LAT_PEAK_MIN_RAW = 0.52
 !! lattice gate in front gave 3 on denoised averages. On the raw averages the program judges, behind
 !! LAT_PEAK_MIN_RAW, every K keeps the same recall (0.995, 0.995, 0.985); a gate set for recall breaks that tie
 !! toward the permissive end, so 3 stays (1.5 removed 2 of 13 classes of a clean simulated trajectory)
-real,     parameter :: K_MODEL = 3.0
-integer,  parameter :: ND      = 105 !< sphere diameters 8 to 60 A, step 0.5
-integer,  parameter :: NOFF    = 9   !< sub-pixel centre offsets -1 to 1 px, step 0.25
+real,     parameter :: K_MODEL           = 3.0
+integer,  parameter :: ND                = 105 !< sphere diameters 8 to 60 A, step 0.5
+integer,  parameter :: NOFF              = 9   !< sub-pixel centre offsets -1 to 1 px, step 0.25
 real(dp), parameter :: D0            = 8._dp, DSTEP = 0.5_dp, OFF0 = -1._dp, OFFSTEP = 0.25_dp
 
 type :: cavg_quality_lattice
     private
     integer               :: box    = 0, c = 0, shmax = 0
-    real                  :: smpd   = 0.
+    real                  :: smpd = 0.
     integer,  allocatable :: sh(:,:)        !< (-c:c-1,-c:c-1) shell of (h,k)
     logical,  allocatable :: band(:,:), bandhalf(:,:)
     integer,  allocatable :: shell_count(:) !< (0:shmax)

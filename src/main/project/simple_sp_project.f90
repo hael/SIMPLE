@@ -23,7 +23,6 @@ private
 
 integer(kind(ENUM_ORISEG)), parameter :: MAXN_OS_SEG = 13
 
-
 type sp_project
     ! ORIS REPRESENTATIONS OF BINARY FILE SEGMENTS
     type(oris) :: os_mic    ! segment 1

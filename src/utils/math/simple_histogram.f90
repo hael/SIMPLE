@@ -12,8 +12,8 @@ type :: histogram
     private
     real, allocatable :: x(:)
     real, allocatable :: counts(:)
-    integer           :: nbins  = 0
-    real              :: ntot   = 0.
+    integer           :: nbins = 0
+    real              :: ntot  = 0.
     real              :: dx     = 0., xrange=0.
     logical           :: exists = .false.
   contains

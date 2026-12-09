@@ -21,7 +21,7 @@ real(dp),         parameter :: DOSE_RTOL    = 1.e-5_dp !< the saved dose per fra
 
 type :: dose_curve
     private
-    integer               :: nknots   = 0
+    integer               :: nknots = 0
     real(dp)              :: kv       = 0._dp, dose_per_fraction = 0._dp, hp = 0._dp, lp = 0._dp
     real(dp)              :: b0       = 0._dp, beta = 0._dp, lnc0 = 0._dp, gamma = 0._dp
     integer,  allocatable :: ffrom(:), fto(:) !< (nknots) movie fractions of each window

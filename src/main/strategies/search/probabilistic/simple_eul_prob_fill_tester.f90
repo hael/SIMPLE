@@ -14,9 +14,9 @@ private
 public :: run_all_eul_prob_fill_tests, run_all_eul_prob_fill_matrix_tests
 
 ! six particles a state at four states: the table counts a state populated from five
-integer, parameter :: NSPACE = 20, NPTCLS = 24, NTHR_TEAM = 4
+integer,          parameter :: NSPACE = 20, NPTCLS = 24, NTHR_TEAM = 4
 ! the changed-draw rule's cap a table
-integer, parameter :: CHANGED_PER_10000 = 10, CHANGED_SMALL = 2
+integer,          parameter :: CHANGED_PER_10000 = 10, CHANGED_SMALL = 2
 ! float32 on two routes: the bound of the device's rows against the block kernel's
 double precision, parameter :: CLOSE_TOL = 2.d-6
 

@@ -41,11 +41,11 @@ real, parameter :: CTRS(3,NBLOBS) = reshape([&
     & 7.0,  8.0, -5.0, &
     & 0.0,-10.0, -8.0, &
     & 5.0, -3.0, 10.0], [3,NBLOBS])
-real, parameter :: SIGMAS(NBLOBS) = [3.5, 4.0, 3.0, 3.8]
-real, parameter :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
+real,     parameter :: SIGMAS(NBLOBS)    = [3.5, 4.0, 3.0, 3.8]
+real,     parameter :: AMPS(NBLOBS)      = [1.0, 0.8, 0.6, 0.5]
 ! the truth pose of the particle relative to the reference
-real, parameter :: TRUTH_ANGLE    = 37.
-real, parameter :: TRUTH_SHIFT(2) = [2., -1.5]
+real,     parameter :: TRUTH_ANGLE       = 37.
+real,     parameter :: TRUTH_SHIFT(2)    = [2., -1.5]
 ! FD noise floor: single-precision coefficient series differentiated with h=1e-3
 ! leave ~1e-3 absolute noise; a broken gradient errs at O(|grad|)
 real(dp), parameter :: FD_STEP           = 1.d-3
@@ -226,7 +226,7 @@ contains
     !! route with the median seconds per solve (reported, not gated)
     subroutine test_lm_solver_comparison()
         use simple_stat, only: median
-        integer,           parameter   :: NTIME      = 20
+        integer,           parameter   :: NTIME = 20
         type(builder),     target      :: b
         type(parameters),  target      :: p
         character(len=6),  parameter   :: SOLVERS(2) = ['lbfgsb', 'lm    ']

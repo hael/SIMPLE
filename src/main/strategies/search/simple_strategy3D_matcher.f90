@@ -814,8 +814,6 @@ contains
             if( l_map_classic ) on_disk_classic = ptcl_on_disk(p_ptr, b_ptr, iptcl)
         end function on_disk_classic
 
-
-
         subroutine maybe_write_orientations()
             if( .not. ctrl%do_write_oris ) return
             if( ctrl%do_bench ) t_projio = tic()

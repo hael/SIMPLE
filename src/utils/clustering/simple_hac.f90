@@ -23,17 +23,17 @@ type hac
     real(dp)              :: thres      = 0._dp   !< largest linkage distance that merges (threshold stop)
     real(dp)              :: wmin       = 0._dp   !< minimum cluster weight under the count stop (0: none)
     logical               :: l_complete = .false. !< complete linkage, else average
-    real(dp), allocatable :: D(:,:)      !< private distance matrix
-    real(dp), allocatable :: dlink(:,:)  !< linkage distance between clusters (active rows/columns)
-    integer,  allocatable :: rep(:)      !< cluster of every entry, named by its smallest member index
-    integer,  allocatable :: csize(:)    !< population of the cluster named by an entry
-    logical,  allocatable :: active(:)   !< entry names a cluster that still exists
-    logical,  allocatable :: incl(:)     !< entry may merge (the mask)
-    real(dp), allocatable :: w(:)        !< weight of every entry (1 without weights)
-    real(dp), allocatable :: cmass(:)    !< summed weight of the cluster named by an entry
-    integer,  allocatable :: hpairs(:,:) !< (2,N-1) clusters joined at each merge, smaller name first
-    real(dp), allocatable :: heights(:)  !< (N-1) linkage distance of each merge
-    logical               :: exists     = .false. !< to indicate existence
+    real(dp), allocatable :: D(:,:)               !< private distance matrix
+    real(dp), allocatable :: dlink(:,:)           !< linkage distance between clusters (active rows/columns)
+    integer,  allocatable :: rep(:)               !< cluster of every entry, named by its smallest member index
+    integer,  allocatable :: csize(:)             !< population of the cluster named by an entry
+    logical,  allocatable :: active(:)            !< entry names a cluster that still exists
+    logical,  allocatable :: incl(:)              !< entry may merge (the mask)
+    real(dp), allocatable :: w(:)                 !< weight of every entry (1 without weights)
+    real(dp), allocatable :: cmass(:)             !< summed weight of the cluster named by an entry
+    integer,  allocatable :: hpairs(:,:)          !< (2,N-1) clusters joined at each merge, smaller name first
+    real(dp), allocatable :: heights(:)           !< (N-1) linkage distance of each merge
+    logical               :: exists = .false.     !< to indicate existence
   contains
     procedure          :: new
     procedure          :: cluster

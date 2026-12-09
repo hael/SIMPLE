@@ -53,7 +53,7 @@ type, extends(forked_process) :: stream_master_stage_fork
 end type stream_master_stage_fork
 
 type :: stream_master_stage
-    integer                        :: id               = 0
+    integer                        :: id = 0
     type(stream_master_stage_fork) :: fork        ! holds the stage's command line (set_cline)
     type(stream_pipe)              :: reader      ! the stage's GUI messages
     type(stream_pipe)              :: writer      ! the GUI updates, to a stage that reads them

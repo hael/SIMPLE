@@ -28,8 +28,8 @@ private
 public :: run_pick_positions_window
 
 type :: picking_window
-    type(manual_picker), pointer     :: picks    => null()
-    type(stack_display), pointer     :: disp     => null()
+    type(manual_picker), pointer     :: picks => null()
+    type(stack_display), pointer     :: disp  => null()
     type(gtkui_display_panel)        :: panel
     type(c_ptr)                      :: window = c_null_ptr, area = c_null_ptr, status = c_null_ptr, surface = c_null_ptr
     character(len=:),    allocatable :: outfile, title

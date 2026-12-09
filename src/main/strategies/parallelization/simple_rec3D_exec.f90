@@ -47,8 +47,8 @@ private
 integer, parameter :: REC_MASTER_NTHR_CAP = 32 !< master-phase thread-boost ceiling
 logical, parameter :: DEBUG               = .false.
 ! atomicity prior: fitted B/occupancy/posterior intensity with a species table; otherwise free amplitudes
-integer, parameter :: ATM_AMP_MAXITS = 30
-real,    parameter :: ATM_AMP_RTOL   = 1.0e-3
+integer, parameter :: ATM_AMP_MAXITS      = 30
+real,    parameter :: ATM_AMP_RTOL        = 1.0e-3
 
 !> wall-clock phases of one distributed PCG master assembly (BENCH/REC_ASSEMBLE_BENCH.txt); index
 !! 1 of the pairs is the base solve kind, 2 the regularized (ml); the caller times the handoff and total
@@ -58,7 +58,7 @@ type :: rec_assemble_bench
     real(dp)                      :: rt_prior_resolve   = 0._dp, rt_finish = 0._dp
     real(dp)                      :: rt_fsc             = 0._dp, rt_map_output = 0._dp, rt_nu_filter = 0._dp
     real(dp)                      :: rt_proj_write      = 0._dp, rt_cleanup = 0._dp, rt_nu_handoff = 0._dp, rt_tot = 0._dp
-    real(dp)                      :: rt_half_solve(2,2)       = 0._dp !< (even/odd, kind): each half's own solve time
+    real(dp)                      :: rt_half_solve(2,2) = 0._dp !< (even/odd, kind): each half's own solve time
     type(nu_state_filter_timings) :: nu
     integer(int64)                :: final_pair_scratch_bytes = 0_int64
     integer                       :: final_replay_pairs       = 0
@@ -72,25 +72,25 @@ type :: distributed_half_job
     real,                     allocatable :: x(:,:,:), x_cf(:,:,:), rel_res_hist(:)
     ! the base operator kept for the regularized pair, with its raw density and the count and mass it represents
     real,                     allocatable :: d_raw(:,:,:)
-    integer                               :: nptcls_raw      = 0
-    real(dp)                              :: mass_raw        = 0.0_dp
-    logical                               :: l_keep_op       = .false.
+    integer                               :: nptcls_raw = 0
+    real(dp)                              :: mass_raw   = 0.0_dp
+    logical                               :: l_keep_op  = .false.
     integer                               :: state              = 0, eo = 0, nptcls = 0, niters = 0
-    real(dp)                              :: mass            = 0.0_dp  !< applied weight mass of the reduction (nptcls under hard labels)
-    integer                               :: nfrozen         = 0       !< solve3D_addon: contributors of the frozen term added
-    real(dp)                              :: mass_frozen     = 0.0_dp  !< solve3D_addon: applied mass of the frozen term added
-    integer                               :: band_shell      = 0       !< the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
+    real(dp)                              :: mass            = 0.0_dp !< applied weight mass of the reduction (nptcls under hard labels)
+    integer                               :: nfrozen         = 0      !< solve3D_addon: contributors of the frozen term added
+    real(dp)                              :: mass_frozen     = 0.0_dp !< solve3D_addon: applied mass of the frozen term added
+    integer                               :: band_shell      = 0      !< the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
     integer                               :: prior_npositive = 0
     character(len=8)                      :: half               = '', solve_kind = ''
     real(dp)                              :: time_reduce        = 0.0_dp, time_finalize = 0.0_dp, time_solve = 0.0_dp
-    real(dp)                              :: time_sum        = 0.0_dp  !< the reduction's slice summation; the rest is read I/O
-    integer(int64)                        :: raw_bytes       = 0_int64 !< bench: the raw bytes the reduction read
-    integer                               :: nraw            = 0       !< bench: the raw files the reduction read
+    real(dp)                              :: time_sum  = 0.0_dp       !< the reduction's slice summation; the rest is read I/O
+    integer(int64)                        :: raw_bytes = 0_int64      !< bench: the raw bytes the reduction read
+    integer                               :: nraw      = 0            !< bench: the raw files the reduction read
     real                                  :: prior_positive_min = 0.0, prior_positive_max = 0.0
     real                                  :: prior_to_khat_l1   = 0.0, prior_to_khat_rms = 0.0
     logical                               :: l_ml_solve         = .false., ready = .false., l_concurrent = .false.
-    logical                               :: l_nonzero       = .false. !< nonzero initial guess: eligible for the cold restart
-    logical                               :: l_atm_solve     = .false. !< the atomicity-prior re-solve: maxits_atm/rtol_atm budget
+    logical                               :: l_nonzero   = .false.    !< nonzero initial guess: eligible for the cold restart
+    logical                               :: l_atm_solve = .false.    !< the atomicity-prior re-solve: maxits_atm/rtol_atm budget
 end type distributed_half_job
 
 ! Each task borrows one prepared job until the master joins both halves.

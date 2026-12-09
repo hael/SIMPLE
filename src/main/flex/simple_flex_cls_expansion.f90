@@ -30,7 +30,7 @@ type flex_cls_model
     complex(dp), allocatable :: U(:,:)      !< (nfit,ncomp) basis
     real(dp),    allocatable :: z(:,:)      !< (nptcls,ncomp) MAP latent of every member
     real(dp),    allocatable :: prec(:,:,:) !< (ncomp,ncomp,nptcls) posterior precision
-    integer                  :: nnuis  = 0  !< fixed nuisance columns (pose-residual tangents), fitted jointly, never placed on
+    integer                  :: nnuis = 0   !< fixed nuisance columns (pose-residual tangents), fitted jointly, never placed on
     complex(dp), allocatable :: N(:,:)      !< (nfit,nnuis) orthonormalised nuisance columns
     real(dp),    allocatable :: nu(:,:)     !< (nptcls,nnuis) nuisance coefficients of every member
     real(dp),    allocatable :: resid(:)    !< (nptcls) weighted fit residual per coefficient (1 = noise level)

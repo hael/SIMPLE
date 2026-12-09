@@ -24,20 +24,20 @@ integer, parameter :: PATCH_PDIM  = 18   ! dimension of fitted polynomial
 type :: motion_patched
     private
     logical                        :: existence
-    class(parameters), pointer     :: p_ptr              => null()
+    class(parameters), pointer     :: p_ptr => null()
     type(image_stack), allocatable :: frame_patches(:,:)
     real,              allocatable :: shifts_patches(:,:,:,:)
     real,              allocatable :: shifts_patches_for_fit(:,:,:,:)
-    real,              allocatable :: global_shifts(:,:)    ! isotropic solution
+    real,              allocatable :: global_shifts(:,:)        ! isotropic solution
     real,              allocatable :: frameweights(:)
-    real,              allocatable :: patch_centers(:,:,:)  ! patches centers
+    real,              allocatable :: patch_centers(:,:,:)      ! patches centers
     integer,           allocatable :: updateres(:,:)
-    integer,           allocatable :: lims_patches(:,:,:,:) ! patches corners
+    integer,           allocatable :: lims_patches(:,:,:,:)     ! patches corners
     type(string)                   :: shift_fname
     integer                        :: nframes
-    integer                        :: ldim(3)       ! size of entire frame, reference
-    integer                        :: ldim_patch(3) ! size of one patch
-    integer                        :: npatch(2)     ! # of patches in the x/y dimension
+    integer                        :: ldim(3)                   ! size of entire frame, reference
+    integer                        :: ldim_patch(3)             ! size of one patch
+    integer                        :: npatch(2)                 ! # of patches in the x/y dimension
     integer                        :: fixed_frame        = 1    ! frame of reference for alignment
     integer                        :: interp_fixed_frame = 1    ! frame of reference for interpolation
     real                           :: smpd               = 0.
@@ -48,8 +48,8 @@ type :: motion_patched
     real                           :: lp
     real,              public      :: hp
     logical                        :: has_global_shifts
-    logical                        :: has_frameweights   = .false.
-    logical                        :: fitshifts          = .false.
+    logical                        :: has_frameweights = .false.
+    logical                        :: fitshifts        = .false.
   contains
     ! Constructors
     procedure                           :: new

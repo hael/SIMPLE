@@ -10,7 +10,6 @@ use simple_defs,              only: STDLEN
 use simple_string,            only: string
 use simple_gui_metadata_base, only: gui_metadata_base
 
-
 implicit none
 
 public :: gui_metadata_stream_pool2D

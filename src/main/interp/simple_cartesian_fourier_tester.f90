@@ -25,10 +25,10 @@ integer,  parameter :: N_VALUE_SAMPLES = 321
 real(sp), parameter :: SWITCH_OFFSET   = 1.e-4_sp
 real(sp), parameter :: FD_POINTS(7)    = [-1.20_sp, -0.75_sp, -0.27_sp, 0._sp, 0.36_sp, 0.81_sp, 1.19_sp]
 ! neutral extraction (box 8 padded to 16)
-integer, parameter :: BOX          = 8
-integer, parameter :: BOXPD        = 16
-integer, parameter :: WDIM         = 3
-real,    parameter :: ENVELOPE_TOL = 2.e-6
+integer,  parameter :: BOX             = 8
+integer,  parameter :: BOXPD           = 16
+integer,  parameter :: WDIM            = 3
+real,     parameter :: ENVELOPE_TOL    = 2.e-6
 
 contains
 

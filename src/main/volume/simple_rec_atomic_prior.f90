@@ -36,28 +36,28 @@ real,     parameter :: SIGNAL_FLOOR        = 1.0e-3     !< signal power floor of
 
 !> what the prior was built from and the moments of its strength estimate
 type :: rec_atomic_prior_stats
-    integer :: natoms_in         = 0       !< atoms given
-    integer :: natoms            = 0       !< atoms kept
-    integer :: ndup              = 0       !< dropped as duplicates (closer than MIN_SEP_A)
-    integer :: noutside          = 0       !< dropped with their centre voxel outside the box or the support
-    integer :: nsupport          = 0       !< voxels of the solve support
-    integer :: foot_rad          = 0       !< footprint half-width, voxels
-    integer :: gram_nnz          = 0       !< non-zeros of the Gram matrix
-    integer :: nshells_fit       = 0       !< shells in the width fit
-    real    :: bfac_min          = 0.      !< B of the narrowest kernel (A^2)
-    real    :: bfac_data         = 0.      !< B added by the width fit or given (A^2)
-    real    :: sigma_vox         = 0.      !< kernel width, voxels
-    real    :: noise             = 0.      !< N, noise variance per voxel of the merged base map
-    real    :: signal            = 0.      !< S, signal power per voxel
-    real    :: explained         = 0.      !< E, power of P_G x_b per voxel
-    real    :: c2                = 0.      !< C^2, explained fraction of the signal
-    real    :: lambda_rel_merged = 0.      !< (N/S)/(1-C^2), the ratio for a solve of the merged data
-    real    :: lambda_rel_est    = 0.      !< the same with the half-map noise 2N, the ratio for a half solve
-    real    :: bfac_model_min    = 0.      !< smallest per-atom B (A^2), zero without per-atom widths
-    real    :: bfac_model_mean   = 0.      !< mean per-atom B (A^2)
-    real    :: bfac_model_max    = 0.      !< largest per-atom B (A^2)
-    real    :: occupancy_mean    = 0.      !< mean fitted occupancy
-    real    :: intensity_mean    = 0.      !< mean posterior-weighted model intensity
+    integer :: natoms_in         = 0  !< atoms given
+    integer :: natoms            = 0  !< atoms kept
+    integer :: ndup              = 0  !< dropped as duplicates (closer than MIN_SEP_A)
+    integer :: noutside          = 0  !< dropped with their centre voxel outside the box or the support
+    integer :: nsupport          = 0  !< voxels of the solve support
+    integer :: foot_rad          = 0  !< footprint half-width, voxels
+    integer :: gram_nnz          = 0  !< non-zeros of the Gram matrix
+    integer :: nshells_fit       = 0  !< shells in the width fit
+    real    :: bfac_min          = 0. !< B of the narrowest kernel (A^2)
+    real    :: bfac_data         = 0. !< B added by the width fit or given (A^2)
+    real    :: sigma_vox         = 0. !< kernel width, voxels
+    real    :: noise             = 0. !< N, noise variance per voxel of the merged base map
+    real    :: signal            = 0. !< S, signal power per voxel
+    real    :: explained         = 0. !< E, power of P_G x_b per voxel
+    real    :: c2                = 0. !< C^2, explained fraction of the signal
+    real    :: lambda_rel_merged = 0. !< (N/S)/(1-C^2), the ratio for a solve of the merged data
+    real    :: lambda_rel_est    = 0. !< the same with the half-map noise 2N, the ratio for a half solve
+    real    :: bfac_model_min    = 0. !< smallest per-atom B (A^2), zero without per-atom widths
+    real    :: bfac_model_mean   = 0. !< mean per-atom B (A^2)
+    real    :: bfac_model_max    = 0. !< largest per-atom B (A^2)
+    real    :: occupancy_mean    = 0. !< mean fitted occupancy
+    real    :: intensity_mean    = 0. !< mean posterior-weighted model intensity
     logical :: atom_widths       = .false. !< every kernel has its atom's B (amplitudes free unless fitted_model)
     logical :: fitted_model      = .false. !< B, occupancy and intensity define the active one-vector subspace
     logical :: transfer          = .false. !< the kernels are the atoms through a measured transfer (T = 1 is the Gaussian)
@@ -66,28 +66,28 @@ end type rec_atomic_prior_stats
 
 type :: rec_atomic_prior
     private
-    integer                             :: box         = 0
-    integer                             :: natoms      = 0
-    integer                             :: rad         = 0  !< footprint half-width
-    integer                             :: nside       = 0  !< footprint cube side, 2*rad+1
-    real                                :: smpd        = 1.
-    real                                :: bfac        = 0. !< B of the current kernels (A^2)
-    real                                :: sigma       = 0. !< width of the current kernels (voxels)
-    real,                   allocatable :: pos(:,:)         !< (3,natoms) atom positions, voxels (1-based)
-    real,                   allocatable :: amp(:)           !< column scale of each kernel
-    real,                   allocatable :: bfac_atom(:)     !< fitted B of each retained atom (A^2)
-    real(dp),               allocatable :: model_coeff(:)   !< fitted integrated intensity converted to Gaussian peak coefficient
-    type(transfer_kernels), allocatable :: tk             !< the measured transfer's kernel table of the density model
-    integer,                allocatable :: corner(:,:)    !< (3,natoms) lowest voxel of each footprint cube
-    real,                   allocatable :: fval(:,:)      !< (nside**3,natoms) kernel values, zero off the support and box
-    logical,                allocatable :: support(:,:,:) !< the solve support
-    integer,                allocatable :: gptr(:)        !< CSR row pointers of G^T G
-    integer,                allocatable :: gcol(:)        !< CSR columns
-    real(dp),               allocatable :: gval(:)        !< CSR values
-    real(dp),               allocatable :: gdiag(:)       !< diagonal of G^T G
+    integer                             :: box    = 0
+    integer                             :: natoms = 0
+    integer                             :: rad    = 0          !< footprint half-width
+    integer                             :: nside  = 0          !< footprint cube side, 2*rad+1
+    real                                :: smpd   = 1.
+    real                                :: bfac   = 0.         !< B of the current kernels (A^2)
+    real                                :: sigma  = 0.         !< width of the current kernels (voxels)
+    real,                   allocatable :: pos(:,:)            !< (3,natoms) atom positions, voxels (1-based)
+    real,                   allocatable :: amp(:)              !< column scale of each kernel
+    real,                   allocatable :: bfac_atom(:)        !< fitted B of each retained atom (A^2)
+    real(dp),               allocatable :: model_coeff(:)      !< fitted integrated intensity converted to Gaussian peak coefficient
+    type(transfer_kernels), allocatable :: tk                  !< the measured transfer's kernel table of the density model
+    integer,                allocatable :: corner(:,:)         !< (3,natoms) lowest voxel of each footprint cube
+    real,                   allocatable :: fval(:,:)           !< (nside**3,natoms) kernel values, zero off the support and box
+    logical,                allocatable :: support(:,:,:)      !< the solve support
+    integer,                allocatable :: gptr(:)             !< CSR row pointers of G^T G
+    integer,                allocatable :: gcol(:)             !< CSR columns
+    real(dp),               allocatable :: gval(:)             !< CSR values
+    real(dp),               allocatable :: gdiag(:)            !< diagonal of G^T G
     real(dp)                            :: model_norm2 = 0._dp !< |G model_coeff|^2
     type(rec_atomic_prior_stats)        :: stats
-    logical                             :: exists      = .false.
+    logical                             :: exists = .false.
   contains
     procedure          :: new
     procedure          :: build

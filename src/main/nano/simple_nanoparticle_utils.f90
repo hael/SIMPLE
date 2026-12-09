@@ -1257,8 +1257,8 @@ contains
         real,    allocatable :: points_P_out(:,:), points_Q_out(:,:)
         real,    parameter   :: ABSURD = -10000.
         real             :: theoretical_radius ! for threshold selection
-        integer          :: n   ! max number of couples
-        integer          :: cnt ! actual number of couples
+        integer          :: n                  ! max number of couples
+        integer          :: cnt                ! actual number of couples
         integer          :: i, location(1), cnt_P, cnt_Q, z
         real             :: d, theo_diam, ffrac_diam, d_thres
         character(len=2) :: el_ucase

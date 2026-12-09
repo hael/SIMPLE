@@ -38,21 +38,21 @@ public :: CNN_NBLK, CNN_NREAD, CNN_KREAD, CNN_MREAD, CNN_NCHUNK, CNN_WEIGHTS_VER
 private
 #include "simple_local_flags.inc"
 
-integer,        parameter :: CNN_NBLK            = 3  !< convolution blocks
-integer,        parameter :: CNN_NREAD           = 8  !< the readout map's channels
-integer,        parameter :: CNN_KREAD           = 8  !< its ring bands (fewer when the last block has fewer rings)
-integer,        parameter :: CNN_MREAD           = 16 !< the templates' band limit: full-ring angular orders 0..CNN_MREAD
+integer,        parameter :: CNN_NBLK            = 3    !< convolution blocks
+integer,        parameter :: CNN_NREAD           = 8    !< the readout map's channels
+integer,        parameter :: CNN_KREAD           = 8    !< its ring bands (fewer when the last block has fewer rings)
+integer,        parameter :: CNN_MREAD           = 16   !< the templates' band limit: full-ring angular orders 0..CNN_MREAD
 integer,        parameter :: CNN_LT              = 2 * CNN_NREAD * CNN_KREAD !< a template's rows per order (part, channel, band)
-integer,        parameter :: CNN_NQ              = 1 + 2 * CNN_MREAD         !< a class's score coefficients: Re P(0), Re P(1..), Im P(1..)
-integer,        parameter :: CNN_NCHUNK          = 96     !< a mini-batch's target chunk count: the samples per chunk follow the batch alone, never the team; a batch of 256 gives 86 chunks, enough for a 24-thread team of fast and slow cores to balance over dynamically scheduled rounds
-integer,        parameter :: CNN_SLICE           = 4096   !< the templates' Adam step's unit: a slice of the templates per task
-integer,        parameter :: CNN_LOOP_ROWS       = 64     !< without a team-safe BLAS: the rows of a transposed product per block (by 256 inner terms at most: 64 kB on the stack)
-integer,        parameter :: CNN_MATMUL_ROWS     = 16     !< without a team-safe BLAS: a transposed product of fewer rows takes matmul in any build (the loops' vectors are too short)
-integer,        parameter :: CNN_TILE            = 128    !< blocks 2 and 3 build their im2col matrix in tiles of this many columns, which stay in a core's cache (0.6 MB at most)
-integer,        parameter :: CNN_TCOLS           = 64     !< the templates' gradient's unit: one order's product over the batch for this many classes per task (eight tasks per order at 500 classes)
+integer,        parameter :: CNN_NQ              = 1 + 2 * CNN_MREAD !< a class's score coefficients: Re P(0), Re P(1..), Im P(1..)
+integer,        parameter :: CNN_NCHUNK          = 96   !< a mini-batch's target chunk count: the samples per chunk follow the batch alone, never the team; a batch of 256 gives 86 chunks, enough for a 24-thread team of fast and slow cores to balance over dynamically scheduled rounds
+integer,        parameter :: CNN_SLICE           = 4096 !< the templates' Adam step's unit: a slice of the templates per task
+integer,        parameter :: CNN_LOOP_ROWS       = 64   !< without a team-safe BLAS: the rows of a transposed product per block (by 256 inner terms at most: 64 kB on the stack)
+integer,        parameter :: CNN_MATMUL_ROWS     = 16   !< without a team-safe BLAS: a transposed product of fewer rows takes matmul in any build (the loops' vectors are too short)
+integer,        parameter :: CNN_TILE            = 128  !< blocks 2 and 3 build their im2col matrix in tiles of this many columns, which stay in a core's cache (0.6 MB at most)
+integer,        parameter :: CNN_TCOLS           = 64   !< the templates' gradient's unit: one order's product over the batch for this many classes per task (eight tasks per order at 500 classes)
 integer(int64), parameter :: CNN_WEIGHTS_MAGIC   = 5417389302_int64
 integer(int64), parameter :: CNN_WEIGHTS_VERSION = 2_int64
-real(sp),       parameter :: SCALE_INIT_LOGIT    = 8.     !< the learned scale starts so that a class's own reprojection scores this logit on average
+real(sp),       parameter :: SCALE_INIT_LOGIT    = 8.   !< the learned scale starts so that a class's own reprojection scores this logit on average
 real(sp),       parameter :: GATE_DELTA2         = 1.e-12 !< the modulus is sqrt(re^2 + im^2 + delta^2): the gate is smooth at zero
 real(sp),       parameter :: NORM_EPS            = 1.e-3  !< the first block's normaliser: the filter's energy under the CTF squared plus this share of its band mean
 real(sp),       parameter :: ADAM_BETA1          = 0.9
@@ -95,32 +95,32 @@ type :: blk_buf
     real(sp), allocatable :: gated(:,:,:,:)  !< after the modulus gate
     real(sp), allocatable :: pooled(:,:,:,:) !< (cout, pftsz, nkout, 2) after the ring pooling, the next block's input
     real(sp), allocatable :: dpre(:,:,:,:), dgated(:,:,:,:), dpooled(:,:,:,:) !< their gradients
-    real(sp), allocatable :: dcol(:,:) !< (9 cin, 2 npos)
+    real(sp), allocatable :: dcol(:,:)       !< (9 cin, 2 npos)
 end type blk_buf
 
 !> one thread's workspace
 type :: cnn_work
     type(blk_buf)         :: blk(CNN_NBLK)
-    real(sp), allocatable :: fmap(:,:,:,:) !< (CNN_NREAD, pftsz, kread, 2) the readout map on the half ring
-    real(sp), allocatable :: fhat(:,:,:,:) !< (2, CNN_NREAD, kread, 0:CNN_MREAD) its full-ring angular spectrum (Re, Im)
+    real(sp), allocatable :: fmap(:,:,:,:)                           !< (CNN_NREAD, pftsz, kread, 2) the readout map on the half ring
+    real(sp), allocatable :: fhat(:,:,:,:)                           !< (2, CNN_NREAD, kread, 0:CNN_MREAD) its full-ring angular spectrum (Re, Im)
     real(sp), allocatable :: dfmap(:,:,:,:), dfhat(:,:,:,:)          !< their gradients
     real(sp), allocatable :: smax(:), logits(:), prob(:), dlogits(:) !< (nclasses) the maximised scores, the logits, the posterior
-    integer,  allocatable :: rbest(:)    !< (nclasses) the maximising rotation of each class, 1..nrots
-    logical,  allocatable :: refl(:)     !< (nclasses) whether the reflected map scored it
-    real(sp), allocatable :: g(:)        !< (nk) the ring-averaged CTF squared of the sample (the shell weights are in the tensor)
-    real(sp), allocatable :: wnorm(:)    !< (cout1) the first block's filter norms
-    real(sp), allocatable :: nscale(:,:) !< (cout1, nk) the first block's normalisation per channel and ring, wnorm / dnorm
+    integer,  allocatable :: rbest(:)             !< (nclasses) the maximising rotation of each class, 1..nrots
+    logical,  allocatable :: refl(:)              !< (nclasses) whether the reflected map scored it
+    real(sp), allocatable :: g(:)                 !< (nk) the ring-averaged CTF squared of the sample (the shell weights are in the tensor)
+    real(sp), allocatable :: wnorm(:)             !< (cout1) the first block's filter norms
+    real(sp), allocatable :: nscale(:,:)          !< (cout1, nk) the first block's normalisation per channel and ring, wnorm / dnorm
     real(sp), allocatable :: cosm(:,:), sinm(:,:) !< (pftsz, 0:CNN_MREAD) the half-ring angles' full-ring harmonics
     real(sp), allocatable :: cosr(:,:), sinr(:,:) !< (nrots, 0:CNN_MREAD) the rotation grid's
     real(sp), allocatable :: xs(:,:,:)            !< (CNN_LT, 4, 0:CNN_MREAD) per order the spectrum as four columns: F, its i-rotated F, their reflections
     real(sp), allocatable :: pq(:,:,:)            !< (4, nclasses, 0:CNN_MREAD) per order the classes' products with the four columns
-    real(sp), allocatable :: q(:,:)      !< (CNN_NQ, 2 nclasses) the score coefficients of the map's classes, then the reflection's
-    real(sp), allocatable :: scores(:,:) !< (nrots, 2 nclasses) every class's score at every rotation, the map's then the reflection's
-    real(sp), allocatable :: pis(:,:)    !< (nrots, 2 nclasses) the log-sum-exp readout's posterior over each class's rotations
-    real(sp), allocatable :: dsr(:,:)    !< (nrots, 2 nclasses) the scores' gradient (the log-sum-exp readout)
-    real(sp), allocatable :: gqc(:,:)    !< (CNN_NQ, 2 nclasses) the score coefficients' gradient (the log-sum-exp readout)
-    real(sp), allocatable :: gq(:,:,:)   !< (4, nclasses, 0:CNN_MREAD) the products' gradients through the maximising rotations
-    real(sp), allocatable :: yq(:,:)     !< (CNN_LT, 4) one order's templates times those gradients
+    real(sp), allocatable :: q(:,:)               !< (CNN_NQ, 2 nclasses) the score coefficients of the map's classes, then the reflection's
+    real(sp), allocatable :: scores(:,:)          !< (nrots, 2 nclasses) every class's score at every rotation, the map's then the reflection's
+    real(sp), allocatable :: pis(:,:)             !< (nrots, 2 nclasses) the log-sum-exp readout's posterior over each class's rotations
+    real(sp), allocatable :: dsr(:,:)             !< (nrots, 2 nclasses) the scores' gradient (the log-sum-exp readout)
+    real(sp), allocatable :: gqc(:,:)             !< (CNN_NQ, 2 nclasses) the score coefficients' gradient (the log-sum-exp readout)
+    real(sp), allocatable :: gq(:,:,:)            !< (4, nclasses, 0:CNN_MREAD) the products' gradients through the maximising rotations
+    real(sp), allocatable :: yq(:,:)              !< (CNN_LT, 4) one order's templates times those gradients
 end type cnn_work
 
 !> one block's gradient sums
@@ -168,7 +168,7 @@ type :: hhcnn
     real(sp),       allocatable :: gqb(:,:,:,:)        !< (4, batch, nclasses, 0:CNN_MREAD) the batch's products' gradients, by sample
     real(sp),       allocatable :: gtmpl(:)            !< (ntmpl) the templates' gradient summed over the batch
     type(hhcnn_profile)         :: prof
-    logical                     :: exists    = .false.
+    logical                     :: exists = .false.
   contains
     procedure                  :: new
     procedure                  :: get_nweights
@@ -1025,7 +1025,6 @@ contains
         enddo
     end subroutine readout_spectrum
 
-
     !> the readout's backward from the logits' gradient wk%dlogits for sample isample of the batch: the scale's and the
     !! map's gradients into gr, the last block's dpooled, the sample's spectrum columns and products' gradients kept
     !! for the templates' gradient (template_grads); it flows through each class's maximising rotation, or with the
@@ -1823,7 +1822,6 @@ contains
         self%seed      = 0_int64
         self%exists    = .false.
     end subroutine kill
-
 
     subroutine work_kill( wk )
         type(cnn_work), intent(inout) :: wk

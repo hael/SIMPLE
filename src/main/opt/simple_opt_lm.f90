@@ -29,7 +29,7 @@ type, extends(lm_problem) :: spec_problem
     class(opt_spec), pointer     :: spec     => null()
     class(*),        pointer     :: fun_self => null()
     real(dp),        allocatable :: x(:), trial(:), lower(:), upper(:)
-    logical                      :: bounded  = .false.
+    logical                      :: bounded = .false.
   contains
     procedure :: eval       => spec_problem_eval
     procedure :: limit_step => spec_problem_limit_step

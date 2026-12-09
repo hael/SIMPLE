@@ -510,14 +510,14 @@ contains
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
         type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)
-        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0)
-        complex(sp),            allocatable :: seed_bank(:,:,:,:)          !< per thread: the seed-shifted particle memos of a block's slots
-        logical,                allocatable :: l_bank(:,:)    !< per thread: which slots hold one
-        real(sp),               allocatable :: dists_blk(:,:) !< per thread: the block kernel's drawn distances (representatives x block)
-        integer,                allocatable :: irots_blk(:,:) !< per thread: its drawn in-plane indices
+        type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob)            !< the disk's (shift_sigma > 0)
+        complex(sp),            allocatable :: seed_bank(:,:,:,:)                     !< per thread: the seed-shifted particle memos of a block's slots
+        logical,                allocatable :: l_bank(:,:)                            !< per thread: which slots hold one
+        real(sp),               allocatable :: dists_blk(:,:)                         !< per thread: the block kernel's drawn distances (representatives x block)
+        integer,                allocatable :: irots_blk(:,:)                         !< per thread: its drawn in-plane indices
         integer,                allocatable :: rep_full(:), rep_isub(:), rep_state(:) !< the representatives the state mode scores, in order
-        integer,                allocatable :: prev_projs(:)          !< the batch's previous directions (state mode)
-        integer,                allocatable :: porder(:), blocks(:,:) !< the batch by half and previous cell, its blocks in porder
+        integer,                allocatable :: prev_projs(:)                          !< the batch's previous directions (state mode)
+        integer,                allocatable :: porder(:), blocks(:,:)                 !< the batch by half and previous cell, its blocks in porder
         type(coarse_search_ws) :: coarse_ws
         type(eval_ws)          :: eval_work
         integer                :: i, ithr, max_refs_to_refine, nsubs, npeak_target, npooled_capacity, nteam, nrep, nblocks, ib, nslots
@@ -859,7 +859,6 @@ contains
             endif
             call o_prev%kill
         end subroutine process_particle_subspace
-
 
         ! Maintains a sorted top-npeak_target list of subspace indices per state; prob_neigh_mode=state
         subroutine consider_peak_subspace(isub_loc, istate_loc, ithr_loc, dist)
@@ -1264,7 +1263,6 @@ contains
         call assign_particles_posterior()
 
     contains
-
 
         !> ptcl -> (proj, state) by one draw per particle from its tempered posterior over its pooled row (the valid
         !! candidates of every state, in store order); the mean n_eff of a subsample of the rows at the draw's factor

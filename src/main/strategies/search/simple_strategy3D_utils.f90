@@ -49,7 +49,6 @@ contains
         where( abs(shvec) < 1e-6 ) shvec = 0.
     end subroutine candidate_pose
 
-
     subroutine assign_ori( s, ref, inpl, corr, sh, continuous_coord, continuous_valid )
         use simple_ori_utils, only: euler_about_cell
         class(strategy3D_srch), intent(inout) :: s

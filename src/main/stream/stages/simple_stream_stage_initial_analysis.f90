@@ -142,13 +142,13 @@ public :: run_all_stream_stage_initial_analysis_tests
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: NMICS_PLAN(2)       = [100, 500] ! micrographs of the init cycle, and of the "all" set
-integer, parameter :: MAX_PROJECTS_IMPORT = 50         ! completed upstream projects taken per pass
-integer, parameter :: NTHUMB_MAX          = 10         ! most recent micrograph thumbnails sent to the GUI
-integer, parameter :: NCLS_MIN            = 10, NCLS_MAX = 100 ! solve2D class-count bounds
-integer, parameter :: NSAMPLE2D           = 2000 ! minimum solve2D sample
-real,    parameter :: LPSTOP2D            = 8.   ! solve2D low-pass stop (A)
-integer, parameter :: EXTRACT_NTHR        = 4    ! threads of each extraction (one per project, several at once)
+integer,          parameter :: NMICS_PLAN(2)       = [100, 500]                ! micrographs of the init cycle, and of the "all" set
+integer,          parameter :: MAX_PROJECTS_IMPORT = 50                        ! completed upstream projects taken per pass
+integer,          parameter :: NTHUMB_MAX          = 10                        ! most recent micrograph thumbnails sent to the GUI
+integer,          parameter :: NCLS_MIN            = 10, NCLS_MAX = 100        ! solve2D class-count bounds
+integer,          parameter :: NSAMPLE2D           = 2000                      ! minimum solve2D sample
+real,             parameter :: LPSTOP2D            = 8.                        ! solve2D low-pass stop (A)
+integer,          parameter :: EXTRACT_NTHR        = 4                         ! threads of each extraction (one per project, several at once)
 ! the state choice's vetoes, PROVISIONAL until a validation run on
 ! datasets with a known answer sets them: one object (its largest component holds this share of the
 ! foreground inside the mask), this share of the candidates' population, and an FSC 0.143
@@ -156,7 +156,7 @@ integer, parameter :: EXTRACT_NTHR        = 4    ! threads of each extraction (o
 real,             parameter :: STATE_DOMINANT_FRAC = 0.8
 real,             parameter :: STATE_POP_FLOOR     = 0.1
 real,             parameter :: STATE_RES_FACTOR    = 1.5
-integer,          parameter :: TARGET_NCLS         = 501 ! rows after class balancing
+integer,          parameter :: TARGET_NCLS         = 501                       ! rows after class balancing
 character(len=*), parameter :: PICKREFS_SELECTION  = 'pickrefs_selection.mrcs' ! a GUI selection, written in full before it is published
 
 ! cycle 1 steps
@@ -171,24 +171,24 @@ type :: stream_stage_initial_analysis
     type(parameters),     allocatable          :: params
     ! allocatable, allocated in init_params and released in kill
     type(qsys_env),       allocatable          :: qenv
-    type(qsys_env),       allocatable          :: qenv_local   ! jobs that run on this machine (the reprojection)
-    type(sp_project),     allocatable          :: spproj       ! cycle 1 project
-    type(sp_project),     allocatable          :: spproj_part  ! one project of the "all" set
-    type(sp_project),     allocatable          :: spproj_all   ! cycle 2 project
+    type(qsys_env),       allocatable          :: qenv_local                      ! jobs that run on this machine (the reprojection)
+    type(sp_project),     allocatable          :: spproj                          ! cycle 1 project
+    type(sp_project),     allocatable          :: spproj_part                     ! one project of the "all" set
+    type(sp_project),     allocatable          :: spproj_all                      ! cycle 2 project
     type(stream_watcher)                       :: project_buff
-    type(rec_list)                             :: project_list ! one record per accepted imported micrograph
-    type(rec_list)                             :: extracted_project_list ! one record per extracted micrograph of the "all" set
+    type(rec_list)                             :: project_list                    ! one record per accepted imported micrograph
+    type(rec_list)                             :: extracted_project_list          ! one record per extracted micrograph of the "all" set
     type(segdiam_bin_picker)                   :: picker
     type(ptcl_sieve),     allocatable          :: sieve
-    type(qsys_async_job)                       :: job             ! the current cycle step's extraction, 2D or 3D run
-    type(qsys_async_job), allocatable          :: extract_jobs(:) ! the "all" extractions, one per project
+    type(qsys_async_job)                       :: job                             ! the current cycle step's extraction, 2D or 3D run
+    type(qsys_async_job), allocatable          :: extract_jobs(:)                 ! the "all" extractions, one per project
     logical,              allocatable          :: extract_collected(:)
     type(stream_pipe)                          :: pipe
     type(gui_metadata_stream_picking)          :: meta_picking
     type(gui_metadata_stream_initial_analysis) :: meta_initial_analysis
     type(gui_metadata_micrograph)              :: meta_micrograph
     type(gui_metadata_cavg2D)                  :: meta_cavg2D, meta_pickrefs
-    type(string)                               :: cwd             ! absolute stage directory
+    type(string)                               :: cwd                             ! absolute stage directory
     ! the reprojection of the chosen solve3D state: the volume, the directory of the 3D result,
     ! the state, and the particles' sampling and box the references are rescaled to
     type(string)                               :: reproj_vol, reproj_dir

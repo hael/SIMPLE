@@ -272,12 +272,12 @@ contains
         real,    allocatable :: grad(:,:,:)
         integer, parameter   :: N_MAXIT = 100 !max number of iterations
         real    :: tthresh(1), ggoal !selected threshold and ratio nforeground/nbackground
-        real    :: t(3)     !to calculate 3 possible sobel thresholds for each iteration
-        real    :: ratio(3) !n_foreground/nbackground for 3 different values of the thresh
-        real    :: diff(3)  !difference between the ideal ratio (= goal) and the obtained 3 ratios
+        real    :: t(3)              !to calculate 3 possible sobel thresholds for each iteration
+        real    :: ratio(3)          !n_foreground/nbackground for 3 different values of the thresh
+        real    :: diff(3)           !difference between the ideal ratio (= goal) and the obtained 3 ratios
         integer :: n_it, ldim(3)
         logical :: DEBUG
-        real    :: r        !random # which guarantees me not to get stuck
+        real    :: r                 !random # which guarantees me not to get stuck
         DEBUG  = .false.
         ggoal = 2.
         ldim = img%get_ldim()
@@ -477,7 +477,7 @@ contains
         real,           intent(in)    :: thresh(2) ! low and high thresholds
         real, optional, intent(in)    :: lp(1)     ! lp filtering
         real, allocatable :: dir_mat(:,:,:), Dc(:,:,:), Dr(:,:,:), grad(:,:,:) !derivates, gradient
-        type(image_bin) :: Gr !gradient image
+        type(image_bin) :: Gr                          !gradient image
         integer         :: ldim(3), r(3), k, i, j, nsz !just for implementation
         integer         :: neigh_8_inds(3,8)           ! 8-neighborhoods of a pixel
         real            :: smpd, llp(1)

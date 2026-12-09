@@ -53,20 +53,20 @@ end type halfless_selection
 ! the continuous view refinement's recovery fixture: the 4-blob phantom of
 ! simple_pftc_inplane_tester (box 64, 1.3 A), the nearest of 1,000 cells, a particle 3 deg off in view, 17.3 deg in-plane
 ! and (1.4, -0.6) px; the floor 0.25 deg in view is a guess, the band fixed before the first run
-character(len=*), parameter :: VIEW_PHANTOM     = 'tmp_strategy3D_view_phantom.mrc'
-integer,          parameter :: VIEW_BOX         = 64
-integer,          parameter :: VIEW_NSPACE      = 1000
-integer,          parameter :: VIEW_CELL        = 500
-real,             parameter :: VIEW_LP          = 6.
-real,             parameter :: VIEW_OFF_DEG     = 3.
-real,             parameter :: VIEW_DIR_STEP    = 30.   !< the tilt direction: the first multiple whose truth keeps the cell nearest
-real,             parameter :: VIEW_PSI_DEG     = 17.3
-real,             parameter :: VIEW_SHIFT(2)    = [1.4, -0.6]
-real(dp),         parameter :: VIEW_FLOOR_DEG   = 0.25d0
-real(dp),         parameter :: VIEW_OFF_TOL_DEG = 0.1d0 !< "keeps its 3 deg": within 0.1 deg of the offset
-real(dp),         parameter :: VIEW_SIGMA_RTOL  = 1.d-4
+character(len=*), parameter           :: VIEW_PHANTOM     = 'tmp_strategy3D_view_phantom.mrc'
+integer,          parameter           :: VIEW_BOX         = 64
+integer,          parameter           :: VIEW_NSPACE      = 1000
+integer,          parameter           :: VIEW_CELL        = 500
+real,             parameter           :: VIEW_LP          = 6.
+real,             parameter           :: VIEW_OFF_DEG     = 3.
+real,             parameter           :: VIEW_DIR_STEP    = 30.   !< the tilt direction: the first multiple whose truth keeps the cell nearest
+real,             parameter           :: VIEW_PSI_DEG     = 17.3
+real,             parameter           :: VIEW_SHIFT(2)    = [1.4, -0.6]
+real(dp),         parameter           :: VIEW_FLOOR_DEG   = 0.25d0
+real(dp),         parameter           :: VIEW_OFF_TOL_DEG = 0.1d0 !< "keeps its 3 deg": within 0.1 deg of the offset
+real(dp),         parameter           :: VIEW_SIGMA_RTOL  = 1.d-4
 ! the pftc keeps a reference to the sigma2 array it is given: module lifetime
-real(sp), allocatable, target :: view_sigma2(:,:)
+real(sp),         allocatable, target :: view_sigma2(:,:)
 
 contains
 
@@ -945,7 +945,7 @@ contains
     subroutine test_map_initialised_refinement()
         character(len=*), parameter           :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
         real,             parameter           :: STORED_SHIFT(2) = [0., 0.], S_TRUE(2) = [1.5, -2.0], TRS = 5.
-        real(dp),         parameter           :: TEMP    = 1.d-3 ! cold: the mode is the data's peak on a noise-free particle
+        real(dp),         parameter           :: TEMP = 1.d-3 ! cold: the mode is the data's peak on a noise-free particle
         type(builder),    target              :: b
         type(parameters), target              :: p
         complex(sp),      allocatable         :: ref(:,:), ptcl(:,:)
@@ -1084,7 +1084,7 @@ contains
 
     !> Both 3D consumers demote a square-interior optimum outside the disk to the incoming cell, at several rotated frames.
     subroutine test_continuous_disk_boundary()
-        character(len=*),       parameter           :: PHANTOM         = 'tmp_strategy3D_disk_boundary.mrc'
+        character(len=*),       parameter           :: PHANTOM = 'tmp_strategy3D_disk_boundary.mrc'
         real,                   parameter           :: RADIUS = 3., SEED(2) = [1.8, 1.8], PLANTED(2) = [2.5, 2.5]
         real,                   parameter           :: STORED_SHIFT(2) = [8., -6.]
         real,                   parameter           :: SCORE_TOL       = 5.e-5 ! single-precision polar sums versus the double-precision joint objective
@@ -1181,7 +1181,7 @@ contains
     !! minimum within one bin of the solved angle, its value at that bin the shifted-reference kernel at
     !! shift_ptcl2ref(sh, rot), and the increment beating the negated and rotated frames there
     subroutine test_solved_row_frame()
-        character(len=*), parameter           :: PHANTOM    = 'tmp_strategy3D_inplane_tester_phantom.mrc'
+        character(len=*), parameter           :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
         real,             parameter           :: STORED_SHIFT(2) = [1.25, -0.75], S_TRUE(2) = [2.5, -2.0], TRS = 5.
         real,             parameter           :: TOL_KERNEL = 1.e-6 ! measured 7.6e-8 (Release), single-precision sums
         type(builder),    target              :: b

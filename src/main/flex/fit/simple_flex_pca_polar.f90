@@ -25,8 +25,8 @@ type :: polar_grid_t
     integer              :: hlo    = 0, hhi = 0, klo = 0 !< particle-plane bounds (native lattice, as stored)
     integer, allocatable :: rbeg(:), rend(:)             !< (nk) sample range of each ring
     real,    allocatable :: rad(:), cs(:), sn(:), wq(:)  !< (nsamp)
-    real,    allocatable :: sqwq(:)    !< (nsamp) sqrt(wq), hoisted out of the inner loop
-    real,    allocatable :: wq_ring(:) !< (nk) per-sample weight of that ring
+    real,    allocatable :: sqwq(:)                      !< (nsamp) sqrt(wq), hoisted out of the inner loop
+    real,    allocatable :: wq_ring(:)                   !< (nk) per-sample weight of that ring
     logical              :: exists = .false.
   contains
     procedure :: build => polar_grid_build
@@ -53,7 +53,7 @@ type :: flex_polar_bank
     real,     allocatable :: CspE(:,:,:)
     real,     allocatable :: xws_es(:,:), wr_es(:,:), Reb_es(:,:)
     real(dp), allocatable :: wrd_es(:,:)
-    real                  :: sec_bank   = 0.
+    real                  :: sec_bank = 0.
   contains
     procedure :: kill => flex_polar_bank_kill
 end type flex_polar_bank

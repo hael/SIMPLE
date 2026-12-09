@@ -215,7 +215,6 @@ contains
         call add_ui_program('nu_filt3D', nu_filt3D, prgtab, UI_CATEGORY)
     end subroutine new_nu_filt3D
 
-
     subroutine new_dose_filter3D( prgtab )
         class(ui_hash), intent(inout) :: prgtab
         ! PROGRAM SPECIFICATION

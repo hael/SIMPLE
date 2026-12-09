@@ -107,7 +107,6 @@ contains
         self%refine_runner => refine_runner
     end subroutine set_runners
 
-
     ! Initialize parameters once and read the project through its builder owner.
     ! The caller supplies normalized defaults and retains ownership of params/build.
     subroutine tree_init( self, params, build, cline )

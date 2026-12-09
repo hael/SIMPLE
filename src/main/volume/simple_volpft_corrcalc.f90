@@ -15,11 +15,11 @@ type :: volpft_corrcalc
     integer                       :: nspace          = 0       !< number of vec:s in representation
     integer                       :: nspace_nonred   = 0       !< number of non-redundant vec:s in representation
     integer                       :: kfromto_vpft(2) = 0       !< Fourier index range
-    real                          :: sqsum_ref            !< memoized square sum 4 corrcalc (ref)
-    complex,          allocatable :: vpft_ref_nonred(:,:) !< reference lines 4 matching, nonredundant elements only
-    real,             allocatable :: locs_ref(:,:,:)      !< nspace x nk x 3 matrix of positions (reference)
+    real                          :: sqsum_ref                 !< memoized square sum 4 corrcalc (ref)
+    complex,          allocatable :: vpft_ref_nonred(:,:)      !< reference lines 4 matching, nonredundant elements only
+    real,             allocatable :: locs_ref(:,:,:)           !< nspace x nk x 3 matrix of positions (reference)
     real,             allocatable :: locs_ref_nonred(:,:,:)    !<nspace_nonred x nk x 3 matrix of positions (reference), nonredundant elements
-    logical                       :: existence       = .false. !< to indicate existence
+    logical                       :: existence = .false.       !< to indicate existence
   contains
     ! CONSTRUCTOR
     procedure          :: new

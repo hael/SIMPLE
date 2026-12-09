@@ -22,7 +22,6 @@ public :: report_teacher_audit, report_mapping_audit, report_class_mass_audit
 private
 #include "simple_local_flags.inc"
 
-
 interface
     module subroutine run_all_student_strategy_tests()
     end subroutine run_all_student_strategy_tests

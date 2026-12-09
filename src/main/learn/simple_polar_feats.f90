@@ -61,9 +61,9 @@ type :: polar_feats
     private
     integer               :: pftsz      = 0, pftsz_in = 0, nrots = 0, box = 0, nk = 0
     integer               :: kfromto(2) = 0
-    real(sp), allocatable :: wk(:,:)          !< (kfromto(1):kfromto(2), 2) the shell weights k/sigma2(k) per half
-    real(sp), allocatable :: sqw(:,:)         !< their square roots
-    real(dp), allocatable :: ax(:,:), ay(:,:) !< (pftsz, kfromto(1):kfromto(2)) the phase ramp's shift arguments on the network's half ring
+    real(sp), allocatable :: wk(:,:)                !< (kfromto(1):kfromto(2), 2) the shell weights k/sigma2(k) per half
+    real(sp), allocatable :: sqw(:,:)               !< their square roots
+    real(dp), allocatable :: ax(:,:), ay(:,:)       !< (pftsz, kfromto(1):kfromto(2)) the phase ramp's shift arguments on the network's half ring
     real(dp), allocatable :: ax_in(:,:), ay_in(:,:) !< (pftsz_in, kfromto(1):kfromto(2)) the same on the calculator's half ring
     real(sp), allocatable :: rs_re(:,:), rs_im(:,:) !< (pftsz, pftsz_in) the band-limited resampling of the real and imaginary channels
     logical               :: l_resample = .false.
@@ -90,7 +90,7 @@ end type polar_feats
 type :: polar_feats_cache
     private
     type(string)   :: fname, tmpname
-    integer        :: funit     = -1
+    integer        :: funit = -1
     integer        :: pftsz     = 0, nk = 0, kfrom = 0, reclen = 0
     integer(int64) :: highrow   = 0_int64
     logical        :: l_open    = .false.

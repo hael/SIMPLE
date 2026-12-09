@@ -18,7 +18,7 @@ public :: gui_metadata_vol3D, MAX_FSC_VOL3D, ORIDIST_NBINS_X, ORIDIST_NBINS_Y
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: MAX_FSC_VOL3D    = 1000 ! points an FSC curve holds
+integer, parameter :: MAX_FSC_VOL3D    = 1000                   ! points an FSC curve holds
 integer, parameter :: ORIDIST_BINWIDTH = 5
 integer, parameter :: ORIDIST_NBINS_X  = 360 / ORIDIST_BINWIDTH ! azimuth,   -180..180
 integer, parameter :: ORIDIST_NBINS_Y  = 180 / ORIDIST_BINWIDTH ! elevation, -90..90
@@ -47,17 +47,17 @@ type, extends( gui_metadata_base ) :: gui_metadata_vol3D
     integer                                :: oridist(ORIDIST_NBINS_X, ORIDIST_NBINS_Y) = 0   ! orientation distribution histogram
     logical                                :: l_oridist                                 = .false.
     type(gui_metadata_cavg2D), allocatable :: reprojtiles(:) ! orthogonal reprojection sprite-sheet tiles; unset when unallocated
-    integer                                :: i                                         = 1 ! index of this entry within the current batch (IPC routing)
-    integer                                :: i_max                                     = 1 ! total entries in the current batch (IPC routing)
+    integer                                :: i     = 1      ! index of this entry within the current batch (IPC routing)
+    integer                                :: i_max = 1      ! total entries in the current batch (IPC routing)
     ! per-kind MRC header min/max (dmin/dmax); recorded only for kinds present on disk
     real                                   :: volpath_min            = 0.0, volpath_max = 0.0
     real                                   :: pprocpath_min          = 0.0, pprocpath_max = 0.0
     real                                   :: lppath_min             = 0.0, lppath_max = 0.0
     real                                   :: pprocmirrpath_min      = 0.0, pprocmirrpath_max = 0.0
-    logical                                :: l_volpath_minmax                          = .false.
-    logical                                :: l_pprocpath_minmax                        = .false.
-    logical                                :: l_lppath_minmax                           = .false.
-    logical                                :: l_pprocmirrpath_minmax                    = .false.
+    logical                                :: l_volpath_minmax       = .false.
+    logical                                :: l_pprocpath_minmax     = .false.
+    logical                                :: l_lppath_minmax        = .false.
+    logical                                :: l_pprocmirrpath_minmax = .false.
   contains
     procedure :: kill      => kill_override
     procedure :: set

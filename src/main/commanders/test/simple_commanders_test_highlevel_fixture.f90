@@ -17,7 +17,7 @@ real, parameter :: MIN_CC_GROUP = 0.99
 !! this below the declared group's: relative, so that a state broken by a small rotation (whose
 !! self-correlation under the extra operator stays high) is still told from one that holds it
 !! not derived; the smallest measured drop is 0.044 (one chain turned by 10 deg)
-real, parameter :: MIN_CC_DROP = 0.01
+real, parameter :: MIN_CC_DROP  = 0.01
 
 contains
 

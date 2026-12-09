@@ -198,7 +198,6 @@ contains
         call lst%kill()
     end subroutine test_iterator_index_and_advance
 
-
     !------------------- end() iterator semantics -------------------
 
     subroutine test_end_iterator_behavior()

@@ -17,7 +17,7 @@ type :: cavg_cnn_input
     logical               :: l_resample = .false.
     real(dp), allocatable :: rr(:,:), ri(:,:)   !< (m, n) the operator R's real and imaginary parts
     real(dp), allocatable :: rrt(:,:), rit(:,:) !< (n, m) their transposes
-    logical               :: exists     = .false.
+    logical               :: exists = .false.
   contains
     procedure          :: new
     procedure          :: prepare

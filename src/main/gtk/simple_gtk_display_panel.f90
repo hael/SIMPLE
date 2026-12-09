@@ -33,7 +33,7 @@ private
 
 type :: gtkui_display_panel
     private
-    type(stack_display), pointer :: disp     => null()
+    type(stack_display), pointer :: disp => null()
     type(c_ptr)                  :: root = c_null_ptr, hist = c_null_ptr, adj_bright = c_null_ptr, adj_contrast = c_null_ptr
     type(c_ptr)                  :: notify = c_null_ptr, font = c_null_ptr, cursor_ew = c_null_ptr
     real(dp)                     :: hb(4)    = 0._dp   ! histogram plot: left, top, right, bottom

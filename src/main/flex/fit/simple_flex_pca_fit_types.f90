@@ -27,16 +27,16 @@ public :: cleanup_plane
 !! iterations; only kill_probe_fit or the rank-change resize in fit_iter_begin may free them.
 !> identity, selection and artifact namespaces
 type :: flex_fit_spec
-    integer              :: id             = 0 !< 1 = fit A, 2 = fit B, 0 = single fit
-    type(string)         :: fprefix            !< eigenvolume namespace (default 'flex_pca_pc')
-    type(string)         :: meta_fname         !< probe-state file (default COV_PROBE_META)
-    type(flex_selection) :: sel       !< this fit's half of the master's selection
-    integer, allocatable :: ppinds(:) !< probe-stage subsample; owned per fit (the banked-
-    integer              :: npp            = 0
-    real(dp)             :: conv_thresh    = 0.d0
-    logical              :: l_mix_req      = .false.
+    integer              :: id = 0     !< 1 = fit A, 2 = fit B, 0 = single fit
+    type(string)         :: fprefix    !< eigenvolume namespace (default 'flex_pca_pc')
+    type(string)         :: meta_fname !< probe-state file (default COV_PROBE_META)
+    type(flex_selection) :: sel        !< this fit's half of the master's selection
+    integer, allocatable :: ppinds(:)  !< probe-stage subsample; owned per fit (the banked-
+    integer              :: npp         = 0
+    real(dp)             :: conv_thresh = 0.d0
+    logical              :: l_mix_req   = .false.
     integer              :: kmix           = 0, n_mix_warm = 3
-    integer              :: kfr_ann(2)     = 0
+    integer              :: kfr_ann(2) = 0
     real                 :: dstep_ann      = 0., lp_it = 0.
     logical              :: l_deflate_mean = .false.
     integer              :: vdfl           = 0
@@ -46,8 +46,8 @@ end type flex_fit_spec
 
 !> cross-iteration state: convergence, the previous basis, and the MCFA mixture with its work arrays and distributed-reduce buffers (freed only here or by the rank-change resize)
 type :: flex_fit_history
-    real(dp)                 :: nll_prev     = 0.d0
-    logical                  :: l_converged  = .false.
+    real(dp)                 :: nll_prev    = 0.d0
+    logical                  :: l_converged = .false.
     type(image), allocatable :: prev_real(:) !< previous iteration's orthonormal basis
     logical                  :: l_mix_active = .false.
     logical                  :: l_mix_used   = .false.
@@ -57,7 +57,7 @@ type :: flex_fit_history
     real(dp),    allocatable :: rhs0th(:,:), mkth(:,:,:), lwth(:,:), rkth(:,:)
     real(dp),    allocatable :: mxa_sr(:,:), mxa_sm(:,:,:), mxa_smm(:,:,:,:), mxa_sainv(:,:,:)
     real(dp),    allocatable :: dm_sr(:), dm_sm(:,:), dm_smm(:,:,:), dm_sai(:,:), dm_z(:,:)
-    integer                  :: dm_nz        = 0
+    integer                  :: dm_nz = 0
   contains
     procedure :: kill => flex_fit_history_kill
 end type flex_fit_history
@@ -101,13 +101,13 @@ end type flex_fit_iter
 !! never a copy) so the value describes exactly what the codec reads or writes.
 type :: flex_probe_part
     integer               :: ncomp          = 0, nval = 0
-    real(dp)              :: nll_sum        = 0.d0
-    real(dp), allocatable :: gam_sum(:)             !< Gamma numerator (summed, divided by the reduced nval)
-    real,     allocatable :: kpk_e(:,:), kpk_o(:,:) !< packed PCG pair kernels
-    complex,  allocatable :: rpk_e(:,:), rpk_o(:,:) !< packed PCG right-hand sides
+    real(dp)              :: nll_sum = 0.d0
+    real(dp), allocatable :: gam_sum(:)               !< Gamma numerator (summed, divided by the reduced nval)
+    real,     allocatable :: kpk_e(:,:), kpk_o(:,:)   !< packed PCG pair kernels
+    complex,  allocatable :: rpk_e(:,:), rpk_o(:,:)   !< packed PCG right-hand sides
     real(dp), allocatable :: mix_sr(:), mix_sm(:,:), mix_smm(:,:,:), mix_sainv(:,:) !< MCFA additive statistics
-    real(dp), allocatable :: z_sub(:,:)         !< writer: this part's latent subsample; reader: the pool
-    integer               :: nz             = 0 !< rows of z_sub in use (the pool's fill on the reader)
+    real(dp), allocatable :: z_sub(:,:)               !< writer: this part's latent subsample; reader: the pool
+    integer               :: nz             = 0       !< rows of z_sub in use (the pool's fill on the reader)
     logical               :: l_mix_borrowed = .false. !< restore returns the mixture buffers to the fit
   contains
     procedure :: kill => probe_part_kill

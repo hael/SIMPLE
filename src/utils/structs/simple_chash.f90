@@ -23,11 +23,11 @@ integer, parameter :: BUFFSZ_DEFAULT = 5
 !> Simple chash type
 type :: chash
     private
-    type(string), allocatable :: keys(:)   !< chash keys
-    type(string), allocatable :: values(:) !< chash values
+    type(string), allocatable :: keys(:)                      !< chash keys
+    type(string), allocatable :: values(:)                    !< chash values
     integer                   :: buffsz      = BUFFSZ_DEFAULT !< size of first buffer and subsequent allocation increments
-    integer                   :: chash_index = 0       !< current highest index in hash
-    logical                   :: exists      = .false. !< to indicate existence
+    integer                   :: chash_index = 0              !< current highest index in hash
+    logical                   :: exists      = .false.        !< to indicate existence
   contains
     !< CONSTRUCTORS
     procedure, private :: new_default

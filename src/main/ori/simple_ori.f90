@@ -10,10 +10,10 @@ private
 type :: ori
     private
     real        :: pparms(N_PTCL_ORIPARAMS) = 0. !< hardcoded per-particle parameters (see simple_defs_ori)
-    type(hash)  :: htab  !< hash table for dynamic parameters
-    type(chash) :: chtab !< hash table for filenames etc.
-    logical     :: is_ptcl                  = .false. !< to indicate whether the info is of particle kind
-    logical     :: existence                = .false. !< to indicate existence
+    type(hash)  :: htab                          !< hash table for dynamic parameters
+    type(chash) :: chtab                         !< hash table for filenames etc.
+    logical     :: is_ptcl   = .false.           !< to indicate whether the info is of particle kind
+    logical     :: existence = .false.           !< to indicate existence
   contains
     ! CONSTRUCTOR
     procedure          :: new_ori
@@ -607,8 +607,8 @@ contains
     end subroutine rnd_euler_near
 
     subroutine rnd_euler_near_projinpl( self, o_prev, athres_proj, athres_inpl, eullims )
-        class(ori), intent(inout) :: self   !< instance
-        class(ori), intent(in)    :: o_prev !< template ori
+        class(ori), intent(inout) :: self                     !< instance
+        class(ori), intent(in)    :: o_prev                   !< template ori
         real,       intent(in)    :: athres_proj, athres_inpl !< Euler angle thresholds in degrees
         real,       intent(inout) :: eullims(3,2)             !< Euler angle limits
         real :: euls(3)

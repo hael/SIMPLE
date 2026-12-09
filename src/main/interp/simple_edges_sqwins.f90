@@ -255,8 +255,8 @@ contains
 
     !> one-dimensional symmetric hard window
     pure subroutine sqwin_1d_1( x, winsz, lowerlim, upperlim )
-        real,    intent(in)  :: x     !< input point
-        real,    intent(in)  :: winsz !< window size
+        real,    intent(in)  :: x                  !< input point
+        real,    intent(in)  :: winsz              !< window size
         integer, intent(out) :: lowerlim, upperlim !< window bounds
         integer :: iwinsz
         iwinsz   = ceiling(winsz - 0.5)

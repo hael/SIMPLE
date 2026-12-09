@@ -34,11 +34,11 @@ public :: run_all_state_weight_set_tests
 real(real64), parameter :: STATE_WEIGHT_ENERGY = 0.95_real64
 !> no weight at or below this makes a member (PCG divides a member's noise spectrum by its weight); it is also
 !! the membership rule of a caller's weight table, which has no rows to rank
-real, parameter :: STATE_WEIGHT_FLOOR = 1.0e-2
+real,         parameter :: STATE_WEIGHT_FLOOR  = 1.0e-2
 !> a weighted PARTITION row sums to one across the states within this
-real(real64), parameter :: ROW_SUM_TOL = 1.0e-3_real64
+real(real64), parameter :: ROW_SUM_TOL         = 1.0e-3_real64
 !> relative agreement of the populations recomputed from the files with the manifest
-real(real64), parameter :: POPULATION_TOL = 1.0e-9_real64
+real(real64), parameter :: POPULATION_TOL      = 1.0e-9_real64
 
 type :: state_weight_set
     private

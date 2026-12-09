@@ -405,7 +405,6 @@ contains
             if( any(m%xyz(1:m%n,:) < 0.) ) THROW_HARD('a beta-galactosidase state has a negative coordinate')
         end subroutine assert_in_frame
 
-
     end subroutine make_betagal_truths
 
     !> the atoms of mol where keep holds

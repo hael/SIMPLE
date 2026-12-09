@@ -42,11 +42,11 @@ logical, parameter :: DEBUG                 = .false. !< set to .true. to enable
 !> Module-level singleton tracking the persistent worker pool.
 !! Only accessed from the main (non-listener) thread; no mutex needed.
 type persistent_worker_runtime
-    integer                                 :: n_workers       = 0       !< number of worker slots launched
-    integer                                 :: nthr_per_worker = 0       !< thread count per worker process; for a client of
+    integer                                 :: n_workers       = 0 !< number of worker slots launched
+    integer                                 :: nthr_per_worker = 0 !< thread count per worker process; for a client of
     !! another process's server, that server's (0: not given)
-    type(string)                            :: launch_backend            !< base scheduler used to launch workers
-    type(persistent_worker_server), pointer :: server          => null() !< owning server object
+    type(string)                            :: launch_backend      !< base scheduler used to launch workers
+    type(persistent_worker_server), pointer :: server => null()    !< owning server object
 end type persistent_worker_runtime
 
 type(persistent_worker_runtime) :: persistent_worker
@@ -72,12 +72,12 @@ end type persistent_worker_data
 !> tasks to workers.  Owns the mutex in listener_args; start with new(),
 !> stop with kill().
 type persistent_worker_server
-    integer                               :: port          = 0 !< TCP listen port; 0 when not running
-    integer                               :: n_workers     = 0
-    integer                               :: nthr_workers  = 0 !< total worker thread slots to support
-    integer                               :: job_count     = 0 !< unused; job_ids come from the listener-local job_count
-    type(string)                          :: host_ips          !< comma-separated local IP addresses
-    type(ipc_tcp_socket_server)           :: ipc_socket_server !< underlying TCP socket and listener thread
+    integer                               :: port         = 0        !< TCP listen port; 0 when not running
+    integer                               :: n_workers    = 0
+    integer                               :: nthr_workers = 0        !< total worker thread slots to support
+    integer                               :: job_count    = 0        !< unused; job_ids come from the listener-local job_count
+    type(string)                          :: host_ips                !< comma-separated local IP addresses
+    type(ipc_tcp_socket_server)           :: ipc_socket_server       !< underlying TCP socket and listener thread
     type(ipc_tcp_socket_client)           :: ipc_socket_client
     type(listener_args),          pointer :: listener_args => null() !< C-struct forwarded to the listener pthread
     type(persistent_worker_data), pointer :: worker_data   => null() !< shared state (workers + queues); mutex-protected
@@ -432,7 +432,6 @@ contains
         logical :: running
         running = self%port > 0
     end function is_running
-
 
     ! ------------------------------------------------------------------
     ! Listener pthread body (bind(c) — spawned by ipc_tcp_socket)

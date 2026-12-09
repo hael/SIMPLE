@@ -22,11 +22,11 @@ private
 #include "simple_local_flags.inc"
 
 !> weight source: the hard state labels of the particle field
-integer, parameter :: REC3D_WEIGHTS_HARD = 1
+integer,          parameter :: REC3D_WEIGHTS_HARD     = 1
 !> weight source: the state weight set the project registers (m_estimator=flex; workers open it themselves)
-integer, parameter :: REC3D_WEIGHTS_SET = 2
+integer,          parameter :: REC3D_WEIGHTS_SET      = 2
 !> weight source: a transient table the caller owns (FLEX's trial weights; in-process dispatch only)
-integer, parameter :: REC3D_WEIGHTS_TABLE = 3
+integer,          parameter :: REC3D_WEIGHTS_TABLE    = 3
 !> raw: assembled half maps and merged map only; delivered: also post-processing
 integer,          parameter :: REC3D_OUTPUT_RAW       = 1
 integer,          parameter :: REC3D_OUTPUT_DELIVERED = 2
@@ -36,11 +36,11 @@ character(len=*), parameter :: PINDS_FNAME            = 'rec3D_service_pinds.txt
 
 !> What to reconstruct and how
 type :: rec3D_request
-    integer, allocatable :: pinds(:)           !< particle rows of the field, increasing
-    real,    allocatable :: weights_table(:,:) !< REC3D_WEIGHTS_TABLE: (size(pinds), nstates)
-    integer              :: weights       = REC3D_WEIGHTS_HARD
-    integer              :: output        = REC3D_OUTPUT_DELIVERED
-    type(string)         :: prefix             !< blank: the canonical recvol_stateNN names
+    integer, allocatable :: pinds(:)                !< particle rows of the field, increasing
+    real,    allocatable :: weights_table(:,:)      !< REC3D_WEIGHTS_TABLE: (size(pinds), nstates)
+    integer              :: weights = REC3D_WEIGHTS_HARD
+    integer              :: output  = REC3D_OUTPUT_DELIVERED
+    type(string)         :: prefix                  !< blank: the canonical recvol_stateNN names
     logical              :: register      = .false. !< state maps and FSCs into the project out segment
     integer              :: dispatch      = REC3D_DISPATCH_INPROC
     ! settings the reconstruction takes instead of the caller's parameters, which execute restores after
@@ -58,7 +58,7 @@ type :: rec3D_saved_params
     character(len=STDLEN)     :: automsk = ''
     integer                   :: nstates      = 0, nparts = 0, part = 0, numlen = 0
     logical                   :: l_nonuniform = .false., l_trail_rec = .false., l_state_defined = .false.
-    logical                   :: active  = .false.
+    logical                   :: active = .false.
 end type rec3D_saved_params
 
 !> The service; the queue environment lives here when the dispatch is the queue
@@ -301,7 +301,6 @@ contains
         enddo
         call build%spproj%write_segment_inside('out', params%projfile)
     end subroutine register_outputs
-
 
     !> the weight set a weighted reconstruction uses, recorded in its log (D3: the kind with every result)
     subroutine report_weight_set( params, build )

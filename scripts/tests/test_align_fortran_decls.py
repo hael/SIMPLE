@@ -114,7 +114,7 @@ class DeclarationLayoutTests(unittest.TestCase):
             end type
             """, """\
             type :: settings
-              integer       :: n     = 1 ! entries
+              integer       :: n     = 1                   ! entries
               character(32) :: label = 'don''t  fold ! me' ! field label
               real, pointer :: p     => null()             ! optional field
             end type
@@ -136,15 +136,142 @@ class DeclarationLayoutTests(unittest.TestCase):
             """, """\
             type :: bench
                 class(parameters), allocatable :: params
-                real,              allocatable :: sigma2(:,:) !< noise power
-                integer,           allocatable :: irots(:)    !< rotations
+                real,              allocatable :: sigma2(:,:)             !< noise power
+                integer,           allocatable :: irots(:)                !< rotations
                 ! the plans
-                type(c_ptr)                    :: plan   = c_null_ptr
+                type(c_ptr)                    :: plan = c_null_ptr
                 integer                        :: nspace = 0, nstates = 0 !< the sizes of the search space of this benchmark
                 logical                        :: exists = .false.        !< made
 
                 integer :: other
             end type
+            """)
+
+    def test_initializers_align_with_their_neighbours_only(self):
+        self.assert_layout("""\
+            type :: work
+                type(c_ptr) :: half_p = c_null_ptr
+                real, pointer :: half(:,:) => null()
+                real, allocatable :: lw(:)
+                real :: power = 0.
+                integer :: iref = 0, iptcl = 0
+                logical :: l_made = .false.
+                real, allocatable :: a(:)
+                integer :: n = 0
+                integer :: nbuilds = 0
+            end type
+            """, """\
+            type :: work
+                type(c_ptr)       :: half_p    = c_null_ptr
+                real, pointer     :: half(:,:) => null()
+                real, allocatable :: lw(:)
+                real              :: power = 0.
+                integer           :: iref = 0, iptcl = 0
+                logical           :: l_made = .false.
+                real, allocatable :: a(:)
+                integer           :: n       = 0
+                integer           :: nbuilds = 0
+            end type
+            """)
+
+    def test_short_declarations_join_the_comment_column_and_a_far_longer_one_keeps_its_own(self):
+        self.assert_layout("""\
+            type :: slot
+                integer, allocatable :: pool(:) !< the row's references
+                integer, allocatable :: rw_ref(:), rw_ri(:) !< the pool's references
+                real, allocatable :: scr(:) !< the screen
+                real, allocatable :: sm_times(:,:)
+                type(c_ptr) :: plan_of_the_batched_transforms(NPLANS) = c_null_ptr !< far longer than the rest
+                integer, allocatable :: locn(:) !< the references to refine
+            end type
+            """, """\
+            type :: slot
+                integer, allocatable :: pool(:)             !< the row's references
+                integer, allocatable :: rw_ref(:), rw_ri(:) !< the pool's references
+                real,    allocatable :: scr(:)              !< the screen
+                real,    allocatable :: sm_times(:,:)
+                type(c_ptr)          :: plan_of_the_batched_transforms(NPLANS) = c_null_ptr !< far longer than the rest
+                integer, allocatable :: locn(:)             !< the references to refine
+            end type
+            """)
+
+    def test_a_long_table_keeps_its_comment_column_beside_a_wider_one(self):
+        self.assert_layout("""\
+            type :: maps
+                real, allocatable :: a(:) !< one
+                real, allocatable :: b(:) !< two
+                real, allocatable :: c(:) !< three
+                real, allocatable :: d(:) !< four
+                real, allocatable :: e(:) !< five
+                real, allocatable :: f(:) !< six
+                real, allocatable :: g(:) !< seven
+                real, allocatable :: h(:) !< eight
+                type(c_ptr) :: ghalf_p = c_null_ptr !< the half
+                type(c_ptr) :: gout_p = c_null_ptr !< the output
+                real, pointer :: ghalf(:,:,:) => null() !< its view
+                real, allocatable :: lw(:) !< masses
+                logical :: l_wj = .false. !< made
+            end type
+            """, """\
+            type :: maps
+                real, allocatable :: a(:) !< one
+                real, allocatable :: b(:) !< two
+                real, allocatable :: c(:) !< three
+                real, allocatable :: d(:) !< four
+                real, allocatable :: e(:) !< five
+                real, allocatable :: f(:) !< six
+                real, allocatable :: g(:) !< seven
+                real, allocatable :: h(:) !< eight
+                type(c_ptr)       :: ghalf_p      = c_null_ptr !< the half
+                type(c_ptr)       :: gout_p       = c_null_ptr !< the output
+                real, pointer     :: ghalf(:,:,:) => null()    !< its view
+                real, allocatable :: lw(:)                     !< masses
+                logical           :: l_wj = .false.            !< made
+            end type
+            """)
+
+    def test_module_constants_align_across_a_group_comment_and_blank_lines_are_single(self):
+        self.assert_layout("""\
+            module defs
+            implicit none
+            ! what is sent
+            integer, parameter :: SENT_REFS = 1, SENT_PTCLS = 2, NSENT = 2
+            ! what is fetched
+            integer, parameter :: NFETCHED = 2
+            character(len=*), parameter :: SENT_NAMES(NSENT) = [character(len=9) :: 'refs', 'particles']
+            character(len=*), parameter :: FETCHED_NAMES(NFETCHED) = [character(len=6) :: 'dense', 'screen']
+
+            real :: other
+            contains
+
+
+            subroutine f()
+              ! a comment ends a procedure's run
+              integer :: n
+              ! the names
+              character(len=8) :: name
+            end subroutine f
+            end module defs
+            """, """\
+            module defs
+            implicit none
+            ! what is sent
+            integer,          parameter :: SENT_REFS = 1, SENT_PTCLS = 2, NSENT = 2
+            ! what is fetched
+            integer,          parameter :: NFETCHED                = 2
+            character(len=*), parameter :: SENT_NAMES(NSENT)       = [character(len=9) :: 'refs', 'particles']
+            character(len=*), parameter :: FETCHED_NAMES(NFETCHED) = [character(len=6) :: 'dense', 'screen']
+
+            real :: other
+            contains
+
+            subroutine f()
+              ! a comment ends a procedure's run
+              integer :: n
+              ! the names
+              character(len=8) :: name
+            end subroutine f
+            end module defs
             """)
 
     def test_guarded_import_joins_the_imports_and_a_continued_declaration_stands_alone(self):

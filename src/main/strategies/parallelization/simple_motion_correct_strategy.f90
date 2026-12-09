@@ -37,7 +37,6 @@ type, abstract :: motion_correct_strategy
     procedure(endmsg_interface),   deferred :: end_message
 end type motion_correct_strategy
 
-
 ! Worker/shared-memory implementation
 type, extends(motion_correct_strategy) :: motion_correct_inmem_strategy
   contains
@@ -47,7 +46,6 @@ type, extends(motion_correct_strategy) :: motion_correct_inmem_strategy
     procedure :: cleanup        => inmem_cleanup
     procedure :: end_message    => inmem_end_message
 end type motion_correct_inmem_strategy
-
 
 ! Distributed-master implementation
 type, extends(motion_correct_strategy) :: motion_correct_distr_strategy
@@ -61,7 +59,6 @@ type, extends(motion_correct_strategy) :: motion_correct_distr_strategy
     procedure :: cleanup        => distr_cleanup
     procedure :: end_message    => distr_end_message
 end type motion_correct_distr_strategy
-
 
 abstract interface
     subroutine init_interface(self, params, cline)

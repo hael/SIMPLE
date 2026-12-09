@@ -35,7 +35,7 @@ type :: stream_master_gui_commands
     logical                          :: l_terminate_all      = .false. ! stop the stream
     logical                          :: l_terminate(NSTAGES) = .false. ! stop a stage
     logical                          :: l_restart(NSTAGES)   = .false. ! restart a stopped stage
-    type(gui_metadata_stream_update) :: update ! this response's updates
+    type(gui_metadata_stream_update) :: update                         ! this response's updates
   contains
     procedure :: parse
     procedure :: kill

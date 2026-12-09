@@ -214,7 +214,7 @@ contains
 
     subroutine fill_r(self)
         class(bspline_smoother), intent(inout) :: self
-        integer :: nonzero_x(5), nonzero_y(5) ! indices of non-zero entries in x- and y-component
+        integer :: nonzero_x(5), nonzero_y(5)               ! indices of non-zero entries in x- and y-component
         real    :: nonzero_val_x_a0(5), nonzero_val_x_a2(5) ! values of non-zero entries
         real    :: nonzero_val_y_a0(5), nonzero_val_y_a2(5) ! values of non-zero entries
         integer :: i, j, x, y

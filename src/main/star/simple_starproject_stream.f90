@@ -387,5 +387,4 @@ contains
         deallocate(ogmap)
     end subroutine copy_optics  
 
-
 end module simple_starproject_stream

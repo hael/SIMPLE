@@ -8,21 +8,21 @@ use simple_bench_io,               only: load_average
 implicit none
 #include "simple_local_flags.inc"
 
-character(len=7), parameter :: RECBENCH_FIXTURES(5)     = [character(len=7) :: 'uniform', 'top', 'side', 'tilt', 'cube']
-integer,          parameter :: RECBENCH_BOXES(3)        = [96, 160, 256]
-character(len=8), parameter :: RECBENCH_PGRPS(3)        = [character(len=8) :: 'c1', 'c4', 'd2']
-integer,          parameter :: RECBENCH_NPLANES         = 500
-integer,          parameter :: RECBENCH_NROUNDS         = 7        !< timed rounds after the warm one
-integer,          parameter :: RECBENCH_NROUNDS_ONE     = 3        !< at one thread
-integer,          parameter :: RECBENCH_SEED            = 20261128 !< planes depend on the fixture and the box only
-real,             parameter :: RECBENCH_SMPD            = 1.0
-real,             parameter :: RECBENCH_CONE            = 10.      !< degrees: the normals' spread of top, side and cube
-real,             parameter :: RECBENCH_TILT            = 60.      !< degrees: the half range of the tilt series
-character(len=*), parameter :: RECBENCH_TSV             = 'rec3D_accum_bench.tsv'
+character(len=7), parameter :: RECBENCH_FIXTURES(5) = [character(len=7) :: 'uniform', 'top', 'side', 'tilt', 'cube']
+integer,          parameter :: RECBENCH_BOXES(3)    = [96, 160, 256]
+character(len=8), parameter :: RECBENCH_PGRPS(3)    = [character(len=8) :: 'c1', 'c4', 'd2']
+integer,          parameter :: RECBENCH_NPLANES     = 500
+integer,          parameter :: RECBENCH_NROUNDS     = 7        !< timed rounds after the warm one
+integer,          parameter :: RECBENCH_NROUNDS_ONE = 3        !< at one thread
+integer,          parameter :: RECBENCH_SEED        = 20261128 !< planes depend on the fixture and the box only
+real,             parameter :: RECBENCH_SMPD        = 1.0
+real,             parameter :: RECBENCH_CONE        = 10.      !< degrees: the normals' spread of top, side and cube
+real,             parameter :: RECBENCH_TILT        = 60.      !< degrees: the half range of the tilt series
+character(len=*), parameter :: RECBENCH_TSV         = 'rec3D_accum_bench.tsv'
 real,             parameter :: RECBENCH_KV          = 300., RECBENCH_CS = 2.7, RECBENCH_FRACA = 0.1
 real,             parameter :: RECBENCH_DFX         = 1.5, RECBENCH_DFY = 1.7, RECBENCH_ANGAST = 30. !< microns, degrees
-real,             parameter :: RECBENCH_SHIFT           = 2. !< pixels: the shifts' half range
-integer,          parameter :: REC_ARM_BATCH            = 1  !< accumulate_batch's batch walk by its rule
+real,             parameter :: RECBENCH_SHIFT           = 2.   !< pixels: the shifts' half range
+integer,          parameter :: REC_ARM_BATCH            = 1    !< accumulate_batch's batch walk by its rule
 integer,          parameter :: REC_NARMS                = 1
 character(len=6), parameter :: REC_ARM_NAMES(REC_NARMS) = ['batch ']
 

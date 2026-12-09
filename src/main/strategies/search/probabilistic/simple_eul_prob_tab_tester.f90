@@ -36,15 +36,15 @@ private
 public :: run_all_eul_prob_tab_tests
 
 ! eight in-plane rotations
-integer, parameter :: NROTS   = 8
-real,    parameter :: SEED(2) = [1.5, -0.5]
+integer,  parameter           :: NROTS      = 8
+real,     parameter           :: SEED(2)    = [1.5, -0.5]
 ! the synthetic dense tables of the assignment tests
-integer, parameter :: NPTCLS_TAB = 150
-integer, parameter :: SEED_TAB   = 20261016 !< the distances and the particles' angular distances
-integer, parameter :: SEED_DRAW  = 20261017 !< the assignment's draws
+integer,  parameter           :: NPTCLS_TAB = 150
+integer,  parameter           :: SEED_TAB   = 20261016 !< the distances and the particles' angular distances
+integer,  parameter           :: SEED_DRAW  = 20261017 !< the assignment's draws
 ! the marginal's calculator: random references and particles
 integer,  parameter           :: MG_BOX = 48, MG_PFTSZ = 16, MG_NREFS = 6, MG_NPTCLS = 3, MG_KIN = 3, MG_KFROMTO(2) = [2, 10]
-real(sp), allocatable, target :: mg_sigma2(:,:) !< the calculator keeps a reference to its sigma2: module lifetime
+real(sp), allocatable, target :: mg_sigma2(:,:)        !< the calculator keeps a reference to its sigma2: module lifetime
 
 !> a fill that only records what the table asked of it
 type, extends(eul_prob_fill_base) :: recording_fill

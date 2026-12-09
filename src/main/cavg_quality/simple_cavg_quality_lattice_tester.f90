@@ -25,7 +25,6 @@ integer, parameter :: FH         = 18, FK = 12 !< the fringe wave vector (shell 
 integer, parameter :: KIND_NOISE = 0, KIND_LATTICE = 1, KIND_LOWPASS = 2
 integer(kind=8) :: rng_state = 20261028_8
 
-
 !> a model read from fname, which must stop (a list one value short of the bank)
 type, extends(forked_process) :: model_reader
     type(string) :: fname
@@ -579,7 +578,6 @@ contains
         call q%kill
         call rel%kill
     end subroutine write_synthetic_table
-
 
     ! the nano-context quality of a project of synthetic class averages of the given kinds
     subroutine project_quality( kinds, q, imgs )

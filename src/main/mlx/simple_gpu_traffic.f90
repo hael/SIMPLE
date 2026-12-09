@@ -13,12 +13,11 @@ public :: GPU_START_LOOK, GPU_START_DEVICE, GPU_START_REFS
 private
 
 ! what is sent: reference terms, particle terms, pooled pairs, variates; what is fetched: dense and screen results
-integer, parameter :: GPU_SENT_REFS = 1, GPU_SENT_PTCLS = 2, GPU_SENT_PAIRS = 3, GPU_SENT_VARIATES = 4, NSENT = 4
-integer, parameter :: GPU_FETCHED_DENSE = 1, GPU_FETCHED_SCREEN = 2, NFETCHED = 2
+integer,          parameter :: GPU_SENT_REFS = 1, GPU_SENT_PTCLS = 2, GPU_SENT_PAIRS = 3, GPU_SENT_VARIATES = 4, NSENT = 4
+integer,          parameter :: GPU_FETCHED_DENSE = 1, GPU_FETCHED_SCREEN = 2, NFETCHED = 2
 ! a part's start-up on the GPU: the look at the node, the device's construction, the references' load
-integer, parameter :: GPU_START_LOOK = 1, GPU_START_DEVICE = 2, GPU_START_REFS = 3, NSTART = 3
-character(len=*), parameter :: SENT_NAMES(NSENT) = [character(len=15) :: 'reference terms', 'particle terms',&
-    &'pooled pairs', 'variates']
+integer,          parameter :: GPU_START_LOOK = 1, GPU_START_DEVICE = 2, GPU_START_REFS = 3, NSTART = 3
+character(len=*), parameter :: SENT_NAMES(NSENT)       = [character(len=15) :: 'reference terms', 'particle terms', 'pooled pairs', 'variates']
 character(len=*), parameter :: FETCHED_NAMES(NFETCHED) = [character(len=14) :: 'dense results', 'screen results']
 character(len=*), parameter :: START_NAMES(NSTART)     = [character(len=15) :: 'look at the GPU', 'device', 'references']
 

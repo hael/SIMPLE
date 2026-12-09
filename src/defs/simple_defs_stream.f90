@@ -1,26 +1,26 @@
 !@descr: constants used in streaming
 module simple_defs_stream
-character(len=*), parameter :: CHUNK_CLS_REJECTED        = 'cls_rejected_chunks.mrc'
-character(len=*), parameter :: CHUNK_PROJNAME            = 'chunk'
-character(len=*), parameter :: CLASS2D_JOB_NAME          = 'classification_2D'    ! name of 2D classification job. also used for folder name
-character(len=*), parameter :: DIR_STREAM                = './spprojs/'           ! location for projects to be processed
-character(len=*), parameter :: DIR_STREAM_COMPLETED      = './spprojs_completed/' ! location for projects processed
-character(len=*), parameter :: MULTISTATE3D_JOB_NAME     = 'solve3D_multistate'   ! name of solve3D multistate job. also used for folder name
-character(len=*), parameter :: INITIAL_ANALYSIS_JOB_NAME = 'initial_analysis'     ! name of initial analysis job. also used for folder name
-character(len=*), parameter :: INITIAL_ANALYSIS_PICKREFS = 'selected_references.mrcs' ! picking references the initial analysis job publishes in its folder
-character(len=*), parameter :: OPTICS_JOB_NAME           = 'optics_assignment'        ! name of optics assignment job. also used for folder name
-character(len=*), parameter :: POOL_DIR                  = '' ! should be './pool/' for tidyness but difficult with gui
-character(len=*), parameter :: POOL_DISTR_EXEC_FNAME     = './distr_refine2D_pool'
-character(len=*), parameter :: POOL_LOGFILE              = 'simple_log_refine2D_pool'
-character(len=*), parameter :: POOL_PROJFILE             = 'refine2D.simple'
-character(len=*), parameter :: POOL_INPUT_PROJFILE       = 'refine2D_input.simple'   ! a pool iteration's project as made, for its retry
-character(len=*), parameter :: POOL_EXIT_CODE            = 'EXIT_CODE_refine2D_pool' ! a pool iteration's job writes its status here
-character(len=*), parameter :: PREPROC_JOB_NAME          = 'preprocessing'           ! name of preproc job. also used for folder name
-character(len=*), parameter :: REFPICK_JOB_NAME          = 'reference_based_picking' ! name of reference based picking job. also used for folder name
-character(len=*), parameter :: REJECTED_CLS_STACK        = './rejected_cls.mrc'
-character(len=*), parameter :: SIEVING_JOB_NAME          = 'particle_sieving'        ! name of particle sieving job. also used for folder name
-character(len=*), parameter :: SIEVING_REFS_FNAME        = 'sieving_references'
-character(len=*), parameter :: SIEVE_FINAL_SET_FBODY     = 'sieve_final_'            ! the sieve's empty final set, in its hand-off folder: sieve_final_c<n>_f<m>.simple
+character(len=*), parameter :: CHUNK_CLS_REJECTED            = 'cls_rejected_chunks.mrc'
+character(len=*), parameter :: CHUNK_PROJNAME                = 'chunk'
+character(len=*), parameter :: CLASS2D_JOB_NAME              = 'classification_2D'        ! name of 2D classification job. also used for folder name
+character(len=*), parameter :: DIR_STREAM                    = './spprojs/'               ! location for projects to be processed
+character(len=*), parameter :: DIR_STREAM_COMPLETED          = './spprojs_completed/'     ! location for projects processed
+character(len=*), parameter :: MULTISTATE3D_JOB_NAME         = 'solve3D_multistate'       ! name of solve3D multistate job. also used for folder name
+character(len=*), parameter :: INITIAL_ANALYSIS_JOB_NAME     = 'initial_analysis'         ! name of initial analysis job. also used for folder name
+character(len=*), parameter :: INITIAL_ANALYSIS_PICKREFS     = 'selected_references.mrcs' ! picking references the initial analysis job publishes in its folder
+character(len=*), parameter :: OPTICS_JOB_NAME               = 'optics_assignment'        ! name of optics assignment job. also used for folder name
+character(len=*), parameter :: POOL_DIR                      = ''                         ! should be './pool/' for tidyness but difficult with gui
+character(len=*), parameter :: POOL_DISTR_EXEC_FNAME         = './distr_refine2D_pool'
+character(len=*), parameter :: POOL_LOGFILE                  = 'simple_log_refine2D_pool'
+character(len=*), parameter :: POOL_PROJFILE                 = 'refine2D.simple'
+character(len=*), parameter :: POOL_INPUT_PROJFILE           = 'refine2D_input.simple'    ! a pool iteration's project as made, for its retry
+character(len=*), parameter :: POOL_EXIT_CODE                = 'EXIT_CODE_refine2D_pool'  ! a pool iteration's job writes its status here
+character(len=*), parameter :: PREPROC_JOB_NAME              = 'preprocessing'            ! name of preproc job. also used for folder name
+character(len=*), parameter :: REFPICK_JOB_NAME              = 'reference_based_picking'  ! name of reference based picking job. also used for folder name
+character(len=*), parameter :: REJECTED_CLS_STACK            = './rejected_cls.mrc'
+character(len=*), parameter :: SIEVING_JOB_NAME              = 'particle_sieving'         ! name of particle sieving job. also used for folder name
+character(len=*), parameter :: SIEVING_REFS_FNAME            = 'sieving_references'
+character(len=*), parameter :: SIEVE_FINAL_SET_FBODY         = 'sieve_final_'             ! the sieve's empty final set, in its hand-off folder: sieve_final_c<n>_f<m>.simple
 ! in a stage's own folder: STREAM_IDLE once its upstream has gone quiet (for preprocessing: no new
 ! movie for MOVIES_IDLE_TIME_S) and it has handed on everything it took, removed when new work
 ! arrives; STREAM_FINISHED once it has stopped, removed when it starts. A downstream stage ends its

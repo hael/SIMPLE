@@ -35,9 +35,9 @@ end type class_pred
 
 type :: class_student
     private
-    type(polar_student), allocatable :: core      !< the network, the features, the band, the training, the common model file
-    integer                          :: ncls       = 0
-    integer,             allocatable :: states(:) !< (ncls) the classes' states in the teacher's project (0: rejected)
+    type(polar_student), allocatable :: core                 !< the network, the features, the band, the training, the common model file
+    integer                          :: ncls = 0
+    integer,             allocatable :: states(:)            !< (ncls) the classes' states in the teacher's project (0: rejected)
     integer(int64)                   :: cavgs_hash = 0_int64 !< the teacher's class averages
     logical                          :: exists     = .false.
   contains

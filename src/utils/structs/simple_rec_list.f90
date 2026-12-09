@@ -37,11 +37,11 @@ end type project_rec
 
 ! Convenience type to hold information about processes
 type, extends(rec) :: process_rec
-    type(string) :: str_id    ! unique string ID
-    type(string) :: folder    ! location
-    type(string) :: projfile  ! project filename
-    type(string) :: volume    ! volume filename
-    type(string) :: alnvolume ! aligned volume filename
+    type(string) :: str_id              ! unique string ID
+    type(string) :: folder              ! location
+    type(string) :: projfile            ! project filename
+    type(string) :: volume              ! volume filename
+    type(string) :: alnvolume           ! aligned volume filename
     logical      :: submitted = .false. ! process has been submitted (running)
     logical      :: completed = .false. ! has completed
     logical      :: included  = .false. ! whether the record has been post-processed/analyzed

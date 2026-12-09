@@ -57,7 +57,7 @@ interface greedy_sampling
     module procedure greedy_sampling_prealloc
 end interface
 
-integer :: nseed_rnd_calls = 0 ! seed_rnd calls under SIMPLE_SEED since the last seed_rnd_fixed
+integer        :: nseed_rnd_calls   = 0 ! seed_rnd calls under SIMPLE_SEED since the last seed_rnd_fixed
 ! the run seed, cached by the serial code that sets or reads SIMPLE_SEED (seed_rnd at every commander's start,
 ! put_simple_seed, ensure_run_seed, set_run_seed, a serial rnd_run_seed call), so that a keyed draw inside a
 ! parallel region reads no environment and takes no lock
@@ -82,31 +82,31 @@ integer(int64), parameter :: RND_LANE_A0       = 1779033703_int64     !< 0x6a09e
 integer(int64), parameter :: RND_LANE_B0       = 1359893119_int64     !< 0x510e527f, the second lane's (fractional part of sqrt 11)
 real(dp),       parameter :: RND_TWO53         = 9007199254740992._dp !< 2^53
 ! the draw families
-integer, parameter :: RND_FAM_SAMPLE = 1 !< the sample (the project owner's draws: particle 0, the sampler's ordinal)
-integer, parameter :: RND_FAM_INPL   = 2 !< the in-plane draw per scored reference (keyed on the reference)
-integer, parameter :: RND_FAM_DISK   = 3 !< the polar shift map's disk draw (the screen's ordinal)
-integer, parameter :: RND_FAM_CAND   = 4 !< the sparse fills' candidate picks (the swap's ordinal of the keyed permutation)
-integer, parameter :: RND_FAM_ASSIGN = 5 !< the assignment draw (ordinal 0)
-integer, parameter :: RND_FAM_DIAG   = 6 !< the diagnostics' draws (their own ordinals)
-integer, parameter :: RND_FAM_INPLQ  = 7 !< the phase of a particle's in-plane quadrature (the 2D class sums; the 3D insertion, per inserted pose with its reference)
+integer,        parameter :: RND_FAM_SAMPLE    = 1 !< the sample (the project owner's draws: particle 0, the sampler's ordinal)
+integer,        parameter :: RND_FAM_INPL      = 2 !< the in-plane draw per scored reference (keyed on the reference)
+integer,        parameter :: RND_FAM_DISK      = 3 !< the polar shift map's disk draw (the screen's ordinal)
+integer,        parameter :: RND_FAM_CAND      = 4 !< the sparse fills' candidate picks (the swap's ordinal of the keyed permutation)
+integer,        parameter :: RND_FAM_ASSIGN    = 5 !< the assignment draw (ordinal 0)
+integer,        parameter :: RND_FAM_DIAG      = 6 !< the diagnostics' draws (their own ordinals)
+integer,        parameter :: RND_FAM_INPLQ     = 7 !< the phase of a particle's in-plane quadrature (the 2D class sums; the 3D insertion, per inserted pose with its reference)
 ! the scope of a logical pass: the program and the pass kind, packed by rnd_scope
-integer, parameter :: RND_PROG_REFINE3D = 1, RND_PROG_REFINE2D = 2, RND_PROG_FSC = 3 !< FSC: reference=state, family=even/odd (1/2), iteration/particle/ordinal=h/k/l.
-integer, parameter :: RND_PASS_ALIGN   = 1 !< the discrete alignment
-integer, parameter :: RND_PASS_CONT    = 2 !< the pose_cont follow-up
-integer, parameter :: RND_PASS_FINAL   = 3 !< the final full-population assignment
-integer, parameter :: RND_PASS_DIAG    = 4 !< a diagnostic evaluation
-integer, parameter :: RND_SCOPE_STRIDE = 16
+integer,        parameter :: RND_PROG_REFINE3D = 1, RND_PROG_REFINE2D = 2, RND_PROG_FSC = 3 !< FSC: reference=state, family=even/odd (1/2), iteration/particle/ordinal=h/k/l.
+integer,        parameter :: RND_PASS_ALIGN   = 1  !< the discrete alignment
+integer,        parameter :: RND_PASS_CONT    = 2  !< the pose_cont follow-up
+integer,        parameter :: RND_PASS_FINAL   = 3  !< the final full-population assignment
+integer,        parameter :: RND_PASS_DIAG    = 4  !< a diagnostic evaluation
+integer,        parameter :: RND_SCOPE_STRIDE = 16
 
 !> the key of one draw; a field the family has no use for stays 0
 type :: rnd_key
     integer(int64) :: seed      = 0_int64           !< the run's seed (SIMPLE_SEED)
     integer        :: version   = RND_KEYED_VERSION !< the generator's schema version
-    integer        :: scope     = 0 !< the logical pass: rnd_scope(program, pass)
-    integer        :: iteration = 0 !< which_iter within the scope
-    integer        :: particle  = 0 !< the particle's row in the run's particle field (0: the project owner's draws)
-    integer        :: family    = 0 !< RND_FAM_*
-    integer        :: reference = 0 !< the canonical reference (state, direction or class), where the family has one
-    integer        :: ordinal   = 0 !< the sub-draw's ordinal within the family for the particle
+    integer        :: scope     = 0                 !< the logical pass: rnd_scope(program, pass)
+    integer        :: iteration = 0                 !< which_iter within the scope
+    integer        :: particle  = 0                 !< the particle's row in the run's particle field (0: the project owner's draws)
+    integer        :: family    = 0                 !< RND_FAM_*
+    integer        :: reference = 0                 !< the canonical reference (state, direction or class), where the family has one
+    integer        :: ordinal   = 0                 !< the sub-draw's ordinal within the family for the particle
 end type rnd_key
 
 interface
@@ -918,6 +918,5 @@ contains
         if( present(reference) ) key%reference = reference
         if( present(ordinal)   ) key%ordinal   = ordinal
     end function rnd_draw_key
-
 
 end module simple_rnd

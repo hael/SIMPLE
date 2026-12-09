@@ -76,24 +76,24 @@ integer, parameter :: MIN_PTCLS_PER_STATE = 5
 ! the route: solve2D into NCLS2D_FIRST classes, then cls_expansion of the classes the pool model
 ! keeps into NCLS_EXPANDED sub-classes in all (each assignment's expansion into as many); never
 ! fewer than the classes split, which cls_expansion refuses (expansion_budget)
-integer, parameter :: NCLS2D_FIRST  = 150
-integer, parameter :: NCLS_EXPANDED = 500
+integer, parameter :: NCLS2D_FIRST        = 150
+integer, parameter :: NCLS_EXPANDED       = 500
 ! solve3D_cavgs' low-pass ramp (A), fixed (force_lp_range) rather than derived from the class FRCs
-real, parameter :: LPSTART_CAVGS3D = 20.
-real, parameter :: LPSTOP_CAVGS3D  = 12.
+real,    parameter :: LPSTART_CAVGS3D     = 20.
+real,    parameter :: LPSTOP_CAVGS3D      = 12.
 ! the check of the reference volumes (provisional, until a validation run sets them)
-real,    parameter :: EO_ANGDIST_MAX   = 50.  ! the class averages' even/odd angular distance at most (degrees)
-real,    parameter :: EO_OVERLAP_MIN   = 70.  ! their even/odd state agreement at least (%)
-real,    parameter :: STATE_FRAC_MIN   = 0.05 ! a state counts when it holds this fraction of the class averages
-integer, parameter :: NSTATES_MIN      = 2    ! states that count, at least
-real,    parameter :: REFS_PAIR_CC_MAX = 0.97 ! two states' correlation after docking, at most (distinct states)
-real,    parameter :: DOCK_HP_REFS     = 100. ! the docking band: from this high-pass to the matching's limit (A)
+real,    parameter :: EO_ANGDIST_MAX      = 50.  ! the class averages' even/odd angular distance at most (degrees)
+real,    parameter :: EO_OVERLAP_MIN      = 70.  ! their even/odd state agreement at least (%)
+real,    parameter :: STATE_FRAC_MIN      = 0.05 ! a state counts when it holds this fraction of the class averages
+integer, parameter :: NSTATES_MIN         = 2    ! states that count, at least
+real,    parameter :: REFS_PAIR_CC_MAX    = 0.97 ! two states' correlation after docking, at most (distinct states)
+real,    parameter :: DOCK_HP_REFS        = 100. ! the docking band: from this high-pass to the matching's limit (A)
 ! the assignment (provisional)
-real,    parameter :: LP_ASSIGN        = 15.  ! the matching's low-pass limit (A), the same for every state
-integer, parameter :: NSPACE_ASSIGN    = 1000 ! the matching's directions per state, about 6 degrees apart
-real,    parameter :: FIT_NMAD         = 3.   ! a best correlation below the median less this many MADs is rejected
-real,    parameter :: FIT_REJECT_MAX   = 0.30 ! of the (sub-)classes matched, rejected by fit at most
-real,    parameter :: MARGIN_AMBIGUOUS = 0.02 ! a margin below this flags a (sub-)class ambiguous
+real,    parameter :: LP_ASSIGN           = 15.  ! the matching's low-pass limit (A), the same for every state
+integer, parameter :: NSPACE_ASSIGN       = 1000 ! the matching's directions per state, about 6 degrees apart
+real,    parameter :: FIT_NMAD            = 3.   ! a best correlation below the median less this many MADs is rejected
+real,    parameter :: FIT_REJECT_MAX      = 0.30 ! of the (sub-)classes matched, rejected by fit at most
+real,    parameter :: MARGIN_AMBIGUOUS    = 0.02 ! a margin below this flags a (sub-)class ambiguous
 
 character(len=*), parameter :: SOLVE2D_DIR    = 'solve2D'
 character(len=*), parameter :: CLSEXP_DIR     = 'cls_expansion'
@@ -108,18 +108,18 @@ character(len=*), parameter :: REJECTED_CAVGS = 'quality_rejected_cavgs'
 
 !> the check of solve3D_cavgs' volumes (check_state_refs)
 type :: refs_check
-    integer              :: nheld       = 0       !< the states that hold class averages, renumbered 1..nheld
-    integer              :: box         = 0       !< the volumes' box and pixel size (A)
+    integer              :: nheld       = 0   !< the states that hold class averages, renumbered 1..nheld
+    integer              :: box         = 0   !< the volumes' box and pixel size (A)
     real                 :: smpd        = 0.
-    real                 :: angdist     = -1.     !< the even/odd angular distance checked (degrees): the median over the class
+    real                 :: angdist     = -1. !< the even/odd angular distance checked (degrees): the median over the class
     !! averages whose halves are in one state, else the mean over all (-1: none)
-    real                 :: angdist_all = -1.     !< the mean over every class (degrees)
-    real                 :: overlap     = -1.     !< the even/odd state agreement (%)
-    real                 :: cc_max      = -1.     !< the largest correlation of two docked states (-1: not compared)
-    integer, allocatable :: counts(:)             !< class averages per state
-    real,    allocatable :: cc_pairs(:,:)         !< each pair's docked correlation, the better hand (-1: not compared)
-    logical              :: l_vols      = .false. !< a volume for every state that holds class averages
-    logical              :: l_pass      = .false. !< the check passed (refs_usable)
+    real                 :: angdist_all = -1. !< the mean over every class (degrees)
+    real                 :: overlap     = -1. !< the even/odd state agreement (%)
+    real                 :: cc_max      = -1. !< the largest correlation of two docked states (-1: not compared)
+    integer, allocatable :: counts(:)         !< class averages per state
+    real,    allocatable :: cc_pairs(:,:)     !< each pair's docked correlation, the better hand (-1: not compared)
+    logical              :: l_vols = .false.  !< a volume for every state that holds class averages
+    logical              :: l_pass = .false.  !< the check passed (refs_usable)
 end type refs_check
 
 !> the values of an assignment (map_assignment), for the log and the reports

@@ -14,24 +14,23 @@ implicit none
 
 #include "simple_local_flags.inc"
 
-integer, parameter :: BOX        = 64
-real,    parameter :: SMPD       = 2.
-real,    parameter :: MSKDIAM    = 100. !< A: a support sphere of radius 25 px
-integer, parameter :: SEED       = 20261006
-real,    parameter :: SIG_FINE   = 0.7  !< px: Gaussian smoothing of the white field, fine half
-real,    parameter :: SIG_COARSE = 2.5  !< px: coarse half
-real,    parameter :: NOISE      = 0.5  !< per-half noise sdev, unit signal sdev
-real,    parameter :: EXTRA      = 0.7  !< additional per-half disagreement sdev, coarse half only
-integer, parameter :: MARGIN     = 8    !< px either side of the split left out of the region statistics
+integer, parameter :: BOX         = 64
+real,    parameter :: SMPD        = 2.
+real,    parameter :: MSKDIAM     = 100. !< A: a support sphere of radius 25 px
+integer, parameter :: SEED        = 20261006
+real,    parameter :: SIG_FINE    = 0.7  !< px: Gaussian smoothing of the white field, fine half
+real,    parameter :: SIG_COARSE  = 2.5  !< px: coarse half
+real,    parameter :: NOISE       = 0.5  !< per-half noise sdev, unit signal sdev
+real,    parameter :: EXTRA       = 0.7  !< additional per-half disagreement sdev, coarse half only
+integer, parameter :: MARGIN      = 8    !< px either side of the split left out of the region statistics
 ! the neutral fixture: a molecule of band-limited common signal (period about five pixels, so an
 ! intermediate rung wins inside it) in a generous noise support; a hard radius emulates a PCG solve support
 integer, parameter :: EBOX        = 48
 real,    parameter :: MOL_RAD_PX  = 15.0
 real,    parameter :: SUPP_RAD_PX = 22.0
 real,    parameter :: HARD_RAD_PX = 18.0
-real,    parameter :: ENV_NOISE   = 1.0 !< amplitude of the uniform [-0.5,0.5] per-half noise
-real,    parameter :: ENV_LP      = 4.0 !< envelope scale in A, small so the floors test the statistic
-
+real,    parameter :: ENV_NOISE   = 1.0  !< amplitude of the uniform [-0.5,0.5] per-half noise
+real,    parameter :: ENV_LP      = 4.0  !< envelope scale in A, small so the floors test the statistic
 
 !> a second pair set up while the first pair's solvent clamp is still set, which must stop
 type, extends(forked_process) :: clamped_setup

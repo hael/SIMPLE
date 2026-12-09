@@ -13,7 +13,6 @@ interface estimate_lplim
     module procedure estimate_lplim_find, estimate_lplim_lp
 end interface estimate_lplim
 
-
 contains
 
     subroutine estimate_lplim_find( odd, even, mskimg, kfromto, best_ind, odd_filt_out )

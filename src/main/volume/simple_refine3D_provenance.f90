@@ -35,8 +35,8 @@ type :: refine3D_provenance
     type(string), allocatable :: files(:)
     integer(int64)            :: layout_digest      = 0_int64, half_digest = 0_int64, population_digest = 0_int64
     integer(int64)            :: pose_digest        = 0_int64, observation_digest = 0_int64, lineage_digest = 0_int64
-    integer(int64)            :: settings_digest    = 0_int64
-    character(len=16)         :: automsk            = ''
+    integer(int64)            :: settings_digest = 0_int64
+    character(len=16)         :: automsk         = ''
     real                      :: mskdiam = 0., envmsklp = 0.
     integer                   :: binwidth = 0, edge = 0
     integer                   :: iteration = 0, producer_state = 0

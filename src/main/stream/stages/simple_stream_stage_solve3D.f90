@@ -125,22 +125,22 @@ integer, parameter :: PHASE_EXPAND    = 5 ! cls_expansion of a publication's cla
 integer, parameter :: PHASE_ASSIGN    = 6 ! assign_cavgs_states: the (sub-)class averages matched against the references
 integer, parameter :: PHASE_REFINE    = 7 ! refine3D refine=cont: the particles' poses refined locally, the states fixed
 ! the job to start next (next_job)
-integer, parameter :: JOB_NONE     = 0
-integer, parameter :: JOB_ROUTE    = 1 ! the route to the reference volumes, on the first set
-integer, parameter :: JOB_FALLBACK = 2 ! solve3D_cavgs on a later publication's pool class averages
-integer, parameter :: JOB_ASSIGN   = 3 ! a publication's assignment (expansion, matching, local refinement)
+integer, parameter :: JOB_NONE        = 0
+integer, parameter :: JOB_ROUTE       = 1 ! the route to the reference volumes, on the first set
+integer, parameter :: JOB_FALLBACK    = 2 ! solve3D_cavgs on a later publication's pool class averages
+integer, parameter :: JOB_ASSIGN      = 3 ! a publication's assignment (expansion, matching, local refinement)
 
 ! the route's attempts, before the fallback (the method's constants: simple_state_assignment)
 integer, parameter :: ROUTE_TRIES    = 2
 logical, parameter :: L_MODEL_LOGGED = .true. ! the pool model scores each publication, logged beside the fit
 
-character(len=*), parameter :: ASSIGN_DIR  = 'assign'
-character(len=*), parameter :: EXPAND_DIR  = 'expand'
-character(len=*), parameter :: RESULT_PROJ = 'assignment' ! the latest assignment's rows, refined: 3D snapshots' source
+character(len=*), parameter :: ASSIGN_DIR            = 'assign'
+character(len=*), parameter :: EXPAND_DIR            = 'expand'
+character(len=*), parameter :: RESULT_PROJ           = 'assignment' ! the latest assignment's rows, refined: 3D snapshots' source
 ! the quality folders kept: the newest NQUALITY_KEPT, and those of the publications the route or
 ! the fallback started from, listed in QUALITY_RUNS
-integer,          parameter :: NQUALITY_KEPT = 3
-character(len=*), parameter :: QUALITY_RUNS  = 'quality_selection/runs.txt'
+integer,          parameter :: NQUALITY_KEPT         = 3
+character(len=*), parameter :: QUALITY_RUNS          = 'quality_selection/runs.txt'
 ! the publications passed over as unusable, one file name a line (a restart passes them over too)
 character(len=*), parameter :: REJECTED_PUBLICATIONS = 'rejected_publications.txt'
 

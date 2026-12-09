@@ -60,9 +60,9 @@ contains
         integer,           allocatable :: prows(:)
         real(dp),          parameter   :: RHO_FLOOR = 1.d-3
         integer,           allocatable :: nzeroG_thr(:), nzeroR_thr(:), nzeroZ_thr(:) ! dead-basis counters
-        real(dp),          allocatable :: Ainv_th(:,:,:) ! posterior covariance, for the tr(G A^-1) term
+        real(dp),          allocatable :: Ainv_th(:,:,:)        ! posterior covariance, for the tr(G A^-1) term
         real(dp),          allocatable :: Gth(:,:,:), Ath(:,:,:), zth(:,:), zbest(:,:), cth(:,:), bth(:,:), myth(:)
-        real(dp),          allocatable :: Gtilth(:,:,:)  ! per-thread noise-whitened projected Gram
+        real(dp),          allocatable :: Gtilth(:,:,:)         ! per-thread noise-whitened projected Gram
         real(dp),          allocatable :: gwork(:,:,:), gvec(:,:,:), gev(:,:), gspec_thr(:,:), gspec(:)
         integer,           allocatable :: gcnt_thr(:)
         real(dp)                :: ah, aah

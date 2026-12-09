@@ -752,5 +752,4 @@ contains
         call simple_end('**** SIMPLE_SYMMETRY_TEST NORMAL STOP ****')
     end subroutine exec_symmetry_test
 
-
 end module simple_commanders_volops

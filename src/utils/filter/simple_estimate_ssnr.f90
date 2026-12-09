@@ -84,7 +84,6 @@ contains
         end do
     end function fsc2cref
 
-
     !> \brief  converts the FSC to the optimal low-pass filter
     subroutine fsc2optlp_sub( filtsz, corrs, filt, merged )
         integer,           intent(in)  :: filtsz        !< sz of filter

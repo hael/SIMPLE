@@ -17,7 +17,7 @@ character(len=*), parameter :: FTEXP_SOLVER = 'lbfgsb' !< the search's optimiser
 
 type :: ftexp_shsrch
     private
-    type(opt_spec),     public  :: ospec !< optimizer specification object
+    type(opt_spec),     public  :: ospec                        !< optimizer specification object
     class(optimizer),   pointer :: opt_obj            => null() !< pointer to nonlinear optimizer
     class(ft_expanded), pointer :: reference          => null() !< reference ft_exp
     class(ft_expanded), pointer :: particle           => null() !< particle ft_exp

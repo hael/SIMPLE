@@ -28,45 +28,45 @@ private
 
 real, parameter :: NHOOD_FRAC = 0.1
 type :: eul_prob_tab2D
-    class(builder),              pointer     :: b_ptr              => null()
-    class(parameters),           pointer     :: p_ptr              => null()
+    class(builder),              pointer     :: b_ptr => null()
+    class(parameters),           pointer     :: p_ptr => null()
     type(prob_candidate_store)               :: candidate_store      !< sparse: the batch's candidates at the assignment
     type(prob_candidate_buffer), allocatable :: candidate_buffers(:) !< per thread: the fill's candidates of the batch
     type(ptcl_ref),              allocatable :: assgn_map(:)         !< assignment map (nptcls)
     real,                        allocatable :: seed_shifts(:,:)     !< per-particle seeded shift (2,nptcls)
     logical,                     allocatable :: seed_has_sh(:)       !< per-particle seeded shift flag
     real,                        allocatable :: temps(:)             !< per-particle posterior temperature pi wsqsum / (2 pftsz) (nptcls; the worker's fill writes it, the master reads it and draws at prob_beta times it)
-    integer                                  :: seed_nrots         = 0 !< rotation grid of the table (checked when the parts are read)
-    integer,                     allocatable :: pinds(:)        !< particle indices for processing
-    logical,                     allocatable :: class_exists(:) !< class population filter
-    logical                                  :: l_sparse_snhc      = .false.
-    type(class_candidates),      allocatable :: cands           !< sparse: the class student's candidates (predict_classes), when registered and current
-    logical                                  :: l_cands            = .false. !< a seeded particle scores its candidates alone
-    integer                                  :: nptcls   !< size of pinds array
-    integer                                  :: nclasses !< number of classes
-    integer                                  :: nhood_sz           = 1 !< classes around the best one whose shifts fill_tab_range refines
-    type(prob_fill_profile)                  :: fill_profile           !< cost record of the fills since new (bench file)
-    type(rnd_key)                            :: rnd_scope !< the keyed draws' scope of the iteration (prob_rnd_scope), taken at every fill and assignment
+    integer                                  :: seed_nrots = 0       !< rotation grid of the table (checked when the parts are read)
+    integer,                     allocatable :: pinds(:)             !< particle indices for processing
+    logical,                     allocatable :: class_exists(:)      !< class population filter
+    logical                                  :: l_sparse_snhc = .false.
+    type(class_candidates),      allocatable :: cands                !< sparse: the class student's candidates (predict_classes), when registered and current
+    logical                                  :: l_cands = .false.    !< a seeded particle scores its candidates alone
+    integer                                  :: nptcls               !< size of pinds array
+    integer                                  :: nclasses             !< number of classes
+    integer                                  :: nhood_sz = 1         !< classes around the best one whose shifts fill_tab_range refines
+    type(prob_fill_profile)                  :: fill_profile         !< cost record of the fills since new (bench file)
+    type(rnd_key)                            :: rnd_scope            !< the keyed draws' scope of the iteration (prob_rnd_scope), taken at every fill and assignment
     real                                     :: sigma2_prior_model = 0.      !< the iteration's shift prior variance per axis (shift_prior_sigma2), set by the fill's caller
     logical                                  :: l_model_set        = .false. !< set_iteration_model called
     ! the batch's rows, kept in the thread buffers by the fill for the batch's own selection
-    type(prob_dense_entry),      allocatable :: batch_rows(:,:)        !< dense: (nclasses, i_first:i_last) the batch's rows
-    type(prob_refined_entry),    allocatable :: batch_refined(:,:)     !< dense: (maxref, i_first:i_last) their refined entries
-    integer,                     allocatable :: batch_nrefined(:)      !< dense: (i_first:i_last)
+    type(prob_dense_entry),      allocatable :: batch_rows(:,:)              !< dense: (nclasses, i_first:i_last) the batch's rows
+    type(prob_refined_entry),    allocatable :: batch_refined(:,:)           !< dense: (maxref, i_first:i_last) their refined entries
+    integer,                     allocatable :: batch_nrefined(:)            !< dense: (i_first:i_last)
     ! the assignment across the batches (open_assignment .. close_assignment): the readout and the counts
     type(prob_neff_readout)                  :: neff
-    integer,                     allocatable :: active_cls(:)          !< the active classes in class order
-    integer                                  :: nactive            = 0
-    logical                                  :: l_assign_open      = .false.
+    integer,                     allocatable :: active_cls(:)                !< the active classes in class order
+    integer                                  :: nactive       = 0
+    logical                                  :: l_assign_open = .false.
     integer                                  :: nassigned     = 0, nmode = 0, ntemp_missing = 0
-    integer                                  :: nkept              = 0 !< particles without a valid distance, nothing committed (class kept)
+    integer                                  :: nkept = 0                    !< particles without a valid distance, nothing committed (class kept)
     ! the in-plane insertion's counts of the pass, set by the matcher before close_assignment
     integer                                  :: inpl_kmax     = 1, inpl_mmax = 0
     integer(int64)                           :: inpl_nptcls   = 0_int64, inpl_npose = 0_int64, inpl_nsingle = 0_int64
-    real(dp)                                 :: inpl_neff_sum      = 0.d0
+    real(dp)                                 :: inpl_neff_sum = 0.d0
     ! the students' teacher (set_inpl_marginal): the batch's in-plane marginals beside its rows; off, the fill is the base's
-    logical                                  :: l_marg             = .false.
-    integer                                  :: marg_kin           = 0 !< the heaviest classes whose in-plane rows are kept
+    logical                                  :: l_marg        = .false.
+    integer                                  :: marg_kin      = 0            !< the heaviest classes whose in-plane rows are kept
     type(eul_prob_marginal),     allocatable :: marg
   contains
     ! CONSTRUCTOR
@@ -229,8 +229,8 @@ contains
         type(pftc_shsrch_grad), pointer     :: gso => null()
         integer,                allocatable :: pool(:)
         complex(sp),            allocatable :: seed_bank(:,:,:)            !< per thread: the seed-shifted particle memo
-        integer,                allocatable :: marg_icls(:)       !< the students' teacher: the classes in order
-        real,                   allocatable :: marg_shifts(:,:,:) !< per thread: the shift each entry was last scored at
+        integer,                allocatable :: marg_icls(:)                !< the students' teacher: the classes in order
+        real,                   allocatable :: marg_shifts(:,:,:)          !< per thread: the shift each entry was last scored at
         type(ori)      :: o_prev
         integer        :: i, icls, iptcl, ithr, irot, irot0, icls_prev, iref_n, nactive, nhood_sz_loc, npool, imap
         integer        :: i_from, i_to
@@ -993,7 +993,6 @@ contains
         if( present(sdev) ) candidate%sdev = sdev
         call self%candidate_buffers(ithr)%append_or_replace(i, candidate)
     end subroutine record_sparse_eval
-
 
     !> the entry of class icls of particle i's row, and the shift of its refined entry if it has one; from the batch
     !! the fill kept

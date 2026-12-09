@@ -36,13 +36,13 @@ type :: final_measurement
     private
     type(image)       :: mask
     real, allocatable :: u(:), t(:), n(:), c(:)
-    character(len=16) :: origin      = 'none'
+    character(len=16) :: origin = 'none'
     integer           :: state = 0, box = 0, onset = 0, status = -1, shell_read = 0
     real              :: smpd = 0., envmsklp = 0., mskdiam = 0.
     logical           :: l_mask = .false., l_warning = .false.
     integer(int64)    :: average_digest = 0_int64, mask_digest = 0_int64
     real              :: bfac = 0., bfac_from = 0., bfac_to = 0. !< the displays' B and its fit range (A)
-    character(len=32) :: bfac_source = '' !< empty: no display (B fields NA)
+    character(len=32) :: bfac_source = ''                        !< empty: no display (B fields NA)
   contains
     procedure :: measure
     procedure :: has_mask

@@ -45,8 +45,6 @@ public :: run_learn_pose_student, learn_pose_student_exec, run_pose_posterior_mo
 private
 #include "simple_local_flags.inc"
 
-
-
 contains
 
     ! ===== LEARN_POSE_STUDENT =====

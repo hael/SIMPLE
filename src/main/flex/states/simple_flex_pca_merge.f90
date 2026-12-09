@@ -21,19 +21,19 @@ public :: two_gate_state_merge
 
 !> Viewing-axis second moments are symmetric 3x3 with unit trace (v is a unit vector), leaving
 !! five free parameters.
-integer, parameter :: VIEW_DOF = 5
+integer,  parameter :: VIEW_DOF        = 5
 !> Upper tail of chi^2_5 at p = 0.001. Necessary but not sufficient: at realistic neff the test is
 !! over-powered and every state clears it, since no experimental view distribution is exactly the
 !! global one. It only guards the sparse states, where a departure really could be sampling.
-real(dp), parameter :: VIEW_CHI2_CRIT = 20.515d0
+real(dp), parameter :: VIEW_CHI2_CRIT  = 20.515d0
 !> The decision is therefore made on effect size, chi2/neff, which does not grow with N. The cut is
 !! robust and relative to this dataset's own states (median + k*MAD): a specimen with preferred
 !! orientation gives every state a non-global view distribution, so what marks a view cluster is
 !! standing out from its peers. Gate 2 covers the case where every state is a view cluster and
 !! there are no outliers to find.
-real(dp), parameter :: VIEW_MAD_K = 3.0d0
+real(dp), parameter :: VIEW_MAD_K      = 3.0d0
 !> MAD -> sigma for a normal, so VIEW_MAD_K is read in familiar units.
-real(dp), parameter :: MAD2SIGMA = 1.4826d0
+real(dp), parameter :: MAD2SIGMA       = 1.4826d0
 !> A view-clustered state is folded into its best map match only if it substantially resembles it.
 !! Without the floor gate 1 folds on the best available match however poor it is, tipping particles
 !! into maps they do not resemble. Below the floor the state is reported and kept: a component that
@@ -43,9 +43,7 @@ real(dp), parameter :: VIEW_FOLD_MIN_R = 0.8d0
 !! the two maps agree as well as each agrees with itself.
 real(dp), parameter :: MERGE_R_DEFAULT = 0.98d0
 
-
 contains
-
 
     !> Chi-squared departure of each state's viewing-axis second moment from the global one.
     !!

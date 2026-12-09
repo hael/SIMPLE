@@ -17,10 +17,10 @@ public :: FLEX_MOD4_PAIRING
 public :: flex_pca_half_of
 
 ! Compact current stage protocol carried to workers in params%stage.
-integer, parameter :: PCA_STAGE_EMBED = 1
+integer, parameter :: PCA_STAGE_EMBED   = 1
 ! One qsys round per probe EM iteration: the basis changes every iteration, so workers are
 ! re-launched against the master's refreshed flex_pca_pc*.mrc rather than looping locally.
-integer, parameter :: PCA_STAGE_PROBE = 3
+integer, parameter :: PCA_STAGE_PROBE   = 3
 ! The joint (full-set) fit after the paired merge: the same E-step pass over ALL particles against
 ! the merged basis under the full-set namespace. A stage, not a string stamp: the stage says what
 ! to compute and which basis namespace to load.

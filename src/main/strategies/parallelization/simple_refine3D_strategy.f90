@@ -567,7 +567,6 @@ contains
         enddo
     end function stage_refine3D_local_chain
 
-
     !> The continuous pass (pose_cont=yes) is a refine=cont pass this strategy schedules
     !! after every discrete pass over the same particle sample: refine=cont with pose_cont=yes
     !! on the command line of refine3D names that internal pass.
@@ -1711,7 +1710,6 @@ contains
         endif
         call prepare_canonical_sigma_anchor(params, build)
     end subroutine ensure_canonical_sigma2
-
 
     subroutine distr_execute_iteration(self, params, build, cline, converged)
         use simple_eul_prob_tab_utils,      only: merge_prob_readouts, prob_insert_cone, insert_cone_from_fsc, prob_readout

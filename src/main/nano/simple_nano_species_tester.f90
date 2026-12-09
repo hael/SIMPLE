@@ -101,7 +101,7 @@ contains
     ! atom, two classes (ln S 0 and ln 0.5, fractions 0.7 and 0.3), beta 0.05: K = 2, the class values and beta within four
     ! standard errors of their weighted least-squares closed forms at the true labels, the labels right on 98% or more
     subroutine test_multiplicative_classes()
-        integer, parameter   :: N        = 400
+        integer, parameter   :: N = 400
         real,    parameter   :: BETA0    = 0.05, LNS(2) = [0., -0.6931472]
         integer, parameter   :: CVALS(6) = [5, 7, 8, 9, 11, 12]
         real,    allocatable :: post(:,:), mu(:), var(:), w(:), bic(:)

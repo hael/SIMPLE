@@ -47,16 +47,16 @@ integer, parameter :: LISTEN_BACKLOG = 5
 
 ! POD struct passed by pointer to the listener pthread.
 type, bind(c) :: listener_args
-    integer(kind=c_int)     :: fd       = -1
-    integer(kind=c_int)     :: ready    = 0          ! set to 1 once listen() succeeds
+    integer(kind=c_int)     :: fd    = -1
+    integer(kind=c_int)     :: ready = 0             ! set to 1 once listen() succeeds
     type(c_pthread_mutex_t) :: mutex
     type(c_ptr)             :: data_ptr = c_null_ptr ! optional opaque payload for listener
 end type listener_args
 
 type :: ipc_tcp_socket_server
     private
-    integer                      :: port           = -1
-    integer(kind=c_int)          :: fd             = -1
+    integer                      :: port = -1
+    integer(kind=c_int)          :: fd   = -1
     type(string)                 :: server_ips
     type(c_pthread_t)            :: thread
     type(listener_args), pointer :: listener_args  => null()
@@ -336,6 +336,5 @@ contains
         ok    = (rc >= 0)
         if( l_close_conn ) rc = c_close(conn_fd)
     end subroutine repl_msg
-
 
 end module simple_ipc_tcp_socket_server

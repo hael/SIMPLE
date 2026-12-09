@@ -17,7 +17,6 @@ private
 public :: build_covariance_state_weights, kernel_weights_at_bandwidth, project_onto_target_polyline
 public :: bandwidth_cv_grid, bandwidth_cv_error, bandwidth_cv_adopt
 
-
 contains
 
     !> Kernel-regression reconstruction weights (supplement S.F): place nstates latent targets, then give
@@ -317,7 +316,6 @@ contains
         call flush(logfhandle)
         deallocate(wcomp, tvec, tcen, occ, dist, dvec, sorted, pk)
     end subroutine build_covariance_state_weights
-
 
     !> Per-state CV bins from the bandwidth floor to the 95th distance percentile, linear in sqrt.
     subroutine bandwidth_cv_grid( states, nbins, bins )

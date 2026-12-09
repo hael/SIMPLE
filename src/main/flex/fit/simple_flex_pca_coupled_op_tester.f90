@@ -370,7 +370,6 @@ contains
 
     contains
 
-
         !> separable exponentials of one sample position
         subroutine exps( p )
             real, intent(in) :: p(3)

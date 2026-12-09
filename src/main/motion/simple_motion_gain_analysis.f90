@@ -94,7 +94,6 @@ contains
 
     end subroutine analyzer_new
 
-
     subroutine analyze_if_due(self, sum_part_img, part_frames, part_movies, ran_analysis)
         class(gain_flip_analyzer), intent(inout) :: self
         class(image),              intent(in)    :: sum_part_img
@@ -232,7 +231,6 @@ contains
         ran_analysis = .true.
     end subroutine analyze_if_due
 
-
     logical function get_converged(self) result(is_converged)
         class(gain_flip_analyzer), intent(in) :: self
         is_converged = self%converged
@@ -254,7 +252,6 @@ contains
                 mode = 'no'
         end select
     end function get_flip_mode
-
 
     subroutine analyzer_kill(self)
         class(gain_flip_analyzer), intent(inout) :: self

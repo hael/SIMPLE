@@ -45,7 +45,6 @@ type, extends(ctf_estimate_strategy) :: ctf_estimate_inmem_strategy
     procedure :: end_message    => inmem_end_message
 end type ctf_estimate_inmem_strategy
 
-
 ! Distributed-master implementation
 type, extends(ctf_estimate_strategy) :: ctf_estimate_distr_strategy
     type(sp_project) :: spproj
@@ -59,7 +58,6 @@ type, extends(ctf_estimate_strategy) :: ctf_estimate_distr_strategy
     procedure :: cleanup        => distr_cleanup
     procedure :: end_message    => distr_end_message
 end type ctf_estimate_distr_strategy
-
 
 abstract interface
     subroutine init_interface(self, params, cline)

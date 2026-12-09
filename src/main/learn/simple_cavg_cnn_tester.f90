@@ -11,10 +11,10 @@ implicit none
 
 character(len=*), parameter :: FIXTURE_DIR = SIMPLE_SOURCE_PATH//'/testdata/cavg_cnn/'
 ! ten times the largest float32-float64 difference of PyTorch's logits on the fixture, as logits.txt records
-real(sp), parameter :: T1_LOGITS = 3.361e-6
+real(sp),         parameter :: T1_LOGITS   = 3.361e-6
 ! a convolution output sums at most 9 cin products of order-one values in single precision
-real(sp), parameter :: TOL_CONV = 1.e-5
-integer,  parameter :: NFIX     = 3 !< the fixture's inputs
+real(sp),         parameter :: TOL_CONV    = 1.e-5
+integer,          parameter :: NFIX        = 3 !< the fixture's inputs
 
 contains
 

@@ -15,10 +15,10 @@ integer, parameter :: BUFFSZ_DEFAULT = 10
 !> hash stuct
 type :: hash
     private
-    type(string), allocatable :: keys(:)   !< hash keys
-    real(dp),     allocatable :: values(:) !< hash values
+    type(string), allocatable :: keys(:)                     !< hash keys
+    real(dp),     allocatable :: values(:)                   !< hash values
     integer                   :: buffsz     = BUFFSZ_DEFAULT !< size of first buffer and subsequent allocation increments
-    integer                   :: hash_index = 0 !< index
+    integer                   :: hash_index = 0              !< index
     logical                   :: exists     = .false.
   contains
     !< CONSTRUCTORS

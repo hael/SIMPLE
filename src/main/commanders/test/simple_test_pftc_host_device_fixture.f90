@@ -31,7 +31,7 @@ end type device_rows_agreement
 ! the particles a stand-in tile holds: the test's to set, before the device is asked
 integer :: host_tile_capacity = 64
 ! the stand-in tiles opened in this process
-integer :: ntiles_opened = 0
+integer :: ntiles_opened      = 0
 
 type, extends(pftc_device) :: pftc_device_host
     private

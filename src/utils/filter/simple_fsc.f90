@@ -30,7 +30,7 @@ type :: fsc_area_score_result
     real,    allocatable :: crossing_res(:)
     integer, allocatable :: counts(:,:)
     integer, allocatable :: included_bins(:)
-    logical              :: exists              = .false.
+    logical              :: exists = .false.
   contains
     procedure :: new
     procedure :: calc_fsc_area_score

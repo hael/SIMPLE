@@ -662,7 +662,6 @@ contains
         call gui_comm%kill()
     end subroutine exec_refine3D_workflow
 
-
     subroutine configure_refine3D_grid( params, cline, l_local, box_crop, smpd_crop )
         use simple_magic_boxes, only: autoscale
         use simple_parameters,  only: parameters
@@ -714,7 +713,6 @@ contains
         endif
         call cline%delete('smpd_crop')
     end subroutine configure_refine3D_grid
-
 
     ! Refine state X on a separate single-state copy; never write the parent.
     ! Flex selects positive applied-weight rows and remaps the weight set.

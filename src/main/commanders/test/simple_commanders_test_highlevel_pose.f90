@@ -57,7 +57,7 @@ contains
         !$ use omp_lib,      only: omp_get_max_threads, omp_set_num_threads
         class(commander_test_pose_student_bench), intent(inout) :: self
         class(cmdline),                           intent(inout) :: cline
-        integer, parameter :: PFTSZ_BENCH     = 160 !< the half ring of a 270 A mask at 2 A
+        integer, parameter :: PFTSZ_BENCH     = 160              !< the half ring of a 270 A mask at 2 A
         integer, parameter :: NKS_BENCH(4)    = [12, 18, 25, 37] !< rings of the band at 20, 15, 12 and 8 A of a 300 A box
         integer, parameter :: WIDTHS_BENCH(3) = [16, 32, 64]     !< the designs learn_pose_student tries
         integer, parameter :: NREP_BENCH      = 5

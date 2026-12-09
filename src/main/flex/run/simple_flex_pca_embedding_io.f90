@@ -17,13 +17,13 @@ private
 public :: write_embedding_cache, read_embedding_cache
 public :: write_noise_scale, read_noise_scale, write_deconv_block, read_deconv_block
 
-character(len=8), parameter :: COV_CACHE_MAGIC = 'SIMPLFXC'
+character(len=8), parameter :: COV_CACHE_MAGIC   = 'SIMPLFXC'
 ! Bump whenever the artifact layout changes; read_embedding_cache rejects any other version.
-integer, parameter :: COV_CACHE_VERSION = 5 ! 5: trailing block = noise scale, then the optional deconvolution
+integer,          parameter :: COV_CACHE_VERSION = 5 ! 5: trailing block = noise scale, then the optional deconvolution
 !> trailing block of the SAME file: the noise scale, then (flag 1) the deconvolved coordinates and
 !! precisions and the mixture labels; a resume adopts it from infile, so no second file and no K ladder
-character(len=8), parameter :: COV_TRAIL_MAGIC = 'SIMPLFXD'
-character(len=*), parameter :: PART_SUFFIX     = '.part'
+character(len=8), parameter :: COV_TRAIL_MAGIC   = 'SIMPLFXD'
+character(len=*), parameter :: PART_SUFFIX       = '.part'
 
 contains
 

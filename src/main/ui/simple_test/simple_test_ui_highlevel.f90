@@ -561,7 +561,6 @@ contains
         call add_ui_program('rec3D_frac_update', rec3D_frac_update, tsttab, UI_CATEGORY)
     end subroutine new_rec3D_frac_update
 
-
     subroutine new_automask_modes( tsttab )
         class(ui_hash), intent(inout) :: tsttab
         call automask_modes%new(&

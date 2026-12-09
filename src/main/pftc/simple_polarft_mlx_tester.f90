@@ -24,7 +24,7 @@ implicit none
 private
 public :: run_all_polarft_mlx_tests
 
-integer, parameter :: NREFS = 6, NPTCLS = 4
+integer,        parameter :: NREFS = 6, NPTCLS = 4
 ! both halves of NREFS references in one tile of 250: 2 x 4 bytes x 4 nk x 500 x (pftsz + 1), nk 9, pftsz 16
 integer(int64), parameter :: REF_TILE_BYTES = 2448000_int64
 

@@ -13,7 +13,6 @@ private
 public :: diffusion_kcenter_targets, kmeans_latent_targets, path_latent_targets
 public :: reliability_path_targets, component_reliability_proxy, orth_block
 
-
 contains
 
     !> Manifold-covering state targets by diffusion-map k-center: k-means misses sparse states and a 1-D path
@@ -438,7 +437,6 @@ contains
         end do
         deallocate(cfull, pvar)
     end subroutine component_reliability_proxy
-
 
     subroutine orth_block( V, n, m )
         integer,  intent(in)    :: n, m

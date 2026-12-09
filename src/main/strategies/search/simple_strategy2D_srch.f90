@@ -32,26 +32,26 @@ type strategy2D_spec
 end type strategy2D_spec
 
 type strategy2D_srch
-    class(parameters),   pointer     :: p_ptr                    => null() ! pointer to parameters
-    class(builder),      pointer     :: b_ptr                    => null() !< build handle for access to pftc
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj       !< origin shift search object, L-BFGS with gradient
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj2      !< fixed-angle origin shift search object
-    type(pftc_shsrch_grad)           :: grad_shsrch_first_obj !< initial shift search on the previous reference
-    type(pftc_shsrch_grad)           :: joint_inpl_optimizer  !< continuous joint (sx,sy,rotind_frac) refinement
-    type(shiftmap_srch), allocatable :: smap !< the polar shift map under the key (l_map_run)
-    integer                          :: nrefs                    = 0       !< number of references
-    integer                          :: nrots                    = 0       !< number of in-plane rotations in polar representation
-    integer                          :: nrefs_eval               = 0       !< nr of references evaluated
-    integer                          :: nsolns                   = 0       !< # distinct refs with a stored solution this search
-    integer                          :: prev_class               = 0       !< previous class index
-    integer                          :: prev_class_mi            = 0       !< previous class used for overlap reporting
-    integer                          :: best_class               = 0       !< best class index found by search
-    integer                          :: best_rot                 = 0       !< best in-plane rotation found by search
-    integer                          :: prev_rot                 = 0       !< previous in-plane rotation found by search
-    integer                          :: iptcl                    = 0       !< global particle index
-    integer                          :: iptcl_batch              = 0       !< index in pre-allocated batch array
-    integer                          :: iptcl_map                = 0       !< index in all contiguous batches combined
-    integer                          :: ithr                     = 0       !< current thread
+    class(parameters),   pointer     :: p_ptr => null()              ! pointer to parameters
+    class(builder),      pointer     :: b_ptr => null()              !< build handle for access to pftc
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj              !< origin shift search object, L-BFGS with gradient
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj2             !< fixed-angle origin shift search object
+    type(pftc_shsrch_grad)           :: grad_shsrch_first_obj        !< initial shift search on the previous reference
+    type(pftc_shsrch_grad)           :: joint_inpl_optimizer         !< continuous joint (sx,sy,rotind_frac) refinement
+    type(shiftmap_srch), allocatable :: smap                         !< the polar shift map under the key (l_map_run)
+    integer                          :: nrefs                    = 0 !< number of references
+    integer                          :: nrots                    = 0 !< number of in-plane rotations in polar representation
+    integer                          :: nrefs_eval               = 0 !< nr of references evaluated
+    integer                          :: nsolns                   = 0 !< # distinct refs with a stored solution this search
+    integer                          :: prev_class               = 0 !< previous class index
+    integer                          :: prev_class_mi            = 0 !< previous class used for overlap reporting
+    integer                          :: best_class               = 0 !< best class index found by search
+    integer                          :: best_rot                 = 0 !< best in-plane rotation found by search
+    integer                          :: prev_rot                 = 0 !< previous in-plane rotation found by search
+    integer                          :: iptcl                    = 0 !< global particle index
+    integer                          :: iptcl_batch              = 0 !< index in pre-allocated batch array
+    integer                          :: iptcl_map                = 0 !< index in all contiguous batches combined
+    integer                          :: ithr                     = 0 !< current thread
     real                             :: prev_shvec(2)            = 0.      !< previous origin shift vector
     real                             :: best_shvec(2)            = 0.      !< best shift vector found by search
     real                             :: xy_first(2)              = 0.      !< initial shifts identified by searching the previous best reference

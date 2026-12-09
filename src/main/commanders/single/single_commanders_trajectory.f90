@@ -381,7 +381,7 @@ contains
         class(commander_trajectory_denoise), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
         integer,     parameter   :: SEED  = 20261026
-        integer,     parameter   :: BATCH = 256 !< frames read (written) one by one, then processed in parallel
+        integer,     parameter   :: BATCH = 256                 !< frames read (written) one by one, then processed in parallel
         type(image), allocatable :: imgs(:)
         complex(sp), allocatable :: ym(:,:), yu(:,:), yden(:,:) !< masked frames (similarity), frames, pre-images
         real(dp),    allocatable :: ess(:), choice(:,:)

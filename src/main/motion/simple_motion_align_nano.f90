@@ -15,13 +15,13 @@ integer, parameter :: MINITS_DCORR  = 3, MAXITS_DCORR  = 10
 
 type :: motion_align_nano
     private
-    type(image), pointer     :: frames_orig(:)  !< pointer to stack of frames
-    type(image), allocatable :: frames(:)       !< cropped frames
-    type(image), allocatable :: frames_sh(:)    !< shifted cropped frames
-    type(image)              :: reference       !< reference image
-    real,        allocatable :: weights(:,:)    !< weight matrix (b-factor*band-pass)
-    real,        allocatable :: opt_shifts(:,:) !< shifts identified
-    real,        allocatable :: frameweights(:) !< array of frameweights
+    type(image), pointer     :: frames_orig(:)              !< pointer to stack of frames
+    type(image), allocatable :: frames(:)                   !< cropped frames
+    type(image), allocatable :: frames_sh(:)                !< shifted cropped frames
+    type(image)              :: reference                   !< reference image
+    real,        allocatable :: weights(:,:)                !< weight matrix (b-factor*band-pass)
+    real,        allocatable :: opt_shifts(:,:)             !< shifts identified
+    real,        allocatable :: frameweights(:)             !< array of frameweights
     real                     :: hp           = -1., lp=-1.  !< high/low pass value
     real                     :: bfactor      = -1.          !< b-factor for alignment weights
     real                     :: smpd         = 0.           !< sampling distance

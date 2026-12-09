@@ -52,7 +52,6 @@ contains
         two_gauss_unimodal = minval(g(j1:j2)) >= (1.d0 - 1.d-9)*min(g(j1), g(j2))
     end function two_gauss_unimodal
 
-
     !> Epanechnikov weights at bandwidth h_in on a squared-distance vector; the bandwidth grows
     !! (safety only) until at least min_neff particles have non-zero weight.
     subroutine kernel_weights_at_bandwidth( dist, nptcls, h_in, min_neff, w, h_out, neff_out )
@@ -123,7 +122,6 @@ contains
         end do
         !$omp end parallel do
     end subroutine project_onto_target_polyline
-
 
     !> Replace a real-space volume by its dilation mode (x - c) . grad rho on the box: the direction
     !! a uniform magnification/defocus scatter ('breathing') moves the density along. Central

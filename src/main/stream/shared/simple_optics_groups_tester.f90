@@ -8,8 +8,8 @@ implicit none
 private
 public :: run_all_optics_groups_tests
 
-integer, parameter :: NMICS      = 5
-real,    parameter :: TILT_THRES = 0.5
+integer, parameter :: NMICS             = 5
+real,    parameter :: TILT_THRES        = 0.5
 ! two shift clusters, near (0,0) twice and near (5,5) three times, one per tilt group
 real,    parameter :: SHIFT_X(NMICS)    = [0.0, 0.1, 5.0, 5.1, 4.9]
 real,    parameter :: SHIFT_Y(NMICS)    = [0.0,-0.1, 5.0, 4.9, 5.1]
@@ -129,7 +129,6 @@ contains
         call spproj%os_mic%set(imic, 'shifty',  0.0)
         call spproj%os_mic%set(imic, 'tiltgrp', 1.0)
     end subroutine set_mic
-
 
     subroutine test_two_shift_clusters_with_beamtilt()
         type(sp_project) :: spproj

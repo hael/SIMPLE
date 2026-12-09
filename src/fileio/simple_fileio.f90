@@ -61,7 +61,6 @@ interface get_fbody
     module procedure get_fbody_char
 end interface get_fbody
 
-
 contains
 
     subroutine fileiochk( message, iostat , die )

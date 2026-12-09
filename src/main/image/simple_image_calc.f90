@@ -882,7 +882,7 @@ contains
     !                     2) the estimation of the gradient is still precise
     module subroutine calc_gradient(self, grad, Dc, Dr)
         class(image),   intent(inout) :: self
-        real,           intent(out)   :: grad(self%ldim(1), self%ldim(2), self%ldim(3)) ! gradient matrix
+        real,           intent(out)   :: grad(self%ldim(1), self%ldim(2), self%ldim(3))                                             ! gradient matrix
         real, optional, intent(out)   :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), Dr(self%ldim(1), self%ldim(2), self%ldim(3)) ! derivates column and row matrices
         real,    allocatable :: wc(:,:), wr(:,:) ! row and column Sobel masks
         integer, parameter   :: L1 = 5 , L2 = 3  ! dimension of the masks
@@ -1135,7 +1135,7 @@ contains
         real,         intent(in)  :: radius
         real,         intent(out) :: eccentricity, anisotropy   ! dimensionless
         real,         intent(out) :: asphericity, acylindricity ! dimensionless, normalized by rg_sq
-        real,         intent(out) :: rg_sq ! voxel squared
+        real,         intent(out) :: rg_sq                      ! voxel squared
         real :: eigvals(3), eigvecs(3,3), gyr_eigvals(3)
         eccentricity  = 0.
         anisotropy    = 0.

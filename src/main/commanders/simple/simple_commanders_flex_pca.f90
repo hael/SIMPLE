@@ -100,7 +100,6 @@ contains
         endif
     end subroutine apply_flex_pca_rec_defaults
 
-
     !> Whether this run lets the data set the state count. Read straight off the cmdline because it
     !! is needed before params%new.
     logical function flex_pca_auto_states( cline ) result( auto )

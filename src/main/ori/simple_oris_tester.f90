@@ -928,7 +928,7 @@ contains
     ! s = u/f, w = (1-u)*N/M, mass = s*n + w*M
     subroutine test_blend_weight_cases()
         ! example: stored sums represent 100, 10 resampled + 30 first-time
-        real, parameter :: W_NOTE   = 0.9 ! (130-40)/100
+        real, parameter :: W_NOTE   = 0.9                     ! (130-40)/100
         real, parameter :: MASS_OLD = 40. + (90./130.) * 100. ! current rule, 109.23
         ! ufrac override: N = M = 100, n = 10, u = 0.5 -> s = 5, w = 0.5, current share 50/100
         real, parameter :: S_UFRAC = 5.0

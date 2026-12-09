@@ -51,9 +51,9 @@ integer, parameter :: BOX = 24, R = BOX/2, NP = 4
 ! Three-tap window of the PCG lattice: the largest zero-curvature (projection) interior image error of the
 ! parity campaign (box 64, 96, 128: 8.2e-3) and of the golden projection cases here (8.77e-3); seven-tap
 ! window (winsz 3): the parity campaign's 4.9e-4
-real, parameter :: TOL_GOLDEN    = 1.10e-2
-real, parameter :: TOL_GOLDEN_W3 = 6.1e-4
-real, parameter :: SMPD          = 1.0, KV = 300., GAIN = 6.0
+real,    parameter :: TOL_GOLDEN    = 1.10e-2
+real,    parameter :: TOL_GOLDEN_W3 = 6.1e-4
+real,    parameter :: SMPD          = 1.0, KV = 300., GAIN = 6.0
 
 contains
 

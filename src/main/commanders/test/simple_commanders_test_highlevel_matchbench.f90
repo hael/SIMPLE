@@ -51,12 +51,12 @@ integer,          parameter :: NCAND_MAPS        = 16           !< its candidate
 integer,          parameter :: NCHECK_MAPS       = 64           !< its team identity: particles compared at one thread and the full team
 integer,          parameter :: NSTATES_ROWS(2)   = [1, 4]       !< suite rows: its states unless nstates is given
 integer,          parameter :: ROWS_POOLS(4)     = [16, 64, 80, 256] !< its pools
-integer,          parameter :: ROWS_POOL_VERDICT = 80     !< the pool of the verdict, the agreement's and the outcome's
-integer,          parameter :: ROWS_PAIRS_THREAD = 1100   !< pooled pairs a thread per timed screen
-integer,          parameter :: NCHECK_ROWS       = 32     !< particles of the agreement and of the team identity
-integer,          parameter :: NOUTCOME_ROWS     = 192    !< particles of the refinement's outcome
-real(dp),         parameter :: ROWS_AGREE_TOL    = 1.d-4  !< the agreement at whole direction steps (frozen)
-real(dp),         parameter :: ROWS_OUTCOME_LOGP = 0.01d0 !< the outcome's resolution in log-probability (frozen)
+integer,          parameter :: ROWS_POOL_VERDICT = 80                !< the pool of the verdict, the agreement's and the outcome's
+integer,          parameter :: ROWS_PAIRS_THREAD = 1100              !< pooled pairs a thread per timed screen
+integer,          parameter :: NCHECK_ROWS       = 32                !< particles of the agreement and of the team identity
+integer,          parameter :: NOUTCOME_ROWS     = 192               !< particles of the refinement's outcome
+real(dp),         parameter :: ROWS_AGREE_TOL    = 1.d-4             !< the agreement at whole direction steps (frozen)
+real(dp),         parameter :: ROWS_OUTCOME_LOGP = 0.01d0            !< the outcome's resolution in log-probability (frozen)
 
 contains
 

@@ -805,7 +805,6 @@ contains
         call net%kill
     end subroutine test_tiled_blocks
 
-
     !> the templates and the scale from the classes on a team of three are those of one thread, bit for bit
     subroutine test_init_templates_team()
         !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads

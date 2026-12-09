@@ -53,10 +53,10 @@ type convergence
     real, allocatable  :: res143_hist_s(:,:)          !< (2, nstates) per state FSC=0.143
     ! the state readout of the probabilistic assignment's joint draw over states and directions (set_state_readout),
     ! written to STATS_FILE by the next check_conv3D and cleared there
-    logical            :: l_state_readout        = .false.
-    real               :: state_neff_draw        = 0. !< mean effective number of states at the draw's factor
-    real               :: state_neff_phys        = 0. !< the same at factor 1
-    real               :: state_mode_frac        = 0. !< fraction of the draws in the row mode's state
+    logical            :: l_state_readout = .false.
+    real               :: state_neff_draw = 0.        !< mean effective number of states at the draw's factor
+    real               :: state_neff_phys = 0.        !< the same at factor 1
+    real               :: state_mode_frac = 0.        !< fraction of the draws in the row mode's state
     real, allocatable  :: state_mass_unref(:)         !< per state its block's tempered mass share on unrefined entries (< 0: none)
   contains
     procedure          :: check_conv2D
@@ -1030,7 +1030,6 @@ contains
         endif
         call ostats%kill
     end function prev_iter_res_states
-
 
     !> refine=cont: the sample (mask) passes when cont_conv_frac of every populated state is stable
     !! (cont_conv_rot, cont_conv_shift); converged when consecutive passing iterations sampled

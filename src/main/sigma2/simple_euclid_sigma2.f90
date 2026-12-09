@@ -21,13 +21,13 @@ public :: euclid_sigma2, sigma2_commit_iter, sigma2_half
 
 type euclid_sigma2
     private
-    class(parameters), pointer             :: p_ptr          => null()
+    class(parameters), pointer             :: p_ptr => null()
     real,              allocatable, public :: sigma2_noise(:,:)        !< the two global spectra (shell, half): column sigma2_half(eo)
     real,              allocatable         :: sigma2_part(:,:)         !< the residual records of this part (matchers only)
     real,              allocatable         :: sigma2_scoring(:,:)      !< anchor/measured log blend of scoring-noise annealing
     integer                                :: fromp
     integer                                :: top
-    integer                                :: kfromto(2)     = 0
+    integer                                :: kfromto(2) = 0
     type(string)                           :: binfname
     logical                                :: exists         = .false.
     integer(int64)                         :: spectra_gen    = 0_int64 !< bumped whenever the spectra change; never reset

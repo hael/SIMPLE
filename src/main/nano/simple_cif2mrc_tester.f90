@@ -13,7 +13,7 @@ private
 public :: run_all_cif2mrc_tests
 
 integer,          parameter :: NELEMENTS         = 96, EXPECTED_BOX = 52
-real,             parameter :: SMPD              = 1.0
+real,             parameter :: SMPD = 1.0
 real(dp),         parameter :: MAX_ABS_TOL       = 2.0e-3_dp, RMS_TOL = 2.0e-4_dp, REL_SUM_TOL = 5.0e-5_dp
 character(len=*), parameter :: CIF_FILE          = 'cif2mrc_test.cif'
 character(len=*), parameter :: PDB_FILE          = 'cif2mrc_test.pdb'

@@ -19,24 +19,24 @@ private
 logical :: DEBUG = .false.
 
 ! module global constants
-integer,          parameter :: NBIN_THRESH       = 20      ! number of thresholds for binarization
-integer,          parameter :: NVOX_THRESH       = 3       ! min # voxels per atom is 3
-logical,          parameter :: WRITE_OUTPUT      = .false. ! for figures generation
-logical,          parameter :: ATOMS_STATS_OMIT  = .false. ! omit = shorter atoms stats output
-integer,          parameter :: SOFT_EDGE         = 6
-integer,          parameter :: CNMIN             = 3
-integer,          parameter :: CNMAX             = 13
-integer,          parameter :: NSTRAIN_COMPS     = 7
-character(len=*), parameter :: ATOMS_STATS_FILE  = 'atoms_stats.csv'
-character(len=*), parameter :: NP_STATS_FILE     = 'nanoparticle_stats.csv'
-character(len=*), parameter :: CN_STATS_FILE     = 'cn_dependent_stats.csv'
-real,             parameter :: MSKDIAM_OVER_DIAM = 1.2     ! estimated mask diameter over the particle diameter
+integer,          parameter :: NBIN_THRESH        = 20      ! number of thresholds for binarization
+integer,          parameter :: NVOX_THRESH        = 3       ! min # voxels per atom is 3
+logical,          parameter :: WRITE_OUTPUT       = .false. ! for figures generation
+logical,          parameter :: ATOMS_STATS_OMIT   = .false. ! omit = shorter atoms stats output
+integer,          parameter :: SOFT_EDGE          = 6
+integer,          parameter :: CNMIN              = 3
+integer,          parameter :: CNMAX              = 13
+integer,          parameter :: NSTRAIN_COMPS      = 7
+character(len=*), parameter :: ATOMS_STATS_FILE   = 'atoms_stats.csv'
+character(len=*), parameter :: NP_STATS_FILE      = 'nanoparticle_stats.csv'
+character(len=*), parameter :: CN_STATS_FILE      = 'cn_dependent_stats.csv'
+real,             parameter :: MSKDIAM_OVER_DIAM  = 1.2     ! estimated mask diameter over the particle diameter
 ! detection is species-free for every project: pseudo-atom template, length scales from the nearest-neighbour
 ! distance d_NN and the contact-score ceiling from the data; an element serves the lattice analyses of atoms_stats only
-real, parameter :: B_REF_PSEUDO       = 13.9 ! B factor of the pseudo-atom template, A**2 (sigma 0.42 A)
-real, parameter :: RADIUS_NN_FRAC     = 0.4  ! atom radius in units of d_NN
-real, parameter :: SPLIT_EXCL_NN_FRAC = 0.21 ! exclusion radius of atom splitting in units of d_NN
-real, parameter :: CSCORE_INNER_FRAC  = 0.3  ! the contact ceiling is the median score of this inner fraction
+real,             parameter :: B_REF_PSEUDO       = 13.9    ! B factor of the pseudo-atom template, A**2 (sigma 0.42 A)
+real,             parameter :: RADIUS_NN_FRAC     = 0.4     ! atom radius in units of d_NN
+real,             parameter :: SPLIT_EXCL_NN_FRAC = 0.21    ! exclusion radius of atom splitting in units of d_NN
+real,             parameter :: CSCORE_INNER_FRAC  = 0.3     ! the contact ceiling is the median score of this inner fraction
 
 character(len=*), parameter :: ATOM_STATS_HEAD = 'INDEX'//CSV_DELIM//'NVOX'//CSV_DELIM//&
     &'CN_STD'//CSV_DELIM//'NN_BONDL'//CSV_DELIM//'CN_GEN'//CSV_DELIM//'DIAM'//CSV_DELIM//&
@@ -99,36 +99,36 @@ character(len=*), parameter :: CN_STATS_HEAD = 'CN_STD'//CSV_DELIM//'NATOMS'//CS
 ! container for per-atom statistics
 type :: atom_stats
     ! various per-atom parameters                                                                   ! csv file labels
-    integer :: cc_ind        = 0       ! index of the connected component                            INDEX
-    integer :: size          = 0       ! number of voxels in connected component                     NVOX
-    integer :: cn_std        = 0       ! standard coordination number                                CN_STD
-    integer :: adjacent_cn13 = 0       ! number of neighboring atoms w/ cn > 12                      ADJ_CN13
-    real    :: bondl         = 0.      ! nearest neighbor bond length in A                           NN_BONDL
-    real    :: cn_gen        = 0.      ! generalized coordination number                             CN_GEN
-    real    :: diam          = 0.      ! atom diameter                                               DIAM
-    real    :: avg_int       = 0.      ! average grey level intensity across the connected component AVG_INT
-    real    :: max_int       = 0.      ! maximum            -"-                                      MAX_INT
-    real    :: cendist       = 0.      ! distance from the center of mass of the nanoparticle        CENDIST
-    real    :: valid_corr    = 0.      ! per-atom correlation with the simulated map                 VALID_CORR
-    real    :: u_iso         = 0.      ! isotropic displacement parameters (b-factor)                U_ISO
-    real    :: u_evals(3)    = 0.      ! eigenvalues of aniso displacement matrix (maj,med,min)      U_(MAJ,MED,MIN)
-    real    :: azimuth       = 0.      ! azimuthal angle of major eigenvector [0,Pi)                 AZIMUTH
-    real    :: polar         = 0.      ! polar angle of major eigenvector [0, Pi)                    POLAR
-    real    :: doi           = 0.      ! degree of isotropy                                          DOI
-    real    :: doi_min       = 0.      ! degree of isotropy ratio of the two smallest eigenvalues    DOI_MIN
-    real    :: isocorr       = 0.      ! correlation of isotropic B-Factor fit to input map          ISO_CORR
-    real    :: anisocorr     = 0.      ! correlation of anisotropic B-Factor fit to input map        ANISO_CORR
-    real    :: center(3)     = 0.      ! atom center                                                 X Y Z
+    integer :: cc_ind        = 0  ! index of the connected component                            INDEX
+    integer :: size          = 0  ! number of voxels in connected component                     NVOX
+    integer :: cn_std        = 0  ! standard coordination number                                CN_STD
+    integer :: adjacent_cn13 = 0  ! number of neighboring atoms w/ cn > 12                      ADJ_CN13
+    real    :: bondl         = 0. ! nearest neighbor bond length in A                           NN_BONDL
+    real    :: cn_gen        = 0. ! generalized coordination number                             CN_GEN
+    real    :: diam          = 0. ! atom diameter                                               DIAM
+    real    :: avg_int       = 0. ! average grey level intensity across the connected component AVG_INT
+    real    :: max_int       = 0. ! maximum            -"-                                      MAX_INT
+    real    :: cendist       = 0. ! distance from the center of mass of the nanoparticle        CENDIST
+    real    :: valid_corr    = 0. ! per-atom correlation with the simulated map                 VALID_CORR
+    real    :: u_iso         = 0. ! isotropic displacement parameters (b-factor)                U_ISO
+    real    :: u_evals(3)    = 0. ! eigenvalues of aniso displacement matrix (maj,med,min)      U_(MAJ,MED,MIN)
+    real    :: azimuth       = 0. ! azimuthal angle of major eigenvector [0,Pi)                 AZIMUTH
+    real    :: polar         = 0. ! polar angle of major eigenvector [0, Pi)                    POLAR
+    real    :: doi           = 0. ! degree of isotropy                                          DOI
+    real    :: doi_min       = 0. ! degree of isotropy ratio of the two smallest eigenvalues    DOI_MIN
+    real    :: isocorr       = 0. ! correlation of isotropic B-Factor fit to input map          ISO_CORR
+    real    :: anisocorr     = 0. ! correlation of anisotropic B-Factor fit to input map        ANISO_CORR
+    real    :: center(3)     = 0. ! atom center                                                 X Y Z
     ! strain
-    real    :: exx_strain    = 0.      ! tensile strain in %                                         EXX_STRAIN
-    real    :: eyy_strain    = 0.      ! -"-                                                         EYY_STRAIN
-    real    :: ezz_strain    = 0.      ! -"-                                                         EZZ_STRAIN
-    real    :: exy_strain    = 0.      ! -"-                                                         EXY_STRAIN
-    real    :: eyz_strain    = 0.      ! -"-                                                         EYZ_STRAIN
-    real    :: exz_strain    = 0.      ! -"-                                                         EXZ_STRAIN
-    real    :: radial_strain = 0.      ! -"-                                                         RADIAL_STRAIN
+    real    :: exx_strain    = 0. ! tensile strain in %                                         EXX_STRAIN
+    real    :: eyy_strain    = 0. ! -"-                                                         EYY_STRAIN
+    real    :: ezz_strain    = 0. ! -"-                                                         EZZ_STRAIN
+    real    :: exy_strain    = 0. ! -"-                                                         EXY_STRAIN
+    real    :: eyz_strain    = 0. ! -"-                                                         EYZ_STRAIN
+    real    :: exz_strain    = 0. ! -"-                                                         EXZ_STRAIN
+    real    :: radial_strain = 0. ! -"-                                                         RADIAL_STRAIN
     ! Auxiliary (non-output)
-    real    :: aniso(3,3)    = 0.      ! ADP Matrix for ANISOU PDB file                              N/A
+    real    :: aniso(3,3)    = 0. ! ADP Matrix for ANISOU PDB file                              N/A
     logical :: tossADP       = .false. ! true if atom inadequate for ADP calculations           N/A
     ! the weak atoms of the residual recovery
     real    :: aper_int      = 0.      ! aperture intensity, the cross-check of the fitted intensity
@@ -148,29 +148,29 @@ end type atom_stats
 type :: nanoparticle
     private
     type(image)                   :: img, img_raw
-    type(image_bin)               :: img_bin, img_cc ! binary and connected component images
-    integer                       :: ldim(3)                       = 0       ! logical dimension of image
-    integer                       :: n_cc                          = 0       ! number of atoms (connected components)                NATOMS
-    integer                       :: n_aniso                       = 0       ! number of atoms with aniso calculations               NANISO
-    integer                       :: n4stats                       = 0       ! number of atoms in subset used for stats calc
-    real                          :: smpd                          = 0.      ! sampling distance
-    real                          :: NPcen(3)                      = 0.      ! coordinates of the center of mass of the nanoparticle
-    real                          :: NPdiam                        = 0.      ! diameter of the nanoparticle                          DIAM
-    real                          :: theoretical_radius            = 0.      ! theoretical atom radius in A
-    real                          :: d_nn                          = 0.      ! median nearest-neighbour distance in A
-    real                          :: int_scale                     = 0.      ! intensity scale S of the density model, the occupancy unit
-    real                          :: int_noise                     = 0.      ! measurement spread of an intensity at fixed width (s_int)
-    logical                       :: l_noise_resid                 = .false. ! the model's noise is the residual between the atoms
+    type(image_bin)               :: img_bin, img_cc         ! binary and connected component images
+    integer                       :: ldim(3)            = 0  ! logical dimension of image
+    integer                       :: n_cc               = 0  ! number of atoms (connected components)                NATOMS
+    integer                       :: n_aniso            = 0  ! number of atoms with aniso calculations               NANISO
+    integer                       :: n4stats            = 0  ! number of atoms in subset used for stats calc
+    real                          :: smpd               = 0. ! sampling distance
+    real                          :: NPcen(3)           = 0. ! coordinates of the center of mass of the nanoparticle
+    real                          :: NPdiam             = 0. ! diameter of the nanoparticle                          DIAM
+    real                          :: theoretical_radius = 0. ! theoretical atom radius in A
+    real                          :: d_nn               = 0. ! median nearest-neighbour distance in A
+    real                          :: int_scale          = 0. ! intensity scale S of the density model, the occupancy unit
+    real                          :: int_noise          = 0. ! measurement spread of an intensity at fixed width (s_int)
+    logical                       :: l_noise_resid      = .false.       ! the model's noise is the residual between the atoms
     ! the pruning policy of discard_atoms, kept for the weak atoms: centre of mass (voxels), the radius beyond which
     ! atoms are subject to deletion (A) and the contact-score threshold
-    real                          :: prune_cen(3)                  = 0.
-    real                          :: prune_rad_thres               = 0.
-    integer                       :: prune_cs_thres                = 0
-    integer                       :: cscore_ceil                   = 0       ! contact-score ceiling discard_atoms derived from the data
-    logical                       :: l_species_free                = .false. ! no element given: atoms written as X1, no lattice analyses
-    integer                       :: min_nbrs                      = 3       ! gated weak atoms need this many found neighbours, 0 = no gate
-    real                          :: msk_rad                       = 0.      ! radius of the soft spherical mask in voxels
-    type(string)                  :: transfer_tab ! a transfer table to use instead of measuring it (_transfer.tsv)
+    real                          :: prune_cen(3)       = 0.
+    real                          :: prune_rad_thres    = 0.
+    integer                       :: prune_cs_thres     = 0
+    integer                       :: cscore_ceil        = 0             ! contact-score ceiling discard_atoms derived from the data
+    logical                       :: l_species_free     = .false.       ! no element given: atoms written as X1, no lattice analyses
+    integer                       :: min_nbrs           = 3             ! gated weak atoms need this many found neighbours, 0 = no gate
+    real                          :: msk_rad            = 0.            ! radius of the soft spherical mask in voxels
+    type(string)                  :: transfer_tab                       ! a transfer table to use instead of measuring it (_transfer.tsv)
     ! GLOBAL NP STATS
     type(stats_struct)            :: map_stats
     ! -- the rest
@@ -195,8 +195,8 @@ type :: nanoparticle
     type(stats_struct)            :: radial_strain_stats
     ! CN-DEPENDENT STATS
     ! -- # atoms
-    real                          :: natoms_cns(CNMIN:CNMAX)       = 0.      ! # of atoms per cn_std                            NATOMS
-    real                          :: natoms_aniso_cns(CNMIN:CNMAX) = 0.      ! # of atoms with aniso calculated per cn_std      NATOMS
+    real                          :: natoms_cns(CNMIN:CNMAX)       = 0. ! # of atoms per cn_std                            NATOMS
+    real                          :: natoms_aniso_cns(CNMIN:CNMAX) = 0. ! # of atoms with aniso calculated per cn_std      NATOMS
     ! -- the rest
     type(stats_struct)            :: size_stats_cns(CNMIN:CNMAX)
     type(stats_struct)            :: bondl_stats_cns(CNMIN:CNMAX)
@@ -220,9 +220,9 @@ type :: nanoparticle
     type(atom_stats), allocatable :: atominfo(:)
     real,             allocatable :: coords4stats(:,:)
     ! OTHER
-    character(len=2)              :: element                       = '  '    ! symbol of the first species: radii, templates, atom names
-    character(len=5)              :: element_key                   = '     ' ! element as given (a compound selector): lattice lookups
-    character(len=4)              :: atom_name                     = '    '
+    character(len=2)              :: element     = '  '                 ! symbol of the first species: radii, templates, atom names
+    character(len=5)              :: element_key = '     '              ! element as given (a compound selector): lattice lookups
+    character(len=4)              :: atom_name   = '    '
     type(string)                  :: npname
     type(string)                  :: fbody
   contains
@@ -995,7 +995,7 @@ contains
 
         subroutine split_atom( new_centers, cnt )
             real,    intent(inout) :: new_centers(:,:) ! updated coordinates of the centers
-            integer, intent(inout) :: cnt ! atom counter, to update the center coords
+            integer, intent(inout) :: cnt              ! atom counter, to update the center coords
             integer :: new_center1(3), new_center2(3), new_center3(3)
             if( allocated(claimed) ) deallocate(claimed)
             allocate(claimed(first(icc):first(icc+1)-1), source=.false.)

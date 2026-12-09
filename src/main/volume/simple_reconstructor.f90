@@ -32,8 +32,8 @@ public :: run_all_reconstructor_tests
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: REC_OP_MATRIXFREE = 0 !< reference operator: exact, cost ~ nptcls per iteration
-integer, parameter :: REC_OP_KERNEL     = 1 !< kernelized Toeplitz operator: cost independent of nptcls
+integer,           parameter :: REC_OP_MATRIXFREE     = 0   !< reference operator: exact, cost ~ nptcls per iteration
+integer,           parameter :: REC_OP_KERNEL         = 1   !< kernelized Toeplitz operator: cost independent of nptcls
 !> 5: production sums carry no shell weights (up to 4: 1/sigma2 under objfun=euclid, another scale);
 !! 3: the payload is the h >= 0 half of every m-slice, the wrapped Nyquist mate (lims3(1,1)) as its
 !! last row; 2 added the applied weight mass and the state weight set identity to the header
@@ -42,73 +42,73 @@ integer,           parameter :: REC_RAW_PROV_LEN      = 256
 real,              parameter :: REC_SUPPORT_DIV_MIN   = 0.1 !< window floor of the x/window warm-start conversion, see window_div
 character(len=16), parameter :: REC_RAW_ACCUM_MAGIC   = 'SIMPLE_REC_RAW05'
 ! The batch walk (accumulate_walk): a chunk's prepared plane values take at most this many bytes
-integer(int64), parameter :: REC_ACC_CHUNK_BYTES = 268435456_int64
+integer(int64),    parameter :: REC_ACC_CHUNK_BYTES   = 268435456_int64
 ! the shell sums of D (density_shell_sums): the data scale's bins over every value, the prior's and the floor's over the
 ! positive ones
-integer, parameter :: DSUM_SCALE = 1, DSUM_PRIOR = 2, DSUM_FLOOR = 3
+integer,           parameter :: DSUM_SCALE = 1, DSUM_PRIOR = 2, DSUM_FLOOR = 3
 
-real, parameter, public :: REC_LAMBDA = 1.0e-3 !< the Tikhonov coefficient of production reconstructions
+real, parameter, public :: REC_LAMBDA              = 1.0e-3 !< the Tikhonov coefficient of production reconstructions
 !> a nonzero start whose initial relative residual exceeds this is discarded
 !! for a zero start (which has exactly 1.0) before iterating
-real, parameter :: REC_START_MAX_REL_RESID = 1.0
+real, parameter         :: REC_START_MAX_REL_RESID = 1.0
 
 !> the padded-lattice geometry, the plane disk (lims2, sqlp, padsc), KB window, wrap table, solve support
 !! and the plane gather and scatter come from rec_lattice
 type, extends(rec_lattice) :: reconstructor
     private
-    real                                 :: lambda               = 0.0 !< effective absolute coefficient used by apply_normal
-    real                                 :: lambda_rel           = 0.0 !< coefficient relative to the weighted data-operator scale
-    real                                 :: data_scale           = 0.0 !< deterministic scale derived from raw data-only D
-    real                                 :: realspace_diag       = 0.0 !< real-space diagonal of the data operator: mean of D over all native shells (x padsc^2)
-    logical                              :: l_lambda_relative    = .false.
+    real                                 :: lambda            = 0.0 !< effective absolute coefficient used by apply_normal
+    real                                 :: lambda_rel        = 0.0 !< coefficient relative to the weighted data-operator scale
+    real                                 :: data_scale        = 0.0 !< deterministic scale derived from raw data-only D
+    real                                 :: realspace_diag    = 0.0 !< real-space diagonal of the data operator: mean of D over all native shells (x padsc^2)
+    logical                              :: l_lambda_relative = .false.
     ! ---- per-particle inputs, cached once by prep_particles ----
-    integer                              :: nptcls               = 0
-    integer                              :: nsym                 = 1   !< point-group order; 1 = c1 (no replication)
-    logical                              :: l_use_ctf            = .false.
-    real,                    allocatable :: rotmats(:,:,:)             !< (3,3,nptcls)
-    real,                    allocatable :: symmats(:,:,:)             !< (3,3,nsym) point-group operators, symmats(:,:,1)=I
-    type(ctfparams),         allocatable :: ctfparms(:)        !< (nptcls)
-    real,                    allocatable :: shifts(:,:)        !< (2,nptcls), pixels
-    real,                    allocatable :: inv_sig2(:)        !< (0:R) 1/sigma2 of the half's noise spectrum (1 without one)
-    real,                    allocatable :: rsqrt_sig2(:)      !< (0:R) 1/sqrt(sigma2)
-    real,                    allocatable :: wts(:)             !< (nptcls) particle weights: sigma2_i = sigma2/w_i
-    real,                    allocatable :: sqrt_wts(:)        !< (nptcls) sqrt(w_i)
+    integer                              :: nptcls            = 0
+    integer                              :: nsym              = 1   !< point-group order; 1 = c1 (no replication)
+    logical                              :: l_use_ctf         = .false.
+    real,                    allocatable :: rotmats(:,:,:)          !< (3,3,nptcls)
+    real,                    allocatable :: symmats(:,:,:)          !< (3,3,nsym) point-group operators, symmats(:,:,1)=I
+    type(ctfparams),         allocatable :: ctfparms(:)             !< (nptcls)
+    real,                    allocatable :: shifts(:,:)             !< (2,nptcls), pixels
+    real,                    allocatable :: inv_sig2(:)             !< (0:R) 1/sigma2 of the half's noise spectrum (1 without one)
+    real,                    allocatable :: rsqrt_sig2(:)           !< (0:R) 1/sqrt(sigma2)
+    real,                    allocatable :: wts(:)                  !< (nptcls) particle weights: sigma2_i = sigma2/w_i
+    real,                    allocatable :: sqrt_wts(:)             !< (nptcls) sqrt(w_i)
     ! ---- lookup tables / work buffers ----
     ! (h,k)-only lookup tables over the fixed lims2 disk, see build_hk_luts
-    real,                    allocatable :: spafreqsq_lut(:,:) !< spatial frequency squared
-    real,                    allocatable :: ang_lut(:,:)       !< atan2(k,h) astigmatism angle
-    integer,                 allocatable :: shell_lut(:,:)     !< resolution shell index, capped at Rnat
-    real,                    allocatable :: env(:,:,:)         !< measured KB instrument envelope, see build_env
-    real,                    allocatable :: invenv(:,:,:)      !< its guarded reciprocal, for deapodization
-    type(image)                          :: wimg !< persistent box^3 work image (keeps its FFTW plans)
-    logical                              :: wimg_exists          = .false.
-    integer                              :: fft_nthreads         = 1 !< threads owned by each persistent FFTW plan
+    real,                    allocatable :: spafreqsq_lut(:,:)      !< spatial frequency squared
+    real,                    allocatable :: ang_lut(:,:)            !< atan2(k,h) astigmatism angle
+    integer,                 allocatable :: shell_lut(:,:)          !< resolution shell index, capped at Rnat
+    real,                    allocatable :: env(:,:,:)              !< measured KB instrument envelope, see build_env
+    real,                    allocatable :: invenv(:,:,:)           !< its guarded reciprocal, for deapodization
+    type(image)                          :: wimg                    !< persistent box^3 work image (keeps its FFTW plans)
+    logical                              :: wimg_exists  = .false.
+    integer                              :: fft_nthreads = 1        !< threads owned by each persistent FFTW plan
     ! ---- streaming accumulation over particle batches ----
     ! the only particle-dependent state the solve needs; precond, Khat and the RHS derive from them
     ! half accumulators (rec_lattice's hlims and hrow): the rows h >= 0, the Nyquist mate at lims3(1,2), the margin
     ! rows below h = 0 that windows across h = 0 write, and a sink for the taps no reader takes
-    real,                    allocatable :: acc_work(:,:,:)          !< sum_i G_i^dagger |T_i|^2
-    complex,                 allocatable :: b_work(:,:,:)            !< RHS accumulator
-    real,                    allocatable :: b_rhs(:,:,:)             !< folded/deapodized/masked RHS, box^3
-    real,                    allocatable :: b_rhs_nosupp(:,:,:)      !< the RHS before the support, kept for regularize_finalized
-    logical                              :: l_accum              = .false.
-    logical                              :: l_rhs                = .false.
-    real(dp)                             :: t_plane_values       = 0.0_dp !< seconds of the walk's plane-value step since begin_reduction
-    integer                              :: reduction_next_part  = 1      !< fixed raw-artifact association order
-    integer                              :: reduction_nparts     = 0
-    integer                              :: reduction_state      = 0
-    integer                              :: reduction_eo         = -1
+    real,                    allocatable :: acc_work(:,:,:)         !< sum_i G_i^dagger |T_i|^2
+    complex,                 allocatable :: b_work(:,:,:)           !< RHS accumulator
+    real,                    allocatable :: b_rhs(:,:,:)            !< folded/deapodized/masked RHS, box^3
+    real,                    allocatable :: b_rhs_nosupp(:,:,:)     !< the RHS before the support, kept for regularize_finalized
+    logical                              :: l_accum             = .false.
+    logical                              :: l_rhs               = .false.
+    real(dp)                             :: t_plane_values      = 0.0_dp  !< seconds of the walk's plane-value step since begin_reduction
+    integer                              :: reduction_next_part = 1       !< fixed raw-artifact association order
+    integer                              :: reduction_nparts    = 0
+    integer                              :: reduction_state     = 0
+    integer                              :: reduction_eo        = -1
     ! ---- sampling-density preconditioner ----
-    real,                    allocatable :: precond(:,:,:)  !< 1/(rho+lambda) on wimg's cmat layout
-    logical                              :: l_precond            = .false.
+    real,                    allocatable :: precond(:,:,:)                !< 1/(rho+lambda) on wimg's cmat layout
+    logical                              :: l_precond = .false.
     ! ---- kernelized operator ----
-    integer                              :: op_mode              = REC_OP_MATRIXFREE
-    real,                    allocatable :: Khat(:,:,:)     !< Gram kernel on wimg's cmat layout, real
-    logical                              :: l_kernel             = .false.
+    integer                              :: op_mode   = REC_OP_MATRIXFREE
+    real,                    allocatable :: Khat(:,:,:)                   !< Gram kernel on wimg's cmat layout, real
+    logical                              :: l_kernel = .false.
     ! ---- optional FSC/SSNR quadratic prior ----
     ! requested before D is finalized; the absolute scale is derived from D
-    real,                    allocatable :: ml_fsc(:)       !< independent-half FSC, shells 1:R
-    real,                    allocatable :: ml_prior(:,:,:) !< calibrated padded Fourier diagonal
+    real,                    allocatable :: ml_fsc(:)                     !< independent-half FSC, shells 1:R
+    real,                    allocatable :: ml_prior(:,:,:)               !< calibrated padded Fourier diagonal
     real                                 :: ml_tau               = 1.0    !< established ML regularization fudge factor
     real                                 :: ml_hp                = 100.0  !< low-frequency no-prior limit in Angstrom
     logical                              :: l_ml_prior_requested = .false.
@@ -405,7 +405,6 @@ contains
             THROW_HARD('PCG ML prior-to-kernel statistics are not finite')
         endif
     end subroutine get_ml_prior_stats
-
 
     !> lambda as a dimensionless coefficient of the weighted data operator; the absolute
     !! value is derived once raw D is reduced, so workers publish unregularized (B,D)
@@ -862,7 +861,6 @@ contains
         !$omp end parallel do
     end function build_transfer
 
-
     !> Inner product as line partials: single-precision products summed per line of dimension 1, the lines'
     !! partials added in double in line order, so the bytes do not depend on the team
     function dot_real_volume( self, a, b ) result( d )
@@ -1133,7 +1131,6 @@ contains
         ! A^dagger = E^-1 A~^dagger: the RHS gets the correction once, H twice
         call self%deapod_mul(b)
     end function apply_adjoint_all
-
 
     ! STREAMING SETUP: begin_accum / accumulate_batch / end_accum form the RHS and
     ! the density in one pass over particle batches, so no plane stays resident;
@@ -1457,7 +1454,6 @@ contains
         self%b_work   = weight * self%b_work
         self%acc_work = weight * self%acc_work
     end subroutine scale_raw_accum
-
 
     !> header compatibility of a persisted raw artifact with the current geometry and
     !! identity. Constant-FOV crop continuity: a SMALLER crop with the same field of
@@ -2523,7 +2519,6 @@ contains
         if( self%l_profile ) self%t_prec = self%t_prec + clock_seconds_since(tp)
     end subroutine apply_precond_to
 
-
     ! GETTERS
 
     pure function get_lims2( self ) result( lims2 )
@@ -2531,7 +2526,6 @@ contains
         integer :: lims2(2,2)
         lims2 = self%lims2
     end function get_lims2
-
 
     pure integer function get_nptcls( self )
         class(reconstructor), intent(in) :: self

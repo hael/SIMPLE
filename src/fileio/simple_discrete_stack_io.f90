@@ -15,7 +15,7 @@ type dstack_io
     private
     type(imgfile) :: ioimg
     type(string)  :: stkname
-    real          :: smpd   = 0.
+    real          :: smpd = 0.
     integer       :: box    = 0, nptcls = 0, mode = -1
     logical       :: ft     = .false., l_open = .false., l_threadsafe_reads = .true.
     logical       :: exists = .false.

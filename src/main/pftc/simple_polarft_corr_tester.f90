@@ -19,7 +19,6 @@ implicit none
 private
 public :: run_all_polarft_corr_tests
 
-
 !> a score that breaks a call-order rule of the calculator, which must stop by its check
 integer, parameter :: ORDER_NO_WEIGHTS = 1, ORDER_STALE_SPECTRA = 2, ORDER_STALE_PTCLS = 3
 integer, parameter :: POLAR_BOX        = 4, POLAR_MODE = 5, POLAR_PDIM = 6

@@ -31,7 +31,7 @@ type :: ptcl_extractor
     type(image)              :: gain
     type(eer_decoder)        :: eer
     real(dp)                 :: polyx(POLYDIM), polyy(POLYDIM)
-    real                     :: smpd_physical   = 0. ! original input sampling, before any EER upsampling or Fourier cropping
+    real                     :: smpd_physical = 0.   ! original input sampling, before any EER upsampling or Fourier cropping
     real                     :: smpd_out
     real                     :: scale
     real                     :: total_dose, doseperframe, kv
@@ -647,7 +647,7 @@ contains
         class(ptcl_extractor), intent(inout) :: self
         integer,               intent(in)    :: ptcl_pos_in(2) ! top left corner, scaled
         class(image),          intent(inout) :: ptcl_out
-        integer,               intent(in)    :: t ! frame number/time
+        integer,               intent(in)    :: t              ! frame number/time
         real(dp) :: cx,cy
         real     :: shift(2), aniso_shift(2), center(2), rpos(2)
         integer  :: pos(2), foo, ithr

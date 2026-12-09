@@ -38,9 +38,9 @@ character(len=*), parameter :: STK_MRC2 = 'tmp_image_tester_squares_converted.mr
 character(len=*), parameter :: VOL_SPI  = 'tmp_image_tester_cube.spi'
 character(len=*), parameter :: VOL_MRC  = 'tmp_image_tester_cube.mrc'
 ! the padding tests: two 2D and two 3D boxes, even (two padding rows) and odd (one padding row)
-integer, parameter :: NPAD2D               = 2, NPAD3D = 2
-integer, parameter :: PAD_DIMS2D(3,NPAD2D) = reshape([64,64,1, 63,63,1],     [3,NPAD2D])
-integer, parameter :: PAD_DIMS3D(3,NPAD3D) = reshape([24,24,24, 23,23,23], [3,NPAD3D])
+integer,          parameter :: NPAD2D               = 2, NPAD3D = 2
+integer,          parameter :: PAD_DIMS2D(3,NPAD2D) = reshape([64,64,1, 63,63,1],     [3,NPAD2D])
+integer,          parameter :: PAD_DIMS3D(3,NPAD3D) = reshape([24,24,24, 23,23,23], [3,NPAD3D])
 
 contains
 
@@ -501,7 +501,7 @@ contains
         character(len=2), parameter :: CS_MODES(NVOLTAGES)      = ['CS','cs','CS']
         real(dp),         parameter :: DOSE_DIVISORS(NVOLTAGES) = [0.64d0,0.8d0,1.0d0]
         real(dp),         parameter :: A                        = 0.245d0, B = -1.665d0, C = 2.81d0
-        complex,          parameter :: BASE                     = cmplx(1.25,-0.75)
+        complex,          parameter :: BASE = cmplx(1.25,-0.75)
         type(image) :: gg_upper(NFRAMES,NVOLTAGES), gg_lower(NFRAMES,NVOLTAGES)
         type(image) :: cs(NFRAMES,NVOLTAGES)
         real(dp)    :: s, freq, twoNe, critical_exposure, dose_per_frame

@@ -8,8 +8,8 @@ description: Use when writing or formatting SIMPLE Fortran declarations. Covers 
 Keep declaration order meaningful to the reader. In an interface, declare arguments in
 signature order where their dependencies allow it. In a procedure, keep related locals
 together and put a group comment immediately above the declarations it describes.
-The formatter preserves declaration and attribute order, literals, blank lines,
-preprocessor lines, and comments.
+The formatter preserves declaration and attribute order, literals, preprocessor lines
+and comments. It leaves one blank line where it finds several.
 
 Start module-level imports, declarations, and `interface` blocks in column one.
 Indent type components and procedure signatures inside an interface by four spaces.
@@ -25,16 +25,27 @@ statement. In a derived type, indent `contains` by two spaces and its bindings b
   Lines with `intent(...)` align `intent` and `::`. A `procedure(...)` line without
   attributes can join this run. Declarations with other attributes align the type,
   attributes and `::`. Plain declarations align `::`. Each change of layout starts
-  a new run in place. A blank line, standalone comment or other statement ends the run.
+  a new run in place. A blank line or other statement ends the run, and in a procedure
+  or interface a standalone comment does too.
 - For new dummy declarations, write `optional`, `allocatable` or `pointer` before
   `intent(...)`. The formatter accepts the existing attribute order on each line.
 - Within a derived type, components align their type, their attributes and one `::`
-  column. A standalone comment between components does not end their run; a blank
-  line does. Within any run, single-entity initializers align their `=` or `=>`.
-- Trailing comments of neighbouring declarations in a run share one column while
-  their code lengths lie within 12 columns of each other (`COMMENT_SPREAD`). A
-  declaration much longer than its neighbours keeps its comment one space after the
-  code, and so does a comment on an executable statement or a continuation line.
+  column. A standalone comment between components does not end their run, nor one
+  between a module's declarations (its constants under their group comments); a blank
+  line does.
+- Single-entity initializers of adjacent declarations align their `=` or `=>`. A
+  declaration without one, or of several entities, ends the group: a long name pads
+  its neighbours, not the whole type. A declaration of several entities keeps its
+  text as typed.
+- Trailing comments of neighbouring declarations in a run share one column, the
+  shorter declarations padded to it. A declaration more than 12 columns longer
+  (`COMMENT_SPREAD`) may keep its comment one space after its code, and a stretch of
+  the run may take a column of its own. The formatter takes the cheapest layout: a
+  space of padding costs 1, a comment left alone 48 (`COMMENT_ALONE`), a column 96
+  (`COMMENT_BREAK`). So one long declaration does not move a table, a few short ones
+  do not break it, and ten of them beside a wider stretch keep their own column.
+  A comment on an executable statement or a continuation line stays one space after
+  the code.
 - A continued declaration is a run of its own: it sets no column for its neighbours.
 - No module variable among a module's constants: a module holds its named constants
   in one block, and state belongs to an object or is passed as an argument.
@@ -55,11 +66,13 @@ statement. In a derived type, indent `contains` by two spaces and its bindings b
 ```fortran
 type :: fill_result
     class(parameters), allocatable :: params
-    real(sp),          allocatable :: dists(:,:) !< (nrefs, nptcls) the rows' distances
-    integer,           allocatable :: inpls(:,:) !< (nrefs, nptcls) the drawn in-plane indices
+    real(sp),          allocatable :: dists(:,:)       !< (nrefs, nptcls) the rows' distances
+    integer,           allocatable :: inpls(:,:)       !< (nrefs, nptcls) the drawn in-plane indices
     ! the sizes
-    integer                        :: nptcls = 0 !< particles
-    logical                        :: exists = .false.
+    integer                        :: nptcls = 0       !< particles
+    logical                        :: exists = .false. !< made
+    integer                        :: nrefs = 0, nstates = 0
+    type(c_ptr)                    :: plan_of_the_batch(NPLANS) = c_null_ptr !< far longer: alone
 end type fill_result
 ```
 

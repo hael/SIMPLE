@@ -11,8 +11,8 @@ private
 
 type sym
     private
-    type(oris)                    :: e_sym      !< symmetry eulers
-    character(len=3), allocatable :: subgrps(:) !< subgroups
+    type(oris)                    :: e_sym                         !< symmetry eulers
+    character(len=3), allocatable :: subgrps(:)                    !< subgroups
     real                          :: eullims(3,2)        = 0.      !< euler angles limits (asymetric unit, including mirrors)
     real                          :: eullims_nomirr(3,2) = 0.      !< euler angles limits (asymetric unit, excluding mirrors)
     integer                       :: n                   = 1       !< # symmetry ops

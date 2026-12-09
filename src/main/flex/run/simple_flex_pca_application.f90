@@ -40,7 +40,7 @@ private
 public :: flex_pca_application
 public :: run_all_flex_pca_application_tests
 
-integer, parameter :: MIN_NSTATES = 3
+integer,          parameter :: MIN_NSTATES  = 3
 !> the raw state half maps the merge gate reads (simple_flex_pca_state_service: <prefix>_stateNN_{even,odd}.mrc)
 character(len=*), parameter :: TRIAL_PREFIX = 'flex_pca_trial'
 

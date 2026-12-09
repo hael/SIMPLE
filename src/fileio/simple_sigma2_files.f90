@@ -21,7 +21,6 @@ private
 
 contains
 
-
     !> Can a euclid consumer at the given native grid load the project's canonical
     !! sigma2 state: registered, file-valid in the current format, committed, same grid
     !! and shell range, same ordered particle layout. The one identity check; the

@@ -16,7 +16,7 @@ public :: flex_plane_store
 
 type :: flex_plane_store
     private
-    type(fplane_type),          allocatable, public :: held(:) !< by project row; held when cmplx_plane is allocated
+    type(fplane_type),          allocatable, public :: held(:)                !< by project row; held when cmplx_plane is allocated
     type(flex_pca_plane_cache), allocatable         :: cache
     logical                                         :: l_on         = .false.
     logical                                         :: l_resident   = .false. !< every row held: no cache, no budget

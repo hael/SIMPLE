@@ -108,7 +108,7 @@ end type caption_layout
 
 type :: gtkui_image_grid
     private
-    class(gtkui_grid_delegate), pointer     :: dlg      => null()
+    class(gtkui_grid_delegate), pointer     :: dlg => null()
     type(c_ptr)                             :: root = c_null_ptr, area = c_null_ptr, vadj = c_null_ptr, font = c_null_ptr
     type(tile_cache),           allocatable :: cache(:)
     type(caption_layout)                    :: cap

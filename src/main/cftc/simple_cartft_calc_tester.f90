@@ -45,23 +45,23 @@ integer(int64), parameter :: FIXTURE_DIGEST = 3301_int64
 real(dp),       parameter :: GRADIENT_TOL   = 3.e-2_dp
 ! half-plane against full-disk kernels: single-precision models (the mirrored stencil's summation
 ! order, the shift phase) summed in double precision, a few hundred single-precision ulps
-real(dp), parameter :: HALF_PLANE_TOL = 1.e-5_dp
+real(dp),       parameter :: HALF_PLANE_TOL = 1.e-5_dp
 ! single-precision samples summed in double precision: a few single-precision ulps
-real(dp), parameter :: FORMULA_TOL   = 20._dp*real(epsilon(1.), dp)
-real,     parameter :: LINEARITY_TOL = 1.e-5
+real(dp),       parameter :: FORMULA_TOL    = 20._dp*real(epsilon(1.), dp)
+real,           parameter :: LINEARITY_TOL  = 1.e-5
 ! the single-precision kernels' fixture: box and band, poses, block lengths of the float32 partials (the whole band
 ! last), noise levels in units of the signal's rms, and bands from shell 2 and from DC
-integer, parameter :: SPK_BOX = 96, SPK_KTO = 46, SPK_NPOSES = 3
-integer, parameter :: SPK_NBLOCKS(4)      = [64, 256, 1024, huge(1)]
-real,    parameter :: SPK_NOISE_LEVELS(2) = [0.5, 4.]
-integer, parameter :: SPK_BANDS(2,2)      = reshape([2, SPK_KTO, 0, SPK_KTO], [2,2])
+integer,        parameter :: SPK_BOX = 96, SPK_KTO = 46, SPK_NPOSES = 3
+integer,        parameter :: SPK_NBLOCKS(4)       = [64, 256, 1024, huge(1)]
+real,           parameter :: SPK_NOISE_LEVELS(2)  = [0.5, 4.]
+integer,        parameter :: SPK_BANDS(2,2)       = reshape([2, SPK_KTO, 0, SPK_KTO], [2,2])
 ! the float32 cc kernel's tolerances against the double kernel (objective, gradient step, Gauss-Newton), twice the
 ! largest errors of a 20-seed calibration at the production block: capped at their ceilings for -O3, uncapped
 ! without it (the simd sums then run serially and unfused, so they round differently)
-real(dp), parameter :: SPK_CC_TOLS_O3(3)    = [5.12e-8_dp, 1.e-7_dp, 1.73e-7_dp]
-real(dp), parameter :: SPK_CC_TOLS_NOOPT(3) = [1.142e-7_dp, 2.644e-7_dp, 5.336e-7_dp]
-logical,  parameter :: SPK_CC_O3            = index(compiler_options(), '-O3') > 0
-real(dp), parameter :: SPK_CC_TOLS(3)       = merge(SPK_CC_TOLS_O3, SPK_CC_TOLS_NOOPT, SPK_CC_O3)
+real(dp),       parameter :: SPK_CC_TOLS_O3(3)    = [5.12e-8_dp, 1.e-7_dp, 1.73e-7_dp]
+real(dp),       parameter :: SPK_CC_TOLS_NOOPT(3) = [1.142e-7_dp, 2.644e-7_dp, 5.336e-7_dp]
+logical,        parameter :: SPK_CC_O3            = index(compiler_options(), '-O3') > 0
+real(dp),       parameter :: SPK_CC_TOLS(3)       = merge(SPK_CC_TOLS_O3, SPK_CC_TOLS_NOOPT, SPK_CC_O3)
 
 contains
 

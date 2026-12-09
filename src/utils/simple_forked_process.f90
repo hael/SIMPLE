@@ -37,14 +37,14 @@ private
 
 type :: forked_process
     private
-    type(cmdline), allocatable :: cline           ! what the child runs execute with (set_cline, or start's)
+    type(cmdline), allocatable :: cline                 ! what the child runs execute with (set_cline, or start's)
     type(string)               :: name
     type(string)               :: logfile
     integer(kind=c_pid_t)      :: pid         = -1
-    integer                    :: queuetime   = 0 ! Unix timestamp: when process was queued
-    integer                    :: starttime   = 0 ! Unix timestamp: when process last started
-    integer                    :: stoptime    = 0 ! Unix timestamp: when process stopped cleanly
-    integer                    :: failtime    = 0 ! Unix timestamp: when process last failed
+    integer                    :: queuetime   = 0       ! Unix timestamp: when process was queued
+    integer                    :: starttime   = 0       ! Unix timestamp: when process last started
+    integer                    :: stoptime    = 0       ! Unix timestamp: when process stopped cleanly
+    integer                    :: failtime    = 0       ! Unix timestamp: when process last failed
     logical                    :: running     = .false.
     logical                    :: failed      = .false.
     logical                    :: stopped     = .false.

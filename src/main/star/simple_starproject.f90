@@ -1337,7 +1337,6 @@ contains
         end do
     end subroutine apply_optics_offset
 
-   
     subroutine get_image_basename(self, sporis, splflag)
         class(starproject), intent(inout) :: self
         class(oris),        intent(inout) :: sporis

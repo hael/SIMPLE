@@ -76,37 +76,37 @@ real,    parameter :: DEFAULT_COARSE_LP            = 15.0
 real,    parameter :: DEFAULT_FINE_LP              = 10.0
 
 ! Labels used to route rejection strategy inside reject_cavgs
-character(len=*), parameter :: LABEL_COARSE     = 'COARSE CHUNK'
-character(len=*), parameter :: LABEL_FINE       = 'FINE CHUNK'
-character(len=*), parameter :: REJECTION_FAILED = 'REJECTION_FAILED'
+character(len=*), parameter :: LABEL_COARSE           = 'COARSE CHUNK'
+character(len=*), parameter :: LABEL_FINE             = 'FINE CHUNK'
+character(len=*), parameter :: REJECTION_FAILED       = 'REJECTION_FAILED'
 ! in the folder of a coarse chunk final ingestion staged for pass 2 without coarse 2D: on a
 ! restart the chunk counts as classified and rejection-complete, as it did when staged
 character(len=*), parameter :: FINAL_INGESTION_MARKER = 'FINAL_INGESTION'
 ! a chunk's 2D job: the exit status its script writes in the chunk folder, the chunk's project as
 ! made (kept for a retry), and the suffix of the folder a failed first attempt is moved to
-character(len=*), parameter :: CHUNK_JOB_LABEL      = 'solve2D'
-character(len=*), parameter :: CHUNK_EXIT_CODE      = 'EXIT_CODE_'//CHUNK_JOB_LABEL ! the job's (qsys_async_job)
-character(len=*), parameter :: CHUNK_INPUT_PROJFILE = 'chunk_input'//METADATA_EXT
-character(len=*), parameter :: CHUNK_ATTEMPT1       = '_attempt1'
+character(len=*), parameter :: CHUNK_JOB_LABEL        = 'solve2D'
+character(len=*), parameter :: CHUNK_EXIT_CODE        = 'EXIT_CODE_'//CHUNK_JOB_LABEL ! the job's (qsys_async_job)
+character(len=*), parameter :: CHUNK_INPUT_PROJFILE   = 'chunk_input'//METADATA_EXT
+character(len=*), parameter :: CHUNK_ATTEMPT1         = '_attempt1'
 ! in the working directory: every micrograph put in a chunk, one "<project file> <micrograph
 ! index>" line each, in project_list order (write_chunked_mics, read_chunked_mics)
-character(len=*), parameter :: CHUNKED_MICS = 'chunked_mics.txt'
+character(len=*), parameter :: CHUNKED_MICS           = 'chunked_mics.txt'
 ! in a coarse chunk's folder: the micrographs it took, in CHUNKED_MICS' format, written before
 ! its project; a restart rebuilds CHUNKED_MICS from the chunks that exist (rebuild_chunked_mics)
-character(len=*), parameter :: CHUNK_MICS = 'chunk_mics.txt'
+character(len=*), parameter :: CHUNK_MICS             = 'chunk_mics.txt'
 ! in a fine chunk's folder: the ids of the coarse chunks it merged, one per line, written before
 ! its project; a restart marks them complete when the fine chunk exists
-character(len=*), parameter :: CONSUMED_COARSE = 'consumed_coarse.txt'
+character(len=*), parameter :: CONSUMED_COARSE        = 'consumed_coarse.txt'
 ! a chunk's folder and project: <prefix><id>
-character(len=*), parameter :: COARSE_PREFIX = 'chunk_coarse_'
-character(len=*), parameter :: FINE_PREFIX   = 'chunk_fine_'
+character(len=*), parameter :: COARSE_PREFIX          = 'chunk_coarse_'
+character(len=*), parameter :: FINE_PREFIX            = 'chunk_fine_'
 
 type :: chunk2D_state
     private
     type(string)               :: projfile
     type(string)               :: folder
-    type(cmdline), allocatable :: cline ! the chunk's 2D job command line (generate_chunk_*_cline)
-    type(qsys_async_job)       :: job   ! the chunk's 2D job, while this process runs it
+    type(cmdline), allocatable :: cline                  ! the chunk's 2D job command line (generate_chunk_*_cline)
+    type(qsys_async_job)       :: job                    ! the chunk's 2D job, while this process runs it
     integer                    :: id                 = 0
     integer                    :: nptcls             = 0
     integer                    :: nptcls_selected    = 0
@@ -124,13 +124,13 @@ end type chunk2D_state
 ! partition (empty: the environment's), the mode, the compatibility references, and the tier
 ! overrides (0: the default). sieve_settings fills it from a parameters object.
 type :: ptcl_sieve_settings
-    real         :: mskdiam        = 0.
-    real         :: lpstart        = 0.
-    integer      :: nchunks        = 1
-    integer      :: nthr           = 1
-    integer      :: nparts         = 1
-    logical      :: single_pass    = .false.
-    logical      :: use_model      = .true.
+    real         :: mskdiam     = 0.
+    real         :: lpstart     = 0.
+    integer      :: nchunks     = 1
+    integer      :: nthr        = 1
+    integer      :: nparts      = 1
+    logical      :: single_pass = .false.
+    logical      :: use_model   = .true.
     type(string) :: refs
     type(string) :: partition
     integer      :: pop_coarse     = 0
@@ -175,12 +175,12 @@ type :: ptcl_sieve
     type(class_compatibility)        :: fine_compatibility_model
     type(chunk2D_coarse_defaults)    :: coarse_defaults
     type(chunk2D_fine_defaults)      :: fine_defaults
-    type(qsys_env),      allocatable :: qenv       ! new..kill
+    type(qsys_env),      allocatable :: qenv                        ! new..kill
     type(string)                     :: outdir_chunks_coarse
     type(string)                     :: outdir_chunks_fine
     type(string)                     :: completedir
-    type(string)                     :: optics_dir ! optics maps for the handed-off chunks; empty: none
-    type(string)                     :: partition  ! queue partition of the chunk jobs; empty: the environment's
+    type(string)                     :: optics_dir                  ! optics maps for the handed-off chunks; empty: none
+    type(string)                     :: partition                   ! queue partition of the chunk jobs; empty: the environment's
     type(string)                     :: latest_jpeg
     type(string)                     :: latest_stkname
     logical                          :: coarse_only             = .false.
@@ -830,7 +830,6 @@ contains
         tmp(n + 1) = new_chunk
         call move_alloc(tmp, self%chunks_fine)
     end subroutine append_chunk_fine
-
 
     ! --------------------------------------------------------------------------
     ! GENERATION

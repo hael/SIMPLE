@@ -14,7 +14,7 @@ type kmedoids
     integer              :: n             = 0, ncls=0
     integer              :: i_medoid_glob = 0
     integer, allocatable :: i_medoids(:), cls_labels(:), cls_pops(:)
-    logical              :: exists        = .false.
+    logical              :: exists = .false.
   contains
     procedure, private   :: new_by_ncls, new_from_labels
     generic              :: new => new_by_ncls, new_from_labels

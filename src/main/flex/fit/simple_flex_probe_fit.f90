@@ -22,15 +22,15 @@ public :: run_all_flex_probe_fit_tests
 
 !> Mean principal-angle cosine vs the previous basis at which a rank-1 fit stops early. Higher ranks
 !! run the full n_probe_iters budget (the paired merge needs the last two iterations' frames).
-real(dp), parameter :: COV_PROBE_CONV = 0.999999d0
+real(dp), parameter :: COV_PROBE_CONV     = 0.999999d0
 !> mixture width of the MCFA E-step: the deconvolution picks the macro-clusters downstream, so this
 !> is only the E-step's flexibility budget
-integer, parameter :: COV_EM_MIX = 16
+integer,  parameter :: COV_EM_MIX         = 16
 !> consensus resolution shells deflated out of every basis volume each M-step (the background and
 !> dilation templates are added on top)
-integer, parameter :: COV_EM_DEFLATE     = 4
-integer, parameter :: PROBE_PART_VERSION = 13
-integer, parameter :: MIX_ZSUB_MAX       = 2000
+integer,  parameter :: COV_EM_DEFLATE     = 4
+integer,  parameter :: PROBE_PART_VERSION = 13
+integer,  parameter :: MIX_ZSUB_MAX       = 2000
 
 type, extends(flex_fit) :: flex_probe_fit
   contains

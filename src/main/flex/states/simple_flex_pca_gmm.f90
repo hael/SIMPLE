@@ -12,7 +12,6 @@ private
 
 public :: gmm_state_weights, gmm_auto_state_weights
 
-
 contains
 
     !>  Tied-covariance Gaussian-mixture responsibilities over the placed state targets (simple_gmm, in the

@@ -25,7 +25,7 @@ type :: project_superset
     integer              :: nfrozen = 0, ncohort = 0, nnever_updated = 0, nretired = 0
     logical, allocatable :: l_frozen(:), l_retired(:), l_cohort(:)
     integer, allocatable :: nfrozen_state(:)
-    integer, allocatable :: saved_state2D(:) !< current ptcl2D states before masking
+    integer, allocatable :: saved_state2D(:)                           !< current ptcl2D states before masking
   contains
     procedure :: new
     procedure :: validate_cohort_states

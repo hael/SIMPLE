@@ -33,63 +33,63 @@ public :: pmb_fill_closeness, fill_results_closeness
 public :: polar_neigh_bench, pnb_pass, PNB_PATH_REPS, PNB_PATH_MEMBERS, PNB_PATH_CONE, PNB_NPATHS
 private
 
-integer,  parameter :: PMB_PER_PAIR     = 1           !< layout 1: production gen_posterior_val, particle against every reference
-integer,  parameter :: PMB_REPLICA      = 2           !< layout 1's sums and FFT on the benchmark memo (the identity baseline)
-integer,  parameter :: PMB_BLOCKED      = 3           !< layout 2: B particles x R references per tile, same per-pair sums
-integer,  parameter :: PMB_STATES_INNER = 4           !< layout 3: every state of a direction, one batched inverse FFT
-integer,  parameter :: PMB_MATRIX       = 5           !< layout 4: cgemm per angular bin over a tile, batched inverse FFT
-integer,  parameter :: PMB_MATRIX_T     = 6           !< layout 4 with the products transposed to contiguous FFT input
-integer,  parameter :: PMB_PER_PAIR_CC  = 7           !< layout 1 with objfun=cc (gen_corrs)
-integer,  parameter :: PMB_BLOCK_PROD   = 8           !< production's block kernel (score_block_posterior) on blocks of B particles
-integer,  parameter :: PMB_SHSRCH       = 9           !< the dense table's shift search (pftc_shsrch_grad, the cell refinement) per pair
-integer,  parameter :: PMB_SHSRCH_NCAND = 4           !< its references per particle (the shift maps' candidate stride)
-integer,  parameter :: PMB_SHSRCH_NREC  = 6           !< its record per search: cost, x, y, rotation, evaluations, alternations
-integer,  parameter :: PMB_SCREEN_MAP   = 1           !< the dense fill's screen by shift maps (gen_shiftmap, shiftmap_mode)
-integer,  parameter :: PMB_SCREEN_ROWS  = 2           !< the same screen by rows of shifted particles (shiftrows_copies, shiftrows_screen)
-integer,  parameter :: PMB_SCREEN_NREC  = 5           !< a screened pair's record: loss, width, rotation, shift in the reference's frame
-integer,  parameter :: PMB_NKINDS       = 4           !< production kernels of prod_kernels: unshifted, shifted, bank row, bank values
+integer,  parameter :: PMB_PER_PAIR     = 1 !< layout 1: production gen_posterior_val, particle against every reference
+integer,  parameter :: PMB_REPLICA      = 2 !< layout 1's sums and FFT on the benchmark memo (the identity baseline)
+integer,  parameter :: PMB_BLOCKED      = 3 !< layout 2: B particles x R references per tile, same per-pair sums
+integer,  parameter :: PMB_STATES_INNER = 4 !< layout 3: every state of a direction, one batched inverse FFT
+integer,  parameter :: PMB_MATRIX       = 5 !< layout 4: cgemm per angular bin over a tile, batched inverse FFT
+integer,  parameter :: PMB_MATRIX_T     = 6 !< layout 4 with the products transposed to contiguous FFT input
+integer,  parameter :: PMB_PER_PAIR_CC  = 7 !< layout 1 with objfun=cc (gen_corrs)
+integer,  parameter :: PMB_BLOCK_PROD   = 8 !< production's block kernel (score_block_posterior) on blocks of B particles
+integer,  parameter :: PMB_SHSRCH       = 9 !< the dense table's shift search (pftc_shsrch_grad, the cell refinement) per pair
+integer,  parameter :: PMB_SHSRCH_NCAND = 4 !< its references per particle (the shift maps' candidate stride)
+integer,  parameter :: PMB_SHSRCH_NREC  = 6 !< its record per search: cost, x, y, rotation, evaluations, alternations
+integer,  parameter :: PMB_SCREEN_MAP   = 1 !< the dense fill's screen by shift maps (gen_shiftmap, shiftmap_mode)
+integer,  parameter :: PMB_SCREEN_ROWS  = 2 !< the same screen by rows of shifted particles (shiftrows_copies, shiftrows_screen)
+integer,  parameter :: PMB_SCREEN_NREC  = 5 !< a screened pair's record: loss, width, rotation, shift in the reference's frame
+integer,  parameter :: PMB_NKINDS       = 4 !< production kernels of prod_kernels: unshifted, shifted, bank row, bank values
 real(sp), parameter :: PMB_SHIFT(2)     = [1.3, -0.7] !< the shift of the shifted and bank kernels (pixels)
-integer,  parameter :: PMB_BOX          = 180         !< native box (pixels)
+integer,  parameter :: PMB_BOX          = 180   !< native box (pixels)
 integer,  parameter :: PMB_BOX_CROP     = 160
-real,     parameter :: PMB_SMPD         = 2.055       !< native sampling (A)
-real,     parameter :: PMB_MSKDIAM      = 270.        !< A
-real,     parameter :: PMB_LP           = 6.          !< matching limit (A)
-real,     parameter :: PMB_FALLOFF      = 40.         !< e-fold of the synthetic spectra's radial amplitude (shells)
+real,     parameter :: PMB_SMPD         = 2.055 !< native sampling (A)
+real,     parameter :: PMB_MSKDIAM      = 270.  !< A
+real,     parameter :: PMB_LP           = 6.    !< matching limit (A)
+real,     parameter :: PMB_FALLOFF      = 40.   !< e-fold of the synthetic spectra's radial amplitude (shells)
 real,     parameter :: PMB_KV           = 300., PMB_CS = 2.7, PMB_FRACA = 0.1
-integer,  parameter :: PMB_SEED         = 20261021
+integer,  parameter :: PMB_SEED             = 20261021
 ! the fill harness (suite=fills of polar_matching_bench): each
 ! probabilistic route's batch pipeline (the fill, the selection and the extras of the matchers) on the synthetic
 ! data, in parts as the distributed parts run it, compared by particle and reference identity between thread
 ! counts, batch sizes and part counts
-integer, parameter :: PMB_ROUTE_3D_DENSE   = 1 !< refine=prob on ptcl3D: the dense table (eul_prob_tab)
-integer, parameter :: PMB_ROUTE_3D_NEIGH   = 2 !< refine=prob_neigh prob_neigh_mode=snhc on ptcl3D (eul_prob_tab_neigh)
-integer, parameter :: PMB_ROUTE_2D_DENSE   = 3 !< refine=prob on ptcl2D: the dense rows (eul_prob_tab2D)
-integer, parameter :: PMB_ROUTE_2D_SPARSE  = 4 !< refine=prob_neigh on ptcl2D: the candidate stream (eul_prob_tab2D)
-integer, parameter :: PMB_ROUTE_3D_SEEDED  = 5 !< the dense table without the polar shift map (shift_sigma=0): the seed and its bank
-integer, parameter :: PMB_ROUTE_3D_NOSHIFT = 6 !< the dense table without shifts (trs=0)
-integer, parameter :: PMB_ROUTE_3D_STATE   = 7 !< refine=prob_neigh prob_neigh_mode=state: representatives, peaks, pooled cells
-integer, parameter :: PMB_ROUTE_3D_GEOM    = 8 !< refine=prob_neigh prob_neigh_mode=geom: the cones about the previous direction
-integer, parameter :: PMB_NROUTES          = 8
+integer,  parameter :: PMB_ROUTE_3D_DENSE   = 1 !< refine=prob on ptcl3D: the dense table (eul_prob_tab)
+integer,  parameter :: PMB_ROUTE_3D_NEIGH   = 2 !< refine=prob_neigh prob_neigh_mode=snhc on ptcl3D (eul_prob_tab_neigh)
+integer,  parameter :: PMB_ROUTE_2D_DENSE   = 3 !< refine=prob on ptcl2D: the dense rows (eul_prob_tab2D)
+integer,  parameter :: PMB_ROUTE_2D_SPARSE  = 4 !< refine=prob_neigh on ptcl2D: the candidate stream (eul_prob_tab2D)
+integer,  parameter :: PMB_ROUTE_3D_SEEDED  = 5 !< the dense table without the polar shift map (shift_sigma=0): the seed and its bank
+integer,  parameter :: PMB_ROUTE_3D_NOSHIFT = 6 !< the dense table without shifts (trs=0)
+integer,  parameter :: PMB_ROUTE_3D_STATE   = 7 !< refine=prob_neigh prob_neigh_mode=state: representatives, peaks, pooled cells
+integer,  parameter :: PMB_ROUTE_3D_GEOM    = 8 !< refine=prob_neigh prob_neigh_mode=geom: the cones about the previous direction
+integer,  parameter :: PMB_NROUTES          = 8
 ! the device the harness's calculator adopts before its references are memoised: none (the CPU route), the host
 ! stand-in (the port on the CPU kernels), or the GPU's through the calculator's factory
-integer, parameter :: PMB_DEVICE_NONE = 0, PMB_DEVICE_HOST = 1, PMB_DEVICE_GPU = 2
-real,    parameter :: PMB_TRS   = 3.   !< the fills' shift window (pixels); the polar shift map is on, as in production
-real,    parameter :: PMB_RES05 = 300. !< every state's FSC=0.5 resolution (A): above the mask diameter, so every refined entry is an eligible extra
-integer, parameter :: PMB_NDIFF = 7    !< the categories compare_fill_results counts
+integer,  parameter :: PMB_DEVICE_NONE = 0, PMB_DEVICE_HOST = 1, PMB_DEVICE_GPU = 2
+real,     parameter :: PMB_TRS          = 3.    !< the fills' shift window (pixels); the polar shift map is on, as in production
+real,     parameter :: PMB_RES05        = 300.  !< every state's FSC=0.5 resolution (A): above the mask diameter, so every refined entry is an eligible extra
+integer,  parameter :: PMB_NDIFF        = 7     !< the categories compare_fill_results counts
 ! the neighbourhood route: bgal's late stages (stage 8 of solve3D: box 256 at 1.275 A cropped to 162,
 ! mask 180 A, lp 4.03 A, shells 2-81)
-integer, parameter :: PNB_PATH_REPS    = 1   !< (a) state's coarse pass: a block against every state's representatives
-integer, parameter :: PNB_PATH_MEMBERS = 2   !< (b) state's member pass: a pooled cell's members against its sub-block
-integer, parameter :: PNB_PATH_CONE    = 3   !< (c) geom's cones: a reachable cell's members against its sub-block
-integer, parameter :: PNB_NPATHS       = 3
-integer, parameter :: PNB_BOX          = 256
-integer, parameter :: PNB_BOX_CROP     = 162
-real,    parameter :: PNB_SMPD         = 1.275
-real,    parameter :: PNB_MSKDIAM      = 180.
-real,    parameter :: PNB_LP           = 4.03
-real,    parameter :: PNB_SMOOTH_CUT   = 2.5 !< the references' smoothing reaches this many cell spacings
-real,    parameter :: PNB_STATE_CORR   = 0.9 !< a second state's anchors: this share of the first's
-real,    parameter :: PNB_NOISE        = 1.  !< the particles' noise amplitude relative to the references' (per shell)
+integer,  parameter :: PNB_PATH_REPS    = 1     !< (a) state's coarse pass: a block against every state's representatives
+integer,  parameter :: PNB_PATH_MEMBERS = 2     !< (b) state's member pass: a pooled cell's members against its sub-block
+integer,  parameter :: PNB_PATH_CONE    = 3     !< (c) geom's cones: a reachable cell's members against its sub-block
+integer,  parameter :: PNB_NPATHS       = 3
+integer,  parameter :: PNB_BOX          = 256
+integer,  parameter :: PNB_BOX_CROP     = 162
+real,     parameter :: PNB_SMPD         = 1.275
+real,     parameter :: PNB_MSKDIAM      = 180.
+real,     parameter :: PNB_LP           = 4.03
+real,     parameter :: PNB_SMOOTH_CUT   = 2.5   !< the references' smoothing reaches this many cell spacings
+real,     parameter :: PNB_STATE_CORR   = 0.9   !< a second state's anchors: this share of the first's
+real,     parameter :: PNB_NOISE        = 1.    !< the particles' noise amplitude relative to the references' (per shell)
 character(len=*), parameter :: PMB_DIFF_NAMES(PMB_NDIFF) = [character(len=10) :: 'dists', 'inpls', 'shifts', 'temps',&
     &'seeds', 'assignment', 'extras']
 
@@ -107,7 +107,7 @@ type :: pmb_fill_result
     real(sp), allocatable :: assign_vals(:,:) !< (4, nptcls) its distance, shift and posterior shift width
     real(sp), allocatable :: extras(:,:,:)    !< (5, topk, nptcls) the insertion's extras: reference, in-plane, shift, weight (3D)
     integer               :: nptcls   = 0, nrefs = 0, nentries = 0 !< the rows' entries (dense: references x particles; sparse: candidates)
-    integer               :: projs_ns = 0 !< the dense 3D fill's refined-reference budget (the iteration's model)
+    integer               :: projs_ns = 0     !< the dense 3D fill's refined-reference budget (the iteration's model)
 end type pmb_fill_result
 
 !> How two fills' tables agree as numbers (fill_results_closeness): identities counted apart from values, a value's
@@ -134,21 +134,21 @@ type :: pmb_buf
     complex(c_float_complex), pointer     :: cbins(:,:,:) => null() !< (R, B, pftsz+1) cgemm output
     real(c_float),            pointer     :: rout(:,:)    => null() !< (nrots, R*B)
     complex(c_float_complex), pointer     :: ct(:,:)      => null() !< (pftsz+1, R*B) transposed products
-    complex(sp),              allocatable :: q(:,:,:)             !< (2nk, B, pftsz+1) weighted particle block
-    real(sp),                 allocatable :: dists(:), w(:)       !< one row over the rotations, the draw's weights
-    real(dp)                              :: t_parts(3)   = 0._dp !< thread seconds: sums, inverse FFTs, distances and draw
+    complex(sp),              allocatable :: q(:,:,:)               !< (2nk, B, pftsz+1) weighted particle block
+    real(sp),                 allocatable :: dists(:), w(:)         !< one row over the rotations, the draw's weights
+    real(dp)                              :: t_parts(3) = 0._dp     !< thread seconds: sums, inverse FFTs, distances and draw
 end type pmb_buf
 
 type :: polar_matching_bench
     private
     class(parameters),   allocatable :: params
     class(polarft_calc), allocatable :: pftc
-    real,                allocatable :: sigma2(:,:) !< noise power (shell, half), pointed at by pftc
-    real(sp),            allocatable :: dists(:,:)  !< table rows (nrefs, nptcls): the drawn distance
-    integer,             allocatable :: irots(:,:)  !< and its in-plane rotation
+    real,                allocatable :: sigma2(:,:)   !< noise power (shell, half), pointed at by pftc
+    real(sp),            allocatable :: dists(:,:)    !< table rows (nrefs, nptcls): the drawn distance
+    integer,             allocatable :: irots(:,:)    !< and its in-plane rotation
     ! the benchmark memo: production's arrays rebuilt (first index the angular bin, shells kfromto(1):kfromto(2))
     complex(sp),         allocatable :: ft_ref(:,:,:,:),    ft_ref2(:,:,:,:) !< (pftsz+1, k, nrefs, half)
-    complex(sp),         allocatable :: ft_ptcl_ctf(:,:,:), ft_ctf2(:,:,:)   !< (pftsz+1, k, nptcls)
+    complex(sp),         allocatable :: ft_ptcl_ctf(:,:,:), ft_ctf2(:,:,:) !< (pftsz+1, k, nptcls)
     complex(sp),         allocatable :: gmat(:,:,:,:) !< layout 4 bin-major (2nk, nrefs, pftsz+1, half)
     real(dp),            allocatable :: wk8(:,:)      !< k/sigma2 (shell, half)
     real(dp),            allocatable :: norms(:)      !< wsqsum * 2 nrots per particle
@@ -157,33 +157,33 @@ type :: polar_matching_bench
     ! check records of particles 1..nkeep: the full rows over the rotations (the distances; the correlations with cc)
     real(sp),            allocatable :: vecs(:,:,:)   !< (nrots, nrefs, nkeep)
     type(c_ptr)                      :: plan_c2r           = c_null_ptr, plan_bat = c_null_ptr, plan_bins = c_null_ptr
-    integer                          :: plan_bins_shape(3) = 0     !< R, B and layout the plan was made for
+    integer                          :: plan_bins_shape(3) = 0        !< R, B and layout the plan was made for
     integer                          :: nspace             = 0, nstates = 0, nrefs = 0, nptcls = 0, nthr_max = 0, nkeep = 0
     integer                          :: pftsz              = 0, nrots = 0, kfromto(2) = 0, nk = 0, interpklim = 0
-    real(dp)                         :: t_gmat             = 0._dp !< seconds spent building gmat
-    real(dp)                         :: t_parts(3)         = 0._dp !< last score's thread seconds per part (replica, matrix)
+    real(dp)                         :: t_gmat     = 0._dp            !< seconds spent building gmat
+    real(dp)                         :: t_parts(3) = 0._dp            !< last score's thread seconds per part (replica, matrix)
     logical                          :: with_prod_refs     = .false., with_memo = .false., with_gmat = .false., l_cc = .false.
-    logical                          :: exists             = .false.
-    class(builder),      allocatable :: build !< the fill harness's toolbox (fill_route > 0)
-    integer                          :: fill_route         = 0 !< the harness's route (PMB_ROUTE_*; 0: no harness)
-    integer                          :: device_kind        = PMB_DEVICE_NONE !< the device of the harness's calculator
-    type(gpu_budget),    allocatable :: gpu_share      !< the harness's share of the GPU (PMB_DEVICE_GPU)
-    type(gpu_traffic),   allocatable :: gpu_work       !< what crosses to the GPU and back
+    logical                          :: exists = .false.
+    class(builder),      allocatable :: build                         !< the fill harness's toolbox (fill_route > 0)
+    integer                          :: fill_route  = 0               !< the harness's route (PMB_ROUTE_*; 0: no harness)
+    integer                          :: device_kind = PMB_DEVICE_NONE !< the device of the harness's calculator
+    type(gpu_budget),    allocatable :: gpu_share            !< the harness's share of the GPU (PMB_DEVICE_GPU)
+    type(gpu_traffic),   allocatable :: gpu_work             !< what crosses to the GPU and back
     ! the shift maps (score_maps): the dense fill's screen and window maps on the production calculator
-    real(dp),            allocatable :: map_temps(:)   !< the maps' tempered temperature per particle (the fill's temp_s)
-    real(dp),            allocatable :: map_res(:,:,:) !< last score_maps (5, ncand, nptcls_use): loss, width, rotation, radius, direction
-    real(dp)                         :: map_prior_w        = 0._dp !< the prior's weight on the squared shift (the screen's)
-    real(dp)                         :: map_parts(3)       = 0._dp !< last score_maps' thread seconds: construction, selection, reduction
-    integer                          :: map_kscreen        = 0     !< the maps' last shell
-    logical                          :: with_maps          = .false.
-    real(dp),            allocatable :: sh_res(:,:,:)  !< last shift searches (PMB_SHSRCH_NREC, PMB_SHSRCH_NCAND, nptcls_use)
+    real(dp),            allocatable :: map_temps(:)         !< the maps' tempered temperature per particle (the fill's temp_s)
+    real(dp),            allocatable :: map_res(:,:,:)       !< last score_maps (5, ncand, nptcls_use): loss, width, rotation, radius, direction
+    real(dp)                         :: map_prior_w  = 0._dp !< the prior's weight on the squared shift (the screen's)
+    real(dp)                         :: map_parts(3) = 0._dp !< last score_maps' thread seconds: construction, selection, reduction
+    integer                          :: map_kscreen  = 0     !< the maps' last shell
+    logical                          :: with_maps    = .false.
+    real(dp),            allocatable :: sh_res(:,:,:)        !< last shift searches (PMB_SHSRCH_NREC, PMB_SHSRCH_NCAND, nptcls_use)
     ! the screen by maps and by rows (suite rows): every particle's pool at the stored shift, the last screen's records
-    integer,             allocatable :: scr_pools(:,:) !< (npool, nptcls) the pools of make_pools, in production's order
-    real(dp),            allocatable :: scr_res(:,:,:) !< last score_screen (PMB_SCREEN_NREC, npool, nptcls_use)
-    real(dp)                         :: scr_parts(4)       = 0._dp !< last score_screen's thread seconds by stage (maps: construction,
+    integer,             allocatable :: scr_pools(:,:)       !< (npool, nptcls) the pools of make_pools, in production's order
+    real(dp),            allocatable :: scr_res(:,:,:)       !< last score_screen (PMB_SCREEN_NREC, npool, nptcls_use)
+    real(dp)                         :: scr_parts(4) = 0._dp !< last score_screen's thread seconds by stage (maps: construction,
     !! selection, reduction; rows: copies, products, transforms, reductions)
-    integer                          :: scr_npool          = 0
-    logical                          :: with_rows          = .false.
+    integer                          :: scr_npool    = 0
+    logical                          :: with_rows    = .false.
   contains
     procedure          :: new
     procedure          :: run_fill
@@ -228,7 +228,7 @@ type :: pnb_pass
     integer(int64)        :: nrows   = 0_int64             !< their particles, summed
     integer(int64)        :: ncols   = 0_int64             !< their references, summed
     integer(int64)        :: nslots  = 0_int64             !< the pairs their products computed (16 x 32 per tile)
-    integer               :: bsz(2)  = 0 !< the blocks of the halves
+    integer               :: bsz(2)  = 0                   !< the blocks of the halves
 end type pnb_pass
 
 !> The neighbourhood route: the candidates of fill_tab_subspace_range's
@@ -243,21 +243,21 @@ type :: polar_neigh_bench
     private
     class(parameters),   allocatable :: params
     class(polarft_calc), allocatable :: pftc
-    type(oris)                       :: eulspace     !< the direction space (the point group's spiral)
+    type(oris)                       :: eulspace                  !< the direction space (the point group's spiral)
     type(sym)                        :: pgrpsyms
     real,                allocatable :: sigma2(:,:)
-    real(sp),            allocatable :: temps(:)     !< the particles' posterior temperatures
+    real(sp),            allocatable :: temps(:)                  !< the particles' posterior temperatures
     logical,             allocatable :: iseven(:)
-    integer,             allocatable :: prev_proj(:) !< the particles' previous directions
+    integer,             allocatable :: prev_proj(:)              !< the particles' previous directions
     integer,             allocatable :: sub_inds(:), full2sub(:)  !< the representatives' directions; every direction's cell
     integer,             allocatable :: cell_off(:), cell_proj(:) !< the cells' member directions, ascending (CSR over cells)
     real,                allocatable :: cell_radius(:)            !< geom's cell radii (degrees)
-    integer,             allocatable :: rep_refs(:)             !< (a) every state's representatives, state-major in subspace order
-    integer,             allocatable :: npooled(:), pooled(:,:) !< state mode: the particles' pooled cells (ncap, nptcls)
-    integer,             allocatable :: mem_off(:), mem_ref(:)  !< (b) the members each particle scores (CSR, production's order)
-    integer,             allocatable :: mem_cell(:,:,:)         !< (b) the start of a pooled cell's members of a state (ncap, nstates, nptcls)
-    logical,             allocatable :: reach(:,:) !< geom: the cells each particle's cone reaches (nsubs, nptcls)
-    integer,             allocatable :: cone_off(:), cone_ref(:) !< (c) the references inside each particle's cone (CSR, ascending)
+    integer,             allocatable :: rep_refs(:)               !< (a) every state's representatives, state-major in subspace order
+    integer,             allocatable :: npooled(:), pooled(:,:)   !< state mode: the particles' pooled cells (ncap, nptcls)
+    integer,             allocatable :: mem_off(:), mem_ref(:)    !< (b) the members each particle scores (CSR, production's order)
+    integer,             allocatable :: mem_cell(:,:,:)           !< (b) the start of a pooled cell's members of a state (ncap, nstates, nptcls)
+    logical,             allocatable :: reach(:,:)                !< geom: the cells each particle's cone reaches (nsubs, nptcls)
+    integer,             allocatable :: cone_off(:), cone_ref(:)  !< (c) the references inside each particle's cone (CSR, ascending)
     integer                          :: nspace = 0, nstates = 0, nrefs = 0, nptcls = 0, nsubs = 0, npeak = 0, ncap = 0, nthr_max = 0
     integer                          :: pftsz  = 0, nrots = 0, kfromto(2) = 0, maxcell = 0
     real                             :: cone   = 0.

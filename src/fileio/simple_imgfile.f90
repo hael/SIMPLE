@@ -53,9 +53,9 @@ end interface
 
 type imgfile
     private
-    class(ImgHead),  allocatable :: overall_head            !< Overall image head object
-    integer(kind=2), allocatable :: float16_write_buffer(:) !< Reusable buffer for MRC mode-12 output
-    type(string)                 :: fname !< Filename
+    class(ImgHead),  allocatable :: overall_head             !< Overall image head object
+    integer(kind=2), allocatable :: float16_write_buffer(:)  !< Reusable buffer for MRC mode-12 output
+    type(string)                 :: fname                    !< Filename
     character(len=1)             :: head_format    = ''      !< 'M' (MRC), 'S' (SPIDER) file format
     integer                      :: funit          = 0       !< Unit number
     logical                      :: was_written_to = .false. !< Indicates whether data was written to the file since it was opened
