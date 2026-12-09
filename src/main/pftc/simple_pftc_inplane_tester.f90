@@ -88,11 +88,11 @@ contains
         call test_lm_solver_comparison()
         call test_sect_evaluator_identity()
         call del_file(PHANTOM_FILE)
-        ! the continuous view refinement on polar sections (T1, T2, T4 of polar_continuous_view.md)
+        ! the continuous view refinement on polar sections (T1, T2, T4)
         call run_all_polarft_cont_calc_tests()
     end subroutine run_all_pftc_inplane_tests
 
-    ! ---- Levenberg-Marquardt ('lm', lm_optimizer.md) ------------------------------
+    ! ---- Levenberg-Marquardt ('lm') ------------------------------
 
     !> At zero residual (the particle is the reference rotated by a whole grid index and shifted) the 'lm' curvature of
     !! the shift mode and of the joint mode (euclid with a nonzero prior centre and the angle active; cc) is the
@@ -179,7 +179,7 @@ contains
         enddo
     end subroutine test_lm_curvature_oracles
 
-    !> T3 of polar_continuous_view.md: the evaluator on a supplied section (gen_sect_euclid_grad_at_angle), given the bank
+    !> T3: the evaluator on a supplied section (gen_sect_euclid_grad_at_angle), given the bank
     !! reference and zero view columns, is gen_raw_euclid_grad_at_angle (f, grad(1:3)) within IDENTITY_ATOL and its
     !! Gauss-Newton block (1:3,1:3) gen_joint_curv_at_angle's, relative, at the probe shifts and grid and fractional angles
     subroutine test_sect_evaluator_identity()
@@ -814,7 +814,7 @@ contains
         spec%iptcl       = 1
         spec%iptcl_batch = 1
         spec%iptcl_map   = 1
-        ! the window search: under the key the classic modes seed nothing (the polar shift map, ruling 20)
+        ! the window search: under the key the classic modes seed nothing (the polar shift map)
         p%l_centring        = .false.
         p%l_prob_align_mode = .false.
         p%inpl_cont         = 'no'

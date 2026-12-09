@@ -119,8 +119,8 @@ contains
 
     !> every layer commutes with conjugation (and the readout's maxima with it, the maximising rotation moving by
     !! half a turn); a rotation by one grid step rotates every feature map by one step (with the wrap) bit for bit,
-    !! leaves every class's maximised score unchanged and moves its maximising rotation by one step (ruling R3's
-    !! rotation test); the half ring with the conjugate wrap equals the explicit full ring bit for bit
+    !! leaves every class's maximised score unchanged and moves its maximising rotation by one step;
+    !! the half ring with the conjugate wrap equals the explicit full ring bit for bit
     subroutine test_hermitian_contract()
         real(sp), allocatable :: pre0(:,:,:,:,:), gated0(:,:,:,:,:), pooled0(:,:,:,:,:), rot(:,:,:,:)
         real(sp), allocatable :: col_h(:,:), col_f(:,:), out_h(:,:), out_f(:,:), raw0(:,:,:,:)

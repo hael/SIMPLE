@@ -19,8 +19,8 @@
 #
 # Before ctest, `scripts/simple_check.py all` runs the static checks (`--list` names them: source
 # boundary/descriptor, registry, FLEX dependency DAG, guide imports, cleanup, command-line chain,
-# submodule linkage, declaration layout); a mismatch, multi-unit source, upward dependency, cycle
-# or layout drift fails the gate before any test runs. Source files under src/ and production/ that
+# submodule linkage, declaration layout, comment references); a mismatch, multi-unit source, upward
+# dependency, cycle, layout drift or comment that cites a document fails the gate before any test runs. Source files under src/ and production/ that
 # git does not track are listed as a warning: the library globs its sources, so
 # such a file builds here and is missing from a commit of the tree.
 #

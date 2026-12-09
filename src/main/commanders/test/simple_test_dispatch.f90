@@ -4,8 +4,7 @@
 ! SIMPLE_TEST_EXECUTION (the local queue starts workers in sessions of their own); deadlines,
 ! interrupts and the end of an execution signal all of them, and their CPU use and memory are
 ! sampled from /proc. The /proc-based parts (markers, samples, the processes left) are Linux-only;
-! elsewhere the dispatcher says so and signals the session alone. The contract is in
-! doc/policies/test_environment_policy.md, section 1.5.
+! elsewhere the dispatcher says so and signals the session alone.
 module simple_test_dispatch
 use, intrinsic :: iso_c_binding,   only: c_int, c_long, c_char, c_null_char, c_ptr, c_associated, c_funloc, &
     &c_funptr, c_null_funptr, c_size_t

@@ -86,8 +86,7 @@
 ! METHOD:
 !   Unchanged from the stage this replaces. balance_classes replicates class
 !   averages to TARGET_NCLS rows, and the references are reprojections of a
-!   3-state ab initio volume; see stream_area_review_2026-09-30.md, B1/B2 and
-!   E2/E3, for the proposed changes. The state reprojected passes three vetoes
+!   3-state ab initio volume. The state reprojected passes three vetoes
 !   (one object, a population floor, a resolution near the best state's) and
 !   then has the widest view coverage of its classes, then the largest
 !   population (choose_state, state_vetoes).
@@ -150,7 +149,7 @@ integer, parameter :: NCLS_MIN            = 10, NCLS_MAX = 100 ! solve2D class-c
 integer, parameter :: NSAMPLE2D           = 2000 ! minimum solve2D sample
 real,    parameter :: LPSTOP2D            = 8.   ! solve2D low-pass stop (A)
 integer, parameter :: EXTRACT_NTHR        = 4    ! threads of each extraction (one per project, several at once)
-! the state choice's vetoes (follow-up plan, decisions 11-14), PROVISIONAL until a validation run on
+! the state choice's vetoes, PROVISIONAL until a validation run on
 ! datasets with a known answer sets them: one object (its largest component holds this share of the
 ! foreground inside the mask), this share of the candidates' population, and an FSC 0.143
 ! resolution within this factor of the best candidate's
@@ -170,7 +169,7 @@ integer, parameter :: ALL_COLLECT = 0, ALL_SIEVE = 1, ALL_CLASSIFY = 2, ALL_SELE
 ! stage and run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_initial_analysis
     type(parameters),     allocatable          :: params
-    ! allocatable (compile-time policy), allocated in init_params and released in kill
+    ! allocatable, allocated in init_params and released in kill
     type(qsys_env),       allocatable          :: qenv
     type(qsys_env),       allocatable          :: qenv_local   ! jobs that run on this machine (the reprojection)
     type(sp_project),     allocatable          :: spproj       ! cycle 1 project
@@ -336,7 +335,7 @@ contains
         else
             call self%qenv%new(self%params, 1, stream=.true.)
         endif
-        ! the reprojection is short: it runs on this machine, as a job (stream fix plan, decision 9)
+        ! the reprojection is short: it runs on this machine, as a job
         call self%qenv_local%new(self%params, 1, stream=.true., qsys_name=string('local'))
     end subroutine init_queue
 
@@ -414,7 +413,7 @@ contains
         finished = self%l_done
     end function finished
 
-    !> The last status; the jobs still running are cancelled (stream fix plan, decision 15), so a
+    !> The last status; the jobs still running are cancelled, so a
     !! restart never shares a folder with one.
     subroutine finalize( self )
         class(stream_stage_initial_analysis), intent(inout) :: self
@@ -780,7 +779,7 @@ contains
                     self%step1       = INIT_EXTRACT
                 else
                     ! no accepted diameter bin, so no box: nothing is extracted, and cycle 1 picks again
-                    ! once more micrographs are in (follow-up plan, decision 4)
+                    ! once more micrographs are in
                     self%nmics_failed_pick = self%n_mics_imported
                     self%nmics_target      = self%n_mics_imported + NMICS_PLAN(1)
                     write(logfhandle,'(A,I6,A,I6,A)') '>>> WARNING: NO ACCEPTED DIAMETER BIN IN ', self%n_mics_imported,&
@@ -1358,7 +1357,7 @@ contains
     end subroutine start_solve2D
 
     ! The 3D route's solve3D_cavgs, with its settings from @p params (the master's or the
-    ! commander's defaults, decision 20) and mask diameter @p mskdiam (A), the box's default.
+    ! commander's defaults) and mask diameter @p mskdiam (A), the box's default.
     subroutine start_solve3D( qenv, job, params, projfile, outdir, mskdiam )
         class(qsys_env),      intent(inout) :: qenv
         type(qsys_async_job), intent(inout) :: job
@@ -1565,8 +1564,8 @@ contains
         call dealloc_imgarr(masks)
     end function estimate_mskdiam
 
-    ! The candidates @p l_cand (populated, with a volume) that pass the vetoes (follow-up plan,
-    ! decisions 11 and 12): one object, its largest component holding at least STATE_DOMINANT_FRAC
+    ! The candidates @p l_cand (populated, with a volume) that pass the vetoes:
+    ! one object, its largest component holding at least STATE_DOMINANT_FRAC
     ! of the foreground inside the mask (@p dominant); at least STATE_POP_FLOOR of the candidates'
     ! population @p pops; and an FSC 0.143 resolution @p res (A) within STATE_RES_FACTOR of the
     ! best candidate's, unless it is not known (0), which does not veto.
@@ -1585,7 +1584,7 @@ contains
         endif
     end function state_vetoes
 
-    ! The state to make the references from (follow-up plan, decisions 11-13): among the candidates
+    ! The state to make the references from: among the candidates
     ! that pass the vetoes (state_vetoes), the most distinct projection directions @p nproj, then
     ! the largest population @p pops, then the lowest state. When none passes, the same order over
     ! every candidate (the component key of the 3 October order, which preferred compact junk, is

@@ -145,7 +145,7 @@ contains
         if( ctrl%do_bench ) rt_prep_pftc_refs2D = toc(t_prep_pftc_refs2D)
         call prep_strategy2D_glob(p_ptr, b_ptr%spproj, b_ptr%pftc%get_nrots(), neigh_frac)
         if( ctrl%l_pipeline ) call setup_inpl_insertion()
-        ! the polar shift map of the classic modes under the key (ruling 20)
+        ! the polar shift map of the classic modes under the key
         l_map_classic = p_ptr%l_centring .and. (.not. p_ptr%l_prob_align_mode) .and. trim(p_ptr%tseries) /= 'yes'
         if( l_map_classic ) call setup_shiftmap_srch(p_ptr, b_ptr)
         if( L_VERBOSE_GLOB ) write(logfhandle,'(A)') '>>> STRATEGY2D OBJECTS ALLOCATED'

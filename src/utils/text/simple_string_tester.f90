@@ -479,7 +479,7 @@ contains
 
     !> list_of_ints2arr, which reads state and class selections: blanks around an entry are
     !! ignored, a single number is a list of one, and a trailing or doubled comma adds no entry
-    !! (a trailing comma wrote past the array before the utils review; was the stringmatch test)
+    !! (a trailing comma once wrote past the array; was the stringmatch test)
     subroutine test_list_of_ints2arr()
         integer, allocatable :: inds(:)
         write(*,'(A)') 'test_list_of_ints2arr'
@@ -507,7 +507,7 @@ contains
 
     !> format_str wraps the text in ESC[<code>m ... ESC[0m, and the colour codes are the ANSI ones:
     !! foreground 30-37 and background 40-47 for black, red, green, yellow, blue, magenta, cyan,
-    !! white (the white background was 46, cyan's, before the utils review; was the ansi_colors test)
+    !! white (the white background was once 46, cyan's; was the ansi_colors test)
     subroutine test_ansi_format_str()
         character(len=2), parameter :: FG(8) = [C_BLACK, C_RED, C_GREEN, C_YELLOW, C_BLUE, C_MAGENTA, C_CYAN, C_WHITE]
         character(len=2), parameter :: BG(8) = [C_MARKED_BLACK, C_MARKED_RED, C_MARKED_GREEN, C_MARKED_YELLOW, &

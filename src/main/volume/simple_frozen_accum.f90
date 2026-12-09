@@ -7,7 +7,6 @@
 ! A carried store holds the union's raw sums an add-on publishes for the next add-on of its chain
 ! (carried_* names), with the rows they contain and a bundle manifest (carried_bundle), validated by
 ! headers, sizes and lineage, never by reading the payload.
-! Contract: doc/policies/3D/solve3D_addon_policy.md sec. 5, 7 and 8.
 module simple_frozen_accum
 use simple_core_module_api
 use simple_reconstructor,   only: reconstructor

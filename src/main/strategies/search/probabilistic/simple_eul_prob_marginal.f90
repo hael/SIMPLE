@@ -4,8 +4,8 @@
 ! for bit). The same row is weighed by the insertion's own quadrature (inpl_quadrature) at the insertion's physical
 ! temperature: its log partition sum, minimum and in-plane posterior are the insertion's for the shift it would take
 ! the entry at, and the shift prior's term of the view weight is the caller's (0 in 2D). The marginal mass
-! of a reference is the insertion's view weight exp(lnz - T dmin - pen) (the class student's teacher,
-! doc/algorithms/class_student.md); only the class student's learn program and its validation reference ask for it.
+! of a reference is the insertion's view weight exp(lnz - T dmin - pen) (the class student's teacher);
+! only the class student's learn program and its validation reference ask for it.
 ! audit_entry recomputes one entry by the insertion's route and reports the differences.
 module simple_eul_prob_marginal
 use simple_defs,               only: sp, dp, INPL_POSTERIOR_BUDGET

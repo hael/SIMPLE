@@ -1,10 +1,10 @@
 !@descr: unit tests of wave_imaging: adjoint identity, finite-difference gradient, weak-phase limit, model hierarchy
 ! Native box 24 on the twice-finer grid, 300 kV, astigmatic underfocus, Cs 2.7 mm, amplitude contrast 0.1,
 ! phase shift 0.2 rad, a B-factor of 20 A^2, a random spectrum of about half a radian of phase.
-! - The transpose of the linearisation at a random point: Re<J ds, q> = Re<ds, J^T q> to 1e-5 (the plan's
+! - The transpose of the linearisation at a random point: Re<J ds, q> = Re<ds, J^T q> to 1e-5 (the
 !   bound for single-precision chains with double-precision dot products), every model.
 ! - The gradient of 1/2 |y - ihat(s)|^2 by the adjoint against a fourth-order central difference at 3e-2 of
-!   the point's scale, to 1e-3 (the plan's bound).
+!   the point's scale, to 1e-3.
 ! - The weak-phase limit: at s = 0 the linearisation of a Hermitian ds (the section of a real potential) is
 !   -2 sigma a CTF ds, with SIMPLE's CTF sin(eval_phase + atan(fraca/sqrt(1-fraca^2))) and the B-factor
 !   envelope, to 1e-5 of its largest value, every model; at nonzero frequencies, since the unscattered beam

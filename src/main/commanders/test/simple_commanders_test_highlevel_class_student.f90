@@ -6,8 +6,7 @@ implicit none
 contains
 
     !> validate_class_student on 2 000 simulated beta-galactosidase particles with planted shifts, half of them the
-    !! teacher's: the programs' contract gated, the validation's reads reported to metrics.tsv (the test policy's
-    !! entry class_student)
+    !! teacher's: the programs' contract gated, the validation's reads reported to metrics.tsv
     module subroutine exec_test_class_student( self, cline )
         use simple_test_state_fixture,       only: state_fixture, FIX_SEARCH
         use simple_test_gate,                only: test_gate

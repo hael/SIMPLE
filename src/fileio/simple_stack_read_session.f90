@@ -3,8 +3,7 @@
 ! its own stacks inside the parallel region (plain read-only descriptors, no Fortran units); the stack at a
 ! batch boundary stays open for the next batch; the images needed from a stack are read in spans, one
 ! positioned request each, and decoded into the images. Told the next batch, the session opens its stacks and
-! a producer thread reads them into a bounded window while the caller computes. Policy: section 3.1 of
-! particle_io_few_particle_stacks.md.
+! a producer thread reads them into a bounded window while the caller computes.
 module simple_stack_read_session
 use, intrinsic :: iso_c_binding
 use, intrinsic :: iso_fortran_env, only: int64

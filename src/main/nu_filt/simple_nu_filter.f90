@@ -42,7 +42,7 @@ end type nu_display_field
 
 ! Static-bank cap: with fsc_res, keep rungs at or coarser than fsc_res/NU_BANK_FSC_HEADROOM (>= 2);
 ! without it (nu_filt3D) the bank is uncapped. Above the two-rung floor the cap bounds the
-! handoff's lead over the FSC; rationale in doc/policies/NU/nonuniform_filtering_policy.md sections 8, 12.
+! handoff's lead over the FSC.
 real, parameter :: NU_BANK_FSC_HEADROOM = 1.5
 ! Hard cap on mask-packed distance-matrix columns retained for NU optimization.
 integer, parameter :: NU_DMAT_CANDIDATE_CAP = 24

@@ -1,6 +1,5 @@
 !@descr: species numerics for SINGLE: the class mixture with a shared coordination term and its posteriors, enclosed Gaussian fraction, detection-threshold calibration, Gaussian width fit, local maxima
-! Array numerics with no image dependence; the design is doc/implementation_notes/completed/species_discovery_completed.md
-! (sections 3.2 to 3.7).
+! Array numerics with no image dependence.
 module simple_nano_species
 use simple_defs,          only: dp, DPI, DTINY
 use simple_error,         only: simple_exception
@@ -50,9 +49,9 @@ contains
     ! otherwise kmax = MAX_NSPECIES and K is the admissible K of lowest BIC. Classes are numbered by decreasing mean;
     ! post(i,k) is the posterior, w the class fractions. A K fixed by nspecies_in is taken even when inadmissible, so a
     ! class may then hold no atom. bic and admissible are of size kmax. With cov, every value carries one term
-    ! slope * cov(i) shared by the classes (3.6): mu is then the class value at cov = 0, the slope is fitted for each K
+    ! slope * cov(i) shared by the classes: mu is then the class value at cov = 0, the slope is fitted for each K
     ! and counts as one more parameter, and slope returns that of K. detect_atomic_species fits x = ln I with
-    ! cov = c - 12, the multiplicative form ln I = ln S_k + beta (c - 12) (atomic_density_model.md, section 2)
+    ! cov = c - 12, the multiplicative form ln I = ln S_k + beta (c - 12)
     subroutine fit_species_mixture( x, s2, nspecies_in, K, labels, post, mu, var, bic, admissible, cov, slope, w )
         real,                           intent(in)  :: x(:)
         real,                           intent(in)  :: s2(:)

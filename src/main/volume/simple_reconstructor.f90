@@ -1,6 +1,6 @@
 !@descr: CTF/sigma-weighted Fourier-projection operator and preconditioned
-!  conjugate-gradient volume solver of the reconstruct3D PCG backend, see
-!  doc/policies/3D/reconstruct3D_policy.md. Per-particle data is cached once
+!  conjugate-gradient volume solver of the reconstruct3D PCG backend.
+!  Per-particle data is cached once
 !  (prep_particles), the particle loops are OpenMP-parallel, and the optional
 !  kernelized (Toeplitz) normal operator makes the per-iteration cost independent
 !  of the particle count; the matrix-free operator is the exact reference.
@@ -2244,7 +2244,7 @@ contains
 
     !> Gram kernel from D, the standard NUFFT construction: |T|^2 scattered onto the padf*box lattice is
     !! itself the multiplier (H p = crop(IFFT(Khat FFT(pad p)))); the matrix-free operator's impulse
-    !! response would be the gridding density (policy section 5)
+    !! response would be the gridding density
     subroutine finalize_khat( self )
         class(reconstructor), intent(inout) :: self
         complex(c_float_complex), pointer :: cptr(:,:,:)
@@ -2292,7 +2292,7 @@ contains
 
     !> analytic scale of Khat relative to the matrix-free operator: padsc**2. The trailing path
     !! builds Khat from a stored accumulator with no particles resident, so only an analytic factor
-    !! works (policy section 5)
+    !! works
     subroutine calibrate_kernel( self )
         class(reconstructor), intent(inout) :: self
         self%Khat = self%Khat * self%padsc**2

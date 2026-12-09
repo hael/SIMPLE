@@ -1,5 +1,5 @@
 !@descr: a particle final's measurement: the mask, the four FSC curves of the full-box pair and their record
-! RELION's postprocessing measurement (final_delivery_postprocessing.md, decisions 10 to 15 and 21): the mask M of
+! RELION's postprocessing measurement: the mask M of
 ! the full-box average or the explicit mskfile, the unmasked, masked, randomized and corrected curves, the record
 ! (TSV) that binds them to the published files, and its validation.
 module simple_final_halfmaps
@@ -25,7 +25,7 @@ character, parameter :: TAB = achar(9)
 character(len=*), parameter :: FINAL_FSC_COLUMNS = 'frequency_A^-1'//TAB//'resolution_A'//TAB//'unmasked'//TAB// &
     &'masked'//TAB//'randomized'//TAB//'corrected'
 character(len=*), parameter :: EVEN_SUFFIX = '_even.mrc', ODD_SUFFIX = '_odd.mrc'
-! the displays of decision 20 (final_delivery_postprocessing.md), written only with postprocess=yes
+! the final's displays, written only with postprocess=yes
 character(len=*), parameter :: DISPLAY_SUFFIXES(7) = [character(len=24) :: FINAL_PPROC_UNMASKED_SUFFIX//MRC_EXT, &
     &PPROC_SUFFIX//MRC_EXT, PPROC_SUFFIX//MIRR_SUFFIX//MRC_EXT, FINAL_PPROC_NU_UNMASKED_SUFFIX//MRC_EXT, &
     &PPROC_NU_SUFFIX//MRC_EXT, PPROC_NU_SUFFIX//MIRR_SUFFIX//MRC_EXT, NULOCRES_SUFFIX//MRC_EXT]
@@ -83,7 +83,7 @@ contains
         enddo
     end function final_voxel_digest
 
-    !> M of decision 11: the explicit mskfile (values in [0,1] within 1e-6, clipped, a voxel above 0.5) or the
+    !> the mask M: the explicit mskfile (values in [0,1] within 1e-6, clipped, a voxel above 0.5) or the
     !! conservative density envelope of the full-box average; origin is explicit or density_envelope
     subroutine build_final_mask( params, avg, mask, origin )
         class(parameters), intent(in)    :: params
@@ -111,7 +111,7 @@ contains
         endif
     end subroutine build_final_mask
 
-    !> decision 27: the working solve's window is M when a usable M exists and it is the explicit mask or
+    !> the working solve's window is M when a usable M exists and it is the explicit mask or
     !! automsk is not no; otherwise the sphere
     pure logical function final_window_on_mask( automsk, origin, l_mask ) result( on_mask )
         character(len=*), intent(in) :: automsk, origin
@@ -189,7 +189,7 @@ contains
         c = self%c
     end function get_corrected
 
-    !> decision 15: an operator's window equals M voxel for voxel (a sphere's never does when M is usable)
+    !> an operator's window equals M voxel for voxel (a sphere's never does when M is usable)
     logical function window_is_mask( self, window )
         class(final_measurement), intent(in) :: self
         real, allocatable,        intent(in) :: window(:,:,:)
@@ -263,7 +263,7 @@ contains
         end function shell_res
     end subroutine log_check
 
-    !> The record of decision 21, staged as .pending beside the products, last: the curves, the files it binds and
+    !> The record, staged as .pending beside the products, last: the curves, the files it binds and
     !! their voxel digests and the displays' B (NA without displays); publish_final_fsc validates and publishes it.
     subroutine stage( self, working_map, working )
         use simple_fsc,      only: fsc_correction_name
@@ -429,7 +429,7 @@ contains
     end subroutine reset_final_halfmaps
 
     !> After a particle final's pass, before its record is published: every rec_final_stateSS* name in the working
-    !! directory outside decision 20's set (an earlier generation's, a class-average final's) and the resolution
+    !! directory outside the final's set (an earlier generation's, a class-average final's) and the resolution
     !! document of a class-average final are removed; with l_written false (no products this pass) the whole set goes
     subroutine remove_stale_final_names( state, l_written )
         use simple_syslib, only: simple_list_files
@@ -460,7 +460,7 @@ contains
         enddo
     end subroutine remove_stale_final_names
 
-    !> decision 22: the state of the valid final record in dir whose average or working map has the voxel
+    !> the state of the valid final record in dir whose average or working map has the voxel
     !! digest of vol, 0 when no record binds it
     integer function find_final_record( dir, vol ) result( state )
         use simple_syslib, only: simple_list_files
@@ -493,7 +493,7 @@ contains
         enddo
     end function find_final_record
 
-    !> a valid record's displays inputs (decision 22): the pair, M, the corrected curve, the NU sphere's diameter
+    !> a valid record's displays inputs: the pair, M, the corrected curve, the NU sphere's diameter
     !! and the record's B when it came from the command line
     subroutine read_final_record( dir, state, box, smpd, even, odd, mask, l_mask, fsc, mskdiam, l_explicit, bfac )
         class(string),     intent(in)    :: dir

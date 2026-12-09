@@ -239,7 +239,7 @@ contains
         call move_alloc(fill, self%fill)
     end subroutine set_fill
 
-    !> the iteration's model from the complete incoming field (section 3.2 of the pipeline note): the refined-reference
+    !> the iteration's model from the complete incoming field: the refined-reference
     !! budget, the largest calc_num2sample over the active states, and the shift prior's width (shift_prior=yes)
     subroutine set_model_from_field( self )
         class(eul_prob_tab), intent(inout) :: self

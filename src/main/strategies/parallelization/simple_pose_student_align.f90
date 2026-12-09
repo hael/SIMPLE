@@ -2,8 +2,7 @@
 ! The search is the classic searches' polar shift map (shiftmap_srch), as the class student's alignment
 ! (simple_class_student_align): the references scored at the stored shift, a coarse map over the disk of three
 ! shift_sigma under its prior, the refinement from each reference's best cell; a reference keeps its refined pose when
-! it beats its stored-shift score. The pose student's cone names one direction of each mirror pair: both are searched
-! (doc/algorithms/pose_student.md).
+! it beats its stored-shift score. The pose student's cone names one direction of each mirror pair: both are searched.
 module simple_pose_student_align
 use simple_core_module_api, only: sp
 use simple_error,           only: simple_exception

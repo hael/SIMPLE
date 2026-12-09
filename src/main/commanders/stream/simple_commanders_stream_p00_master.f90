@@ -65,7 +65,7 @@ public :: commander_stream_p00_master
 private
 #include "simple_local_flags.inc"
 
-! the initial analysis' 3D route settings (decision 20): forwarded to it only when given, kept off
+! the initial analysis' 3D route settings: forwarded to it only when given, kept off
 ! preprocessing's command line (it is the master's own); nthr3D_pickrefs also has a table default
 character(len=*), parameter :: PICKREFS_3D_KEYS(7) = [character(len=18) :: 'nstates_pickrefs', 'nstages_pickrefs',&
     &'lpstop_pickrefs', 'nspace_pickrefs', 'nrestarts_collapse', 'lpstart_ini3D', 'lpstop_ini3D']
@@ -580,7 +580,7 @@ contains
     end subroutine exec_stream_p00_master
 
     ! The commander that runs stage @p id in its forked process. The stage commanders are imported
-    ! here only, the one place that needs them (compile-time policy).
+    ! here only, the one place that needs them (compile time).
     function stage_commander( id ) result( commander )
         use simple_commanders_stream_p01_preprocess,         only: commander_stream_p01_preprocess
         use simple_commanders_stream_p02_assign_optics,      only: commander_stream_p02_assign_optics

@@ -754,7 +754,7 @@ contains
         call cur%kill
     end subroutine cavger_commit_carryover
 
-    ! Owner blend (doc/refactoring_notes/completed/class_average_and_reconstruct3d_partials_refactoring.md 4.1):
+    ! Owner blend:
     ! with l_frac and a usable previous set, cur <- s*cur + w*shift(prev), M <- s*n + w*M (N, n on the merged
     ! project); else cur is the new set with M = acc_pops. Publishes it, copies it into cavgs, sets eo_pops to match.
     subroutine commit_carryover( cur, l_frac, acc_pops )

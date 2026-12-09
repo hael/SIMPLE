@@ -2,7 +2,7 @@
 ! The rotation increment (E11), the stage solvers (E12), invalid inputs (E14), the NCC solver
 ! (E15), the transaction's stage records (E16: the joint stage alone), rollback (E17), the ori
 ! entry point and its scaling (E13, E19, N2), recovery under each objective (N7) and the bounds
-! trs and athres_cont (O6). Ids: pose_cont plan, section 10.
+! trs and athres_cont (O6).
 submodule (simple_cartft_pose_opt) simple_cartft_pose_opt_tester
 use simple_test_cftc_fixture, only: objective_gradient
 use simple_lm_solver,         only: lm_scale_system
@@ -577,7 +577,7 @@ contains
     ! E12 (stopping): a material rotation residual with only a minuscule shift step permitted, so
     ! the first proposal predicts a reduction below the relative threshold: the stage ends without
     ! evaluating it, the pose unchanged and the stage bound-rejected (its step was capped)
-    ! the shell residual a transaction keeps (cont_lm_acceleration.md, stage 6c) is that of a new
+    ! the shell residual a transaction keeps is that of a new
     ! evaluation at the pose it returns, bit for bit: an accepted joint solve and a rejected one (a
     ! converged seed)
     subroutine test_committed_shell_residual()

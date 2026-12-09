@@ -1,5 +1,5 @@
 !@descr: the students' shared strategy helpers: the held-out cohort, the resampled design comparison, the confidence threshold, a model's geometry against a project's, a part's range of the selected particles, the prediction's distributed master and its parts' sigma2, a file's hash
-! Stateless routines the learn and predict programs of the pose and the class students share (doc/algorithms/pose_student.md).
+! Stateless routines the learn and predict programs of the pose and the class students share.
 module simple_strategy_student_common
 use, intrinsic :: iso_fortran_env, only: int32, int64
 use simple_defs,                   only: sp, dp, logfhandle

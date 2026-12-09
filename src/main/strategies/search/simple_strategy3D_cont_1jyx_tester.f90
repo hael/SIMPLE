@@ -73,14 +73,14 @@ character(len=*), parameter :: TRUTH_VOLUME_FILE           = '1JYX.mrc'
 character(len=*), parameter :: PARTICLE_FILE               = '1JYX_particles.mrcs'
 character(len=*), parameter :: SIMULATION_ORIENTATION_FILE = '1JYX_simulation_orientations.txt'
 character(len=*), parameter :: TRUTH_ORIENTATION_FILE      = '1JYX_truth_orientations.txt'
-! bounds of the Phase 0 baseline: trs (pixels, box_crop == box) and athres_cont (degrees)
+! bounds of the baseline: trs (pixels, box_crop == box) and athres_cont (degrees)
 real,              parameter :: TEST_TRS               = 5., TEST_ATHRES_CONT = 15.
 integer,           parameter :: NROUTES                = 1
 character(len=16), parameter :: ROUTE_NAMES(NROUTES)   = [character(len=16) :: 'joint']
 integer,           parameter :: NOBJFUNS               = 2
 integer,           parameter :: TEST_OBJFUNS(NOBJFUNS) = [OBJFUN_CC, OBJFUN_EUCLID]
 character(len=6),  parameter :: OBJFUN_NAMES(NOBJFUNS) = ['cc    ', 'euclid']
-! floors (section 10.1), declared before the first run of the Phase 3 code
+! floors, declared before the first run of the code they judge
 real(dp), parameter :: TRUTH_FACTOR            = 0.1_dp             !< median error / injected error
 real(dp), parameter :: BASIN_FRACTION_FLOOR(2) = [0.95_dp, 0.90_dp] !< per band
 real(dp), parameter :: MAP_CORR_MARGIN         = 0.01_dp            !< below the exact-pose map
@@ -734,7 +734,7 @@ contains
 
     !> Print the metrics of one case and apply its pose gates: the existing ones (an accepted
     !! particle; the mean objective, the RMS rotation and the RMS shift error fall) and the
-    !! floors of section 10.1 (F1 truth, F2 analytic). Returns the
+    !! floors (F1 truth, F2 analytic). Returns the
     !! median terminal rotation error for F5.
     subroutine assert_pose_improvement(label, iband, objfun, statuses, objectives_before, objectives_after, &
         &rotation_before, rotation_after, shift_before, shift_after, rotation_median)

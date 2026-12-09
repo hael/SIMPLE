@@ -60,7 +60,7 @@ contains
     !=============================================================
     ! 3D gridding deapodization: the envelope is the inverse transform of the per-axis normalized
     ! KB stencil at the insertion lattice period (box_croppd, the padded reconstruction lattice), not the
-    ! continuous instrument function (doc/implementation_notes/completed/drop_legacy_box_division.md S2.1)
+    ! continuous instrument function
     !=============================================================
 
     !> 1-D real-space envelope of the discrete, per-axis normalized KB stencil

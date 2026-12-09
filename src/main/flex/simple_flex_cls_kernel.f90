@@ -1,7 +1,6 @@
 !@descr: cls_expansion kernel route: every member's latent pre-image over its class, rank and bandwidth by coefficient-split cross-validation, the budget's representatives and their Stein-corrected averages
 ! A member's pre-image weighs the members by their likelihoods of being at its latent: ML latents of the class
-! model, noise-whitened, in the leading directions of scatter over noise. Method, readouts and tests:
-! doc/implementation_notes/completed/cls_expansion_kernel_preimages.md
+! model, noise-whitened, in the leading directions of scatter over noise.
 module simple_flex_cls_kernel
 use simple_defs,               only: sp, dp, DCMPLX_ZERO, logfhandle
 use simple_error,              only: simple_exception

@@ -27,7 +27,7 @@ contains
         integer, parameter :: CROPS(2) = [BOX, 44]
         character(len=13), parameter :: CASES(5) = [character(len=13) :: &
             &'shifts', 'orientations', 'coupled', 'coupled_state', 'orient_state']
-        ! 20 seeds, four threads, 2026-12-01 (polar_refinement_loop_isolation.md):
+        ! 20 seeds, four threads, 2026-12-01:
         ! worst shift median .11360 px, required ceiling .11920; worst rotation median
         ! .91514 deg, required ceiling .93041. Shuffled medians >=1.416 px and 41.803 deg.
         ! Worst-minus-spread basin limits across both boxes: geom orientations .9723,

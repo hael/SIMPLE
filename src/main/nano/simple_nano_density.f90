@@ -1,5 +1,4 @@
 !@descr: atomic density model of SINGLE: Gaussian atoms through the measured transfer of the reconstruction, their fit, profiles in the coordination number, noise and rendering
-! The design and its notation are doc/implementation_notes/completed/atomic_density_model.md (sections 2, 4 and 12).
 ! Positions are voxel coordinates (voxel (i,j,k) sits at (i,j,k)), widths B in A**2, intensities are integrals.
 ! The transfer T(s) is a radial curve per Fourier shell, measured on the map as the projection onto the atoms
 ! without it and smoothed; an atom through it is K_T(B) = IFT[exp(-B s**2/4) T(s)] = K(B) - h(B), with the halo
@@ -37,10 +36,9 @@ real,    parameter :: BFAC_MAX        = 400.
 integer, parameter :: NGRID_B         = 40    ! log-spaced grids before golden-section refinement
 integer, parameter :: NGOLD_B         = 12    ! 0.618**12 of a grid step: B to 0.3 percent
 integer, parameter :: NSWEEPS         = 3
-! rounds of the measured transfer (atomic_density_model.md, section 12, the sixth and seventh rulings): measure, hold,
-! fit; they stop when the curve changes by CURVE_TOL or less over the reliable shells from one round to the next;
-! NROUNDS_MAX is a safety limit only. The last round is kept unless its residual over the noise is above the best
-! round's by more than ROUND_TOL of it
+! rounds of the measured transfer: measure, hold, fit; they stop when the curve changes by CURVE_TOL or less over the
+! reliable shells from one round to the next; NROUNDS_MAX is a safety limit only. The last round is kept unless its
+! residual over the noise is above the best round's by more than ROUND_TOL of it
 integer, parameter :: NROUNDS_MAX   = 6
 real,    parameter :: CURVE_TOL     = 0.01
 real,    parameter :: ROUND_TOL     = 1.e-3
@@ -53,10 +51,10 @@ integer, parameter :: NTAB_B        = 161   ! widths of the kernel table, log-sp
 real,    parameter :: TAB_DS_INT    = 0.002 ! step of the radial transform's integral, 1/A
 real,    parameter :: REACH_FRAC    = 1.e-4 ! a halo is rendered from the table while |K_T| is above this of its peak
 integer, parameter :: FFT_NTHR_MAX  = 16    ! threads of the halo's transforms: the system FFTW of the run machine
-! is many times slower above 16 threads (atomic_density_model.md, phase 5)
+! is many times slower above 16 threads
 ! the gauge of the measured transfer: the map fixes the model I exp(-B s**2/4) T(s) only up to T -> T / (c exp(g s**2)),
 ! I -> c I, B -> B - 4 g; T is held at one, in scale and in Gaussian tilt, over this band, where the pooled transfer of
-! the 66 real Pt maps is unity (atomic_density_model.md, section 12 and Progress of phase 5)
+! the 66 real Pt maps is unity
 real,    parameter :: GAUGE_RES_LO   = 3.1  ! A
 real,    parameter :: GAUGE_RES_HI   = 2.0  ! A
 real,    parameter :: PRIOR_SD_START = 1.   ! spread of ln B around the start width before any profile

@@ -94,7 +94,7 @@ contains
 
     !>  \brief returns the argument (radians) to the ctf, the phase the objective lens imparts on a scattered
     !!  wave in SIMPLE's sign (Kirkland's chi with its sign reversed); the additive phase shift is required
-    !!  (phase_shift_ctf_policy.md), already canonical
+    !!  and already canonical
     !!
     !!  We follow the convention, like the rest of the cryo-EM/3DEM field, that underfocusing the objective lens
     !!  gives rise to a positive phase shift of scattered electrons, whereas the spherical aberration gives a

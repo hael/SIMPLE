@@ -26,7 +26,7 @@ integer, parameter :: NATOMS     = 75
 real,    parameter :: MSKRAD     = 13.
 real,    parameter :: CORR_RAD   = 11.  !< px: correlation with the truth inside this sphere
 integer, parameter :: MAXITS     = 2    !< the production budget
-! from the box-64 emulation (pcg_sparse_sampling_fix.md): the fix keeps 0.35 % beyond Nyquist, the defect 17 %
+! from the box-64 emulation: the fix keeps 0.35 % beyond Nyquist, the defect 17 %
 real(dp), parameter :: BEYOND_NYQ_MAX = 0.03_dp
 
 contains

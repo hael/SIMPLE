@@ -1,8 +1,6 @@
 !@descr: particle_sieving_2: solve2D on the particles of the first micrographs, the class-average CNN's junk labels, and the class student for the rest in batches with a greedy refine2D round every few batches
 ! A controller of whole programs (solve2D, learn_class_student, predict_classes, refine2D), each run on a copy of
-! the work project in a folder of its own; it owns the work project and writes it once, at the end. Rules:
-! doc/policies/sieving_and_rejection/ptcl_sieve_policy.md (its section on particle_sieving_2); decisions:
-! doc/implementation_notes/planned/particle_sieving_2.md.
+! the work project in a folder of its own; it owns the work project and writes it once, at the end.
 module simple_ptcl_sieve2
 use simple_defs,         only: dp, logfhandle
 use simple_string,       only: string

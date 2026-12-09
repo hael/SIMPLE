@@ -3,14 +3,14 @@ submodule (simple_commanders_test_highlevel) simple_commanders_test_highlevel_co
 implicit none
 #include "simple_local_flags.inc"
 
-! the benchmark workload (doc/implementation_notes/completed/cont_lm_acceleration.md, section 6.3):
+! the benchmark workload:
 ! E25's 1JYX extent on a 256 native grid, at a typical particle SNR (realistic data is 0.02 or better)
 character(len=*), parameter :: CONT_BENCH_DIR    = 'cont_refine3D_bench'
 integer,          parameter :: CONT_BENCH_BOX    = 256
 real,             parameter :: CONT_BENCH_EXTENT = 187.2 !< Angstroms, E25's box 144 at 1.3 A
 integer,          parameter :: CONT_BENCH_NPTCLS = 10000
 real,             parameter :: CONT_BENCH_SNR    = 0.05
-! the final's workload (final_delivery_postprocessing.md, A4): E25's 1JYX fixture, 2 500 particles per half
+! the final's workload (A4): E25's 1JYX fixture, 2 500 particles per half
 integer, parameter :: FINAL_BENCH_NPTCLS = 5000
 real,    parameter :: FINAL_BENCH_SNR    = 1.
 
@@ -61,13 +61,12 @@ contains
         endif
     end subroutine exec_test_cont_refine3D_1jxy
 
-    !> The end-to-end gate of continuous Cartesian pose refinement (N20 of the pose_cont
-    !  refactoring plan, stages a-e and h; f and g follow with the continuous pass in Phase 9). Fixture: the
+    !> The end-to-end gate of continuous Cartesian pose refinement (N20). Fixture: the
     !  recipe of E25 (the embedded 1JYX model, box 144, 1.3 A, 1 000 particles, the CTF spread of
     !  E25, SNR 1, no simulated shift), simulated by simulate_particles under the fixed test seed,
     !  in a project whose ptcl3D poses are the truth perturbed by exactly 15 degrees about a random
     !  axis and 2 pixels in a random direction (the seed of a discrete workflow: state, half-set,
-    !  projection direction 1). Correctness is measured against the truth orientations (ruling R5):
+    !  projection direction 1). Correctness is measured against the truth orientations:
     !  per-particle rotation and shift error, fraction inside the basin width, and the frame- and
     !  hand-independent pair metric where a run builds its own reference.
     !  a  refine3D refine=cont objfun=euclid, shared memory, one pass against the truth reference
@@ -92,8 +91,8 @@ contains
     !     for poor input poses), then refine3D_local on its output: the polar run
     !     improves on the seeds (the precondition of the stage), and the continuation accepts its
     !     poses and leaves the pose error no worse. 1JYX is D2-symmetric and the gate runs in c1, so
-    !     the global searches of the polar workflow assign any of the four symmetry-related poses
-    !     (Phase 8 finding); stages f, g and h measure the error up to them: the smallest over the
+    !     the global searches of the polar workflow assign any of the four symmetry-related poses;
+    !     stages f, g and h measure the error up to them: the smallest over the
     !     operators of D2, declared from the model's chain arrangement (betagal_frame), never learnt
     !     from the poses, in the truth map's frame, which the refinements share
     !  k  verified NU bundle from one base iteration, then one local iteration in a new directory
@@ -131,7 +130,7 @@ contains
         real,             parameter :: MSKRAD               = 46. !< pixels, the soft mask of the truth reference (E25)
         real,             parameter :: SNR                  = 1.
         real,             parameter :: LP                   = 8.
-        real,             parameter :: TRS                  = 5., ATHRES_CONT = 15. !< the bounds of E25 and of Phase 0 (O6)
+        real,             parameter :: TRS                  = 5., ATHRES_CONT = 15. !< the bounds of E25
         real,             parameter :: ROT_ERR              = 15. !< injected rotation (deg)
         real,             parameter :: SH_ERR               = 2.  !< injected shift (pixels)
         integer,          parameter :: PERTURBATION_SEED    = 20260915
@@ -140,7 +139,7 @@ contains
         integer,          parameter :: AUTO_MAXITS          = 4, AUTO_NSAMPLE = 500, CONT_MAXITS = 2
         integer,          parameter :: FOLLOWUP_MAXITS      = 2
         real,             parameter :: FOLLOWUP_UPDATE_FRAC = 0.3
-        ! Floors, declared before the first run (section 10.1; ruling R5: no map or FSC floor).
+        ! Floors, declared before the first run (no map or FSC floor).
         ! Stages a-c run E25 through the production path: E25's floors at 8 A apply, F1 a tenth of
         ! the injected error (median rotation <= 1.5 deg, median shift <= 0.2 px) and F2 the
         ! fraction inside the basin width lp/(mskdiam/2) = 7.64 deg >= 0.95.
@@ -151,24 +150,24 @@ contains
         ! particles differing by more than 0.1 deg.
         real, parameter :: MAX_MED_DIFF = 0.01, DIFF_LIM = 0.1, MAX_FRAC_DIFF = 0.01
         ! Stage e refines from a reference reconstructed from the perturbed seeds, each particle in
-        ! 2 of the 4 iterations: the floor is the reduction rule of 10.1 at half the injected error
+        ! 2 of the 4 iterations: the floor is half the injected error
         ! (median rotation <= 7.5 deg, median shift <= 1 px), and below the seed's error.
         real, parameter :: MAX_MED_ROT_E = 0.5*ROT_ERR, MAX_MED_SH_E = 0.5*SH_ERR
         ! Stage h: the continuation leaves the pair pose error no worse than the polar run's, within
         ! 0.1 deg (the rounding-level variation of a 20 000-pair median)
         real, parameter :: MAX_PAIR_GAIN_LOSS = 0.1
-        ! Stages f and g (Phase 9; declared before their first run): the continuous pass leaves the error
+        ! Stages f and g (declared before their first run): the continuous pass leaves the error
         ! (symmetry-aware, over the particles the passes updated) no worse than the same run without
         ! it, within the 0.1 deg of stage h
-        ! Profiles of the merged code (test-suite truth plan, 2026-10-19: scratch/keep/profiles/phase8/main
+        ! Profiles of the merged code (2026-10-19: scratch/keep/profiles/phase8/main
         ! at 8 threads and t1_cont at one thread, the speed week's one-thread case; 20 seed offsets each,
         ! every run passing): every floor admissible on both, far from its bound. Worst and the bound of the
         ! floor rule (8 threads; one thread): stage a/c rotation 0.997 deg from 1.03, shift 0.077 px from
         ! 0.080, basin 0.983 to 0.978 (both); stage b rotation 0.248 from 0.254; stage c against a: 0 deg and
         ! no particle differing by 0.1 deg; stage e rotation 2.22 from 2.39 and 2.38, shift 0.137 from 0.150
         ! and 0.149; the polar stage h 1.49 and 1.50 deg against its seed; the relative stages f, g and h
-        ! never lost more than their 0.1 deg. Stages i and j and the controls (cont_lm_acceleration.md stage 5,
-        ! 2026-10-20, 20 seed offsets at 8 threads, every run passing): i rotation worst 1.009 deg from 1.04,
+        ! never lost more than their 0.1 deg. Stages i and j and the controls (2026-10-20,
+        ! 20 seed offsets at 8 threads, every run passing): i rotation worst 1.009 deg from 1.04,
         ! shift 0.072 px from 0.074, basin 1.000 (both bounds 1.000); j rotation 0.237 deg from 0.239, shift
         ! 0.060 px from 0.061, basin 1.000; the shuffled controls at 128.8-135.2 deg and basin at most 0.001.
         ! Re-profiled with the continuous gather (same day, 20 of 20): every floor admissible, stage a
@@ -1213,7 +1212,7 @@ contains
 
     end subroutine run_cont_refine3D_bench
 
-    !> The particle final on the A4 fixture of final_delivery_postprocessing.md: the simulated 1JYX stack at its
+    !> The particle final on the A4 fixture: the simulated 1JYX stack at its
     !! generating poses (final_planted: every particle's phases random beyond shell 31), or projfile's particles at
     !! their poses, a lag-one reference, calc_final_rec; crossings, truth, B, reads, time and RSS to metrics.tsv.
     subroutine run_final_bench( l_planted, stage, projfile_in, nthr, nparts, nptcls, snr )

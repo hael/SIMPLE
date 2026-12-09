@@ -1,5 +1,5 @@
 !@descr: unit tests for image serialisation (serialize), the pixel vectors of stack operations and the nanoparticle tools
-! Moved from the serialize test program by the utils review (plan, section 9.7); the program
+! Moved from the serialize test program; the program
 ! displayed a masked square and checked nothing. serialize packs the pixels inside a logical mask
 ! in column-major order; stack operations and the nanoparticle tools use it.
 module simple_image_serialize_tester

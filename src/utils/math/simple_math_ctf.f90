@@ -46,7 +46,7 @@ contains
     end function electron_interaction_constant
 
     !> The scale link kappa = 2 g sigma a N: a SIMPLE map is kappa times the potential in volts, with the
-    !! gain g = sqrt(total_dose) a (electrons per A^2, kV, A per pixel, box in pixels; wave_model_policy.md)
+    !! gain g = sqrt(total_dose) a (electrons per A^2, kV, A per pixel, box in pixels)
     elemental real function electron_scale_link( total_dose, kv, smpd, box ) result( kappa )
         real,    intent(in) :: total_dose, kv, smpd
         integer, intent(in) :: box

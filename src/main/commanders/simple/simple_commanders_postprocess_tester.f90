@@ -438,7 +438,7 @@ contains
         end function replica_bfac
     end subroutine test_final_bfac_fit
 
-    !> The final's display recipe (decision 17): the masked displays are the unmasked ones times the mask voxel for
+    !> The final's display recipe: the masked displays are the unmasked ones times the mask voxel for
     !! voxel; on the twice-crossing curve the NU bank stops at shell 20, where its finest member is the classical
     !! display itself; B = 0, a cutoff of 5 A or coarser and no mask write the classical displays only (without a
     !! mask the unmasked one alone)
@@ -534,7 +534,7 @@ contains
         call product%kill
     end subroutine read_product
 
-    !> Ruling C1: a class-average volume (its vol_cavg entry, or a vol1 naming that file) is only low-passed: at its
+    !> A class-average volume (its vol_cavg entry, or a vol1 naming that file) is only low-passed: at its
     !! FSC=0.143 resolution, or at lp=; no _pproc product is written.
     subroutine test_class_average_lowpass( curve )
         use simple_math_ft,       only: get_resarr

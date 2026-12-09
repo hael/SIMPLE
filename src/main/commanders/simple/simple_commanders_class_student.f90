@@ -79,8 +79,8 @@ contains
     end subroutine exec_predict_classes
 
     !> validate_class_student: solve2D on a random nsample (the teacher), the student trained, the unseen predicted and
-    !! aligned at their picked positions and searched densely, the class averages, the reads and the timings
-    !! (doc/algorithms/class_student.md). Every step but the training runs over nparts when given
+    !! aligned at their picked positions and searched densely, the class averages, the reads and the timings.
+    !! Every step but the training runs over nparts when given
     subroutine exec_validate_class_student( self, cline )
         use simple_core_module_api
         use simple_parameters,         only: parameters
@@ -432,7 +432,7 @@ contains
         end subroutine read_pred_times
 
         !> the verdict (can the student replace the full search?) with how to read it and the run time, to unit u and the
-        !! log; the diagnostics to unit ud (doc/algorithms/class_student.md, section Validation)
+        !! log; the diagnostics to unit ud
         subroutine report_statistics( u, ud )
             use simple_class_student, only: class_student
             integer, intent(in) :: u, ud

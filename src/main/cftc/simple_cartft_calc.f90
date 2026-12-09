@@ -3,7 +3,6 @@
 ! slots of the current batch. Evaluation methods take the calculator intent(in); set_ref runs
 ! serially, set_ptcl writes only its own slot. A slot is prepared for one objective: OBJFUN_CC
 ! (1 - cc, uniform pixel weight, no sigma2) or OBJFUN_EUCLID (sigma2-weighted loss L, score exp(-L)).
-! The objectives and the reference file are specified in refine3D_policy.md (Cartesian section).
 module simple_cartft_calc
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_quiet_nan, ieee_value
 use, intrinsic :: iso_fortran_env, only: int64
@@ -268,7 +267,7 @@ contains
         ref_exists = allocated(self%refs(self%ref_index(iseven),state)%cmat)
     end function ref_exists
 
-    ! REFERENCE-VOLUME FILE (plan section 6.6)
+    ! REFERENCE-VOLUME FILE
 
     !> Stage the prepared physical volume (box**3) of one state and half for write, without a
     !! transform (the materializer needs no padded reference). THROW_HARD for a state outside
@@ -1340,7 +1339,7 @@ contains
             &sh15, sh25, sh35, sh44, sh45, sh55, swp, swc, srm]
     end subroutine cc_pose_pass
 
-    !> shift_normal_terms as it was before the half-plane kernel (cont_lm_acceleration.md, stage 6):
+    !> shift_normal_terms as it was before the half-plane kernel:
     !! the full disk, kept as the reference the tests compare the kernel with.
     subroutine shift_normal_terms_full_disk( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian )
         class(cartft_calc), intent(in)  :: self
@@ -1422,7 +1421,7 @@ contains
         end associate
     end subroutine shift_normal_terms_full_disk
 
-    !> pose_normal_terms as it was before the half-plane kernel (cont_lm_acceleration.md, stage 6):
+    !> pose_normal_terms as it was before the half-plane kernel:
     !! the full disk, kept as the reference the tests compare the kernel with.
     subroutine pose_normal_terms_full_disk( self, state, iseven, iptcl, rotmat, shift, objective, gradient, hessian )
         class(cartft_calc), intent(in)  :: self
@@ -1910,7 +1909,7 @@ contains
 
     !> The expected curvature of a noisy objective is the Gauss-Newton matrix times the regression slope
     !! of data on model, weighted by |f|^2 as the matrix is: a reference filtered at high frequency
-    !! needs more curvature than its overall amplitude suggests (cont_lm_acceleration.md, section 3.1).
+    !! needs more curvature than its overall amplitude suggests.
     pure real(dp) function curvature_scale( slope )
         real(dp), intent(in) :: slope
         curvature_scale = min(CURVATURE_SCALE_MAX, max(CURVATURE_SCALE_MIN, slope))

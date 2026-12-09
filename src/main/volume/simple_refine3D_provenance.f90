@@ -253,7 +253,7 @@ contains
         end subroutine append
     end subroutine publish_reference_set
 
-    !> A state sweep child's reference record bound to the merged project (refine3D_state_sweep.md, decision 9): its
+    !> A state sweep child's reference record bound to the merged project: its
     !! constituents, settings digest, map geometry and matching LP kept, the particle identity of project's ptcl3D and
     !! the producer state set; the recorded state-01 masks copied to their state names beside the map and named instead.
     !! REFSET_OK rebound, REFSET_LEGACY no record (left as it is), REFSET_INVALID a pending or invalid record (nothing

@@ -2,8 +2,7 @@
 ! Reads cls2D pop, res and state; a class is shown unless its pop is present and 0, and starts selected when
 ! its state is above 0 (or absent). save writes the input project with the selection applied as prg=selection
 ! oritype=cls2D append=no does (report_state2cls2D: the class selection alone sets the particle states) to
-! <n>_selection/ in the input's workspace root, made by the first save
-! (doc/implementation_notes/planned/select2D_viewer.md, decisions 8, 13 and 14).
+! <n>_selection/ in the input's workspace root, made by the first save.
 module simple_cls2D_selection
 use simple_defs,       only: dp, logfhandle
 use simple_error,      only: simple_exception

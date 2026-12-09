@@ -285,7 +285,7 @@ contains
         call avg%ifft()
     end subroutine weight_nu_average
 
-    !> RELION's --auto_bfac on a final (decision 18 of final_delivery_postprocessing.md): the unweighted least-squares
+    !> RELION's --auto_bfac on a final: the unweighted least-squares
     !! line through ln(shell mean |F|) against 1/res^2 of the unmasked average after the FSC weight sqrt(2c/(1+c)),
     !! over the shells from HPLIM_GUINIER to the last one the weight leaves nonzero; B = 4 x slope, 0 without 2 shells
     subroutine final_bfac_fit( avg, fsc, bfac, fit_from, fit_to )
@@ -358,7 +358,7 @@ contains
         end function half_transform_shell_means
     end subroutine final_bfac_fit
 
-    !> One display recipe for a final (decisions 17 and 18): P, the average of the halves times the FSC weight and
+    !> One display recipe for a final: P, the average of the halves times the FSC weight and
     !! exp(-B s^2/4) to Nyquist, written unmasked and times the mask; Q, P through the NU bank of the halves with
     !! the labels clamped where the mask is below 0.5, likewise, with its cutoff map. The bank is the iterations':
     !! the ladder cut from the corrected cutoff and an auxiliary member at that cutoff, here the halves under the

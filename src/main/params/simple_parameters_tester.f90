@@ -95,7 +95,7 @@ contains
         call cline%kill()
     end subroutine test_cont_prior_rejections
 
-    !> cont_view (polar_continuous_view.md): accepted on the refine3D search of one state with refine=prob_neigh,
+    !> cont_view: accepted on the refine3D search of one state with refine=prob_neigh,
     !! objfun=euclid and nspace_sub = nspace; any other value, band of directions, refinement, state count or objective
     !! stops; another program (the master's children inherit its command line) ignores it
     subroutine test_cont_view()
@@ -347,7 +347,7 @@ contains
         call cline%kill()
     end subroutine test_yes_no_refused
 
-    !> working grids are even: an odd box or box_crop stops at new (doc/policies/even_working_grid_policy.md)
+    !> working grids are even: an odd box or box_crop stops at new
     subroutine test_odd_box_refused()
         class(cmdline), allocatable :: cline
         type(parameters_child) :: child

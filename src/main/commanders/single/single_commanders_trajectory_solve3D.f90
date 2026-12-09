@@ -15,8 +15,8 @@ end type commander_trajectory_solve3D
 contains
 
     !> trajectory_solve3D: the graphene-subtracted frames of a tracked particle to its time-integrated map, one stage
-    !! per numbered subdirectory of the execution directory, in the order of the maintainer's rulings 6 and 7
-    !! (trajectory_solve3D.md, Progress): the raw frames imported and centred (center2D_nano, ten chunk averages), the
+    !! per numbered subdirectory of the execution directory, in this order: the raw frames imported and centred
+    !! (center2D_nano, ten chunk averages), the
     !! one diameter estimate on the centred averages, the start model, refine2D_nano on the raw frames from the
     !! centering's shifts, the two coupled gates on its class averages (the lattice gate at LAT_PEAK_MIN_RAW, the model
     !! gate against the start model; a class is kept when both keep it), the prune, then only the kept frames denoised

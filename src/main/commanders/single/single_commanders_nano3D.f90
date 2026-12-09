@@ -91,7 +91,7 @@ contains
         fname_atoms  = fbody//'_ATMS.pdb'
         fname_binary = fbody//'_BIN.mrc'
         fname_ccs    = fbody//'_CC.mrc'
-        ! the density model's products of detect_atoms (atomic_density_model.md, section 5)
+        ! the density model's products of detect_atoms
         fname_fit       = fbody//'_FIT.mrc'
         fname_resmap    = fbody//'_RES.mrc'
         fname_atoms_csv = fbody//'_atoms.csv'
@@ -364,7 +364,7 @@ contains
             call stem%kill
         end subroutine copy_atomic_prior_products
 
-        !> the density model's products beside _ATMS.pdb (atomic_density_model.md, section 5)
+        !> the density model's products beside _ATMS.pdb
         subroutine copy_model_products( destination, iteration )
             type(string), intent(in) :: destination
             integer,      intent(in) :: iteration

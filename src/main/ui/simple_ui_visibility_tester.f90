@@ -5,7 +5,7 @@
 ! choice and placeholder overrides, requirement groups); the registered programs' categories,
 ! requirements and CLI summaries; the registered test programs; and the phase-shift contract
 ! of the five CTF-fitting programs (fit_phshift binary, default no; phshift_min/max/step);
-! N21, the continuous-pose surface of section 6.5 of the pose_cont refactoring plan: refine3D
+! N21, the continuous-pose surface: refine3D
 ! offers refine=cont and pose_cont=yes|no, refine3D_auto offers pose_cont=no|yes and no
 ! refine; refine3D_local selects continuous refinement directly; all offer athres_cont, and pose_cont_route, pose_cont_mode and the program
 ! refine3D_pose_cont are gone.
@@ -309,7 +309,7 @@ contains
         enddo
     end subroutine test_phshift_contract
 
-    !> N21: the continuous-pose surface (section 6.5, O7)
+    !> N21: the continuous-pose surface
     subroutine test_cont_surface_contract()
         character(len=14), parameter :: REFINE3D_PROGRAMS(3) = &
             &[character(len=14) :: 'refine3D', 'refine3D_auto', 'refine3D_local']

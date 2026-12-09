@@ -1,5 +1,4 @@
 !@descr: the wave operator of a particle set (projection, first Born, Rytov, multislice) on the PCG lattice
-! (the operator and its conventions: doc/policies/3D/wave_model_policy.md, sections 3 to 5)
 module simple_wave_projector
 use simple_defs,                 only: dp, PI
 use simple_type_defs,            only: ctfparams, ctfvars, CTFFLAG_FLIP
@@ -31,7 +30,7 @@ end type pass_work
 
 !> The image p_i = -g ihat_i / nat^2 a wave model predicts of each particle of a selection from a potential in volts,
 !! its derivative and exact transpose, the misfit 1/2 sum w |y - p|^2 and its gradient; it runs its own parallel
-!! regions, results independent of the threads (wave_model_policy.md, sections 3, 5 and 7)
+!! regions, results independent of the threads
 type, extends(rec_lattice) :: wave_projector
     private
     integer                            :: model        = 0
@@ -599,7 +598,7 @@ contains
         end do
     end subroutine line_losses
 
-    !> The terms of the fitted gain (wave_model_policy.md, section 5): with l_i the linear part of p_i and
+    !> The terms of the fitted gain: with l_i the linear part of p_i and
     !! q_i = p_i - l_i, num(ib) = sum w Re(conj(y_i - l_i) q_i) and den(ib) = sum w |q_i|^2; the gain the data
     !! prefer is g sum(den) / sum(num)
     subroutine gain_terms( self, y_batch, nb, ifrom, num, den )

@@ -2,7 +2,7 @@
 ! Segments margin = max(0, raw C_coarsest - min_c raw C_c) (nu_ev_base/nu_ev_best), smoothed once at
 ! lp_smooth; optional scale-free base/best - 1 with a robust floor. Binary MRF by 8-colour ICM (beta =
 ! boundary area only); topology in simple_image_msk. write_nu_evidence_envmask is the workflow producer
-! (nu_filt3D runs the steps itself). Derivation: doc/algorithms/nu_evidence_envelope_mask.md.
+! (nu_filt3D runs the steps itself).
 submodule (simple_nu_filter) simple_nu_filter_envmask
 implicit none
 #include "simple_local_flags.inc"

@@ -1,5 +1,5 @@
 !@descr: continuous view refinement on polar sections: B-spline sections cut from cartft_calc's references, their view derivatives, the per-thread section cache and the five-variable cost of a drawn pose
-! The polar side of polar_continuous_view.md. A section is cut on polarft_calc's polar grid from cartft_calc's B-spline
+! A section is cut on polarft_calc's polar grid from cartft_calc's B-spline
 ! references (gather_ref) at the frame F = T(w) R_ref, T(w) = exp([wx, wy, 0]x) a tilt about the drawn reference's in-plane
 ! axes; the pose is Rz(psi) T(w) R_ref. The cost's variables are the joint shift search's (shift x, shift y, rotation
 ! index) and the two tilts (rad), the tilt columns the exact derivatives of the section in that chart. polarft_calc

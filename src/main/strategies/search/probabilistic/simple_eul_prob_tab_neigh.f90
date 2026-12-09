@@ -419,7 +419,7 @@ contains
             call keyed_candidate_order(self%rnd_scope, iptcl_loc, nfull_refs, prev_full_ref_loc, direct_srch_order(:,ithr_loc))
             ! has_been_searched counts the random start orientation as a search, so no solve3D particle takes the
             ! dense first pass: the sticky subset climbs from its random start and is searched at every shc iteration.
-            ! A policy that adds particles during the shc stages needs its own first-pass rule (solve3D policy).
+            ! A policy that adds particles during the shc stages needs its own first-pass rule.
             l_greedy_first = l_shc_neigh .and. (.not. self%b_ptr%spproj_field%has_been_searched(iptcl_loc))
             nrefs_bound    = nfull_refs
             if( self%nrefs < 1 ) THROW_HARD('direct stochastic neighborhood search has no active references')
@@ -982,7 +982,7 @@ contains
 
         ! prob_neigh_mode=geom: every active state's references whose direction lies within cone_loc degrees of the
         ! particle's orientation under the point group (with l_mirror, the pose student's cone, also of its antipode:
-        ! the mirror view, one class to the Friedel-symmetric student, ruling R1), scored as the pooled
+        ! the mirror view, one class to the Friedel-symmetric student), scored as the pooled
         ! neighbourhood's members are; subspaces out of reach are skipped (set_cell_radii); an empty cone takes the
         ! fallback as an empty cell
         subroutine evaluate_cone(i_loc, ithr_loc, iptcl_loc, shift_seed_loc, l_with_shift, o_prev_loc, cone_loc, &

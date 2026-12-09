@@ -82,8 +82,8 @@ contains
         call pftc%assign_sigma2_noise(sigma2)
     end subroutine make_rows_calc
 
-    !> At the rotations that are whole direction steps every cell of the map is one copy's row: within 1e-4 of the loss
-    !! (the plan's tolerance), for a window-like lattice (12 directions of a 96-rotation ring, 12 such rotations) and a
+    !> At the rotations that are whole direction steps every cell of the map is one copy's row: within 1e-4 of the loss,
+    !! for a window-like lattice (12 directions of a 96-rotation ring, 12 such rotations) and a
     !! disk-like one (8 directions, every twelfth rotation), both halves
     subroutine test_rows_agree_with_map()
         real(dp),            parameter           :: RHOS_W(3) = [0.d0, 1.5d0, 3.5d0], RHOS_D(5) = [0.d0, 2.d0, 4.d0, 6.d0, 8.d0]

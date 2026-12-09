@@ -18,7 +18,7 @@ import sys
 
 # the fast gate's checks, in the order it runs them
 GATE = ['test_registry', 'descr', 'flex_dag', 'guide_imports', 'omp_allocatable', 'final_rec_cleanup',
-        'cli_chain', 'submodule_linkage', 'mlx_seam', 'decl_layout']
+        'cli_chain', 'submodule_linkage', 'mlx_seam', 'decl_layout', 'comment_refs']
 # run on request: ctest_budget reads a ctest log, so it is not a check of the tree
 OTHER = ['ctest_budget']
 

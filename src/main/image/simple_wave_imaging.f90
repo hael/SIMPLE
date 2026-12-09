@@ -1,6 +1,6 @@
 !@descr: the 2D image formation of one particle under a single-scatter wave model, its linearisation and adjoint;
 ! the lens and detection of a given exit wave (multislice); the detector step of simulate_scattering and
-! simulate_particles (the chain: doc/policies/3D/wave_model_policy.md, section 3)
+! simulate_particles
 module simple_wave_imaging
 use simple_defs,       only: PI
 use simple_type_defs,  only: ctfparams, ctfvars, CTFFLAG_NO, CTFFLAG_FLIP
@@ -22,7 +22,7 @@ integer, parameter :: WAVE_RYTOV      = 3 !< exp(c u) of the paraboloid section
 integer, parameter :: WAVE_MSLICE     = 4 !< the exit wave is given (simple_wave_multislice): lens and detection
 
 !> One thread's image formation from a native-disk spectrum s (volts times voxels, unnormalised native DFT):
-!! exit wave, lens, intensity, crop (wave_model_policy.md, section 3); forward stores psi and psi_T, linearize and
+!! exit wave, lens, intensity, crop; forward stores psi and psi_T, linearize and
 !! adjoint act at that point under Re<a,b>. The fine grid's real-space origin is its first point
 type :: wave_imaging
     private

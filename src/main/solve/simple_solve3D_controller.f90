@@ -174,7 +174,6 @@ contains
 
     !> Stage omission and the mid-stage resolution exit apply to single-state runs only. The states
     !! of a multi-state run split during the prob stages, which these rules would skip or cut short
-    !! (doc/policies/3D/solve3D_policy.md sec. 6)
     module pure function solve3D_stage_skipping( nstates ) result( l_skip )
         integer, intent(in) :: nstates
         logical :: l_skip
@@ -239,7 +238,7 @@ contains
             &l_register )
         call set_refine3D_sigma2_schedule(params, istage, first_stage, l_cavgs .or. l_addon)
         ! class-average volumes are filtered, never postprocessed: the stage keeps a low-pass snapshot instead of a
-        ! display (save_stage_volumes; final_delivery_postprocessing.md, ruling C1)
+        ! display (save_stage_volumes)
         if( l_cavgs ) call cline_refine3D%set('postprocess', 'no')
         if( l_addon )then
             if( .not. addon%frozen_rec%is_allocated() ) THROW_HARD('active add-on context without a frozen run context')
@@ -678,7 +677,7 @@ contains
             call cline_refine3D%delete('nspace_sub')
         endif
         call cline_refine3D%set('maxits',                 cfg%imaxits)
-        ! No stage is skipped: each runs STAGE_MINITS iterations, then its exits decide (solve3D_policy.md sec. 4);
+        ! No stage is skipped: each runs STAGE_MINITS iterations, then its exits decide;
         ! the axis-search stage and the particle entry after cavg_ini run their full budget (iminits)
         if( cfg%iminits > 0 )then
             call cline_refine3D%set('minits',             cfg%iminits)

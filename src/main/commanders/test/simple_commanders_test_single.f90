@@ -56,7 +56,7 @@ contains
         real, parameter :: MAX_RMS_ERROR    = 0.75
         real, parameter :: MIN_DENSITY_CORR = 0.80
         real, parameter :: INNER_FRAC       = 0.30 ! binary crystals: interior atoms, by distance from the centre
-        ! the 2 % of the phase-4 ruling (species_discovery_completed.md); measured 0.4-0.5 %
+        ! measured 0.4-0.5 %
         real,              parameter   :: MAX_A_ERR = 0.02 ! binary crystals: fitted lattice constant against the table
         class(cmdline),    allocatable :: cline_sim, cline_detat, cline_atstats
         class(parameters), allocatable :: params
@@ -564,7 +564,7 @@ contains
         use simple_nanoparticle_utils, only: find_rMax
         class(commander_test_species_discovery), intent(inout) :: self
         class(cmdline),                          intent(inout) :: cline
-        ! floors of section 10.6 of doc/implementation_notes/completed/species_discovery_completed.md, set before the first run
+        ! floors, set before the first run
         real,    parameter :: MIN_PT_RECALL  = 0.98 ! Pt over its eligible atoms: runs with discovery and the pure case
         real,    parameter :: MIN_ALL_RECALL = 0.95 ! all eligible atoms of all species, runs with discovery
         integer, parameter :: MAX_FALSE      = 1    ! false atoms per run
@@ -578,12 +578,12 @@ contains
         real, parameter :: MIN_AL_RECALL   = 0.88
         real, parameter :: MAX_PLAIN_LIGHT = 0.90   ! light case: element=Pt finds fewer than this of the eligible Al
         real, parameter :: MIN_HALF_AGREE  = 0.95   ! label agreement between the half maps
-        real, parameter :: UNCERTAIN_POST  = 0.9    ! a call with a lower largest posterior is uncertain (sixth ruling)
+        real, parameter :: UNCERTAIN_POST  = 0.9    ! a call with a lower largest posterior is uncertain
         real, parameter :: MIN_ELIG_SNR    = 6.5    ! eligibility: filtered peak of the atom's own kernel over filtered noise
         real, parameter :: MATCH_NN_FRAC   = 0.3    ! found atom matches a generating atom within this many d_NN
         real, parameter :: SIGMA_REF       = 0.4196 ! A, width of the detection template (B 13.9 A**2)
-        ! fixtures: the Pt lattice of single_atoms_stats with the element kernels, made to look like the real Pt map
-        ! of the maintainer's ruling of 2026-10-09 (section 10.6): per-atom B, the measured signal transfer, noise
+        ! fixtures: the Pt lattice of single_atoms_stats with the element kernels, made to look like the real Pt map:
+        ! per-atom B, the measured signal transfer, noise
         ! shaped by the measured background spectrum and scaled to the measured core-peak signal-to-noise
         real,    parameter :: SMPD_FIX    = 0.358
         real,    parameter :: B_CORE      = 12.8 ! A**2, per-atom B = B_CORE + B_RISE (r / r_max)**2 on top of the blur
@@ -1005,9 +1005,9 @@ contains
             endif
         end subroutine make_fixture
 
-        ! the pruning of recovered atoms (section 3.9) on the generating model: in the zone beyond the 85% radius quantile
+        ! the pruning of recovered atoms on the generating model: in the zone beyond the 85% radius quantile
         ! of the Pt atoms, an atom with fewer Pt atoms within the contact cutoff than the threshold discard_atoms would
-        ! derive for the Pt atoms is not eligible (ruling of 2026-10-09, second)
+        ! derive for the Pt atoms is not eligible
         subroutine prune_eligibility( ic )
             integer, intent(in) :: ic
             integer, parameter   :: CS_CEIL = 12 ! fcc
@@ -1059,10 +1059,10 @@ contains
         end subroutine prune_eligibility
 
         ! The lattice rendered by the density model with known profiles (beta0, gamma0), transfer (the notch
-        ! 1 - 0.6 exp(-200 s**2/4)) and noise at the real maps' level (atomic_density_model.md, Progress of phase 1);
+        ! 1 - 0.6 exp(-200 s**2/4)) and noise at the real maps' level;
         ! detect_atoms without an element must give beta within beta_tol (0.005 for the uniform particle; 0.01 for the
         ! gradient particle, the unit tester's tolerance for that profile: at its seed the fixture gives 0.0059-0.0063 with
-        ! the true transfer given, ruling 5 of atomic_density_model.md), the width rise from 12 to 5 neighbours within
+        ! the true transfer given), the width rise from 12 to 5 neighbours within
         ! 1 A**2, and its measured transfer (_transfer.tsv) within terr_ceil of the notch where the atoms have power
         subroutine density_case( tag, beta0, gamma0, l_corr, seed, beta_tol, terr_ceil )
             use simple_rnd,                       only: gasdev
@@ -1455,7 +1455,7 @@ contains
                     posterior_effect = maxval(abs(rows(jpost,:) - rows(jmod,:)))
                     posterior_softness = maxval(1. - maxval(rows(11:10+k_found,:), dim=1))
                     ! the effect of a softness s is s times the gap between the class intensities at the atom's
-                    ! coordination, so the floor is the softness gate times the smallest such gap (sixth ruling): the two
+                    ! coordination, so the floor is the softness gate times the smallest such gap: the two
                     ! tolerances agree by construction
                     class_gap = huge(1.)
                     do kc = 1, k_found - 1
@@ -1534,7 +1534,7 @@ contains
                 call gate%metric(tag//': PT recall over eligible', recall_of(elig .and. gel == ELEMS(1), hits), MIN_PT_RECALL,&
                     &recall_of(elig .and. gel == ELEMS(1), hits) >= MIN_PT_RECALL)
             else
-                ! the present path on a mixed particle: reported (ruling of 2026-10-09, second)
+                ! the present path on a mixed particle: reported
                 call gate%report(tag//': PT recall over eligible', recall_of(elig .and. gel == ELEMS(1), hits))
             endif
             if( trim(el2) /= '' )then
@@ -1586,7 +1586,7 @@ contains
                     call gate%check(tag//': no recovered atom', nrec == 0)
                 endif
             else
-                ! two species: no confident call is wrong (sixth ruling): every matched atom whose largest posterior is
+                ! two species: no confident call is wrong: every matched atom whose largest posterior is
                 ! UNCERTAIN_POST or more carries its generating element (class 1 PT, class 2 the second element); the atoms
                 ! below are the uncertain calls, expected at the class boundary, counted and listed with their posteriors
                 nwrong      = 0
@@ -1626,7 +1626,7 @@ contains
                     ratio     = key_value(txt, 'class_ratio_2')
                     ratio_gen = int_el(elem_index(el2)) / int_el(1)
                     call gate%report(tag//': single-atom intensity ratio', ratio_gen)
-                    ! the ratio is reported, not floored: it is biased low on filtered maps (ruling of 2026-10-09, second)
+                    ! the ratio is reported, not floored: it is biased low on filtered maps
                     call gate%report(tag//': fitted intensity ratio', ratio)
                     call gate%report(tag//': fitted intensity ratio, relative error', abs(ratio / ratio_gen - 1.))
                     ! the second element found by stage (0 level 1, 1 residual stage A, 2 stage B) and level
@@ -1652,7 +1652,6 @@ contains
             ! widths, reported: the stage-2 B of the PT class (class 1) from its inner to its outer radial shell, and the
             ! generated rise over the generating atoms of the same shells. Not floored: on maps filtered as reconstructions
             ! are, the neighbours' negative halos narrow interior atoms, so the fitted rise carries a coordination artefact
-            ! (section 7 of the plan)
             ! a pure particle under a two-element list: the forced second class is inadmissible (checked
             ! above), so its class 1 is no platinum class (it held 4 of 285 atoms in a failing draw); the
             ! widths are of the classes of a particle with two species
@@ -1793,14 +1792,14 @@ contains
         character(len=*), parameter :: TSOLVE3D_AUTOREFINE = '11_autorefine3D_nano'
         character(len=*), parameter :: NOFOLLOWUP_DIR      = '9_refine3D_nano_nofollowup'
         character(len=*), parameter :: FOLLOWUP_DIR        = '10_refine3D_nano_followup'
-        ! N29, Phase 9 (declared before the first run): refine3D_nano pose_cont=yes and pose_cont=no
+        ! N29 (declared before the first run): refine3D_nano pose_cont=yes and pose_cont=no
         ! continue from the same autorefine3D_nano project; with the follow-up the median rotation error is
         ! no worse than without, within the same 0.5 deg
-        ! N29 (pose_cont refactoring, Phase 8; ruling R5): refine3D_nano refine=cont continues from the
+        ! N29: refine3D_nano refine=cont continues from the
         ! autorefine3D_nano project; its poses against the trajectory truth are no worse than the polar
         ! result's, within 0.5 deg (declared before the first run). The error is the median over the
-        ! particles of the rotation error in the truth's frame up to the lattice's group (test-suite truth
-        ! plan, Phase 5: the earlier frame-free pair metric was not symmetry-aware and read the
+        ! particles of the rotation error in the truth's frame up to the lattice's group (the
+        ! earlier frame-free pair metric was not symmetry-aware and read the
         ! near-symmetric clusters' correct poses as random, 42.7-45.6 deg in every run)
         ! The relative ceiling (a stage may lose at most MAX_PAIR_LOSS deg of median rotation error to the
         ! one before) is admissible on the profiles of 2026-10-18 (20 seed offsets, one thread): fcc
@@ -1810,7 +1809,7 @@ contains
         ! profile of 2026-10-19 (scratch/keep/profiles/phase8/main, 20 seed offsets, one thread): refine=cont
         ! minus autorefine3D_nano median -0.30 deg, worst -0.12, the follow-up minus no follow-up median -0.31,
         ! worst -0.14 (s 0.05): the 0.5 deg stays admissible. fcc is byte-identical to the code the
-        ! 2026-10-18 profile ran (test-suite truth plan, Phase 7), so its profile stands.
+        ! 2026-10-18 profile ran, so its profile stands.
         ! The map's floors (MIN_VOL_CORR, MAX_FSC0143), on the same wurtzite profile: correlation median
         ! 0.979, s 0.003, worst 0.905, admissible to 0.902; FSC median 1.59 A, s 0.97, worst 3.0, admissible
         ! from 4.49 A
@@ -1820,7 +1819,7 @@ contains
         integer, parameter :: NSPACE            = 5000, NITERS_BETWEEN = 4
         integer, parameter :: TEST_SEED         = 20260923
         integer, parameter :: NFRAMES_PER_GROUP = 10
-        ! fcc (trajectory_solve3D.md, ruling 8): trajectory_solve3D on the simulated trajectory as it is; its two gates
+        ! fcc: trajectory_solve3D on the simulated trajectory as it is; its two gates
         ! may lose at most MAX_FRAMES_LOST of the frames
         real,    parameter :: MAX_FRAMES_LOST = 0.05
         integer, parameter :: ALLOY_NATOMS    = 285, ALLOY_NNI = 71, ALLOY_NPT = 214
@@ -2080,7 +2079,7 @@ contains
             &pair_cont <= pair_polar + MAX_PAIR_LOSS, upper=.true.)
         if( .not. (pair_cont <= pair_polar + MAX_PAIR_LOSS) ) &
             &THROW_HARD('TEST_SINGLE_WORKFLOW FAILED: refine=cont worsened the poses of autorefine3D_nano')
-        ! N29, Phase 9: refine3D_nano with and without the follow-up from the autorefine3D_nano project
+        ! N29: refine3D_nano with and without the follow-up from the autorefine3D_nano project
         aref_projfile = projfile
         call run_nano_refine(NOFOLLOWUP_DIR, 'no',  pair_nofollowup)
         call run_nano_refine(FOLLOWUP_DIR,   'yes', pair_followup)

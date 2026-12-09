@@ -25,7 +25,7 @@ integer,          parameter :: POSE_STUDENT_VERSION = 4    !< 4: the weights a f
 real(sp),         parameter :: CONE_MASS            = 0.99 !< the cone holds this share of the posterior
 character(len=*), parameter :: MODEL_TITLE          = 'pose student model'
 
-!> the record of one prediction on the folded sphere (ruling R1: a direction and its mirror partner, the antipode,
+!> the record of one prediction on the folded sphere (a direction and its mirror partner, the antipode,
 !! are one class to the Friedel-symmetric student, so their masses are summed before the cone is read): the mode,
 !! the cone (the smallest set of folded directions holding CONE_MASS, at most KMAX_STUDENT), its mass and its
 !! angular radius about the mode (the spread on the folded sphere). mode and cone(:) name the partner of larger mass
@@ -51,7 +51,7 @@ type :: pose_student
     real(sp),            allocatable :: frame(:)        !< (nspace/2) each pair's mirror frame angle (the partner's psi, degrees)
     integer                          :: nclass     = 0
     type(sym),           allocatable :: symop
-    real(sp)                         :: cone_bound = 0. !< the route's bound on the folded cone's radius (degrees; ruling R1: the dense search's cell), recorded with the threshold it was calibrated with
+    real(sp)                         :: cone_bound = 0. !< the route's bound on the folded cone's radius (degrees; the dense search's cell), recorded with the threshold it was calibrated with
     integer(int64)                   :: vol1_hash  = 0_int64
     logical                          :: exists     = .false.
   contains
@@ -148,7 +148,7 @@ contains
         self%exists = .true.
     end subroutine new
 
-    !> the readout's templates from the classes' reprojections (ruling R3): xrefs(pftsz_net, nk, 2, nspace) the tensors
+    !> the readout's templates from the classes' reprojections: xrefs(pftsz_net, nk, 2, nspace) the tensors
     !! of the grid's references through the features (no CTF: the ring-averaged CTF squared one); done on every new
     !! network before its training
     subroutine init_readout( self, xrefs )
@@ -253,7 +253,7 @@ contains
         prob(self%rep) = pc
     end subroutine predict_tensor
 
-    !> the readout map of thread ithr's last prediction, flattened (ruling R2's shift check reads it)
+    !> the readout map of thread ithr's last prediction, flattened (the shift check reads it)
     subroutine get_features( self, ithr, f )
         class(pose_student), intent(in)  :: self
         integer,             intent(in)  :: ithr

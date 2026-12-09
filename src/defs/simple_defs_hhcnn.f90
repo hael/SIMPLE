@@ -1,6 +1,6 @@
 !@descr: constants of the polar students on the HHCNN (the pose and class students): their grids and candidate caps, the teacher's rows and the training designs, the held-out calibration, the pose student's teacher and alignment, and the learn, predict and validation programs
 ! The network's own constants (CNN_*) and the trainer's step settings stay private to simple_hhcnn and
-! simple_polar_student. doc/algorithms/pose_student.md and doc/algorithms/class_student.md say what each controls.
+! simple_polar_student.
 module simple_defs_hhcnn
 implicit none
 private
@@ -33,7 +33,7 @@ integer, parameter :: KMAX_CLASS     = 16   !< the class student's candidate cap
 integer, parameter :: STUDENT_KMAX_ROW           = 256          !< the row record's kept entries, the tail's mass beside them
 integer, parameter :: STUDENT_WIDTHS(3)          = [16, 32, 64] !< the designs, cheapest first: the first block's channels
 integer, parameter :: STUDENT_WIDEST_MIN_ROWS    = 10000        !< the widest design is tried from this many training rows: below, it rarely beats the next and costs two and a half times it
-integer, parameter :: CLASS_STUDENT_NDESIGNS     = 1            !< the class student's designs tried, cheapest first: in 2D a wider one has not paid for its time (doc/algorithms/class_student.md); raise it to restore the choice
+integer, parameter :: CLASS_STUDENT_NDESIGNS     = 1            !< the class student's designs tried, cheapest first: in 2D a wider one has not paid for its time; raise it to restore the choice
 integer, parameter :: STUDENT_MAX_EPOCHS         = 30           !< the training budget in epochs (the best held-out epoch comes at 3 to 7 on the fixed sets)
 integer, parameter :: STUDENT_PATIENCE_EPOCHS    = 3            !< epochs without a held-out improvement before the training stops (improvements came at most 2 epochs apart)
 real,    parameter :: STUDENT_SHIFT_AUG_NSIG     = 3.           !< the augmentation's disk: this many prior widths (the dynamic centring's disk)
@@ -41,7 +41,7 @@ real,    parameter :: STUDENT_SHIFT_SIGMA        = 2.           !< the training'
 real,    parameter :: STUDENT_TRS                = 5.           !< the teacher's shift refinement box (pixels)
 integer, parameter :: CLASS_STUDENT_TEACHER_ITER = 1            !< the class averages prepared as a first iteration's: every class polarized, none re-centred
 
-! ---- the class student's physical teacher (doc/algorithms/class_student.md)
+! ---- the class student's physical teacher
 integer, parameter :: KMAX_INPL_ROW           = 8  !< the teacher's classes of largest in-plane marginal whose in-plane posteriors are the rotation targets
 real,    parameter :: CLASS_STUDENT_PROB_BETA = 1. !< the class teacher's tempering factor (and the validation reference's): the physical posterior
 
@@ -56,15 +56,15 @@ real,    parameter :: STUDENT_DESIGN_QUANTILE = 0.05    !< a wider design is kep
 real, parameter :: STUDENT_SMPD_TOL    = 1.e-4 !< a model's sampling (A/pixel) equals the project's within the header's five decimals
 real, parameter :: STUDENT_MSKDIAM_TOL = 1.e-2 !< a model's mask diameter (A) equals the project's within the header's three decimals
 
-! ---- the pose student's teacher and its alignment after prediction (doc/algorithms/pose_student.md)
+! ---- the pose student's teacher and its alignment after prediction
 real, parameter :: POSE_STUDENT_PROB_BETA = 1.  !< the teacher's, the reference's and the alignment's tempering factor (physical)
 real, parameter :: POSE_DENSE_SHIFT_SIGMA = 10. !< the reference pass's and the alignment's prior (A), whose 3-sigma disk covers the picking error
 
-! ---- predict_poses' shift check (ruling R2 of the pose student)
+! ---- predict_poses' shift check
 integer, parameter :: POSE_SHIFT_CHECK_NPTCLS  = 256           !< the first selected particles predicted again
 real,    parameter :: POSE_SHIFT_CHECK_MAGS(3) = [2., 5., 10.] !< shifted through the calculator's phase ramps by these pixels
 integer, parameter :: POSE_SHIFT_CHECK_NDIR    = 4             !< in this many directions (0, 90, 180, 270 degrees)
-integer, parameter :: POSE_SHIFT_CHECK_NGROUPS = 1             !< the readout map as one feature group (ruling R3's readout replaced the pooled features)
+integer, parameter :: POSE_SHIFT_CHECK_NGROUPS = 1             !< the readout map as one feature group (the readout replaced the pooled features)
 
 ! ---- the validation programs
 real,    parameter :: STUDENT_LP_VALIDATE     = 15. !< the students' band in validation (A), the pose student's size-curve study's

@@ -3,8 +3,7 @@
 ! MODULE: simple_stream_stage_solve3D
 !
 ! PURPOSE:
-!   The body of stream p07 as a type (doc/policies/stream/stream_3D_ingestion_policy.md;
-!   doc/refactoring_notes/completed/stream_p07_state_assignment_plan_2026-10-13.md). Pool 2D
+!   The body of stream p07 as a type. Pool 2D
 !   publishes its classified state; each pass in which no job runs takes the newest publication.
 !   The first (in a fresh pool, the sieve's own 2D of the sets handed off) is taken as published,
 !   without the pool model: its rows are the first set, whose selection stays for the session.
@@ -149,7 +148,7 @@ character(len=*), parameter :: REJECTED_PUBLICATIONS = 'rejected_publications.tx
 ! and run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_solve3D
     type(parameters), allocatable                :: params
-    ! allocatable (compile-time policy), allocated in init_params and released in kill
+    ! allocatable, allocated in init_params and released in kill
     type(sp_project), allocatable                :: spproj          ! the rows: imported particles, their states and poses
     type(qsys_env),   allocatable                :: qenv
     type(qsys_async_job)                         :: job             ! the running job

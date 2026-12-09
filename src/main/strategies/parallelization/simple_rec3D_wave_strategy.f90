@@ -1,5 +1,4 @@
 !@descr: reconstruct3D_wave: half maps under a single-scatter wave model, solved by nonlinear conjugate gradients from the flat PCG maps
-! (the program: doc/policies/3D/wave_model_policy.md, section 6)
 module simple_rec3D_wave_strategy
 use simple_defs,                only: dp, MAXIMGBATCHSZ, OSMPL_PAD_FAC, logfhandle
 use simple_type_defs,           only: ctfparams
@@ -49,7 +48,7 @@ end type raw_density
 
 !> One half's objective in volts, L(V) = 1/2 sum w |y - p(V)|^2 + 1/2 kappa^2 V^T P V / boxpd^3 (P the flat PCG
 !! operator's ML prior, kappa the scale link); preconditioner and support the PCG operator's, curvature and line
-!! losses on the step subset (wave_model_policy.md, sections 5 and 6)
+!! losses on the step subset
 type, extends(nlcg_objective) :: rec3D_wave_objective
     private
     class(parameters),       pointer     :: params  => null()
@@ -517,7 +516,7 @@ contains
         v3 = v3 * self%supp
     end subroutine objective_project
 
-    !> The gain the data prefer (a diagnostic, wave_model_policy.md section 5): the one-scalar fit of the data's nonlinear part
+    !> The gain the data prefer (a diagnostic): the one-scalar fit of the data's nonlinear part
     !! at v over the half (wave_projector%gain_terms), with its two sums; zero when the fit of the nonlinear
     !! part is not positive (the data hold no measurable nonlinear part)
     real(dp) function objective_fitted_gain( self, v, snum, sden ) result( g_fit )

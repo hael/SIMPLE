@@ -4,13 +4,13 @@
 ! standard deviations (1000 draws: 0.013 at p = 0.8, 0.009 at p = 0.1) and never draws
 ! an entry of probability zero; the Poisson deviates of both branches (means 4 and 250) have
 ! their mean and variance within four standard errors. Every test starts from a fixed seed.
-! The keyed generator of the probabilistic alignment (rnd_keyed, prob_align_batch_pipeline.md section 4):
+! The keyed generator of the probabilistic alignment (rnd_keyed):
 ! ten pinned vectors (key, 64-bit word, unit variate) from an independent Python reference, the
 ! unit-interval mapping's endpoints, independence of the order of draws, the sensitivity of the word to
 ! every field of the key, uniformity and no serial correlation over consecutive keys, the keyed integer
 ! draw's bins, and the keyed partial Fisher-Yates permutation's distribution (every subset and every order
 ! equally likely over many keys). The vectors below were produced on the Dell (GCC 15.2.1, 2026-11-04) and
-! agree between the Debug and the Release build; they are recorded in the plan's Progress for the Mac check.
+! agree between the Debug and the Release build.
 submodule (simple_rnd) simple_rnd_tester
 use simple_math,         only: hpsort
 use simple_string_utils, only: int2str
@@ -297,11 +297,11 @@ contains
         enddo
     end subroutine test_poisson
 
-    ! ---- the keyed generator (prob_align_batch_pipeline.md, section 4; level 1 of its section 8) ----
+    ! ---- the keyed generator ----
 
     !> The ten pinned vectors: the key, its 64-bit word and its unit variate, from the independent Python
-    !! reference (scratch/keep/rnd/rnd_keyed_ref.py of the run prob_pipeline, phase 0, 2026-11-04). The words
-    !! are printed so that a build's values can be recorded; Debug and Release of GCC 15.2 on the Dell agree.
+    !! reference. The words are printed so that a build's values can be recorded; Debug and Release of
+    !! GCC 15.2 on the Dell agree.
     subroutine test_keyed_vectors()
         type(rnd_key)      :: key
         integer(int64)     :: word

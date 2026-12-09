@@ -2,7 +2,7 @@
 ! automsk=order: the dense voxels whose NU evidence margin reaches the (1-f) quantile over the dense set, f the
 ! smallest that keeps NU_ORDER_KEEP of the dense set's cross-half signal finer than the coarsest candidate, closed
 ! into a soft envelope by the evidence envelope's morphology. Serial selection on purpose: the choice of f must not
-! depend on a reduction order. Design and rulings: doc/implementation_notes/planned/automsk_order.md.
+! depend on a reduction order.
 submodule (simple_nu_filter) simple_nu_filter_ordermask
 implicit none
 #include "simple_local_flags.inc"

@@ -11,8 +11,7 @@ private
 public :: nlcg_objective, nlcg_solver_options, nlcg_solver_outcome, nlcg_solve
 
 !> The client of nlcg_solve: its objective (data misfit plus prior) through contiguous rank-1 views, with the
-!! deferred size, eval, curvature, line_losses, precond, dot and project (the contract: wave_model_policy.md,
-!! section 6.1); the engine owns only its search vectors
+!! deferred size, eval, curvature, line_losses, precond, dot and project; the engine owns only its search vectors
 type, abstract :: nlcg_objective
   contains
     procedure(nlcg_size_i),        deferred :: size
@@ -102,7 +101,7 @@ contains
 
     !> Minimise L from x by preconditioned Polak-Ribiere conjugate gradients with the Gauss-Newton step
     !! -<g,d> / curvature(d), optionally refined by a parabola, halving steps that raise the loss and
-    !! restarting from steepest descent (the algorithm: wave_model_policy.md, section 6.1)
+    !! restarting from steepest descent
     subroutine nlcg_solve( obj, x, options, outcome )
         class(nlcg_objective),     intent(inout) :: obj
         real, contiguous,          intent(inout) :: x(:)

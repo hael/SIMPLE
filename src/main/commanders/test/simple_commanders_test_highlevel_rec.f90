@@ -6,7 +6,7 @@ implicit none
 contains
 
     !>  \brief  Fail-fast gate of the PCG operator and solver: stages 1-14 plus 1b; stages after a failure are skipped.
-    !  Stage table: doc/policies/3D/reconstruct3D_policy.md sec. 9. Operator data are the operator's own lattice
+    !  Operator data are the operator's own lattice
     !  gather of phantom/env, the envelope-free sections, so the deapodized solve targets the phantom; stage 6 checks it.
     module subroutine exec_test_rec3D_solve( self, cline )
         use simple_reconstructor,     only: reconstructor, pcg_solver_outcome, &
@@ -598,8 +598,8 @@ contains
         endif
 
         ! ============ STAGE 7: symmetry by coordinate replication ============
-        ! Replication over c2 must build the same Khat and b as the c2-expanded particle set at c1 (policy
-        ! sec. 6). Compared at operator level, not through a solve: the kernelized operator is only nearly SPD.
+        ! Replication over c2 must build the same Khat and b as the c2-expanded particle set at c1.
+        ! Compared at operator level, not through a solve: the kernelized operator is only nearly SPD.
         if( all_ok )then
             write(logfhandle,'(a)') '>>> STAGE 7: symmetry replication == particle-set expansion (c2, kernel)'
             call c1sym%new('c1')

@@ -1,7 +1,7 @@
 !@descr: the polar student's core shared by the pose and the class students: the Hermitian network over the features of the calculator's half ring, the band, the frozen shell weights, the training on soft class targets, the prediction, the threshold record, the provenance and the model file's common header and weights
 ! A student's classes are its owner's (the pose student's grid's mirror pairs, the class student's class averages); the
 ! core sees nclass classes and their templates. The model file is a key=value text header beside the weights' binary
-! file (doc/algorithms/pose_student.md): the core writes and reads its own keys, the owner adds and parses its own.
+! file: the core writes and reads its own keys, the owner adds and parses its own.
 module simple_polar_student
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int64

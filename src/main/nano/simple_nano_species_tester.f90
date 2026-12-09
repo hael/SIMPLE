@@ -271,7 +271,7 @@ contains
         call assert_real(SLOPE0, slope, 0.008, 'two classes under a slope: the shared slope')
     end subroutine test_coordination_term
 
-    ! case 12 of the plan: 264, 132 and 132 atoms at intensities 1, 0.5 and 0.167, spread 0.04 (D >= 8)
+    ! 264, 132 and 132 atoms at intensities 1, 0.5 and 0.167, spread 0.04 (D >= 8)
     subroutine test_three_classes()
         integer, parameter   :: N1  = 264, N2 = 132, N3 = 132, N = N1+N2+N3
         real,    parameter   :: SD0 = 0.04, MUS(3) = [1., 0.5, 0.167]
@@ -330,8 +330,8 @@ contains
         call assert_int(MAX_NSPECIES, size(bic), 'four classes, automatic: a BIC per K up to the ceiling')
     end subroutine test_four_classes
 
-    ! white-noise region counts of section 8.8 of the plan (154.5, 38.0, 7.2 maxima above 2.5, 3.0, 3.5;
-    ! search-to-region volume ratio 3.628); the plan's independent script gave C = 2105 and k = 4.99
+    ! white-noise region counts (154.5, 38.0, 7.2 maxima above 2.5, 3.0, 3.5;
+    ! search-to-region volume ratio 3.628); an independent script gave C = 2105 and k = 4.99
     subroutine test_calibration()
         real, parameter :: U(3)  = [2.5, 3.0, 3.5], COUNTS(3) = [154.5, 38.0, 7.2]
         real, parameter :: RATIO = 3.628, TARGET = 0.2, C0 = 1000.

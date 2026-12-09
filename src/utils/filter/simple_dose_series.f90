@@ -1,5 +1,4 @@
 !@descr: dose-series attenuation model: one B-factor per window on a line in dose, and the matched-filter accumulation
-! Model, equations and justification: doc/implementation_notes/planned/dose_filter3D.md
 module simple_dose_series
 use simple_defs
 use simple_error,        only: simple_exception
@@ -454,7 +453,7 @@ contains
         fsc = 0.5_dp * (self%gram(w,self%nwin+v,s) / sqrt(d1) + self%gram(v,self%nwin+w,s) / sqrt(d2))
     end function pair_fsc
 
-    !> steps 3 to 6 of the note, in order; stops when nothing could be measured rather than accumulating blind
+    !> the fitting steps in order; stops when nothing could be measured rather than accumulating blind
     subroutine fit( self )
         class(dose_series), intent(inout) :: self
         real(dp) :: noise, power

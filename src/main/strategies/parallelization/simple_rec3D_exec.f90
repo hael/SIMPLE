@@ -106,8 +106,7 @@ end type half_task
 
 contains
 
-    ! Solve contract (reconstruct3D_policy.md, 'ML two-map contract and
-    ! starts'): the base solve starts from zero every iteration
+    ! Solve contract: the base solve starts from zero every iteration
     ! (reconstructor%solve_with_cold_restart); the regularized half is the
     ! closed-form shrink of the base solution followed by maxits_ml coupled
     ! iterations from it (reconstructor%solve_regularized).
@@ -432,7 +431,7 @@ contains
 
     !> The accumulation of the particles pinds of one half into recop (made by the caller): the point group,
     !! the particles' orientations and CTF at the cropped box, and one pass over their observation batches
-    !! through rsess, with no shell weights (reconstruct3D_policy.md, section 8). The frame the
+    !! through rsess, with no shell weights. The frame the
     !! PCG worker publishes and reconstruct3D_wave's start finalizes. weights: the state weights, an inverse
     !! noise scale that multiplies the B term and |T|^2 alike. extra (the weighted insertion, topk > 1): a particle
     !! with an entry enters at its committed pose with its committed weight and at each extra pose as one more
@@ -991,7 +990,7 @@ contains
             if( params%l_ml_reg )then
                 ! The ordinary global-ML replay starts from the prior-free pair.
                 if( l_final_halfmaps )then
-                    ! decision 15: c on the window M, the base pair's own curve on the sphere
+                    ! c on the window M, the base pair's own curve on the sphere
                     l_final_prior_c = l_state_support
                     call reduce_solve_state_pair(state, ml_even, ml_odd, n_even, n_odd, 'ml', &
                         &merge(fsc, fsc_base, l_final_prior_c), half_even, half_odd)
@@ -1181,7 +1180,7 @@ contains
 
     contains
 
-        !> A particle final's displays (decisions 17 and 18) from the inputs its record binds, under the final stem;
+        !> A particle final's displays from the inputs its record binds, under the final stem;
         !! their B goes to the record
         subroutine write_final_state_displays()
             use simple_vol_pproc_policy, only: write_final_displays
@@ -1201,7 +1200,7 @@ contains
             call m%kill
         end subroutine write_final_state_displays
 
-        !> A particle final (decision 16): the full-box pair from the base reduction's snapshot, M and the four
+        !> A particle final: the full-box pair from the base reduction's snapshot, M and the four
         !! curves of the full-box pair, the window (M, or the sphere), then the base pair from the same snapshot
         !! on that window. No particle is read again.
         subroutine solve_final_pairs()
@@ -1262,8 +1261,7 @@ contains
             fname = refine3D_state_vol_fbody(s)//'_final_'//trim(half)//'.raw'
         end function final_raw_file
 
-        !> Population-rule weights of one state's chain pair (class-average and
-        !! reconstruct3D partials note, Section 4.1). The chain's represented
+        !> Population-rule weights of one state's chain pair. The chain's represented
         !! population M(s) is read from the pair's manifest (a mass under a state
         !! weight set); with N(s) active
         !! updated rows and n(s) in the current sample, current *= s = u/f and
@@ -1599,9 +1597,9 @@ contains
                 &fmt_sci(odd_job%recop%get_realspace_diagonal(), 3))
         end subroutine prepare_atomic_prior_on_pair
 
-        !> The per-atom table beside the PDB carries the density model of detect_atoms (atomic_density_model.md): for
+        !> The per-atom table beside the PDB carries the density model of detect_atoms: for
         !! <fbody>_ATMS.pdb it is <fbody>_atoms.csv, whose widths (BFAC) shape the kernels while the amplitudes stay
-        !! free (ruling 4 of atomic_density_model.md: the loop's prior); for <fbody>_species.pdb it is
+        !! free (the loop's prior); for <fbody>_species.pdb it is
         !! <fbody>_species.csv, whose species-posterior intensity (POSTERIOR_INTENSITY) with BFAC and OCCUPANCY fixes
         !! the fitted model up to one scale. Columns are found by name; a PDB without a table keeps the position-only
         !! prior at one width
@@ -2267,7 +2265,7 @@ contains
             job%ready = .true.
         end subroutine prepare_regularized_half_job
 
-        !> decision 15 on the operator: the corrected curve goes only to a pair whose window is M voxel for voxel;
+        !> The corrected curve goes only to a pair whose window is M voxel for voxel;
         !! the curve taken is logged with the window's and M's digests
         subroutine check_final_prior_window( job )
             use simple_final_halfmaps, only: final_voxel_digest
@@ -2529,8 +2527,7 @@ contains
 
     !> Diagnostic only: report when the shells beyond the matching band carry
     !! more RMS amplitude than the band-edge shell, the regression signal of
-    !! the fixed-iteration solve's beyond-band excess (reconstruct3D_policy.md,
-    !! 'Beyond-band diagnostic'). Silent without a matching band.
+    !! the fixed-iteration solve's beyond-band excess. Silent without a matching band.
     subroutine report_beyond_band_excess( volume, params, state, half, solve_kind )
         type(image),      intent(in) :: volume
         type(parameters), intent(in) :: params

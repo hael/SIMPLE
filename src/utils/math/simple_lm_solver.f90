@@ -1,7 +1,6 @@
 !@descr: the library's Levenberg-Marquardt engine: damped Gauss-Newton steps on a client-supplied problem
 ! lm_solve owns the algorithm only (scaling and masking, the damped system, damping, acceptance, stops);
 ! the lm_problem client owns its point, its terms, its step limits, its trial point and its constraints.
-! The contract: doc/implementation_notes/planned/lm_optimizer.md, decisions 1, 3 and 6, rulings R3 and R4.
 module simple_lm_solver
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_defs,                   only: dp

@@ -84,7 +84,7 @@ type strategy3D_srch
     integer                          :: continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED !< final selected-reference route outcome
     logical                          :: view_active              = .false. !< the committed pose's view is refined (cont_view)
     type(view_solve)                 :: view !< the committed pose's view solve
-    real                             :: tilt_bound               = 0.      !< the tilts' bound, two grid spacings (decision 3 of polar_continuous_view.md)
+    real                             :: tilt_bound               = 0.      !< the tilts' bound, two grid spacings
     integer                          :: view_nsolved             = 0       !< the extras given the view solve (cont_view, topk > 1)
     integer                          :: view_ninserted           = 0       !< of them inserted as basins of their own after the merge
     integer                          :: view_nmerged             = 0       !< merged into another basin
@@ -172,7 +172,7 @@ contains
         ! create in-plane search objects
         self%nrots = self%b_ptr%pftc%get_nrots()
         ! the polar shift map under the key, the classic modes' own path (the probabilistic consumer reads its poses
-        ! from the table): no seed at the previous reference in any state count (ruling 20)
+        ! from the table): no seed at the previous reference in any state count
         self%l_map = self%p_ptr%l_centring .and. self%doshift .and. .not. str_has_substr(self%refine, 'prob')
         if( self%l_map )then
             self%l_sh_first = .false.
@@ -199,8 +199,8 @@ contains
             joint_lims(3,:) = [1.-2., real(self%nrots)+2.]
             call self%joint_inpl_optimizer%new_joint(self%b_ptr, joint_lims, self%p_ptr%maxits_sh)
         endif
-        ! the continuous view refinement of the committed pose: tilts within two grid spacings, 2 sqrt(4 pi/nspace)
-        ! (decision 3 of polar_continuous_view.md); the extras keep the joint solve above
+        ! the continuous view refinement of the committed pose: tilts within two grid spacings, 2 sqrt(4 pi/nspace);
+        ! the extras keep the joint solve above
         self%view_active    = self%p_ptr%l_cont_view .and. self%continuous_active .and. str_has_substr(self%refine, 'prob')
         self%view = view_solve()
         ! a tripwire: the key is validated on its route, so the solve it names is active there
@@ -395,7 +395,7 @@ contains
         enddo
     end subroutine inpl_srch_peaks
 
-    !> The screen and the refinement of the polar shift map (ruling 20) over the references scored at the stored shift,
+    !> The screen and the refinement of the polar shift map over the references scored at the stored shift,
     !! across states: the reference ref alone when given, else every scored reference, npeaks refined. A refined
     !! pose that beat its reference's stored-shift score replaces the reference's entry
     subroutine map_srch( self, npeaks, ref )
@@ -579,7 +579,7 @@ contains
     end subroutine refine_assignment_continuously
 
     !> The same local solve for one of the weighted insertion's extra poses, from the extra's own cell and shift, with
-    !! the view when the committed pose takes it (cont_view: the extras' basins, section 6 of polar_continuous_view.md),
+    !! the view when the committed pose takes it (cont_view: the extras' basins),
     !! the solve returned in vs; the particle's route status stays the committed pose's
     subroutine refine_extra_pose_continuously( self, ref, inpl, corr, sh, inpl_coord, inpl_valid, vs, seed_coord )
         class(strategy3D_srch), intent(inout) :: self
@@ -730,7 +730,6 @@ contains
 
     !> The pose of the view solve vs applied to the on-grid pose euler_grid of its cell (the cell's direction, the
     !! solve's in-plane angle): R = Rz(psi) T(w) R_ref from matrices, Rz(psi) the turn of euler_grid about the cell
-    !! (section 2 of polar_continuous_view.md)
     function view_pose( self, euler_grid, vs ) result( euler )
         class(strategy3D_srch), intent(in) :: self
         real,                   intent(in) :: euler_grid(3)

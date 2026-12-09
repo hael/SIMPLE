@@ -42,8 +42,8 @@ run overnight; high-level tests run only when explicitly selected with CTest.
 runs `scripts/run_fast_gate.sh` between `make` and `make install`. It first
 runs `scripts/simple_check.py test_registry`, `scripts/simple_check.py descr`,
 `scripts/simple_check.py flex_dag`, `scripts/simple_check.py guide_imports`,
-`scripts/simple_check.py omp_allocatable`, `scripts/simple_check.py cli_chain` and
-`scripts/simple_check.py submodule_linkage` (section 4.5), then
+`scripts/simple_check.py omp_allocatable`, `scripts/simple_check.py cli_chain`,
+`scripts/simple_check.py submodule_linkage` and `scripts/simple_check.py comment_refs` (section 4.5), then
 `ctest -L fast` with half the cores rounded up, then
 `scripts/simple_check.py ctest_budget`, which
 fails the build when an entry fails and only warns when the gate takes more
@@ -772,6 +772,10 @@ Before asking for a build:
   every thread a copy of such a variable, so what the construct writes to it is lost without a message;
   `class(T), allocatable` is shared (section 4.6). The fast gate runs it on every build, after checking that
   it still finds its own planted cases.
+- `python3 scripts/simple_check.py comment_refs` — no comment of a Fortran source refers to another document
+  (a `doc/` path, a `.md` name, a numbered decision, ruling, section or phase, a plan, a named policy or note,
+  a review); strings and code are not read. The fast gate runs it on every build, after checking that it
+  still finds its own planted cases and passes its clean ones. A path prefix limits the report to a folder.
 - The gate and the build run their Python scripts with the interpreter CMake
   found (`find_package(Python3 3.7 ...)` in the top-level `CMakeLists.txt`,
   `SIMPLE_PYTHON3` in the build's cache), never the `python3` on `PATH` (3.6 on

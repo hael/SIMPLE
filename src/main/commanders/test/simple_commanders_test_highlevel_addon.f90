@@ -211,16 +211,16 @@ contains
         ! blob: amplitude relative to the map maximum, width and position in A
         real, parameter :: BLOB_AMP    = 1.5, BLOB_SIGMA = 11., BLOB_POS(3) = [45., 25., 30.]
         ! floors: the map rows as before (worst observed run plus a margin, 0.05/0.03 corr, 1 A FSC). The
-        ! poses are held relative to the base alone (test-suite truth plan, Phase 5): the frozen particles'
+        ! poses are held relative to the base alone: the frozen particles'
         ! own pair pose error spreads 4.6-16.6 deg with the draw while the base map correlates at 0.93-0.95,
         ! so an absolute cohort floor (15 deg, at the median) tested the base, not the add-on. The ceiling
-        ! of the cohort's excess over the frozen particles is the floor rule's. The Phase 1 profile (the
+        ! of the cohort's excess over the frozen particles is the floor rule's. The first profile (the
         ! excess derived from its absolute rows: median 3.2 deg, robust spread 1.1, worst 5.02) gave 6.5;
         ! the test's own after-profile of 2026-10-18 (scratch/keep/profiles/phase5/after, 20 seed offsets
         ! at 8 threads) spreads wider: median 3.38 deg, robust spread 2.14, worst 5.89, admissible from
         ! 9.8; the control (the cohort's truth shuffled) gives median 23.9 deg, s 3.2, so at most 14.3.
         ! On the merged code (2026-10-19, scratch/keep/profiles/phase8/main at 8 threads and t1_a at one
-        ! thread, 20 seed offsets each; the ruling of 2026-10-18 asks for both, since refactoring runs check
+        ! thread, 20 seed offsets each; both, since refactoring runs check
         ! this entry at one thread) the excess is smaller: 8 threads median 0.49 deg, s 0.80, worst 1.80,
         ! admissible from 2.88; one thread median 0.11, s 1.10, worst 2.16, admissible from 3.40; the control
         ! gives median 28.6 and 28.5 deg (worst 26.3 and 24.7), so at most 21.4. The 10 deg ceiling stays
@@ -551,7 +551,7 @@ contains
         do i = 1, NPTCLS
             l_frz_row = i <= NMID
             if( l_frz_row ) l_frz_row = frz_proj%os_ptcl3D%get_state(i) > 0 .and. frz_proj%os_ptcl3D%get_updatecnt(i) > 0
-            ! the frozen rows are restored exactly (solve3D_addon policy); the 1.e-3 and 1.e-4 are round-off slack, not derived
+            ! the frozen rows are restored exactly; the 1.e-3 and 1.e-4 are round-off slack, not derived
             if( l_frz_row )then
                 frozen_inds = [frozen_inds, i]
                 l_same = l_same .and. all(abs(out_proj%os_ptcl3D%get_euler(i) - frz_proj%os_ptcl3D%get_euler(i)) < 1.e-3) &

@@ -22,7 +22,7 @@ implicit none
 
 integer, parameter :: FLEX_GATE_SEED = 202610063
 !> the per-state refinement: its seed, its iteration budget and how much the weighted map may trail the
-!! hard one in truth correlation (plan section 9); it runs with twice the FLEX modes' threads, the
+!! hard one in truth correlation; it runs with twice the FLEX modes' threads, the
 !! processors this serial entry reserves
 integer, parameter :: STATE_REFINE_SEED   = 202610071
 integer, parameter :: STATE_REFINE_MAXITS = 5
@@ -36,7 +36,7 @@ character(len=*), parameter :: SWEEP_SUPPORT = 'sweep_support.mrc'
 !! sub-classes each (ncls is the total; the project has no class averages, so every view is its own group,
 !! and CAVGS_MINPOP lets 60 particles hold three). The states are the fixture's compositional
 !! beta-galactosidase states (the tetramer, the tetramer less chain D, the A-B dimer), which differ by
-!! whole chains (ruling of 2026-10-18: blob states that differ in a lobe of about 6 % of the mass are
+!! whole chains (blob states that differ in a lobe of about 6 % of the mass are
 !! not a fair correctness case for flex_pca; blob states that each carry a large blob of their own
 !! were tried and give the pose-less sub-averages no orientation at the fit band);
 !! CAVGS_EXPANSION_LP is the fit band (8 A was tried: noisier poses, no better states)
@@ -45,7 +45,7 @@ integer, parameter :: CAVGS_NSTATES = 3
 integer, parameter :: CAVGS_NVIEWS  = 60
 integer, parameter :: CAVGS_NSUB    = 3
 integer, parameter :: CAVGS_MINPOP  = 20
-! the route's own minimum (refine3D_states_cavgs policy, section 2): 200 rows for the 10 % floor of 20
+! the route's own minimum: 200 rows for the 10 % floor of 20
 integer, parameter :: CAVGS_MIN_SUBAVGS  = 100
 integer, parameter :: CAVGS_NPAIRS       = 2000
 integer, parameter :: CAVGS_SEED         = 202610092
@@ -369,7 +369,7 @@ contains
         deallocate(truth, pc)
     end subroutine inspect_eigenvolume
 
-    !> The per-state refinement (plan section 9), on the shared-memory run's published project: each
+    !> The per-state refinement, on the shared-memory run's published project: each
     !! truth-matched state is refined by refine3D_auto state=X twice from that same parent, with the frozen
     !! FLEX weights and with the hard labels. The weighted map must correlate with its truth (same frame,
     !! low-pass 8 A) at least as well as the hard one, minus STATE_REFINE_MARGIN; the parent project must
@@ -486,7 +486,7 @@ contains
         deallocate(xrefine, cline, work)
     end subroutine refine_flex_state
 
-    !> The state sweep (refine3D_state_sweep.md, section 6): refine3D_auto without state= on the shared run's published
+    !> The state sweep: refine3D_auto without state= on the shared run's published
     !! project, hard and weighted, judged against the direct runs; the input project must stay byte-identical
     subroutine run_state_sweeps( root, nthr, truth_a, truth_b, shared, direct_corr, gate )
         class(string),          intent(in)    :: root, truth_a, truth_b
@@ -653,7 +653,7 @@ contains
                     call gate%metric(trim(tag)//': state'//int2str(s)//'_child_truth_correlation', corr_b, &
                         &direct(2) - STATE_REFINE_MARGIN, corr_b >= direct(2) - STATE_REFINE_MARGIN)
                 else
-                    ! a state matched to no truth (decision of Phase 0): reported
+                    ! a state matched to no truth: reported
                     call gate%report(trim(tag)//': state'//int2str(s)//'_child_truth_a_correlation', corr_a)
                     call gate%report(trim(tag)//': state'//int2str(s)//'_child_truth_b_correlation', corr_b)
                 endif
@@ -676,7 +676,7 @@ contains
         deallocate(xrefine, cline, input, merged, work)
     end subroutine sweep_states
 
-    !> A7 (decision 22): standalone postprocess on the merged parent with state= alone rewrites the displays of the
+    !> A7: standalone postprocess on the merged parent with state= alone rewrites the displays of the
     !! state's child final, its rec_final_state01 set, byte for byte at the sweep's thread count
     subroutine replay_sweep_state( merged_projfile, s, child_dir, nthr, tag, gate )
         use simple_postprocess_strategy, only: run_postprocess
@@ -723,7 +723,7 @@ contains
         call gate%check(trim(tag)//': postprocess state='//int2str(s)//' rewrites the child final''s displays byte for byte', same)
     end subroutine replay_sweep_state
 
-    !> The chain (refine3D_state_sweep.md, section 6): refine3D_local without state= from a sweep's merged parent. Each
+    !> The chain: refine3D_local without state= from a sweep's merged parent. Each
     !! state's record, rebound by the sweep, validates against the merged parent as that state, and for states 2 and up
     !! names the state's copies of the child's masks, with the bytes of its state-01 originals; the local sweep runs every
     !! state; a truth-matched state's local map correlates with its truth at least as well as the auto sweep's map
@@ -866,7 +866,7 @@ contains
         deallocate(xlocal, cline, source, merged, work)
     end subroutine chain_states
 
-    !> The flex-initialized sweep (refine3D policy, "State sweep"): refine3D_auto m_estimator=flex nstates=3 without
+    !> The flex-initialized sweep: refine3D_auto m_estimator=flex nstates=3 without
     !! state= on a copy of the state=0/1 phantom whose consensus map is the truth mean. flex_pca labels the sweep's copy
     !! and publishes at most three states with soft weights, each refined by its child; the input stays byte-identical,
     !! the merged parent's weight set validates, is no hard partition, every state with members is refined, its entries
@@ -997,7 +997,7 @@ contains
     end subroutine run_flex_init_sweep
 
     !> the states a sweep must refine: the hard labels with particles, or the weight set's states with a positive
-    !! applied weight on some row (the test's own reading of decision 4)
+    !! applied weight on some row (the test's own reading)
     function sweep_expected_states( project, l_flex ) result( states )
         class(sp_project), intent(in) :: project
         logical,           intent(in) :: l_flex

@@ -140,7 +140,7 @@ type :: xfsc_ctx_t
     logical                          :: l_any    = .false. !< ridge or writer live -> artifact state resident
     logical                          :: l_loaded = .false. !< artifact reloaded from disk (restart-complete series)
     logical                          :: l_paired = .false. !< this driver is the paired engine
-    integer                          :: v_reg    = 0       !< par.4 arms: 0 internal / 1 cross / 2 blend
+    integer                          :: v_reg    = 0       !< arms: 0 internal / 1 cross / 2 blend
     integer                          :: klo      = 6       !< low-resolution exemption index (reslim_ind analog)
     integer                          :: filtsz   = 0
     type(crossfsc_file), allocatable :: xf

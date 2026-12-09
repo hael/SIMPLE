@@ -1,5 +1,5 @@
 !@descr: flex_pca coupled M-step adapter and operator on the shared PCG recurrence
-!  Design: doc/implementation_notes/completed/flex_pca_envelope_support.md, 3.4. CG on the native-lattice basis u:
+!  CG on the native-lattice basis u:
 !  b = S^H y and T = S^H S from 2x-lattice KB deposits (scale OSMPL_PAD_FAC**3), Nyquist-ball band limit,
 !  hard support P, the per-voxel coupled divide on the kernel density kpk as preconditioner (padded layout).
 !  CG starts from zero; solve returns u.
@@ -29,7 +29,7 @@ real, parameter :: FLEX_MSTEP_KSCALE = real(OSMPL_PAD_FAC)**3
 real(dp), parameter :: FLEX_MSTEP_RIDGE_REL = 1.0d-8
 !> default Tikhonov term relative to the low-band mean density (production REC_LAMBDA)
 real, parameter :: FLEX_MSTEP_LAMBDA_REL_DEFAULT = 1.0e-3
-!> resampled support values below this are outside the hard domain (the note's 4.2 item 4; no larger
+!> resampled support values below this are outside the hard domain (no larger
 !! than the solver's REC_SUPPORT_DIV_MIN = 0.1)
 real, parameter :: FLEX_MSTEP_SUPPORT_FLOOR = 0.05
 
@@ -1517,7 +1517,7 @@ contains
 
     ! ---------------- envelope support (mskfile) ----------------
 
-    !> mskfile resampled to a target lattice under the note's 4.2 contract: Fourier crop, ringing
+    !> mskfile resampled to a target lattice: Fourier crop, ringing
     !! diagnostics (min/max/out-of-range fraction before clamping), clamp to [0,1], floor to exactly 0
     !! below FLEX_MSTEP_SUPPORT_FLOOR, occupancy of the box and of the mskdiam sphere on the native and
     !! the target lattice

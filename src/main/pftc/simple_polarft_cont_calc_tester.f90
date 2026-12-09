@@ -1,7 +1,7 @@
 !@descr: unit tests of the continuous view refinement on polar sections, a submodule of simple_polarft_cont_calc: T1, T2 and T4 of polar_continuous_view.md
 ! The 4-blob phantom of simple_pftc_inplane_tester, unmasked (its transform is analytic only without the mask). T1/T2:
 ! the B-spline section and its normal derivative at the 20 directions of the nspace=20 spiral against the analytic
-! transform, per shell, within twice the KB bank's errors frozen in Phase 0 (the plan's Progress). T4: the five-variable
+! transform, per shell, within twice the KB bank's frozen errors. T4: the five-variable
 ! gradient against central differences, the Gauss-Newton matrix against the central-difference Hessian at zero residual,
 ! each with a negative control; thread consistency of the per-thread cache; ns per section, B-spline against KB.
 submodule (simple_polarft_cont_calc) simple_polarft_cont_calc_tester
@@ -36,7 +36,7 @@ real, parameter :: CTRS(3,NBLOBS) = reshape([&
     & 5.0, -3.0, 10.0], [3,NBLOBS])
 real, parameter :: SIGMAS(NBLOBS) = [3.5, 4.0, 3.0, 3.8]
 real, parameter :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
-! T1/T2 (frozen in Phase 0, polar_continuous_view.md Progress): the 20 directions of the nspace=20 spiral, the judged
+! T1/T2 (frozen): the 20 directions of the nspace=20 spiral, the judged
 ! shells 2-17, and the KB bank's per-shell relative RMS errors of the section and of its normal derivative; floor 2x KB
 integer, parameter :: NSPACE_T12 = 20
 integer, parameter :: KJUDGE(2)  = [2, 17]

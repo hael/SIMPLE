@@ -580,9 +580,9 @@ contains
     !> Whether stage istage is omitted: its planned limit is behind the FRC=0.5 resolution the classes of
     !! FRC05_SKIP_PTCL_FRAC of the particles reached at the ends of the last two executed stages (the estimate
     !! held across a stage). Never the entry stage, the first SKIP_MIN_STAGE stages, the last stage of the
-    !! invocation or a stage without a planned limit (the gold-standard stage). Phase 1 ends at fixed iterations
-    !! (the extremal schedule's): an omitted phase-1 stage's iterations go to the phase-1 stage that follows; the
-    !! last phase-1 stage's and a phase-2 stage's are dropped.
+    !! invocation or a stage without a planned limit (the gold-standard stage). Phase-1 stages end at fixed
+    !! iterations (the extremal schedule's): an omitted phase-1 stage's iterations go to the next phase-1 stage;
+    !! the last phase-1 stage's and a phase-2 stage's are dropped.
     logical function solve2D_stage_behind_frc05( stage_parms, istage, start_stage, stop_stage, res05_hist, nhist, &
         &sigma2_anneal ) result( l_behind )
         type(stage_params), intent(in) :: stage_parms(:)

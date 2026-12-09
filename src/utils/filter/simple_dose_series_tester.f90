@@ -1,5 +1,5 @@
 !@descr: unit tests for the dose-series attenuation model, its dose curve, its accumulations and its cross-validation
-! Synthetic series on a small shell grid: the model of doc/implementation_notes/planned/dose_filter3D.md
+! Synthetic series on a small shell grid: the model
 ! is generated exactly, so every expectation here is a closed form, not a recorded run.
 submodule (simple_dose_series) simple_dose_series_tester
 use simple_test_utils ! assertions etc.

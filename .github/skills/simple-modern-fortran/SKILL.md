@@ -152,7 +152,7 @@ See `doc/refactoring_notes/completed/comment_novel_inventory_2026-09-30.md`.
 - A comment is self-contained: it never refers to another document. No `doc/`
   path, `.md` name, plan, policy, decision, ruling, section or phase number. Say
   what the reader of the code needs, in the comment; the documents point at the
-  code, not the code at them.
+  code, not the code at them. `scripts/simple_check.py comment_refs` (fast gate) reports each such comment.
 - Do not restate a policy note or list what the compiler knows (dependencies,
   routine lists, field lists).
 - When code changes, fix or delete the comments it falsifies. A comment that

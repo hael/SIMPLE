@@ -2,8 +2,7 @@
 ! Particle preparation, objectives and gradients, the gather against the PFTC projector, reference
 ! volumes and their files, batch preparation, the sigma owner and its continuous pass fallback, the
 ! per-shell sigma2 against the polar calculator (noise-only, model power, and the global sigma2 of
-! noisy particles) and the canonical sigma2 round trip. Test ids (E*, N*) are those of the
-! pose_cont refactoring plan, section 10.
+! noisy particles) and the canonical sigma2 round trip.
 submodule (simple_cartft_calc) simple_cartft_calc_tester
 use, intrinsic :: iso_fortran_env, only: real32, compiler_options
 use simple_test_cftc_fixture,      only: objective_gradient
@@ -57,8 +56,8 @@ integer, parameter :: SPK_NBLOCKS(4)      = [64, 256, 1024, huge(1)]
 real,    parameter :: SPK_NOISE_LEVELS(2) = [0.5, 4.]
 integer, parameter :: SPK_BANDS(2,2)      = reshape([2, SPK_KTO, 0, SPK_KTO], [2,2])
 ! the float32 cc kernel's tolerances against the double kernel (objective, gradient step, Gauss-Newton), twice the
-! largest errors of a 20-seed calibration at the production block: decision 4 of cont_cc_residual_kernel.md for -O3
-! (capped), ruling R8 without it (the simd sums then run serially and unfused, so they round differently)
+! largest errors of a 20-seed calibration at the production block: capped at their ceilings for -O3, uncapped
+! without it (the simd sums then run serially and unfused, so they round differently)
 real(dp), parameter :: SPK_CC_TOLS_O3(3)    = [5.12e-8_dp, 1.e-7_dp, 1.73e-7_dp]
 real(dp), parameter :: SPK_CC_TOLS_NOOPT(3) = [1.142e-7_dp, 2.644e-7_dp, 5.336e-7_dp]
 logical,  parameter :: SPK_CC_O3            = index(compiler_options(), '-O3') > 0
@@ -147,7 +146,7 @@ contains
         ! the calibration seed, then the two judged seeds; the tolerances, from the calibration at the production block,
         ! are four (objective, Gauss-Newton: at float32's floor) and two times its largest errors. The gradient is
         ! judged as the step it moves, H^-1 dg in radians and pixels (near the optimum the gradient itself vanishes),
-        ! against the ceiling of decision 5 of float32_kernels_and_pcg_precond.md
+        ! against a ceiling of 1e-7
         integer,  parameter :: SP_SEEDS(3) = [20261129, 20261130, 20261131]
         real(dp), parameter :: SP_TOLS(4)  = [1.42e-7_dp, 1.e-7_dp, 2.13e-7_dp, 4.39e-6_dp]
         character(len=*), parameter :: MEASURES(4) = [character(len=14) :: 'objective', 'gradient step', 'Gauss-Newton',&
@@ -225,7 +224,7 @@ contains
     !! from the truth, Gauss-Newton matrix, per block length; pose_normal_terms of a cc slot is the first at its block
     subroutine test_cc_kernel_single_precision()
         use simple_linalg, only: matinv
-        ! the judged seeds of decision 4 (the tolerances are SPK_CC_TOLS)
+        ! the judged seeds (the tolerances are SPK_CC_TOLS)
         integer,          parameter   :: CC_SEEDS(2) = [20261130, 20261131]
         character(len=*), parameter   :: MEASURES(3) = [character(len=13) :: 'objective', 'gradient step', 'Gauss-Newton']
         integer,          allocatable :: seed(:)
@@ -439,8 +438,8 @@ contains
     end subroutine test_sp_kernels_lm_decision
 
     !> The Gauss-Newton step of the production kernels against the double oracle's gradient (Richardson-extrapolated
-    !! central differences of oracle_objective), at and away from the truth: the step ceiling of decision 4 with an
-    !! oracle that shares no gather with the kernels (for cc without -O3, ruling R8's step tolerance)
+    !! central differences of oracle_objective), at and away from the truth: the step ceiling with an
+    !! oracle that shares no gather with the kernels (for cc without -O3, its looser step tolerance)
     subroutine test_sp_kernels_oracle_step()
         use simple_linalg, only: matinv
         real(dp),         parameter   :: STEP_CEILINGS(2) = [1.e-7_dp, SPK_CC_TOLS(2)]
@@ -1264,7 +1263,7 @@ contains
         call calc%kill
     end subroutine test_five_parameter_gradient
 
-    ! curvature scaling (cont_lm_acceleration.md, section 3.1): data filtered by shell at the
+    ! curvature scaling: data filtered by shell at the
     ! evaluated pose scale both kernels' Gauss-Newton blocks, against those for data equal to the
     ! model, by the |f|^2-weighted slope of data on model and the normalizer's change
     subroutine test_curvature_scale()
@@ -1340,7 +1339,7 @@ contains
 
     end subroutine test_curvature_scale
 
-    ! Gauss-Newton oracle (cont_lm_acceleration.md, section 7): where the data equal the model, both
+    ! Gauss-Newton oracle: where the data equal the model, both
     ! kernels' blocks are the objective's Hessian, here from second differences of objective values
     ! alone (the continuous gather has no jump to cross); cc, euclid; no CTF, CTF, phase-flipped
     subroutine test_gauss_newton_oracle()
@@ -1449,7 +1448,7 @@ contains
 
     end subroutine test_gauss_newton_oracle
 
-    ! the half-plane kernels (cont_lm_acceleration.md, stage 6) against the full-disk kernels they
+    ! the half-plane kernels against the full-disk kernels they
     ! replaced: a noisy Hermitian observation off its pose, cc and euclid, no CTF, CTF and flipped,
     ! bands from shell 2 and from the DC pixel; equal up to the rounding of single-precision models
     subroutine test_half_plane_kernels()
@@ -1566,8 +1565,8 @@ contains
         call calc%kill
     end subroutine test_half_plane_kernels
 
-    ! the sigma2 contribution from an evaluation's shell residual (cont_lm_acceleration.md, stage
-    ! 6c) against the sigma pass at the same pose, for euclid slots with bands from shell 2 and
+    ! the sigma2 contribution from an evaluation's shell residual
+    ! against the sigma pass at the same pose, for euclid slots with bands from shell 2 and
     ! from the DC pixel: equal up to rounding, sp outputs of dp sums of the same residuals
     subroutine test_sigma_from_shell_residual()
         real,     allocatable :: volume(:,:,:), from_pass(:), from_residual(:)
@@ -1615,7 +1614,7 @@ contains
         ! on-grid rotations map every sample to a lattice point; the third is off grid
         real, parameter :: EULERS(3,3) = reshape([0., 0., 0., 90., 90., 0., 17., 31., 23.], [3,3])
         ! off grid each gather errs by about 4e-3 per axis against the exact transform (a 1-D model of
-        ! both stencils on the padded grid, cont_lm_acceleration.md); their difference is below 2e-2
+        ! both stencils on the padded grid); their difference is below 2e-2
         real(dp), parameter :: OFFGRID_L2_TOL = 2.e-2_dp
         call build_test_volume(volume)
         call new_test_calc(calc, volume)
@@ -2051,7 +2050,7 @@ contains
         end do
     end function same_predictions
 
-    ! N8 (file): the reference-volume files of section 6.6 written from staged volumes and read
+    ! N8 (file): the reference-volume files written from staged volumes and read
     ! back give predictions identical, bit for bit, to references built from the same volumes,
     ! for every state and half; the header carries format version, box, state count, kfrom, kto
     ! and sampling, and the reader returns that band; the compatibility function is false for
@@ -2194,7 +2193,7 @@ contains
         end do
     end subroutine build_raw_particle
 
-    ! E13 (observation part, moved from the adapter tester in Phase 6): without the taper (a
+    ! E13 (observation part, moved from the adapter tester): without the taper (a
     ! unit taper) and at a zero stored shift the Cartesian observation of prepimg4align_cart is
     ! the established particle path (norm_noise_fft_clip_shift, ifft_mask_fft) on the full
     ! redundant disk, with the cropped sampling in its CTF parameters
@@ -2612,8 +2611,8 @@ contains
     ! Cartesian residual (prepimg4align_cart with the taper, cartft_calc%sigma_contribution)
     ! agrees with the polar one (prepimg4align's steps with the padding, polarize_oversamp,
     ! gen_sigma_contrib) within the standard error of a shell; without the taper their ratio
-    ! is the taper's noise-power factor in every shell. Criterion declared before the first run
-    ! (journal_phase_6.md): mean_s |d_s|/SE_s <= 1, max_s <= 3, SE_s = sqrt(2/n_s).
+    ! is the taper's noise-power factor in every shell. Criterion declared before the first run:
+    ! mean_s |d_s|/SE_s <= 1, max_s <= 3, SE_s = sqrt(2/n_s).
     subroutine test_polar_sigma_agreement()
         ! the box, sampling, mask and band of N6, so the polar calculator reuses its FFT plans
         ! (the fast tier's budget)

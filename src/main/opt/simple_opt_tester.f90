@@ -2,7 +2,7 @@
 ! The optimisers production builds through the factory: L-BFGS-B (shift searches, CTF estimation,
 ! cavg-quality learning) on a bounded quadratic, a direction-finding problem and Rosenbrock, differential
 ! evolution (CTF estimation) and the restarted simplex (volume symmetry search) on the quadratic, the
-! Levenberg-Marquardt 'lm' (L1-L6 of lm_optimizer.md), and the bookkeeping of the specification object.
+! Levenberg-Marquardt 'lm' (L1-L6), and the bookkeeping of the specification object.
 module simple_opt_tester
 use simple_test_utils ! assertions etc.
 use simple_defs ! sp, dp
@@ -454,10 +454,10 @@ contains
         call spec%kill
     end subroutine test_lbfgsb_rosenbrock
 
-    !---------------- Levenberg-Marquardt ('lm', lm_optimizer.md section 4) ----------------
+    !---------------- Levenberg-Marquardt ('lm') ----------------
 
     ! L1: Rosenbrock in residual form from the classic start reaches (1, 1) within 1e-6 (guessed); the
-    ! evaluations of L-BFGS-B on the same cost are reported, not gated. factr 1e7, pgtol 1e-8 (ruling R3)
+    ! evaluations of L-BFGS-B on the same cost are reported, not gated. factr 1e7, pgtol 1e-8
     subroutine test_lm_rosenbrock()
         class(optimizer), pointer :: opt => null()
         type(opt_factory) :: ofac
@@ -490,10 +490,10 @@ contains
         call spec%kill
     end subroutine test_lm_rosenbrock
 
-    ! L2 (review 1): the coupled quadratic on [0,10] x [-10,10] from (0,0) on the bound reaches the constrained
+    ! L2: the coupled quadratic on [0,10] x [-10,10] from (0,0) on the bound reaches the constrained
     ! minimum (0,-0.02) within 1e-6 (guessed) with a projected gradient below 1e-8; plain clipping (the
     ! engine with the box clip and no free hook) must fail it: the negative control. factr 0 (no relative
-    ! stop, as in L-BFGS-B), pgtol 1e-10 (ruling R3)
+    ! stop, as in L-BFGS-B), pgtol 1e-10
     subroutine test_lm_coupled_bound()
         class(optimizer), pointer :: opt => null()
         type(opt_factory)       :: ofac
@@ -539,7 +539,7 @@ contains
     end subroutine test_lm_coupled_bound
 
     ! L3, negative control: with the gradient's sign flipped, lm accepts no step and returns the start after
-    ! 8 rejections (1 + 8 evaluations). factr 1e7, pgtol 1e-5, L-BFGS-B's defaults (ruling R3)
+    ! 8 rejections (1 + 8 evaluations). factr 1e7, pgtol 1e-5, L-BFGS-B's defaults
     subroutine test_lm_flipped_gradient()
         class(optimizer), pointer :: opt => null()
         type(opt_factory) :: ofac
@@ -637,7 +637,7 @@ contains
         call spec%kill
     end subroutine run_moving
 
-    ! L5 (review 2): r = x + y - 1 has a singular curvature; lm reaches f < 1e-12 and x - y keeps its start
+    ! L5: r = x + y - 1 has a singular curvature; lm reaches f < 1e-12 and x - y keeps its start
     ! value (to rounding, 1e-12, guessed): the null direction gets no step. factr 1e7, pgtol 1e-8
     subroutine test_lm_rank_deficient()
         class(optimizer), pointer :: opt => null()
@@ -658,7 +658,7 @@ contains
         call spec%kill
     end subroutine test_lm_rank_deficient
 
-    ! L6 (ruling R4): r = x - 1 in two variables leaves y without gradient or curvature; lm reaches f < 1e-12,
+    ! L6: r = x - 1 in two variables leaves y without gradient or curvature; lm reaches f < 1e-12,
     ! y keeps its start value exactly, and the engine reports an accepted solve, not "no improvement".
     ! factr 1e7, pgtol 1e-8
     subroutine test_lm_null_coordinate()

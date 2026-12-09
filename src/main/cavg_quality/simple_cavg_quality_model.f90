@@ -42,8 +42,8 @@ character(len=*), parameter :: BUILTIN_MODEL_NAMES = CAVG_QUALITY_MODEL_CHUNK_DE
 !! 3 A-Nyquist band to its ring mean, which enters the nano bank raw: LAT_PEAK_MIN by default (set for recall, see
 !! its comment), the program's `thres` when given. The ratio is already normalized, so one threshold carries across
 !! datasets and needs no floor of lattice-free classes, which a trajectory with few out-of-focus stretches does not
-!! have. A learned nano model ranked the classes exactly as lattice_peak alone and was not promoted
-!! (nano_cavgs_rejection_report.md). The scale sets the probability's slope only: one tenth of a log10 unit.
+!! have. A learned nano model ranked the classes exactly as lattice_peak alone and was not promoted.
+!! The scale sets the probability's slope only: one tenth of a log10 unit.
 real, parameter :: NANO_LATTICE_PEAK_SCALE = 0.1
 
 
@@ -446,7 +446,7 @@ contains
     ! The particle sieve's preset. Its weights were fitted on class averages scored with the box's
     ! disc as the mask; since 5 October 2026 the sieve scores with its configured mask diameter
     ! (the picking references' in stream p05, the box default in p03; the disc when it is 0), so
-    ! the preset awaits a validation run (ptcl_sieve_policy.md, section 2).
+    ! the preset awaits a validation run.
     function sieve_model_spec() result( spec )
         type(cavg_quality_model_spec) :: spec
         spec%name                    = CAVG_QUALITY_MODEL_SIEVE_DEFAULT

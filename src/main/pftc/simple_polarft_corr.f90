@@ -1952,8 +1952,7 @@ contains
     end subroutine gen_corr_grad_for_rot_8_aln
 
     !> Evaluation of sigma2 noise particle contribution
-    !> Optional scale diagnostics at the SAME orientation (see
-    !> doc/implementation_notes/completed/drop_legacy_box_division.md, plan step 1):
+    !> Optional scale diagnostics at the SAME orientation:
     !>   ref_pow(k)  mean |CTF*ref|^2 per polar component in shell k
     !>   ptcl_pow(k) mean |ptcl|^2    per polar component in shell k
     !>   v           the euclid objective value at this orientation,

@@ -568,10 +568,9 @@ contains
     end function stage_refine3D_local_chain
 
 
-    !> The continuous pass of C8 and C19 (pose_cont=yes) is a refine=cont pass this strategy schedules
-    !! after every discrete pass over the same particle sample (Phase 9 of the pose_cont
-    !! refactoring): refine=cont with pose_cont=yes on the command line of refine3D names that
-    !! internal pass.
+    !> The continuous pass (pose_cont=yes) is a refine=cont pass this strategy schedules
+    !! after every discrete pass over the same particle sample: refine=cont with pose_cont=yes
+    !! on the command line of refine3D names that internal pass.
     subroutine check_followup_request( params )
         type(parameters), intent(in) :: params
         if( params%l_cont_followup ) &
@@ -2045,7 +2044,7 @@ contains
     !> one line per iteration with the master reconstruction wall time, its
     !! thread budget, the thread-seconds product and the master's peak RSS, so
     !! wall time, compute cost and memory read as separate quantities on both
-    !! backends (comparison protocol, policy section 12)
+    !! backends
     !> a search about the stored poses (prob_neigh_mode=geom), or keep_centring=yes, trusts their shifts: a run's first
     !! iteration keeps the centring widths the workflow before left
     pure logical function keeps_shift_state( params )

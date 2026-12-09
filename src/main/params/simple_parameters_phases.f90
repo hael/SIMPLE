@@ -884,7 +884,7 @@ contains
                 self%binwidth = binwidth_min
             endif
         endif
-        ! even working grids only (doc/policies/even_working_grid_policy.md); a box read from a
+        ! even working grids only; a box read from a
         ! plain stk= header is checked by the transform, so image utilities still take any image
         l_box_from_stk = cline%defined('stk') .and. .not. cline%defined('box')
         if( .not. l_box_from_stk )then
@@ -896,8 +896,8 @@ contains
         if( trim(self%prg%to_char()) == 'reconstruct3D' )then
             if( self%box_crop > self%box ) THROW_HARD('reconstruct3D box_crop cannot exceed the native box')
         endif
-        ! pose_cont: no|yes on refine3D (yes, the scheduled Cartesian followup, from Phase 9 of the pose_cont
-        ! refactoring); continuation uses refine3D_local, which derives refine
+        ! pose_cont: no|yes on refine3D (yes, the scheduled Cartesian followup);
+        ! continuation uses refine3D_local, which derives refine
         select case(trim(self%pose_cont))
             case('yes','no')
             case('only')
@@ -1048,7 +1048,7 @@ contains
                 self%l_prob_align_mode = .true.
             case DEFAULT
         end select
-        ! the representation switch of a pass, derived once (plan section 6.4)
+        ! the representation switch of a pass, derived once
         select case(trim(self%cont_prior))
             case('none','shift','pose')
             case DEFAULT
@@ -1069,8 +1069,8 @@ contains
             if( trim(self%prg%to_char()) == 'refine3D' .and. trim(self%refine) /= 'cont' ) &
                 &THROW_HARD('Cartesian prior requires refine=cont')
         endif
-        ! the continuous view refinement on polar sections (polar_continuous_view.md): the drawn pose of the local polar search,
-        ! one state, a bank that is the coarse grid itself (nspace_sub = nspace, decision 8)
+        ! the continuous view refinement on polar sections: the drawn pose of the local polar search,
+        ! one state, a bank that is the coarse grid itself (nspace_sub = nspace)
         select case(trim(self%cont_view))
             case('no','lbfgsb','lm')
             case DEFAULT
@@ -1177,7 +1177,7 @@ contains
         if( self%l_cont_view .and. .not. self%l_doshift ) THROW_HARD('cont_view refines the drawn pose with its shift: trs > 0')
         ! the polar shift map: a positive prior width is the key (the default), under the Euclidean objective, whose
         ! posterior the map draws (an explicit key under cc is refused); a run centres with it when its mode searches
-        ! shifts on the polar grid, a probability table or a classic mode (ruling 20), and a workflow's master carries
+        ! shifts on the polar grid, a probability table or a classic mode, and a workflow's master carries
         ! the key to the stages that do
         self%l_shift_map = self%shift_sigma > 0.01
         if( self%l_shift_map .and. self%cc_objfun /= OBJFUN_EUCLID )then

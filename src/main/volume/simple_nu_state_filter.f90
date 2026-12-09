@@ -1,7 +1,7 @@
 !@descr: assembly-owned nonuniform (NU) filtering of one state's half-map pair
 ! Run by the reconstruction master: bank from the base pair with the ML pair as optional
 ! auxiliary member (setup_nu_dmats), the automsk background (density, or valid NU evidence for automsk=nu),
-! _nu_filt references, _nu_locres, and the handoff (finest bank member). Contract: doc/policies/NU/nonuniform_filtering_policy.md.
+! _nu_filt references, _nu_locres, and the handoff (finest bank member).
 module simple_nu_state_filter
 use simple_core_module_api
 use simple_defs_automask, only: ORDER_ENVMASK_FBODY
@@ -313,7 +313,7 @@ contains
             real    :: raw_lp, populated_lp
             integer :: n_signal
             ! handoff = finest bank member, independent of which labels won voxels; the population statistics
-            ! are diagnostics (doc/policies/NU/nonuniform_filtering_policy.md section 12)
+            ! are diagnostics
             align_lp     = get_nu_filter_bank_finest_lp()
             raw_lp       = get_nu_filtmap_finest_selected_lp(min_assigned_pct=0.)
             populated_lp = get_nu_filtmap_finest_selected_lp(min_assigned_pct=0., &

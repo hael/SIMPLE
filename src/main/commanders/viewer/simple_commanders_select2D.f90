@@ -17,7 +17,7 @@ end type commander_select2D
 contains
 
     ! mkdir=no: nothing is written until Save selection, which makes <n>_selection/ in the input's workspace root
-    ! with the selected project, as prg=selection oritype=cls2D writes it (doc/implementation_notes/planned/select2D_viewer.md)
+    ! with the selected project, as prg=selection oritype=cls2D writes it
     subroutine exec_select2D( self, cline )
         use simple_parameters,      only: parameters
         use simple_sp_project,      only: sp_project
@@ -39,7 +39,7 @@ contains
         type(parameters) :: params
         type(chash)      :: job_descr
         call cline%set('mkdir', 'no')
-        ! parse accepts every key SIMPLE knows: refuse append= rather than ignore it (decision 14)
+        ! parse accepts every key SIMPLE knows: refuse append= rather than ignore it
         if( cline%defined('append') ) THROW_HARD('select2D has no append=: the class selection alone sets the particle states, as prg=selection append=no')
         call cline%set('oritype', 'cls2D')
         ! before params%new, so that a run without a display changes nothing

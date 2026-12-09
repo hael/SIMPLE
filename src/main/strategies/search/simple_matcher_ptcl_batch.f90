@@ -274,10 +274,10 @@ contains
     end subroutine prep_cart_batch_of_build
 
     !> Fill particle slots 1..nptcls of the Cartesian calculator, slot i from raw_imgs(i), in
-    !! one parallel loop, one particle per iteration (plan section 6.2): prepimg4align_cart on a
+    !! one parallel loop, one particle per iteration: prepimg4align_cart on a
     !! thread copy of the raw image (the input is left as read) with the stored shift on the
     !! cropped grid and the calculator's taper, then set_ptcl for euclid when the particles'
-    !! halves are present (the calculator holds the spectra, set_sigma2), for cc otherwise (C5). The soft-mask coordinates and Fourier maps of
+    !! halves are present (the calculator holds the spectra, set_sigma2), for cc otherwise. The soft-mask coordinates and Fourier maps of
     !! the cropped box are memoized here, serially. THROW_HARD when the calculator has fewer
     !! slots than nptcls.
     subroutine prep_cart_batch( cftc, nptcls, raw_imgs, noise_mask, box_crop, smpd_crop, mskrad, crop_shifts, &

@@ -1,7 +1,7 @@
 !@descr: the class student's alignment after prediction: one particle at its picked position against the teacher's class averages of a list of classes, every in-plane rotation and shifts over the disk, the best alignment kept
 ! The search is the classic searches' polar shift map (shiftmap_srch): the classes scored at the stored shift, a coarse
 ! map over the disk of three shift_sigma under its prior, the refinement from each class's best cell; a class keeps its
-! refined pose when it beats its stored-shift score, as the classic 2D search commits (doc/algorithms/class_student.md).
+! refined pose when it beats its stored-shift score, as the classic 2D search commits.
 module simple_class_student_align
 use simple_core_module_api, only: sp, dp
 use simple_error,           only: simple_exception

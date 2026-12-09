@@ -73,7 +73,7 @@ contains
     end function reprojection_model_available
 
     !> Remove the derived references of an iteration: the polar reprojection model and the
-    !! prepared Cartesian reference volumes (plan section 6.6; nothing else deletes them).
+    !! prepared Cartesian reference volumes (nothing else deletes them).
     subroutine remove_ref_section_files
         type(string) :: refs_even, refs_odd
         refs_even = refine3D_reproj_model_fname('even')
@@ -385,7 +385,7 @@ contains
         if( present(diag_halves) ) l_diag_halves = diag_halves
         l_nonuniform_mode    = params%l_nonuniform
         l_use_merged_nu_ref  = params%l_nonuniform_lpset .and. params%l_lpset .and. .not. l_diag_halves
-        ! both backends assemble the same _nu_filt products (doc/policies/NU/nonuniform_filtering_policy.md)
+        ! both backends assemble the same _nu_filt products
         vol_avg = params%vols(s)
         ! READ: try nonuniform refs first if requested, then regular refs, then average
         l_nu_refs_missing = .false.
@@ -580,7 +580,7 @@ contains
         end subroutine apply_automatic_envelope_to_refs
 
         !> Matching references take the spherical soft mask here; the automatic envelope follows after filtering
-        !! (assembly for NU products, apply_automatic_envelope_to_refs otherwise; doc/policies/3D/automasking_policy.md).
+        !! (assembly for NU products, apply_automatic_envelope_to_refs otherwise).
         subroutine mask_matching_reference( refvol )
             class(image), intent(inout) :: refvol
             call refvol%mask3D_soft(params%msk_crop, backgr=0.0)

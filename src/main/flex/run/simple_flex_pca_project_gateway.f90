@@ -277,9 +277,9 @@ contains
         deallocate(assigned)
     end subroutine write_discrete_state_project
 
-    !> The delivered state maps (box decision D9: the native box, as reconstruct3D does): reconstruct3D
+    !> The delivered state maps (the native box, as reconstruct3D does): reconstruct3D
     !! with m_estimator=flex from the weight set just published, in this process and directory, then
-    !! registered as the project's ordinary vol and FSC entries of every state (ruling 5); the vol and FSC
+    !! registered as the project's ordinary vol and FSC entries of every state; the vol and FSC
     !! entries of states it does not deliver, and an earlier release's vol_flex entries, are removed
     subroutine deliver_state_maps( params, build, nstates )
         use simple_commanders_rec,  only: commander_rec3D

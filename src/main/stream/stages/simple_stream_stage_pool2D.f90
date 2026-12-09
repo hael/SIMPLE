@@ -17,7 +17,7 @@
 !   be built, the pool's classified state is published instead, after the first
 !   iteration that leaves NPTCLS_FIRST3D selected or after FIRST_EXPORT_ITER. Later
 !   publications are the pool's, after each completed iteration from
-!   EXPORT_START_ITER (doc/policies/stream/stream_3D_ingestion_policy.md). The commander
+!   EXPORT_START_ITER. The commander
 !   (simple_commanders_stream_p06_pool2D) only normalises the command line and loops over
 !   iterate() until finished().
 !
@@ -804,7 +804,7 @@ contains
     end subroutine set_mskdiam
 
     ! From MSKDIAM_SWITCH_ITER the pool uses the mask diameter of the sieve's 2D, once, unless one
-    ! was given on the command line (decision 7 of the follow-up plan), which is kept; @p iter is
+    ! was given on the command line, which is kept; @p iter is
     ! the pool's latest iteration.
     subroutine apply_final_mskdiam( self, iter )
         class(stream_stage_pool2D), intent(inout) :: self

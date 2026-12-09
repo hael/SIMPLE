@@ -8,7 +8,7 @@
 !           objfun=euclid block; shared memory and two local workers must give identical state
 !           assignments, and the labels, populations, maps, path, poses and map-copy controls gate;
 !   cavgs   solve3D_cavgs nstates=3 on simulated images of the states imported as its class
-!           averages (import_cavgs; rulings of 2026-10-17 and 2026-10-18): 600 images of known state,
+!           averages (import_cavgs): 600 images of known state,
 !           view and shift, populations 50, 30 and 20 %, without CTF, each the average of an even and
 !           an odd half that are independent noise realisations; the state and pose of every imported
 !           image are judged;
@@ -16,10 +16,10 @@
 !   states  refine3D_states nstates=3 on a single-state solution: the true poses and the consensus
 !           map reconstructed from every particle in one state; flex_pca initializes the states and
 !           one prob_neigh march refines them;
-!   consensus  the route used on real data (ruling of 2026-10-18): single-state solve3D in C1 from
+!   consensus  the route used on real data: single-state solve3D in C1 from
 !           the particles, then refine3D_states nstates=3 on its solution, flex_pca initializing the
 !           states from it;
-!   labels  the state assignment alone (plan of 2026-11-04, multistate_posterior_state_draw.md): the
+!   labels  the state assignment alone: the
 !           true poses, labels drawn at random with balanced populations (the uniform labelling of
 !           refine3D's fresh multi-state start), the starting maps reconstructed from them, then one
 !           refine3D refine=prob block (nstates=3, 2 in hard_labels) at a fixed band, direction
@@ -35,7 +35,7 @@
 ! is resolved (an estimated state holds most of its particles: state 0 means exclusion) is checked in
 ! the states and consensus routes; in the de novo multi-state routes (shc, cavgs) it is decided by the
 ! early stages, which take the best-scoring state outright from random labels, and a single run may
-! miss it (ruling of 2026-10-18): there it is a success, which test=profile holds to the fraction of
+! miss it: there it is a success, which test=profile holds to the fraction of
 ! 20 seeds below, and the labels are reported. The default manual invocation runs the five routes;
 ! the registered CTest entry runs only suite=assignment.
 ! suite=<route> runs one, suite=<route>_identical a route on identical states, suite=hard_<route>
@@ -50,7 +50,7 @@ implicit none
 
 integer, parameter :: NSTATES = 3
 integer, parameter :: NPTCLS  = 3000
-! The class averages (ruling of 2026-10-18): about 600 in all, each with even and odd halves that are
+! The class averages: about 600 in all, each with even and odd halves that are
 ! independent noise realisations of the same state, view and shift, no CTF, small shift errors. Each
 ! half at SNR 2.5 makes the imported image (their average) SNR 5: 600 images of SNR 5 carry about
 ! the signal of the particle route's 3 000 particles of SNR 1
@@ -70,7 +70,7 @@ real,    parameter :: DOCK_LP                 = 10.
 real,    parameter :: DIFF_FRAC               = 0.1 !< the difference mask: where two truths differ by this fraction of the larger maximum,
 integer, parameter :: DIFF_DILATE             = 1   !< dilated by this many pixels
 ! The state labels of the de novo multi-state routes (shc, cavgs) are reported, a robustness profile: a
-! single run may merge or lose a state (ruling of 2026-10-18), so whether every true state is resolved
+! single run may merge or lose a state, so whether every true state is resolved
 ! is a success, held over 20 seeds by test=profile. The labels of the states and consensus routes are
 ! gated (below).
 ! Ceilings of the poses and shifts of the shc route from the profile of 2026-10-17
@@ -86,7 +86,7 @@ integer, parameter :: DIFF_DILATE             = 1   !< dilated by this many pixe
 real, parameter :: SHC_MAX_ROT_ERR = 2.5
 real, parameter :: SHC_MAX_SH_ERR  = 0.15
 ! Ceilings of the poses and shifts of the class-average route (cavgs), from its profile of 2026-10-18
-! (scratch/keep/profiles/phase5/ms_cavgs, 20 seed offsets at 8 threads, after the rulings of that day):
+! (scratch/keep/profiles/phase5/ms_cavgs, 20 seed offsets at 8 threads):
 ! median rotation error median 1.79 deg, s 0.35, worst 3.92, admissible from 4.27; median shift error
 ! median 0.091 px, s 0.013, worst 0.348, admissible from 0.361; random poses err by about 90 deg and
 ! zero shifts by about 0.6 px (the simulated shifts are uniform within one pixel). Both stay admissible on
@@ -96,7 +96,7 @@ real, parameter :: CAVGS_MAX_ROT_ERR = 4.5
 real, parameter :: CAVGS_MAX_SH_ERR  = 0.40
 ! The states route (refine3D_states) resolves every state in all 20 runs of its profile of
 ! 2026-10-18 (scratch/keep/profiles/phase5/ms_states, 8 threads, after the flex_pca population-floor
-! fix), so its labels, maps and poses are gated again (ruling of 2026-10-17), by the floor rule:
+! fix), so its labels, maps and poses are gated again, by the floor rule:
 ! adjusted Rand index median 1.000, s 0.0003, worst 0.9989, admissible to 0.9986 (floor 0.99; shuffled
 ! labels 0.00); accuracy and smallest per-state recall worst 0.9993-0.9997 (floors 0.99); largest
 ! population error worst 0.0003 (ceiling 0.01; a lost state errs by 0.2); discrimination margin median
@@ -110,15 +110,15 @@ real, parameter :: CAVGS_MAX_SH_ERR  = 0.40
 real, parameter :: STATES_MIN_ARI      = 0.99, STATES_MIN_ACC = 0.99, STATES_MIN_RECALL = 0.99
 real, parameter :: STATES_MAX_POP_ERR  = 0.01, STATES_MIN_MARGIN = 0.40
 real, parameter :: STATES_MAX_ROT_ERR  = 2.0,  STATES_MAX_SH_ERR = 0.10
-! The fractions of 20 seed offsets in which a de novo route must resolve every true state (ruling of
-! 2026-10-18): the count k observed in its profile less three binomial standard deviations
+! The fractions of 20 seed offsets in which a de novo route must resolve every true state:
+! the count k observed in its profile less three binomial standard deviations
 ! (sqrt(20 p (1-p)), p = k/20), rounded down, over 20. The profiles of 2026-10-19 at 8 threads
 ! (scratch/keep/profiles/phase8/msw_t8_<route>): shc 13 of 20, so 13 - 3 x 2.13 = 6.6, floor 6 (0.30);
 ! cavgs 9 of 20, so 9 - 3 x 2.22 = 2.3, floor 2 (0.10). The shuffled-label control resolved every
 ! state in none of the runs of either. In every run of both profiles the path assertions, the checks
 ! and the pose ceilings held, so the nightly keeps them as gates
 real, parameter :: SHC_RESOLVED_FLOOR = 0.30, CAVGS_RESOLVED_FLOOR = 0.10
-! The consensus route (ruling of 2026-10-18: gate what holds run to run by the floor rule) resolved
+! The consensus route (gated on what holds run to run, by the floor rule) resolved
 ! every true state in all 40 runs of its profiles of 2026-10-19 (scratch/keep/profiles/phase8/
 ! msw_t8_consensus and msw_t1_consensus, 20 seed offsets each at 8 threads and at one thread), so the
 ! resolution is checked in every run like the states route's. One state is often only partly
@@ -153,7 +153,7 @@ real, parameter :: CONSENSUS_MAX_ROT_ERR     = 2.5, CONSENSUS_MAX_SH_ERR = 0.15
 ! resolved in 13 of 20 runs (shuffled labels 0 of 20), so 13 - 3 x 2.13 = 6.6, floor 6 (0.30); the
 ! other 7 drained an estimated state in the flat iterations, merging two true states, as the argmin
 ! state rule of the code before the draw does at the three of those seeds checked (a drained state's
-! reseeding is out of scope: plan multistate_posterior_state_draw.md, section 6). As median, s, worst
+! reseeding is out of scope). As median, s, worst
 ! and the floor rule's bound: adjusted Rand index 0.9966, 0.0050, 0.744, to 0.739 (shuffled 0.00, +3s
 ! 0.004): floor 0.70; accuracy 0.999, 0.0015, 0.793, to 0.792 (collapsed predictor 0.50, the null's
 ! 99.9th percentile 0.40): floor 0.75; largest population error 0.001, 0.0015, 0.200, from 0.2015 (the collapsed
@@ -182,8 +182,8 @@ character(len=*), parameter :: SUITES = 'assignment, labels, cavgs, shc, states,
     &'hard_states, hard_consensus, cavgs_single, cavgs_as_particles'
 !> suite=cavgs_single (by hand): the single-state class-average start, solve3D_cavgs nstates=1 on the
 !! class averages of the tetramer alone, its poses and map reported; prob_athres= passed to the test is
-!! passed on (prob_athres=90 is the default before the ruling of 2026-10-18, 10 after it).
-!! suite=cavgs_as_particles (by hand, the control of the ruling of 2026-10-18): the same simulated
+!! passed on (prob_athres=90 is the earlier default, 10 the present one).
+!! suite=cavgs_as_particles (by hand, a control): the same simulated
 !! halves imported as 2*NCAVGS particles and solved by particle solve3D nstates=3
 real :: cavgs_prob_athres = 0.
 
@@ -611,8 +611,8 @@ contains
         call cl%kill
         deallocate(xcavgs, cl)
         ! stages 1-2 shc and 3 prob over 500 directions, 4 prob over 1 000, 5 prob and 6-7 prob_neigh
-        ! at the cap (multi-state stages 1-2 run shc as particle solve3D does: ruling of 2026-10-18;
-        ! prob_neigh from stage 6 as in single state: 2026-10-21); the single-state start is a
+        ! at the cap (multi-state stages 1-2 run shc as particle solve3D does;
+        ! prob_neigh from stage 6 as in single state); the single-state start is a
         ! measurement, its path not asserted
         if( nstates_run > 1 ) call check_path(tag, ['shc       ', 'prob      ', 'prob      ', 'prob      ', &
             &'prob_neigh'], [500, 500, 1000, 2500, 2500], nstates_run, gate)

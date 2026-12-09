@@ -724,7 +724,7 @@ contains
             endif
         endif
         ! The plateau exit, the same stages: neither FSC=0.5 nor FSC=0.143 has improved on the stage's best
-        ! nor the overlap risen for STAGE_PLATEAU_PATIENCE iterations, wherever the next limit lies (solve3D_policy.md sec. 3)
+        ! nor the overlap risen for STAGE_PLATEAU_PATIENCE iterations, wherever the next limit lies
         if( params%lpexit > TINY .and. res05_now > TINY .and. res143_now > TINY )then
             if( self%stage_plateau(params, res05_now, res143_now) .and. .not.converged )then
                 write(logfhandle,'(A,F7.3,A,F7.3,A,I0,A,I0,A)') '>>> STAGE PLATEAU EXIT, FSC=0.5/0.143 BEST ', &

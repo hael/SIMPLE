@@ -169,7 +169,7 @@ contains
         enddo
     end function weight_set_member_states
 
-    ! The state sweep (refine3D_state_sweep.md): each state refined in turn by the ordinary state=X workflow, started
+    ! The state sweep: each state refined in turn by the ordinary state=X workflow, started
     ! where a direct run starts (the entry directory) and run in its own directory inside this run's, with the generator
     ! state a direct run starts from; then every work project folded into this run's copy of the parent, written once.
     ! l_flex_init: flex_pca first labels the copy and publishes the state weight set the sweep refines (states_in empty).
@@ -324,7 +324,7 @@ contains
         enddo
         ! a copy names its source: it now names itself, in this directory
         call parent%update_projinfo(projfile)
-        ! each state's reference record bound to the merged project and the state (decision 9): every record is
+        ! each state's reference record bound to the merged project and the state: every record is
         ! checked before any is changed; a child without one keeps the legacy route
         do k = 1, nstates
             if( .not. parent%isthere_in_osout('vol', states(k)) ) cycle
@@ -452,8 +452,8 @@ contains
                     if( .not. l_local_view .or. cline%get_carg('prob_neigh_mode') /= 'state' ) &
                         THROW_HARD('refine3D_local requires geom, or state with cont_view active')
                 endif
-                ! the continuous view refinement searches the coarse grid itself: nspace_sub = nspace (decision 8 of
-                ! polar_continuous_view.md), 1,000 directions unless given
+                ! the continuous view refinement searches the coarse grid itself: nspace_sub = nspace,
+                ! 1,000 directions unless given
                 if( cline%defined('cont_view') )then
                     if( cline%get_carg('cont_view') /= 'no' )then
                         if( .not. cline%defined('nspace') ) call cline%set('nspace', 1000)
@@ -1218,7 +1218,7 @@ contains
         call cline%set('balance',         'none')
         call cline%set('lplim_crit',      0.5)
         call cline%set('incrreslim',      'no')
-        ! class-average volumes are filtered, never postprocessed (final_delivery_postprocessing.md, ruling C1)
+        ! class-average volumes are filtered, never postprocessed
         call cline%set('postprocess',     'no')
         ! overridable defaults
         if( .not. cline%defined('mkdir')          ) call cline%set('mkdir',          'yes')

@@ -211,7 +211,7 @@ contains
         self%l_sh_first   = s2D%do_inplsrch(self%iptcl_batch) .and. self%p_ptr%l_doshift &
             &.and. has_been_searched
         ! under the key no seed at the previous class: the candidates are scored at the stored shift and the map
-        ! locates the shift (ruling 20)
+        ! locates the shift
         self%l_map          = self%l_map_run .and. s2D%do_inplsrch(self%iptcl_batch)
         self%l_peaks_mapped = .false.
         if( self%l_map )then
@@ -340,7 +340,7 @@ contains
 
     end subroutine inpl_srch
 
-    !> The screen and the refinement of the polar shift map (ruling 20) over the classes scored at the stored shift, the
+    !> The screen and the refinement of the polar shift map over the classes scored at the stored shift, the
     !! previous one included, as the tables screen their rows: one refined for the committed pose, npeaks for the
     !! peaks, whose entries then are the only valid ones, as in the legacy peaks. A refined pose that beat its
     !! class's stored-shift score replaces the class's entry

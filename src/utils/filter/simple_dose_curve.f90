@@ -1,5 +1,4 @@
 !@descr: the measured dose curve dose_filter3D writes: per-window contrast and B-factor knots in dose, read per movie fraction
-! Model and file: doc/implementation_notes/planned/dose_filter3D.md, section 12
 module simple_dose_curve
 use simple_defs
 use simple_error,                  only: simple_exception

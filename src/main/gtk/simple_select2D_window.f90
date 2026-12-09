@@ -1,5 +1,5 @@
 !@descr: select2D's GTK 3 window: the class-average grid, sorting and selection, the display panel and saving the selection
-! An app on the shared GTK modules (doc/implementation_notes/planned/select2D.md, decisions 10-12): an image
+! An app on the shared GTK modules: an image
 ! grid fed by a delegate over the cls2D_selection and the stack_display, and a popover with sorting,
 ! select all/none and the display panel.
 module simple_select2D_window

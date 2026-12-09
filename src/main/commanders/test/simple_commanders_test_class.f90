@@ -208,11 +208,10 @@ use simple_parameters_tester,                 only: run_all_parameters_tests
 implicit none
 #include "simple_local_flags.inc"
 
-! Fast gate: the fifteen test=unit_<area> suites, one CTest entry each, label `fast`
-! (doc/refactoring_notes/completed/uniform_test_environment_refactoring.md, section 5.1): assertions
+! Fast gate: the fifteen test=unit_<area> suites, one CTest entry each, label `fast`: assertions
 ! through simple_test_utils, localhost only, no downloads or user data, one OpenMP thread.
 ! suite=<name> runs one sub-suite (suite=list names them); test=units runs every area (not the gate);
-! lib_<area> are nightly library suites (section 5.2.1); forked_process and gtk are label
+! lib_<area> are nightly library suites; forked_process and gtk are label
 ! `platform`. SIMPLE_UNIT_ORDER=reverse runs a table backwards: a differing result is a state leak.
 
 
@@ -646,8 +645,7 @@ contains
     end subroutine suites_stream
 
     !> nightly: the stream stages that run in-process, with the arguments the stream gives them
-    !! (Ruben's stream tests; optics assignment waits a minute for the stream watcher);
-    !! doc/refactoring_notes/planned/stream_area_tests_handover.md says what they should pin beyond counts
+    !! (Ruben's stream tests; optics assignment waits a minute for the stream watcher)
     subroutine suites_lib_stream( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n

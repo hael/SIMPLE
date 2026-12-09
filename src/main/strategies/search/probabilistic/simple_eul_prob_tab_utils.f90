@@ -73,7 +73,7 @@ end type prob_candidate
 !> The n_eff readout of the tables' posterior draws: the mean effective number of candidates exp(entropy) over a
 !! subsample of rows, at the draw's tempering factor (logged on the assignment line) and at beta 1 (the physical
 !! posterior, kept in the readout record). The rows are chosen from the global sample by rank, the same rows whatever
-!! the partitioning (plan section 5): the particle's rank in the sample, with the stride the global sample size over
+!! the partitioning: the particle's rank in the sample, with the stride the global sample size over
 !! PROB_NEFF_ROWS, every stride-th rank among the first PROB_NEFF_ROWS strides is wanted; a wanted row is kept when
 !! it holds at least PROB_NEFF_NMIN valid distances and a positive temperature, packed as distances above the row
 !! minimum with the particle's temperature (a row of two candidates lands on one of its best two at any factor and
@@ -104,8 +104,7 @@ end type prob_neff_readout
 !! over the n_eff readout's rows, the effective number of states exp(entropy) of the row's state marginal at the
 !! draw's factor and at 1, the largest state posterior at the draw's factor and, per state, the share of the
 !! block's tempered mass on entries the fill did not refine; over every row, the draws in the row mode's state.
-!! Sums and counts, so the parts' records add in part order (doc/implementation_notes/planned/
-!! multistate_posterior_state_draw.md, section 7)
+!! Sums and counts, so the parts' records add in part order
 type :: prob_state_readout
     integer               :: nstates       = 0    !< the requested states (indexed as the particles' labels); 0: no readout
     integer               :: nrows         = 0    !< rows of the n_eff subsample offered
@@ -129,7 +128,7 @@ type :: prob_state_readout
     procedure :: kill        => state_readout_kill
 end type prob_state_readout
 
-!> the per-part publication of the readouts an assignment prints (plan section 5): the counts, the insert report's
+!> the per-part publication of the readouts an assignment prints: the counts, the insert report's
 !! sums, the n_eff readout's kept rows and sums and the state readout, written by a distributed part as
 !! prob_readout_part<NN>.txt, read and summed by the master in part order, then reported as the owner reports its own
 integer, parameter :: PROB_READOUT_3D_DENSE = 1, PROB_READOUT_3D_NEIGH = 2, PROB_READOUT_2D_DENSE = 3, PROB_READOUT_2D_SPARSE = 4
@@ -1639,7 +1638,7 @@ contains
     end subroutine add_prob_readout
 
     !> the distributed master's merge of its parts' records in part order, reported as the owner reports its own
-    !! (plan section 5: sums and counts, never means of means) and returned in merged; the records are deleted after
+    !! (sums and counts, never means of means) and returned in merged; the records are deleted after
     !! the merge
     subroutine merge_prob_readouts( nparts, numlen, prob_beta, merged )
         integer,                      intent(in)  :: nparts, numlen
@@ -2287,7 +2286,7 @@ contains
         self%nsym   = 0
     end subroutine insert_cone_kill
 
-    !> The basins of one particle's view-refined poses (cont_view, topk > 1; section 6 of polar_continuous_view.md):
+    !> The basins of one particle's view-refined poses (cont_view, topk > 1):
     !! pose 0 the committed one, poses 1..n its refined extras (rotation matrices, stored shifts, scores exp(-loss),
     !! validity), linked when within state istate's cone of one another (single linkage: the map resolves them alike),
     !! each basin weighted by the posterior at temperature temp over the losses with its members' weights added; a basin

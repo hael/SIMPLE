@@ -194,7 +194,7 @@ contains
             call flush(logfhandle)
         end do
         call bandwidth_cv_adopt(states, bins, err, min_neff)
-        ! the adopted bandwidths rewrite every weight column: the labels follow the pruning ruling (D10),
+        ! the adopted bandwidths rewrite every weight column and the labels follow:
         ! a row is active when its weights sum above zero and is labelled by its largest weight
         do i = 1, sel%nptcls
             if( sum(states%weights(i,:)) > 0. )then
@@ -288,7 +288,7 @@ contains
     end subroutine apply_latent_deconvolution
 
     !> Drop every state whose effective sample size is below min_neff and compact the per-state arrays;
-    !! the weights then decide (pruning ruling): a row's label is its argmax over the kept states, PARTITION
+    !! the weights then decide: a row's label is its argmax over the kept states, PARTITION
     !! rows are renormalized over them, a row without kept weight is unassigned. At least two states survive.
     subroutine prune_underpopulated_states( min_neff, states )
         type(flex_state_set), intent(inout) :: states
@@ -387,7 +387,7 @@ contains
             end do
             call move_alloc(f2, states%kfloor)
         endif
-        ! the weights are authoritative (pruning ruling): a row with kept weight is relabelled by its
+        ! the weights are authoritative: a row with kept weight is relabelled by its
         ! argmax over the kept states (PARTITION rows renormalized over them), a row without is deselected
         nlost       = 0
         nrelabelled = 0

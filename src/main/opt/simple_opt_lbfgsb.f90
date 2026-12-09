@@ -1646,7 +1646,7 @@ contains
             !                                                              [ 0  I]
             !     The matrix K can be shown to be equal to the matrix M^[-1]N
             !       occurring in section 5.1 of [1], as well as to the matrix
-            !       Mbar^[-1] Nbar in section 5.3.
+            !       Mbar^[-1] Nbar in section 5.3 of [1].
             !
             !     n is an integer variable.
             !       On entry n is the dimension of the problem.

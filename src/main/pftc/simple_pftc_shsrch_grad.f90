@@ -265,7 +265,7 @@ contains
         self%ospec%fdfcostfun_8 => grad_shsrch_fdfcostfun
     end subroutine grad_shsrch_new_joint
 
-    !> The joint mode with the drawn pose's view (polar_continuous_view.md): (shift x, shift y, rotation index, tilt x,
+    !> The joint mode with the drawn pose's view: (shift x, shift y, rotation index, tilt x,
     !! tilt y) on the B-spline sections of build%pcont, raw Euclidean loss with the joint mode's shift prior; solver
     !! 'lbfgsb' or 'lm' (cont_view). The caller sets the drawn reference (pcont%set_view_ref) before minimize_joint.
     subroutine grad_shsrch_new_joint_view( self, build, lims, maxits, solver )

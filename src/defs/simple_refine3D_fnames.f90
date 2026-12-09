@@ -217,7 +217,7 @@ contains
     end function refine3D_reproj_model_diag_fname
 
     !> The prepared Cartesian reference volumes of every state for one half-set
-    !! (cart_refvols_even.bin, cart_refvols_odd.bin; plan section 6.6).
+    !! (cart_refvols_even.bin, cart_refvols_odd.bin).
     type(string) function refine3D_cart_refvols_fname( half ) result(fname)
         character(len=*), intent(in) :: half
         fname = string('cart_refvols')//half_suffix(half)//BIN_EXT

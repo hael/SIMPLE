@@ -570,8 +570,7 @@ contains
     end function distr_end_message
 
     !> The picking templates' low-pass limit (A) for class averages whose largest diameter is
-    !! @p diam_max (A): 0.15 of it, within [15, 30] A (follow-up plan, decision 6; the clamp was
-    !! inverted and always gave 15 A).
+    !! @p diam_max (A): 0.15 of it, within [15, 30] A.
     pure real function template_lowpass( diam_max )
         real, intent(in) :: diam_max
         real, parameter :: MSKDIAM2LP = 0.15, LP_FINEST = 15., LP_COARSEST = 30.

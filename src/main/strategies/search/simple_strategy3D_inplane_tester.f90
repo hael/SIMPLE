@@ -50,9 +50,9 @@ type, extends(forked_process) :: halfless_selection
     procedure :: execute => select_halfless
 end type halfless_selection
 
-! the continuous view refinement's recovery fixture (polar_continuous_view.md, Phase 2): the 4-blob phantom of
+! the continuous view refinement's recovery fixture: the 4-blob phantom of
 ! simple_pftc_inplane_tester (box 64, 1.3 A), the nearest of 1,000 cells, a particle 3 deg off in view, 17.3 deg in-plane
-! and (1.4, -0.6) px; the floor 0.25 deg in view is the plan's (guessed), the band fixed before the first run
+! and (1.4, -0.6) px; the floor 0.25 deg in view is a guess, the band fixed before the first run
 character(len=*), parameter :: VIEW_PHANTOM     = 'tmp_strategy3D_view_phantom.mrc'
 integer,          parameter :: VIEW_BOX         = 64
 integer,          parameter :: VIEW_NSPACE      = 1000
@@ -390,7 +390,7 @@ contains
     end subroutine test_inpl_cont_derivation
 
     !> the polar shift map's key: on by default under euclid in a polar mode with shifts, the classic modes
-    !! included (ruling 20); the legacy increment prior off under it (the review's T3); zero switches the key off and
+    !! included; the legacy increment prior off under it; zero switches the key off and
     !! gives the legacy prior back, as the stage controllers pass it
     subroutine test_key_derivation()
         class(parameters), allocatable :: params
@@ -868,7 +868,7 @@ contains
         pft = pft * cmplx(cos(ax * s(1) + ay * s(2)), sin(ax * s(1) + ay * s(2)), kind=sp)
     end subroutine shift_half_ring
 
-    !> One convention for the table's increments (review R1): every increment is in the particle's axes. The window
+    !> One convention for the table's increments: every increment is in the particle's axes. The window
     !! path writes minimize(sh_rot=.true.), the optimizer's shift rotated from the reference's axes at the rotation it
     !! was found at; the map path writes the drawn cell rotated the same way; the consumer adds the increment to the
     !! stored shift unconverted
@@ -939,7 +939,7 @@ contains
         call del_file(PHANTOM)
     end subroutine test_table_increment_axes
 
-    !> Phase 4's pin: the map-initialised refinement (the window map's mode, then the L-BFGS from its cell in a box of
+    !> The map-initialised refinement (the window map's mode, then the L-BFGS from its cell in a box of
     !! one map step about it, minimize_in_cell) reaches the lattice-initialised search's optimum on the
     !! white-reference fixture, at the same rotation; the calls of the fills (shiftmap_srch), under euclid
     subroutine test_map_initialised_refinement()
@@ -1017,7 +1017,7 @@ contains
         call del_file(PHANTOM)
     end subroutine test_map_initialised_refinement
 
-    !> The review's T1: the continuous route's joint domain contains the incoming pose. A pose found on a disk beyond
+    !> The continuous route's joint domain contains the incoming pose. A pose found on a disk beyond
     !! the window (the white-reference fixture shifted by S_TRUE, refined within +-8 px) goes through the committed
     !! pose's continuous route under trs = 2: it comes back unclipped and scored no worse than itself
     subroutine test_continuous_seed_beyond_window()
@@ -1277,11 +1277,11 @@ contains
         call del_file(PHANTOM)
     end subroutine test_solved_row_frame
 
-    !> The review's M2: a reconstruction observation is the same whether its record is kept or the particle is read
+    !> A reconstruction observation is the same whether its record is kept or the particle is read
     !! again. The search preparation of a particle on the disk normalises it under the box's mask and notes the choice
     !! (note_obs_mask); its record (the prepared transform's unshifted crop) equals the reread through
     !! prep_rec_observation_ptcl, which the ordinary mask would not give (an off-centred Gaussian on a structured
-    !! background, as the review's probe); a particle in its window notes the ordinary mask
+    !! background); a particle in its window notes the ordinary mask
     subroutine test_rec_observation_mask()
         character(len=*), parameter   :: PHANTOM = 'tmp_strategy3D_inplane_tester_phantom.mrc'
         type(builder),    target      :: b

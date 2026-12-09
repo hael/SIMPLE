@@ -1263,7 +1263,7 @@ contains
     end subroutine absolutize_project_stack_paths
 
     !> fix_projfile: bring a project written before release 4 to the current
-    !! stack-index contract (doc/policies/project_stack_indexing_policy.md). Stack
+    !! stack-index contract. Stack
     !! ranges and particle stkind are repaired from the project rows. The physical
     !! indices (nptcls_stk, indstk) are only repaired where they can be proven: a
     !! stack row without nptcls_stk gets the image count from its file header, and

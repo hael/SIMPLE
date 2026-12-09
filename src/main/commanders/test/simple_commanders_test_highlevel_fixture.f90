@@ -2,7 +2,7 @@
 ! The blob family in its three modes, each built twice (the second build must come from the cache),
 ! with the exact state counts and what each mode promises its project holds; the compositional and
 ! conformational beta-galactosidase states, each truth holding its declared point group and not the
-! next larger one. Its own entry (ruling of 2026-10-17): these checks are not simulate_particles'.
+! next larger one. Its own entry: these checks are not simulate_particles'.
 submodule (simple_commanders_test_highlevel) simple_commanders_test_highlevel_fixture
 use simple_test_gate,          only: test_gate
 use simple_test_state_fixture, only: state_fixture, FIX_SEARCH, FIX_KNOWN, FIX_VIEWS, point_group_check
@@ -11,7 +11,7 @@ implicit none
 #include "simple_local_flags.inc"
 
 !> the declared group holds when the truth correlates with itself above this under its operators
-!! the test-suite truth plan's bar; measured 0.995 for the tetramer under D2 and 0.996 for the dimer under C2
+!! (measured 0.995 for the tetramer under D2 and 0.996 for the dimer under C2)
 real, parameter :: MIN_CC_GROUP = 0.99
 !> the next larger group is broken when its extra operator lowers the self-correlation by at least
 !! this below the declared group's: relative, so that a state broken by a small rotation (whose

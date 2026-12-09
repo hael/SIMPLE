@@ -584,7 +584,7 @@ contains
     !! sigma2/w_i, accumulate one at a time (the per-particle noise matrix it replaces)
     subroutine test_half_spectrum_weights()
         integer, parameter :: NP = 6
-        ! not derived (global_sigma2_only.md)
+        ! not derived
         real(dp), parameter   :: RELTOL = 1.e-4_dp
         integer,  allocatable :: even_ids(:), odd_ids(:)
         complex,  allocatable :: planes(:,:,:), clean_planes(:,:,:), b(:,:,:), bi(:,:,:), bsum(:,:,:)

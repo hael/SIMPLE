@@ -103,7 +103,6 @@ contains
                 fname = FILT_DIR//'frame_'//int2str_pad(s,numlen)//MRC_EXT
                 call avgimg%write(fname)
                 ! Retain these return-handoff fields for Nanotation's exported image paths.
-                ! Contract: doc/policies/tseries_tracking_external_gui_contract.md
                 call spproj%os_mic%set(s, 'track_fname', simple_abspath(fname))
                 call spproj%os_mic%set(s, 'fromt', s)
                 call spproj%os_mic%set(s, 'tot', min(s + GRPFREQ - 1, nframes))

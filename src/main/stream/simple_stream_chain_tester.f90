@@ -3,7 +3,7 @@
 ! MODULE: simple_stream_chain_tester
 !
 ! PURPOSE:
-!   Decision 19 of the 5 October 2026 stream fix plan. Each test drives the
+!   Each test drives the
 !   production stage types in one process, without the master: every stage is
 !   made with its own new(), on its commander's command-line defaults (the
 !   commanders' set_*_cline routines), in a folder of its own in the fixture.

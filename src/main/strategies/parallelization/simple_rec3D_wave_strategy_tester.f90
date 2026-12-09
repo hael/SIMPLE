@@ -7,7 +7,7 @@
 ! sqrt(2 lambda D) = 2.7 A, so the band from 2.7 A to Nyquist is where the flat model loses the curvature.
 ! reconstruct3D_wave with wave_model=rytov at ewald=neg must beat, in that band (the FSC of the half-map mean
 ! against the truth, in a soft sphere), both its own flat start (the PCG map under the same prior and support)
-! and the solve with the wrong curvature sign (plan section 5.1, library tier).
+! and the solve with the wrong curvature sign.
 module simple_rec3D_wave_strategy_tester
 use simple_defs,           only: PI
 use simple_type_defs,      only: ctfparams, CTFFLAG_YES

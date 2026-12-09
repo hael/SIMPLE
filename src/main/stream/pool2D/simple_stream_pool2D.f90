@@ -3,7 +3,7 @@
 ! MODULE: simple_stream_pool2D
 !
 ! PURPOSE:
-!   The 2D pool of stream p06 (doc/policies/stream/pool2D_policy.md). p06 holds
+!   The 2D pool of stream p06. p06 holds
 !   an empty pool from its start (new), hands it the sets it imports
 !   (append_sets) and starts it at the first import (start). Each pass then
 !   takes back a completed iteration (update_status, update), sets up and
@@ -70,7 +70,7 @@ end type stream_pool2D_stats
 
 type :: stream_pool2D
     private
-    ! allocatable (compile-time policy), allocated in new and released in kill
+    ! allocatable, allocated in new and released in kill
     type(cmdline),            allocatable :: cline_refine2D  ! the iterations' command line
     type(sp_project),         allocatable :: proj            ! the pool: every imported particle
     type(sp_project),         allocatable :: history(:)      ! the last POOL_NHISTORY completed iterations, a ring (history_slot)
@@ -510,7 +510,7 @@ contains
         spproj%os_cls2D = self%proj%os_cls2D
         ! the new particles get a populated class, drawn reproducibly
         if( self%iter >= 2 ) call draw_new_classes(spproj, nptcls2update, self%iter, self%ncls)
-        ! the sampled stacks are the update set (decision 5): every particle of the sample is
+        ! the sampled stacks are the update set: every particle of the sample is
         ! updated, the others keep their parameters; only the user's update_frac thins the sample,
         ! and then the class averages are not centered
         call self%cline_refine2D%delete('update_frac')
@@ -1141,7 +1141,7 @@ contains
         call img_pad%kill
     end subroutine rescale_cavgs
 
-    !> Ends the pool and writes its final project (pool2D_policy.md section 10): from the last
+    !> Ends the pool and writes its final project: from the last
     !! complete iteration, or, before the first, the raw project of every imported particle, both
     !! with the newest optics map's groups (with @p optics_dir); then cleans up. The history of
     !! completed iterations, a full copy of the pool each, serves only snapshots and goes first, so

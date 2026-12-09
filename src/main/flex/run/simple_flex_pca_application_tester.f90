@@ -214,7 +214,7 @@ contains
 
     !> With SIMPLE_FLEX_AB_DIR set, the arm's embedding file and its published weights and hard labels
     !! are kept there as <tag>_embedding.bin and <tag>_weights.txt (row: label, then one weight per
-    !! state), so two trees can be compared (the FLEX A/B of the flex_on_simple plan, section 8.2)
+    !! state), so two trees can be compared
     subroutine ab_dump( tag, weights, labels )
         use simple_fileio, only: simple_copy_file
         character(len=*), intent(in) :: tag

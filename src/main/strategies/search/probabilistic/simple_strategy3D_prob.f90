@@ -204,7 +204,7 @@ contains
         enddo
     end subroutine resolve_extra_poses
 
-    !> The particle's extra poses under cont_view (section 6 of polar_continuous_view.md): each of the table's top
+    !> The particle's extra poses under cont_view: each of the table's top
     !! candidates takes the view solve from its own cell and shift; the committed pose (the project's, after commit_view)
     !! and the valid refined extras are merged into basins within the insertion cone of one another (merge_view_basins);
     !! each basin enters at its best pose with its members' posterior weights added, and the committed pose becomes

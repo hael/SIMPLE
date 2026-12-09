@@ -3,8 +3,7 @@
 ! class that stays selected (select2D has no append, so it takes its class's state). A session saves a selection,
 ! then prg=selection append=no runs in process on the same input with the same 0/1 states; the two projects must
 ! agree but for the folder and the jobproc row of the job. The input sits in a numbered run folder (the selection
-! goes beside it) or in a plain folder (the selection goes inside it)
-! (doc/implementation_notes/planned/select2D_viewer.md, decisions 12, 13 and 14).
+! goes beside it) or in a plain folder (the selection goes inside it).
 module simple_select2D_tester
 use simple_test_utils
 use simple_error,           only: simple_exception

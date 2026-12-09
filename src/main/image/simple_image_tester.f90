@@ -1,8 +1,7 @@
 !@descr: unit tests for the image class and the Fourier projector (simple_image, simple_projector)
 ! Expected values are closed forms or exact array operations written here; the image files are
 ! removed at the end.
-! The padding tests pin the contract of doc/refactoring_notes/completed/image_rmat_padding_encapsulation.md
-! (section 2): in real space the padding of the in-place FFT buffer holds zeros.
+! The padding tests pin the contract: in real space the padding of the in-place FFT buffer holds zeros.
 module simple_image_tester
 use, intrinsic :: ieee_exceptions, only: ieee_get_flag, ieee_set_flag, ieee_divide_by_zero
 use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_is_nan
@@ -1174,7 +1173,7 @@ contains
 
     end subroutine test_file_roundtrip
 
-    ! round trips at the sizes where a file layout changes (policy, section 4.5): a SPIDER header is
+    ! round trips at the sizes where a file layout changes: a SPIDER header is
     ! labrec records of 4*nx bytes and at least 1024 bytes, so boxes below 13 and below 43 and boxes
     ! above 256 lay it out differently; odd and non-square images and volumes, stacks of three, in both formats.
     ! The pixel values are integers below 2**24, exact in single precision and distinct per pixel

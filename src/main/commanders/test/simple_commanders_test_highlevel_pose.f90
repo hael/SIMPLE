@@ -5,8 +5,7 @@ implicit none
 
 contains
 
-    !> The pose student's nightly route (doc/implementation_notes/completed/learned_pose_state_assignment.md,
-    !! section 10 tier 6 and ruling R3 item 7): the split-half protocol in miniature on 2 000 simulated particles
+    !> The pose student's nightly route: the split-half protocol in miniature on 2 000 simulated particles
     !! of the blob phantom of the multi-state test fixture (one state, asymmetric, SNR 1, no shift) with their truth
     !! poses. The training half trains the student against the truth map, the test
     !! half is predicted from blank poses, the neighbourhood search (prob_neigh geom) aligns every test particle

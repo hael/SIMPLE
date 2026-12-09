@@ -6,7 +6,6 @@
 ! ingestion staged without coarse 2D). A chunk exists once its project is written (by temporary
 ! and rename); what it took is listed in its folder before that (CHUNK_MICS, CONSUMED_COARSE), so
 ! a restart can redo whatever followed. Chunk ids continue past the highest folder on disk.
-! Contract: doc/policies/sieving_and_rejection/ptcl_sieve_policy.md
 module simple_ptcl_sieve
 use simple_defs,            only: logfhandle, CWD_GLOB, JPEG_DIM
 use simple_error,           only: simple_exception
@@ -119,7 +118,7 @@ type :: chunk2D_state
     logical                    :: failed             = .false.
 end type chunk2D_state
 
-! What the sieve reads, filled by the stage that drives it (stream fix plan, decision 12): the
+! What the sieve reads, filled by the stage that drives it: the
 ! mask diameter (A) chunks are classified and scored with (0: the box's disc), the starting
 ! low-pass limit (0: the chunks' solve2D derives it), the chunk jobs' resources and queue
 ! partition (empty: the environment's), the mode, the compatibility references, and the tier
@@ -176,7 +175,7 @@ type :: ptcl_sieve
     type(class_compatibility)        :: fine_compatibility_model
     type(chunk2D_coarse_defaults)    :: coarse_defaults
     type(chunk2D_fine_defaults)      :: fine_defaults
-    type(qsys_env),      allocatable :: qenv       ! new..kill (compile-time policy)
+    type(qsys_env),      allocatable :: qenv       ! new..kill
     type(string)                     :: outdir_chunks_coarse
     type(string)                     :: outdir_chunks_fine
     type(string)                     :: completedir
@@ -1616,8 +1615,8 @@ contains
         call model%init_preset(CAVG_QUALITY_MODEL_SIEVE_DEFAULT)
         write(logfhandle,'(A,A,A,I6,A,L1,A,A,A,A)') '>>> ', label%to_char(), ' # ', chunk%id, &
             ' USING REJECTION MODEL=', self%model_rejection_enabled, ' NAME=', trim(model%name), ' CONTEXT=', trim(model%context)
-        ! scored with the configured mask diameter, or the box's disc when it is 0 (stream fix plan,
-        ! decision 7); the relational feature's mask radius needs the class averages' pixel size
+        ! scored with the configured mask diameter, or the box's disc when it is 0;
+        ! the relational feature's mask radius needs the class averages' pixel size
         call spproj%get_cavgs_stk(stk_score, ncls_score, smpd_score)
         allocate(quality)
         if( self%model_rejection_enabled ) then
@@ -1881,7 +1880,7 @@ contains
             if( fname == string(FINAL_INGESTION_MARKER) ) cycle
             if( fname == string(FRCS_FILE) ) cycle
             if( fname == string(SIGMA2_STATE_FNAME) ) cycle
-            ! what the chunk took: a restart rebuilds chunked_mics.txt from it (policy section 4)
+            ! what the chunk took: a restart rebuilds chunked_mics.txt from it
             if( fname == string(CHUNK_MICS)      ) cycle
             if( fname == string(CONSUMED_COARSE) ) cycle
             if( fname_keep_last_iter_jpeg%strlen() > 0 .and. fname == fname_keep_last_iter_jpeg ) cycle
@@ -2400,7 +2399,7 @@ contains
     ! flag on the last chunk made could reach the pool before an earlier chunk still running, and the
     ! pool would publish its final result without that chunk's particles. Written in the cycle that
     ! hands off the last chunk (collect_and_reject runs first), it follows every chunk's hand-off,
-    ! and the pool takes final sets last (pool2D_policy.md). New chunks after a retraction change the
+    ! and the pool takes final sets last. New chunks after a retraction change the
     ! name, so the next final ingestion hands on a new one.
     subroutine hand_off_final_set( self, project_list )
         class(ptcl_sieve), intent(inout) :: self
@@ -2667,7 +2666,7 @@ contains
         call simple_rename(CHUNKED_MICS//'.tmp', CHUNKED_MICS)
     end subroutine write_chunked_mics
 
-    !> stops unless the records marked included are a prefix of @p project_list (the rule of policy section 6.1)
+    !> stops unless the records marked included are a prefix of @p project_list
     subroutine check_included_prefix( project_list )
         type(rec_list), intent(in) :: project_list
         logical, allocatable :: included(:)

@@ -33,7 +33,7 @@ public :: run_all_rec3D_service_lib_tests
 integer, parameter :: NTHR    = 4
 integer, parameter :: NSTATES = 2
 real,    parameter :: CORR_LP = 8.0 !< same-frame low-pass of the map correlations (A)
-! the margin of the flex-on-SIMPLE plan, measured weighted minus hard -0.0001 to +0.0004; MASS_RELTOL is not derived
+! the weighted map may correlate CORR_MARGIN below the hard one; MASS_RELTOL is not derived
 real, parameter :: CORR_MARGIN = 0.01
 real, parameter :: MASS_RELTOL = 1.e-5
 ! beside a weight of one, a weight outside the particle's 95% of energy: it makes no member
@@ -514,7 +514,7 @@ contains
             call assert_true(file_exists(string('automask3D_state')//state_id//'.mrc'), 'nu final keeps the density envelope')
         enddo
         ! A density final with ML: the base and regularized pairs are solved on M, the published mask of the
-        ! full-box pair (decision 27): the base pair equals the CLI's cold solve on that mask as mskfile.
+        ! full-box pair: the base pair equals the CLI's cold solve on that mask as mskfile.
         call make_project('final_density_ml', [(conformer(i),i=1,FLEX_PHANTOM_NPTCLS)])
         params%box_crop = params%box
         call stage%set('automsk','density')
@@ -542,7 +542,7 @@ contains
         call project%kill
     end subroutine test_native_final_support
 
-    !> A7 (decision 22): standalone postprocess, given the project and the state alone, rewrites a postprocess=yes
+    !> A7: standalone postprocess, given the project and the state alone, rewrites a postprocess=yes
     !! final's displays byte for byte, also for a final whose mskdiam is 16 A from the one it would take itself
     !! (the record's NU sphere, not the command line's); a record with another working map digest binds nothing
     subroutine test_final_replay()
@@ -719,7 +719,7 @@ contains
 
     !> A8, stale names, on the explicit-B final above: postprocess=no after postprocess=yes leaves the set without
     !! displays and NA B fields, postprocess=yes again the full set; the state restaged with an envelope at most 0.4
-    !! (no usable mask) and its unmasked display leaves the no-mask set and record of decisions 20 and 21
+    !! (no usable mask) and its unmasked display leaves the no-mask set and record
     subroutine test_final_set_stale( params, project, stage, rec )
         use simple_parameters,       only: parameters
         use simple_final_rec,        only: calc_final_rec
@@ -782,7 +782,7 @@ contains
         call m%kill
     end subroutine test_final_set_stale
 
-    !> A8: the rec_final_stateSS* names in the working directory are exactly decision 20's set for a final with
+    !> A8: the rec_final_stateSS* names in the working directory are exactly the set for a final with
     !! (l_mask) a usable mask, (l_pp) postprocess=yes and (l_nu) an NU display, mirrors on; and no retired name exists
     logical function final_set_is( s, l_mask, l_pp, l_nu ) result( ok )
         use simple_syslib,       only: simple_list_files

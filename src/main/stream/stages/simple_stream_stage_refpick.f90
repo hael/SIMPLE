@@ -99,7 +99,7 @@ character(len=*), parameter :: PICKREFS_JOB_DIR    = 'make_pickrefs' ! the folde
 ! and run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_refpick
     type(parameters), allocatable     :: params
-    ! allocatable (compile-time policy), allocated in init_params and released in kill
+    ! allocatable, allocated in init_params and released in kill
     type(cmdline),    allocatable     :: cline_exec      ! command line of the pick_extract worker jobs
     type(cmdline),    allocatable     :: cline_pickrefs  ! make_pickrefs, run once the pixel size is known
     type(qsys_env),   allocatable     :: qenv
@@ -267,7 +267,7 @@ contains
         else
             call self%qenv%new(self%params, 1, stream=.true.)
         endif
-        ! make_pickrefs is short: it runs on this machine, as a job (stream fix plan, decision 9)
+        ! make_pickrefs is short: it runs on this machine, as a job
         call self%qenv_local%new(self%params, 1, stream=.true., qsys_name=string('local'))
     end subroutine init_queue
 
@@ -283,8 +283,7 @@ contains
         call self%cline_exec%set('mkdir',   'no')
         call self%cline_exec%set('dir',     PATH_PARENT)
         call self%cline_exec%set('extract', 'yes')
-        ! a forced extraction box is used as given (follow-up plan, decision 5), with a warning below
-        ! the default
+        ! a forced extraction box is used as given, with a warning below the default
         if( cline%defined('box_extract') )then
             call self%cline_exec%set('box_extract', self%params%box_extract)
             if( self%params%box_extract < DEFAULT_EXTRACT_BOX )then

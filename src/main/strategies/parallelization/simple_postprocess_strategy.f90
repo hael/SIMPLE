@@ -78,7 +78,7 @@ contains
         l_cavg = simple_abspath(cavg_volume) == simple_abspath(volume)
     end function is_class_average_volume
 
-    !> A class-average volume is filtered, not postprocessed (final_delivery_postprocessing.md, ruling C1): the volume
+    !> A class-average volume is filtered, not postprocessed: the volume
     !! low-passed at lp= or else at the FSC=0.143 resolution of its FSC, written as <volume>_lp. No weight, B or mask.
     subroutine lowpass_class_average( volume, fsc_file, box, smpd, params, cline )
         use simple_vol_pproc_policy, only: write_lowpass_volume
@@ -108,7 +108,7 @@ contains
             &fmt_dec(max(lp, 2.*smpd), 2)//' A, no postprocessing: '//vol_out%to_char())
     end subroutine lowpass_class_average
 
-    !> decision 22: a volume bound by a valid final record in its directory (its average or working map by voxel
+    !> A volume bound by a valid final record in its directory (its average or working map by voxel
     !! digest) takes the final's display recipe on the record's set, written beside it under the record's state;
     !! a final map beside its state's record that the record does not bind stops. False: the ordinary route follows.
     logical function postprocess_final( volume, box, smpd, params, cline ) result( l_final )
@@ -137,7 +137,7 @@ contains
         call vol%kill
         if( rec_state == 0 )then
             ! a particle final's map that its state's record does not bind has no display recipe; a final without
-            ! a record keeps the ordinary route (a class-average volume was low-passed before, ruling C1)
+            ! a record keeps the ordinary route (a class-average volume was low-passed before)
             l_named_final = .false.
             do s = 1,99
                 if( basename(volume) == FINAL_STATE_FBODY//int2str_pad(s,2)//MRC_EXT ) &

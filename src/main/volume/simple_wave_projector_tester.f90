@@ -46,7 +46,7 @@ use simple_test_utils,                         only: assert_true, fix_test_seed
 implicit none
 
 integer, parameter :: BOX = 24, R = BOX/2, NP = 4
-! the golden images' bounds, the plan's tolerance: the KB lattice's error, measured at zero curvature where
+! the golden images' bounds, the tolerance: the KB lattice's error, measured at zero curvature where
 ! both packages are exact by another route, with a margin of 1.25 for its spread over poses (+-20%).
 ! Three-tap window of the PCG lattice: the largest zero-curvature (projection) interior image error of the
 ! parity campaign (box 64, 96, 128: 8.2e-3) and of the golden projection cases here (8.77e-3); seven-tap

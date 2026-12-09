@@ -236,7 +236,7 @@ contains
             t_prep_orisrch  = tic()
         endif
         call prep_strategy3D(p_ptr, b_ptr)
-        ! the polar shift map of the classic modes under the key (ruling 20)
+        ! the polar shift map of the classic modes under the key
         l_map_classic = p_ptr%l_centring .and. p_ptr%l_doshift .and. .not. str_has_substr(p_ptr%refine, 'prob')
         if( l_map_classic ) call setup_shiftmap_srch(p_ptr, b_ptr)
         allocate(strategy3Dspecs(batchsz_max), strategy3Dsrch(batchsz_max))

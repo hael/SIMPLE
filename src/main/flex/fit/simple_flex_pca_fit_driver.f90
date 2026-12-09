@@ -43,7 +43,7 @@ contains
         type(flex_mean_ref)  :: means(2)
         type(flex_selection) :: half
         integer              :: f, i, cnt, nhalf(2), u
-        ! ---- FINAL STAGE (par.7 "merge, don't refit"): the accumulator-level merge is the delivery ----
+        ! ---- FINAL STAGE (merge, don't refit): the accumulator-level merge is the delivery ----
         if( params%n_probe_iters < 2 ) THROW_HARD('the paired merge needs n_probe_iters >= 2: the final iteration''s statistics are expressed in the previous iteration''s delivered frame')
         model%ncomp = 0
         model%sig2_eff  = 0.d0
@@ -224,7 +224,7 @@ contains
         close(u)
     end subroutine write_paired_eigen_table
 
-    !> DISTRIBUTED PAIRED WORKER (plan par.7.2): one relaunch per master iteration. Loads BOTH
+    !> DISTRIBUTED PAIRED WORKER: one relaunch per master iteration. Loads BOTH
     !! fits' metas and bases (per-fit namespaces), splits this worker's fromp/top shard by the
     !! ONE mod-4 rule and runs the engine for one iteration keyed to the master's global stamp:
     !! the same shared E-step pass the shared-memory master runs, then one shared-codec part carrying both

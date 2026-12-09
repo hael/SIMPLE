@@ -39,7 +39,7 @@ contains
 
     !>  \brief  expands the Fourier volume into the cyclic halo needed by the KB gather. The coefficients
     !! are the volume's own, unscaled: maps are stored at the particle coefficient scale, so a gathered
-    !! central slice is a reprojection (doc/implementation_notes/completed/drop_legacy_box_division.md S0).
+    !! central slice is a reprojection.
     subroutine expand_cmat( self )
         class(projector), intent(inout) :: self
         integer, allocatable :: cyck(:), cycm(:), cych(:)

@@ -2,7 +2,7 @@
 ! The representation-neutral strategy3D holds the particle spec and the four deferred methods
 ! only; the polar strategies (greedy, greedy_inpl, greedy_sub, shc, eval, prob) extend this
 ! type, which adds the strategy3D_srch object s they drive.
-! A Cartesian strategy extends strategy3D directly and carries no polar state (plan section 6.3).
+! A Cartesian strategy extends strategy3D directly and carries no polar state.
 module simple_strategy3D_pftc
 use simple_strategy3D,      only: strategy3D
 use simple_strategy3D_srch, only: strategy3D_srch

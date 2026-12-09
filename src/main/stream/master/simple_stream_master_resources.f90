@@ -4,7 +4,7 @@
 !
 ! PURPOSE:
 !   One table of the threads and parts of every stage and of the jobs the
-!   stages run (stream fix plan, decision 14). Each value has a named default
+!   stages run. Each value has a named default
 !   below; a stage's environment variables override them, read once by the
 !   master (stream_resources_from_env), which passes the values on the stage
 !   command lines and logs the table at start. The stages hold no resource

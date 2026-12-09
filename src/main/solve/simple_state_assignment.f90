@@ -3,8 +3,7 @@
 ! MODULE: simple_state_assignment
 !
 ! PURPOSE:
-!   The method of stream p07 (simple_stream_stage_solve3D) without its stage
-!   (doc/policies/stream/stream_3D_ingestion_policy.md):
+!   The method of stream p07 (simple_stream_stage_solve3D) without its stage:
 !     - the route to the reference volumes: solve2D of a first set into NCLS2D_FIRST classes, the
 !       pool model's selection of them (select_route_classes), cls_expansion into expansion_budget
 !       sub-classes, solve3D_cavgs on the sub-class averages;
@@ -468,7 +467,7 @@ contains
             if( cls_states(i) > 0 ) chk%counts(cls_states(i)) = chk%counts(cls_states(i)) + 1
         enddo
         ! the even/odd agreement solve3D_cavgs records with its volumes: the same values on every
-        ! vol_cavg entry (solve3D_cavgs_policy.md, section 7), so the first is read. The angular
+        ! vol_cavg entry, so the first is read. The angular
         ! distance checked is the median over the class averages whose halves are in one state
         ! (eo_angdist_median); the mean over every class (eo_angdist), which compares poses across
         ! states' frames too, is logged, and checked only when the median is missing

@@ -5,7 +5,6 @@
 ! The ptcl2D state flags are the selection whether or not a 2D solution exists (balance=none without one).
 ! A row inside the carried sums of the frozen run (its bundle membership) that is not frozen stays out of
 ! the cohort as retired: its contribution is already in the sums, so searching it again would count it twice.
-! Contract: doc/policies/3D/solve3D_addon_policy.md sec. 4.
 module simple_project_superset
 use simple_core_module_api
 use simple_sp_project, only: sp_project

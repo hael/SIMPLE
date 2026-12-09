@@ -15,7 +15,7 @@
 !   host without a scheduler id, and the jobs a program queues itself are not
 !   cancelled.
 !
-!   Liveness (follow-up plan, decision 29): query_job asks the scheduler, or the
+!   Liveness: query_job asks the scheduler, or the
 !   host, whether a recorded job without an exit status still exists, and
 !   check_job_lost does so every JOB_LIVENESS_S; a job gone at two checks in a
 !   row (one miss can be a scheduler's completing state) has its exit status

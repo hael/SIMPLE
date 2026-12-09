@@ -1,10 +1,9 @@
 !@descr: Levenberg-Marquardt optimiser of the factory ('lm'): lm_solve on an opt_spec's fdfcurvfun_8 within its limits
 ! Double precision. Starts from spec%x (projected into the box, as L-BFGS-B) and returns the solution in x and
 ! x_8, the counts in nevals, ngevals and niter. Bounds: a coordinate on a bound whose gradient points outward is
-! not free, and the free step is clipped to the box (lm_optimizer.md, decision 4). opt_callback runs after
-! each accepted step and the objective is then evaluated again unless the callback cleared spec%callback_changed
-! (decision 5, ruling R10). The stops take L-BFGS-B's meaning of factr and pgtol (ruling R3), and converged its
-! meaning too: a stopping test ended the solve, not maxits or the rejection limit (ruling 2026-11-20).
+! not free, and the free step is clipped to the box. opt_callback runs after each accepted step and the objective
+! is then evaluated again unless the callback cleared spec%callback_changed. The stops take L-BFGS-B's meaning of
+! factr and pgtol, and converged its meaning too: a stopping test ended the solve, not maxits or the rejection limit.
 module simple_opt_lm
 use simple_core_module_api
 use simple_optimizer, only: optimizer

@@ -1,8 +1,8 @@
 !@descr: the pose student's input: a particle's CTF-multiplied polar half ring in the band packed by the shell weights, its conjugate wrap, the shift and rotation augmentation, and the feature cache
-! The tensor is what the search's objective sees (doc/implementation_notes/completed/learned_pose_state_assignment.md,
-! section 3): the half ring of the calculator's rotation grid, the CTF left in the data, the real and imaginary
-! parts scaled by sqrt(w_k) so that a Euclidean product of two packed tensors is the objective's weighted
-! Hermitian product, the whole scaled by the particle's weighted power, the ring mean of the CTF squared beside it.
+! The tensor is what the search's objective sees: the half ring of the calculator's rotation grid, the CTF left in
+! the data, the real and imaginary parts scaled by sqrt(w_k) so that a Euclidean product of two packed tensors is
+! the objective's weighted Hermitian product, the whole scaled by the particle's weighted power, the ring mean of
+! the CTF squared beside it.
 module simple_polar_feats
 use, intrinsic :: iso_fortran_env, only: int64, int32
 use simple_defs,                   only: sp, dp, DPI, DTWOPI, TINY, logfhandle

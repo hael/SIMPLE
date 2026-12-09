@@ -30,7 +30,7 @@ contains
         real,             parameter :: KV           = 300.0
         real,             parameter :: FRACA        = 0.1
         ! The floors by the floor rule, from the profile of 2026-10-18 (20 seed offsets at 8 threads,
-        ! scratch/keep/profiles/phase5/after_e; the Phase 1 profile of 2026-10-16 gave 0.10 um and pick
+        ! scratch/keep/profiles/phase5/after_e; the profile of 2026-10-16 gave 0.10 um and pick
         ! floors 0.16 / 0.31, which this wider sample does not admit):
         ! - defocus error per micrograph: medians 0.002-0.003 um, worst 0.125 (6vxx micrograph 3: a rare
         !   wrong fit), admissible from 0.127 (ceiling 0.13 until 2026-11-02); the farthest other truth lies

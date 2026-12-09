@@ -1,11 +1,10 @@
 !@descr: stream preprocessing workflow test: simulated movies through the stream's preprocessing stage and its worker jobs
 ! The only stream stage test that submits jobs (local queue), hence a workflow entry of its own
-! (stream_preproc). The other stream stage tests of this module moved by the stream review (plan,
-! section 9.7): optics assignment, picking references and pick and extract to lib_stream
+! (stream_preproc). The other stream stage tests of this module moved:
+! optics assignment, picking references and pick and extract to lib_stream
 ! (simple_stream_tester), the sieve's collect-and-reject to the particle sieve tests (unit_project),
 ! the master heartbeat to the forked_process platform entry (simple_stream_master_tester);
-! abinitio2D_stream was retired. Section 6 of doc/implementation_notes/planned/testing_and_benchmarking_plan.md
-! (stream) says what this test should compare with the simulation truth.
+! abinitio2D_stream was retired.
 module simple_commanders_test_stream
 use simple_commanders_api
 use simple_test_image_fixture, only: draw_square

@@ -335,7 +335,7 @@ contains
         call assert_true(neff_match, 'neff reports the delivered population')
     end subroutine test_population_floor
 
-    !> pruning ruling: after the occupancy floor drops a state, a row's label is its argmax over the
+    !> after the occupancy floor drops a state, a row's label is its argmax over the
     !! kept states, PARTITION rows are renormalized over them, a row without kept weight is unassigned
     subroutine test_prune_states()
         integer, parameter :: NP = 6, NST = 3

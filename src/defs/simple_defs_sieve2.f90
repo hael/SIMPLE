@@ -1,5 +1,4 @@
 !@descr: constants of the program particle_sieving_2: its seed, batches, greedy rounds, junk threshold and student sample, and its folder and file names
-! The plan's decisions (doc/implementation_notes/planned/particle_sieving_2.md) say what each controls.
 module simple_defs_sieve2
 use simple_defs, only: dp, LPLIM3ITERBOUND
 implicit none

@@ -103,7 +103,7 @@ contains
     !! it (the teacher; or the frozen teacher of a solve3D directory dir_refine run on the same sample), the student
     !! trained on its poses and map, the other selected particles predicted at their 2D shifts (centred by the prior
     !! solve2D, as the training particles) and aligned after the prediction, judged against the physical posterior's best
-    !! pose (doc/algorithms/pose_student.md)
+    !! pose
     subroutine exec_validate_pose_student( self, cline )
         use simple_core_module_api
         use simple_parameters,              only: parameters
@@ -611,7 +611,7 @@ contains
 
     !> The reads on the unseen particles against the reference, per arm (RO the readout at the stored shift sh_in, SK
     !! the alignment over the cone), with a READS line each, the details, the costs per particle; SK's committed poses
-    !! for the map (doc/algorithms/pose_student.md)
+    !! for the map
     subroutine report_reads( u, dunit, model, table, pgrp, smpd, nptcls, unseen, has_ref, euls_ref, sh_ref, sh_in, &
         &ref_cost, times, euls_sk, sh_sk )
         use simple_defs,          only: logfhandle, dp

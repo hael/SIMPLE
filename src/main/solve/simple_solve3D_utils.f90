@@ -584,7 +584,7 @@ contains
 
     !> At each stage boundary, once the stage's command line is emitted: the first freely sampled stage after sticky
     !! stages restarts the update history, as the run's first iteration does, so the sticky subset competes with the
-    !! never-searched particles (importance_sampling_fractional_update_policy.md, sticky sampling schedules)
+    !! never-searched particles
     subroutine release_sticky_subset( spproj, projfile, l_sticky_prev )
         class(sp_project), intent(inout) :: spproj
         class(string),     intent(in)    :: projfile
@@ -1036,9 +1036,9 @@ contains
             &call final_cline%set('maxits_ml', source_cline%get_iarg('maxits_ml'))
     end subroutine configure_final_rec_solve_budget
 
-    !> The final set of each state. A particle final's master wrote it under the final stem (decision 20 of
-    !! final_delivery_postprocessing.md): nothing is copied, the names outside the set go. A class-average final
-    !! copies the map, its _raw_lp and support record, the halves and the NU cutoff map, and moves the displays.
+    !> The final set of each state. A particle final's master wrote it under the final stem: nothing is copied, the
+    !! names outside the set go. A class-average final copies the map, its _raw_lp and support record, the halves and
+    !! the NU cutoff map, and moves the displays.
     subroutine write_final_rec_outputs( params, spproj, lp, displays, particle_final )
         use simple_syslib,           only: simple_atomic_replace
         use simple_vol_pproc_policy, only: remove_display_products, write_lowpass_volume

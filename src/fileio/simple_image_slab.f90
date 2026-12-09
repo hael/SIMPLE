@@ -2,7 +2,7 @@
 ! One contiguous allocation of n images of box x box reals, filled slot by slot, sealed, then read by copy:
 ! an image read out of a slot equals, bit for bit and with its padding zeroed, the image that was put in.
 ! The slab is allocated only within a byte budget and never stops the run: a refused or failed allocation
-! leaves it empty for the caller's fallback. Policy: section 3.1 of particle_io_few_particle_stacks.md.
+! leaves it empty for the caller's fallback.
 module simple_image_slab
 use, intrinsic :: iso_c_binding,   only: c_float
 use, intrinsic :: iso_fortran_env, only: int64

@@ -24,7 +24,7 @@ character(len=*), parameter :: SIEVE_FINAL_SET_FBODY     = 'sieve_final_'       
 ! in a stage's own folder: STREAM_IDLE once its upstream has gone quiet (for preprocessing: no new
 ! movie for MOVIES_IDLE_TIME_S) and it has handed on everything it took, removed when new work
 ! arrives; STREAM_FINISHED once it has stopped, removed when it starts. A downstream stage ends its
-! intake (final ingestion) on either (doc/policies/sieving_and_rejection/ptcl_sieve_policy.md)
+! intake (final ingestion) on either
 character(len=*), parameter :: STREAM_IDLE_MARKER            = 'STREAM_IDLE'
 character(len=*), parameter :: STREAM_FINISHED_MARKER        = 'STREAM_FINISHED'
 character(len=*), parameter :: STREAM_DEFAULT_CS             = '2.7'

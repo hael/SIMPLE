@@ -720,7 +720,7 @@ contains
 
     !> the polar measure: the cells of a grid sum to the disk out to the outer edge, and the origin's cells to the
     !! central disk; an unsorted magnitude list gives the same areas
-    !> The review's M3: a disk wide against a short ring needs Bessel orders beyond the ring's length, whose spectral
+    !> M3: a disk wide against a short ring needs Bessel orders beyond the ring's length, whose spectral
     !! index wraps modulo the ring; the grid's objective is still the calculator's shifted, rotated objective (cc, a
     !! ring of 2 x 16 samples, magnitudes out to 20 px at shell 21)
     subroutine test_orders_beyond_ring()
@@ -764,7 +764,7 @@ contains
         if( allocated(sigma2) ) deallocate(sigma2)
     end subroutine test_orders_beyond_ring
 
-    !> The review's M1: every Euclidean objective carries the angular Nyquist bin. On the fixture's random spectra the
+    !> M1: every Euclidean objective carries the angular Nyquist bin. On the fixture's random spectra the
     !! score row (gen_objfun_vals, exp(-L)) is the direct residual (gen_corr_for_rot_8) at every rotation, unshifted and
     !! shifted, and the continuous evaluator is the row at the grid angles; with reference and particle the alternating
     !! half ring (-1)^(p-1), unit CTF, the loss is 0 at rotation 1 and 4 at rotation 2 in all four, the map included
@@ -995,12 +995,12 @@ contains
 
     !> The sampler on the kernel's fixture (euclid, box 64 at 1 A/px, a 30 px disk for sigma 10 px). At temperature
     !! zero the draw is the prior under the polar measure: the mean radius of 1500 draws is the discrete prior's
-    !! expectation, which sits by the continuous truncated Gaussian's (12.30 for sigma 10 and a 30 disk, the review's
-    !! figure) within the grid's step, and the evidence is 0; the origin's prior mass is the central disk's share (the
+    !! expectation, which sits by the continuous truncated Gaussian's (12.30 for sigma 10 and a 30 disk)
+    !! within the grid's step, and the evidence is 0; the origin's prior mass is the central disk's share (the
     !! prior is on the cell's shift: it moves with the particle); at the particle's temperature the
     !! evidence equals the direct log-sum-exp over shiftmap_objfun_grid's losses with the same weights, and the greedy
     !! draw is the cell of the largest mass.
-    !> the disk never reaches beyond its radius (review R4): below one grid step the grid is the origin and the
+    !> the disk never reaches beyond its radius: below one grid step the grid is the origin and the
     !! rim at the radius, at and above a step the outermost magnitude is within the radius
     subroutine test_disk_within_radius()
         class(parameters),   allocatable :: p

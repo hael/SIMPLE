@@ -1,7 +1,7 @@
 !@descr: the pose student's strategy routines: the teacher's rows of the selected particles at the student grid and band, audited, with their features, the student's training (learn_pose_student), the rows' best poses (the validation's reference), and the prediction of the mode, the cone and the confidence with the alignment over the cone (predict_poses)
-! The teacher is the probabilistic machinery's posterior (doc/implementation_notes/completed/learned_pose_state_assignment.md,
-! section 4): the dense table's rows as the production fill computes them against the references prepared as
-! refine3D's matcher prepares them, batch by batch, each row read before the batch's assignment releases it.
+! The teacher is the probabilistic machinery's posterior: the dense table's rows as the production fill computes
+! them against the references prepared as refine3D's matcher prepares them, batch by batch, each row read before
+! the batch's assignment releases it.
 module simple_strategy_pose_student
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int32
@@ -77,7 +77,7 @@ contains
 
     !> The teacher's rows of the selected particles at the student grid and band against vol1 (refine3D's preparation
     !! and fill), audited against the physical posterior, written beside fname with their features, and the student
-    !! trained on them and written as fname; with mode each row's best pose instead (doc/algorithms/pose_student.md)
+    !! trained on them and written as fname; with mode each row's best pose instead
     subroutine learn_pose_student_exec( params, build, cline, mode )
         type(parameters), target, intent(inout) :: params
         type(builder), target,    intent(inout) :: build
@@ -188,7 +188,7 @@ contains
         call build%pftc%get_sigma2_weights(wk)
         call feats%new(build%pftc%get_pftsz(), params%kfromto, params%box, wk)
         nk = params%kfromto(2) - params%kfromto(1) + 1
-        ! the grid's reprojections through the features (no CTF): the readout's templates start from them (ruling R3)
+        ! the grid's reprojections through the features (no CTF): the readout's templates start from them
         allocate(xrefs(feats%get_pftsz(), nk, 2, params%nspace), source=0.)
         allocate(pft_ref(feats%get_pftsz_in(), params%kfromto(1):params%kfromto(2)))
         allocate(ctf_one(feats%get_pftsz_in(), params%kfromto(1):params%kfromto(2)), source=1.)
@@ -302,7 +302,7 @@ contains
             return
         endif
         ! the students, cheapest first (the widest only on a large set), trained on the rows with the shift augmentation of
-        ! the centring's disk; a wider design replaces the kept one when it recovers clearly more held-out seeds (a seed recovered, ruling R1: the
+        ! the centring's disk; a wider design replaces the kept one when it recovers clearly more held-out seeds (a seed recovered: the
         ! teacher's direction or its mirror partner inside a folded cone within the cap and within the route's bound,
         ! the dense search's cell prob_athres or the grid's spacing), the paired difference over the micrographs
         ! resampled by micrograph
@@ -607,7 +607,7 @@ contains
             rt_write = rt_write + toc(tw)
         end subroutine keep_design
 
-        !> a held-out seed recovered (ruling R1): the folded cone within the cap and the route's bound, and the
+        !> a held-out seed recovered: the folded cone within the cap and the route's bound, and the
         !! teacher's direction or its mirror partner among the cone's folded directions
         logical function l_recovered( pred_loc, imode_loc )
             type(student_pred), intent(in) :: pred_loc
@@ -868,7 +868,7 @@ contains
     end subroutine run_predict_poses
 
     !> predict_poses over nparts parts: given vol1, the halves, sigma2 and the reprojection model made first; the parts'
-    !! records merged and written once, their tables joined (doc/algorithms/pose_student.md)
+    !! records merged and written once, their tables joined
     subroutine predict_poses_master( cline )
         class(cmdline), intent(inout) :: cline
         type(parameters), target      :: params
@@ -898,7 +898,7 @@ contains
 
     !> The student's prediction for the selected particles (the mode, the 99% cone, the confidence) and, given the map
     !! vol1, each particle at its stored shift (the prior solve2D's) aligned over the cone's directions and their
-    !! mirrors (committed); to <fname>_pred.txt and <fname>_times.txt (doc/algorithms/pose_student.md)
+    !! mirrors (committed); to <fname>_pred.txt and <fname>_times.txt
     subroutine predict_poses_exec( params, build, cline )
         use simple_ori_utils, only: euler_inpl_closest
         type(parameters), target, intent(inout) :: params
@@ -987,7 +987,7 @@ contains
         spacing    = student%grid_spacing()
         cone_bound = student%get_cone_bound()
         if( .not. (cone_bound > 0.) )then
-            ! a model trained before ruling R1 carries no bound: the parameter's, with the threshold calibrated without it
+            ! an older model carries no bound: the parameter's, with the threshold calibrated without it
             cone_bound = max(params%prob_athres, spacing)
             THROW_WARN('the model carries no cone bound (trained before ruling R1): the route takes prob_athres or the grid spacing; its threshold was calibrated without the bound')
         endif
@@ -1056,7 +1056,7 @@ contains
         allocate(dist_mode(nptcls), dist_cone(nptcls), source=-1.)
         allocate(euls_pose(3,nptcls), source=0.)
         allocate(iproj_ref(nptcls), rank_ref(nptcls), in_cone(nptcls), source=0)
-        ! ruling R2's shift check on the first selected particles: the posterior and the pooled features of each
+        ! the shift check on the first selected particles: the posterior and the pooled features of each
         ! particle shifted through the calculator's phase ramps against its own
         nchk  = min(nptcls, POSE_SHIFT_CHECK_NPTCLS)
         nfeat = student%get_nfeat()
@@ -1121,7 +1121,7 @@ contains
         radius_sum   = 0.d0
         do i = 1,nptcls
             iptcl = pinds(i)
-            ! the route (ruling R1): the neighbourhood search from the student's folded cone when the cone is within
+            ! the route: the neighbourhood search from the student's folded cone when the cone is within
             ! the cap, its radius within the model's bound (the dense search's cell) and the confidence at or above
             ! the model's threshold; the dense search otherwise. Without the map a seeded particle takes the mode (the
             ! heavier of the pair) as its direction, the rotation and the shift left to the search (which tries the
@@ -1367,7 +1367,7 @@ contains
             c0 = c1
         end subroutine lap
 
-        !> ruling R2's shift check of one particle: its tensor shifted through the calculator's phase ramps by each
+        !> the shift check of one particle: its tensor shifted through the calculator's phase ramps by each
         !! magnitude in each direction, predicted again; per magnitude the largest total variation of the posterior,
         !! how many directions keep the folded mode and keep the unshifted mode inside the shifted cone, the mean
         !! Jaccard index of the cones' folded sets, and the relative change of each pooled feature group

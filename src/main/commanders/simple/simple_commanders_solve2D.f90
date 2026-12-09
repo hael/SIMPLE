@@ -200,8 +200,8 @@ contains
         do istage = start_stage,stop_stage
             ! Omit the stage when the class averages already resolve past its planned limit at FRC=0.5 at the
             ! ends of the last two executed stages (solve2D_stage_behind_frc05): never the entry stage, the
-            ! first two or the last. Phase 1 ends at fixed iterations (the extremal schedule's), so an omitted
-            ! phase-1 stage's iterations go to the phase-1 stage that follows; the last phase-1 stage's and a
+            ! first two or the last. Phase-1 stages end at fixed iterations (the extremal schedule's), so an omitted
+            ! phase-1 stage's iterations go to the next phase-1 stage; the last phase-1 stage's and a
             ! phase-2 stage's are dropped
             if( solve2D_stage_behind_frc05(stage_parms, istage, start_stage, stop_stage, res05_hist, nhist, &
                 &sigma2_anneal=trim(params%sigma2_anneal)/='no') )then

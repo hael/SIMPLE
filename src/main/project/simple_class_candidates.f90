@@ -1,7 +1,7 @@
 !@descr: class_candidates: the class student's candidate classes per particle, a side file registered in the project's out segment (imgkind class_candidates) and tied to the particle rows by the layout digest
 ! predict_classes publishes it, or its master from the parts' range files; the sparse 2D table (refine=prob_neigh)
 ! opens it and scores a seeded particle's candidates alone. A file whose digest, row count or class count differs from the consumer's is refused, and the
-! consumer runs as without it (doc/algorithms/class_student.md).
+! consumer runs as without it.
 module simple_class_candidates
 use, intrinsic :: iso_fortran_env, only: int8, int16, int32, int64
 use simple_error,                  only: simple_exception

@@ -7,7 +7,7 @@ contains
 
     !> On the reconstruct3D project projfile= names, or, without one, on a project of known inputs the
     !! multi-state test fixture builds in the working directory (600 particles of one blob phantom at
-    !! their true poses, objfun=cc): a hermetic test (test-suite truth plan, Phase 5)
+    !! their true poses, objfun=cc): a hermetic test
     module subroutine exec_test_rec3D_frac_update( self, cline )
         use simple_builder,            only: builder
         use simple_parameters,         only: parameters

@@ -1,5 +1,5 @@
 !@descr: display state of a stack of 2D images: intensity window, brightness and contrast, histogram and 8-bit tiles
-! The numbers of select2d.py (doc/implementation_notes/planned/select2D.md, decision 9; limits in simple_defs_gtk):
+! The numbers of select2d.py (limits in simple_defs_gtk):
 ! stack range over finite pixels, an automatic window from the medians of the visible images' percentiles, a
 ! histogram, adjustment in double precision, resampling as Pillow's (Lanczos-3 when shrinking, bilinear when
 ! enlarging) before the one conversion to 8 bits. Used by GTK views; GTK-free itself.

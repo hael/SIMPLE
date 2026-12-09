@@ -141,7 +141,7 @@ contains
     !! cohort's sigmas, then the shipped map with the new carried sums (frozen_carry), at the stage box
     !! first when it differs and at the native box last. Between them the union's global means are
     !! republished (copy-on-write sigma2 transaction). No frozen particle is read. The maps are
-    !! registered over the union. Contract: doc/policies/3D/solve3D_addon_policy.md sec. 8.
+    !! registered over the union.
     subroutine calc_final_rec_addon( params, projfile, cline_refine, xrec3D, xrefine3D, &
         &frozen_rec, frozen_carry, stage_box, switch_membership, lp_snapshot )
         use simple_sigma2_bootstrap, only: prepare_residual_sigma2_pass_cline

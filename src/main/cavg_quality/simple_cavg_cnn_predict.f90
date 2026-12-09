@@ -1,5 +1,5 @@
 !@descr: the body of program cavg_cnn_predict: the class-average CNN's group (junk, secondary structure, likely protein) of every class average of a project, written to a table
-! Read-only: the project is read, never written; doc/how2s/how2train_cavg_cnn.md. cavg_cnn_class_probs gives the
+! Read-only: the project is read, never written. cavg_cnn_class_probs gives the
 ! probabilities of a stack of class averages to other callers (particle_sieving_2).
 module simple_cavg_cnn_predict
 use simple_defs,           only: sp, dp, logfhandle

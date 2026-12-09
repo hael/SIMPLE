@@ -120,9 +120,9 @@ contains
         call img_out%ifft_mask_pad_fft(mskrad, img_out_pd)
     end subroutine prepimg4align_cropped
 
-    !> The Cartesian sibling of prepimg4align (plan section 6.4): the full-disk observation of one
+    !> The Cartesian sibling of prepimg4align: the full-disk observation of one
     !! particle as prepimg4align prepares the polar particle
-    !! up to its mask (O4): noise normalization, Fourier clip and the shift by minus the stored
+    !! up to its mask: noise normalization, Fourier clip and the shift by minus the stored
     !! shift (shift_crop, cropped pixels), the phase flip for CTFFLAG_YES at the cropped
     !! sampling, the soft mask at mskrad; without the padding. The masked image is then
     !! multiplied by the separable taper of the gather stencil (O5 (a); cartft_calc%get_ptcl_taper)

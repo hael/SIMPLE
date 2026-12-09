@@ -440,7 +440,7 @@ contains
         enddo
     end function gather_synthetic_field
 
-    !> Compare each Phase 2 neutral operation with the pre-extraction algorithm.
+    !> Compare each neutral operation with the pre-extraction algorithm.
     !! The hypothesis is behavioral parity after moving state-independent Cartesian
     !! operations out of PCG. Exact index operations must match bit for bit; the
     !! separable envelope may differ only by declared single-precision roundoff.

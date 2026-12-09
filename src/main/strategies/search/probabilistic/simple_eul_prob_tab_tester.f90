@@ -2211,7 +2211,7 @@ contains
     !! entry nor an invalid one, with the weights the posterior over the kept set summing to 1 (the committed
     !! entry's its own share, zero when it has no mass); an extra below wmin is dropped with every lighter one; on a
     !! tie the earlier entry stays; nelig counts the eligible valid entries other than the committed one
-    !> the review's T2: the insertion weighs poses by the data term with the map's prior on the pose's increment, in
+    !> T2: the insertion weighs poses by the data term with the map's prior on the pose's increment, in
     !! the dense and the neighbourhood tables alike (insert_pose_loss); two poses of equal data term 20 and 22 px from
     !! the stored shift under sigma = 10 px share the kept set 0.603483 / 0.396517 at any temperature
     subroutine test_insert_pose_loss()
@@ -2290,7 +2290,7 @@ contains
         ! the order is by weight, not by index
         call top_posterior_extras(5, [0., 3., 1., 2., 0.5], 1., [.true., .true., .true., .true., .true.], 1, 4, 1.e-6, nkept, inds, w, nelig)
         call assert_true(nkept == 4 .and. inds(2) == 5 .and. inds(3) == 3 .and. inds(4) == 4, 'the extras come in descending weight whatever their row order')
-        ! the review's M4: an excluded row far better than the kept set changes nothing (the normaliser is local)
+        ! M4: an excluded row far better than the kept set changes nothing (the normaliser is local)
         call top_posterior_extras(3, [0., 0.9, 0.901], 100., [.false., .true., .true.], 2, 2, 1.e-6, nkept, inds, w, nelig)
         call assert_true(nkept == 2 .and. inds(1) == 2 .and. inds(2) == 3, 'an excluded better row keeps the eligible extra')
         call assert_real(0.524980, w(1), 1.e-5, 'the committed entry''s weight is its conditional share')

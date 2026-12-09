@@ -353,7 +353,7 @@ contains
     end subroutine refine
 
     !> Configure the seed-centred shift prior using native-pixel variance and whitened power.
-    !! Gaussian negative-log penalty; SIMPLE crop/power scaling is derived in the plan Numerical contract.
+    !! Gaussian negative-log penalty, scaled to cropped pixels and divided by the power.
     subroutine set_shift_prior( self, variance, power )
         class(cartft_pose_opt), intent(inout) :: self
         real(dp),               intent(in)    :: variance, power
@@ -368,7 +368,7 @@ contains
     end subroutine set_shift_prior
 
     !> Configure a fixed per-axis rotation width in degrees, converted to physical radians.
-    !! Isotropic Matrix-Fisher model: Lee (2018), doi:10.1109/TAC.2018.2797162; local scaling in the plan.
+    !! Isotropic Matrix-Fisher model: Lee (2018), doi:10.1109/TAC.2018.2797162.
     subroutine set_rotation_prior( self, sigma_degrees, power )
         class(cartft_pose_opt), intent(inout) :: self
         real(dp),               intent(in)    :: sigma_degrees, power
@@ -392,8 +392,7 @@ contains
     !> The transaction of refine in calculator coordinates: rotmat and shift (cropped pixels,
     !! the model shift relative to the slot's observation) are the seed on entry and the
     !! committed pose on return (the seed unless accepted). With trs = 0 only the rotation is
-    !! refined. The Phase 2 forwarders and the testers use it; Phase 7 decides whether it stays
-    !! public.
+    !! refined. Used by refine and the testers.
     subroutine refine_pose( self, calc, state, iseven, iptcl, rotmat, shift )
         class(cartft_pose_opt), intent(inout) :: self
         class(cartft_calc),     intent(in)    :: calc

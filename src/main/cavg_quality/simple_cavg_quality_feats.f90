@@ -51,8 +51,7 @@ public :: SIEVE_BP_CENTER_EDGE_VAR_HARD_REJECT_MIN
 #include "simple_local_flags.inc"
 
 real, parameter :: LOG_EPS = 1.0e-12
-! Low-pass scales used by the foreground and signal metrics documented in
-! doc/policies/sieving_and_rejection/model_cavgs_rejection.md.
+! Low-pass scales used by the foreground and signal metrics.
 real,    parameter :: FOREGROUND_SEG_LP                        = 30.0
 real,    parameter :: SIGNAL_METRIC_LP                         = 10.0
 real,    parameter :: OVERFIT_SIGNAL_BP_HP                     = 100.0

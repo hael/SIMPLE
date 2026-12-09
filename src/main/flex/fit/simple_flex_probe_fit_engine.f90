@@ -352,7 +352,7 @@ contains
     end subroutine probe_subspace_iteration
 
     !> THE FIT ENGINE: one master loop advancing nfits resident fits -- 1 for the single-fit probe
-    !! and the joint full-set pass, 2 for the paired engine over the mod-4 halves (plan par.3.3: one
+    !! and the joint full-set pass, 2 for the paired engine over the mod-4 halves (one
     !! it_eff advances BOTH fits). Per iteration every fit begins its iteration, the E-step runs
     !! ONCE over the fits' merged read list (fit_estep_pass; distributed: one qsys round per
     !! iteration, because the basis the E-step projects changes every iteration, then the parts'
@@ -379,7 +379,7 @@ contains
         integer,                 intent(in)    :: niters
         !> the master's global-iteration stamp on a distributed worker; 0 elsewhere
         integer, intent(in) :: it_glob, niters_glob
-        !> paired final stage (par.7 "merge, don't refit"): snapshot each fit's raw M-step
+        !> paired final stage (merge, don't refit): snapshot each fit's raw M-step
         !! sufficient statistics + entry frame every iteration, pre-ridge pre-solve
         logical, intent(in) :: l_merge_stash
         !> cross-fit-FSC driver context: the paired master writes paired=1 records every
@@ -458,10 +458,10 @@ contains
                 ! rho pair diagonals pre-ridge, internal FSC + Gamma) and the per-fit SSNR ridge
                 ! from record t-1 (applied by iter_finish just before the coupled solves; fit X's
                 ! ridge maps the record through fit X's side of the signed permutation with fit X's
-                ! own H -- the spec par.2.3 invariant, keyed off fit%spec%id; on scaffolding
+                ! own H, keyed off fit%spec%id; on scaffolding
                 ! records the arms degrade to arm 0 and log it)
                 if( xfctx%l_any ) call xfsc_prep_iter(xfctx, params, fits(f), it_eff, xtag)
-                ! par.7 merge stash: raw last-iteration statistics, BEFORE iter_finish ridges rho /
+                ! merge stash: raw last-iteration statistics, BEFORE iter_finish ridges rho /
                 ! solves the numerators in place / frees the accumulators. Every iteration
                 ! overwrites -- any iteration can turn out to be the last.
                 if( l_merge_stash ) call fits(f)%merge_stash

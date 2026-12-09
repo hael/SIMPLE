@@ -108,7 +108,7 @@ character(len=*), parameter :: GENERATED_GAINREF = 'gainref_generated.mrc'
 ! stage and run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_preprocess
     type(parameters), allocatable        :: params
-    ! allocatable (compile-time policy), allocated in init_params and released in kill
+    ! allocatable, allocated in init_params and released in kill
     type(cmdline),    allocatable        :: cline_exec  ! command line of the preprocess worker jobs
     type(qsys_env),   allocatable        :: qenv
     type(sp_project), allocatable        :: spproj_glob ! every imported micrograph
@@ -647,7 +647,7 @@ contains
     ! Groups newly detected movies into sets of STREAM_NMOVS_SET and queues one preprocess job per set.
     ! The movies short of a set wait for more (the watcher returns them again, since they are not in
     ! its history); once no movie has arrived for PARTIAL_SET_QUIET_S they go as a partial set, so
-    ! the last movies of a session are processed (follow-up plan, decision 3).
+    ! the last movies of a session are processed.
     subroutine submit_new_movies( self )
         class(stream_stage_preprocess), intent(inout) :: self
         type(string), allocatable :: movies(:)

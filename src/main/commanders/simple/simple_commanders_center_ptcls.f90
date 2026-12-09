@@ -1,5 +1,5 @@
 !@descr: center_ptcls, centring particles at scale: a sample's few low-resolution class averages, then one pass over every particle against them under the polar shift map's wide prior; only the shifts and their widths are written
-! doc/algorithms/center_ptcls.md is the design; the pass leaves every particle's shift, its posterior
+! The pass leaves every particle's shift, its posterior
 ! width (shsig) and the move (shincr), so that a later run's dynamic centring searches the window, not the disk.
 module simple_commanders_center_ptcls
 use simple_commander_base,      only: commander_base

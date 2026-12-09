@@ -19,12 +19,12 @@ real,    parameter :: HAMP    = 0.6   ! the transfer the particles are rendered 
 real,    parameter :: HBFAC   = 200.
 real,    parameter :: DS_FINE = 0.005 ! shells of the notch table that stands for the known transfer, 1/A
 real,    parameter :: DS_MEAS = 0.02  ! shells of the measured transfer, 1/A (the module's)
-! with the transfer measured (ruling 5 of atomic_density_model.md, 2026-10-26): the curve within T_TOL of the rendered
+! with the transfer measured: the curve within T_TOL of the rendered
 ! one where the atoms have power, ln S and ln B_p within MEAS_SCALE_TOL of the truth in the gauge (the scale is a soft
 ! direction once the curve is measured: the measurement's own noise moves it by about 4% at 147 atoms)
 real, parameter :: T_TOL          = 0.06
 real, parameter :: MEAS_SCALE_TOL = 0.05
-! the width of a fully coordinated atom is the real Pt maps' (atomic_density_model.md, Progress of phase 1), whose
+! the width of a fully coordinated atom is the real Pt maps', whose
 ! peak over the noise is 15 and whose correlated noise has the smoothing CORR_SD. The fixture is quieter than that
 ! (PEAK_SNR 40, and half the real maps' intrinsic intensity scatter, INT_SCATTER_IN/OUT) so that the fade beta it
 ! recovers is determined to about a third of its tolerance across noise draws: the draw depends on the compiler
@@ -458,18 +458,18 @@ contains
             call fit_measured(dens, map, xyz0, region, envelope)
             call dens%get_atoms(txyz, tints, tbfacs, tvi, tvb)
             !$ call omp_set_num_threads(nthr_saved)
-            ! one thread against all within the rounding of the threaded FFTs (atomic_density_model.md); 1e-3 is not derived
+            ! one thread against all within the rounding of the threaded FFTs; 1e-3 is not derived
             call assert_true(maxval(abs(txyz - fxyz)) < 1.e-3 .and. maxval(abs(tints - fints) / fints) < 1.e-3 .and.&
                 &maxval(abs(tbfacs - fbfacs) / fbfacs) < 1.e-3, 'uniform: the fit on one thread is the fit on all threads')
         endif
         rms0 = sqrt(sum((xyz0 - xyz)**2) / real(size(cn))) * SMPD
         rms  = sqrt(sum((fxyz - xyz)**2) / real(size(cn))) * SMPD
-        ! the phase-1 result of atomic_density_model.md (positions back within 0.05 A from 0.17 A), not derived
+        ! measured (positions back within 0.05 A from 0.17 A), not derived
         call assert_true(rms < 0.05 .and. rms < rms0 / 3., 'uniform: positions within 0.05 A and a third of the start error')
         call assert_true(all(dens%get_coordination() == cn), 'uniform: the coordination of the geometry')
         allocate(arr(BOX,BOX,BOX))
         call dens%render_fit(arr)
-        ! 15 % here and below: met in phase 1 (atomic_density_model.md), not derived
+        ! 15 % here and below: measured, not derived
         call assert_real(sig, sqrt(sum((map - arr)**2, mask=envelope) / real(count(envelope))), 0.15 * sig,&
             &'uniform: the residual of the full model inside the particle is the noise')
         call dens%noise_from_residual(envelope)
@@ -520,7 +520,7 @@ contains
     ! -0.03: one sigma of the tolerances. The fixture is now 2.7 times quieter and its intrinsic scatter halved, which
     ! by the scaling of both sources puts a draw's scatter near a third of the tolerance; the two machines' builds are
     ! the check of that
-    ! scale_tol, with the transfer measured: ln S and ln B_p within it of the truth in the transfer's gauge (ruling 5)
+    ! scale_tol, with the transfer measured: ln S and ln B_p within it of the truth in the transfer's gauge
     subroutine check_profiles( dens, tag, beta0, gamma0, beta_tol, scale_tol )
         class(nano_density), intent(in) :: dens
         character(len=*),    intent(in) :: tag
@@ -534,13 +534,12 @@ contains
         write(*,'(A,A,3F9.4,2F9.2)') tag, ': beta, gamma, ln S, B_p, rise ', beta, gamma, ln_s, exp(ln_bp),&
             &width_rise(ln_bp, gamma)
         call assert_real(beta0, beta, beta_tol, tag//': beta within the fixture''s tolerance per neighbour')
-        ! the plan's floor (atomic_density_model.md, sections 6.1 and 10)
         call assert_real(width_rise(log(BP), gamma0), width_rise(ln_bp, gamma), 1., tag//': width rise from 12 to 5 neighbours within 1 A**2')
         if( present(scale_tol) )then
             call assert_real(0., ln_s, scale_tol, tag//': ln S within the tolerance of the measured transfer''s gauge')
             call assert_real(log(BP), ln_bp, scale_tol, tag//': ln B_p within the tolerance of the measured transfer''s gauge')
         else
-            ! the run's floor (atomic_density_model.md); 13 seeds gave ln S within 0.02
+            ! 13 seeds gave ln S within 0.02
             call assert_real(0., ln_s, 0.03, tag//': intensity scale S within 3%')
         endif
     end subroutine check_profiles
@@ -560,7 +559,7 @@ contains
 
     ! the trajectory of the rounds against the truth: per round ln S, ln B_p, beta, gamma, the largest error of the curve
     ! it held where the atoms have power, the curve's change from the previous round and the residual over the noise;
-    ! the limit of rounds is a safety limit, reaching it is reported, not an error (seventh ruling); the round kept is
+    ! the limit of rounds is a safety limit, reaching it is reported, not an error; the round kept is
     ! the last one unless its residual is above the best round's by more than 1e-3 of it
     subroutine report_rounds( dens, tag, xyz, ints, bfacs )
         class(nano_density), intent(in) :: dens
@@ -660,7 +659,7 @@ contains
         nf   = n / 5
         rise = sum(fbfacs(order(n-nf+1:n))) / real(nf) - sum(fbfacs(order(1:nf))) / real(nf)
         write(*,'(A,F8.3)') 'no halo term: width rise inner to outer fifth (A**2) ', rise
-        ! the species work's 4.4 A**2 artefact within a factor of two (atomic_density_model.md, sections 1 and 10); measured 2.76
+        ! the species work's 4.4 A**2 artefact within a factor of two; measured 2.76
         call assert_true(rise >= 2.2 .and. rise <= 8.8, 'without the halo term the fit reads a width rise of 4.4 A**2 within a factor of two')
     end subroutine check_artefact
 

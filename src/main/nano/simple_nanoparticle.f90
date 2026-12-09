@@ -136,7 +136,7 @@ type :: atom_stats
     integer :: det_stage     = 0       ! 0 strong (level 1), 1 weak of residual stage A, 2 weak of stage B
     integer :: det_level     = 0       ! residual level that accepted the atom
     logical :: gate_used     = .false. ! accepted through the neighbour gate
-    ! the atomic density model (atomic_density_model.md), written to _ATMS.pdb and _atoms.csv
+    ! the atomic density model, written to _ATMS.pdb and _atoms.csv
     real    :: int_fit       = 0.      ! integrated intensity I
     real    :: bfac_fit      = 0.      ! width B, A**2
     real    :: sd_lnint      = 0.      ! measurement spread of ln I
@@ -1321,7 +1321,7 @@ contains
         enddo
     end subroutine empty_zone
 
-    ! The density model of the atoms (atomic_density_model.md, sections 2, 4, 5 and 12), fitted on the map as read less
+    ! The density model of the atoms, fitted on the map as read less
     ! the mask's constant: the provisional fit of the level-1 (strong) atoms, the residual recovery of the weak atoms
     ! and their pruning, the full fit; the transfer is measured in the full fit, or read from transfer_tab and held; fills
     ! atominfo (grown by the weak atoms); writes _FIT, _RES, _atoms.csv, _model.txt, _transfer.tsv and
@@ -1405,7 +1405,7 @@ contains
         ! the provisional fit of the strong atoms
         ! the provisional fit through the plain Gaussian, or the given transfer: a transfer measured on the strong atoms
         ! alone takes up the density of the atoms still missing where they share the lattice's frequencies, and the
-        ! residual the recovery searches loses them (the light particle of species_discovery, phase 6); the transfer is
+        ! residual the recovery searches loses them; the transfer is
         ! measured once, after the recovery, on the complete model
         call set_noise
         call dens%fit_model
@@ -1537,7 +1537,7 @@ contains
                 call mark_ball(pos(:,j), REGION_NN_FRAC * dv, region, .false.)
                 call mark_ball(pos(:,j), ENVELOPE_NN_FRAC * dv, envelope, .true.)
             enddo
-            ! without an empty region the noise reference is the residual between the atoms (section 4, item 5)
+            ! without an empty region the noise reference is the residual between the atoms
             cal = envelope
             do j = 1,size(pos,2)
                 call mark_ball(pos(:,j), 0.5 * dv, cal, .false.)
@@ -1567,7 +1567,7 @@ contains
             if( z_sd > 0. ) zmap = (cmap - z_mu) / z_sd
         end subroutine compute_zmap
 
-        ! the thresholds from the maxima of the noise field over the calibration voxels (species section 3.2): k_A at an
+        ! the thresholds from the maxima of the noise field over the calibration voxels: k_A at an
         ! expected TARGET_FALSE false atoms in the search volume, k_B one unit lower
         subroutine calibrate
             real,    allocatable :: vals(:)
@@ -1620,7 +1620,7 @@ contains
         end subroutine stage_b_mask
 
         ! one residual level: local maxima of the z map above the stage threshold, at the centroid of the positive
-        ! residual, accepted by the exclusion distance or the neighbour gate (species section 3.3); the accepted atoms
+        ! residual, accepted by the exclusion distance or the neighbour gate; the accepted atoms
         ! join the model, each fitted on its residual
         subroutine detect_residual_level( stage, level, nnew )
             integer, intent(in)  :: stage, level
@@ -1705,7 +1705,7 @@ contains
             endif
         end function centroid
 
-        ! the pruning of discard_atoms applied to the weak atoms (ruling of 2026-10-09 of the species work): in the outer
+        ! the pruning of discard_atoms applied to the weak atoms: in the outer
         ! zone of the level-1 set, a weak atom with fewer strong atoms within the contact cutoff than the threshold
         ! discard_atoms derived goes; weak atoms never vouch for each other, atoms inside the zone stay
         subroutine prune_weak

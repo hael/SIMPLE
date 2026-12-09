@@ -5,7 +5,7 @@ implicit none
 
 contains
 
-    !> center_ptcls (doc/algorithms/center_ptcls.md) on 2 000 simulated beta-galactosidase particles
+    !> center_ptcls on 2 000 simulated beta-galactosidase particles
     !! of the multi-state test fixture (one state, SNR 0.5) whose project holds no pose and no shift, the simulator
     !! having planted shifts within SHERR_PX. The gate asserts the program's contract: every active particle carries
     !! the same shift and state of centring in both particle fields (a measured width, or the sentinel where the

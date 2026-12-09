@@ -572,7 +572,7 @@ contains
     end subroutine open_list
 
     ! @p item's JSON added to the list, when it is assigned. The polymorphic call's pointer result is
-    ! taken into a local pointer before it is passed on (simple-modern-fortran skill).
+    ! taken into a local pointer before it is passed on.
     subroutine add_item( self, json_items_ptr, item )
         class(gui_assembler),     intent(inout) :: self
         class(gui_metadata_base), intent(in)    :: item

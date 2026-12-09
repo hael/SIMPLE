@@ -76,7 +76,7 @@ contains
         ! parameter input/output
         call autorefine3D_nano%add_input(UI_PARM, smpd, &
             &visibility=UI_VIS_STANDARD)
-        ! no element: the loop builds species-agnostic models (atomic_density_model.md); species are called afterwards
+        ! no element: the loop builds species-agnostic models; species are called afterwards
         ! <empty>
         ! search controls
         call autorefine3D_nano%add_input(UI_SRCH, nspace, &

@@ -22,7 +22,7 @@ integer, parameter :: P03_NPARTS2D = 8
 ! p03: the defaults when the master gives none (the stage run on its own; simple_stream_master_resources)
 integer, parameter :: P03_NTHR2D  = 16 ! threads of the 2D jobs and of the sieve's chunks
 integer, parameter :: P03_NCHUNKS = 4  ! the sieve's chunks at once
-! p03: the 3D route to the picking references (stream fix plan, decision 20)
+! p03: the 3D route to the picking references
 integer, parameter :: NSTATES_PICKREFS   = 3
 integer, parameter :: NSTAGES_PICKREFS   = 3
 real,    parameter :: LPSTOP_PICKREFS    = 8.   ! A

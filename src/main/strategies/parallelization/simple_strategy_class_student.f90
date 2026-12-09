@@ -1,7 +1,6 @@
 !@descr: the class student's strategy routines: the teacher's rows of the selected particles against frozen class averages and their features, the student's training (learn_class_student), and its prediction of the class, the in-plane angle, the candidates and the confidence (predict_classes)
 ! The teacher is the 2D probabilistic table's posterior against the class averages refs, prepared as refine2D's
-! matcher prepares them, batch by batch, each row read before the batch's assignment releases it
-! (doc/algorithms/class_student.md).
+! matcher prepares them, batch by batch, each row read before the batch's assignment releases it.
 module simple_strategy_class_student
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_core_module_api
@@ -694,7 +693,7 @@ contains
     end subroutine run_predict_classes
 
     !> predict_classes over nparts parts: given refs, the halves and sigma2 made first; the parts' records merged and
-    !! written once, their tables joined, their candidates published as one artifact (doc/algorithms/class_student.md)
+    !! written once, their tables joined, their candidates published as one artifact
     subroutine predict_classes_master( cline )
         class(cmdline), intent(inout) :: cline
         type(parameters), target      :: params

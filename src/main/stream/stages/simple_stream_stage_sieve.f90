@@ -80,7 +80,7 @@ integer, parameter :: MAX_PROJECTS_IMPORT = 20 ! completed upstream sets taken p
 ! run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_sieve
     type(parameters), allocatable              :: params
-    ! allocatable (compile-time policy), allocated in init_params and released in kill
+    ! allocatable, allocated in init_params and released in kill
     type(qsys_env),   allocatable              :: qenv         ! starts the persistent workers the sieve's chunk jobs run on
     type(sp_project), allocatable              :: spproj       ! the stage's project
     type(stream_watcher)                       :: project_buff ! completed reference-picking sets
@@ -505,7 +505,7 @@ contains
             nrejected = self%sieve%get_n_rejected_ptcls()
             nfailed   = self%sieve%get_n_failed_chunks()
         endif
-        ! chunks whose 2D job failed twice are dropped with their particles (ptcl_sieve_policy.md)
+        ! chunks whose 2D job failed twice are dropped with their particles
         if( nfailed > 0 ) stage_text = stage//'; '//int2str(nfailed)//' chunk(s) failed, '//&
             &int2str(self%sieve%get_n_failed_ptcls())//' particles dropped'
         call self%meta_status%set(stage=stage_text, particles_imported=self%n_ptcls_imported,&

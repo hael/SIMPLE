@@ -1,5 +1,4 @@
 !@descr: one thread's multislice image of a particle from its rotated cube's spectrum, its linearisation and adjoint
-! (the sweep and its checkpoints: doc/policies/3D/wave_model_policy.md, section 3)
 module simple_wave_multislice
 use, intrinsic :: iso_c_binding, only: c_associated, c_f_pointer, c_float_complex, c_int, c_ptr, c_size_t, c_null_ptr
 use simple_defs,                 only: PI
@@ -17,7 +16,7 @@ public :: wave_multislice
 
 !> The multislice image of one particle from its rotated cube's native spectrum C(h,k,l): one transform along l
 !! gives the sections, transmitted and propagated on the fine grid, then wave_imaging's lens and detector; the adjoint
-!! sweeps back through segments of ceil(sqrt(nat)) sections from checkpoints (wave_model_policy.md, section 3)
+!! sweeps back through segments of ceil(sqrt(nat)) sections from checkpoints
 type :: wave_multislice
     private
     integer                                       :: nat = 0, R = 0, rl = 0, n = 0, osf = 0, kappa = 0, kseg = 0, nseg = 0

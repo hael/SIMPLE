@@ -1,8 +1,7 @@
 !@descr: the class student: a teacher's class averages as the classes of the polar student's core, the candidate classes holding most of the posterior, the class and in-plane angle a readout gives, and the model file's class keys
 ! The core (simple_polar_student) holds the network, the features, the band, the training and the model file's common
 ! part; this class adds what is 2D: the classes without mirrors (the 2D search tests none), their states (a rejected
-! class stays a class, so that a prediction into it is a rejection signal), the candidates and the read-out pose
-! (doc/algorithms/class_student.md).
+! class stays a class, so that a prediction into it is a rejection signal), the candidates and the read-out pose.
 module simple_class_student
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_defs,                   only: sp, dp

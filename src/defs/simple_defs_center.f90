@@ -3,7 +3,7 @@ module simple_defs_center
 implicit none
 
 integer,          parameter :: CENTER_NSAMPLE     = 10000         !< the references' sample: enough particles for ten low-resolution classes
-integer,          parameter :: CENTER_NCLS        = 10            !< ten references centred twice as many trpv1 picks within 3 A as the rotational average (Phase 1)
+integer,          parameter :: CENTER_NCLS        = 10            !< ten references centred twice as many trpv1 picks within 3 A as the rotational average
 integer,          parameter :: CENTER_REF_MAXITS  = 15            !< the references' iterations: refine2D stops earlier on the sample (7 to 13), more changed nothing
 real,             parameter :: CENTER_LP          = 20.           !< the references' band (A)
 real,             parameter :: CENTER_LPSTOP      = 12.           !< the pass's band (A): finer than the references', which centred more particles

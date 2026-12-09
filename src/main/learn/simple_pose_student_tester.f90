@@ -147,7 +147,7 @@ contains
         call student%kill
     end subroutine test_pairs
 
-    !> The cone on the folded sphere (ruling R1): a flat posterior folds to every mirror pair, its radius spanning the
+    !> The cone on the folded sphere: a flat posterior folds to every mirror pair, its radius spanning the
     !! folded sphere; a peaked one gives the mode alone at full confidence and zero radius; two neighbours give a cone
     !! of two whose radius is their angle on the folded sphere; a direction and its mirror partner are one class, the
     !! heavier partner named, with the full mass and zero radius

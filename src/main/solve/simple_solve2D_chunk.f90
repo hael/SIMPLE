@@ -17,7 +17,7 @@ private
 type solve2D_chunk
     private
     class(parameters), pointer     :: p_ptr       => null() ! parameters pointer
-    ! allocatable (compile-time policy), allocated in init_chunk and released in kill
+    ! allocatable, allocated in init_chunk and released in kill
     type(sp_project),  allocatable :: spproj       ! master project
     type(qsys_env),    allocatable :: qenv         ! submission handler
     type(cmdline),     allocatable :: cline        ! command line

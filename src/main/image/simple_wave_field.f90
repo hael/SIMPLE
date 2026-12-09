@@ -1,5 +1,4 @@
 !@descr: a 2D complex field with its own FFTW plans (c2c, and r2c/c2r for an optional real field) and the native-disk embedding
-! (conventions: doc/policies/3D/wave_model_policy.md, section 3.1)
 module simple_wave_field
 use, intrinsic :: iso_c_binding, only: c_associated, c_f_pointer, c_float, c_float_complex, c_ptr, c_size_t, c_null_ptr
 use simple_error,                only: simple_exception
@@ -14,7 +13,7 @@ public :: wave_field, wave_freq
 
 !> An n x n complex field (x the first index), in real or Fourier space as the caller keeps track, with in-place
 !! transforms on its own FFTW buffer and the native-disk embed/crop and their transposes; one field per thread, never
-!! copied (a copy would alias the buffer). Normalisations and scales: wave_model_policy.md, section 3.1
+!! copied (a copy would alias the buffer).
 type :: wave_field
     private
     integer                           :: n         = 0

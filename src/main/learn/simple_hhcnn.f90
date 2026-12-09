@@ -1,7 +1,6 @@
 !@descr: the pose student's Hermitian network on the polar half ring: circular convolutions with real kernels and the conjugate wrap, the modulus gate, ring pooling, the rotation-searching template readout, its trainer and its weights file
-! A model of the Fourier transform of a real image (doc/implementation_notes/completed/learned_pose_state_assignment.md,
-! section 6): every layer commutes with conjugation, so the half ring with the conjugate wrap computes what the
-! full ring would. The readout (ruling R3, 2026-11-07) keeps the last block's maps unpooled: a pointwise
+! A model of the Fourier transform of a real image: every layer commutes with conjugation, so the half ring with
+! the conjugate wrap computes what the full ring would. The readout keeps the last block's maps unpooled: a pointwise
 ! complex-linear map with real weights to CNN_NREAD channels, an average over ring bands, the band-limited angular
 ! spectrum of the full ring (even orders from the real part, odd from the imaginary: the Hermitian extension), and
 ! per direction class a learned template in that domain; the class score is the real Hermitian inner product
@@ -1189,7 +1188,7 @@ contains
 
     end subroutine readout_backward
 
-    !> The templates from geometry (ruling R3): each class's template is the readout spectrum of that class's
+    !> The templates from geometry: each class's template is the readout spectrum of that class's
     !! reprojection xrefs(:,:,:,class) under g through the network as it stands, and the scale is set so that a
     !! class's own reprojection scores SCALE_INIT_LOGIT on average; the classes on the team, summed in class order
     subroutine init_templates( self, xrefs, g )
