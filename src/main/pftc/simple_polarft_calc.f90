@@ -234,6 +234,7 @@ type :: polarft_calc
     class(pftc_device),            allocatable :: device
     logical                                    :: device_required           = .false.
     integer(int64)                             :: ref_gen                   = 0_int64 !< counts memoize_refs: the references' generation
+    integer(int64)                             :: ref_life                  = 0_int64 !< counts memoize_refs across kill too: a tile's stamp
     logical                                    :: benchmark_measure_fft     = .false. !< measured FFTW plans under a fixed seed (benchmarks)
     logical                                    :: existence                 = .false. !< to indicate existence
   contains

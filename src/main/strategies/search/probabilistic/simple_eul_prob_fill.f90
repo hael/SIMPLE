@@ -75,10 +75,9 @@ type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     logical                                :: l_sh_first = .false., l_grid = .false.
     real                                   :: sigma2_prior         = 0. !< the shift prior's variance per axis (shift_prior=yes)
     complex(sp),               allocatable :: seed_bank(:,:,:,:)        !< per thread: the block's seed-shifted particle memos (single state)
-    real(sp),                  allocatable :: dists_blk(:,:)            !< per thread: the block kernel's drawn distances (references x block)
-    integer,                   allocatable :: irots_blk(:,:)            !< per thread: its drawn in-plane indices
-    real(sp),                  allocatable :: dmins_blk(:,:)            !< per thread, the map's path: the block kernel's row minima
-    real(sp),                  allocatable :: dmins(:,:)   !< the map's path: each pair's least distance at the stored shift (nrefs,i_first:i_last)
+    real(sp),                  allocatable :: dists_blk(:,:)            !< per lane: the block kernel's drawn distances (references x particles in work)
+    integer,                   allocatable :: irots_blk(:,:)            !< per lane: its drawn in-plane indices
+    real(sp),                  allocatable :: dmins_blk(:,:)            !< per lane, the map's path: each pair's least distance at the stored shift
     integer,                   allocatable :: locn(:,:)    !< per thread, the seeded path: the references to refine
     integer,                   allocatable :: irefs_tab(:) !< the calculator's reference of every table reference
     integer,                   allocatable :: porder(:)    !< the batch's particles by half
@@ -93,6 +92,7 @@ type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     logical                                :: l_map                = .false.
   contains
     procedure          :: new
+    procedure          :: new_work
     procedure          :: half_range
     procedure          :: particle_at
     procedure          :: on_map_path
@@ -199,10 +199,6 @@ contains
         do i = 1,tab%nrefs
             self%irefs_tab(i) = tab%ref_full(i)
         enddo
-        allocate(self%dists_blk(tab%nrefs*PFTC_BLOCK_NB,self%nteam), self%irots_blk(tab%nrefs*PFTC_BLOCK_NB,self%nteam))
-        if( self%l_map )then
-            allocate(self%dmins_blk(tab%nrefs*PFTC_BLOCK_NB,self%nteam), self%dmins(tab%nrefs,i_first:i_last))
-        endif
         ! the pose posterior is defined by the Euclidean objective only
         self%l_post = tab%p_ptr%l_prob_post_diag .and. tab%p_ptr%cc_objfun == OBJFUN_EUCLID
         if( self%l_post )then
@@ -288,6 +284,20 @@ contains
         end subroutine order_by_half
 
     end subroutine new
+
+    !> The route's work of the dense rows, after new: lanes of nwork particles, a lane a thread of the team
+    !! (l_team) or one lane. The map path's row minima, and with l_blocks the block kernel's drawn distances and
+    !! rotations: a route that scores elsewhere allocates neither
+    subroutine new_work( self, tab, nwork, l_team, l_blocks )
+        class(eul_prob_fill), intent(inout) :: self
+        class(eul_prob_tab),  intent(in)    :: tab
+        integer,              intent(in)    :: nwork
+        logical,              intent(in)    :: l_team, l_blocks
+        integer :: nlanes
+        nlanes = merge(self%nteam, 1, l_team)
+        if( l_blocks ) allocate(self%dists_blk(tab%nrefs*nwork,nlanes), self%irots_blk(tab%nrefs*nwork,nlanes))
+        if( self%l_map ) allocate(self%dmins_blk(tab%nrefs*nwork,nlanes))
+    end subroutine new_work
 
     !> the positions j0:j1 in the batch's order of the particles of half ih (1: even, 2: odd); j1 < j0 when it has none
     subroutine half_range( self, ih, j0, j1 )
@@ -420,7 +430,6 @@ contains
                 k_loc = (b - 1) * tab%nrefs + ri_loc
                 self%rows_batch(ri_loc,i_loc) = prob_dense_entry(self%dists_blk(k_loc,ithr_loc), self%irots_blk(k_loc,ithr_loc))
             enddo
-            if( self%l_map ) self%dmins(:,i_loc) = self%dmins_blk((b-1)*tab%nrefs+1:b*tab%nrefs,ithr_loc)
         enddo
         self%ts_score(ithr_loc) = self%ts_score(ithr_loc) + (omp_get_wtime() - t0)
     end subroutine score
@@ -456,22 +465,22 @@ contains
         class(eul_prob_tab),  intent(inout) :: tab
         class(pftc_tile),     intent(inout) :: tile
         integer,              intent(in)    :: j0, j1
-        real,    allocatable :: dists(:,:), dmins(:,:)
+        real,    allocatable :: dists(:,:)
         integer, allocatable :: irots(:,:)
         real(dp) :: t0
         integer  :: n, b, i_loc, ri_loc
         t0 = omp_get_wtime()
         n  = j1 - j0 + 1
-        allocate(dists(tab%nrefs,n), dmins(tab%nrefs,n), irots(tab%nrefs,n))
-        call tab%b_ptr%pftc%collect_tile_rows(tile, tab%nrefs, n, dists, irots, dmins)
+        allocate(dists(tab%nrefs,n), irots(tab%nrefs,n))
+        ! the row minima straight into the tile's lane, a particle after the other
+        call tab%b_ptr%pftc%collect_tile_rows(tile, tab%nrefs, n, dists, irots, self%dmins_blk(1:tab%nrefs*n,1))
         do b = 1,n
             i_loc = self%porder(j0+b-1)
             do ri_loc = 1,tab%nrefs
                 self%rows_batch(ri_loc,i_loc) = prob_dense_entry(dists(ri_loc,b), irots(ri_loc,b))
             enddo
-            self%dmins(:,i_loc) = dmins(:,b)
         enddo
-        deallocate(dists, dmins, irots)
+        deallocate(dists, irots)
         tab%fill_profile%tile_times(2) = tab%fill_profile%tile_times(2) + (omp_get_wtime() - t0)
         self%ts_score(1) = self%ts_score(1) + (omp_get_wtime() - t0)
     end subroutine collect_tile
@@ -581,12 +590,13 @@ contains
 
     !> Stage refine: the projs_ns best of the screen refined at full resolution about their coarse optima
     !! (minimize_in_cell), with several active states each block's nper best. Each refinement compares with the
-    !! pair's best at the stored shift that the stage score kept (dmins), not with a scan of its own
-    subroutine refine( self, tab, slot, i_loc, iptcl_loc, ithr_loc, l_disk )
+    !! pair's best at the stored shift that the stage score kept, not with a scan of its own: the particle is the
+    !! kwork-th of lane ilane of the route's row minima
+    subroutine refine( self, tab, slot, i_loc, iptcl_loc, ithr_loc, l_disk, kwork, ilane )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
         type(eul_prob_slot),  intent(inout) :: slot
-        integer,              intent(in)    :: i_loc, iptcl_loc, ithr_loc
+        integer,              intent(in)    :: i_loc, iptcl_loc, ithr_loc, kwork, ilane
         logical,              intent(in)    :: l_disk
         real(dp) :: t0, xcell(2)
         real     :: loss_pose, dist_loc, cxy(3)
@@ -619,7 +629,7 @@ contains
             ! the origin's best from the block's row: exp(-loss) as the scan gives it, a negative loss being rounding
             call slot%gso%minimize_in_cell(irot_loc, slot%scr_xy(:,ri_loc), self%step_map(slot%imap), cxy, l_cont_refined,&
                 &disk_radius=merge(real(self%radius_disk), 0., l_disk),&
-                &origin_corr=eulprob_corr_switch(max(0., self%dmins(ri_loc,i_loc)), OBJFUN_EUCLID))
+                &origin_corr=eulprob_corr_switch(max(0., self%dmins_blk((kwork-1)*tab%nrefs+ri_loc,ilane)), OBJFUN_EUCLID))
             dist_loc = eulprob_dist_switch(cxy(1), tab%p_ptr%cc_objfun)
             if( .not. l_cont_refined .and. .not. (dist_loc < self%rows_batch(ri_loc,i_loc)%dist) ) cycle
             self%rows_batch(ri_loc,i_loc) = prob_dense_entry(dist_loc, irot_loc)
@@ -1065,9 +1075,9 @@ contains
             deallocate(self%grad_shsrch_disk)
         endif
         if( allocated(self%seed_bank)      ) deallocate(self%seed_bank)
-        if( allocated(self%dists_blk)      ) deallocate(self%dists_blk, self%irots_blk, self%irefs_tab, self%porder)
+        if( allocated(self%dists_blk)      ) deallocate(self%dists_blk, self%irots_blk)
+        if( allocated(self%irefs_tab)      ) deallocate(self%irefs_tab, self%porder)
         if( allocated(self%dmins_blk)      ) deallocate(self%dmins_blk)
-        if( allocated(self%dmins)          ) deallocate(self%dmins)
         if( allocated(self%locn)           ) deallocate(self%locn)
         if( allocated(self%rows_batch)     ) deallocate(self%rows_batch)
         if( allocated(self%refined_batch)  ) deallocate(self%refined_batch)

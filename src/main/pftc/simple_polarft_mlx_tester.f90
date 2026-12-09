@@ -34,8 +34,10 @@ integer, parameter :: SCENARIO_LATE_ADOPTION    = 2 !< adopts a stand-in device 
 integer, parameter :: SCENARIO_REQUIRED_REFUSAL = 3 !< its required stand-in device refuses the references: it stops
 integer, parameter :: SCENARIO_STALE_TILE       = 4 !< submits a tile opened before the references were memoised again: it stops
 integer, parameter :: SCENARIO_UNSUBMITTED_TILE = 5 !< collects a tile whose rows were never submitted: it stops
+integer, parameter :: SCENARIO_FOREIGN_TILE     = 6 !< submits a tile another calculator's device opened: it stops
+integer, parameter :: SCENARIO_TEARDOWN_TILE    = 7 !< submits a tile opened before the calculator was killed and made again: it stops
 
-!> one scenario of the device's contract in a process of its own: four of the five must stop, and a stop here
+!> one scenario of the device's contract in a process of its own: all but the first must stop, and a stop here
 !! would end the tester
 type, extends(forked_process) :: pftc_contract_child
     integer :: scenario = SCENARIO_LIFECYCLE
@@ -55,6 +57,7 @@ contains
         call test_gpu_lifecycle()
         call test_gpu_refusal()
         call test_gpu_rows()
+        call test_gpu_small_budget()
     end subroutine run_all_polarft_mlx_tests
 
     !> a stand-in device behind the calculator's port, refusing its loads or not
@@ -114,23 +117,28 @@ contains
         deallocate(p, calc)
     end subroutine test_host_refusal
 
-    !> The device's contract, a scenario a process of its own: the lifecycle in its order ends normally, and the four
+    !> The device's contract, a scenario a process of its own: the lifecycle in its order ends normally, and the six
     !! breaches stop (adoption after memoize_refs, a required device that refuses the references, a tile submitted
-    !! against older references, a tile collected before its submit)
+    !! against older references, collected before its submit, opened by another calculator's device, or opened
+    !! before the calculator was killed and made again)
     subroutine test_stops()
-        integer, parameter :: NSCENARIOS = 5
+        integer, parameter :: NSCENARIOS = 7
         integer, parameter :: SCENARIOS(NSCENARIOS) = [SCENARIO_LIFECYCLE, SCENARIO_LATE_ADOPTION,&
-            &SCENARIO_REQUIRED_REFUSAL, SCENARIO_STALE_TILE, SCENARIO_UNSUBMITTED_TILE]
+            &SCENARIO_REQUIRED_REFUSAL, SCENARIO_STALE_TILE, SCENARIO_UNSUBMITTED_TILE, SCENARIO_FOREIGN_TILE,&
+            &SCENARIO_TEARDOWN_TILE]
         integer, parameter :: EXPECTED(NSCENARIOS) = [FORK_STATUS_STOPPED, FORK_STATUS_FAILED,&
-            &FORK_STATUS_FAILED, FORK_STATUS_FAILED, FORK_STATUS_FAILED]
+            &FORK_STATUS_FAILED, FORK_STATUS_FAILED, FORK_STATUS_FAILED, FORK_STATUS_FAILED, FORK_STATUS_FAILED]
         character(len=21), parameter :: NAMES(NSCENARIOS) = [character(len=21) :: 'PFTC_DEVICE_LIFECYCLE',&
-            &'PFTC_DEVICE_LATE', 'PFTC_DEVICE_REQUIRED', 'PFTC_TILE_STALE', 'PFTC_TILE_UNSUBMITTED']
-        character(len=58), parameter :: SAYS(NSCENARIOS) = [character(len=58) ::&
+            &'PFTC_DEVICE_LATE', 'PFTC_DEVICE_REQUIRED', 'PFTC_TILE_STALE', 'PFTC_TILE_UNSUBMITTED', 'PFTC_TILE_FOREIGN',&
+            &'PFTC_TILE_TEARDOWN']
+        character(len=64), parameter :: SAYS(NSCENARIOS) = [character(len=64) ::&
             &'the lifecycle in its order ends normally',&
             &'adoption after memoize_refs stops',&
             &'a required device that refuses the references stops',&
             &'a tile opened against older references stops at its submit',&
-            &'a tile collected before its submit stops']
+            &'a tile collected before its submit stops',&
+            &'a tile of another calculator''s device stops at its submit',&
+            &'a tile opened before the calculator was made again stops']
         type(pftc_contract_child) :: children(NSCENARIOS)
         class(cmdline), allocatable :: cline
         integer :: i
@@ -204,8 +212,8 @@ contains
     subroutine run_scenario( self, cline )
         class(pftc_contract_child), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
-        class(parameters),   allocatable         :: p
-        class(polarft_calc), allocatable, target :: calc
+        class(parameters),   allocatable         :: p, p_other
+        class(polarft_calc), allocatable, target :: calc, other
         class(pftc_device),  allocatable         :: device
         class(pftc_tile),    allocatable         :: tile
         type(rnd_key) :: scope
@@ -241,6 +249,32 @@ contains
                 call ready_to_score(calc, scope)
                 call calc%open_tile(.true., tile)
                 call calc%collect_tile_rows(tile, NREFS, 1, dists, irots, dmins)
+            case( SCENARIO_FOREIGN_TILE )
+                call host_device(calc, .false., device)
+                call calc%adopt_device(device, .true.)
+                call ready_to_score(calc, scope)
+                call calc%open_tile(.true., tile)
+                ! a second calculator with a device of its own, at the same generation
+                allocate(p_other, other)
+                call make_random_pftc(p_other, other, NREFS, NPTCLS, 1)
+                call host_device(other, .false., device)
+                call other%adopt_device(device, .true.)
+                call ready_to_score(other, scope)
+                temps = other%ptcl_posterior_temp(1)
+                call other%submit_tile_rows(tile, 1, [1], NREFS, [1,2,3,4,5,6], temps)
+            case( SCENARIO_TEARDOWN_TILE )
+                call host_device(calc, .false., device)
+                call calc%adopt_device(device, .true.)
+                call ready_to_score(calc, scope)
+                call calc%open_tile(.true., tile)
+                ! the calculator made again: its references are at their first generation, as the tile's were
+                call kill_random_pftc(calc)
+                call make_random_pftc(p, calc, NREFS, NPTCLS, 1)
+                call host_device(calc, .false., device)
+                call calc%adopt_device(device, .true.)
+                call ready_to_score(calc, scope)
+                temps = calc%ptcl_posterior_temp(1)
+                call calc%submit_tile_rows(tile, 1, [1], NREFS, [1,2,3,4,5,6], temps)
             case default
                 error stop 'pftc_contract_child: a scenario it does not know'
         end select
@@ -375,7 +409,8 @@ contains
         complex(sp),      allocatable :: pft(:,:)
         integer,          allocatable :: iptcls(:), di(:,:), di2(:,:)
         real(sp),         allocatable :: dd(:,:), dm(:,:), dd2(:,:), dm2(:,:)
-        integer :: status, ih, i, pdim(3), nh
+        integer(int64) :: fetched0, fetched_all
+        integer        :: status, ih, i, pdim(3), nh
         if( .not. gpu_here(gpu, 'test_gpu_rows') ) return
         write(*,'(A)') 'test_gpu_rows'
         allocate(p, calc)
@@ -385,6 +420,10 @@ contains
         pdim = calc%get_pdim_interp()
         allocate(pft(pdim(1),pdim(2):pdim(3)), source=cmplx(ieee_value(1._sp, ieee_quiet_nan), 0._sp, kind=sp))
         call calc%set_ptcl_pft(3, pft)
+        ! particle 5's is so small that its normalisation overflows float32: its distances are not finite
+        pft = cmplx(1.e-25_sp, -1.e-25_sp, kind=sp)
+        pft(1::2,:) = -pft(1::2,:)
+        call calc%set_ptcl_pft(5, pft)
         deallocate(pft)
         call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
         call make_pftc_device(budget, traffic, device, status, message)
@@ -393,6 +432,7 @@ contains
             call calc%adopt_device(device, .true.)
             call ready_to_score(calc, scope)
             call calc%memoize_sqsum_ptcl(3)
+            call calc%memoize_sqsum_ptcl(5)
             call assert_true(calc%tile_capacity() >= 64, 'the device''s tile holds an engine tile or more')
             do ih = 1, 2
                 iptcls = half_particles(NP, ih == 1)
@@ -406,6 +446,8 @@ contains
                 call assert_true(agree%max_rel <= 2.d-6, 'the row minima and the same-rotation distances agree within 2e-6 of the row''s largest')
                 call assert_true(agree%draws_within_rate(), 'the changed draws: at most twice the control''s plus two, at most 10 in 10,000 pairs')
                 if( ih == 1 ) call assert_true(all(dd(:,2) >= 0.1 * huge(1._sp)), 'the broken particle''s rows are invalid on the device')
+                if( ih == 1 ) call assert_true(all(dd(:,3) >= 0.1 * huge(1._sp)) .and. all(dm(:,3) >= 0.1 * huge(1._sp)),&
+                    &'distances that are not finite are invalid on the device, drawn and least')
                 call compare_device_rows(calc, scope, ih == 1, nh, iptcls, NR, [(i, i=1,NR)], nh, again, dd2, di2, dm2)
                 call assert_true(all(dd2 == dd) .and. all(di2 == di) .and. all(dm2 == dm), 'a second run gives the same bytes')
                 ! the same pairs in tiles of another size, at other places of their engine tiles
@@ -415,11 +457,91 @@ contains
             end do
             call assert_true(traffic%bytes_sent(GPU_SENT_PTCLS) > 0_int64 .and. traffic%bytes_sent(GPU_SENT_VARIATES) > 0_int64 .and.&
                 &traffic%bytes_fetched(GPU_FETCHED_DENSE) > 0_int64, 'the traffic counts what crossed')
+            ! references of the second reference tile only: the first is neither scored nor fetched
+            iptcls = half_particles(NP, .true.)
+            nh     = size(iptcls)
+            allocate(dd(NR,nh), dm(NR,nh), di(NR,nh), dd2(NR-250,nh), dm2(NR-250,nh), di2(NR-250,nh))
+            fetched0 = traffic%bytes_fetched(GPU_FETCHED_DENSE)
+            call compare_device_rows(calc, scope, .true., nh, iptcls, NR, [(i, i=1,NR)], nh, agree, dd, di, dm)
+            fetched_all = traffic%bytes_fetched(GPU_FETCHED_DENSE) - fetched0
+            fetched0    = traffic%bytes_fetched(GPU_FETCHED_DENSE)
+            call compare_device_rows(calc, scope, .true., nh, iptcls, NR-250, [(i, i=251,NR)], nh, again, dd2, di2, dm2)
+            call assert_true(all(dd2 == dd(251:,:)) .and. all(di2 == di(251:,:)) .and. all(dm2 == dm(251:,:)),&
+                &'references of one reference tile score as they do among all')
+            call assert_true(2_int64 * (traffic%bytes_fetched(GPU_FETCHED_DENSE) - fetched0) == fetched_all,&
+                &'a reference tile without a requested reference is not fetched')
+            deallocate(dd, dm, di, dd2, dm2, di2, iptcls)
         endif
         call kill_random_pftc(calc)
         call budget%kill
         call gpu%kill
         deallocate(p, calc)
     end subroutine test_gpu_rows
+
+    !> A part whose share of the device leaves its tiles the budget's least: the device scores within it (MLX's
+    !! peak above the resident references is at most the budget's tile); at rows too long for one tile of that
+    !! budget the load is refused before anything is sent, and the calculator is on the CPU route
+    subroutine test_gpu_small_budget()
+        integer,             parameter           :: NR = 300, NP = 180
+        class(parameters),   allocatable         :: p
+        class(polarft_calc), allocatable, target :: calc
+        class(pftc_device),  allocatable         :: device
+        type(gpu_device) :: gpu
+        type(gpu_budget),  target :: budget
+        type(gpu_traffic), target :: traffic
+        type(device_rows_agreement) :: agree
+        type(rnd_key)               :: scope
+        character(len=:), allocatable :: message
+        integer,          allocatable :: iptcls(:), di(:,:)
+        real(sp),         allocatable :: dd(:,:), dm(:,:)
+        integer,          parameter   :: NBINS_LONG = 96 !< one tile of rows this long takes more than the least budget
+        integer(int64) :: over, mem0
+        integer        :: status, i, nh
+        if( .not. gpu_here(gpu, 'test_gpu_small_budget') ) return
+        write(*,'(A)') 'test_gpu_small_budget'
+        allocate(p, calc)
+        ! a device of 8 GiB shared by two parts: no share is left beside the runtime's reserve, the tile is the least
+        call traffic%new
+        call make_random_pftc(p, calc, NR, NP, 1)
+        call budget%new(8_int64 * 1024_int64**3, gpu%largest_buffer_bytes(), 2)
+        call make_pftc_device(budget, traffic, device, status, message)
+        call assert_true(status == 0, 'the factory makes the GPU device')
+        if( status == 0 )then
+            call calc%adopt_device(device, .false.)
+            call ready_to_score(calc, scope)
+            call assert_true(calc%on_device(), 'the fixture''s tile fits the least budget')
+            if( calc%on_device() )then
+                iptcls = half_particles(NP, .true.)
+                nh     = size(iptcls)
+                allocate(dd(NR,nh), dm(NR,nh), di(NR,nh))
+                call compare_device_rows(calc, scope, .true., nh, iptcls, NR, [(i, i=1,NR)], calc%tile_capacity(), agree, dd, di, dm)
+                over = traffic%peak_bytes() - budget%resident_bytes() - budget%tile_bytes()
+                write(*,'(A,I0,A,I0,A,I0)') '    tile capacity ', calc%tile_capacity(), ', budget''s tile ', budget%tile_bytes(),&
+                    &' B, peak above the resident references ', traffic%peak_bytes() - budget%resident_bytes()
+                call assert_true(over <= 0_int64, 'MLX''s peak above the resident references is within the least budget''s tile')
+                deallocate(dd, dm, di, iptcls)
+            endif
+        endif
+        call kill_random_pftc(calc)
+        call budget%kill
+        ! the same budget at longer rows: one tile does not fit
+        call traffic%new
+        call make_random_pftc(p, calc, NREFS, NPTCLS, 1, nbins=NBINS_LONG)
+        call budget%new(8_int64 * 1024_int64**3, gpu%largest_buffer_bytes(), 2)
+        call make_pftc_device(budget, traffic, device, status, message)
+        call assert_true(status == 0, 'the factory makes the GPU device')
+        if( status == 0 )then
+            mem0 = traffic%active_bytes()
+            call calc%adopt_device(device, .false.)
+            call calc%memoize_refs
+            call assert_false(calc%on_device(), 'a tile beyond the budget is a refused load: the CPU route')
+            call assert_true(traffic%bytes_sent(GPU_SENT_REFS) == 0_int64, 'nothing was sent')
+            call assert_int(0, int(traffic%active_bytes() - mem0), 'and nothing is left on the GPU (bytes)')
+        endif
+        call kill_random_pftc(calc)
+        call budget%kill
+        call gpu%kill
+        deallocate(p, calc)
+    end subroutine test_gpu_small_budget
 
 end module simple_polarft_mlx_tester

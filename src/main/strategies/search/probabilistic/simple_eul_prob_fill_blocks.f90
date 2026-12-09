@@ -40,6 +40,7 @@ contains
         real(dp) :: t_region
         logical  :: l_doshift, l_map
         call self%new(tab, i_first, i_last)
+        call self%new_work(tab, PFTC_BLOCK_NB, .true., .true.)
         l_doshift = tab%p_ptr%l_doshift
         l_map     = tab%p_ptr%l_centring
         call self%cut_blocks(i_first, i_last)
@@ -75,7 +76,7 @@ contains
                         call self%pool(tab, self%slots(ithr), i_b(b), iptcls_b(b), ithr, l_disk_b(b), l_prior_b(b))
                         call self%screen(tab, self%slots(ithr), iptcls_b(b), ithr)
                         call self%keep(tab, self%slots(ithr), ithr)
-                        call self%refine(tab, self%slots(ithr), i_b(b), iptcls_b(b), ithr, l_disk_b(b))
+                        call self%refine(tab, self%slots(ithr), i_b(b), iptcls_b(b), ithr, l_disk_b(b), b, ithr)
                     else
                         call self%refine_seeded(tab, i_b(b), iptcls_b(b), ithr, shift_seed_b(:,b))
                         call self%diagnose(tab, b, i_b(b), iptcls_b(b), ithr, shift_seed_b(2:3,b), l_bank_b(b))

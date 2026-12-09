@@ -2604,6 +2604,30 @@ Asked of the code in master's working tree before its commit; each answered with
    and `doc/how2s/how2write_agent_plans.md` tells a plan to keep its numbers out of the code. The bench module
    and the MLX work's own files cite no document any more. Not done: the 500 or so other comment lines of the
    library that cite a document, and a gate check for the rule.
+8. The Codex review of `de354e3ec..794c03e63` (2026-12-09, ten findings), each checked against the code; all ten
+   held, the CMake one at the source level only.
+   1. Kernels and `mlx=auto`: the route takes no GPU without custom kernels where the step needs them
+      (`compute_route%look`, `needs_kernels`); the device compiles and runs both kernels once at the load
+      (`pftc_rows_mlx%prove`), where a refusal is a refused load and the CPU route under `auto`; a tile that fails
+      later stops with the library's message. No test forces a driver's refusal of the real kernels.
+   2. A CUDA card's memory is read from `total_memory`. Not run on NVIDIA.
+   3. A budget too small for one engine tile is a refused load, checked before anything is uploaded; the tile's
+      inner sizes do not shrink. Tested at the least budget (64 MiB): the fixture scores within it, and rows of
+      96 bins are refused.
+   4. A distance that is not finite is invalid on the device, drawn and least; the host's row minimum now takes
+      its finite distances as its draw does.
+   5. The CUDA host compiler's C++ runtime is taken only when it is the newer of the two. The version comparison
+      was run alone; no CUDA configure was.
+   6. A tile is submitted and collected only by the device that opened it (`pftc_device%owns`), against a stamp
+      that survives the calculator's kill (`ref_life`).
+   7. Reference tiles that hold no requested reference are neither scored nor fetched.
+   8. The fill's routes own their work of the dense rows (`eul_prob_fill%new_work`): the block route keeps no
+      references-by-particles array of minima and copies none, the tile route allocates no block buffers.
+   9. The GPU fill's test asserts the refined entries, assigned poses and extras (the same but for two of each)
+      and their values (within 2e-6; measured 8.2e-8 on the M5).
+   10. The seam check reads a renamed import's exported name.
+   Beside the findings: the device reads MLX's active memory after `mlx_synchronize`, since evaluated work gives
+   its buffers back when its queue has run (the lifecycle test failed in five of six runs without it).
 
 With these: `scripts/fsrc.py` lists a tracked Fortran file only while it is in the working tree, so the
 layout check does not stop on a file deleted and not yet staged.

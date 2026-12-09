@@ -44,6 +44,7 @@ type, extends(pftc_device) :: pftc_device_host
     procedure :: load_refs
     procedure :: tile_capacity
     procedure :: open_tile
+    procedure :: owns
     procedure :: describe
     procedure :: kill
 end type pftc_device_host
@@ -117,6 +118,16 @@ contains
                 t%calc => self%calc
         end select
     end subroutine open_tile
+
+    logical function owns( self, tile )
+        class(pftc_device_host), intent(in) :: self
+        class(pftc_tile),        intent(in) :: tile
+        owns = .false.
+        select type( tile )
+            type is( pftc_tile_host )
+                owns = associated(tile%calc, self%calc)
+        end select
+    end function owns
 
     !> the rows at once, in blocks of the kernel's size; the arrays of the port are not read: the kernel takes
     !! the calculator's own for the labels
@@ -278,19 +289,22 @@ contains
 
     !> a calculator of nrefs random references (both halves) and nptcls random particles of alternating halves, no
     !! CTF, the Euclidean objective with two spectra; made, not yet memoised (the caller adopts a device first)
-    subroutine make_random_pftc( p, calc, nrefs, nptcls, nthr )
+    subroutine make_random_pftc( p, calc, nrefs, nptcls, nthr, nbins )
         class(parameters),   intent(inout) :: p
         class(polarft_calc), intent(inout) :: calc
         integer,             intent(in)    :: nrefs, nptcls, nthr
-        integer,        parameter   :: BOX = 48, PFTSZ = 16, KFROMTO(2) = [2, 10]
+        integer, optional,   intent(in)    :: nbins !< the angular bins of a half turn, where a test needs larger rows
+        integer,        parameter   :: BOX = 48, KFROMTO(2) = [2, 10]
         class(cmdline), allocatable :: cline
         complex(sp),    allocatable :: pft(:,:)
-        integer :: iref, iptcl, ieo, k, pp
+        integer :: iref, iptcl, ieo, k, pp, pftsz
+        pftsz = 16
+        if( present(nbins) ) pftsz = nbins
         allocate(cline)
         call cline%set('box',     real(BOX))
         call cline%set('smpd',    1.0)
         call cline%set('mskdiam', 40.)
-        call cline%set('pftsz',   real(PFTSZ))
+        call cline%set('pftsz',   real(pftsz))
         call cline%set('nptcls',  real(nptcls))
         call cline%set('nthr',    real(nthr))
         call cline%set('ctf',     'no')
@@ -298,11 +312,11 @@ contains
         call p%new(cline, silent=.true.)
         call seed_rnd_fixed(20261208)
         call calc%new(p, nrefs, [1,nptcls], KFROMTO)
-        allocate(pft(PFTSZ,KFROMTO(1):KFROMTO(2)))
+        allocate(pft(pftsz,KFROMTO(1):KFROMTO(2)))
         do iref = 1,nrefs
             do ieo = 1,2
                 do k = KFROMTO(1),KFROMTO(2)
-                    do pp = 1,PFTSZ
+                    do pp = 1,pftsz
                         pft(pp,k) = cmplx(gasdev(), gasdev())
                     enddo
                 enddo
@@ -311,7 +325,7 @@ contains
         enddo
         do iptcl = 1,nptcls
             do k = KFROMTO(1),KFROMTO(2)
-                do pp = 1,PFTSZ
+                do pp = 1,pftsz
                     pft(pp,k) = cmplx(gasdev(), gasdev())
                 enddo
             enddo

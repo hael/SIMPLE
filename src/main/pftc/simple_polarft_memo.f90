@@ -292,7 +292,8 @@ contains
             enddo
             !$omp end parallel do
         endif
-        self%ref_gen = self%ref_gen + 1_int64
+        self%ref_gen  = self%ref_gen + 1_int64
+        self%ref_life = self%ref_life + 1_int64
         if( allocated(self%device) ) call self%load_device
     end subroutine memoize_refs
 

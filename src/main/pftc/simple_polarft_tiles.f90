@@ -25,7 +25,7 @@ contains
         if( .not. allocated(self%device) ) THROW_HARD('a tile needs the calculator''s device; open_tile')
         if( self%ref_gen < 1_int64 ) THROW_HARD('the references are not memoized; open_tile')
         call self%device%open_tile(l_even, tile)
-        call tile%opened(int(self%ref_gen), l_even)
+        call tile%opened(int(self%ref_life), l_even)
     end subroutine open_tile
 
     !> Submits the dense rows of the tile's particles iptcls (all of the tile's half) against the references irefs
@@ -42,7 +42,8 @@ contains
         integer :: b, i, ir, nbad
         if( OMP_IN_PARALLEL() ) THROW_HARD('a tile is submitted outside every parallel region; submit_tile_rows')
         if( .not. allocated(self%device) ) THROW_HARD('a tile needs the calculator''s device; submit_tile_rows')
-        if( tile%get_generation() /= int(self%ref_gen) ) THROW_HARD('the tile was opened against older references; submit_tile_rows')
+        if( .not. self%device%owns(tile) ) THROW_HARD('the tile is not of this calculator''s device; submit_tile_rows')
+        if( tile%get_generation() /= int(self%ref_life) ) THROW_HARD('the tile was opened against older references; submit_tile_rows')
         call self%check_ptcl_memo
         call self%check_euclid_weights
         if( self%p_ptr%cc_objfun /= OBJFUN_EUCLID ) THROW_HARD('submit_tile_rows requires objfun=euclid')
@@ -77,7 +78,8 @@ contains
         integer,             intent(out)   :: irots(nrefs,nptcls)
         if( OMP_IN_PARALLEL() ) THROW_HARD('a tile is collected outside every parallel region; collect_tile_rows')
         if( .not. allocated(self%device) ) THROW_HARD('a tile needs the calculator''s device; collect_tile_rows')
-        if( tile%get_generation() /= int(self%ref_gen) ) THROW_HARD('the tile was opened against older references; collect_tile_rows')
+        if( .not. self%device%owns(tile) ) THROW_HARD('the tile is not of this calculator''s device; collect_tile_rows')
+        if( tile%get_generation() /= int(self%ref_life) ) THROW_HARD('the tile was opened against older references; collect_tile_rows')
         if( .not. tile%step(TILE_ROWS_SUBMITTED, TILE_ROWS_COLLECTED) ) THROW_HARD('the tile''s rows were not submitted; collect_tile_rows')
         call tile%collect_rows(nrefs, nptcls, dists, irots, dmins)
     end subroutine collect_tile_rows

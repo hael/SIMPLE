@@ -246,7 +246,28 @@ if(_simple_mlxf_cuda)
             file(REAL_PATH "${_simple_mlxf_${_who}_stdcxx}" _simple_mlxf_${_who}_stdcxx)
         endif()
     endforeach()
+    # The newer of the two runtimes serves both (libstdc++ keeps its older symbol versions): the host's is taken
+    # only when it is the newer one, read from the files' names (libstdc++.so.6.0.<n>). A host GCC older than
+    # SIMPLE's leaves SIMPLE's own runtime in place, which MLX's libraries load as well.
+    set(_simple_mlxf_take_host OFF)
     if(IS_ABSOLUTE "${_simple_mlxf_host_stdcxx}" AND NOT _simple_mlxf_host_stdcxx STREQUAL _simple_mlxf_own_stdcxx)
+        set(_simple_mlxf_take_host ON)
+        string(REGEX MATCH "libstdc\\+\\+\\.so\\.([0-9]+\\.[0-9]+\\.[0-9]+)$" _m "${_simple_mlxf_host_stdcxx}")
+        set(_simple_mlxf_host_stdcxx_version "${CMAKE_MATCH_1}")
+        string(REGEX MATCH "libstdc\\+\\+\\.so\\.([0-9]+\\.[0-9]+\\.[0-9]+)$" _m "${_simple_mlxf_own_stdcxx}")
+        set(_simple_mlxf_own_stdcxx_version "${CMAKE_MATCH_1}")
+        if(_simple_mlxf_host_stdcxx_version AND _simple_mlxf_own_stdcxx_version)
+            if(NOT _simple_mlxf_host_stdcxx_version VERSION_GREATER _simple_mlxf_own_stdcxx_version)
+                set(_simple_mlxf_take_host OFF)
+                message(STATUS "mlx-fortran: the host GCC's C++ runtime (${_simple_mlxf_host_stdcxx}) is not newer than "
+                    "SIMPLE's (${_simple_mlxf_own_stdcxx}); MLX loads SIMPLE's")
+            endif()
+        else()
+            message(WARNING "mlx-fortran: the versions of the two C++ runtimes (${_simple_mlxf_host_stdcxx}, "
+                "${_simple_mlxf_own_stdcxx}) cannot be read from their names; the host GCC's is taken")
+        endif()
+    endif()
+    if(_simple_mlxf_take_host)
         set(_simple_mlxf_host_lib "${_simple_mlxf_deps}/host-lib")
         file(MAKE_DIRECTORY "${_simple_mlxf_host_lib}")
         file(CREATE_LINK "${_simple_mlxf_host_stdcxx}" "${_simple_mlxf_host_lib}/libstdc++.so.6" SYMBOLIC)

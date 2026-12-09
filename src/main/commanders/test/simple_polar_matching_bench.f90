@@ -29,6 +29,7 @@ public :: PMB_NKINDS
 public :: pmb_fill_result, PMB_ROUTE_3D_DENSE, PMB_ROUTE_3D_NEIGH, PMB_ROUTE_2D_DENSE, PMB_ROUTE_2D_SPARSE, PMB_NROUTES
 public :: PMB_ROUTE_3D_SEEDED, PMB_ROUTE_3D_NOSHIFT, PMB_ROUTE_3D_STATE, PMB_ROUTE_3D_GEOM
 public :: PMB_NDIFF, PMB_DIFF_NAMES, pmb_route_name, kill_fill_result, compare_fill_results
+public :: pmb_fill_closeness, fill_results_closeness
 public :: polar_neigh_bench, pnb_pass, PNB_PATH_REPS, PNB_PATH_MEMBERS, PNB_PATH_CONE, PNB_NPATHS
 private
 
@@ -108,6 +109,20 @@ type :: pmb_fill_result
     integer               :: nptcls   = 0, nrefs = 0, nentries = 0 !< the rows' entries (dense: references x particles; sparse: candidates)
     integer               :: projs_ns = 0 !< the dense 3D fill's refined-reference budget (the iteration's model)
 end type pmb_fill_result
+
+!> How two fills' tables agree as numbers (fill_results_closeness): identities counted apart from values, a value's
+!! difference taken over max(1, its size)
+type :: pmb_fill_closeness
+    integer  :: nrows_inpl   = 0     !< row entries with another in-plane index
+    integer  :: nrows_refine = 0     !< row entries refined in one table only
+    integer  :: nassign_ref  = 0     !< particles assigned another reference
+    integer  :: nassign_inpl = 0     !< particles assigned the same reference at another in-plane index
+    integer  :: nextras_id   = 0     !< extras of another reference or in-plane index
+    real(dp) :: dist         = 0._dp !< largest difference of a row distance, same in-plane index, refined in both or neither
+    real(dp) :: shift        = 0._dp !< of a refined shift (pixels), refined in both
+    real(dp) :: assign       = 0._dp !< of an assignment's distance, shift or shift width, same reference and in-plane index
+    real(dp) :: extras       = 0._dp !< of an extra's shift or weight, same reference and in-plane index
+end type pmb_fill_closeness
 
 !> one thread's FFT buffers and draw work arrays
 type :: pmb_buf
@@ -2234,6 +2249,59 @@ contains
             enddo
         enddo
     end subroutine compare_fill_results
+
+    !> how the tables of two fills agree as numbers, for routes whose arithmetic differs in the last bits
+    subroutine fill_results_closeness( a, b, close )
+        type(pmb_fill_result),    intent(in)  :: a, b
+        type(pmb_fill_closeness), intent(out) :: close
+        integer :: i, iref, k
+        logical :: la, lb
+        if( a%nptcls /= b%nptcls .or. a%nrefs /= b%nrefs ) THROW_HARD('fill results of different sizes; fill_results_closeness')
+        do i = 1,a%nptcls
+            do iref = 1,a%nrefs
+                ! an entry without a refined shift holds huge there
+                la = all(a%shifts(:,iref,i) < huge(1._sp))
+                lb = all(b%shifts(:,iref,i) < huge(1._sp))
+                if( a%inpls(iref,i) /= b%inpls(iref,i) )then
+                    close%nrows_inpl = close%nrows_inpl + 1
+                else if( la .neqv. lb )then
+                    close%nrows_refine = close%nrows_refine + 1
+                else
+                    close%dist = max(close%dist, apart(a%dists(iref,i), b%dists(iref,i)))
+                    if( la ) close%shift = max(close%shift, apart(a%shifts(1,iref,i), b%shifts(1,iref,i)),&
+                        &apart(a%shifts(2,iref,i), b%shifts(2,iref,i)))
+                endif
+            enddo
+            if( a%assign_ref(i) /= b%assign_ref(i) )then
+                close%nassign_ref = close%nassign_ref + 1
+            else if( a%assign_inpl(i) /= b%assign_inpl(i) )then
+                close%nassign_inpl = close%nassign_inpl + 1
+            else
+                do k = 1,size(a%assign_vals, 1)
+                    close%assign = max(close%assign, apart(a%assign_vals(k,i), b%assign_vals(k,i)))
+                enddo
+            endif
+            do k = 1,min(size(a%extras,2), size(b%extras,2))
+                if( any(a%extras(1:2,k,i) /= b%extras(1:2,k,i)) )then
+                    close%nextras_id = close%nextras_id + 1
+                else
+                    close%extras = max(close%extras, apart(a%extras(3,k,i), b%extras(3,k,i)),&
+                        &apart(a%extras(4,k,i), b%extras(4,k,i)), apart(a%extras(5,k,i), b%extras(5,k,i)))
+                endif
+            enddo
+        enddo
+
+    contains
+
+        !> the difference of two values over max(1, their size); two invalid distances are no difference
+        pure real(dp) function apart( x, y )
+            real(sp), intent(in) :: x, y
+            apart = 0._dp
+            if( x == y ) return
+            apart = abs(real(x, dp) - real(y, dp)) / max(1._dp, abs(real(x, dp)), abs(real(y, dp)))
+        end function apart
+
+    end subroutine fill_results_closeness
 
     function pmb_route_name( route ) result( name )
         integer, intent(in) :: route

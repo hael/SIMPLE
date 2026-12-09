@@ -4,8 +4,9 @@
 module simple_pftc_device_mlx
 use, intrinsic :: iso_fortran_env, only: int64, real64
 use omp_lib,                       only: omp_get_wtime
-use mlxf,                          only: mlx_set_default_device, mlx_default_device, mlx_set_cache_limit, mlx_active_memory, &
-    &mlx_last_error, MLX_DEVICES
+use mlxf,                          only: mlx_array, mlx_set_default_device, mlx_default_device, mlx_set_cache_limit, &
+    &mlx_active_memory, mlx_synchronize, mlx_last_error, MLX_DEVICES
+use simple_defs_pftc,              only: REF_EVEN
 use simple_pftc_device,            only: pftc_device, pftc_tile
 use simple_gpu_budget,             only: gpu_budget
 use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_REFS, GPU_START_DEVICE, GPU_START_REFS
@@ -30,10 +31,12 @@ type, extends(pftc_device) :: pftc_device_mlx
     procedure :: load_refs
     procedure :: tile_capacity
     procedure :: open_tile
+    procedure :: owns
     procedure :: describe
     procedure :: kill
     procedure, private :: hold
     procedure, private :: note_active
+    procedure, private :: drop_refs
 end type pftc_device_mlx
 
 contains
@@ -81,8 +84,11 @@ contains
     !> MLX's active memory now, into the pass's traffic: when the device is made, after a load and after its release
     subroutine note_active( self )
         class(pftc_device_mlx), intent(inout) :: self
+        integer :: st
+        ! the device's queued work first: it gives the buffers of what was evaluated back when it has run
+        call mlx_synchronize(status=st)
         call self%traffic%note_memory(-1_int64, mlx_active_memory())
-        call self%traffic%called(1)
+        call self%traffic%called(2)
     end subroutine note_active
 
     subroutine load_refs( self, pftsz, nk, nrefs, ref_terms, status, message )
@@ -91,49 +97,86 @@ contains
         complex,                       intent(in)    :: ref_terms(2*nk,pftsz+1,nrefs,2)
         integer,                       intent(out)   :: status
         character(len=:), allocatable, intent(out)   :: message
-        real(real64) :: t0
-        integer      :: ncalls
+        type(mlx_array)   :: g
+        character(len=64) :: need, room
+        integer(int64)    :: one_tile
+        real(real64)      :: t0
+        integer           :: ncalls
         if( .not. self%exists )then
             status  = 1
             message = 'the device was not made'
             return
         endif
-        t0 = omp_get_wtime()
         ! what was resident is released before the new tiles are counted
-        call self%hold(-self%refs%nbytes())
-        call self%refs%new(pftsz, nk, nrefs, ref_terms, self%budget%largest_buffer(), status, message, ncalls)
-        call self%traffic%called(ncalls)
-        if( status /= 0 ) return
-        call self%hold(self%refs%nbytes())
-        call self%traffic%add_sent(GPU_SENT_REFS, self%refs%nbytes())
-        call self%traffic%add_startup(GPU_START_REFS, omp_get_wtime() - t0)
-        ! the engine's kernel is shaped by the references' bins: a refusal of it is a refusal of the load
+        call self%drop_refs
+        ! the engine's kernels are shaped by the references' bins: a refusal of them is a refusal of the load
         t0 = omp_get_wtime()
         call self%rows%new(pftsz, REFS_TILE, status, message, ncalls)
         call self%traffic%called(ncalls)
         call self%traffic%add_startup(GPU_START_DEVICE, omp_get_wtime() - t0)
+        if( status /= 0 ) return
+        ! the budget's tile holds one engine tile in evaluation, or the device is not used: a tile is never smaller
+        one_tile = self%rows%transient_bytes(nk) + ptcl_bytes(pftsz, nk, (nrefs + REFS_TILE - 1) / REFS_TILE) * int(ROWS_TILE, int64)
+        if( one_tile > self%budget%tile_bytes() )then
+            write(need,'(I0)') one_tile
+            write(room,'(I0)') self%budget%tile_bytes()
+            status  = 1
+            message = 'one tile of the dense rows takes '//trim(need)//' bytes, the budget''s tile is '//trim(room)
+            call self%drop_refs
+            return
+        endif
+        t0 = omp_get_wtime()
+        call self%refs%new(pftsz, nk, nrefs, ref_terms, self%budget%largest_buffer(), status, message, ncalls)
+        call self%traffic%called(ncalls)
         if( status /= 0 )then
-            call self%hold(-self%refs%nbytes())
-            call self%refs%kill
+            call self%drop_refs
+            return
+        endif
+        call self%hold(self%refs%nbytes())
+        call self%traffic%add_sent(GPU_SENT_REFS, self%refs%nbytes())
+        call self%traffic%add_startup(GPU_START_REFS, omp_get_wtime() - t0)
+        ! both kernels compiled and run once here, where a refusal is still a refused load
+        t0 = omp_get_wtime()
+        g  = self%refs%tile(REF_EVEN, 1)
+        call self%rows%prove(nk, g, status, message, ncalls)
+        call g%kill()
+        call self%traffic%called(ncalls + 2)
+        call self%traffic%add_startup(GPU_START_DEVICE, omp_get_wtime() - t0)
+        if( status /= 0 )then
+            call self%drop_refs
             return
         endif
         call self%note_active
     end subroutine load_refs
 
+    !> the references and the engine released: the device holds nothing
+    subroutine drop_refs( self )
+        class(pftc_device_mlx), intent(inout) :: self
+        call self%hold(-self%refs%nbytes())
+        call self%refs%kill
+        call self%rows%kill
+    end subroutine drop_refs
+
     !> the particles of one half a tile holds: what the budget's tile leaves beside one engine tile in evaluation,
-    !! over a particle's bytes on the device (its packed terms, its variates and its three results a reference),
-    !! in whole engine tiles
+    !! over a particle's bytes on the device, in whole engine tiles. One engine tile fits: load_refs refused the
+    !! references otherwise
     integer function tile_capacity( self )
         class(pftc_device_mlx), intent(in) :: self
         integer, parameter :: MAX_ENGINE_TILES = 64
-        integer(int64) :: per_ptcl, room
+        integer(int64) :: room
         tile_capacity = ROWS_TILE
         if( .not. self%refs%is_loaded() ) return
-        per_ptcl = 16_int64 * int(self%refs%get_nk(), int64) * int(self%refs%get_pftsz() + 1, int64) +&
-            &16_int64 * int(self%refs%get_ntiles(), int64) * int(REFS_TILE, int64) + 8_int64
         room = self%budget%tile_bytes() - self%rows%transient_bytes(self%refs%get_nk())
-        tile_capacity = ROWS_TILE * int(min(int(MAX_ENGINE_TILES, int64), max(1_int64, room / (per_ptcl * int(ROWS_TILE, int64)))))
+        tile_capacity = ROWS_TILE * int(min(int(MAX_ENGINE_TILES, int64), max(1_int64, room /&
+            &(ptcl_bytes(self%refs%get_pftsz(), self%refs%get_nk(), self%refs%get_ntiles()) * int(ROWS_TILE, int64)))))
     end function tile_capacity
+
+    !> a particle's bytes on the device while its tile is scored against ntiles reference tiles: its packed terms,
+    !! and its variates and three results a reference
+    pure integer(int64) function ptcl_bytes( pftsz, nk, ntiles )
+        integer, intent(in) :: pftsz, nk, ntiles
+        ptcl_bytes = 16_int64 * int(nk, int64) * int(pftsz + 1, int64) + 16_int64 * int(ntiles, int64) * int(REFS_TILE, int64) + 8_int64
+    end function ptcl_bytes
 
     subroutine open_tile( self, l_even, tile )
         class(pftc_device_mlx),        intent(inout) :: self
@@ -145,6 +188,16 @@ contains
                 call t%new(self%refs, self%rows, self%traffic, l_even)
         end select
     end subroutine open_tile
+
+    logical function owns( self, tile )
+        class(pftc_device_mlx), intent(in) :: self
+        class(pftc_tile),       intent(in) :: tile
+        owns = .false.
+        select type( tile )
+            type is( pftc_tile_mlx )
+                owns = tile%scores_against(self%refs)
+        end select
+    end function owns
 
     function describe( self ) result( line )
         class(pftc_device_mlx), intent(in) :: self

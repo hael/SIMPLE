@@ -1,14 +1,14 @@
 !@descr: one tile of the polar calculator on the GPU: its particles' terms and the rows scored against the resident references
 ! Made by the device's open_tile. A submit packs the particles' terms on the host in whole engine tiles (the
-! last one padded with zero particles), uploads them and evaluates every engine tile against every reference tile,
-! one product at a time, which is what the tile's capacity counted (pftc_device_mlx's tile_capacity); a collect
-! copies each pair's drawn distance, drawn rotation and row minimum out. A pair's value depends on its place in
+! last one padded with zero particles), uploads them and evaluates every engine tile against every reference tile
+! that holds a reference asked for, one product at a time, which is what the tile's capacity counted
+! (pftc_device_mlx's tile_capacity); a collect copies each pair's drawn distance, drawn rotation and row minimum out. A pair's value depends on its place in
 ! its engine tile only. A submit resets MLX's peak memory and the collect records it in the pass's traffic, so
 ! that the pass's peak is the largest of any one tile.
 module simple_pftc_tile_mlx
 use, intrinsic :: iso_fortran_env, only: int32, int64, real32, real64
 use mlxf,                          only: mlx_array, mlx_from, mlx_to, mlx_slice, mlx_eval, mlx_peak_memory, mlx_active_memory, &
-    &mlx_reset_peak_memory, reshape
+    &mlx_reset_peak_memory, mlx_last_error, reshape
 use simple_defs_pftc,              only: REF_EVEN, REF_ODD
 use simple_error,                  only: simple_exception
 use simple_pftc_device,            only: pftc_tile
@@ -27,12 +27,14 @@ type, extends(pftc_tile) :: pftc_tile_mlx
     type(pftc_rows_mlx), pointer     :: rows    => null() !< the device's engine of the dense rows
     type(gpu_traffic),   pointer     :: traffic => null() !< the pass's counters
     type(mlx_array),     allocatable :: dists(:,:), irots(:,:), dmins(:,:) !< the results of each reference tile by engine tile (REFS_TILE, ROWS_TILE)
-    integer,             allocatable :: irefs(:) !< the references asked for
+    integer,             allocatable :: irefs(:)  !< the references asked for
+    logical,             allocatable :: needed(:) !< the reference tiles that hold one of them: the others are not scored
     integer                          :: ihalf   = 1
     integer                          :: nptcls  = 0
     integer                          :: rpad   = 0, bpad = 0
   contains
     procedure :: new
+    procedure :: scores_against
     procedure :: submit_rows
     procedure :: collect_rows
     procedure :: kill
@@ -56,6 +58,13 @@ contains
         self%ihalf   = merge(REF_EVEN, REF_ODD, l_even)
     end subroutine new
 
+    !> whether the tile was opened against these resident references
+    logical function scores_against( self, refs )
+        class(pftc_tile_mlx),         intent(in) :: self
+        type(pftc_refs_mlx), pointer, intent(in) :: refs
+        scores_against = associated(self%refs, refs)
+    end function scores_against
+
     subroutine submit_rows( self, nptcls, iptcls, nrefs, irefs, pftsz, nk, ptcl_terms, norms, temps, variates )
         class(pftc_tile_mlx), intent(inout) :: self
         integer,              intent(in)    :: nptcls, nrefs, pftsz, nk
@@ -65,7 +74,8 @@ contains
         real,                 intent(in)    :: temps(nptcls), variates(nrefs,nptcls)
         real(real32), allocatable :: packed(:,:,:,:), iw(:,:), tm(:,:), u(:,:)
         type(mlx_array) :: pall, iwall, tmall, uall, section, pt, iwj, tmj, uj, g
-        integer         :: n1, nk2, ntl, nbt, j, t, b, bb, p, ir, r0, b0, st, ncalls
+        character(len=:), allocatable :: failure
+        integer :: n1, nk2, ntl, nbt, j, t, b, bb, p, ir, r0, b0, st, ncalls
         if( .not. associated(self%refs) ) THROW_HARD('the tile was not opened; pftc_tile_mlx%submit_rows')
         if( pftsz /= self%refs%get_pftsz() .or. nk /= self%refs%get_nk() ) THROW_HARD('the particles'' terms do not match the references on the device; pftc_tile_mlx%submit_rows')
         if( maxval(irefs) > self%refs%get_nrefs() ) THROW_HARD('a reference the device does not hold; pftc_tile_mlx%submit_rows')
@@ -77,6 +87,11 @@ contains
         self%rpad   = ntl * REFS_TILE
         self%bpad   = nbt * ROWS_TILE
         self%irefs  = irefs
+        allocate(self%needed(ntl))
+        self%needed = .false.
+        do ir = 1, nrefs
+            self%needed((irefs(ir) - 1) / REFS_TILE + 1) = .true.
+        end do
         ! each engine tile's particles as the real (4nk, pftsz+1, ROWS_TILE) of their real and imaginary parts, so
         ! that one real product with a reference tile gives both parts of every sum; padded particles score zero
         allocate(packed(2*nk2,n1,ROWS_TILE,nbt), iw(ROWS_TILE,nbt), tm(ROWS_TILE,nbt), u(self%rpad,self%bpad))
@@ -123,13 +138,18 @@ contains
             tmj     = reshape(section, [1, 1, ROWS_TILE])
             call section%kill()
             do t = 1, ntl
+                if( .not. self%needed(t) ) cycle
                 r0 = (t - 1) * REFS_TILE + 1
                 g  = self%refs%tile(self%ihalf, t)
                 uj = mlx_slice(uall, [r0, b0], [r0 + REFS_TILE - 1, b0 + ROWS_TILE - 1])
                 call self%rows%score(pt, g, iwj, tmj, uj, self%dists(t,j), self%irots(t,j), self%dmins(t,j), st)
-                if( st /= 0 ) THROW_HARD('the dense rows'' kernel failed on a submitted tile; pftc_tile_mlx%submit_rows')
                 ! one product in evaluation at a time: what the tile's capacity counted
-                call mlx_eval([self%dists(t,j), self%irots(t,j), self%dmins(t,j)])
+                if( st == 0 ) call mlx_eval([self%dists(t,j), self%irots(t,j), self%dmins(t,j)], status=st)
+                if( st /= 0 )then
+                    ! the route is taken: a tile that fails after the load's trial stops the pass, with the library's reason
+                    failure = 'the dense rows failed on a submitted tile: '//mlx_last_error()
+                    THROW_HARD(failure)
+                endif
                 call g%kill()
                 call uj%kill()
                 ncalls = ncalls + 8
@@ -152,13 +172,16 @@ contains
         integer,              intent(out)   :: irots(nrefs,nptcls)
         real(real32),   allocatable :: d(:,:), m(:,:), dp(:,:), mp(:,:)
         integer(int32), allocatable :: i(:,:), ip(:,:)
-        integer :: b, ir, t, j, r0, b0
+        integer :: b, ir, t, j, r0, b0, nfetched
         if( nptcls /= self%nptcls .or. nrefs /= size(self%irefs) ) THROW_HARD('not the rows that were submitted; pftc_tile_mlx%collect_rows')
         allocate(d(self%rpad,self%bpad), m(self%rpad,self%bpad), i(self%rpad,self%bpad))
         allocate(dp(REFS_TILE,ROWS_TILE), mp(REFS_TILE,ROWS_TILE), ip(REFS_TILE,ROWS_TILE))
+        nfetched = count(self%needed) * size(self%dists, 2)
         do j = 1, size(self%dists, 2)
             b0 = (j - 1) * ROWS_TILE
             do t = 1, size(self%dists, 1)
+                ! a reference tile that was not scored holds none of the references gathered below
+                if( .not. self%needed(t) ) cycle
                 r0 = (t - 1) * REFS_TILE
                 call mlx_to(dp, self%dists(t,j))
                 call mlx_to(ip, self%irots(t,j))
@@ -168,8 +191,8 @@ contains
                 m(r0+1:r0+REFS_TILE,b0+1:b0+ROWS_TILE) = mp
             end do
         end do
-        call self%traffic%called(3 * size(self%dists))
-        call self%traffic%add_fetched(GPU_FETCHED_DENSE, 12_int64 * size(d, kind=int64))
+        call self%traffic%called(3 * nfetched)
+        call self%traffic%add_fetched(GPU_FETCHED_DENSE, 12_int64 * int(nfetched, int64) * int(REFS_TILE, int64) * int(ROWS_TILE, int64))
         ! the tile's peak (the pass keeps the largest) and what MLX holds with the tile's results still on the device
         call self%traffic%note_memory(mlx_peak_memory(), mlx_active_memory())
         call self%traffic%called(2)
@@ -212,7 +235,8 @@ contains
     subroutine kill( self )
         class(pftc_tile_mlx), intent(inout) :: self
         call self%release_results
-        if( allocated(self%irefs) ) deallocate(self%irefs)
+        if( allocated(self%irefs)  ) deallocate(self%irefs)
+        if( allocated(self%needed) ) deallocate(self%needed)
         self%refs    => null()
         self%rows    => null()
         self%traffic => null()

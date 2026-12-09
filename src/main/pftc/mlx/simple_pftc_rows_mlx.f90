@@ -9,7 +9,7 @@
 module simple_pftc_rows_mlx
 use, intrinsic :: iso_fortran_env, only: int64, real32
 use mlxf,                          only: mlx_array, mlx_custom_kernel, mlx_custom_kernel_spec, mlx_from, mlx_slice, mlx_permute, mlx_ifft, &
-    &mlx_last_error, cmplx, real, MLX_DTYPES
+    &mlx_eval, mlx_last_error, cmplx, real, reshape, MLX_DTYPES
 use simple_defs,                   only: EXP_NEG_XCUT
 use simple_defs_pftc,              only: PFTC_DIST_INVALID, PFTC_DIST_VALID_BELOW, PFTC_DIST_CEILING
 implicit none
@@ -25,6 +25,8 @@ character(len=1), parameter :: NL          = achar(10)
 ! modules': the distances' ceiling, the invalid distance and the bound below which one is valid
 ! (simple_defs_pftc), and the weights' argument bound (EXP_NEG_XCUT)
 real(real32), parameter :: DRAW_FLOOR = tiny(1._real32)
+! a distance below every finite one is not finite: invalid, as the host's draw has it
+real(real32), parameter :: DIST_LOWEST = -huge(1._real32)
 
 ! the kernel's text in pieces, each backend's spelling where they differ. The rows (nrots, rt, bt) are MLX's
 ! [bt, rt, nrots]: pair e of the element order of (rt, bt) reads raw[e nrots + i]
@@ -41,18 +43,19 @@ character(len=*), parameter :: SRC_SETUP = &
     &'float dvalid = par[2];'//NL// &
     &'float cut = par[3];'//NL// &
     &'float flr = par[4];'//NL// &
+    &'float dlow = par[5];'//NL// &
     &'float dmin = dbad;'//NL// &
     &'uint imin = 0;'//NL// &
     &'for (uint i = 0; i < nrots; ++i) {'//NL
 character(len=*), parameter :: SRC_MIN = &
-    &'  if (!(d <= dmax)) d = dbad;'//NL// &
+    &'  if (!(d <= dmax) || d < dlow) d = dbad;'//NL// &
     &'  if (d < dvalid && d < dmin) { dmin = d; imin = i; }'//NL// &
     &'}'//NL// &
     &'float s = 0.0f;'//NL// &
     &'float c = 0.0f;'//NL// &
     &'for (uint i = 0; i < nrots; ++i) {'//NL
 character(len=*), parameter :: SRC_VALID = &
-    &'  if (!(d <= dmax)) d = dbad;'//NL// &
+    &'  if (!(d <= dmax) || d < dlow) d = dbad;'//NL// &
     &'  if (!(d < dvalid)) continue;'//NL// &
     &'  float a = (d - dmin) * tmp;'//NL// &
     &'  if (!(a < cut)) continue;'//NL
@@ -69,7 +72,7 @@ character(len=*), parameter :: SRC_PICK = &
     &'  if (s >= tgt) { pick = i; break; }'//NL// &
     &'}'//NL
 character(len=*), parameter :: SRC_RESULT = &
-    &'if (!(dp <= dmax)) dp = dbad;'//NL// &
+    &'if (!(dp <= dmax) || dp < dlow) dp = dbad;'//NL// &
     &'dists[e] = dp;'//NL// &
     &'irots[e] = int(pick) + 1;'//NL// &
     &'dmins[e] = dmin;'//NL
@@ -138,6 +141,7 @@ type :: pftc_rows_mlx
     logical                 :: exists = .false.
   contains
     procedure :: new
+    procedure :: prove
     procedure :: score
     procedure :: transient_bytes
     procedure :: kill
@@ -153,7 +157,7 @@ contains
         character(len=:), allocatable, intent(out)   :: message
         type(mlx_custom_kernel_spec) :: spec, sums
         real(real32), allocatable :: hw(:,:,:)
-        real(real32) :: par(5)
+        real(real32) :: par(6)
         integer      :: np, nsums
         call self%kill
         message = ''
@@ -198,7 +202,7 @@ contains
             message = 'the dense rows'' kernel is refused: '//mlx_last_error()
             return
         endif
-        par      = [real(PFTC_DIST_CEILING, real32), PFTC_DIST_INVALID, PFTC_DIST_VALID_BELOW, EXP_NEG_XCUT, DRAW_FLOOR]
+        par      = [real(PFTC_DIST_CEILING, real32), PFTC_DIST_INVALID, PFTC_DIST_VALID_BELOW, EXP_NEG_XCUT, DRAW_FLOOR, DIST_LOWEST]
         self%par = mlx_from(par)
         ! a real transform's half spectrum: the first and the last bin once, the others twice
         allocate(hw(pftsz+1,1,1), source=2._real32)
@@ -212,6 +216,39 @@ contains
         self%rt     = rt
         self%exists = .true.
     end subroutine new
+
+    !> Scores one tile of zero particles against the reference tile g (nk shells) and evaluates it: the kernels'
+    !! sources are compiled at their first evaluation, so this is where a driver that refuses one says so. status
+    !! 0, or the library's message; nothing of the trial stays on the device
+    subroutine prove( self, nk, g, status, message, ncalls )
+        class(pftc_rows_mlx),          intent(inout) :: self
+        integer,                       intent(in)    :: nk
+        type(mlx_array),               intent(in)    :: g
+        integer,                       intent(out)   :: status, ncalls
+        character(len=:), allocatable, intent(out)   :: message
+        real(real32), allocatable :: packed(:,:,:), row(:), u(:,:)
+        type(mlx_array) :: pall, pt, rall, iw, uu, dists, irots, dmins
+        message = ''
+        allocate(packed(4*nk,self%pftsz+1,ROWS_TILE), row(ROWS_TILE), u(self%rt,ROWS_TILE), source=0._real32)
+        pall = mlx_from(packed)
+        pt   = reshape(pall, [1, 4*nk, self%pftsz+1, ROWS_TILE])
+        rall = mlx_from(row)
+        iw   = reshape(rall, [1, 1, ROWS_TILE])
+        uu   = mlx_from(u)
+        deallocate(packed, row, u)
+        call self%score(pt, g, iw, iw, uu, dists, irots, dmins, status)
+        if( status == 0 ) call mlx_eval([dists, irots, dmins], status=status)
+        if( status /= 0 ) message = 'the dense rows'' kernels do not compile or run: '//mlx_last_error()
+        ncalls = 14
+        call pall%kill()
+        call pt%kill()
+        call rall%kill()
+        call iw%kill()
+        call uu%kill()
+        call dists%kill()
+        call irots%kill()
+        call dmins%kill()
+    end subroutine prove
 
     !> the kernel's text of one backend, from the shared pieces and that backend's five spellings
     function kernel_source( e, d, y, t, p ) result( src )

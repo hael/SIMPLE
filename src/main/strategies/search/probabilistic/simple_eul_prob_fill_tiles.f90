@@ -43,6 +43,8 @@ contains
         call self%new(tab, i_first, i_last)
         if( .not. self%on_map_path() ) THROW_HARD('the tile fill fills the map path only; eul_prob_fill_tiles')
         self%capacity = tab%b_ptr%pftc%tile_capacity()
+        ! one lane of a tile's row minima; the block kernel's rows are not this route's
+        call self%new_work(tab, self%capacity, .false., .false.)
         allocate(self%slots(nthr_glob), self%l_disk(self%capacity), self%l_prior(self%capacity))
         do ithr = 1,nthr_glob
             call self%new_slot(tab, self%slots(ithr))
@@ -80,7 +82,7 @@ contains
                         &self%l_prior(j-t0+1))
                     call self%screen(tab, self%slots(ithr), tab%pinds(i_loc), ithr)
                     call self%keep(tab, self%slots(ithr), ithr)
-                    call self%refine(tab, self%slots(ithr), i_loc, tab%pinds(i_loc), ithr, self%l_disk(j-t0+1))
+                    call self%refine(tab, self%slots(ithr), i_loc, tab%pinds(i_loc), ithr, self%l_disk(j-t0+1), j-t0+1, 1)
                 enddo
                 !$omp end parallel do
             enddo

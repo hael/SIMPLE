@@ -6,7 +6,7 @@ module simple_eul_prob_fill_tester
 use simple_compute_route,                 only: gpu_route_built
 use simple_gpu_device,                    only: gpu_device
 use simple_polar_matching_bench,          only: polar_matching_bench, pmb_fill_result, compare_fill_results, kill_fill_result, &
-    &PMB_ROUTE_3D_DENSE, PMB_DEVICE_HOST, PMB_DEVICE_GPU, PMB_NDIFF
+    &pmb_fill_closeness, fill_results_closeness, PMB_ROUTE_3D_DENSE, PMB_DEVICE_HOST, PMB_DEVICE_GPU, PMB_NDIFF
 use simple_test_pftc_host_device_fixture, only: set_host_tile_capacity, host_tiles_opened
 use simple_test_utils,                    only: assert_true, assert_int
 implicit none
@@ -17,6 +17,8 @@ public :: run_all_eul_prob_fill_tests, run_all_eul_prob_fill_matrix_tests
 integer, parameter :: NSPACE = 20, NPTCLS = 24, NTHR_TEAM = 4
 ! the changed-draw rule's cap a table
 integer, parameter :: CHANGED_PER_10000 = 10, CHANGED_SMALL = 2
+! float32 on two routes: the bound of the device's rows against the block kernel's
+double precision, parameter :: CLOSE_TOL = 2.d-6
 
 contains
 
@@ -41,13 +43,15 @@ contains
     !! thread, the same again, and at a team of four are the same bytes; against the block fill's table the rows are
     !! float32-close, and a draw at a boundary of its distribution may change an in-plane index: at most
     !! CHANGED_PER_10000 of 10,000 entries (the cap of the changed-draw rule) and CHANGED_SMALL more in a table
-    !! this small (measured on the M5's GPU: none of 480 at one state, one of 960 at two)
+    !! this small. The entries refined, the assigned poses and the extras are the same but for CHANGED_SMALL of
+    !! each, and their distances, shifts and weights agree within CLOSE_TOL of max(1, their size)
     subroutine test_tile_fill_gpu( nstates )
         integer, intent(in) :: nstates
         class(polar_matching_bench), allocatable, target :: bench
-        type(pmb_fill_result) :: cpu, one, again, team
-        type(gpu_device)      :: gpu
-        integer               :: ndiff(PMB_NDIFF)
+        type(pmb_fill_result)    :: cpu, one, again, team
+        type(gpu_device)         :: gpu
+        type(pmb_fill_closeness) :: close
+        integer                  :: ndiff(PMB_NDIFF)
         if( .not. gpu_route_built() )then
             write(*,'(A)') 'test_tile_fill_gpu: skipped, built without MLX'
             return
@@ -76,6 +80,15 @@ contains
         call assert_true(ndiff(4) == 0 .and. ndiff(5) == 0, 'temperatures and seeds are the host''s on either route')
         call assert_true(ndiff(2) <= CHANGED_SMALL + (CHANGED_PER_10000 * cpu%nentries) / 10000,&
             &'the in-plane indices that differ between the routes are within the changed-draw rule''s cap')
+        call fill_results_closeness(cpu, one, close)
+        write(*,'(A,4(1X,ES9.2))') 'GPU against CPU, largest differences (row distance, refined shift, assignment, extras):',&
+            &close%dist, close%shift, close%assign, close%extras
+        call assert_true(close%nrows_refine <= CHANGED_SMALL, 'the routes refine the same entries, but for a draw at a boundary')
+        call assert_true(close%nassign_ref + close%nassign_inpl <= CHANGED_SMALL,&
+            &'the routes assign the same reference and in-plane index, but for a draw at a boundary')
+        call assert_true(close%nextras_id <= CHANGED_SMALL, 'the routes'' extras are the same poses, but for a draw at a boundary')
+        call assert_true(max(close%dist, close%shift, close%assign, close%extras) <= CLOSE_TOL,&
+            &'distances, refined shifts, assignments and extras of the same pose agree within 2e-6')
         call kill_fill_result(cpu)
         call kill_fill_result(one)
         call kill_fill_result(again)

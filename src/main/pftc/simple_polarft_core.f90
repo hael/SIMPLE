@@ -176,6 +176,7 @@ contains
         endif
         self%device_required = .false.
         self%ref_gen         = 0_int64
+        ! ref_life is kept: a tile opened before this kill does not pass for one of the calculator made next
     end subroutine kill
 
     !> Takes the calculator's device for the GPU route (the caller's is left unallocated), after new and before

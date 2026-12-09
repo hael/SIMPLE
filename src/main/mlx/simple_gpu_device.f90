@@ -219,7 +219,9 @@ contains
         if( self%ndevices > 0 )then
             self%name              = mlx_device_info_string(gpu, 'device_name')
             self%architecture      = mlx_device_info_string(gpu, 'architecture')
+            ! Metal reports memory_size, a CUDA card total_memory
             self%memory_size       = mlx_device_info_size(gpu, 'memory_size')
+            if( self%memory_size <= 0 ) self%memory_size = mlx_device_info_size(gpu, 'total_memory')
             self%max_buffer_length = mlx_device_info_size(gpu, 'max_buffer_length')
             self%max_working_set   = mlx_device_info_size(gpu, 'max_recommended_working_set_size')
         endif

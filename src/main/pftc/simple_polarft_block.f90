@@ -1,8 +1,9 @@
 !@descr: polarft class submodule: the block kernel, the posterior in-plane draws of a block of particles against many
 !! references as one complex matrix product per angular bin, with its per-thread work and inverse transform plan
 submodule (simple_polarft_calc) simple_polarft_block
-use simple_linalg, only: cgemm
-use simple_rnd,    only: rnd_keyed, rnd_draw_key, RND_FAM_INPL
+use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+use simple_linalg,                 only: cgemm
+use simple_rnd,                    only: rnd_keyed, rnd_draw_key, RND_FAM_INPL
 #include "simple_local_flags.inc"
 implicit none
 
@@ -165,8 +166,10 @@ contains
                         u = rnd_keyed(rnd_draw_key(self%rnd_scope, iptcls(b), RND_FAM_INPL, reference=irefs(r0+ir-1)))
                         call draw_posterior_rvec(self, ithr, bw%out(:,icol), bw%norms(b), temps(b), u,&
                             &dists(r0+ir-1,b), irots(r0+ir-1,b))
-                        ! the row the draw read (draw_posterior_rvec leaves it in the thread's rot_dists)
-                        if( l_mins ) dmins(r0+ir-1,b) = minval(self%heap_vars(ithr)%rot_dists)
+                        ! the row the draw read (draw_posterior_rvec leaves it in the thread's rot_dists), its finite
+                        ! distances as the draw has them: invalid when none is
+                        if( l_mins ) dmins(r0+ir-1,b) = minval(self%heap_vars(ithr)%rot_dists,&
+                            &mask=ieee_is_finite(self%heap_vars(ithr)%rot_dists))
                     enddo
                 enddo
             enddo

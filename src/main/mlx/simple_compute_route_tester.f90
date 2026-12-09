@@ -35,8 +35,9 @@ contains
         call r%new(trim(node_key), gpu_route_built())
         if( r%needs_look() )then
             call gpu%new
-            call r%look(gpu%is_usable(), gpu%has_kernels(), gpu%why_not())
-            call assert_true(r%on_gpu() .eqv. gpu%is_usable(), 'the route follows the look at this node')
+            ! as the polar calculator's device asks: its dense rows are custom kernels
+            call r%look(gpu%is_usable(), gpu%has_kernels(), .true., gpu%why_not())
+            call assert_true(r%on_gpu() .eqv. (gpu%is_usable() .and. gpu%has_kernels()), 'the route follows the look at this node')
             call gpu%kill
         endif
         write(*,'(A)') 'this node: '//r%describe()
@@ -67,19 +68,28 @@ contains
         ! a build with MLX waits for the look
         call r%new('yes', .true.)
         call assert_true(r%needs_look() .and. .not. r%on_gpu(), 'mlx=yes with MLX: waits for the look')
-        call r%look(.true., .true., '')
+        call r%look(.true., .true., .true., '')
         call assert_true(r%on_gpu() .and. .not. r%refused() .and. .not. r%needs_look() .and. r%required(), 'mlx=yes, a usable GPU: GPU')
         call assert_char('GPU (mlx=yes)', r%describe(), 'the GPU route says its key')
         call r%new('yes', .true.)
-        call r%look(.false., .false., 'no GPU device opens in this session')
+        call r%look(.false., .false., .true., 'no GPU device opens in this session')
         call assert_true(r%refused() .and. .not. r%on_gpu(), 'mlx=yes, no usable GPU: the owner stops')
         call assert_true(index(r%why(), 'no GPU device opens in this session') > 0, 'the stop carries what the look found')
         call r%new('auto', .true.)
-        call r%look(.true., .false., 'the GPU does not compile or run a custom kernel')
+        call r%look(.true., .false., .false., 'the GPU does not compile or run a custom kernel')
         call assert_true(r%on_gpu() .and. .not. r%required(), 'mlx=auto, a usable GPU: GPU, not required')
         call assert_char('GPU (mlx=auto, without custom kernels)', r%describe(), 'a GPU without custom kernels is named')
+        ! a step whose GPU form is custom kernels does not take a GPU that runs none
         call r%new('auto', .true.)
-        call r%look(.false., .false., 'no GPU device opens in this session')
+        call r%look(.true., .false., .true., 'the GPU does not compile or run a custom kernel')
+        call assert_false(r%on_gpu() .or. r%refused(), 'mlx=auto, no custom kernels where the step needs them: CPU, no stop')
+        call assert_char('CPU (mlx=auto: the GPU does not compile or run a custom kernel)', r%describe(), 'and says why')
+        call r%new('yes', .true.)
+        call r%look(.true., .false., .true., 'the GPU does not compile or run a custom kernel')
+        call assert_true(r%refused() .and. .not. r%on_gpu(), 'mlx=yes, no custom kernels where the step needs them: the owner stops')
+        call assert_true(index(r%why(), 'custom kernel') > 0, 'the stop carries the driver''s refusal')
+        call r%new('auto', .true.)
+        call r%look(.false., .false., .true., 'no GPU device opens in this session')
         call assert_false(r%on_gpu() .or. r%refused(), 'mlx=auto, no usable GPU: CPU, no stop')
         call assert_char('CPU (mlx=auto: no GPU device opens in this session)', r%describe(), &
             &'mlx=auto on a node without a GPU takes the CPU route and says why')
@@ -93,12 +103,12 @@ contains
         type(compute_route) :: r
         write(*,'(A)') 'test_fall_back_and_no_form'
         call r%new('auto', .true.)
-        call r%look(.true., .true., '')
+        call r%look(.true., .true., .true., '')
         call r%fall_back('the device refused the references')
         call assert_false(r%on_gpu() .or. r%refused(), 'auto: a refused device is the CPU route')
         call assert_char('CPU (mlx=auto: the device refused the references)', r%describe(), 'and says why')
         call r%new('yes', .true.)
-        call r%look(.true., .true., '')
+        call r%look(.true., .true., .true., '')
         call r%fall_back('the device refused the references')
         call assert_true(r%refused() .and. .not. r%on_gpu(), 'yes: a refused device stops the owner')
         call r%new('yes', .true.)

@@ -59,7 +59,8 @@ contains
             t_look = tic()
             call gpu%new
             call traffic%called_by_look(gpu%library_calls())
-            call route%look(gpu%is_usable(), gpu%has_kernels(), gpu%why_not())
+            ! the dense rows on the device are two custom kernels
+            call route%look(gpu%is_usable(), gpu%has_kernels(), .true., gpu%why_not())
             call traffic%add_startup(GPU_START_LOOK, real(toc(t_look), dp))
             if( route%on_gpu() )then
                 ! the parts of a run on one machine share its GPU

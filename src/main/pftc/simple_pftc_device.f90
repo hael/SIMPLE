@@ -17,6 +17,7 @@ type, abstract :: pftc_device
     procedure(load_refs_port),     deferred :: load_refs
     procedure(tile_capacity_port), deferred :: tile_capacity
     procedure(open_tile_port),     deferred :: open_tile
+    procedure(owns_port),          deferred :: owns
     procedure(describe_port),      deferred :: describe
     procedure(kill_port),          deferred :: kill
 end type pftc_device
@@ -65,6 +66,13 @@ abstract interface
         logical,                       intent(in)    :: l_even
         class(pftc_tile), allocatable, intent(out)   :: tile
     end subroutine open_tile_port
+
+    !> whether the device opened the tile, against what it holds now
+    logical function owns_port( self, tile )
+        import :: pftc_device, pftc_tile
+        class(pftc_device), intent(in) :: self
+        class(pftc_tile),   intent(in) :: tile
+    end function owns_port
 
     !> Scores the dense rows of nptcls particles against nrefs references on the device; the results stay there
     !! until collect_rows. A device may finish the rows before it returns (the MLX device does, one product at a

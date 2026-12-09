@@ -74,15 +74,18 @@ contains
         needs_look = self%pending
     end function needs_look
 
-    !> the look's answer: whether this process can use the GPU, whether its driver runs custom kernels, and what
-    !! was missing
-    subroutine look( self, usable, kernels, why_not )
+    !> the look's answer: whether this process can use the GPU, whether its driver runs custom kernels, whether the
+    !! step's GPU form needs them, and what was missing
+    subroutine look( self, usable, kernels, needs_kernels, why_not )
         class(compute_route), intent(inout) :: self
-        logical,              intent(in)    :: usable, kernels
+        logical,              intent(in)    :: usable, kernels, needs_kernels
         character(len=*),     intent(in)    :: why_not
+        logical :: l_gpu
         if( .not. self%pending ) THROW_HARD('the route does not wait for a look; compute_route%look')
         self%pending = .false.
-        if( usable )then
+        l_gpu = usable
+        if( needs_kernels .and. .not. kernels ) l_gpu = .false.
+        if( l_gpu )then
             self%gpu    = .true.
             self%reason = 'mlx='//self%key
             if( .not. kernels ) self%reason = self%reason//', without custom kernels'

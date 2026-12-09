@@ -165,8 +165,8 @@ def check(root):
 
 
 def mlxf_imports(code):
-    """each `use mlxf` statement of the comment-free lines, continuations joined: (line, the only-list's local
-    names in lower case or None without one, the statement)"""
+    """each `use mlxf` statement of the comment-free lines, continuations joined: (line, the only-list's names as
+    mlxf exports them (the right of a rename) in lower case or None without one, the statement)"""
     out, i = [], 0
     while i < len(code):
         m = re.match(r"^\s*use(?:\s*,\s*(?:non_)?intrinsic\s*(?:::)?\s*|\s*::\s*|\s+)mlxf\b(.*)$", code[i], re.I)
@@ -180,7 +180,7 @@ def mlxf_imports(code):
         o = re.search(r",\s*only\s*:(.*)$", stmt, re.I)
         names = None
         if o:
-            names = [x.split("=>")[0].strip().lower() for x in o.group(1).split(",") if x.strip()]
+            names = [x.split("=>")[-1].strip().lower() for x in o.group(1).split(",") if x.strip()]
         out.append((start + 1, names, stmt))
         i += 1
     return out
@@ -264,6 +264,9 @@ def selftest():
         (7, "the library's matrix product in a device file",
          {"src/main/pftc/mlx/simple_pftc_refs_mlx.f90":
           "module simple_pftc_refs_mlx\nuse mlxf, only: mlx_array, &\n    &matmul\nend module simple_pftc_refs_mlx\n"}),
+        (7, "the library's matrix product under another name in a device file",
+         {"src/main/pftc/mlx/simple_pftc_refs_mlx.f90":
+          "module simple_pftc_refs_mlx\nuse mlxf, only: mlx_array, mm => matmul\nend module simple_pftc_refs_mlx\n"}),
         (7, "mlxf without an only-list in a device file",
          {"src/main/pftc/mlx/simple_pftc_refs_mlx.f90": "module simple_pftc_refs_mlx\nuse mlxf\nend module simple_pftc_refs_mlx\n"}),
         (6, "a host file named *_mlx", {"src/main/pftc/simple_polarft_block_mlx.f90":
