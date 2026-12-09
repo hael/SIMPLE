@@ -67,12 +67,8 @@ if(USE_OPENMP)
     endif()
 endif()
 
-# ------------------------------------------------------------------------------
-# mlx-fortran (USE_MLX; ON by default on Apple silicon and with NVIDIA's driver): cmake/MLXF.cmake
-# ------------------------------------------------------------------------------
-if(USE_MLX)
-    include(MLXF)
-endif()
+# SIMPLE uses Threads directly. OpenCoarrays also needs it when libcaf is static.
+find_package(Threads REQUIRED)
 
 # ------------------------------------------------------------------------------
 # Coarrays (optional, multi-image coarrays via GFortran)
@@ -87,6 +83,11 @@ if(USE_COARRAYS)
         message(FATAL_ERROR "USE_COARRAYS=ON requires Coarray support (cafrun, caf_mpi/libcaf_mpi, and MPI Fortran).")
     endif()
     message(STATUS "Coarray support enabled (multi-image).")
+endif()
+
+# Configure mlx-fortran after OpenCoarrays so its coarray build uses the same runtime.
+if(USE_MLX)
+    include(MLXF)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -473,7 +474,6 @@ endif()
 # ------------------------------------------------------------------------------
 # Threads + libm
 # ------------------------------------------------------------------------------
-find_package(Threads REQUIRED)
 list(APPEND SIMPLE_LIBRARIES Threads::Threads)
 if(UNIX AND NOT APPLE)
     list(APPEND SIMPLE_LIBRARIES m)

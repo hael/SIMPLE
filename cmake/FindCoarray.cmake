@@ -58,9 +58,11 @@ endif()
 
 if(Coarray_FOUND AND NOT TARGET Coarray::Coarray)
     add_library(Coarray::Coarray INTERFACE IMPORTED)
+    # Static libcaf has unresolved MPI and pthread symbols. Keep those providers after libcaf.
     target_link_libraries(Coarray::Coarray INTERFACE
         "${Coarray_CAF_LIBRARY}"
         MPI::MPI_Fortran
+        Threads::Threads
     )
     target_compile_options(Coarray::Coarray INTERFACE
         $<$<COMPILE_LANGUAGE:Fortran>:-fcoarray=lib>

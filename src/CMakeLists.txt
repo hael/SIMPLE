@@ -196,6 +196,10 @@ target_link_libraries(${SIMPLELIB}
         ${SIMPLE_LIBRARIES}
         $<$<PLATFORM_ID:Windows>:ws2_32>
 )
+# Attach mlx-fortran to each SIMPLE library so its consumers inherit matching Fortran modules.
+if(USE_MLX)
+    target_link_libraries(${SIMPLELIB} PUBLIC mlxf::mlxf)
+endif()
 
 # GNU Fortran module files and derived-type initialization metadata are not safe
 # to mix between normal and -fcoarray=lib compilation modes. Keep the primary
@@ -224,6 +228,9 @@ if(USE_COARRAYS)
             Coarray::Coarray
             $<$<PLATFORM_ID:Windows>:ws2_32>
     )
+    if(USE_MLX)
+        target_link_libraries(${SIMPLE_COARRAYLIB} PUBLIC simple_mlxf_coarray)
+    endif()
 
     target_include_directories(${SIMPLE_COARRAYLIB}
         PUBLIC
