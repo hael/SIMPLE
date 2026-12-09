@@ -49,7 +49,7 @@ type, extends(commander_base) :: commander_test_rec3D_frac_update
     procedure :: execute      => exec_test_rec3D_frac_update
 end type commander_test_rec3D_frac_update
 
-!> automsk=density, nu and order on one even/odd pair, each mask measured (measure only)
+!> automsk=density on one even/odd pair, its mask measured (measure only)
 type, extends(commander_base) :: commander_test_automask_modes
   contains
     procedure :: execute      => exec_test_automask_modes

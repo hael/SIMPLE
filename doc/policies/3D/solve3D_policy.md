@@ -145,9 +145,9 @@ Stage policy includes:
 - staged NU filtering from `NU_FILTER_STAGE`
 - single-state gold-standard matching from stage 6 by default (`gold_std_stage` overrides the start)
 - spherical support (`automsk=no`), except that a user-given
-  `automsk=density|nu|order` turns on that reference mask and the
-  density support for PCG in the last two stages, 7 and 8 (`AUTOMSK_START_STAGE`;
-  spherical throughout until 2026-11-20)
+  `automsk=density` turns on the density support for PCG in the last two
+  stages, 7 and 8 (`AUTOMSK_START_STAGE`; spherical throughout until
+  2026-11-20); matching references are never masked (2026-12-09)
 - PCG, the one reconstruction, in every stage; the class-average stages of `cavg_ini` and of
   `solve3D_cavgs` reconstruct by PCG as well since 2026-12-02 (by gridding before). Until
   2026-12-01 PCG ran only from `REC_START_STAGE` (7; 6 until 2026-11-18), gridding before;
@@ -905,13 +905,11 @@ After symmetry handling, the selected maps are injected back into the staged
 Staged `solve3D` uses the same static-ladder NU competition as
 `refine3D_auto`. Its NU objective and reconstruction support remain spherical
 (`mskdiam`) by default: every stage runs `automsk=no`. A
-user-given `automsk=density|nu|order` acts in stages 7 and 8. The PCG solve support is the density envelope of the previous
-iteration's prior-free pair (`reconstruct3D_policy.md`, section 3), and
-the matching references carry the selected mask (`automasking_policy.md`).
+user-given `automsk=density` acts in stages 7 and 8. The PCG solve support is the density envelope of the previous
+iteration's prior-free pair (`reconstruct3D_policy.md`, section 3); the
+matching references are not masked (`automasking_policy.md`).
 Add-on registration stays spherical. A run that ends before stage 7 warns and
-runs `automsk=no`, which the manifest records. `automsk=nu|order` also requires
-NU filtering to start by stage 7 (`nu_stage <= 7`, or the built-in default);
-`tight` is refused.
+runs `automsk=no`, which the manifest records. Any other value is refused.
 
 Before gold-standard refinement starts, NU-enabled stages use
 `nonuniform_lpset`, a merged registration reference and the scheduled `lp`.
@@ -1005,8 +1003,7 @@ updated. For multi-state runs it replaced the greedy missing-update pass. On the
 labels.
 
 The final reconstruction inherits only the scientific reconstruction policy it
-needs. It takes all of its mask settings (`automsk`, the NU
-`filt_mode`, `nu_msk_sig`, `amsklp`) from the last stage's command line alone,
+needs. It takes its mask setting (`automsk`) from the last stage's command line alone,
 never from solve3D's own parameters (`final_rec_mask_settings`), so it ships the
 mask the last stage ran: none unless `automsk` was given and
 the run reached stage 7.
@@ -1029,15 +1026,12 @@ check. For particle stage 1, all random starts and their selection share one
 timing. `BENCH/SOLVE3D_BENCH.txt` lists the particle stages that ran and their
 total. Add-on registration and final reconstruction have separate benchmark entries.
 
-Each iteration writes one display per state, `recvol_stateSS_iterNNN_pproc_nu`
-for an eligible NU display or `recvol_stateSS_iterNNN_pproc` for a classical
-display. De novo stages with `bfac=0` write the classical display. By default
+Each iteration writes one display per state, `recvol_stateSS_iterNNN_pproc`. By default
 each iteration removes the previous display. The `_lp` companion belongs to standalone postprocessing.
 
 Each completed stage writes one volume per state into the solve3D execution
 directory: the display of its last refinement iteration,
-`recvol_stateSS_stageNN_pproc_nu.mrc` when that iteration wrote an NU display and
-`recvol_stateSS_stageNN_pproc.mrc` otherwise. No other per-stage volume is written;
+`recvol_stateSS_stageNN_pproc.mrc`. No other per-stage volume is written;
 the GUI shows this display. Class-average runs write no display: their stages run with
 `postprocess=no` and keep `recvol_stateSS_stageNN_lp.mrc`, the state map low-passed at
 the stage's limit ([final_delivery_policy.md](final_delivery_policy.md), section 8a). With

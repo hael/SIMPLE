@@ -548,8 +548,8 @@ Implementation records and related planned work (paths relative to this note):
 - `../completed/species_discovery_status.md`
 - `../completed/atom_bfactor_model.md`
 - `single_pcg_integration_unfinished.md`
-- `nu_evidence_mask_cross_validated_threshold.md`
-- `next_release/calpha_nu_evidence_mask.md`
+- `../rejected/nu_evidence_mask_cross_validated_threshold.md`
+- `../rejected/calpha_nu_evidence_mask.md`
 
 Under `doc/implementation_notes/completed/`:
 

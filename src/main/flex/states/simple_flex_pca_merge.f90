@@ -5,14 +5,13 @@
 !        distance never merges.
 !        Invoked by the application when preimage_auto=yes.
 module simple_flex_pca_merge
-use simple_core_module_api,     only: dp, dtiny, file_exists, int2str_pad, logfhandle, mrc_ext, simple_exception, string
-use simple_defs_flex,           only: FLEX_FSC_SIGNAL_THRESHOLD
-use simple_flex_pca_records,    only: flex_state_set
-use simple_image,               only: image
-use simple_parameters,          only: parameters
-use simple_flex_pca_coupled_op, only: flex_support_environment
-use simple_stat,                only: median, mad
-use simple_hac,                 only: hac
+use simple_core_module_api,  only: dp, dtiny, file_exists, int2str_pad, logfhandle, mrc_ext, simple_exception, string
+use simple_defs_flex,        only: FLEX_FSC_SIGNAL_THRESHOLD
+use simple_flex_pca_records, only: flex_state_set
+use simple_image,            only: image
+use simple_parameters,       only: parameters
+use simple_stat,             only: median, mad
+use simple_hac,              only: hac
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -180,25 +179,22 @@ contains
     end subroutine pair_map_ratio
 
     !> Two-gate merge. Returns the state each input state was merged into (1..nstates_out).
-    subroutine two_gate_state_merge( params, env, views, states, half_prefix, label_out, nstates_out )
-        class(flex_support_environment), intent(inout) :: env
-        type(flex_state_set),            intent(in)    :: states
-        class(parameters),               intent(in)    :: params
-        real(dp),                        intent(in)    :: views(:,:)
-        character(len=*),                intent(in)    :: half_prefix !< raw state half maps <half_prefix>_stateNN_{even,odd}.mrc
-        integer,                         intent(out)   :: label_out(:)
-        integer,                         intent(out)   :: nstates_out
+    subroutine two_gate_state_merge( params, views, states, half_prefix, label_out, nstates_out )
+        type(flex_state_set), intent(in)  :: states
+        class(parameters),    intent(in)  :: params
+        real(dp),             intent(in)  :: views(:,:)
+        character(len=*),     intent(in)  :: half_prefix !< raw state half maps <half_prefix>_stateNN_{even,odd}.mrc
+        integer,              intent(out) :: label_out(:)
+        integer,              intent(out) :: nstates_out
         type(image), allocatable :: evols(:), ovols(:)
         real(dp),    allocatable :: chi2(:), neff(:), effsz(:), work(:), R(:,:), Rmin(:,:)
         real(dp),    allocatable :: mass(:), dmerge(:,:), heights(:)
         logical,     allocatable :: view_bad(:), l_live(:)
         integer,     allocatable :: lab(:), remap(:), medoids(:), pairs(:,:)
         integer      :: nptcls
-        type(image)  :: mskwarm
         type(hac)    :: hc
         type(string) :: fn
         real(dp)     :: rbest, eff_med, eff_mad, eff_cut
-        real         :: mskrad
         integer      :: s, t, m, nshell, tbest, nfail, nmerge, npair, nnear, lold, lnew
         integer      :: nlive
         nptcls = size(states%weights,1)
@@ -272,8 +268,6 @@ contains
         call flush(logfhandle)
         ! ---- GATE 2: volume ----
         allocate(evols(states%nstates), ovols(states%nstates))
-        mskrad = params%msk_crop
-        if( mskrad <= 0. ) mskrad = 0.4*real(params%box_crop)
         ! Reads stay serial: image::new builds this instance's FFTW plans and plan creation is not
         ! thread-safe (only execution is), so read_and_crop cannot run concurrently.
         do s = 1, states%nstates
@@ -284,27 +278,8 @@ contains
             call ovols(s)%read_and_crop(fn, params%smpd_crop, params%box_crop, params%smpd_crop)
             call fn%kill
         end do
-        ! Warm the module-level mask coordinate memoization on a throwaway of the same box before
-        ! going parallel: mask3D_soft deliberately refuses to memoize inside a parallel region, but
-        ! is thread-safe once the memo already matches the box being masked.
-        call mskwarm%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
-        call mskwarm%mask3D_soft(mskrad)
-        call mskwarm%kill
-        ! Mask and transform are per-state independent and are where the prologue's time goes:
-        ! 2*nstates volume FFTs, which at an over-provisioned ceiling is the bulk of gate 2's setup.
-        ! Mask before the transform: solvent reproduces between halves for reasons unrelated to the
-        ! state and would enter every spectrum below.
-        !$omp parallel do default(shared) private(s) schedule(dynamic) proc_bind(close)
-        do s = 1, states%nstates
-            if( env%active() )then
-                call env%apply(evols(s), params%box_crop, params%msk_crop)
-                call env%apply(ovols(s), params%box_crop, params%msk_crop)
-            else
-                call evols(s)%mask3D_soft(mskrad)
-                call ovols(s)%mask3D_soft(mskrad)
-            endif
-        end do
-        !$omp end parallel do
+        ! No mask here: PCG windowed the half maps on its support (the sphere, or mskfile), which keeps the
+        ! solvent outside it from every spectrum below; a second window would taper the edge twice.
         ! ---- DEVIATION FROM THE ENSEMBLE MEAN ----
         ! Raw state maps are dominated by the shared density, so their FSC measures the consensus; the ratio
         ! and the per-state reliability are both computed on deviations from the live-state mean.

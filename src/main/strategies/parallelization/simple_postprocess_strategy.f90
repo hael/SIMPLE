@@ -1,4 +1,4 @@
-!@descr: classical and nonuniform display products from a state's reconstruction, prior-free pair and FSC
+!@descr: display products of a state: its prior-free average on the sphere, FSC weight, B and low-pass
 module simple_postprocess_strategy
 use simple_core_module_api
 use simple_parameters,       only: parameters
@@ -6,11 +6,11 @@ use simple_cmdline,          only: cmdline
 use simple_sp_project,       only: sp_project
 use simple_image,            only: image
 use simple_image_msk,        only: image_msk
-use simple_vol_pproc_policy, only: nu_display_bfac, weight_nu_average, write_classical_display, write_nu_display, &
-    &remove_display_products, state_mask_is_compatible, state_envelope_fname, display_needs_envelope
+use simple_vol_pproc_policy, only: envelope_guinier_bfac, write_classical_display, state_mask_is_compatible, &
+    &display_needs_envelope
 implicit none
 private
-public :: run_postprocess, postprocess_volume_from_files
+public :: run_postprocess, write_state_display
 #include "simple_local_flags.inc"
 
 contains
@@ -30,7 +30,7 @@ contains
         if( params%postprocess == 'no' ) return
         state = params%state
         kind = 'vol'
-        if( cline%defined('imgkind') .and. params%imgkind /= 'unfil' ) kind = trim(params%imgkind)
+        if( cline%defined('imgkind') ) kind = trim(params%imgkind)
         call project%read_segment('out', params%projfile)
         override = cline%defined('vol'//int2str(state))
         if( .not. override .and. cline%defined('vol1') ) &
@@ -58,7 +58,7 @@ contains
             return
         endif
         if( postprocess_final(volume, box, smpd, params, cline) ) return
-        call postprocess_volume_from_files(volume, fsc, box, smpd, params, cline, state, .true.)
+        call postprocess_volume_from_files(volume, fsc, box, smpd, params, cline, state)
     end subroutine run_postprocess
 
     !> the project's class-average volume of the state: the vol_cavg entry, or a volume override naming its file
@@ -122,11 +122,11 @@ contains
         class(parameters), intent(in) :: params
         class(cmdline),    intent(in) :: cline
         real, allocatable :: fsc(:)
-        type(image)  :: vol, even, odd, mask
+        type(image)  :: vol, even, odd
         type(string) :: dir, source, stem
         real         :: mskdiam, bfac_rec, bfac, fit_from, fit_to
         integer      :: rec_state, s
-        logical      :: l_mask, l_explicit, l_named_final
+        logical      :: l_explicit, l_named_final
         l_final = .false.
         dir = get_fpath(volume)
         if( .not. dir%is_allocated() ) dir = '.'
@@ -147,7 +147,7 @@ contains
             return
         endif
         l_final = .true.
-        call read_final_record(dir, rec_state, box, smpd, even, odd, mask, l_mask, fsc, mskdiam, l_explicit, bfac_rec)
+        call read_final_record(dir, rec_state, box, smpd, even, odd, fsc, mskdiam, l_explicit, bfac_rec)
         if( cline%defined('bfac') )then
             l_explicit = .true.
             bfac_rec   = params%bfac
@@ -155,126 +155,107 @@ contains
         stem = dir//'/'//FINAL_STATE_FBODY//int2str_pad(rec_state,2)
         write(logfhandle,'(A)') log_item('POSTPROCESS', 'final record of state '//int2str(rec_state)//' in '//dir%to_char()// &
             &' binds '//volume%to_char()//': the final display recipe')
-        call write_final_displays(stem, even, odd, mask, l_mask, fsc, mskdiam, l_explicit, bfac_rec, &
+        call write_final_displays(stem, even, odd, mskdiam, fsc, l_explicit, bfac_rec, &
             &.not. cline%defined('mirr') .or. params%mirr /= 'no', bfac, source, fit_from, fit_to)
         call even%kill
         call odd%kill
-        call mask%kill
     end function postprocess_final
 
-    subroutine postprocess_volume_from_files( volume, fsc_file, box, smpd, params, cline, state, build_nu, &
-        &output_stem, live_mask_kind, iterative, write_lp )
-        use simple_refine3D_fnames,     only: refine3D_state_vol_fbody, refine3D_state_vol_fname
+    !> The ordinary route. A reference set is validated and displays its prior-free average on the sphere: the
+    !! recorded one beside a reference solved on another window, else the average of its prior-free pair. A map
+    !! without a record is filtered as it is given, a regularized one from the prior-free pair beside it.
+    subroutine postprocess_volume_from_files( volume, fsc_file, box, smpd, params, cline, state )
+        use simple_refine3D_fnames,     only: refine3D_state_vol_fbody, refine3D_state_vol_fname, SPHERE_AVG_SUFFIX
         use simple_sigma2_state_file,   only: sigma2_state_digest_file
-        use simple_string_utils,        only: fmt_dec, log_item
-        use simple_halfmap_diagnostics, only: read_support_provenance, spherical_fsc_valid
+        use simple_string_utils,        only: log_item
+        use simple_halfmap_diagnostics, only: read_support_provenance
         use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK, REFSET_LEGACY, &
             &provenance_file, provenance_pending_file
-        class(string),              intent(in)    :: volume, fsc_file
-        integer,                    intent(in)    :: box, state
-        real,                       intent(in)    :: smpd
-        class(parameters),          intent(inout) :: params
-        class(cmdline),             intent(in)    :: cline
-        logical,                    intent(in)    :: build_nu
-        class(string), optional,    intent(in)    :: output_stem
-        character(len=*), optional, intent(in)    :: live_mask_kind
-        logical, optional,          intent(in)    :: iterative, write_lp
-        real, allocatable :: fsc(:), res(:)
+        class(string),     intent(in)    :: volume, fsc_file
+        integer,           intent(in)    :: box, state
+        real,              intent(in)    :: smpd
+        class(parameters), intent(inout) :: params
+        class(cmdline),    intent(in)    :: cline
+        character(len=*), parameter :: NO_SPHERE_PAIR = 'no display: the map is solved on a density or explicit '// &
+            &'window and its set records no average on the sphere'
+        real, allocatable :: fsc(:)
         type(refine3D_provenance) :: record
-        type(string)              :: stem, fe, fo, curve_file, recorded_fsc, maskfile, source, iter_prefix, anchor, canonical
-        type(image)               :: shipped, even, odd, avg, mask, skirt
-        type(image_msk)           :: envelope
-        real                      :: cutoff, fsc05, bfac
-        integer                   :: status, generation, current_density, dims(3)
-        logical                   :: volume_exists, grid_ok, need_envelope, explicit_bfac
-        logical                   :: constrained, found, verified, ml, pair, use_nu, mirror, hard, base_map, atomic
-        character(len=16)         :: solve_kind, mask_kind, support
+        type(string)              :: stem, fe, fo, curve_file, recorded_fsc, name, iter_prefix, anchor, canonical
+        type(image)               :: source, even, odd
+        integer                   :: status, generation, dims(3)
+        logical                   :: volume_exists, grid_ok, constrained, found, verified, ml, pair, atomic
+        character(len=16)         :: solve_kind
         character(len=STDLEN)     :: message
         call state_mask_is_compatible(volume,box,smpd,volume_exists,grid_ok)
         if( .not. grid_ok ) THROW_HARD('missing or incompatible postprocess input '//volume%to_char())
         stem = basename(volume)
-        if( present(output_stem) ) stem = output_stem
-        base_map = params%imgkind == 'unfil'
-        if( base_map ) stem = add2fbody(stem,MRC_EXT,'_unfil')
         dims = box
-        status = REFSET_LEGACY
-        verified = .false.
         anchor = volume
-        if( .not. present(live_mask_kind) )then
-            ! A class-average final copies the map. Bind that copy to its canonical set only while both match.
-            if( basename(volume) == FINAL_STATE_FBODY//int2str_pad(state,2)//MRC_EXT .and. &
-                &.not. file_exists(provenance_file(volume)) .and. .not. file_exists(provenance_pending_file(volume)) )then
-                canonical = get_fpath(volume)//refine3D_state_vol_fname(state)
-                if( file_exists(provenance_file(canonical)) .or. file_exists(provenance_pending_file(canonical)) )then
-                    if( .not. file_exists(canonical) ) THROW_HARD('missing canonical volume for final display replay')
-                    if( sigma2_state_digest_file(volume) /= sigma2_state_digest_file(canonical) ) &
-                        &THROW_HARD('final volume differs from the current canonical reconstruction')
-                    anchor = canonical
-                endif
+        ! A class-average final copies the map. Bind that copy to its canonical set only while both match.
+        if( basename(volume) == FINAL_STATE_FBODY//int2str_pad(state,2)//MRC_EXT .and. &
+            &.not. file_exists(provenance_file(volume)) .and. .not. file_exists(provenance_pending_file(volume)) )then
+            canonical = get_fpath(volume)//refine3D_state_vol_fname(state)
+            if( file_exists(provenance_file(canonical)) .or. file_exists(provenance_pending_file(canonical)) )then
+                if( .not. file_exists(canonical) ) THROW_HARD('missing canonical volume for final display replay')
+                if( sigma2_state_digest_file(volume) /= sigma2_state_digest_file(canonical) ) &
+                    &THROW_HARD('final volume differs from the current canonical reconstruction')
+                anchor = canonical
             endif
-            write(logfhandle,'(A)') log_item('POSTPROCESS','reading reference set for '//anchor%to_char())
-            call record%new(anchor,'reference',message)
-            status = record%validate_reference_set(recorded_fsc,verified,message)
         endif
+        write(logfhandle,'(A)') log_item('POSTPROCESS','reading reference set for '//anchor%to_char())
+        call record%new(anchor,'reference',message)
+        status = record%validate_reference_set(recorded_fsc,verified,message)
         if( status /= REFSET_OK .and. status /= REFSET_LEGACY ) THROW_HARD(trim(message))
-        solve_kind = ''
-        current_density = -1
-        atomic = .false.
         if( status == REFSET_OK .and. .not. verified ) THROW_HARD('postprocess reference set has no recorded support sidecar')
-        call read_support_provenance(anchor,constrained,found,solve_kind=solve_kind,current_density=current_density, &
-            &atomic=atomic)
-        ml = solve_kind == 'regularized' .and. .not. base_map
+        call read_support_provenance(anchor,constrained,found,solve_kind=solve_kind,atomic=atomic)
         if( .not. fsc_file%is_blank() ) curve_file = fsc_file
-        mask_kind = 'no'
+        ml = .false.
         if( status == REFSET_OK )then
             call record%apply_display_settings(cline,params)
-            call record%display_sources(state,fe,fo,maskfile,mask_kind,generation)
+            call record%display_sources(state,fe,fo,generation)
             if( cline%defined('which_iter') .and. params%which_iter /= generation ) &
-                &THROW_HARD('masked replay is available only for the current generation')
+                &THROW_HARD('replay is available only for the current generation')
             if( .not. cline%defined('fsc') ) curve_file = recorded_fsc
-            if( (atomic .or. solve_kind == 'regularized') .and. &
-                &.not. record%contains_file(add2fbody(anchor,MRC_EXT,'_even_unfil')) ) &
-                &THROW_HARD('the reference set does not identify the prior-free pair')
+            name = add2fbody(anchor,MRC_EXT,SPHERE_AVG_SUFFIX)
+            if( record%contains_file(name) )then
+                if( .not. compatible_map(name) ) THROW_HARD('recorded average on the sphere is on an incompatible grid')
+                call source%new(dims,smpd)
+                call source%read(name)
+                pair = .false.
+            else
+                ! a reference solved on the sphere: its prior-free pair is the pair on the sphere
+                if( constrained ) THROW_HARD(NO_SPHERE_PAIR)
+                if( (atomic .or. solve_kind == 'regularized') .and. &
+                    &.not. record%contains_file(add2fbody(anchor,MRC_EXT,'_even_unfil')) ) &
+                    &THROW_HARD('the reference set does not identify the prior-free pair')
+                pair = compatible_map(fe) .and. compatible_map(fo)
+                if( .not. pair ) THROW_HARD('verified half pair is on an incompatible grid')
+                call average_halves
+            endif
         else
-            source = basename(volume)
+            if( found .and. constrained ) THROW_HARD(NO_SPHERE_PAIR)
+            name = basename(volume)
             iter_prefix = refine3D_state_vol_fbody(state)//'_iter'
-            if( .not. present(live_mask_kind) .and. index(source%to_char(),iter_prefix%to_char()) == 1 ) &
+            if( index(name%to_char(),iter_prefix%to_char()) == 1 ) &
                 &THROW_HARD('historical iteration replay is unavailable; read its completed display')
             fe = add2fbody(volume,MRC_EXT,'_even_unfil')
             fo = add2fbody(volume,MRC_EXT,'_odd_unfil')
-            if( present(live_mask_kind) ) mask_kind = live_mask_kind
-            if( mask_kind /= 'no' )then
-                maskfile = get_fpath(volume)//state_envelope_fname(mask_kind,state)
-            endif
-        endif
-        if( mask_kind /= 'no' ) call load_window(maskfile,mask)
-        hard = .false.
-        if( ml .and. (mask_kind == 'density' .or. mask_kind == 'order') )then
-            if( current_density < 0 ) THROW_HARD('current density skirt of shipped ML input is unresolved in this record')
-            if( current_density == 1 )then
-                hard = mask_kind == 'density'
-                if( mask_kind == 'order' )then
-                    maskfile = get_fpath(volume)//state_envelope_fname('density',state)
-                    if( status == REFSET_OK .and. .not. record%contains_file(maskfile) ) &
-                        &THROW_HARD('order mask has no verified density skirt')
-                    call load_window(maskfile,skirt)
-                endif
+            pair = compatible_map(fe) .and. compatible_map(fo)
+            ml = solve_kind == 'regularized'
+            if( ml .and. pair )then
+                ! B is never fitted on a regularized map: the prior-free pair beside it is the source
+                call average_halves
+                ml = .false.
+            else
+                call source%new(dims,smpd)
+                call source%read(volume)
             endif
         endif
         call record%kill
-        pair = compatible_half(fe) .and. compatible_half(fo)
-        if( status == REFSET_OK .and. .not. pair ) THROW_HARD('verified half pair is on an incompatible grid')
-        if( base_map .and. .not. pair ) THROW_HARD('imgkind=unfil requires a compatible prior-free pair')
         if( .not. curve_file%is_blank() )then
             if( file_exists(curve_file) )then
                 fsc = file2rarr(curve_file)
                 if( size(fsc) /= fdim(box)-1 ) deallocate(fsc)
-            endif
-        endif
-        if( present(iterative) )then
-            if( iterative .and. params%oritype == 'ptcl3D' )then
-                if( .not. allocated(fsc) .or. .not. spherical_fsc_valid(curve_file,state,box,smpd, &
-                    &params%mskdiam,params%msk_crop) ) THROW_HARD('particle iteration display requires its spherical FSC')
             endif
         endif
         if( .not. allocated(fsc) .and. pair )then
@@ -282,81 +263,18 @@ contains
             call pair_fsc
             curve_file = 'prior-free half pair'
         endif
-        if( allocated(fsc) )then
-            res = get_resarr(box,smpd)
-            call get_resolution(fsc,res,fsc05,cutoff)
-            write(logfhandle,'(A)') log_item('POSTPROCESS','FSC from '//curve_file%to_char()//' 0.5/0.143 at '// &
-                &fmt_dec(fsc05,2)//'/'//fmt_dec(cutoff,2)//' A')
-            use_nu = build_nu .and. pair .and. cutoff > 2.*smpd + TINY
-            if( cutoff < TINY ) cutoff = res(1)
-        else
-            if( .not. cline%defined('lp') ) THROW_HARD('postprocess requires an FSC, prior-free pair or explicit lp')
-            cutoff = params%lp
-            use_nu = .false.
-        endif
-        bfac = params%bfac
-        explicit_bfac = cline%defined('bfac')
-        need_envelope = display_needs_envelope(explicit_bfac,bfac,cutoff,use_nu)
-        if( pair .and. (base_map .or. need_envelope) )then
-            call read_halves
-            call avg%copy(even)
-            call avg%add(odd)
-            call avg%mul(0.5)
-        endif
-        if( base_map )then
-            call shipped%copy(avg)
-            call shipped%write(stem, del_if_exists=.true.)
-        else
-            call shipped%new(dims,smpd)
-            call shipped%read(volume)
-        endif
-        if( need_envelope )then
-            if( .not. pair ) call avg%copy(shipped)
-            call envelope%automask3D(params,avg,.false.,lp_override=params%envmsklp,l_report=.false.)
-        endif
-        source = 'command line'
-        if( .not. explicit_bfac ) bfac = nu_display_bfac(avg,envelope,cutoff,source)
-        mirror = .not. cline%defined('mirr') .or. params%mirr /= 'no'
-        if( present(iterative) ) mirror = mirror .and. .not. iterative
-        support = mask_kind
-        if( mask_kind == 'no' ) support = 'none'
-        write(logfhandle,'(A)') log_item('POSTPROCESS','state '//int2str(state)//': cutoff '//fmt_dec(cutoff,2)// &
-            &' A, B-factor '//fmt_dec(bfac,2)//' A^2 ('//source%to_char()//'), display support '//trim(support))
-        call write_classical_display(stem,shipped,cutoff,bfac,ml,mirror,mask,hard,skirt,fsc,write_lp)
-        call shipped%kill
-        call skirt%kill
-        if( use_nu .and. bfac /= 0. )then
-            call render_nu
-        else if( build_nu )then
-            call remove_display_products(stem,.true.)
-            if( use_nu )then
-                write(logfhandle,'(A)') log_item('POSTPROCESS','NU display skipped: B=0 ('//source%to_char()//')')
-            else
-                write(logfhandle,'(A)') log_item('POSTPROCESS','NU display skipped: no usable prior-free pair and FSC crossing')
-            endif
-        endif
+        if( allocated(fsc) ) write(logfhandle,'(A)') log_item('POSTPROCESS','FSC from '//curve_file%to_char())
+        call write_state_display(stem,source,params,cline,state,.not. cline%defined('mirr') .or. params%mirr /= 'no', &
+            &.true.,ml,fsc)
+        call source%kill
         call even%kill
         call odd%kill
-        call avg%kill
-        call envelope%kill_bimg
-        call mask%kill
     contains
-        logical function compatible_half(name)
+        logical function compatible_map(name)
             class(string), intent(in) :: name
             logical :: exists
-            call state_mask_is_compatible(name,box,smpd,exists,compatible_half)
-        end function compatible_half
-
-        subroutine load_window(name,window)
-            class(string), intent(in)    :: name
-            type(image),   intent(inout) :: window
-            real(c_float), pointer :: w(:,:,:)
-            if( .not. compatible_half(name) ) THROW_HARD('missing or incompatible display support '//name%to_char())
-            call window%new(dims,smpd)
-            call window%read(name)
-            call window%get_rmat_ptr(w)
-            if( .not. any(w > 0.) ) THROW_HARD('empty display support '//name%to_char())
-        end subroutine load_window
+            call state_mask_is_compatible(name,box,smpd,exists,compatible_map)
+        end function compatible_map
 
         subroutine read_halves
             if( even%exists() ) return
@@ -366,6 +284,13 @@ contains
             call even%read(fe)
             call odd%read(fo)
         end subroutine read_halves
+
+        subroutine average_halves
+            call read_halves
+            call source%copy(even)
+            call source%add(odd)
+            call source%mul(0.5)
+        end subroutine average_halves
 
         subroutine pair_fsc
             type(image) :: even_ft, odd_ft
@@ -378,20 +303,45 @@ contains
             call even_ft%kill
             call odd_ft%kill
         end subroutine pair_fsc
-
-        subroutine render_nu
-            use simple_nu_filter, only: setup_nu_dmats, set_nu_solvent_envelope, optimize_nu_cutoff_finds, &
-                &nu_filter_vol, cleanup_nu_filter
-            type(image) :: density
-            call setup_nu_dmats(even,odd,params%mskdiam,[real ::],fsc_res=cutoff)
-            call set_nu_solvent_envelope(envelope,source='density_envelope')
-            call optimize_nu_cutoff_finds()
-            call weight_nu_average(avg,fsc,cutoff,bfac)
-            call nu_filter_vol(density,avg)
-            call cleanup_nu_filter()
-            call write_nu_display(stem,density,mask,mirror)
-            call density%kill
-        end subroutine render_nu
     end subroutine postprocess_volume_from_files
+
+    !> The classical display of a state's average under stem: FSC weight, B and low-pass at the FSC=0.143 resolution,
+    !! or at lp= without a curve. No mask: avg keeps the one window of its PCG solve. B is the command line's, else
+    !! the Guinier fit of a copy of avg inside its density envelope.
+    subroutine write_state_display( stem, avg, params, cline, state, mirror, write_lp, ml_shrunk, fsc )
+        use simple_string_utils, only: fmt_dec, log_item
+        class(string),     intent(in) :: stem
+        class(image),      intent(in) :: avg
+        class(parameters), intent(in) :: params
+        class(cmdline),    intent(in) :: cline
+        integer,           intent(in) :: state
+        logical,           intent(in) :: mirror, write_lp, ml_shrunk
+        real, optional,    intent(in) :: fsc(:)
+        real, allocatable :: res(:)
+        type(image_msk) :: fit_envelope
+        type(string)    :: bfac_source
+        real            :: cutoff, fsc05, bfac
+        logical         :: explicit_bfac
+        if( present(fsc) )then
+            res = get_resarr(avg%get_box(),avg%get_smpd())
+            call get_resolution(fsc,res,fsc05,cutoff)
+            write(logfhandle,'(A)') log_item('POSTPROCESS','state '//int2str(state)//': FSC=0.5/0.143 at '// &
+                &fmt_dec(fsc05,2)//'/'//fmt_dec(cutoff,2)//' A')
+            if( cutoff < TINY ) cutoff = res(1)
+        else
+            if( .not. cline%defined('lp') ) THROW_HARD('postprocess requires an FSC, prior-free pair or explicit lp')
+            cutoff = params%lp
+        endif
+        bfac = params%bfac
+        explicit_bfac = cline%defined('bfac')
+        bfac_source = 'command line'
+        if( display_needs_envelope(explicit_bfac,cutoff) ) &
+            &call fit_envelope%automask3D(params,avg,.false.,lp_override=params%envmsklp,l_report=.false.)
+        if( .not. explicit_bfac ) bfac = envelope_guinier_bfac(avg,fit_envelope,cutoff,bfac_source)
+        call fit_envelope%kill_bimg
+        write(logfhandle,'(A)') log_item('POSTPROCESS','state '//int2str(state)//': cutoff '//fmt_dec(cutoff,2)// &
+            &' A, B-factor '//fmt_dec(bfac,2)//' A^2 ('//bfac_source%to_char()//'), no mask')
+        call write_classical_display(stem,avg,cutoff,bfac,ml_shrunk,mirror,write_lp,fsc)
+    end subroutine write_state_display
 
 end module simple_postprocess_strategy

@@ -993,16 +993,12 @@ contains
             if( .not. l_user_nstages ) call cline%set('nstages', solve3D_independent_nstages_default())
             if( .not. l_user_lpstop  ) call cline%set('lpstop',  solve3D_independent_lpstop_default())
         endif
-        ! spherical support, except a requested automsk (density|nu|order) from solve3D_automsk_stage()
+        ! spherical support, except a requested automsk=density from solve3D_automsk_stage()
         if( cline%defined('automsk') )then
             automsk_req = cline%get_carg('automsk')
             select case(automsk_req%to_char())
                 case('no')
-                case('density', 'nu', 'order')
-                    if( automsk_req%to_char() /= 'density' .and. cline%defined('nu_stage') )then
-                        if( cline%get_iarg('nu_stage') > solve3D_automsk_stage() ) &
-                            &THROW_HARD('automsk=nu|order needs NU filtering by the first masked stage; lower nu_stage')
-                    endif
+                case('density')
                     automsk_last_stage = solve3D_nstages()
                     if( cline%defined('nstages') ) automsk_last_stage = min(automsk_last_stage, cline%get_iarg('nstages'))
                     if( automsk_last_stage < solve3D_automsk_stage() )then
@@ -1011,7 +1007,7 @@ contains
                         call cline_entry%set('automsk', 'no') ! the manifest records what the run did
                     endif
                 case DEFAULT
-                    THROW_HARD('solve3D takes automsk=no, density, nu or order')
+                    THROW_HARD('solve3D takes automsk=no or density')
             end select
             call automsk_req%kill
         endif
@@ -2293,9 +2289,7 @@ contains
             display = stage1_last_display()
             if( file_exists(string(START_DISPLAY)) .and. file_exists(display) )then
                 call simple_copy_file(string(START_DISPLAY), display)
-                stage_display = refine3D_state_vol_fbody(1)//'_stage01'//PPROC_NU_SUFFIX//MRC_EXT
-                if( .not. file_exists(stage_display) ) &
-                    &stage_display = refine3D_state_vol_fbody(1)//'_stage01'//PPROC_SUFFIX//MRC_EXT
+                stage_display = refine3D_state_vol_fbody(1)//'_stage01'//PPROC_SUFFIX//MRC_EXT
                 if( file_exists(stage_display) ) call simple_copy_file(string(START_DISPLAY), stage_display)
             endif
             call del_file(string(START_DISPLAY))
@@ -2306,13 +2300,11 @@ contains
             call snapshot%kill
         end subroutine exec_stage1_starts
 
-        !> the display stage 1's last iteration wrote: the NU display when there is one, else the classical
+        !> the display stage 1's last iteration wrote
         function stage1_last_display() result( fname )
             use simple_refine3D_fnames, only: refine3D_iter_vol_fname
             type(string) :: fname
-            fname = refine3D_iter_vol_fname(1, cline_refine3D%get_iarg('endit'), PPROC_NU_SUFFIX)
-            if( .not. file_exists(fname) ) &
-                &fname = refine3D_iter_vol_fname(1, cline_refine3D%get_iarg('endit'), PPROC_SUFFIX)
+            fname = refine3D_iter_vol_fname(1, cline_refine3D%get_iarg('endit'), PPROC_SUFFIX)
         end function stage1_last_display
 
         !> every active particle carries a pose and a label before the final reconstruction, which leaves out the

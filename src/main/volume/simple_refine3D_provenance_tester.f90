@@ -21,26 +21,22 @@ contains
     end subroutine run_all_refine3D_provenance_tests
 
     !> A state sweep child's record (its work project's state 1) rebound to state 2 of the merged project: it
-    !! validates against the merged project, names the state-02 copies of its masks (same bytes) and keeps the
+    !! validates against the merged project, names the state-02 copy of its density envelope (same bytes) and keeps the
     !! child's settings digest and matching LP; a pending record is refused and a missing one stays legacy
     subroutine test_rebind_reference_set()
         use simple_fileio,            only: arr2file
         use simple_sigma2_state_file, only: sigma2_state_digest_file
-        character(len=32), parameter :: MASKS(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
-            &ORDER_ENVMASK_FBODY]
         class(sp_project), allocatable :: child, merged
         class(parameters), allocatable :: params
         class(image),      allocatable :: volume
-        character(len=8),  parameter   :: MODES(3) = [character(len=8):: 'density','nu','order']
         type(refine3D_provenance) :: record
         type(string)              :: map, halves(2), fsc, checked_fsc, name, copy, other
-        type(string)              :: chosen_even, chosen_odd, chosen_mask
-        character(len=16)         :: chosen_kind
-        integer                   :: generation, mode
+        type(string)              :: chosen_even, chosen_odd
+        integer                   :: generation
         character(len=256)        :: message
         real                      :: align_lp
         integer(int64)            :: digest
-        integer                   :: i, status, producer_state
+        integer                   :: status, producer_state
         logical                   :: valid, support_verified
         write(*,'(A)') 'test_rebind_reference_set'
         allocate(child, merged, params, volume)
@@ -54,7 +50,7 @@ contains
         params%l_ml_reg = .false.
         params%l_nonuniform = .true.
         params%filt_mode = 'nonuniform'
-        params%automsk = 'order'
+        params%automsk = 'density'
         map = 'rebind_reference.mrc'
         halves(1) = 'rebind_reference_even.mrc'
         halves(2) = 'rebind_reference_odd.mrc'
@@ -68,9 +64,7 @@ contains
         call arr2file([2.,0.], add2fbody(halves(1), MRC_EXT, NUFILT_SUFFIX))
         call arr2file([3.,0.], add2fbody(halves(2), MRC_EXT, NUFILT_SUFFIX))
         call arr2file([4.,0.], add2fbody(map, MRC_EXT, NULOCRES_SUFFIX))
-        do i = 1,size(MASKS)
-            call arr2file([real(10+i),0.], string(trim(MASKS(i))//'01'//MRC_EXT))
-        enddo
+        call arr2file([11.,0.], string(AUTOMASK_FBODY//'01'//MRC_EXT))
         call begin_reference_set(map)
         call publish_reference_set(params, child, child%os_ptcl3D, 1, map, halves, fsc, 7.5)
         status = rebind_reference_set(map, merged, 2, message)
@@ -84,18 +78,14 @@ contains
         call assert_false(valid, 'rebind: the producer state is 2, not the work project''s 1')
         valid = record%reference_matches_project(child, 1, .false., message)
         call assert_false(valid, 'rebind: the child work project is no longer its source')
-        do i = 1,size(MASKS)
-            name = trim(MASKS(i))//'01'//MRC_EXT
-            copy = trim(MASKS(i))//'02'//MRC_EXT
-            call assert_true(record%contains_file(copy), 'rebind: the record names the state-02 mask')
-            call assert_false(record%contains_file(name), 'rebind: the record no longer names the state-01 mask')
-            call assert_true(file_exists(copy), 'rebind: the state-02 mask is beside the map')
-            if( file_exists(copy) ) call assert_true(sigma2_state_digest_file(copy) == sigma2_state_digest_file(name), &
-                &'rebind: the state-02 mask has the state-01 bytes')
-        enddo
-        call record%display_sources(2,chosen_even,chosen_odd,chosen_mask,chosen_kind,generation)
-        call assert_true(chosen_kind == 'order' .and. basename(chosen_mask) == ORDER_ENVMASK_FBODY//'02'//MRC_EXT, &
-            &'display chooses the rebound order mask when a diagnostic NU envelope also exists')
+        name = AUTOMASK_FBODY//'01'//MRC_EXT
+        copy = AUTOMASK_FBODY//'02'//MRC_EXT
+        call assert_true(record%contains_file(copy), 'rebind: the record names the state-02 mask')
+        call assert_false(record%contains_file(name), 'rebind: the record no longer names the state-01 mask')
+        call assert_true(file_exists(copy), 'rebind: the state-02 mask is beside the map')
+        if( file_exists(copy) ) call assert_true(sigma2_state_digest_file(copy) == sigma2_state_digest_file(name), &
+            &'rebind: the state-02 mask has the state-01 bytes')
+        call record%display_sources(2,chosen_even,chosen_odd,generation)
         call assert_int(params%which_iter,generation,'display resolves the recorded generation')
         call assert_true(basename(chosen_even) == halves(1) .and. basename(chosen_odd) == halves(2), &
             &'display uses the verified prior-free halves')
@@ -117,8 +107,8 @@ contains
         call record%new(map, 'reference', message)
         valid = record%reference_matches_project(merged, 1, .false., message)
         call assert_true(valid, 'rebind: the state-1 record validates against the merged project')
-        call assert_true(record%contains_file(string(trim(MASKS(1))//'01'//MRC_EXT)), &
-            &'rebind: state 1 keeps the state-01 mask names')
+        call assert_true(record%contains_file(string(AUTOMASK_FBODY//'01'//MRC_EXT)), &
+            &'rebind: state 1 keeps the state-01 mask name')
         ! a complete record behind a pending marker is refused and left byte for byte as it was, nothing copied
         call begin_reference_set(map)
         call publish_reference_set(params, child, child%os_ptcl3D, 1, map, halves, fsc, 7.5)
@@ -128,32 +118,17 @@ contains
         status = rebind_reference_set(map, merged, 3, message)
         call assert_int(REFSET_INVALID, status, 'rebind: a pending record is refused')
         call assert_true(sigma2_state_digest_file(name) == digest, 'rebind: a refused record is left as it was')
-        call assert_false(file_exists(string(trim(MASKS(1))//'03'//MRC_EXT)), 'rebind: a refused rebinding copies nothing')
+        call assert_false(file_exists(string(AUTOMASK_FBODY//'03'//MRC_EXT)), 'rebind: a refused rebinding copies nothing')
         call del_file(provenance_pending_file(map))
-        do mode = 1,size(MODES)
-            params%automsk = MODES(mode)
-            name = trim(MASKS(mode))//'01'//MRC_EXT
-            call begin_reference_set(map)
-            call publish_reference_set(params,child,child%os_ptcl3D,1,map,halves,fsc,7.5)
-            call record%new(map,'reference',message)
-            call record%display_sources(1,chosen_even,chosen_odd,chosen_mask,chosen_kind,generation)
-            call assert_true(chosen_kind == MODES(mode) .and. basename(chosen_mask) == name, &
-                &'accepted display mask follows producer mode '//trim(MODES(mode)))
-            if( mode == 1 ) cycle
-            call del_file(name)
-            call begin_reference_set(map)
-            call publish_reference_set(params,child,child%os_ptcl3D,1,map,halves,fsc,7.5)
-            call arr2file([20.,0.],name)
-            call record%new(map,'reference',message)
-            call record%display_sources(1,chosen_even,chosen_odd,chosen_mask,chosen_kind,generation)
-            call assert_true(chosen_kind == 'density' .and. basename(chosen_mask) == trim(MASKS(1))//'01'//MRC_EXT, &
-                &'replay ignores unlisted sibling after '//trim(MODES(mode))//' fallback')
-        enddo
-        name = trim(MASKS(1))//'01'//MRC_EXT
+        name = AUTOMASK_FBODY//'01'//MRC_EXT
+        call begin_reference_set(map)
+        call publish_reference_set(params,child,child%os_ptcl3D,1,map,halves,fsc,7.5)
+        call record%new(map,'reference',message)
+        call assert_true(record%contains_file(name), 'the reference set names the density envelope')
         call arr2file([21.,0.],name)
         call record%new(map,'reference',message)
         status = record%validate_reference_set(checked_fsc,support_verified,message)
-        call assert_int(REFSET_INVALID,status,'one changed value invalidates the selected mask at the same file size')
+        call assert_int(REFSET_INVALID,status,'one changed value invalidates the recorded mask at the same file size')
         ! a map without a record stays on the legacy route
         other = 'rebind_legacy.mrc'
         call volume%write(other)
@@ -194,7 +169,7 @@ contains
         use simple_halfmap_diagnostics, only: write_support_provenance, read_support_provenance, &
             &remove_support_provenance
         use simple_test_utils,          only: assert_char
-        character(len=8), parameter :: KINDS(6) = [character(len=8) :: 'sphere', 'none', 'density', 'nu', 'order', 'explicit']
+        character(len=8), parameter :: KINDS(4) = [character(len=8) :: 'sphere', 'none', 'density', 'explicit']
         type(string)      :: fname
         character(len=32) :: kind, solve
         logical           :: constrained, found, kind_found

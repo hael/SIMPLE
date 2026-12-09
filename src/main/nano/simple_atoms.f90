@@ -89,7 +89,6 @@ type :: atoms
     procedure, private :: guess_an_element
     procedure          :: map_validate
     procedure          :: model_validate
-    procedure          :: model_validate_eo
     procedure          :: pdb2mrc
     procedure, private :: Z_and_radius_from_name
     ! MODIFIERS
@@ -1521,39 +1520,6 @@ contains
             call fclose(funit)
         endif
     end subroutine map_validate
-
-    subroutine model_validate_eo( self, pdb_file, exp_vol_file, even_vol_file, odd_vol_file, smpd, smpd_target )
-        use simple_image, only: image
-        class(atoms),  intent(inout) :: self
-        real,          intent(in)    :: smpd, smpd_target
-        class(string), intent(in)    :: pdb_file, exp_vol_file, even_vol_file, odd_vol_file
-        type(image) :: exp_vol, even_vol, odd_vol
-        integer     :: ifoo, ldim(3), box, box_scaled
-        real        :: smpd_work
-        call find_ldim_nptcls(exp_vol_file, ldim, ifoo)
-        write(logfhandle,'(a,3i6,a,f8.3,a)') 'Original dimensions (', ldim,' ) voxels, smpd: ', smpd, ' Angstrom'
-        box = ldim(1)
-        smpd_work = smpd
-        if( smpd_target < smpd )then
-            box_scaled = round2even(real(box) * smpd / smpd_target)
-            smpd_work  = smpd * real(box) / real(box_scaled)
-        endif
-        write(logfhandle,'(a,f8.3,a)') 'Local atom-window sampling: ', smpd_work, ' Angstrom'
-        call self%new(pdb_file)
-        if( any(self%xyz(:,:) < 0.) )then
-            write(logfhandle,'(A)') 'Warning: PDB atomic center moved to the center of the box'
-            call self%center_pdbcoord(ldim, smpd)
-        endif
-        call exp_vol%read_and_crop(exp_vol_file, smpd, box, smpd)
-        call even_vol%read_and_crop(even_vol_file, smpd, box, smpd)
-        call odd_vol%read_and_crop(odd_vol_file, smpd, box, smpd)
-        call self%atom_validate(exp_vol, string('experimental'), smpd_target)
-        call self%atom_validate(even_vol, string('exp-even'), smpd_target)
-        call self%atom_validate(odd_vol, string('exp-odd'), smpd_target)
-        call exp_vol%kill
-        call even_vol%kill
-        call odd_vol%kill
-    end subroutine model_validate_eo
 
     subroutine model_validate( self, pdb_file, exp_vol_file, smpd, smpd_target )
         use simple_image, only: image

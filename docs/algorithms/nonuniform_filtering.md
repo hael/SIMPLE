@@ -119,13 +119,10 @@ regularized halves, and its label resolution is the raw pair's FSC 0.143.
 Where it wins, the map keeps the estimator's own high-resolution content;
 where a low-pass member wins, the estimator over-reached there.
 
-**Display maps.** Matching can admit the regularized member. For display,
-`postprocess` uses the low-pass candidates alone and clamps solvent to the
-coarsest cutoff using the density envelope of the prior-free half-map average.
-The resulting cutoff field filters the sharpened, FSC-weighted average into
-`_pproc_nu`; it is not written to disk. The classical companion maps, display
-support and rules for reuse during refinement are described in
-[Map postprocessing](postprocessing.md).
+**Display maps.** The filter serves matching. The display of a state is
+written by [map postprocessing](postprocessing.md) with one global cutoff; the
+local-resolution map `_nu_locres` shows where the half-maps support finer or
+coarser detail than that cutoff.
 
 ## High-resolution extension (retired 2026-09-16)
 
@@ -163,12 +160,6 @@ with a 1.5x lead (PfCRT 10/10, +0.47 A of FSC per stage-6 iteration
 against +0.19 A) show no sign of it. The uncapped July 2026 ladder led by
 about 2x and froze 2 of 10 restarts, so the lead is bounded by the cut.
 
-The reproducibility envelope derived from the same candidate costs is a
-separate estimator: [NU-evidence envelope masking](nu_evidence_envelope_mask.md).
-[Ordered density masking](order_envelope_mask.md) also uses the candidate
-costs, ranking them within observed density and using the cutoff field to
-check signal retention at each protected level.
-
 ## Rationale
 
 - Cross-half prediction error is a direct, model-free test of local
@@ -190,8 +181,6 @@ check signal retention at each protected level.
   `src/main/nu_filt/simple_nu_filter_tester.f90` (`unit_reconstruction`).
 - Integration into volume assembly (the PCG master):
   `src/main/strategies/parallelization/simple_rec3D_exec.f90`.
-- Display map and local-cutoff output from `postprocess` are implemented in
-  `src/main/strategies/parallelization/simple_postprocess_strategy.f90`.
 - Matching bandwidth handoff:
   `src/main/strategies/search/simple_matcher_refvol_utils.f90`.
 - Policy: `doc/policies/NU/nonuniform_filtering_policy.md`.

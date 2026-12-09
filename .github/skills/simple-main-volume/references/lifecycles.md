@@ -21,14 +21,21 @@ weights)` (no noise spectrum) -> `begin_accum` -> `accumulate_batch` per batch -
 never call `end_accum`.
 
 Master (`prepare_distributed_half_job`): `new` -> support (`set_window_sphere(msk_crop)`, or
-`set_window_volume` with the lag-one density envelope or an explicit `mskfile`; never the
-NU-evidence envelope) -> `begin_reduction` -> `add_raw_accum` for parts 1..nparts (or the carried
+`set_window_volume` with the lag-one density envelope or an explicit `mskfile`) -> `begin_reduction` -> `add_raw_accum` for parts 1..nparts (or the carried
 chain through `add_raw_accum_weighted`) -> trailing: `scale_raw_accum`, chain added, chain half
 written -> solve3D_addon: frozen set added with weight one (`frozen_accum%add_set_half`, in
 `close_distributed_half_job`) -> `end_accum(.true.[, d_raw])` -> `set_op_mode(REC_OP_KERNEL)` -> solve from zero. The
 regularised pair: `set_ml_prior(fsc of the base pair)` -> `regularize_finalized(d_raw)` -> the
-closed-form shrink (`shrink_by_ml_prior`). Solvent and atomic priors after `end_accum`. The two
+closed-form shrink (`shrink_by_ml_prior`). The atomic prior after `end_accum`. The two
 halves are prepared serially and solved in `parallel sections` with nested teams.
+
+The spherical replay (`sphere_replay`: a refinement, or a reconstruction it runs, with the reference on a
+density or explicit window): the pair is first solved on the sphere, `take_spherical_half` keeps each half
+and returns the operator to the reference window, and the reference pair is solved again from zero. The
+spherical pair gives the iteration's FSC and, as `sphere_avg`, the display's source. With the reference on
+the sphere the prior-free pair is that pair. Names in the master: `prior_free_even/odd` (no prior, the
+reference's window; `_unfil` on disk), `regularized_even/odd` (their ML replay), `sphere_avg`, and the final's
+`full_even/odd`.
 
 At a particle final (`final_halfmaps=yes`, `solve_final_pairs`) the base reduction stops at its raw
 snapshot; the full-box pair is solved from it, `final_measurement` makes `M` and the four curves, and
@@ -51,10 +58,12 @@ Names come from `src/defs/simple_refine3D_fnames.f90`; assembly decides when.
 | `rec_trail_stateNN_{even,odd}.bin` + `rec_trail_stateNN.txt` | PCG master, `trail_chain_manifest` | PCG master, refine3D_local staging |
 | `frozen_stateNN_boxBBBB_{even,odd}.bin`, `carried_*` + manifests | `frozen_accum` (`write_set_half`) | `add_set_half`, `import_set` |
 | state volume, halves, `_unfil`, `fsc_stateNN.bin`, `RESOLUTION_STATENN` | assembly through `simple_halfmap_diagnostics` (at a particle final the FSC is `final_measurement`'s corrected curve, no `RESOLUTION_` file) | matchers, postprocess, final rec |
-| `<vol>_support.txt` | `write_support_provenance` | postprocess (FSC weighting and the current density skirt) |
+| `<vol>_support.txt` | `write_support_provenance` | postprocess (the display source by support; no second FSC weight on a regularized map without a record) |
+| `<vol>_sphere.mrc` | PCG master, beside a reference on a density or explicit window: the prior-free average on the sphere; removed otherwise and by a final | the next iteration's density support (`read_support_source`; the prior-free pair when absent), `postprocess` (display replay), refine3D_local staging; named in the reference-set record |
 | `<vol>.provenance` (`.pending` while writing) | `begin_/publish_reference_set` | refine3D_local |
-| `_nu_filt`, `_nu_locres`, `automask3D_stateNN`, `nu_envmask3D_stateNN` | `nonuniform_filter_state`, diagnostics (a particle final deletes the NU ones, `remove_iteration_nu_products`) | matchers, refine3D_local |
-| `rec_final_stateNN{,_even,_odd,_mask,_fsc.tsv,_pproc*,_nu_locres}` | `final_measurement` (`measure`, `stage`), `write_final_displays`, `remove_stale_final_names` | `final_fsc_valid`, the sweep merge, `postprocess_final` |
+| `_nu_filt`, `_nu_locres` | `nonuniform_filter_state`, diagnostics (a particle final deletes them, `remove_iteration_nu_products`) | matchers, refine3D_local |
+| `automask3D_stateNN` | PCG master: the density window it installed on the reference solve (lag-one envelope, the `ml_reg` bootstrap's, `M` at a final); none when that solve was on the sphere | reference-set record, refine3D_local staging, the final's `vol_msk` |
+| `rec_final_stateNN{,_even,_odd,_mask,_fsc.tsv,_pproc,_pproc_mirr}` | `final_measurement` (`measure`, `stage`), `write_final_displays`, `remove_stale_final_names` | `final_fsc_valid`, the sweep merge, `postprocess_final` |
 
 None of these is registered in the project here: `add_vol2os_out`/`add_fsc2os_out` are called by
 `simple_final_rec.f90`, `solve/simple_solve3D_utils.f90`, `solve/simple_state_assignment.f90` and
@@ -66,11 +75,11 @@ None of these is registered in the project here: `add_vol2os_out`/`add_fsc2os_ou
   native sampling; its own parallel regions, stops inside another) and `simple_wave_multislice`
   (one thread's sweep). Contract: `doc/policies/3D/wave_model_policy.md`.
 - PCG atomicity prior: `simple_rec_atomic_prior` (`atm_prior=yes`, shared by both halves and owned by the caller).
-- `nonuniform_filter_state` applies `automsk=order` to references; density remains
-  the FSC/support policy and supplies the background median.
+- `nonuniform_filter_state` writes the `_nu_filt` references unmasked and unclamped and builds no envelope
+  (the density window file is the PCG master's). No reference is masked after its solve.
 - `simple_halfmap_enhancer` (local Wiener sharpening, `halfmap_enhance`), `simple_volpair_metrics`
-  (two maps of one frame: FSC and band correlation), `simple_vol_pproc_policy` (mask artifact box and
-  sampling check). The dose-series manifest of `fractionate_model` is in `motion/`.
+  (two maps of one frame: FSC and band correlation), `simple_vol_pproc_policy` (the classical display,
+  which applies no mask, the final's display and B fits, the mask artifact box and sampling check). The dose-series manifest of `fractionate_model` is in `motion/`.
 - Analysis with module state, one use at a time: `simple_volpft_symsrch`, `simple_volanalyzer`,
   `simple_symanalyzer`; also `simple_dock_vols`, `simple_volcluster`, `simple_volpft_corrcalc`,
   `simple_volinterp` (module `simple_simple_volinterp`).

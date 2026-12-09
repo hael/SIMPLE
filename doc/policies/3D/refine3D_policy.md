@@ -342,7 +342,7 @@ an empty directory. Since
   wrong-grouping state is rebuilt from particle power before workers launch.
 - The shared native-box ending (`calc_final_rec`) runs PCG directly and keeps
   the last refinement's canonical sigma2 estimate for later matching. After a
-  cropped ML refinement with `automsk=density|nu|order`, it first reconstructs
+  cropped ML refinement with `automsk=density`, it first reconstructs
   the native-box pair at the default refinement budget. That pair supplies the
   density support for the final solve. The shipped map uses the cold-solve
   budget (at least five iterations) and its base pair supplies the FSC.
@@ -368,7 +368,7 @@ The strategy materializes the iteration reprojection model before matcher
 work starts. Reference preparation:
 
 1. reads the current Cartesian reference volumes
-2. applies reference masking/filtering/centering policy
+2. applies reference filtering/centering policy (no mask: support is the PCG solve's)
 3. determines the active high-pass/low-pass shell range
 4. writes even/odd PFTC reference sections for the matcher
 
@@ -383,19 +383,15 @@ memoisation applies the same pairing separately within every state's
 an even `nspace`; its projection differences are bounded by interpolation
 error. Cartesian-only local refinement does not expose this setting.
 
-With `automsk=density|nu|order`, the matching references carry the selected envelope
-after filtering (`automasking_policy.md`, "Reconstruction and reference use").
-NU assembly multiplies the `_nu_filt` references by it: the density envelope
-under `density`; under `nu` the NU-evidence envelope when valid, otherwise the
-density envelope. Outside it the NU filter field takes the coarsest bank
-candidate. The matcher multiplies references that are not NU products by the
-density envelope under `density`, and under `nu` while no `_nu_filt` references
-exist by the lagged NU envelope with density fallback. Under `order`, the ordered-density mask applies to matching references.
-All three modes use density support for global reconstruction. Particle refinement measures FSC directly from the spherical PCG halves.
+Matching references are not masked, by the sphere or by an envelope
+(`automasking_policy.md`, "Reconstruction and reference use"; maintainer,
+2026-12-09): support is provided in the PCG reconstruction step and nowhere
+else. The density envelope fixes no label of the NU filter field either.
+`automsk=density` uses density support for global reconstruction. Particle refinement measures FSC directly from the spherical PCG halves.
 
-`automsk=nu` requires `filt_mode=nonuniform|nonuniform_lpset`; `automsk=density` is
-accepted with any `filt_mode`. `automsk=tight` is rejected together with NU
-filtering because the NU-evidence envelope has no Otsu tightness mode.
+`automsk=density` is accepted with any `filt_mode`. `automsk=tight` is rejected
+together with NU filtering. `automsk=nu` and `automsk=order` are removed from
+the library (`automasking_policy.md`).
 
 The lifecycle is lag-by-one: volume assembly from iteration N writes the NU
 envelope used when iteration N+1 materializes its reprojection model. A missing
@@ -427,7 +423,7 @@ final Fourier index after the matching policy has selected a candidate range.
 Gold-standard matching keeps even and odd references independent.
 
 If low-resolution even/odd docking is needed for registration, it is applied
-only after reference read/mask/filter and immediately before PFTC generation.
+only after reference read/filter and immediately before PFTC generation.
 Those blended references are not written as half-map outputs and do not feed
 FSC, automasking, NU filtering, or ordinary half-map handoff.
 
@@ -1760,8 +1756,8 @@ inside the sweep's.
   reference record to the merged parent and to state X. It keeps the record's
   constituents, settings digest, geometry and matching low-pass, recomputes the
   particle identity on the merged parent and sets the producer state to X. It
-  copies the recorded state-01 masks (automask, NU envelope, order mask) to their
-  state-X names beside the map. Every record is checked before any is changed;
+  copies the recorded state-01 density envelope (automask) to its
+  state-X name beside the map. Every record is checked before any is changed;
   a pending or invalid one stops the sweep, and a child without one keeps the
   legacy route.
 
@@ -1780,10 +1776,9 @@ continuation source: continuation is from the merged parent.
 **Continuation.** The merged parent is a valid source for `refine3D_local`,
 with `state=X` or as a sweep. With default settings a local run rebuilds its
 derived products from the half maps rather than staging them. The final
-reconstruction records its map with `filt_mode=none` unless `automsk=nu`, so its
+reconstruction records its map with `filt_mode=none`, so its
 settings digest differs from a nonuniform local refinement's. When the settings
-match, local staging copies the recorded masks of the producer state, the order
-mask included.
+match, local staging copies the recorded density envelope of the producer state.
 
 ### The fill's benchmark counters and particle-frame shifts
 
@@ -1864,11 +1859,12 @@ When `volrec=yes`, matcher workers publish raw PCG accumulators
 - calculates FSC curves, state resolutions, conical FSC and cFAR on the halves
   from the prior-free base solve; no mask is applied in the FSC evaluation and no
   phase-randomization correction
-- builds the density envelope (low-pass `envmsklp`, default `ENVMSKLP_DEFAULT`,
-  20 A, separate from the `amsklp` NU-evidence smoothing scale) and writes
-  `automask3D_stateNN.mrc` when automasking is active
-- derives the NU-evidence envelope from the completed accepted NU bank before
-  unary storage is released
+- writes the density window it installed on the reference solve (the envelope at
+  low-pass `envmsklp`, default `ENVMSKLP_DEFAULT`, 20 A) as
+  `automask3D_stateNN.mrc` when automasking is active, and none when that solve
+  was on the sphere (maintainer, 2026-12-09)
+- with `postprocess=yes`, writes the state's display in memory from the
+  prior-free average it solved on the sphere, applying no mask
 - writes derived NU reference products (`_nu_filt`, `_nu_locres`) through the
   `simple_nu_state_filter` competition
 - records diagnostics and NU matching metadata in the project: per-particle
@@ -1951,7 +1947,7 @@ records only the refine3D-side integration contract:
   an interrupted NU pass, while matching references that require a completed NU handoff still
   require a positive bandwidth. The named fields record the resolved diameter and realized grid
   radius. An omitted or zero CLI `mskdiam` selects the box default before the solve.
-- **Solve support.** `automsk=density|nu|order` uses the conservative density
+- **Solve support.** `automsk=density` uses the conservative density
   envelope for base and replay. With `automsk=no`, `mskfile` can replace
   the sphere. The iteration resolution report records `support=sphere`. The diagnostic solve reuses the
   same kernel and projects the original RHS onto each solve domain. Before either mask source exists, the base
@@ -1968,8 +1964,8 @@ records only the refine3D-side integration contract:
 Trailing reconstruction blends the even accumulators (sums and sampling
 density) with the previous even chain and the odd with the previous odd chain,
 in the accumulator domain (importance-sampling policy, section 7); finished
-half maps are never blended. It runs before the solve, NU-evidence envelope
-generation and derived reference filtering.
+half maps are never blended. It runs before the solve and derived reference
+filtering.
 
 In LP-set mode, if trailing is active, assembly blends the even and odd
 accumulators first and solves from the blended sums.
@@ -2109,16 +2105,17 @@ new image. Failure to write this JPEG warns but does not invalidate the
 refinement iteration.
 
 With `postprocess=yes`, both assembly routes write one display per state they
-reconstruct, numbered by iteration: `recvol_stateSS_iterNNN_pproc_nu.mrc` when NU
-filtering is on and the iteration has a compatible scored matching bank, an FSC
-resolution and a nonzero explicit or fitted B-factor, else `recvol_stateSS_iterNNN_pproc.mrc`. An FSC still above 0.143 at the
-Nyquist limit of the stage's cropped box counts as a resolution for this decision. The previous iteration's
+reconstruct, numbered by iteration: `recvol_stateSS_iterNNN_pproc.mrc`, with or
+without NU filtering (the NU display `_pproc_nu` is removed from the library,
+maintainer, 2026-12-09). The previous iteration's
 display is removed. No reconstruction writes `_lp` (only standalone `postprocess` does), and
 refinement writes no mirror (`reconstruct3D` on its own does); a state dropped for an
-iteration keeps the display carried with its maps. An NU iteration that cannot
-write its NU display says so in the log (`NU DISPLAY ... skipped`) and writes the
-classical one. `keepvol=yes` keeps every iteration's display. Final delivery has
-its own postprocessing policy.
+iteration keeps the display carried with its maps. `keepvol=yes` keeps every iteration's display. Final delivery has
+its own postprocessing policy. An iteration's display is made in memory by the PCG master from the prior-free
+average it solved on the sphere, the base pair's or the spherical replay's; postprocessing applies no mask, so
+the map carries the one window of that solve and never a density mask (maintainer, 2026-12-09;
+[automasking policy](automasking_policy.md), "Four roles, one window each"). Beside a reference solved on a
+density or explicit window the average is kept as `recvol_stateSS_sphere.mrc` for standalone `postprocess`.
 
 After assembly, both strategies write one per-state
 `fsc_stateNN_iterNNN.pdf` plot of the ordinary FSC curve. No unmasked, masked
@@ -2139,12 +2136,11 @@ On finalization:
 The original-sampling final reconstruction is distinct from an ordinary
 refinement iteration. Every `calc_final_rec` caller
 applies the shared minimum five-iteration budget to this cold solve. An explicit
-positive residual tolerance may still stop convergence earlier. Final
-delivery adds the NU recipe when the prior-free pair has a usable FSC crossing and
-the explicit or fitted B-factor is nonzero. The isotropic recipe uses a single cutoff at
-the FSC=0.143 of the reconstruction's FSC file (the base pair's curve), or of the `_even_unfil/_odd_unfil`
-pair beside the map computed by postprocess when no file is given, one
-Guinier B-factor of the density-windowed unfiltered pair average
+positive residual tolerance may still stop convergence earlier. The iterations'
+display recipe uses a single cutoff at
+the FSC=0.143 of the reconstruction's FSC (the spherical pair's curve), or of the `_even_unfil/_odd_unfil`
+pair beside a map without a reference set computed by postprocess when no file is given, one
+Guinier B-factor of the density-windowed prior-free average on the sphere
 (windowing restored 2026-10-16; see the PCG policy's final-sharpening
 section for why a support-wide fit under-estimates |B|) between `HPLIM_GUINIER`
 (10 A since 2026-09-26, RELION's `--autob_lowres` default and Rosenthal &
@@ -2155,13 +2151,14 @@ streptavidin against -77 to -83 from unregularized maps), sharpen, the
 FSC weighting exactly once, then the Butterworth low-pass at the cutoff.
 The terminal summary reports the actual B-factor in A^2 (including zero),
 whether FSC weighting is applied or already carried by the prior, and the
-Butterworth cutoff. The FSC-source line retains `0.5/0.143 at <res05>/<res143> A`.
-Exactly once (2026-09-26): an ML-regularized map (support-provenance
-`solve_kind=regularized`) already carries it -- its prior shrank
+Butterworth cutoff. The summary line retains `FSC=0.5/0.143 at <res05>/<res143> A`.
+Exactly once (2026-09-26). Since 2026-12-09 (maintainer) the display's source is
+always prior-free, so it always takes the weighting; the one map that does
+not is an ML-regularized map (support-provenance `solve_kind=regularized`)
+given to `postprocess` without its reference set: its prior shrank
 every Fourier component by `rho/(rho + <rho>/(tau SSNR_half))`, about FSC
-per shell -- and is only B-sharpened and Butterworth-filtered; every
-other map (the `imgkind=unfil|solvent` pair averages, base PCG
-solves, foreign maps) gets RELION's
+per shell, and it is only B-sharpened and Butterworth-filtered. Every
+other map gets RELION's
 weighting `sqrt(2FSC/(1+FSC))` (Rosenthal & Henderson's C_ref,
 `postprocessing.cpp` `applyFscWeighting`, zero from the first shell with
 FSC < 1e-4). The 2026-09-22 recipe applied the Wiener `2FSC/(1+FSC)` on
@@ -2188,8 +2185,8 @@ places kept on purpose: it fits B on the FSC-weighted map out to where
 the FSC reaches zero (steeper) and applies no low-pass by default; SIMPLE
 fits the unweighted unfiltered pair up to the FSC=0.143 cutoff (a
 conservative B) and closes with the Butterworth there. No
-density-windowed pair estimate. `imgkind=unfil` postprocesses the base pair
-average with the same cutoff.
+density-windowed pair estimate. `imgkind=unfil` is removed (maintainer,
+2026-12-09): the prior-free average is the display's source by default.
 
 The transaction files of the sigma2 store (the candidate and the workers' range
 files) are run-local. They are written and consumed inside a running

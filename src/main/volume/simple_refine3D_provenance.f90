@@ -3,8 +3,7 @@ module simple_refine3D_provenance
 use, intrinsic :: iso_fortran_env, only: int64
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_defs,                   only: STDLEN, LONGSTRLEN
-use simple_defs_fname,             only: MRC_EXT, NUFILT_SUFFIX, NULOCRES_SUFFIX, NU_ENVMASK_FBODY, AUTOMASK_FBODY
-use simple_defs_automask,          only: ORDER_ENVMASK_FBODY
+use simple_defs_fname,             only: MRC_EXT, NUFILT_SUFFIX, NULOCRES_SUFFIX, AUTOMASK_FBODY
 use simple_error,                  only: simple_exception
 use simple_string,                 only: string
 use simple_string_utils,           only: int2str_pad
@@ -15,6 +14,7 @@ use simple_sp_project,             only: sp_project
 use simple_oris,                   only: oris
 use simple_ptcl_layout,            only: ptcl_layout_digest
 use simple_halfmap_diagnostics,    only: support_provenance_fname
+use simple_refine3D_fnames,        only: SPHERE_AVG_SUFFIX
 use simple_sigma2_state_file,      only: sigma2_state_digest_begin, sigma2_state_digest_integer, &
     &sigma2_state_digest_text, sigma2_state_digest_file
 implicit none
@@ -26,7 +26,7 @@ public :: REFSET_OK, REFSET_LEGACY
 public :: run_all_refine3D_provenance_tests
 #include "simple_local_flags.inc"
 
-integer, parameter :: VERSION   = 3, MAX_FILES = 16
+integer, parameter :: VERSION   = 4, MAX_FILES = 16
 integer, parameter :: REFSET_OK = 0, REFSET_LEGACY = 1, REFSET_INVALID = 2
 
 type :: refine3D_provenance
@@ -36,8 +36,7 @@ type :: refine3D_provenance
     integer(int64)            :: layout_digest      = 0_int64, half_digest = 0_int64, population_digest = 0_int64
     integer(int64)            :: pose_digest        = 0_int64, observation_digest = 0_int64, lineage_digest = 0_int64
     integer(int64)            :: settings_digest = 0_int64
-    character(len=16)         :: automsk         = ''
-    real                      :: mskdiam = 0., envmsklp = 0.
+    real                      :: envmsklp        = 0.
     integer                   :: binwidth = 0, edge = 0
     integer                   :: iteration = 0, producer_state = 0
     real                      :: align_lp           = 0.
@@ -93,7 +92,6 @@ contains
         self%lineage_digest = 0_int64
         self%settings_digest = 0_int64
         self%producer_state = 0
-        self%automsk = ''
         self%iteration = 0
         self%align_lp = 0.
         self%kind = ''
@@ -128,25 +126,22 @@ contains
         enddo
     end function contains_file
 
-    !> Reproduce the producer's sphere and fit envelope on replay, respecting explicit overrides.
+    !> Reproduce the producer's B-fit envelope on replay, respecting explicit overrides.
     subroutine apply_display_settings(self, cline, params)
         use simple_cmdline, only: cmdline
         class(refine3D_provenance), intent(in)    :: self
         class(cmdline),             intent(in)    :: cline
         class(parameters),          intent(inout) :: params
-        if( .not. cline%defined('mskdiam') ) params%mskdiam = self%mskdiam
         if( .not. cline%defined('envmsklp') ) params%envmsklp = self%envmsklp
         if( .not. cline%defined('binwidth') ) params%binwidth = self%binwidth
         if( .not. cline%defined('edge') ) params%edge = self%edge
     end subroutine apply_display_settings
 
     !> Resolve members of a validated reference set beside its anchor, including after state rebinding.
-    subroutine display_sources(self, state, even, odd, mask, mask_kind, generation)
-        use simple_vol_pproc_policy, only: state_envelope_fname
+    subroutine display_sources(self, state, even, odd, generation)
         class(refine3D_provenance), intent(in)  :: self
         integer,                    intent(in)  :: state
-        type(string),               intent(out) :: even, odd, mask
-        character(len=*),           intent(out) :: mask_kind
+        type(string),               intent(out) :: even, odd
         integer,                    intent(out) :: generation
         type(string) :: base_even, base_odd
         if( .not. self%valid .or. self%producer_state /= state ) THROW_HARD('postprocess reference state mismatch')
@@ -160,19 +155,6 @@ contains
             even = base_even
             odd = base_odd
         endif
-        mask_kind = self%automsk
-        if( mask_kind == 'no' ) return
-        select case(trim(mask_kind))
-            case('density','nu','order')
-                mask = get_fpath(self%anchor)//state_envelope_fname(mask_kind,state)
-                if( .not. self%contains_file(mask) )then
-                    mask_kind = 'density'
-                    mask = get_fpath(self%anchor)//state_envelope_fname(mask_kind,state)
-                endif
-                if( .not. self%contains_file(mask) ) THROW_HARD('display mask missing from reference set')
-            case default
-                THROW_HARD('invalid recorded automask for display')
-        end select
     end subroutine display_sources
 
     function local_import_marker( volume ) result(fname)
@@ -228,6 +210,9 @@ contains
         endif
         name = AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT
         if( trim(params%automsk) /= 'no' .and. file_exists(name) ) call append(name)
+        ! beside a reference on a density or explicit window: the prior-free average on the sphere
+        name = add2fbody(volume, MRC_EXT, SPHERE_AVG_SUFFIX)
+        if( file_exists(name) ) call append(name)
         if( params%l_nonuniform )then
             name = add2fbody(volume, MRC_EXT, NUFILT_SUFFIX)
             call append(name)
@@ -237,12 +222,6 @@ contains
             enddo
             name = add2fbody(volume, MRC_EXT, NULOCRES_SUFFIX)
             call append(name)
-            name = NU_ENVMASK_FBODY//int2str_pad(state,2)//MRC_EXT
-            if( params%automsk /= 'no' .and. file_exists(name) ) call append(name)
-            if( trim(params%automsk) == 'order' )then
-                name = ORDER_ENVMASK_FBODY//int2str_pad(state,2)//MRC_EXT
-                if( file_exists(name) ) call append(name)
-            endif
         endif
         call write_record(params, project, particles, 'reference', volume, files(:n), state, align_lp)
     contains
@@ -263,8 +242,6 @@ contains
         class(sp_project), intent(in)  :: project
         integer,           intent(in)  :: state
         character(len=*),  intent(out) :: message
-        character(len=32), parameter :: MASK_FBODIES(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
-            &ORDER_ENVMASK_FBODY]
         type(string),              allocatable :: names(:)
         character(len=LONGSTRLEN), allocatable :: size_lines(:)
         type(refine3D_provenance) :: record, current
@@ -272,7 +249,7 @@ contains
         character(len=LONGSTRLEN) :: line, settings_line, lp_line
         character(len=STDLEN)     :: kind_read
         integer(int64)            :: digests(6), settings
-        integer                   :: unit, ios, version_read, n, state_read, iteration, box, nrows, i, j
+        integer                   :: unit, ios, version_read, n, state_read, iteration, box, nrows, i
         real                      :: smpd
         logical                   :: support_verified, valid
         call record%new(volume, 'reference', message)
@@ -304,17 +281,15 @@ contains
         endif
         call fclose(unit)
         if( ios /= 0 ) return
-        ! the masks of the work project's state 1 under the state's names, beside the map
+        ! the density envelope of the work project's state 1 under the state's name, beside the map
         dir = get_fpath(volume)
         if( .not. dir%is_allocated() ) dir = './'
         if( state /= 1 )then
             do i = 1,n
-                do j = 1,size(MASK_FBODIES)
-                    if( names(i) /= trim(MASK_FBODIES(j))//'01'//MRC_EXT ) cycle
-                    renamed = trim(MASK_FBODIES(j))//int2str_pad(state,2)//MRC_EXT
-                    call simple_copy_file(dir//names(i), dir//renamed)
-                    names(i) = renamed
-                enddo
+                if( names(i) /= AUTOMASK_FBODY//'01'//MRC_EXT ) cycle
+                renamed = AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT
+                call simple_copy_file(dir//names(i), dir//renamed)
+                names(i) = renamed
             enddo
         endif
         call particle_identity(project, project%os_ptcl3D, 'reference', current)
@@ -556,7 +531,7 @@ contains
         call sigma2_state_digest_text(hash, params%filt_mode)
         call sigma2_state_digest_text(hash, params%ml_reg)
         call sigma2_state_digest_text(hash, params%automsk)
-        call hash_reals(hash, [params%tau, params%amsklp, params%envmsklp, params%nu_msk_sig])
+        call hash_reals(hash, [params%tau, params%envmsklp])
         call sigma2_state_digest_integer(hash, params%binwidth)
         call sigma2_state_digest_integer(hash, params%edge)
     end function settings_identity
@@ -606,8 +581,7 @@ contains
         if( status == 0 ) write(unit,'(A)',iostat=status) name%to_char()
         if( status == 0 ) write(unit,*,iostat=status) trim(params%pgrp), ' ', &
             &trim(params%filt_mode), ' ', params%ml_reg, ' ', trim(params%automsk), ' ', params%noise_norm, &
-            &params%mskdiam, params%tau, params%amsklp, params%envmsklp, params%nu_msk_sig, &
-            &params%binwidth, params%edge
+            &params%mskdiam, params%tau, params%envmsklp, params%binwidth, params%edge
         if( status == 0 ) write(unit,*,iostat=status) align_lp
         do i = 1,size(files)
             name = basename(files(i))
@@ -624,8 +598,8 @@ contains
         character(len=*),           intent(out)   :: message
         type(string)          :: record, pending, dir
         character(len=STDLEN) :: name, producer, stored_kind, producer_settings
-        real                  :: tau, amsklp, nu_msk_sig
-        character(len=32)     :: pgrp, filt, ml, noise
+        real                  :: tau, mskdiam
+        character(len=32)     :: pgrp, filt, ml, automsk, noise
         integer               :: settings_status
         integer(int64)        :: bytes, digest, actual_size
         integer               :: unit, status, version_read, n, i, state, iteration, box, nrows
@@ -657,9 +631,9 @@ contains
         if( status == 0 )then
             self%producer_state = state
             self%iteration = iteration
-            read(producer_settings,*,iostat=settings_status) pgrp, filt, ml, self%automsk, noise, &
-                &self%mskdiam, tau, amsklp, self%envmsklp, nu_msk_sig, self%binwidth, self%edge
-            if( settings_status /= 0 ) self%automsk = ''
+            read(producer_settings,*,iostat=settings_status) pgrp, filt, ml, automsk, noise, &
+                &mskdiam, tau, self%envmsklp, self%binwidth, self%edge
+            if( settings_status /= 0 ) status = 1
         endif
         if( status == 0 )then
             allocate(self%files(n))

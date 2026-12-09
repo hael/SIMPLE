@@ -506,17 +506,16 @@ contains
         ! A base iteration keeps its assembly-owned NU products; a workflow ending replaces them.
         subroutine run_nu_handoff()
             use, intrinsic :: iso_fortran_env, only: int64
-            use simple_defs_fname,             only: NUFILT_SUFFIX, NULOCRES_SUFFIX, PPROC_NU_SUFFIX, PPROC_SUFFIX
+            use simple_defs_fname,             only: NUFILT_SUFFIX, NULOCRES_SUFFIX, PPROC_SUFFIX
             use simple_postprocess_strategy,   only: run_postprocess
-            use simple_refine3D_fnames,        only: refine3D_startvol_fname, refine3D_iter_vol_fname
+            use simple_refine3D_fnames,        only: refine3D_startvol_fname, refine3D_iter_vol_fname, SPHERE_AVG_SUFFIX
             use simple_refine3D_provenance,    only: refine3D_provenance, provenance_file, local_import_marker, REFSET_OK
             use simple_halfmap_diagnostics,    only: spherical_fsc_valid
             use simple_sigma2_state_file,      only: sigma2_state_digest_file
             use simple_fileio,                 only: file2rarr
             use simple_test_truth_metrics,     only: final_record_field
-            character(len=24), parameter   :: DISPLAYS(*) = [character(len=24) :: PPROC_NU_SUFFIX]
-            class(image),      allocatable :: base_even, base_odd
-            real,              allocatable :: base_fsc(:), reported_fsc(:)
+            class(image), allocatable :: base_even, base_odd
+            real,         allocatable :: base_fsc(:), reported_fsc(:)
             type(refine3D_provenance) :: source_reference
             type(cmdline)             :: replay
             type(string)              :: live_name, replay_name
@@ -524,7 +523,7 @@ contains
             integer(int64)            :: digests(12)
             integer                   :: j, ref_status, vol_box, halves(NPTCLS)
             real                      :: vol_smpd, saved_lp, used_lp, expected_lp
-            logical                   :: support_verified, sigma_found, l_final_mask, l_final_nu
+            logical                   :: support_verified, sigma_found, sphere_avg_recorded
             character(len=STDLEN)     :: message
             type(string)              :: final_bfac
             write(logfhandle,'(A)') '>>> CONT_REFINE3D_1JXY STAGE nu_handoff'
@@ -539,9 +538,12 @@ contains
             source_files(4) = add2fbody(source_files(2), MRC_EXT, '_odd')
             call source_reference%new(source_files(2), 'reference', message)
             ref_status = source_reference%validate_reference_set(source_files(5), support_verified, message)
+            sphere_avg_recorded = source_reference%contains_file(add2fbody(source_files(2), MRC_EXT, SPHERE_AVG_SUFFIX))
             call source_reference%kill
             call gate%check('nu_handoff_producer_reference_set', ref_status == REFSET_OK)
             if( ref_status /= REFSET_OK ) return
+            ! the reference is solved on the density window: its display source is the recorded average on the sphere
+            call gate%check('nu_producer_sphere_average_recorded', sphere_avg_recorded)
             allocate(base_even, base_odd)
             call base_even%new([vol_box,vol_box,vol_box], vol_smpd)
             call base_odd%new([vol_box,vol_box,vol_box], vol_smpd)
@@ -564,15 +566,14 @@ contains
             call replay%set('nthr',nthr)
             call run_postprocess(replay)
             call replay%kill
-            do j = 1,size(DISPLAYS)
-                live_name = add2fbody(refine3D_iter_vol_fname(1,1),MRC_EXT,trim(DISPLAYS(j)))
-                replay_name = add2fbody(source_files(2),MRC_EXT,trim(DISPLAYS(j)))
-                call gate%check('nu_display_present'//trim(DISPLAYS(j)), file_exists(live_name) .and. file_exists(replay_name))
-                if( .not. file_exists(live_name) .or. .not. file_exists(replay_name) ) cycle
+            live_name   = add2fbody(refine3D_iter_vol_fname(1,1),MRC_EXT,PPROC_SUFFIX)
+            replay_name = add2fbody(source_files(2),MRC_EXT,PPROC_SUFFIX)
+            call gate%check('nu_producer_display_present', file_exists(live_name) .and. file_exists(replay_name))
+            if( file_exists(live_name) .and. file_exists(replay_name) )then
                 call base_even%read(live_name)
                 call base_odd%read(replay_name)
-                call gate%check('nu_display_replay'//trim(DISPLAYS(j)), all(base_even%get_rmat() == base_odd%get_rmat()))
-            enddo
+                call gate%check('nu_producer_display_replay', all(base_even%get_rmat() == base_odd%get_rmat()))
+            endif
             call base_even%kill()
             call base_odd%kill()
             source_files(6) = provenance_file(source_files(2))
@@ -613,17 +614,11 @@ contains
             call cl%set('nthr',      nthr)
             call xlocal%execute(cl)
             call cl%kill
-            call gate%check('zero_B_consumer_classical_iteration', file_exists(refine3D_iter_vol_fname(1,1,PPROC_SUFFIX)) .and. &
-                &.not. file_exists(refine3D_iter_vol_fname(1,1,PPROC_NU_SUFFIX)))
-            ! the final's displays follow its record: the masked ones need its mask, the NU one a nonzero B as well
-            l_final_mask = .not. (final_record_field(string('.'), 1, 'mask') == 'none')
-            final_bfac   = final_record_field(string('.'), 1, 'bfac_A2')
-            l_final_nu   = l_final_mask .and. .not. (final_bfac%to_real() == 0.)
+            call gate%check('zero_B_consumer_iteration_display', file_exists(refine3D_iter_vol_fname(1,1,PPROC_SUFFIX)))
+            final_bfac = final_record_field(string('.'), 1, 'bfac_A2')
             call gate%check('zero_B_consumer_final_record_B', final_bfac%to_real() == 0. .and. &
                 &final_record_field(string('.'), 1, 'bfac_source') == 'command line')
-            call gate%check('zero_B_consumer_classical_final', file_exists(string('rec_final_state01_pproc_unmasked.mrc')) .and. &
-                &(file_exists(string('rec_final_state01_pproc.mrc')) .eqv. l_final_mask) .and. &
-                &(file_exists(string('rec_final_state01_pproc_nu.mrc')) .eqv. l_final_nu))
+            call gate%check('zero_B_consumer_final_display', file_exists(string('rec_final_state01_pproc.mrc')))
             staged_base = refine3D_startvol_fname(1)
             staged_files(1) = add2fbody(staged_base, MRC_EXT, NUFILT_SUFFIX)
             staged_base = add2fbody(refine3D_startvol_fname(1), MRC_EXT, '_even')
@@ -741,7 +736,7 @@ contains
         !> one refine3D refine=cont pass against the truth reference with the E25 bounds;
         !! nparts > 0 distributes it
         subroutine run_refine3D_cont( dir, objfun, nparts, out, l_nu_producer )
-            use simple_defs_fname,      only: PPROC_SUFFIX, PPROC_NU_SUFFIX
+            use simple_defs_fname,      only: PPROC_SUFFIX
             use simple_refine3D_fnames, only: refine3D_state_vol_fname, refine3D_iter_vol_fname
             use simple_syslib,          only: simple_list_files
             character(len=*),  intent(in)    :: dir, objfun
@@ -749,7 +744,6 @@ contains
             class(sp_project), intent(inout) :: out
             logical, optional, intent(in)    :: l_nu_producer
             type(string), allocatable :: bench_parts(:)
-            logical :: l_nu
             call enter_stage(dir)
             call cl%set('prg',      'refine3D')
             call cl%set('projfile', simple_abspath(string(PROJNAME//'.simple')))
@@ -779,13 +773,11 @@ contains
             endif
             call xrefine3D%execute(cl)
             call cl%kill
-            ! one numbered display per iteration: the NU display when NU filtering made one, else the classical
-            l_nu = file_exists(add2fbody(refine3D_iter_vol_fname(1,1), MRC_EXT, PPROC_NU_SUFFIX))
+            ! the iteration's display carries its number
             call gate%check(dir(1:1)//'_one_iteration_display', &
-                &l_nu .neqv. file_exists(add2fbody(refine3D_iter_vol_fname(1,1), MRC_EXT, PPROC_SUFFIX)))
+                &file_exists(add2fbody(refine3D_iter_vol_fname(1,1), MRC_EXT, PPROC_SUFFIX)))
             call gate%check(dir(1:1)//'_no_unnumbered_display', &
-                &.not. file_exists(add2fbody(refine3D_state_vol_fname(1), MRC_EXT, PPROC_SUFFIX)) .and. &
-                &.not. file_exists(add2fbody(refine3D_state_vol_fname(1), MRC_EXT, PPROC_NU_SUFFIX)))
+                &.not. file_exists(add2fbody(refine3D_state_vol_fname(1), MRC_EXT, PPROC_SUFFIX)))
             ! the path: a distributed run recorded its last part, so it ran as nparts worker jobs
             if( nparts > 0 )then
                 call simple_list_files('BENCH/*PART'//int2str(nparts)//'*', bench_parts)
@@ -1358,7 +1350,7 @@ contains
         smpd_native = spproj%os_stk%get(1, 'smpd')
         box_stage   = box_native
         if( stage%defined('box_crop') ) box_stage = stage%get_iarg('box_crop')
-        ! ---- the stage: ML on euclid or off on cc, NU filtering where the mask needs it ----
+        ! ---- the stage: ML on euclid or off on cc ----
         l_ml = .false.
         if( stage%defined('ml_reg') ) l_ml = stage%get_carg('ml_reg') == 'yes'
         if( l_ml )then
@@ -1366,10 +1358,6 @@ contains
         else
             call stage%set('ml_reg', 'no')
             call stage%set('objfun', 'cc')
-        endif
-        if( stage%defined('automsk') )then
-            if( (stage%get_carg('automsk') == 'nu' .or. stage%get_carg('automsk') == 'order') .and. &
-                &.not. stage%defined('filt_mode') ) call stage%set('filt_mode', 'nonuniform')
         endif
         call gate%report('setting_box',        real(box_native))
         call gate%report('setting_smpd',       smpd_native)

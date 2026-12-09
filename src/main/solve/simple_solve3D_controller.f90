@@ -159,7 +159,7 @@ contains
         istage = VOL_SUPPLIED_STAGE
     end function solve3D_vol_supplied_stage
 
-    !> first stage of a requested automsk (density|nu|order)
+    !> first stage of a requested automsk=density
     module pure function solve3D_automsk_stage() result(istage)
         integer :: istage
         istage = AUTOMSK_START_STAGE
@@ -466,7 +466,7 @@ contains
         endif
     end subroutine set_refine3D_filtering_policy
 
-    !> spherical support, except a requested automsk (density|nu|order) from
+    !> spherical support, except a requested automsk=density from
     !! AUTOMSK_START_STAGE; the class-average route stays spherical
     subroutine set_refine3D_mask_policy( cfg, params, istage, l_cavgs )
         type(refine3D_stage_cfg), intent(inout) :: cfg

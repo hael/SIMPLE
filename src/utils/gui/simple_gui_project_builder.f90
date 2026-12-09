@@ -11,7 +11,7 @@
 ! never fails the job: a section that cannot be filled is left out with a warning.
 module simple_gui_project_builder
 use simple_defs,                    only: logfhandle, GUI_PSPECSZ
-use simple_defs_fname,              only: MRC_EXT, JPG_EXT, MOVTHUMB_FBODY, PPROC_SUFFIX, PPROC_NU_SUFFIX, LP_SUFFIX, MIRR_SUFFIX, &
+use simple_defs_fname,              only: MRC_EXT, JPG_EXT, MOVTHUMB_FBODY, PPROC_SUFFIX, LP_SUFFIX, MIRR_SUFFIX, &
     &FINAL_STATE_FBODY, RAW_LP_SUFFIX
 use simple_error,                   only: simple_exception
 use simple_string,                  only: string
@@ -409,13 +409,11 @@ contains
                     if( .not. file_exists(pprocmirrpath) ) pprocmirrpath = string('')
                 endif
             else
-                ! a solve3D stage keeps one display (_stageNN_pproc_nu with NU, else _stageNN_pproc,
-                ! save_stage_volumes); refine3D_states writes a _stageNN_lp snapshot instead
+                ! a solve3D stage keeps one display (_stageNN_pproc, save_stage_volumes);
+                ! refine3D_states writes a _stageNN_lp snapshot instead
                 volpath_out   = string('')
                 lppath        = add2fbody(volpath, MRC_EXT, '_stage'//int2str_pad(self%stage,2)//LP_SUFFIX)
-                pprocpath     = add2fbody(volpath, MRC_EXT, '_stage'//int2str_pad(self%stage,2)//PPROC_NU_SUFFIX)
-                if( .not. file_exists(pprocpath) ) pprocpath = add2fbody(volpath, MRC_EXT, &
-                    &'_stage'//int2str_pad(self%stage,2)//PPROC_SUFFIX)
+                pprocpath     = add2fbody(volpath, MRC_EXT, '_stage'//int2str_pad(self%stage,2)//PPROC_SUFFIX)
                 if( .not. file_exists(pprocpath) ) pprocpath = string('')
                 pprocmirrpath = string('')
             endif

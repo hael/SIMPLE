@@ -110,7 +110,7 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   reconstruction at native sampling from the refinement command line it is
   given, in one command at a particle final (a class-average final first
   reconstructs a support map when automasking needs native-box density after a
-  cropped refinement). It registers state maps, FSCs and the matching masks in the
+  cropped refinement). It registers state maps, FSCs and the density masks in the
   project, then publishes the final set (`write_final_rec_outputs`,
   `publish_final_fsc`) and orthogonal reprojections.
 - `src/main/volume/simple_final_halfmaps.f90`

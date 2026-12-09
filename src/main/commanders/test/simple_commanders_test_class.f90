@@ -93,10 +93,10 @@ use simple_state_assignment,                  only: run_all_state_assignment_tes
 use simple_project_superset_tester,           only: run_all_project_superset_tests
 use simple_solve3D_addon_report_tester,       only: run_all_solve3D_addon_report_tests
 use simple_volpair_metrics_tester,            only: run_all_volpair_metrics_tests
-use simple_mask_metrics_tester,               only: run_all_mask_metrics_tests
+use simple_test_mask_metrics_fixture_tester,  only: run_all_mask_metrics_tests
 use simple_volpft_symsrch,                    only: run_all_volpft_symsrch_tests
 use simple_fsc_tester,                        only: run_all_fsc_tests
-use simple_nu_filter,                         only: run_all_nu_filter_tests, run_all_nu_order_mask_tests
+use simple_nu_filter,                         only: run_all_nu_filter_tests
 use simple_halfmap_enhancer_tester,           only: run_all_halfmap_enhancer_tests
 use simple_solve3D_addon_report,              only: run_all_solve3D_addon_dock_tests
 use simple_rec_halfset_tester,                only: run_all_rec_halfset_tests
@@ -530,7 +530,6 @@ contains
         call add_suite(s, n, 'FSC phase repeatability',   run_all_fsc_tests)
         call add_suite(s, n, 'nonuniform filtering',      run_all_nu_filter_tests)
         call add_suite(s, n, 'half-map enhancement',      run_all_halfmap_enhancer_tests)
-        call add_suite(s, n, 'order mask',                run_all_nu_order_mask_tests)
         call add_suite(s, n, 'solve3D_cavgs stage rules', run_all_solve3D_reseed_tests)
         call add_suite(s, n, 'state assignment rules',    run_all_state_assignment_tests)
         call add_suite(s, n, 'atomic prior',              run_all_rec_atomic_prior_tests)

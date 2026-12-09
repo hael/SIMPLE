@@ -2,10 +2,15 @@
 
 ## Status
 
+**Rejected, 2026-12-09 (maintainer):** the NU-evidence envelope (`automsk=nu`) and the order mask
+(`automsk=order`) are removed from the library as not usable approaches, with their estimators and parameters;
+the code this plan would change no longer exists and the plan was never carried out. Everything below is the
+record of the proposal.
+
 **Planning only; the order prior is retired and its weight now informs `automsk=order` (2026-11-21).**
 
 2026-11-07: the evidence mask with a chosen threshold is now the order weight of
-the historical PCG order prior, then scored through the prior rather than the background clamp ([the order prior](../rejected/pcg_order_prior.md),
+the historical PCG order prior, then scored through the prior rather than the background clamp ([the order prior](pcg_order_prior.md),
 historical offline program `order_prior`). Its tables replace the first step of section 6.
 
 The idea is supported by a synthetic check in numpy (section 4). Nothing has
@@ -31,7 +36,7 @@ against the other raw half, scan a very small family, take the minimum, and
 flag a flat curve or a minimum on the grid edge.
 
 The envelope is built today as follows (`simple_nu_filter_envmask.f90`,
-[algorithm note](../../../docs/algorithms/nu_evidence_envelope_mask.md)):
+algorithm note `docs/algorithms/nu_evidence_envelope_mask.md`, removed 2026-12-09):
 
 ```text
 margin D = C_coarsest - min_c C_c, smoothed once at amsklp
@@ -44,7 +49,7 @@ margin D = C_coarsest - min_c C_c, smoothed once at amsklp
 The fragile parts are the null model in its two regimes, the validity gates
 that go with it (solvent majority, shell sufficiency), and the fixed MAD
 multiple. Section 6.7 of
-[superseded NU-evidence envelope masking note](../rejected/nu_evidence_envelope_masking.md) already
+[superseded NU-evidence envelope masking note](nu_evidence_envelope_masking.md) already
 suspected that the threshold depends on SNR.
 
 ## 3. Proposal

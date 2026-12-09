@@ -157,7 +157,10 @@ grown by 30 percent steps if the support is still too small.
 **State maps.** FLEX has no reconstruction code of its own. Trial maps (the
 bandwidth cross-validation and the merge) come from SIMPLE's reconstruction
 service, called in the FLEX process with the weight columns as a caller-owned
-table, at the covariance box, raw (no filter, mask or trailing chain).
+table, at the covariance box, raw (no filter, density envelope or trailing
+chain). The reconstruction windows each map once on its support, the soft
+sphere of the mask diameter or the supplied mask volume, and the
+cross-validation and the merge read the maps as written, without another mask.
 Because weights in `[0, 1]` make the sampling density sparse and irregular,
 the reconstruction's preconditioner floors the density per shell. The delivered weights are published as the project's state weight
 set, the maximum-weight state becomes each particle's hard label (unweighted

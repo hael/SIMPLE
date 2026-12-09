@@ -6,37 +6,6 @@ implicit none
 
 contains
 
-    module subroutine pack_filtmap_lowpass_limits( lowpass_vals, mask )
-        real, allocatable, intent(inout) :: lowpass_vals(:)
-        logical, optional, intent(in)    :: mask(:,:,:)
-        integer :: i, j, k, imask, nvals, ival
-        if( .not.allocated(filtmap) ) THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before pack_filtmap_lowpass_limits')
-        call require_valid_stats_mask(mask, 'pack_filtmap_lowpass_limits')
-        nvals = count_active_nu_mask(mask)
-        if( allocated(lowpass_vals) ) deallocate(lowpass_vals)
-        allocate(lowpass_vals(nvals), source=0.)
-        ival = 0
-        if( present(mask) )then
-            do k = 1, ldim(3)
-                do j = 1, ldim(2)
-                    do i = 1, ldim(1)
-                        if( .not.active_nu_mask_at(mask, i, j, k) ) cycle
-                        ival = ival + 1
-                        lowpass_vals(ival) = nu_label_lowpass_limit(int(filtmap(i,j,k)))
-                    end do
-                end do
-            end do
-        else
-            do imask = 1, n_nu_mask
-                i = nu_mask_vox(1,imask)
-                j = nu_mask_vox(2,imask)
-                k = nu_mask_vox(3,imask)
-                ival = ival + 1
-                lowpass_vals(ival) = nu_label_lowpass_limit(int(filtmap(i,j,k)))
-            end do
-        endif
-    end subroutine pack_filtmap_lowpass_limits
-
     module subroutine calc_filtmap_lowpass_stats( statvars, mask )
         type(stats_struct), intent(out) :: statvars
         logical, optional,  intent(in)  :: mask(:,:,:)
@@ -119,18 +88,15 @@ contains
     end subroutine calc_filtmap_lowpass_histogram
 
     !> Finest label (ranked by low-pass limit, so the auxiliary orders correctly) whose cumulative population
-    !! reaches min_assigned_pct (default NU_ALIGN_LP_MIN_ASSIGNED_PCT) of the assigned voxels and, if given,
-    !! min_signal_pct of the signal voxels (assigned minus the background clamp, returned in n_signal).
-    module real function get_nu_filtmap_finest_selected_lp( mask, min_assigned_pct, min_signal_pct, n_signal )
-        logical, optional, intent(in)  :: mask(:,:,:)
-        real, optional,    intent(in)  :: min_assigned_pct
-        real, optional,    intent(in)  :: min_signal_pct
-        integer, optional, intent(out) :: n_signal
+    !! reaches min_assigned_pct (default NU_ALIGN_LP_MIN_ASSIGNED_PCT) of the assigned voxels.
+    module real function get_nu_filtmap_finest_selected_lp( mask, min_assigned_pct )
+        logical, optional, intent(in) :: mask(:,:,:)
+        real, optional,    intent(in) :: min_assigned_pct
         integer, allocatable :: counts(:)
         real,    allocatable :: percentages(:), label_lps(:)
         logical, allocatable :: visited(:)
         real    :: min_pct
-        integer :: ilabel, pick, n_assigned, needed, cum, n_sig
+        integer :: ilabel, pick, n_assigned, needed, cum
         if( .not.allocated(filtmap) )then
             THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before get_nu_filtmap_finest_selected_lp')
         endif
@@ -142,17 +108,10 @@ contains
         allocate(counts(size(cutoff_finds)), percentages(size(cutoff_finds)))
         call calc_filtmap_lowpass_histogram(counts, percentages, mask)
         n_assigned = sum(counts)
-        n_sig = n_assigned - count_nu_solvent_clamped(mask)
-        n_sig = max(0, min(n_assigned, n_sig))
-        if( present(n_signal) ) n_signal = n_sig
         min_pct = NU_ALIGN_LP_MIN_ASSIGNED_PCT
         if( present(min_assigned_pct) ) min_pct = max(0., min_assigned_pct)
         if( n_assigned > 0 )then
             needed = min(n_assigned, max(1, ceiling(real(n_assigned) * min_pct / 100.)))
-            if( present(min_signal_pct) )then
-                if( min_signal_pct > 0. .and. n_sig > 0 ) needed = max(needed, &
-                    &min(n_assigned, ceiling(real(n_sig) * min_signal_pct / 100.)))
-            endif
             allocate(label_lps(size(cutoff_finds)), visited(size(cutoff_finds)))
             do ilabel = 1, size(cutoff_finds)
                 label_lps(ilabel) = nu_label_lowpass_limit(ilabel)
@@ -371,17 +330,11 @@ contains
 
     module subroutine get_nu_local_resolution_map( resmap )
         class(image), intent(inout) :: resmap
-        if( .not.allocated(filtmap) ) &
-            &THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before get_nu_local_resolution_map')
-        call fill_nu_local_resolution_map(resmap, filtmap)
-    end subroutine get_nu_local_resolution_map
-
-    module subroutine fill_nu_local_resolution_map( resmap, labels )
-        class(image),                intent(inout) :: resmap
-        integer(kind=NU_LABEL_KIND), intent(in)    :: labels(:,:,:)
         real(kind=c_float), pointer :: rmat(:,:,:)
         real    :: lp_angstrom
         integer :: i, j, k, imask, ilabel
+        if( .not.allocated(filtmap) ) &
+            &THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before get_nu_local_resolution_map')
         if( .not.allocated(cutoff_finds) ) &
             &THROW_HARD('cutoff_finds not allocated; run setup_nu_dmats before get_nu_local_resolution_map')
         call require_valid_stats_mask(caller='get_nu_local_resolution_map')
@@ -393,7 +346,7 @@ contains
             i = nu_mask_vox(1,imask)
             j = nu_mask_vox(2,imask)
             k = nu_mask_vox(3,imask)
-            ilabel = int(labels(i,j,k))
+            ilabel = int(filtmap(i,j,k))
             if( ilabel < 1 .or. ilabel > size(cutoff_finds) ) cycle
             lp_angstrom = nu_label_lowpass_limit(ilabel)
             if( lp_angstrom <= TINY ) cycle
@@ -401,7 +354,7 @@ contains
         end do
         !$omp end parallel do
         nullify(rmat)
-    end subroutine fill_nu_local_resolution_map
+    end subroutine get_nu_local_resolution_map
 
     module subroutine write_nu_local_resolution_map( fname, mask )
         class(string),     intent(in) :: fname
@@ -471,37 +424,6 @@ contains
             active_nu_mask_at = nu_lmask(i,j,k)
         endif
     end function active_nu_mask_at
-
-    !> Active NU-mask voxels under the solvent/background clamp (outside the
-    !! density envelope); zero when no clamp is armed
-    integer function count_nu_solvent_clamped( mask ) result(nclamped)
-        logical, optional, intent(in) :: mask(:,:,:)
-        integer :: i, j, k, imask
-        nclamped = 0
-        if( .not. nu_l_solvent_clamp ) return
-        if( .not. allocated(nu_solvent_lmask) ) return
-        if( present(mask) )then
-            !$omp parallel do collapse(3) schedule(static) default(shared) private(i,j,k) reduction(+:nclamped) proc_bind(close)
-            do k = 1, ldim(3)
-                do j = 1, ldim(2)
-                    do i = 1, ldim(1)
-                        if( .not.active_nu_mask_at(mask, i, j, k) ) cycle
-                        if( nu_solvent_lmask(i,j,k) ) nclamped = nclamped + 1
-                    end do
-                end do
-            end do
-            !$omp end parallel do
-        else
-            !$omp parallel do schedule(static) default(shared) private(imask,i,j,k) reduction(+:nclamped) proc_bind(close)
-            do imask = 1, n_nu_mask
-                i = nu_mask_vox(1,imask)
-                j = nu_mask_vox(2,imask)
-                k = nu_mask_vox(3,imask)
-                if( nu_solvent_lmask(i,j,k) ) nclamped = nclamped + 1
-            end do
-            !$omp end parallel do
-        endif
-    end function count_nu_solvent_clamped
 
     integer function count_active_nu_mask( mask ) result(nactive)
         logical, optional, intent(in) :: mask(:,:,:)

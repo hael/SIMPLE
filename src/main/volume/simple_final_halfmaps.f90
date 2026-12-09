@@ -6,8 +6,7 @@ module simple_final_halfmaps
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_value, ieee_quiet_nan
 use, intrinsic :: iso_fortran_env, only: iostat_end, int64
 use simple_core_module_api
-use simple_defs_solve3D, only: FINAL_FSC_SUFFIX, FINAL_MASK_SUFFIX, FINAL_PPROC_UNMASKED_SUFFIX, &
-    &FINAL_PPROC_NU_UNMASKED_SUFFIX, FINAL_RESOLUTION_FBODY
+use simple_defs_solve3D, only: FINAL_FSC_SUFFIX, FINAL_MASK_SUFFIX, FINAL_RESOLUTION_FBODY
 use simple_image,        only: image
 use simple_image_msk,    only: image_msk
 use simple_parameters,   only: parameters
@@ -26,9 +25,8 @@ character(len=*), parameter :: FINAL_FSC_COLUMNS = 'frequency_A^-1'//TAB//'resol
     &'masked'//TAB//'randomized'//TAB//'corrected'
 character(len=*), parameter :: EVEN_SUFFIX = '_even.mrc', ODD_SUFFIX = '_odd.mrc'
 ! the final's displays, written only with postprocess=yes
-character(len=*), parameter :: DISPLAY_SUFFIXES(7) = [character(len=24) :: FINAL_PPROC_UNMASKED_SUFFIX//MRC_EXT, &
-    &PPROC_SUFFIX//MRC_EXT, PPROC_SUFFIX//MIRR_SUFFIX//MRC_EXT, FINAL_PPROC_NU_UNMASKED_SUFFIX//MRC_EXT, &
-    &PPROC_NU_SUFFIX//MRC_EXT, PPROC_NU_SUFFIX//MIRR_SUFFIX//MRC_EXT, NULOCRES_SUFFIX//MRC_EXT]
+character(len=*), parameter :: DISPLAY_SUFFIXES(2) = [character(len=24) :: PPROC_SUFFIX//MRC_EXT, &
+    &PPROC_SUFFIX//MIRR_SUFFIX//MRC_EXT]
 real, parameter :: FINAL_FSC_TOL = 2.e-6 !< the scorer's same-seed tolerance (A2)
 
 !> One state's measurement at a particle final: made by measure, read by the master, staged last by stage
@@ -201,17 +199,19 @@ contains
         window_is_mask = all(window == vals)
     end function window_is_mask
 
-    !> the displays' inputs as the record binds them: the written pair (the files a replay reads) and M
-    subroutine display_inputs( self, even, odd, mask )
+    !> the displays' inputs as the record binds them: the written pair (the files a replay reads) and the
+    !! display sphere's diameter (A)
+    subroutine display_inputs( self, even, odd, mskdiam )
         class(final_measurement), intent(in)    :: self
-        class(image),             intent(inout) :: even, odd, mask
+        class(image),             intent(inout) :: even, odd
+        real,                     intent(out)   :: mskdiam
         type(string) :: stem
         stem = final_stem(self%state)
         call even%new([self%box,self%box,self%box], self%smpd)
         call odd%new([self%box,self%box,self%box], self%smpd)
         call even%read(stem//EVEN_SUFFIX)
         call odd%read(stem//ODD_SUFFIX)
-        call mask%copy(self%mask)
+        mskdiam = self%mskdiam
     end subroutine display_inputs
 
     !> the B the displays used, for the record (no call: no display, the B fields NA)
@@ -306,7 +306,7 @@ contains
         else
             write(u,'(A,G0)') '# envmsklp_A=', self%envmsklp
         endif
-        write(u,'(A,G0)') '# nu_mskdiam_A=', self%mskdiam
+        write(u,'(A,G0)') '# mskdiam_A=', self%mskdiam
         if( l_phases )then
             write(u,'(A,I0)') '# phase_onset_shell=', self%onset
             write(u,'(A,I0)') '# phase_seed=', FSC_PHASE_SEED
@@ -493,14 +493,14 @@ contains
         enddo
     end function find_final_record
 
-    !> a valid record's displays inputs: the pair, M, the corrected curve, the NU sphere's diameter
+    !> a valid record's display inputs: the pair, the corrected curve, the display sphere's diameter (A)
     !! and the record's B when it came from the command line
-    subroutine read_final_record( dir, state, box, smpd, even, odd, mask, l_mask, fsc, mskdiam, l_explicit, bfac )
+    subroutine read_final_record( dir, state, box, smpd, even, odd, fsc, mskdiam, l_explicit, bfac )
         class(string),     intent(in)    :: dir
         integer,           intent(in)    :: state, box
         real,              intent(in)    :: smpd
-        class(image),      intent(inout) :: even, odd, mask
-        logical,           intent(out)   :: l_mask, l_explicit
+        class(image),      intent(inout) :: even, odd
+        logical,           intent(out)   :: l_explicit
         real, allocatable, intent(out)   :: fsc(:)
         real,              intent(out)   :: mskdiam, bfac
         type(string)       :: report, stem
@@ -511,14 +511,11 @@ contains
         if( .not. final_fsc_valid(dir, state, box, smpd) ) THROW_HARD('invalid final record '//report%to_char())
         call even%new([box,box,box], smpd)
         call odd%new([box,box,box], smpd)
-        call mask%new([box,box,box], smpd)
         call even%read(dir//'/'//stem//EVEN_SUFFIX)
         call odd%read(dir//'/'//stem//ODD_SUFFIX)
-        l_mask = trim(record_field(report,'mask')) /= 'none'
-        if( l_mask ) call mask%read(dir//'/'//stem//FINAL_MASK_SUFFIX)
-        line = record_field(report,'nu_mskdiam_A')
+        line = record_field(report,'mskdiam_A')
         read(line,*,iostat=io) mskdiam
-        if( io /= 0 ) THROW_HARD('no NU sphere diameter in final record '//report%to_char())
+        if( io /= 0 ) THROW_HARD('no display sphere diameter in final record '//report%to_char())
         l_explicit = trim(record_field(report,'bfac_source')) == 'command line'
         bfac = 0.
         if( l_explicit )then

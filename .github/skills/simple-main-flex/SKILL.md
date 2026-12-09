@@ -49,6 +49,10 @@ Silent ones first: nothing reports these.
   reconstruction and restores the caller's values (and `vols`) after. A new setting the reconstruction must
   take goes into the request, never into a save-and-restore list of the caller. The command line the
   service gives volume assembly (`cline_rec`) still carries the same settings as keys.
+- Statistics on the service's trial maps (`cv_select_bandwidths`, gate 2 of `two_gate_state_merge`) apply
+  no mask: PCG's window (the sphere of `mskdiam`, or `mskfile`) is their one window, and a second one
+  tapers the edge twice. The fit's own solutions are another case: `u_e`/`u_o` are unwindowed and
+  `env%apply` windows them once.
 - Per iteration (`fit_engine_iterate`): `iter_begin`, E-step pass, `iter_reduce`, `merge_stash`,
   `iter_finish`. The stash precedes `iter_finish`, which solves in place and frees the accumulators.
   `history%mix_*` survive iterations; only `kill` or the rank-change resize in `iter_begin` frees them.

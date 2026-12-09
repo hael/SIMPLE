@@ -503,8 +503,8 @@ contains
         call xrefine3D%execute(cline_refine3D)
     end subroutine exec_refine3D
 
-    !> One display per state and stage, the one the stage's last iteration wrote: _stageNN_pproc_nu from its
-    !! _iterNNN_pproc_nu, else _stageNN_pproc; a stage run without displays (class averages) keeps the state map
+    !> One display per state and stage, the one the stage's last iteration wrote: _stageNN_pproc from its
+    !! _iterNNN_pproc; a stage run without displays (class averages) keeps the state map
     !! low-passed at the stage's lp as _stageNN_lp. Taken before a boundary reconstruction can replace the maps.
     subroutine save_stage_volumes( params, istage, iteration, initializer )
         use simple_defs_solve3D,        only: INI3D_STAGE_SUFFIX
@@ -516,10 +516,10 @@ contains
         integer,           intent(in) :: istage, iteration
         logical,           intent(in) :: initializer
         type(refine3D_provenance) :: record
-        type(string)              :: volume, fsc, stage, stem, nu_display, display
+        type(string)              :: volume, fsc, stage, stem, display
         character(len=STDLEN)     :: message
         integer                   :: state, status, saved_states
-        logical                   :: current, verified, l_nu, l_lowpass
+        logical                   :: current, verified, l_lowpass
         if( iteration < 1 ) THROW_HARD('stage snapshot requires a completed refinement iteration')
         l_lowpass = .false.
         if( cline_refine3D%defined('postprocess') .and. cline_refine3D%defined('lp') ) &
@@ -535,11 +535,8 @@ contains
             if( status /= REFSET_LEGACY .and. status /= REFSET_OK ) THROW_HARD('stage snapshot: '//trim(message))
             current = record%is_reference_generation(state, iteration)
             if( current ) saved_states = saved_states + 1
-            nu_display = refine3D_iter_vol_fname(state, iteration, PPROC_NU_SUFFIX)
-            display    = refine3D_iter_vol_fname(state, iteration, PPROC_SUFFIX)
-            l_nu = current .and. file_exists(nu_display)
-            call publish(nu_display, stem//PPROC_NU_SUFFIX//MRC_EXT, l_nu)
-            call publish(display,    stem//PPROC_SUFFIX//MRC_EXT, current .and. .not. l_nu .and. file_exists(display))
+            display = refine3D_iter_vol_fname(state, iteration, PPROC_SUFFIX)
+            call publish(display, stem//PPROC_SUFFIX//MRC_EXT, current .and. file_exists(display))
             if( current .and. l_lowpass )then
                 call write_lowpass_volume(volume, cline_refine3D%get_rarg('lp'), stem//LP_SUFFIX//MRC_EXT, &
                     &params%smpd, box=params%box)
@@ -555,7 +552,7 @@ contains
             class(string), intent(in) :: source, destination
             logical,       intent(in) :: selected
             type(string) :: temp
-            ! a rerun of the stage may choose the other display
+            ! a rerun of the stage may write no display
             if( .not. selected )then
                 call del_file(destination)
                 return
@@ -1049,9 +1046,7 @@ contains
         real,              intent(in) :: lp
         logical, optional, intent(in) :: particle_final
         type(string) :: str_state, vol_name, vol_final, vol_final_lp
-        ! the NU density last, after any requested mirror
-        character(len=32), parameter :: products(*) = [character(len=32) :: PPROC_SUFFIX, PPROC_SUFFIX//MIRR_SUFFIX, &
-            &PPROC_NU_SUFFIX//MIRR_SUFFIX, PPROC_NU_SUFFIX]
+        character(len=32), parameter :: products(*) = [character(len=32) :: PPROC_SUFFIX, PPROC_SUFFIX//MIRR_SUFFIX]
         type(string) :: src, dst
         integer      :: state, i, status
         real         :: lp_snapshot
@@ -1069,7 +1064,7 @@ contains
                 cycle
             endif
             if( .not. spproj%isthere_in_osout('vol',state) .or. .not. file_exists(vol_name) )then
-                call remove_display_products(vol_final,.false.)
+                call remove_display_products(vol_final)
                 call publish_final_copies(vol_name, vol_final, .false.)
                 cycle
             endif
@@ -1079,7 +1074,7 @@ contains
             lp_snapshot = solve3D_state_fsc_lowpass(state, params%box, params%smpd, lp)
             call write_lowpass_volume(vol_final, lp_snapshot, vol_final_lp, params%smpd, box=params%box)
             call publish_final_copies(vol_name, vol_final, .true.)
-            call remove_display_products(vol_final,.false.)
+            call remove_display_products(vol_final)
             do i = 1,size(products)
                 src = add2fbody(vol_name,MRC_EXT,trim(products(i)))
                 dst = add2fbody(vol_final,MRC_EXT,trim(products(i)))

@@ -286,7 +286,7 @@ contains
     ! Stages reference files and updates the caller's out/particle fields; no project-file I/O.
     subroutine stage_refine3D_local_references( params, project, reference, source_fsc_fname, &
         &support_verified, staged_vol, reused_derivatives )
-        use simple_refine3D_fnames,     only: refine3D_startvol_fname
+        use simple_refine3D_fnames,     only: refine3D_startvol_fname, SPHERE_AVG_SUFFIX
         use simple_imghead,             only: find_ldim_nptcls, find_img_smpd
         use simple_halfmap_diagnostics, only: copy_support_provenance, remove_support_provenance
         use simple_refine3D_provenance, only: provenance_file, provenance_pending_file, local_import_marker, refine3D_provenance
@@ -299,7 +299,7 @@ contains
         logical,                    intent(out)   :: reused_derivatives
         character(len=6), parameter :: PRIOR_FREE_SUFFIXES(2) = ['_unfil', '_base ']
         type(string)          :: source_vol, source_even, source_odd, staged_even, staged_odd
-        type(string)          :: staged_fsc, stale, bases(3)
+        type(string)          :: staged_fsc, stale, bases(3), source_sphere, staged_sphere
         real                  :: source_smpd, align_lp
         character(len=STDLEN) :: message
         integer               :: n, dims(3), i
@@ -326,6 +326,14 @@ contains
             do i = 1,size(PRIOR_FREE_SUFFIXES)
                 call stage_pair_variant(trim(PRIOR_FREE_SUFFIXES(i)))
             enddo
+            ! and the average on the sphere beside a reference on another window, the support's first source
+            source_sphere = add2fbody(source_vol, MRC_EXT, SPHERE_AVG_SUFFIX)
+            staged_sphere = add2fbody(staged_vol, MRC_EXT, SPHERE_AVG_SUFFIX)
+            if( file_exists(source_sphere) )then
+                call simple_copy_file(source_sphere, staged_sphere)
+            else if( file_exists(staged_sphere) )then
+                call del_file(staged_sphere)
+            endif
         endif
         ! Clear run-owned derivatives before choosing verified reuse or the base-half fallback.
         bases = [staged_vol, staged_even, staged_odd]
@@ -400,8 +408,7 @@ contains
         use simple_refine3D_provenance, only: refine3D_provenance
         use simple_parameters,          only: parameters
         use simple_string,              only: string
-        use simple_defs_fname,          only: MRC_EXT, NUFILT_SUFFIX, NULOCRES_SUFFIX, AUTOMASK_FBODY, NU_ENVMASK_FBODY
-        use simple_defs_automask,       only: ORDER_ENVMASK_FBODY
+        use simple_defs_fname,          only: MRC_EXT, NUFILT_SUFFIX, NULOCRES_SUFFIX, AUTOMASK_FBODY
         use simple_fileio,              only: add2fbody, get_fpath, simple_copy_file
         use simple_syslib,              only: file_exists, del_file, simple_abspath
         class(parameters),          intent(in)  :: params
@@ -409,7 +416,7 @@ contains
         class(string),              intent(in)  :: staged
         real,                       intent(out) :: align_lp
         character(len=*),           intent(out) :: message
-        type(string) :: volume, sources(7), destinations(7), bases(3), targets(3), name, dir
+        type(string) :: volume, sources(5), destinations(5), bases(3), targets(3), name, dir
         integer      :: producer_state, i, n
         logical      :: valid
         reused = .false.
@@ -445,24 +452,6 @@ contains
             destinations(n) = AUTOMASK_FBODY//'01'//MRC_EXT
         else
             name = AUTOMASK_FBODY//'01'//MRC_EXT
-            if( file_exists(name) ) call del_file(name)
-        endif
-        name = dir//NU_ENVMASK_FBODY//int2str_pad(producer_state,2)//MRC_EXT
-        if( reference%contains_file(name) )then
-            n = n + 1
-            sources(n) = name
-            destinations(n) = NU_ENVMASK_FBODY//'01'//MRC_EXT
-        else
-            name = NU_ENVMASK_FBODY//'01'//MRC_EXT
-            if( file_exists(name) ) call del_file(name)
-        endif
-        name = dir//ORDER_ENVMASK_FBODY//int2str_pad(producer_state,2)//MRC_EXT
-        if( reference%contains_file(name) )then
-            n = n + 1
-            sources(n) = name
-            destinations(n) = ORDER_ENVMASK_FBODY//'01'//MRC_EXT
-        else
-            name = ORDER_ENVMASK_FBODY//'01'//MRC_EXT
             if( file_exists(name) ) call del_file(name)
         endif
         do i = 1,n

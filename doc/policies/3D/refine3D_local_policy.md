@@ -43,10 +43,10 @@ rows before parameter setup.
 
 A sweep's merged parent is a continuation source: the sweep rebinds each state's
 reference record to the merged project and the state, with the state's copies of
-the recorded masks. Local staging copies the recorded automask, NU envelope and
-order mask of the producer state to state 01 when the reference preparation
+the recorded density envelope. Local staging copies the recorded automask
+of the producer state to state 01 when the reference preparation
 settings match. With defaults they do not, because the final reconstruction
-records `filt_mode=none` unless `automsk=nu`, so a local run rebuilds its
+records `filt_mode=none`, so a local run rebuilds its
 derived products from the half maps (the base-half fallback).
 
 The local command rejects `refine` other than `cont|prob_neigh`, `pose_cont`,

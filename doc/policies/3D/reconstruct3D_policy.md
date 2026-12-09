@@ -6,8 +6,8 @@ reconstruction (ruled 2026-12-02; gridding assembly is deleted). Unless asked, t
 PCG reconstruction carries no regularization of its own beyond the ordinary FSC/SSNR
 `P_tau` replay. The opt-in atomicity prior (`atm_prior`, `simple_rec_atomic_prior`)
 is available on its documented path. The former PCG order prior was retired on
-2026-11-21 after failing in the loop; its weight and core guard now inform the
-`automsk=order` reference mask.
+2026-11-21 after failing in the loop; the ordered-density mask its weight and
+core guard informed was removed from the library on 2026-12-09.
 Nonuniform filtering is the assembly-owned competition of
 `simple_nu_state_filter` (policy 2026-09-06). The record of
 the removed prior experiments -- the binary-envelope solvent prior (2026-08-27)
@@ -153,7 +153,7 @@ shifts, state assignments, half assignments, CTF parameters, phase shifts and
 `ctfflag` are read from the project and are never optimized by reconstruction.
 Neither objective weights the shells by a noise spectrum (section 8).
 `mskdiam` supplies the spherical fallback support and `pgrp` is applied by
-coordinate replication. `automsk=density|nu|order` selects the conservative
+coordinate replication. `automsk=density` selects the conservative
 density envelope during refinement. A particle final solves on its own mask
 ([final_delivery_policy.md](final_delivery_policy.md)).
 
@@ -369,9 +369,7 @@ solved from its chain, carried unchanged, or, without a chain, keeps its
 previous maps when the directory holds them (volume, half maps, FSC); with
 neither, the run stops with an error. A state with no sampled particle is
 skipped. The support kind field is provenance only (its
-former consumer, the base warm-start selector, went with the warm starts). The NU evidence built from a density-constrained
-pair designates its null on the density envelope's dilation ring
-(`doc/policies/3D/automasking_policy.md`).
+former consumer, the base warm-start selector, went with the warm starts).
 
 PCG runs the one static NU competition (2026-09-18: the static ladder `[20,15,12,10,8,6,5,4]` A capped at `fsc/1.5` from the spherical pair during particle refinement, with the ML-regularized pair as one more member beside the finest retained rung, competing with it at zero prior cost (`ml_reg=yes`) -- the ed36eb4c solve3D machinery, the only NU mechanism since 2026-09-18). Integer
 Potts coordinates, unit candidate masses, the four fixed evidence bands.
@@ -384,34 +382,37 @@ the default in `solve3D`, every PCG solve, base and regularized replay, runs
 on the spherical `mskdiam` support and no density envelope is built. With
 `automsk=density` the conservative density envelope is the support of BOTH the
 base solve and the regularized replay. The envelope is made
-from the previous iteration's prior-free pair (the `_unfil` halves under
+from the previous iteration's prior-free average on the sphere (maintainer,
+2026-12-09): the `_sphere` average beside a reference solved on another
+window, else the prior-free pair (the `_unfil` halves under
 `ml_reg=yes`, `_base` under `atm_prior=yes`, else the halves; the reference
 volume only when that pair is missing, and the log says which), never from the
 published reference (2026-11-13). A prior'd reference turned the order
 prior's removals into support: what fell below the envelope threshold was
 solved as zero and never came back (PorF cut in half with the retired prior).
-refine3D_local stages the pair with the halves. The global FSC and cFAR are
+A pair solved on the previous envelope carries that envelope's cut the same
+way, which is why the average on the sphere comes first.
+refine3D_local stages the pair with the halves and the `_sphere` average with
+the volume. The global FSC and cFAR are
 calculated directly from the prior-free base halves. The `>>> FSC MODE` line
 in the resolution report identifies their solve support. This is a
 deliberate, reported choice, not a claim that a constrained estimate is free
 of masked-FSC bias.
-During refinement with `automsk=nu|order`, the density envelope supports both solves. The evidence null of a constrained base pair
-lies on the density envelope's dilation ring, outside an evidence envelope, so
-an evidence-supported solve would empty its own null, invalidate the next
-envelope and fall back to a density envelope derived from a map that is zero
-outside the evidence support: an oscillating support with no way back for
-density the evidence excluded (the micelle in the PfCRT collapse, 2026-09-02).
-Under `nu` the evidence envelope multiplies the matching references (assembly,
-matcher fallback); no FSC is masked post hoc. A first solve without a
+During refinement with `automsk=density`, the density envelope supports both solves;
+no FSC is masked post hoc. A first solve without a
 density source bootstraps on the sphere.
 
 Before any reconstruction-derived density source exists, the base necessarily
 bootstraps on the sphere and its completed pair supplies the conservative
 replay support. No PCG map is multiplied by either mask after reconstruction.
-Active automasking writes the current base pair's density envelope as
-`automask3D_stateNN.mrc` for reference preparation. With `automsk=no`, an
+The PCG master writes the density window it installed on a state's reference
+solve as `automask3D_stateNN.mrc`, for inspection (maintainer, 2026-12-09); a
+reference solved on the sphere has none. With `automsk=no`, an
 explicit `mskfile` replaces the sphere for focused reconstruction. The volume support sidecar records `explicit`. Standalone reconstruction reports the
-FSC on that support. Particle refinement measures its FSC on the sphere.
+FSC on that support, solves no pair on the sphere and so writes no display.
+Particle refinement measures its FSC on the sphere, from the spherical pair
+whose average is also the display's source
+([automasking policy](automasking_policy.md), "Four roles, one window each").
 Combining `mskfile` with an active automask mode is an input error.
 
 The original-sampling final reconstructions launched by `solve3D` and
@@ -424,7 +425,7 @@ particle final are [final_delivery_policy.md](final_delivery_policy.md); the
 rest of this subsection is the iterations' and standalone `postprocess`'s.
 
 Automatic map sharpening estimates its Guinier B-factor from the
-unregularized half-pair average (`_even_unfil/_odd_unfil`) between
+display's source, the prior-free average on the sphere, between
 `HPLIM_GUINIER` = 10 A (2026-09-26, RELION's `autob_lowres` default; was
 20 A) and the FSC=0.143 cutoff. That average is density-windowed before the
 fit (restored 2026-10-16, having been dropped 2026-09-21): solvent noise is
@@ -433,12 +434,14 @@ signal sinks under that floor rather than the protein's falloff. On PfCRT,
 whose support is about half solvent, the un-windowed fit gave B = -25
 against -105 windowed -- 1.5x instead of 5x sharpening at the cutoff, and
 visibly softer maps. The window masks only the temporary spectrum-estimation
-copy. Display support is applied after filtering. The shipped
-regularized map is B-sharpened and Butterworth-filtered at the cutoff with
-no second FSC weighting, since its ML prior already shrank each shell by
-about its FSC (support-provenance `solve_kind=regularized`; refine3D policy,
-final sharpening). The raw reconstruction and halves retain their estimator support. The
-filtered displays use the active window. A class-average final's raw low-pass diagnostic
+copy. Postprocessing applies no mask to an iteration's or a reconstruction's
+display: its source is the prior-free average PCG solved on the sphere, FSC
+weighted, B-sharpened and Butterworth-filtered at the cutoff, under every
+`automsk` and every regularization (maintainer, 2026-12-09;
+[automasking policy](automasking_policy.md)). The regularized map is not
+displayed. Only a map given to `postprocess` without a reference set is
+filtered as it is, and then a `solve_kind=regularized` sidecar skips the FSC
+weighting its ML prior already applied. The raw reconstruction and halves retain their estimator support. A class-average final's raw low-pass diagnostic
 uses `_raw_lp`. The classical no-B display `_lp` is written by standalone
 `postprocess` only, never by a reconstruction.
 
@@ -971,12 +974,12 @@ everything but the estimator; gridding was removed on 2026-12-02. What it set an
   and compounded over a stage. Regressions:
   `test=rec3D_solve` stage 12 (band profile of the constrained solve against
   the windowed unconstrained one; band stability under repeated starts);
-- the matcher still applies `mask3D_soft(msk_crop)` to its reprojection
-  reference after Fourier filtering (`mask_matching_reference`).
-  That is reference preparation, not an estimate: it restores compact
-  support after the filter's ringing and covers user-supplied start volumes.
-  In the 12 px cosine band the reference therefore carries P^2; it is the
-  one remaining second application and is deliberate.
+- the matcher applies no mask to its reprojection reference (maintainer,
+  2026-12-09): support is provided in the PCG solve and nowhere else. Until
+  then it applied `mask3D_soft(msk_crop)` and, under `automsk=density`, the
+  density envelope, so the reference carried P^2 in the 12 px cosine band.
+  A reference now carries P once; the ringing of its Fourier filter outside
+  the support is kept, and a user-supplied start volume is matched as given.
 
 ### Comparison contract (review 2026-09-09)
 

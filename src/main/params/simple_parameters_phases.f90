@@ -807,18 +807,9 @@ contains
             THROW_HARD('msk (mask radius in pixels) is deprecated! Use mskdiam (mask diameter in A)')
         endif
         select case(trim(self%automsk))
-            case('density','nu','order','tight','no')
+            case('density','tight','no')
             case DEFAULT
                 THROW_HARD('Unsupported automsk mode: '//trim(self%automsk))
-        end select
-        if( trim(self%prg%to_char()) == 'mask' .or. trim(self%prg%to_char()) == 'automask' )then
-            if( trim(self%automsk) == 'nu' .or. trim(self%automsk) == 'order' ) &
-                &THROW_HARD('standalone masking accepts automsk=no, density or tight')
-        endif
-        select case(trim(self%nu_envmsk))
-            case('yes','no')
-            case DEFAULT
-                THROW_HARD('nu_envmsk must be yes or no')
         end select
         select case(trim(self%objfun))
             case('cc')
@@ -863,8 +854,8 @@ contains
             case DEFAULT
                 THROW_HARD('rec_states must be yes or no')
         end select
-        l_density_envelope = any(self%automsk == [character(len=7) :: 'density', 'nu', 'order'])
-        ! The density envelope for PCG support and the NU evidence null shell is dilated by at least ENVMSKWIDTH_A_MIN, converted to
+        l_density_envelope = trim(self%automsk) == 'density'
+        ! The density envelope of the PCG support is dilated by at least ENVMSKWIDTH_A_MIN, converted to
         ! layers at the sampling the envelope is built at (smpd_crop) and
         ! rounded UP so the minimum is a lower bound, so the same physical
         ! envelope comes out at every crop level and in every program.
@@ -939,24 +930,14 @@ contains
             case DEFAULT
                 THROW_HARD('unsupported filt_mode flag')
         end select
-        if( trim(self%automsk) == 'nu' .or. trim(self%automsk) == 'order' )then
-            if( .not. self%l_nonuniform ) &
-                &THROW_HARD('automsk=nu or order requires filt_mode=nonuniform or nonuniform_lpset')
-        endif
         if( l_density_envelope .and. self%envmsklp <= 0. ) &
             &THROW_HARD('envmsklp must be positive for a density envelope')
         ! automsk=tight only ever meant Otsu tightness in the standalone density
-        ! masker. In 3D refinement density and nu select explicit envelope policies;
-        ! their tightness controls are envmsklp/binwidth and nu_msk_sig.
+        ! masker. In 3D refinement the density envelope's tightness controls are envmsklp/binwidth.
         if( trim(self%automsk).eq.'tight' )then
             if( self%l_nonuniform )then
-                THROW_HARD('automsk=tight is incompatible with nonuniform filtering; use automsk=density or nu')
+                THROW_HARD('automsk=tight is incompatible with nonuniform filtering; use automsk=density')
             endif
-        endif
-        if( trim(self%nu_envmsk).eq.'yes' .or. &
-            &(self%l_nonuniform .and. trim(self%automsk).ne.'no') )then
-            if( self%nu_msk_sig < 0. ) THROW_HARD('nu_msk_sig must be non-negative')
-            if( self%amsklp <= 0. ) THROW_HARD('amsklp must be positive for NU evidence masking')
         endif
         self%l_noise_reg = cline%defined('snr_noise_reg')
         if( self%l_noise_reg )then
@@ -1036,8 +1017,6 @@ contains
         end select
         select case(trim(self%imgkind))
             case('movie','mic','ptcl','cavg','cavg3D','vol','vol_cavg')
-            case('unfil')
-                if( self%prg /= 'postprocess' ) THROW_HARD('imgkind=unfil requires postprocess')
             case DEFAULT
                 write(logfhandle,*) 'imgkind: ', trim(self%imgkind)
                 THROW_HARD('unsupported imgkind')

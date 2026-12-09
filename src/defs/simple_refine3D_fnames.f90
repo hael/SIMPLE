@@ -31,6 +31,10 @@ public :: refine3D_cart_refvols_fname
 public :: refine3D_oris_heatmap_fname
 public :: refine3D_reprojs_fname
 public :: refine3D_state_sweep_fname
+public :: SPHERE_AVG_SUFFIX
+
+! the prior-free average PCG solved on the sphere, written beside a reference solved on another window
+character(len=*), parameter :: SPHERE_AVG_SUFFIX = '_sphere'
 
 contains
 

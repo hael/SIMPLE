@@ -11,11 +11,11 @@ from pathlib import Path
 NAME = 'final_rec_cleanup'
 SUMMARY = 'the solve3D cleanup keeps the final set and removes retired names and scratch'
 
-# state 01 with a usable mask, postprocess=yes and an NU display; state 02 without a usable mask
-FULL_SET = ['.mrc', '_even.mrc', '_odd.mrc', '_mask.mrc', '_fsc.tsv', '_pproc_unmasked.mrc', '_pproc.mrc',
-            '_pproc_mirr.mrc', '_pproc_nu_unmasked.mrc', '_pproc_nu.mrc', '_pproc_nu_mirr.mrc', '_nu_locres.mrc']
-NO_MASK_SET = ['.mrc', '_even.mrc', '_odd.mrc', '_fsc.tsv', '_pproc_unmasked.mrc']
-RETIRED = ['_even_unfil.mrc', '_odd_unfil.mrc', '_automsk_even_unfil.mrc', '_raw_lp.mrc', '_support.txt']
+# postprocess=yes: state 01 with a usable mask, state 02 without one
+FULL_SET = ['.mrc', '_even.mrc', '_odd.mrc', '_mask.mrc', '_fsc.tsv', '_pproc.mrc', '_pproc_mirr.mrc']
+NO_MASK_SET = ['.mrc', '_even.mrc', '_odd.mrc', '_fsc.tsv', '_pproc.mrc', '_pproc_mirr.mrc']
+RETIRED = ['_even_unfil.mrc', '_odd_unfil.mrc', '_automsk_even_unfil.mrc', '_raw_lp.mrc', '_support.txt',
+           '_pproc_unmasked.mrc', '_pproc_nu_unmasked.mrc', '_pproc_nu.mrc', '_pproc_nu_mirr.mrc']
 
 
 def check_cleanup(cleaner):

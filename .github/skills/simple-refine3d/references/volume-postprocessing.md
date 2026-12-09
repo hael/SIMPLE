@@ -18,7 +18,9 @@ That includes:
 - FSC, cFAR and resolution fields from the prior-free base halves (at a particle
   final the FSC is the corrected curve of the full-box pair, `final_measurement`)
 - merged-volume creation
-- density envelope generation under `automsk=density|nu|order`
+- the density window of the reference solve, written as `automask3D_stateNN.mrc`
+- the state's display, in memory, from the prior-free average on the sphere
+  (`write_state_display`)
 - nonuniform filtering (`simple_nu_state_filter`) and the NU matching
   low-pass handoff (not at a particle final: `filt_mode=none`, and
   `remove_iteration_nu_products` deletes the last iteration's)
@@ -38,8 +40,12 @@ volumes it writes.
   strategy, and `filter_rec_nonuniform_maps` for its NU handoff.
 - `src/main/volume/simple_nu_state_filter.f90`
   The NU competition of a state.
+- `src/main/strategies/parallelization/simple_postprocess_strategy.f90`
+  `write_state_display` (the display of an average, called by the PCG master
+  and by standalone `postprocess`) and the standalone routes.
 - `src/main/volume/simple_vol_pproc_policy.f90`
-  `state_mask_is_compatible`: box and sampling equality of a state mask.
+  `write_classical_display` (applies no mask), `write_final_displays`, the B
+  fits, and `state_mask_is_compatible`: box and sampling equality of a state mask.
 - `src/main/volume/simple_halfmap_diagnostics.f90`
   Computes FSC and cFAR directly from the supplied pair and reports its solve support.
 - `src/main/strategies/search/simple_matcher_refvol_utils.f90`
@@ -47,12 +53,27 @@ volumes it writes.
 
 ## Important Current Behavior
 
-- State masks are named `automask3D_stateNN.mrc`.
+- Four roles, never mixed (`automasking_policy.md`, "Four roles, one window
+  each"): reconstruction support (the window PCG installs on the reference
+  solve; the only use of a density mask in an iteration), FSC measurement (the
+  spherical pair in an iteration, `M` on the full-box pair at a final), the
+  B-fit envelope (on a copy), the display window (PCG's sphere in an iteration,
+  one sphere on the full-box average at a final). No map is tapered twice.
+- `automask3D_stateNN.mrc` is the density window PCG installed on the state's
+  reference solve, written by the PCG master for inspection; an iteration
+  solved on the sphere has none.
 - Compatibility is box plus sampling equality, not just dimensions.
 - Nonuniform filtering always uses spherical support from `mskdiam`, constructed
   internally by `setup_nu_dmats`.
-- Iterative PCG uses density support; the selected density, NU or order envelope
-  masks the matching references. A particle final solves on its mask `M` (the
+- Under `automsk=density` iterative PCG solves the shipped maps on the lag-one
+  density envelope and the FSC pair on the sphere; that spherical pair's average
+  is also the display's source and the source of the next iteration's envelope,
+  kept as `recvol_stateNN_sphere.mrc` for both and for a `postprocess` replay. A standalone `reconstruct3D` on a density or explicit
+  window solves no spherical pair: its FSC is its window's and it writes no
+  display. Matching references are never
+  masked, by the sphere or an envelope, and no envelope fixes their NU labels:
+  support is provided in the PCG solve and nowhere else. There is no other
+  automask mode (`nu` and `order` are removed from the library). A particle final solves on its mask `M` (the
   density envelope of the full-box average, or the `mskfile`; the sphere only under
   `automsk=no` without one). Focused PCG with an explicit `mskfile` requires `automsk=no`.
 - `automsk=tight` is a real policy value (Otsu tightness) and should not be
@@ -64,19 +85,21 @@ volumes it writes.
 - Assembly records `res`, `res05`, `cfar`, `lp` (NU handoff) and `lp_est` in
   the particle field; on the distributed master they stay in memory for the
   matching low-pass refresh, convergence and sigma commit.
-- The distributed master runs per-state `postprocess` after assembly and
-  registers state volumes and FSCs in `os_out`.
-- A `solve3D` stage keeps only its last iteration's display, `_stageNN_pproc_nu`
-  with NU or `_stageNN_pproc` without; a class-average stage (`postprocess=no`)
-  keeps `_stageNN_lp` instead. Class-average volumes are never postprocessed
+- The PCG master writes each state's display in memory after publishing its
+  reference set; the distributed master registers state volumes and FSCs in
+  `os_out`.
+- A `solve3D` stage keeps only its last iteration's display, `_stageNN_pproc`;
+  a class-average stage (`postprocess=no`) keeps `_stageNN_lp` instead. Class-average volumes are never postprocessed
   (`final_delivery_policy.md`, section 8a). A class-average final's `rec_final_stateSS_raw_lp` is filtered to the
   measured state FSC resolution; the planned stage LP is only the fallback.
-- No `_pproc_nu_locres` is written, standalone included: the display cutoff field
-  only filters `_pproc_nu`. The matching `_nu_locres` stays. A particle final's
-  display cutoffs are `rec_final_stateSS_nu_locres.mrc` (`write_final_displays`).
-- A particle final's displays come from `write_final_displays` on its E, O, M and
-  corrected curve, B from `final_bfac_fit` (RELION's auto_bfac); standalone
-  `postprocess` replays them through the record (`postprocess_final`).
+- Every display is the classical `_pproc`: FSC weight, B and low-pass at FSC=0.143 of the prior-free
+  average on the sphere, with no mask applied, under every `automsk`, regularization and filter mode.
+  The regularized reference is not displayed and the NU display `_pproc_nu` is removed from the library.
+  The matching `_nu_locres` stays; a particle final writes none. `postprocess` takes neither `mskdiam`
+  nor `imgkind=unfil`.
+- A particle final's displays (`_pproc` and its mirror) come from `write_final_displays` on its E, O and
+  corrected curve, windowed once by the sphere of the recorded `mskdiam`, B from `final_bfac_fit`
+  (RELION's auto_bfac); standalone `postprocess` replays them through the record (`postprocess_final`).
 
 ## Architecture Guardrails
 
@@ -93,7 +116,8 @@ volumes it writes.
 - Making volume assembly write or reread the project on the distributed
   master's path.
 - Using a mask compatibility rule in one place and a different one somewhere else.
-- Reusing a density automask or future NU-evidence envelope as NU support.
-- Sending a correlation-derived NU-evidence envelope into FSC correction.
+- Reusing a density automask as NU support.
+- Masking a display in postprocessing (a second taper on a map PCG windowed), or
+  making a display from a map solved on a density window.
 - Having assembly or table code produce matcher references instead of the
   strategy's reprojection model.

@@ -45,10 +45,10 @@ contains
             &'Number of random starts of stage 1, 1 to 5. With more than one the stage maps of the starts are docked and averaged with &
             &weights from their mutual agreement, and the particle poses continue from the best start; single-state runs &
             &from a noise start only{1}', '# starts{1}', .false., 1., group="search", visibility=UI_VIS_ADVANCED)
-        call solve3D%add_input(UI_MASK, 'automsk', 'multi', 'Reference envelope in the last two stages', &
-            &'From stage 7, active modes use density support for PCG. Matching uses the density, NU-evidence, '//&
-            &'or ordered-density envelope. Earlier stages use spherical support(density|nu|order|no){no}', '', .false., 'no', &
-            &group='mask', choices=ui_choices([character(len=7) :: 'density', 'nu', 'order', 'no']), &
+        call solve3D%add_input(UI_MASK, 'automsk', 'multi', 'Solve envelope in the last two stages', &
+            &'From stage 7, density solves the maps on the density envelope. Earlier stages use spherical '//&
+            &'support(density|no){no}', '', .false., 'no', &
+            &group='mask', choices=ui_choices([character(len=7) :: 'density', 'no']), &
             &visibility=UI_VIS_ADVANCED)
         call solve3D%add_input(UI_COMP, mlx, group="compute", visibility=UI_VIS_ADVANCED)
         ! add to ui_hash

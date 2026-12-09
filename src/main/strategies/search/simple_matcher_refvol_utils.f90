@@ -1,7 +1,6 @@
-!@descr: shared helpers for reading, masking, filtering and reprojecting reference volumes
+!@descr: shared helpers for reading, filtering and reprojecting reference volumes
 module simple_matcher_refvol_utils
 use simple_core_module_api
-use simple_defs_automask,   only: ORDER_ENVMASK_FBODY
 use simple_builder,         only: builder
 use simple_parameters,      only: parameters
 use simple_cmdline,         only: cmdline
@@ -11,7 +10,7 @@ use simple_refine3D_fnames, only: refine3D_reproj_model_fname, refine3D_cart_ref
     &refine3D_reproj_model_diag_fname
 implicit none
 
-public :: read_mask_filter_reproject_refvols
+public :: read_filter_reproject_refvols
 public :: pick_lp_est_state, estimate_lp_from_refs
 public :: any_volume_source_defined, complete_volume_source_defined
 public :: complete_volume_source_available
@@ -246,7 +245,7 @@ contains
         logical, optional, intent(in)    :: cleanup_pftc
         logical      :: l_cleanup
         type(string) :: refs_even, refs_odd
-        call read_mask_filter_reproject_refvols(params, build, cline, map_shift=.true.)
+        call read_filter_reproject_refvols(params, build, cline, map_shift=.true.)
         ! Replace the derived files only after their in-memory successors have been
         ! prepared successfully.
         call remove_ref_section_files
@@ -258,7 +257,7 @@ contains
             if( params%l_prob_post_diag )then
                 ! the pose-posterior diagnostic's model of the real halves, prepared like the
                 ! matcher's but from the independent even/odd maps, never the merged one
-                call read_mask_filter_reproject_refvols(params, build, cline, map_shift=.false., diag_halves=.true.)
+                call read_filter_reproject_refvols(params, build, cline, map_shift=.false., diag_halves=.true.)
                 refs_even = refine3D_reproj_model_diag_fname('even')
                 refs_odd  = refine3D_reproj_model_diag_fname('odd')
                 call build%pftc%write_ref_pfts(refs_even, .true.)
@@ -325,8 +324,7 @@ contains
         l_compatible = l_compatible .and. header(4) == expected_nrefs
     end function reprojection_model_header_compatible
 
-    !>  \brief  determines the reference volume shift and map shifts back to particles
-    !>          reference volume shifting is performed in shift_and_mask_refvol
+    !> The reference volume's centring shift, mapped back to the particles; the caller applies it to the volume.
     subroutine calcrefvolshift_and_mapshifts2ptcls( params, build, s, volfname, do_center, xyz, map_shift )
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
@@ -366,10 +364,10 @@ contains
         endif
     end subroutine calcrefvolshift_and_mapshifts2ptcls
 
-    !> The matching references of state s in build%vol (even) and build%vol_odd (odd), read,
-    !! regularized, masked and filtered. With diag_halves the independent even/odd maps are
-    !! used for the pose-posterior diagnostic, bypassing merged LP-set and NU references.
-    subroutine read_mask_filter_refvols( params, build, s, diag_halves )
+    !> The matching references of state s in build%vol (even) and build%vol_odd (odd), read, regularized and
+    !! filtered, never masked: their support is the reconstruction's. With diag_halves the independent even/odd
+    !! maps are used for the pose-posterior diagnostic, bypassing merged LP-set and NU references.
+    subroutine read_filter_refvols( params, build, s, diag_halves )
         use simple_halfmap_diagnostics, only: spherical_fsc_valid
         use simple_refine3D_fnames,     only: refine3D_fsc_fname
         class(parameters), intent(in)    :: params
@@ -446,8 +444,6 @@ contains
             call regularize_ref_with_noise(build%vol,     s, 'even')
             call regularize_ref_with_noise(build%vol_odd, s, 'odd')
         endif
-        call mask_matching_reference(build%vol)
-        call mask_matching_reference(build%vol_odd)
         ! FILTER
         if( params%l_lpset .and. .not. l_nonuniform_mode .and. .not. l_diag_halves )then
             ! read average volume that will occupy both even and odd
@@ -459,7 +455,6 @@ contains
             if( params%l_noise_reg )then
                 call regularize_ref_with_noise(build%vol, s, 'avg')
             endif
-            call mask_matching_reference(build%vol)
             ! FT & odd <- even
             call build%vol%fft
             call build%vol_odd%copy_fast(build%vol)
@@ -498,93 +493,8 @@ contains
                 THROW_HARD('no nonuniform references and no FSC to filter the raw half maps; supply lp')
             endif
         endif
-        ! ENVELOPE: assembled NU products already carry the active envelope.
-        ! Non-NU density mode applies it here after filtering. If NU products
-        ! are not assembled yet, nu and order modes use their lagged artifact
-        ! with the density artifact as fallback.
-        if( trim(params%automsk) == 'density' .and. .not. l_nonuniform_mode ) call apply_automatic_envelope_to_refs()
-        if( trim(params%automsk) == 'nu' .and. l_nu_refs_missing ) &
-            &call apply_automatic_envelope_to_refs(prefer_nu=.true.)
-        if( trim(params%automsk) == 'order' .and. l_nu_refs_missing ) &
-            &call apply_automatic_envelope_to_refs(prefer_order=.true.)
 
     contains
-
-        !> Multiply matcher-owned filtered references by the selected lagged
-        !! envelope. automsk=density selects the conservative density artifact;
-        !! automsk=nu prefers the NU-evidence artifact and automsk=order the order
-        !! artifact, each falling back to the density artifact while its own is
-        !! unavailable. All three follow one rule: an artifact is used when it
-        !! exists, rescaled to the current box by read_and_crop. The order mask
-        !! only multiplies; its background level comes from the density
-        !! artifact's skirt. Before the first assembly neither artifact need
-        !! exist, so the references retain the spherical mask and that
-        !! bootstrap is logged.
-        subroutine apply_automatic_envelope_to_refs( prefer_nu, prefer_order )
-            use simple_refine3D_provenance, only: local_import_marker
-            logical, optional, intent(in) :: prefer_nu, prefer_order
-            type(string) :: fname_envmsk, fname_density
-            type(image)  :: envmsk, density_msk
-            logical      :: l_prefer_nu, l_prefer_order
-            ! An imported base pair has no lagged envelope produced in this run.
-            if( file_exists(local_import_marker(params%vols(s))) )then
-                write(logfhandle,'(A)') '>>> LOCAL IMPORT: reference envelopes await the first assembly; using spherical support'
-                return
-            endif
-            l_prefer_nu = .false.
-            if( present(prefer_nu) ) l_prefer_nu = prefer_nu
-            l_prefer_order = .false.
-            if( present(prefer_order) ) l_prefer_order = prefer_order
-            if( l_prefer_order )then
-                fname_density = string(AUTOMASK_FBODY//int2str_pad(s,2)//MRC_EXT)
-                fname_envmsk  = string(ORDER_ENVMASK_FBODY//int2str_pad(s,2)//MRC_EXT)
-                if( .not. file_exists(fname_envmsk) .or. .not. file_exists(fname_density) )then
-                    fname_envmsk   = fname_density
-                    l_prefer_order = .false.
-                endif
-            else if( l_prefer_nu )then
-                fname_envmsk = string(NU_ENVMASK_FBODY//int2str_pad(s,2)//MRC_EXT)
-                if( .not. file_exists(fname_envmsk) ) &
-                    &fname_envmsk = string(AUTOMASK_FBODY//int2str_pad(s,2)//MRC_EXT)
-            else
-                fname_envmsk = string(AUTOMASK_FBODY//int2str_pad(s,2)//MRC_EXT)
-            endif
-            if( .not. file_exists(fname_envmsk) )then
-                write(logfhandle,'(A,I0,A)') '>>> state ', s, ' envelope '//fname_envmsk%to_char()//&
-                    &' not assembled yet; references carry the spherical mask only'
-                call fname_envmsk%kill
-                return
-            endif
-            call envmsk%read_and_crop(fname_envmsk, params%smpd, params%box_crop, params%smpd_crop)
-            call build%vol%ifft
-            call build%vol_odd%ifft
-            if( l_prefer_order )then
-                call density_msk%read_and_crop(fname_density, params%smpd, params%box_crop, params%smpd_crop)
-                call build%vol%zero_env_background(density_msk)
-                call build%vol%mul(envmsk)
-                call build%vol_odd%zero_env_background(density_msk)
-                call build%vol_odd%mul(envmsk)
-                call density_msk%kill
-            else
-                call build%vol%zero_env_background(envmsk)
-                call build%vol%mul(envmsk)
-                call build%vol_odd%zero_env_background(envmsk)
-                call build%vol_odd%mul(envmsk)
-            endif
-            call build%vol%fft
-            call build%vol_odd%fft
-            call envmsk%kill
-            write(logfhandle,'(A,I0,A,A)') '>>> REFERENCES: STATE ', s, ', MULTIPLIED BY ', fname_envmsk%to_char()
-            call fname_envmsk%kill
-            call fname_density%kill
-        end subroutine apply_automatic_envelope_to_refs
-
-        !> Matching references take the spherical soft mask here; the automatic envelope follows after filtering
-        !! (assembly for NU products, apply_automatic_envelope_to_refs otherwise).
-        subroutine mask_matching_reference( refvol )
-            class(image), intent(inout) :: refvol
-            call refvol%mask3D_soft(params%msk_crop, backgr=0.0)
-        end subroutine mask_matching_reference
 
         subroutine regularize_ref_with_noise( refvol, state, label )
             class(image),     intent(inout) :: refvol
@@ -605,7 +515,7 @@ contains
                 &'; USING FLAT PLACEHOLDER REFERENCE'
         end subroutine regularize_ref_with_noise
 
-    end subroutine read_mask_filter_refvols
+    end subroutine read_filter_refvols
 
     subroutine pick_lp_est_state( params, build, state )
         class(parameters), intent(in)  :: params
@@ -667,9 +577,9 @@ contains
     !! model in build%pftc unless the pass is Cartesian (l_cart_refine), and the prepared
     !! real-space volumes staged in build%cftc when a Cartesian pass reads them.
     !! With diag_halves (after the matcher's model of the iteration has been prepared) the polar
-    !! object is made again from the independent even/odd maps (read_mask_filter_refvols) for the
+    !! object is made again from the independent even/odd maps (read_filter_refvols) for the
     !! pose-posterior diagnostic: no band-limit estimation, no shift mapping, no Cartesian volumes.
-    subroutine read_mask_filter_reproject_refvols( params, build, cline, map_shift, diag_halves )
+    subroutine read_filter_reproject_refvols( params, build, cline, map_shift, diag_halves )
         use simple_polarft_calc, only: vol_pad2ref_pfts_opt
         class(parameters), intent(inout) :: params
         class(builder),    intent(inout) :: build
@@ -684,7 +594,7 @@ contains
         l_diag_halves = .false.
         if( present(diag_halves) ) l_diag_halves = diag_halves
         if( l_diag_halves )then
-            if( params%l_cart_refine ) THROW_HARD('the pose-posterior diagnostic model is polar; read_mask_filter_reproject_refvols')
+            if( params%l_cart_refine ) THROW_HARD('the pose-posterior diagnostic model is polar; read_filter_reproject_refvols')
             l_map_shift = .false.
         endif
         l_cartesian_only = params%l_cart_refine
@@ -716,7 +626,7 @@ contains
         do s = 1, params%nstates
             call calcrefvolshift_and_mapshifts2ptcls(params, build, s, params%vols(s), &
                 & do_center, xyz, map_shift=l_map_shift)
-            call read_mask_filter_refvols(params, build, s, diag_halves=l_diag_halves)
+            call read_filter_refvols(params, build, s, diag_halves=l_diag_halves)
             call blend_lowres_eo_for_registration()
             if( do_center )then
                 call build%vol%fft()
@@ -761,7 +671,7 @@ contains
             if( any(build%fsc(s,:) > 0.) )then
                 find4eoavg = min(find4eoavg, get_find_at_crit(build%fsc(s,:), FSC4EOAVG3D))
             endif
-            ! read_mask_filter_refvols leaves both references in Fourier space.
+            ! read_filter_refvols leaves both references in Fourier space.
             ! Build the average in Fourier space to avoid extra volume FFTs.
             call vol_avg_blend%copy(build%vol)
             call vol_avg_blend%add(build%vol_odd)
@@ -771,6 +681,6 @@ contains
             call vol_avg_blend%kill
         end subroutine blend_lowres_eo_for_registration
 
-    end subroutine read_mask_filter_reproject_refvols
+    end subroutine read_filter_reproject_refvols
 
 end module simple_matcher_refvol_utils

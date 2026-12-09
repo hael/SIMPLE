@@ -1,11 +1,11 @@
-!@descr: unit tests for measuring a soft 3D mask against its half-map pair (simple_mask_metrics)
+!@descr: unit tests for the shared soft-mask measurements of simple_test_mask_metrics_fixture
 ! Box 24 at 2 A, sphere radius 10 voxels about voxel 13. Cubes of known voxel counts give the extent,
-! the soft edge, the signal capture and the Dice overlap in closed form; halves built as s+t and s-t give
+! the soft edge and the signal capture in closed form; halves built as s+t and s-t give
 ! correlations of exactly one inside and minus one outside the mask.
-module simple_mask_metrics_tester
+module simple_test_mask_metrics_fixture_tester
 use simple_core_module_api
-use simple_image,        only: image
-use simple_mask_metrics, only: mask_metrics, calc_mask_metrics, mask_dice
+use simple_image,                     only: image
+use simple_test_mask_metrics_fixture, only: mask_metrics, calc_mask_metrics
 use simple_test_utils
 implicit none
 
@@ -25,7 +25,6 @@ contains
         call test_extent_and_edge()
         call test_signal_capture()
         call test_inside_outside_correlation()
-        call test_dice()
     end subroutine run_all_mask_metrics_tests
 
     subroutine test_extent_and_edge()
@@ -121,30 +120,6 @@ contains
         call msk%kill
     end subroutine test_inside_outside_correlation
 
-    subroutine test_dice()
-        type(image) :: m1, m2
-        real        :: r1(BOX,BOX,BOX), r2(BOX,BOX,BOX)
-        write(logfhandle,'(A)') 'test_dice'
-        r1 = 0.
-        r1(9:16,9:16,9:16) = 1.
-        r2 = 0.
-        r2(13:20,9:16,9:16) = 1.
-        call new_vol(m1, r1)
-        call new_vol(m2, r1)
-        call assert_real(1., mask_dice(m1, m2), TOL, 'a mask overlaps itself fully')
-        call m2%set_rmat(r2, .false.)
-        call assert_real(0.5, mask_dice(m1, m2), TOL, 'cubes of 512 voxels sharing 256 have Dice 2*256/1024')
-        r2 = 0.
-        r2(1:4,1:4,1:4) = 1.
-        call m2%set_rmat(r2, .false.)
-        call assert_real(0., mask_dice(m1, m2), TOL, 'disjoint masks do not overlap')
-        r2 = 0.4
-        call m2%set_rmat(r2, .false.)
-        call assert_real(0., mask_dice(m1, m2), TOL, 'voxels below one half are outside the mask')
-        call m1%kill
-        call m2%kill
-    end subroutine test_dice
-
     subroutine new_vol( vol, rmat )
         type(image), intent(inout) :: vol
         real,        intent(in)    :: rmat(BOX,BOX,BOX)
@@ -152,4 +127,4 @@ contains
         call vol%set_rmat(rmat, .false.)
     end subroutine new_vol
 
-end module simple_mask_metrics_tester
+end module simple_test_mask_metrics_fixture_tester

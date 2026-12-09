@@ -23,8 +23,8 @@ contains
         ! PROGRAM SPECIFICATION
         call postprocess%new(&
             &'postprocess',& ! name
-            &'Classical and locally filtered displays of a reconstructed state',& ! summary
-            &'Writes _pproc and _lp. Adds _pproc_nu for a nonzero B-factor, prior-free halves and a usable FSC crossing. The per-state density envelope windows the Guinier fit. A final map follows RELION''s postprocessing, replayed from its record: corrected FSC, its mask, unmasked and masked displays, and B fitted on the FSC-weighted map, which only the final does. A class-average volume is only low-passed (_lp), at lp or its FSC=0.143 resolution.',& ! help
+            &'Sharpened, low-pass filtered display of a reconstructed state',& ! summary
+            &'Writes _pproc and _lp from the state''s prior-free average on the spherical support: FSC weight, B-factor, low-pass at the FSC=0.143 resolution. No mask is applied: the average keeps the window of its reconstruction, and a map reconstructed on a density or explicit window is displayed from the spherical average its reconstruction recorded. Without bfac the B-factor is a Guinier fit inside the state''s density envelope, zero at 5 A or coarser. A final map follows RELION''s postprocessing, replayed from its record: corrected FSC, B fitted on the FSC-weighted map, and one soft spherical mask of the final''s mskdiam. A class-average volume is only low-passed (_lp), at lp or its FSC=0.143 resolution.',& ! help
             &'simple_exec',& ! executable
             &.true., &
             &visibility=UI_VIS_STANDARD, display_name='Post-process Density Map') ! requires sp_project
@@ -36,8 +36,8 @@ contains
         ! parameter input/output
         call postprocess%add_input(UI_PARM, 'state', 'num', 'State to postprocess', 'State to postprocess{1}', 'Input state{1}', .false., 1.0, &
             &visibility=UI_VIS_ADVANCED)
-        call postprocess%add_input(UI_PARM, 'imgkind', 'str', 'Volume kind', 'Project output volume kind; unfil = the unfiltered (base) pair average beside the volume{vol}', &
-            &'project output kind: vol, vol_cavg or unfil', .false., 'vol', &
+        call postprocess%add_input(UI_PARM, 'imgkind', 'str', 'Volume kind', 'Project output volume kind{vol}', &
+            &'project output kind: vol or vol_cavg', .false., 'vol', &
             &visibility=UI_VIS_ADVANCED)
         ! <no additional inputs>
         ! <empty>
@@ -54,8 +54,7 @@ contains
         call postprocess%add_input(UI_FILT, mirr, &
             &visibility=UI_VIS_ADVANCED)
         ! mask controls
-        call postprocess%add_input(UI_MASK, mskdiam, &
-            &visibility=UI_VIS_STANDARD)
+        ! <empty>
         ! computer controls
         call postprocess%add_input(UI_COMP, nthr, &
             &visibility=UI_VIS_STANDARD)
@@ -94,19 +93,21 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         call postprocess_pdb%new(&
             &'postprocess_pdb',&
-            &'Post-process a density map inside a docked atomic-model envelope',&
-            &'docks PDB-derived density to the input map over 100-20 Angstroms, builds a soft envelope with a '//&
-            &'six-pixel cosine edge, and applies half-map FSC weighting, low-pass filtering and global B-factor '//&
-            &'sharpening. Requires matching <map>_even and <map>_odd half-maps beside the input volume. Their unmasked '//&
-            &'FSC determines the filter and FSC=0.143 cutoff. Writes <map>_lp, <map>_pproc, the simulated and docked '//&
-            &'model densities, and a binary FSC curve.',&
+            &'Post-process a density map with its B-factor fitted inside a docked atomic-model envelope',&
+            &'docks PDB-derived density to the input map over 100-20 Angstroms and builds a soft envelope with a '//&
+            &'six-pixel cosine edge, inside which the global B-factor is fitted. The display is the input map with '//&
+            &'half-map FSC weighting, B-factor sharpening and low-pass filtering at the FSC=0.143 cutoff. No mask is '//&
+            &'applied: the map keeps the window of its reconstruction, and a map reconstructed on a density or '//&
+            &'explicit window is refused. Requires matching <map>_even and <map>_odd half-maps beside the input '//&
+            &'volume; their unmasked FSC determines the filter and the cutoff. Writes <map>_lp, <map>_pproc, the '//&
+            &'simulated and docked model densities, and a binary FSC curve.',&
             &'simple_exec',&
             &.false., visibility=UI_VIS_STANDARD, display_name='Post-process with Atomic-Model Envelope')
         call postprocess_pdb%add_input(UI_IMG, 'vol1', 'file', 'Volume', &
             &'Input density map with matching _even and _odd half-maps in the same directory', &
             &'e.g. map.mrc', .true., '', visibility=UI_VIS_STANDARD)
         call postprocess_pdb%add_input(UI_FILE, 'pdbfile', 'file', 'Atomic model', &
-            &'PDB coordinates used to generate and dock the masking envelope', &
+            &'PDB coordinates docked to the map; the B-factor is fitted inside their envelope', &
             &'e.g. model.pdb', .true., '', visibility=UI_VIS_STANDARD)
         call postprocess_pdb%add_input(UI_PARM, smpd, required_override=.false., &
             &visibility=UI_VIS_ADVANCED)
@@ -116,8 +117,8 @@ contains
             &'Otherwise writes <map>_fsc.bin in the execution directory', &
             &'e.g. map_fsc.bin', .false., '', visibility=UI_VIS_ADVANCED)
         call postprocess_pdb%add_input(UI_FILT, bfac, &
-            &help_override='B-factor in Angstroms^2; when omitted, estimated by a Guinier fit if the FSC cutoff is '//&
-            &'better than 5 Angstroms, otherwise zero', visibility=UI_VIS_ADVANCED)
+            &help_override='B-factor in Angstroms^2; when omitted, estimated by a Guinier fit inside the docked '//&
+            &'model envelope if the FSC cutoff is better than 5 Angstroms, otherwise zero', visibility=UI_VIS_ADVANCED)
         call postprocess_pdb%add_input(UI_PARM, mirr, &
             &help_override='Write an additional x-mirrored postprocessed map; mirr=no disables this output', &
             &visibility=UI_VIS_ADVANCED)

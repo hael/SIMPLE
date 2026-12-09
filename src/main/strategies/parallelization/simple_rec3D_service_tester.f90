@@ -56,11 +56,11 @@ contains
         call test_trailing_weight_identity()
         call test_empty_state_carried()
         call test_request_settings()
-        call test_iteration_fsc('no',      .false.)
-        call test_iteration_fsc('density', .false.)
-        call test_iteration_fsc('density', .true.)
-        call test_iteration_fsc('order',   .false.)
-        call test_iteration_fsc('nu',      .true.)
+        call test_iteration_fsc('no',      .false., .false.)
+        call test_iteration_fsc('density', .false., .false.)
+        call test_iteration_fsc('density', .true.,  .false.)
+        call test_iteration_fsc('density', .false., .true.)
+        call test_iteration_fsc('density', .true.,  .true.)
         call test_final_shell_geometry()
         call test_native_final_support()
         call test_final_replay()
@@ -234,7 +234,7 @@ contains
 
     !> Replay the same cropped particle observations with a focus window and with
     !! a sphere. Only the latter half-map pair may provide the operational curve.
-    subroutine test_iteration_fsc(mode,ml)
+    subroutine test_iteration_fsc(mode,ml,nu)
         use simple_fileio,              only: file2rarr, arr2file
         use simple_refine3D_strategy,   only: ensure_spherical_startup
         use simple_parameters,          only: parameters
@@ -242,7 +242,7 @@ contains
         use simple_refine3D_fnames,     only: refine3D_fsc_fname
         use simple_sigma2_bootstrap,    only: ensure_sigma2_for_iteration
         character(len=*), intent(in) :: mode
-        logical,          intent(in) :: ml
+        logical,          intent(in) :: ml, nu
         integer, parameter :: BOX  = 32
         real,    parameter :: SMPD = FLEX_PHANTOM_SMPD*FLEX_PHANTOM_BOX/BOX
         character(len=12), parameter :: KEYS(*) = [character(len=12) :: 'automsk','objfun','state','box_crop','maxits_rec', &
@@ -263,7 +263,7 @@ contains
             args(2) = 'euclid'
             args(6) = 'yes'
         endif
-        call make_project('sphere_fsc_'//mode//'_'//trim(args(6)), [(conformer(i), i=1,FLEX_PHANTOM_NPTCLS)])
+        call make_project('sphere_fsc_'//mode//'_'//trim(args(6))//trim(merge('_nu','   ',nu)), [(conformer(i), i=1,FLEX_PHANTOM_NPTCLS)])
         if( ml )then
             call restart%set('nthr',NTHR)
             call ensure_sigma2_for_iteration(restart,string('phantom.simple'),'ptcl3D',1,FLEX_PHANTOM_BOX, &
@@ -292,7 +292,7 @@ contains
             call simple_copy_file(truth(1),string(trim(window_file)))
         endif
         args(1) = mode
-        if( mode == 'nu' .or. mode == 'order' ) args(7) = 'nonuniform'
+        if( nu ) args(7) = 'nonuniform'
         call run_rec3D(.false.,[KEYS,window_key],[args,window_file])
         curve = refine3D_fsc_fname(1)
         focused = file2rarr(curve)
@@ -411,7 +411,7 @@ contains
         class(cmdline),    allocatable :: stage
         class(image),      allocatable :: ones
         type(commander_rec3D) :: rec
-        type(string)          :: half, stem, stale(6)
+        type(string)          :: half, stem, stale(4)
         character(len=2)      :: state_id
         character(len=16)     :: args(5), support_kind
         logical               :: constrained, found
@@ -441,7 +441,7 @@ contains
         call simple_copy_file(state_map_fname(1,'_odd_unfil'), string('sphere_odd_unfil.mrc'))
         do state = 1, NSTATES
             call assert_true(final_set_is(state, .not. (final_record_field(string('.'),state,'mask') == 'none'), &
-                &.false., .false.), 'A8: a postprocess=no final leaves exactly decision 20''s set, no display')
+                &.false.), 'A8: a postprocess=no final leaves exactly decision 20''s set, no display')
             call assert_true(final_record_field(string('.'),state,'bfac_A2') == 'NA', &
                 &'postprocess=no: the record''s bfac_A2 is NA')
         enddo
@@ -480,20 +480,18 @@ contains
             enddo
             call ones%kill
         end block
-        ! An nu stage's final solves on the density route of the lag-one maps above, runs no NU filter, and
+        ! An NU stage's final solves on the density route of the lag-one maps above, runs no NU filter, and
         ! removes the NU products a last iteration left beside the state's maps.
         do state = 1, NSTATES
             stale(1) = state_map_fname(state,'_nu_filt')
             stale(2) = state_map_fname(state,'_even_nu_filt')
             stale(3) = state_map_fname(state,'_odd_nu_filt')
             stale(4) = state_map_fname(state,'_nu_locres')
-            stale(5) = string('nu_envmask3D_state')//int2str_pad(state,2)//'.mrc'
-            stale(6) = string('order_envmask3D_state')//int2str_pad(state,2)//'.mrc'
             do i = 1, size(stale)
                 call simple_copy_file(string('ones.mrc'), stale(i))
             enddo
         enddo
-        call stage%set('automsk','nu')
+        call stage%set('automsk','density')
         call stage%set('filt_mode','nonuniform')
         call calc_final_rec(params, project, string('phantom.simple'), stage, rec, .true., CORR_LP, particle_final=.true.)
         do state = 1, NSTATES
@@ -502,16 +500,14 @@ contains
             stale(2) = state_map_fname(state,'_even_nu_filt')
             stale(3) = state_map_fname(state,'_odd_nu_filt')
             stale(4) = state_map_fname(state,'_nu_locres')
-            stale(5) = string('nu_envmask3D_state')//int2str_pad(state,2)//'.mrc'
-            stale(6) = string('order_envmask3D_state')//int2str_pad(state,2)//'.mrc'
             do i = 1, size(stale)
-                call assert_false(file_exists(stale(i)), 'nu final leaves no NU product: '//stale(i)%to_char())
+                call assert_false(file_exists(stale(i)), 'NU-stage final leaves no NU product: '//stale(i)%to_char())
             enddo
             call read_support_provenance(state_map_fname(state,''), constrained, found, support_kind=support_kind)
-            call assert_true(found .and. trim(support_kind) == 'density', 'nu final solved on the lag-one density envelope')
+            call assert_true(found .and. trim(support_kind) == 'density', 'NU-stage final solved on the lag-one density envelope')
             call assert_true(published_final_fsc_matches(string('.'),state,params%box,params%smpd), &
-                &'nu final publishes three reproducible FSCs')
-            call assert_true(file_exists(string('automask3D_state')//state_id//'.mrc'), 'nu final keeps the density envelope')
+                &'NU-stage final publishes three reproducible FSCs')
+            call assert_true(file_exists(string('automask3D_state')//state_id//'.mrc'), 'NU-stage final keeps the density envelope')
         enddo
         ! A density final with ML: the base and regularized pairs are solved on M, the published mask of the
         ! full-box pair: the base pair equals the CLI's cold solve on that mask as mskfile.
@@ -543,27 +539,27 @@ contains
     end subroutine test_native_final_support
 
     !> A7: standalone postprocess, given the project and the state alone, rewrites a postprocess=yes
-    !! final's displays byte for byte, also for a final whose mskdiam is 16 A from the one it would take itself
-    !! (the record's NU sphere, not the command line's); a record with another working map digest binds nothing
+    !! final's displays byte for byte, with the fitted B and with the record's command-line B and sphere (a
+    !! mskdiam= on the command line changes nothing); a record with another working map digest binds nothing
     subroutine test_final_replay()
         use simple_parameters,       only: parameters
         use simple_final_rec,        only: calc_final_rec
-        use simple_final_halfmaps,   only: find_final_record, final_fsc_valid
+        use simple_final_halfmaps,   only: find_final_record, final_fsc_valid, read_final_record
         use simple_vol_pproc_policy, only: write_final_displays
         use simple_fileio,           only: file_exists, fopen, fclose, del_file
         use simple_defs,             only: COSMSKHALFWIDTH
-        use simple_defs_fname,       only: PPROC_NU_SUFFIX
         use simple_defs_solve3D,     only: FINAL_FSC_SUFFIX
         class(parameters), allocatable :: params
         class(sp_project), allocatable :: project
         class(cmdline),    allocatable :: stage
-        class(image),      allocatable :: vol, even, odd, mask
+        class(image),      allocatable :: vol, even, odd
         real,              allocatable :: fsc(:)
         type(commander_rec3D) :: rec
         type(string)          :: report, copied, source, b_source
         character(len=512)    :: line
-        real                  :: default_mskdiam, bfac, fit_from, fit_to
+        real                  :: default_mskdiam, record_mskdiam, record_bfac, bfac, fit_from, fit_to
         integer               :: i, state, in, out, io
+        logical               :: l_explicit
         default_mskdiam = (real(FLEX_PHANTOM_BOX) - COSMSKHALFWIDTH) * FLEX_PHANTOM_SMPD
         allocate(params, project, stage)
         params%pgrp        = 'c1'
@@ -584,36 +580,36 @@ contains
         do state = 1, NSTATES
             b_source = final_record_field(string('.'),state,'bfac_source')
             write(logfhandle,'(A,I0,2A)') 'FINAL_REPLAY state ', state, ' B source: ', b_source%to_char()
-            call assert_true(final_set_is(state, .true., .true., .false.), &
-                &'A8: a B = 0 final with its mask leaves exactly the classical set')
+            call assert_true(final_set_is(state, .true., .true.), &
+                &'A8: a postprocess=yes final with its mask leaves exactly the display set')
             call replay_state(state, 0., 'own final')
         enddo
-        ! a final 16 A from the default mskdiam with an explicit B, so the NU displays exist
-        call make_project('final_replay_mskdiam', [(conformer(i),i=1,FLEX_PHANTOM_NPTCLS)])
+        ! a second final, at another mskdiam and with an explicit B: the replay takes the record's sphere and B
+        call make_project('final_replay_bfac', [(conformer(i),i=1,FLEX_PHANTOM_NPTCLS)])
         params%mskdiam = FLEX_PHANTOM_MSKDIAM
         call stage%set('bfac', -50.)
         call calc_final_rec(params, project, string('phantom.simple'), stage, rec, .true., CORR_LP, particle_final=.true.)
-        call assert_true(file_exists(string('rec_final_state01')//PPROC_NU_SUFFIX//'.mrc'), &
-            &'replay: the explicit-B final writes the NU display')
         do state = 1, NSTATES
-            call assert_true(final_set_is(state, .true., .true., .true.), &
-                &'A8: an explicit-B final with its mask leaves exactly the full set')
+            call assert_true(final_set_is(state, .true., .true.), &
+                &'A8: an explicit-B final with its mask leaves exactly the display set')
         enddo
         call simple_copy_file(string('rec_final_state01.mrc'), string('rec_final_state01_raw_lp.mrc'))
-        call assert_false(final_set_is(1, .true., .true., .true.), 'A8: a planted retired name fails the set check')
+        call assert_false(final_set_is(1, .true., .true.), 'A8: a planted retired name fails the set check')
         call del_file(string('rec_final_state01_raw_lp.mrc'))
         call replay_state(1, 0., 'final at another mskdiam')
         call replay_state(1, 0.6 * FLEX_PHANTOM_MSKDIAM, 'final at another mskdiam, mskdiam= given')
-        ! the control: the same set at the default mskdiam gives another NU display
-        allocate(even, odd, mask)
-        call read_final_inputs(1, even, odd, mask, fsc)
-        call write_final_displays(string('control_state01'), even, odd, mask, .true., fsc, default_mskdiam, .true., -50., &
+        ! the control: the same pair in the default sphere gives another display
+        allocate(even, odd)
+        call read_final_record(string('.'), 1, params%box, params%smpd, even, odd, fsc, record_mskdiam, l_explicit, &
+            &record_bfac)
+        call assert_true(abs(record_mskdiam - FLEX_PHANTOM_MSKDIAM) < 1.e-4, 'replay: the record carries the final''s mskdiam')
+        call write_final_displays(string('control_state01'), even, odd, default_mskdiam, fsc, l_explicit, record_bfac, &
             &.false., bfac, source, fit_from, fit_to)
-        call assert_false(files_identical(string('control_state01')//PPROC_NU_SUFFIX//'.mrc', &
-            &string('rec_final_state01')//PPROC_NU_SUFFIX//'.mrc'), 'replay: the NU sphere changes the NU display')
+        call assert_false(files_identical(string('control_state01_pproc.mrc'), string('rec_final_state01_pproc.mrc')), &
+            &'replay: the display depends on its sphere')
+        call del_file(string('control_state01_pproc.mrc'))
         call even%kill
         call odd%kill
-        call mask%kill
         ! refusals: an altered working map digest; state 1's record beside state 2's map
         allocate(vol)
         call vol%new([params%box,params%box,params%box], params%smpd)
@@ -655,21 +651,21 @@ contains
             real,             intent(in) :: mskdiam
             character(len=*), intent(in) :: label
             type(cmdline) :: cline
-            type(string)  :: names(7)
-            logical       :: had(7), same
+            type(string)  :: names(2)
+            logical       :: had(2), same
             integer       :: j
             call final_display_names(s, names)
             do j = 1, size(names)
                 had(j) = file_exists(names(j))
                 if( had(j) ) call simple_rename(names(j), names(j)//'.final')
             enddo
-            call assert_true(had(2), 'replay '//label//': the final wrote its unmasked display')
+            call assert_true(all(had), 'replay '//label//': the final wrote its display and the mirror')
             call cline%set('prg', 'postprocess')
             call cline%set('projfile', 'phantom.simple')
             call cline%set('state', s)
+            if( mskdiam > 0. ) call cline%set('mskdiam', mskdiam)
             call cline%set('mkdir', 'no')
             call cline%set('nthr', NTHR)
-            if( mskdiam > 0. ) call cline%set('mskdiam', mskdiam)
             call run_postprocess(cline)
             call cline%kill
             same = .true.
@@ -687,39 +683,22 @@ contains
             enddo
             call assert_true(same, 'replay '//label//': postprocess rewrites the final''s displays byte for byte')
         end subroutine replay_state
-
-        subroutine read_final_inputs( s, e, o, m, curve )
-            use simple_final_halfmaps, only: read_final_record
-            integer,           intent(in)    :: s
-            class(image),      intent(inout) :: e, o, m
-            real, allocatable, intent(out)   :: curve(:)
-            real    :: nu_mskdiam, record_bfac
-            logical :: l_mask, l_explicit
-            call read_final_record(string('.'), s, params%box, params%smpd, e, o, m, l_mask, curve, nu_mskdiam, &
-                &l_explicit, record_bfac)
-        end subroutine read_final_inputs
     end subroutine test_final_replay
 
-    !> the display names of a final: masked, unmasked, NU masked, NU unmasked, cutoff map and the two mirrors
+    !> the display names of a final: the display and its mirror
     subroutine final_display_names( s, names )
-        use simple_defs_fname,   only: PPROC_SUFFIX, PPROC_NU_SUFFIX, MIRR_SUFFIX, NULOCRES_SUFFIX
-        use simple_defs_solve3D, only: FINAL_PPROC_UNMASKED_SUFFIX, FINAL_PPROC_NU_UNMASKED_SUFFIX
+        use simple_defs_fname, only: PPROC_SUFFIX, MIRR_SUFFIX
         integer,      intent(in)  :: s
-        type(string), intent(out) :: names(7)
+        type(string), intent(out) :: names(2)
         type(string) :: stem
         stem = 'rec_final_state'//int2str_pad(s,2)
         names(1) = stem//PPROC_SUFFIX//'.mrc'
-        names(2) = stem//FINAL_PPROC_UNMASKED_SUFFIX//'.mrc'
-        names(3) = stem//PPROC_NU_SUFFIX//'.mrc'
-        names(4) = stem//FINAL_PPROC_NU_UNMASKED_SUFFIX//'.mrc'
-        names(5) = stem//NULOCRES_SUFFIX//'.mrc'
-        names(6) = stem//PPROC_SUFFIX//MIRR_SUFFIX//'.mrc'
-        names(7) = stem//PPROC_NU_SUFFIX//MIRR_SUFFIX//'.mrc'
+        names(2) = stem//PPROC_SUFFIX//MIRR_SUFFIX//'.mrc'
     end subroutine final_display_names
 
     !> A8, stale names, on the explicit-B final above: postprocess=no after postprocess=yes leaves the set without
     !! displays and NA B fields, postprocess=yes again the full set; the state restaged with an envelope at most 0.4
-    !! (no usable mask) and its unmasked display leaves the no-mask set and record
+    !! (no usable mask) and its display leaves the no-mask set and record
     subroutine test_final_set_stale( params, project, stage, rec )
         use simple_parameters,       only: parameters
         use simple_final_rec,        only: calc_final_rec
@@ -730,17 +709,17 @@ contains
         class(sp_project),     intent(inout) :: project
         class(cmdline),        intent(inout) :: stage
         type(commander_rec3D), intent(inout) :: rec
-        class(image), allocatable :: even, odd, mask, working, e, o, m
+        class(image), allocatable :: even, odd, mask, working, e, o
         real,         allocatable :: fsc(:), envelope(:,:,:)
         type(final_measurement) :: meas
         type(string)            :: source
-        real                    :: nu_mskdiam, record_bfac, bfac, fit_from, fit_to
+        real                    :: mskdiam, record_bfac, bfac, fit_from, fit_to
         integer                 :: state
-        logical                 :: l_mask, l_explicit
+        logical                 :: l_explicit
         params%postprocess = 'no'
         call calc_final_rec(params, project, string('phantom.simple'), stage, rec, .true., CORR_LP, particle_final=.true.)
         do state = 1, NSTATES
-            call assert_true(final_set_is(state, .true., .false., .false.), &
+            call assert_true(final_set_is(state, .true., .false.), &
                 &'A8: postprocess=no after postprocess=yes leaves the set without displays')
             call assert_true(final_record_field(string('.'),state,'bfac_A2') == 'NA', &
                 &'A8: postprocess=no after postprocess=yes writes bfac_A2=NA')
@@ -748,19 +727,20 @@ contains
         params%postprocess = 'yes'
         call calc_final_rec(params, project, string('phantom.simple'), stage, rec, .true., CORR_LP, particle_final=.true.)
         do state = 1, NSTATES
-            call assert_true(final_set_is(state, .true., .true., .true.), 'A8: postprocess=yes again leaves the full set')
+            call assert_true(final_set_is(state, .true., .true.), 'A8: postprocess=yes again leaves the full set')
         enddo
         ! state 1 restaged as the master stages it, its envelope without a voxel above 0.5
-        allocate(even, odd, mask, working, e, o, m)
-        call read_final_record(string('.'), 1, params%box, params%smpd, even, odd, mask, l_mask, fsc, nu_mskdiam, &
-            &l_explicit, record_bfac)
+        allocate(even, odd, mask, working, e, o)
+        call read_final_record(string('.'), 1, params%box, params%smpd, even, odd, fsc, mskdiam, l_explicit, record_bfac)
+        call mask%new([params%box,params%box,params%box], params%smpd)
+        call mask%read(string('rec_final_state01_mask.mrc'))
         envelope = 0.4 * mask%get_rmat()
         call mask%set_rmat(envelope, .false.)
         call meas%measure(params, 1, even, odd, mask, 'density_envelope')
         call assert_false(meas%has_mask(), 'A8: the restaged envelope is no usable mask')
-        call meas%display_inputs(e, o, m)
-        call write_final_displays(string('rec_final_state01'), e, o, m, meas%has_mask(), meas%get_corrected(), &
-            &nu_mskdiam, .true., record_bfac, .true., bfac, source, fit_from, fit_to)
+        call meas%display_inputs(e, o, mskdiam)
+        call write_final_displays(string('rec_final_state01'), e, o, mskdiam, meas%get_corrected(), &
+            &.true., record_bfac, .true., bfac, source, fit_from, fit_to)
         call meas%set_display(bfac, source, fit_from, fit_to)
         call working%new([params%box,params%box,params%box], params%smpd)
         call working%read(state_map_fname(1,''))
@@ -770,7 +750,7 @@ contains
         call assert_true(final_fsc_valid(string('.'),1,params%box,params%smpd), 'A8: the no-mask record validates')
         call assert_true(final_record_field(string('.'),1,'mask') == 'none' .and. &
             &final_record_field(string('.'),1,'correction') == 'none_no_mask', 'A8: the no-mask record says so')
-        call assert_true(final_set_is(1, .false., .true., .false.), &
+        call assert_true(final_set_is(1, .false., .true.), &
             &'A8: restaged without a usable mask, the no-mask set and nothing of the first staging')
         call meas%kill
         call even%kill
@@ -779,20 +759,20 @@ contains
         call working%kill
         call e%kill
         call o%kill
-        call m%kill
     end subroutine test_final_set_stale
 
     !> A8: the rec_final_stateSS* names in the working directory are exactly the set for a final with
-    !! (l_mask) a usable mask, (l_pp) postprocess=yes and (l_nu) an NU display, mirrors on; and no retired name exists
-    logical function final_set_is( s, l_mask, l_pp, l_nu ) result( ok )
+    !! (l_mask) a usable mask and (l_pp) postprocess=yes, mirror on (the display needs no mask); and no retired
+    !! name exists
+    logical function final_set_is( s, l_mask, l_pp ) result( ok )
         use simple_syslib,       only: simple_list_files
         use simple_fileio,       only: file_exists, basename
         use simple_defs_solve3D, only: FINAL_RESOLUTION_FBODY
         integer, intent(in) :: s
-        logical, intent(in) :: l_mask, l_pp, l_nu
+        logical, intent(in) :: l_mask, l_pp
         type(string), allocatable :: found(:)
-        character(len=24) :: expected(12)
-        character(len=32) :: retired(7)
+        character(len=24) :: expected(7)
+        character(len=32) :: retired(5)
         type(string)      :: stem, name, tag
         integer           :: n, i, k
         logical           :: hit
@@ -804,16 +784,9 @@ contains
         call add('_odd.mrc')
         call add('_fsc.tsv')
         if( l_mask ) call add('_mask.mrc')
-        if( l_pp ) call add('_pproc_unmasked.mrc')
-        if( l_pp .and. l_mask )then
+        if( l_pp )then
             call add('_pproc.mrc')
             call add('_pproc_mirr.mrc')
-            if( l_nu )then
-                call add('_pproc_nu.mrc')
-                call add('_pproc_nu_unmasked.mrc')
-                call add('_nu_locres.mrc')
-                call add('_pproc_nu_mirr.mrc')
-            endif
         endif
         ok = .true.
         call simple_list_files(stem%to_char()//'*', found)
@@ -839,8 +812,6 @@ contains
         retired(3) = 'recvol_state'//tag%to_char()//'_even_nu_filt.mrc'
         retired(4) = 'recvol_state'//tag%to_char()//'_odd_nu_filt.mrc'
         retired(5) = 'recvol_state'//tag%to_char()//'_nu_locres.mrc'
-        retired(6) = 'nu_envmask3D_state'//tag%to_char()//'.mrc'
-        retired(7) = 'order_envmask3D_state'//tag%to_char()//'.mrc'
         do k = 1, size(retired)
             if( file_exists(string(trim(retired(k)))) )then
                 ok = .false.

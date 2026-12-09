@@ -94,7 +94,6 @@ type :: parameters
     character(len=3)               :: neg                    = 'no'   !< invert contrast of images(yes|no){no}
     character(len=3)               :: noise_norm             = 'yes'  !< image normalization based on background/foreground standardization(yes|no){yes}
     character(len=3)               :: norm                   = 'no'   !< do statistical normalisation avg(yes|no){no}
-    character(len=3)               :: nu_envmsk              = 'no'   !< derive an envelope mask from the nonuniform filter evidence margin(yes|no){no}
     character(len=3)               :: omit_neg               = 'no'   !< omit negative pixels(yes|no){no}
     character(len=3)               :: regpass                = 'yes'  !< refine3D_auto: one global registration pass at the FSC=regpass_fsc band before the neighbourhood iterations; the workflow sets no without an external vol1(yes|no){yes}
     character(len=3)               :: outside                = 'no'   !< extract boxes outside the micrograph boundaries(yes|no){no}
@@ -268,7 +267,7 @@ type :: parameters
     character(len=STDLEN)          :: algorithm        = ''          !< algorithm to be used
     character(len=STDLEN)          :: angastunit       = 'degrees'   !< angle of astigmatism unit (radians|degrees){degrees}
     character(len=STDLEN)          :: angconv          = 'simple'    !< convention of the angtab angles (simple|tilt|genfire){simple}
-    character(len=32)              :: automsk          = 'no'        !< automatic envelope masking (density|nu|order|tight|no){no}
+    character(len=32)              :: automsk          = 'no'        !< automatic envelope masking (density|tight|no){no}
     character(len=STDLEN)          :: center_type      = 'mass'      !< Centering scheme used(mass|seg|params)
     character(len=STDLEN)          :: cls_init         = 'ptcl'      !< Scheme to generate initial references for 2D analysis(ptcl|randcls|rand|prev){ptcl}; prev: solve2D seeded restart from the previous 2D clustering
     character(len=STDLEN)          :: clustinds        = ''          !< comma-separated cluster indices
@@ -493,7 +492,7 @@ type :: parameters
     integer                        :: xdimpd               = 0   !< not a command-line key
     integer                        :: ydim                 = 0   !< y dimension(in pixles)
     ! real variables in ascending alphabetical order
-    real                           :: amsklp               = 8.  !< low-pass limit for NU/standalone envelope generation(in A)
+    real                           :: amsklp               = 8.  !< low-pass limit for standalone envelope generation(in A)
     real                           :: angerr               = 0.  !< angular error(in degrees){0}
     real                           :: angthres_mi_proj     = ANGTHRES_MI_PROJ_DEFAULT !< 4 convergence checking
     real                           :: astigerr             = 0.  !< astigmatism error(in microns)
@@ -582,7 +581,6 @@ type :: parameters
     real                           :: ndev                = 2.5  !< # deviations in one-cluster clustering
     real                           :: ndev2D              = CLS_REJECT_STD !< # deviations for 2D class selection/rejection
     real                           :: nsig                = 2.5            !< # sigmas
-    real                           :: nu_msk_sig          = 3.0            !< NU evidence envelope mask threshold, in MADs above the solvent null{3.0}
     real                           :: osmpd               = 0.             !< target output pixel size
     real                           :: overlap             = 0.9            !< required parameters overlap for convergence
     real                           :: phshift_max         = 180.           !< maximum fitted phase shift(in degrees){180}

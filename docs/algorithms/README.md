@@ -66,9 +66,7 @@ they share is in [sampling and fractional updates](sampling_and_fractional_updat
 particle sets let us measure which features reproduce between halves.
 [Refine3D](refine3d.md) measures their agreement by Fourier shell.
 [Nonuniform filtering](nonuniform_filtering.md) uses local agreement to
-choose a cutoff, and the [NU-evidence envelope](nu_evidence_envelope_mask.md)
-and [ordered density mask](order_envelope_mask.md) use it to shape the
-reference envelope.
+choose a cutoff.
 
 ## Two objectives
 
@@ -156,49 +154,44 @@ source pointers confined to the last section.
 11. [Nonuniform filtering](nonuniform_filtering.md). A spatially varying
     cutoff chosen by cross-half squared prediction error and an
     ordered smoothness prior.
-12. [NU-evidence envelope masking](nu_evidence_envelope_mask.md). The same
-    evidence turned into a molecular envelope by a two-label Markov random
-    field.
-13. [Ordered density masking](order_envelope_mask.md). A soft reference
-    envelope selected by ranking NU evidence inside the density envelope
-    and checking retention of the signal finer than the coarsest candidate.
-14. [Map postprocessing](postprocessing.md). Classical and locally filtered
-    views of a state, their shared sharpening and display mask, and how to
-    interpret the local-cutoff map.
+12. [Map postprocessing](postprocessing.md). The display of a state: FSC
+    weight, global sharpening and low-pass of the map reconstructed on the
+    sphere, with one window and no density mask, and RELION's recipe for a
+    final map.
 
 **Heterogeneity.**
 
 The [heterogeneity-analysis overview](heterogeneity_analysis/README.md)
 explains which workflow fits each source of particle poses and state models.
 
-15. [`refine3D_states`](heterogeneity_analysis/refine3d_states.md). Refine
+13. [`refine3D_states`](heterogeneity_analysis/refine3d_states.md). Refine
     same-lineage conformational states from an existing particle and reference
     scaffold.
-16. [`classify3D_refs`](heterogeneity_analysis/classify3d_refs.md). Classify
+14. [`classify3D_refs`](heterogeneity_analysis/classify3d_refs.md). Classify
     particles against external references, then continue from data-derived
     state maps.
-17. [`flex_pca`](heterogeneity_analysis/flex_pca.md). Fit continuous
+15. [`flex_pca`](heterogeneity_analysis/flex_pca.md). Fit continuous
     variability as a low-rank projected covariance model and derive discrete
     state maps from its latent coordinates.
 
 **Online processing.**
 
-18. [Streaming](streaming_pipeline.md). Steps 1 to 5 recast as an online
+16. [Streaming](streaming_pipeline.md). Steps 1 to 5 recast as an online
     algorithm: bounded chunks, a learned class-quality sieve, and a growing
     pool whose coarse-to-fine schedule is written in iterations rather than
     stages.
 
-19. [The pose student](pose_student.md). A Hermitian network over the polar
+17. [The pose student](pose_student.md). A Hermitian network over the polar
     Fourier half ring, trained per dataset on the probabilistic search's own
     posterior rows, that proposes a direction, a cone and a confidence for an
     unseen particle and hands them to refine3D's neighbourhood search.
 
-20. [Centring particles at scale](center_ptcls.md). A few low-resolution class
+18. [Centring particles at scale](center_ptcls.md). A few low-resolution class
     averages from a random sample, then one pass of every particle against
     them over the polar shift map's disk, so that later workflows and the
     students start from centred particles.
 
-21. [The class student](class_student.md). The pose student's network trained
+19. [The class student](class_student.md). The pose student's network trained
     on a 2D teacher's probabilistic rows against its class averages, which
     proposes a class, its rotation and a few candidate classes for an unseen,
     centred particle and hands the candidates to the sparse 2D search.
