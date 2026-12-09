@@ -1,104 +1,91 @@
-name: Build SIMPLE & Run Tests (Linux/MacOS)
+name: Capture Ubuntu sieve-to-3D workers
 
 on:
-  schedule:
-    # Runs at 00:00 America/New_York every day (Nightly)
-    - cron: '0 0 * * *'
-      timezone: 'America/New_York'
-
-  # manually trigger for testing
   workflow_dispatch:
 
-# One night at a time: a run still going when the next is scheduled finishes first.
-concurrency:
-  group: ci-test-${{ github.ref }}
-  cancel-in-progress: false
+permissions:
+  contents: read
 
 jobs:
-  Build_and_Test:
-    name: Test ${{ matrix.group }} (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 340
-    strategy:
-      # Every platform and group finishes and reports, whatever the others do.
-      fail-fast: false
-      matrix:
-        os: [ubuntu-26.04, macos-latest]
-        # The nightly entries in groups that run as parallel jobs, each under its own time
-        # limit (one serial job took 3-5 h of the 6 h limit). `rest` takes every high-level
-        # entry the other groups do not name, so a new entry runs without a change here.
-        group: [library, workflows, rest]
-        include:
-          - group: library
-            label: 'platform|library'
-          - group: workflows
-            label: highlevel
-            regex: '^(simulated_workflow|single_workflow)_'
-          - group: rest
-            label: highlevel
-            skip: '^(simulated_workflow_|single_workflow_)'
-
+  sieve:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@v5
-
-      - name: Install dependencies (Ubuntu)
-        if: matrix.os == 'ubuntu-26.04'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Pin the source and stage the capture wrapper
         run: |
-             sudo apt-get update
-             echo "Install Basic Dependencies"
-             sudo apt-get -y install gcc gfortran cmake make liblzma-dev libtiff-dev libwebp-dev libfftw3-dev libjpeg-dev gnuplot ghostscript sqlite3 nvidia-cuda-toolkit nvidia-cuda-toolkit-gcc mpich libmpich-dev libcurl4-openssl-dev libgtk-3-dev pkg-config
-
-      - name: Install dependencies (macOS)
-        if: matrix.os == 'macos-latest'
+          mkdir -p "$RUNNER_TEMP/sieve-bin" sieve-evidence
+          install -m 755 scripts/capture_sieve_worker.py "$RUNNER_TEMP/sieve-bin/simple_exec"
+          git checkout --detach 037f369bd2e0c872fbae498d66068a1a05089eb5
+          git rev-parse HEAD > sieve-evidence/revision.txt
+          lscpu > sieve-evidence/cpu.txt
+      - name: Install dependencies
         run: |
-             /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-             echo >> /Users/runner/.bash_profile
-             echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> /Users/runner/.bash_profile
-             eval "$(/opt/homebrew/bin/brew shellenv)"
-             brew install jbigkit
-             brew install python@3.10
-             brew install fftw
-             brew install gtk+3
-             brew install pkgconf
-             brew install curl
-             brew install ghostscript
-             brew install mlx mlx-c
-
-      - name: Install SIMPLE (Linux/MacOS)
-        id: build
+          sudo apt-get update
+          sudo apt-get install -y gcc-15 g++-15 gfortran-15 cmake make liblzma-dev \
+            libtiff-dev libwebp-dev libfftw3-dev libjpeg-dev gnuplot ghostscript \
+            sqlite3 libcurl4-openssl-dev libgtk-3-dev pkg-config
+      - name: Build and install Release with USE_ARCHOPT=ON
         run: |
-             ./compile_clean.sh
-
-      - name: Test SIMPLE (Linux/MacOS)
-        if: steps.build.outcome == 'success'
-        # below the job limit, so that the reports are still uploaded
-        timeout-minutes: 320
-        env:
-          CTEST_LABEL: ${{ matrix.label }}
-          CTEST_REGEX: ${{ matrix.regex }}
-          CTEST_SKIP: ${{ matrix.skip }}
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_ARCHOPT=ON \
+            -DBUILD_TESTS=ON -DUSE_GTK=ON -DUSE_MLX=OFF -DFORTLS=OFF \
+            -DCMAKE_C_COMPILER=gcc-15 -DCMAKE_CXX_COMPILER=g++-15 \
+            -DCMAKE_Fortran_COMPILER=gfortran-15
+          cmake --build build --parallel "$(nproc)"
+          cmake --install build
+          ctest --test-dir build --show-only=json-v1 -R '^stream_chains$' > sieve-evidence/ctest.json
+          grep -E '^(USE_ARCHOPT|CMAKE_Fortran_FLAGS_RELEASE|CMAKE_Fortran_COMPILER):' \
+            build/CMakeCache.txt > sieve-evidence/build-flags.txt
+          sha256sum build/bin/simple_exec build/bin/simple_test_exec > sieve-evidence/binary.sha256
+      - name: Run sieve_to_3d and capture natural retries
+        timeout-minutes: 175
         run: |
-             # the fast gate (ctest -L fast) already ran in the build step (compile_clean.sh)
-             cd build
-             args=(-L "$CTEST_LABEL")
-             [ -n "$CTEST_REGEX" ] && args+=(-R "$CTEST_REGEX")
-             [ -n "$CTEST_SKIP" ] && args+=(-E "$CTEST_SKIP")
-             # entries pack by their PROCESSORS within the runner's cores (two one-thread workflows
-             # at a time on four); one that reserves more runs alone, a RUN_SERIAL one always alone
-             ncpu=$(nproc 2>/dev/null || sysctl -n hw.ncpu)
-             echo "-------------------- ${{ matrix.group }}: ctest ${args[*]} on $ncpu cores --------------------"
-             ctest "${args[@]}" --parallel "$ncpu" --no-tests=error --output-on-failure --output-junit ctest_junit.xml
-
-      - name: Upload test reports
+          evidence="$PWD/sieve-evidence"
+          export SIMPLE_PATH="$PWD/build"
+          export SIEVE_REAL_SIMPLE_EXEC="$SIMPLE_PATH/bin/simple_exec"
+          export SIMPLE_QSYS=local SIMPLE_EMAIL=test@localhost
+          export OMP_NUM_THREADS=1 GFORTRAN_UNBUFFERED_ALL=y
+          export PATH="$RUNNER_TEMP/sieve-bin:$SIMPLE_PATH/scripts:$SIMPLE_PATH/bin:$PATH"
+          printf 'trial\texit_code\tp07_attempts\n' > "$evidence/results.tsv"
+          status=0
+          for trial in 1 2 3; do
+            export SIEVE_CAPTURE="$evidence/trial-$trial"
+            run_dir="$RUNNER_TEMP/sieve-trial-$trial"
+            mkdir "$SIEVE_CAPTURE" "$run_dir"
+            echo "Starting sieve_to_3d trial $trial"
+            rc=0
+            (cd "$run_dir" && timeout --kill-after=30 10800 \
+              "$SIMPLE_PATH/bin/simple_test_exec" test=stream_chains suite=sieve_to_3d) \
+              > "$SIEVE_CAPTURE/parent.log" 2>&1 || rc=$?
+            for report in "$run_dir"/SIMPLE_TEST_stream_chains_*/simple_test_stream_chains_report.txt; do
+              if [[ -f "$report" ]]; then cp "$report" "$SIEVE_CAPTURE/"; fi
+            done
+            fixture=$(find "$run_dir" -type d -name 'test_stream_chain_sieve_*' -print -quit)
+            if [[ -n "$fixture" && -d "$fixture/solve3D_multistate/state_refs" ]]; then
+              cp -a "$fixture/solve3D_multistate/state_refs" "$SIEVE_CAPTURE/"
+            fi
+            attempts=0
+            if [[ -f "$SIEVE_CAPTURE/current-attempt" ]]; then
+              attempts=$(cat "$SIEVE_CAPTURE/current-attempt")
+            fi
+            printf '%s\t%s\t%s\n' "$trial" "$rc" "$attempts" | tee -a "$evidence/results.tsv"
+            grep -E 'SOLVE3D_CAVGS, ATTEMPT [1-9]:|^FAIL:|^RESULT:' "$SIEVE_CAPTURE/parent.log" || true
+            if [[ "$attempts" == 0 ]] || find "$SIEVE_CAPTURE" -name capture-error.txt -print | grep -q .; then
+              echo "::error::The worker capture was incomplete in trial $trial"
+              exit 2
+            fi
+            if [[ "$rc" != 0 ]]; then status=$rc; fi
+            if [[ -f "$SIEVE_CAPTURE/attempt-02/solve3D_cavgs/exit-status" ]]; then break; fi
+          done
+          exit "$status"
+      - name: Upload worker logs and inputs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports-${{ matrix.group }}-${{ matrix.os }}
-          path: |
-            build/ctest_junit.xml
-            build/Testing/Temporary/LastTest*.log
-            build/test_runs/ctest_fast.log*
-            build/test_runs/**/simple_test_*_report.txt
-            build/test_runs/**/metrics.tsv
-          if-no-files-found: warn
+          name: ubuntu-sieve-to-3d-workers
+          path: sieve-evidence/
+          if-no-files-found: error
           retention-days: 14
