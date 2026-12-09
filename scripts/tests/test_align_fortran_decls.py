@@ -1,0 +1,276 @@
+"""Regression fixtures for SIMPLE's declaration formatter."""
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+from textwrap import dedent
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import align_fortran_decls as formatter
+from fsrc import statement_ranges
+from checks import decl_layout
+from simple_check import Context
+
+
+CONTINUATION = """\
+subroutine count_entries(n)
+  implicit none
+  integer, intent(out) :: n
+  integer :: scratch
+  integer, parameter:: total = 1 + &
+      ! Two further entries.
+
+      & 2
+  scratch = total
+  n = scratch
+end subroutine
+"""
+
+
+class DeclarationLayoutTests(unittest.TestCase):
+    def assert_layout(self, source, expected):
+        expected = dedent(expected)
+        actual = formatter.reformat(dedent(source))
+        self.assertEqual(actual, expected)
+        self.assertEqual(formatter.reformat(actual), expected)
+
+    def test_interface_keeps_value_and_intent_arguments_in_signature_order(self):
+        self.assert_layout("""\
+            interface
+                subroutine plan(rank, n, data, flags) bind(C)
+                    use iso_c_binding
+                    integer(c_int),value::rank
+                    integer(c_int),intent(in)::n(*)
+                    real(c_double),intent(out)::data(*)
+                    integer(c_int),value::flags
+                end subroutine
+            end interface
+            """, """\
+            interface
+                subroutine plan(rank, n, data, flags) bind(C)
+                    use iso_c_binding
+                    integer(c_int), value :: rank
+                    integer(c_int), intent(in)  :: n(*)
+                    real(c_double), intent(out) :: data(*)
+                    integer(c_int), value :: flags
+                end subroutine
+            end interface
+            """)
+
+    def test_ctf_comment_stays_with_its_scalars(self):
+        self.assert_layout("""\
+            subroutine plane()
+              ! CTF kernel scalars (precomputed)
+              real::sum_df, diff_df
+              integer::shell
+              character(len=:),allocatable::msg
+            end subroutine
+            """, """\
+            subroutine plane()
+              ! CTF kernel scalars (precomputed)
+              real    :: sum_df, diff_df
+              integer :: shell
+              character(len=:), allocatable :: msg
+            end subroutine
+            """)
+
+    def test_interleaved_comment_and_blank_line_in_continuation(self):
+        self.assert_layout(CONTINUATION, CONTINUATION.replace('parameter::', 'parameter ::'))
+        self.assertIn((4, 7), statement_ranges(CONTINUATION.splitlines()))
+
+    def test_continued_literal_with_a_bang_and_an_escaped_quote(self):
+        source = """\
+            subroutine example()
+              character(*),parameter::label = 'a  &
+                  ! A comment between two pieces of the literal.
+                  &b''s !  &
+                  &end'
+            end subroutine
+            """
+        self.assert_layout(source, source.replace('),parameter::', '), parameter :: '))
+        self.assertEqual(statement_ranges(dedent(source).splitlines()), [(0, 0), (1, 4), (5, 5)])
+
+    @unittest.skipUnless(shutil.which('gfortran'), 'gfortran is required for the compiler check')
+    def test_continuation_compiles_before_and_after_formatting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'fixture.f90'
+            for text in (CONTINUATION, formatter.reformat(CONTINUATION)):
+                path.write_text(text)
+                result = subprocess.run(['gfortran', '-std=f2008', '-fsyntax-only', str(path)],
+                                        cwd=tmp, stderr=subprocess.PIPE, universal_newlines=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_component_comments_follow_each_field_and_leave_strings_intact(self):
+        self.assert_layout("""\
+            type :: settings
+              integer :: n=1                           ! entries
+              character(32)::label='don''t  fold ! me' ! field label
+              real,pointer::p=>null()                  ! optional field
+            end type
+            """, """\
+            type :: settings
+              integer       :: n     = 1 ! entries
+              character(32) :: label = 'don''t  fold ! me' ! field label
+              real, pointer :: p     => null() ! optional field
+            end type
+            """)
+
+    def test_attribute_order_directives_and_line_endings(self):
+        source = ('subroutine example(x)\r\n#ifdef HAVE_X\r\n'
+                  '  integer,intent(in),optional::x    ! argument\r\n'
+                  '#endif\r\nend subroutine\r\n')
+        expected = source.replace('integer,intent(in),optional::x    !',
+                                  'integer, intent(in), optional :: x !')
+        self.assert_layout(source, expected)
+
+    def test_module_variables_align_in_place(self):
+        self.assert_layout("""\
+            module settings
+            integer::n
+            character(32)::label
+            real,parameter::scale=2.
+            end module
+            """, """\
+            module settings
+            integer       :: n
+            character(32) :: label
+            real, parameter :: scale = 2.
+            end module
+            """)
+
+    def test_inline_comment_gaps_on_code_and_continuations(self):
+        source = ("#define ENABLED(x) x   != 0\n"
+                  "call emit('a ! b &\n"
+                  "  ! interleaved note\n"
+                  "  &c''s  ! d')    ! keep  text\n"
+                  "if (ready) call run()!run\n"
+                  "!$omp parallel do\n")
+        expected = source.replace("d')    !", "d') !").replace("run()!", "run() !")
+        self.assert_layout(source, expected)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'comments.f90'
+            path.write_text(source)
+            self.assertEqual(formatter.main(['--quiet', str(path)]), 0)
+            self.assertEqual(path.read_text(), expected)
+
+    def test_multiline_macro_is_verbatim_even_inside_a_module(self):
+        source = ("module sample\n"
+                  "#define BINDINGS \\\n"
+                  "  use long_name,only : x \\\n"
+                  "  integer,parameter::n=4     ! expansion\n"
+                  "integer::y\n"
+                  "end module\n")
+        self.assert_layout(source, source.replace('integer::y', 'integer :: y'))
+
+    def test_gate_rejects_aligned_comments_and_accepts_single_space(self):
+        strict = 'subroutine f()\n  real :: x ! first\n  real :: total ! sum\nend subroutine\n'
+        legacy = strict.replace('x !', 'x     !')
+        self.assert_layout(legacy, strict)
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
+            path = Path(tmp) / 'sample.f90'
+            ctx = Context(tmp, False, [])
+            with patch.object(decl_layout, 'tracked_fortran_files', return_value=[path.name]):
+                for source, status in ((legacy, 1), (strict, 0)):
+                    path.write_text(source)
+                    self.assertEqual(decl_layout.run(ctx), status)
+                    self.assertEqual(path.read_text(), source)
+
+    def test_adjacent_imports_align_across_a_continuation(self):
+        self.assert_layout("""\
+            module sample
+            use a,only: x, &
+                &y
+            use longer, only : z
+            ! Different group.
+            use b, only: w
+            end module
+            """, """\
+            module sample
+            use a,      only: x, &
+                &y
+            use longer, only: z
+            ! Different group.
+            use b, only: w
+            end module
+            """)
+
+    @unittest.skipUnless(shutil.which('findent'), 'structural indentation uses findent')
+    def test_module_type_interface_and_nested_procedure_indentation(self):
+        expected = dedent("""\
+            ! Header.
+            module sample
+            type :: box
+                integer :: n
+              contains
+                procedure, nopass :: check
+            end type box
+            interface
+                subroutine process(n)
+                    integer :: n
+                end subroutine
+            end interface
+            contains
+                subroutine check(x)
+                    integer :: x
+                    if (x > 0) then
+                        call inner()
+                    end if
+                contains
+                    subroutine inner()
+                        call process(x)
+                    end subroutine
+                end subroutine
+            end module
+            """)
+        flat = '\n'.join(line.lstrip() for line in expected.split('\n'))
+        self.assertEqual(formatter.indent_source(flat), expected)
+        self.assertEqual(formatter.indent_source(expected), expected)
+
+    @unittest.skipUnless(shutil.which('findent') and shutil.which('gfortran'),
+                         'requires findent and the Fortran preprocessor')
+    def test_macro_argument_preserves_continued_character_data(self):
+        source = ("#define SHOW(msg) print *, msg\n"
+                  "program sample\n"
+                  "  SHOW('input: &\n"
+                  "  & file')\n"
+                  "end program\n")
+        formatted = formatter.reformat(formatter.indent_source(source))
+        self.assertNotEqual(source, formatted)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'fixture.F90'
+            def expanded_output(text):
+                path.write_text(text)
+                output = subprocess.check_output(['gfortran', '-E', str(path)], universal_newlines=True)
+                return next(line.strip() for line in output.splitlines() if 'print *' in line)
+            self.assertEqual(expanded_output(source), expanded_output(formatted))
+
+    def test_cli_check_is_read_only_and_rewrite_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp, redirect_stderr(StringIO()):
+            path = Path(tmp) / 'fixture.f90'
+            path.write_text(CONTINUATION)
+            args = ['--quiet', str(path)]
+            self.assertEqual(formatter.main(['--check'] + args), 1)
+            self.assertEqual(path.read_text(), CONTINUATION)
+            self.assertEqual(formatter.main(args), 0)
+            self.assertEqual(path.read_text(), CONTINUATION.replace('parameter::', 'parameter ::'))
+            self.assertEqual(formatter.main(['--check'] + args), 0)
+
+    def test_write_guard_rejects_reordering_and_literal_or_comment_changes(self):
+        source = "subroutine f()\ninteger :: a\ninteger :: b\nprint *, 'a  b' ! a  b\nend subroutine\n"
+        with tempfile.TemporaryDirectory() as tmp, redirect_stderr(StringIO()):
+            path = Path(tmp) / 'fixture.f90'
+            path.write_text(source)
+            for changed in (source.replace(':: a\ninteger :: b', ':: b\ninteger :: a'),
+                            source.replace("'a  b'", "'a b'"), source.replace('! a  b', '! a b')):
+                with patch.object(formatter, 'reformat', return_value=changed):
+                    self.assertEqual(formatter.main(['--quiet', str(path)]), 2)
+                    self.assertEqual(path.read_text(), source)
+
+
+if __name__ == '__main__':
+    unittest.main()
