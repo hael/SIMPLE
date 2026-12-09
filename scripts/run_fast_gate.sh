@@ -40,7 +40,10 @@ jobs=$(( (ncpu + 1) / 2 )); [ "$jobs" -lt 1 ] && jobs=1
 # The build's interpreter (SIMPLE_PYTHON3, CMakeLists.txt): the python3 on PATH is 3.6 on the Linux build machines.
 PY=$(sed -n 's/^SIMPLE_PYTHON3:INTERNAL=//p' "$BUILD/CMakeCache.txt")
 [ -x "$PY" ] || { echo "run_fast_gate: no SIMPLE_PYTHON3 in $BUILD/CMakeCache.txt (reconfigure); using python3" >&2; PY=python3; }
-"$PY" -m unittest discover -s "$ROOT/scripts/tests" -p test_align_fortran_decls.py || exit 1
+# The formatter's own tests say nothing when they pass
+if ! unit_out=$("$PY" -m unittest discover -s "$ROOT/scripts/tests" -p test_align_fortran_decls.py 2>&1); then
+    echo "$unit_out" >&2; exit 1
+fi
 "$PY" "$ROOT/scripts/simple_check.py" --root "$ROOT" all || exit 1
 # The nightly build broke twice on commits that left out a new source file
 # (2026-10-28, 2026-10-31). Untracked work in progress is normal: warn, never fail.
