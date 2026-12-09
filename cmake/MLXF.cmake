@@ -229,6 +229,31 @@ if(_simple_mlxf_cuda)
     file(CREATE_LINK "${_simple_mlxf_cc}" "${_host_bin}/gcc-${_simple_mlxf_gcc_major}" SYMBOLIC)
     file(CREATE_LINK "${_simple_mlxf_cxx}" "${_host_bin}/g++-${_simple_mlxf_gcc_major}" SYMBOLIC)
     set(_simple_mlxf_ld_path "${_simple_mlxf_cudnn_dir}:${_simple_mlxf_cuda}/lib64")
+    # A host compiler with a C++ runtime of its own (a site's GCC module, where SIMPLE's compiler uses the
+    # system's libstdc++.so.6): libmlx.so and libmlxc.so then need symbol versions the system's runtime lacks.
+    # A directory holding that libstdc++.so.6 alone (never the host compiler's lib64, whose libgfortran and
+    # libgomp are not SIMPLE's) goes on the loader's path of the library's steps, whose links read it, and on
+    # SIMPLE's run paths below.
+    set(_simple_mlxf_host_lib "")
+    foreach(_who IN ITEMS host own)
+        set(_driver "${_simple_mlxf_cxx}")
+        if(_who STREQUAL "own")
+            set(_driver "${CMAKE_CXX_COMPILER}")
+        endif()
+        execute_process(COMMAND "${_driver}" -print-file-name=libstdc++.so.6
+            OUTPUT_VARIABLE _simple_mlxf_${_who}_stdcxx OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+        if(IS_ABSOLUTE "${_simple_mlxf_${_who}_stdcxx}")
+            file(REAL_PATH "${_simple_mlxf_${_who}_stdcxx}" _simple_mlxf_${_who}_stdcxx)
+        endif()
+    endforeach()
+    if(IS_ABSOLUTE "${_simple_mlxf_host_stdcxx}" AND NOT _simple_mlxf_host_stdcxx STREQUAL _simple_mlxf_own_stdcxx)
+        set(_simple_mlxf_host_lib "${_simple_mlxf_deps}/host-lib")
+        file(MAKE_DIRECTORY "${_simple_mlxf_host_lib}")
+        file(CREATE_LINK "${_simple_mlxf_host_stdcxx}" "${_simple_mlxf_host_lib}/libstdc++.so.6" SYMBOLIC)
+        string(PREPEND _simple_mlxf_ld_path "${_simple_mlxf_host_lib}:")
+        message(STATUS "mlx-fortran: the host GCC's C++ runtime (${_simple_mlxf_host_stdcxx}) is not SIMPLE's; "
+            "MLX and SIMPLE's executables load it through ${_simple_mlxf_host_lib}")
+    endif()
     if(NOT "$ENV{LD_LIBRARY_PATH}" STREQUAL "")
         string(APPEND _simple_mlxf_ld_path ":$ENV{LD_LIBRARY_PATH}")
     endif()
@@ -298,6 +323,14 @@ if(_simple_mlxc_file)
     endforeach()
 else()
     message(WARNING "mlx-fortran: the mlxc target names no library file; installed executables may not find mlx-c")
+endif()
+# The host compiler's C++ runtime (above): SIMPLE's executables link the system's libstdc++ themselves, so the
+# linker cannot resolve what MLX needs of the newer one and is told to leave that to the loader, which finds
+# the newer runtime first through the run path, in the build tree and installed.
+if(_simple_mlxf_host_lib)
+    list(APPEND CMAKE_BUILD_RPATH "${_simple_mlxf_host_lib}")
+    list(APPEND CMAKE_INSTALL_RPATH "${_simple_mlxf_host_lib}")
+    add_link_options("LINKER:--allow-shlib-undefined")
 endif()
 
 # The refresh: every make builds and installs what changed in the library's source before SIMPLE's own files
