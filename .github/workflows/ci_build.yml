@@ -41,11 +41,12 @@ jobs:
              echo >> /Users/runner/.bash_profile
              echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> /Users/runner/.bash_profile
              eval "$(/opt/homebrew/bin/brew shellenv)"
-             brew install jbigkit
+             brew install curl
              brew install fftw
              brew install gtk+3
+             brew install jbigkit
              brew install pkgconf
-             brew install curl 
+             brew install mlx mlx-c
              
       - name: Build SIMPLE in debug mode (Linux/MacOS)
         run: |
@@ -94,6 +95,7 @@ jobs:
              brew install gtk+3
              brew install pkgconf
              brew install curl
+             brew install mlx mlx-c
 
       - name: Build SIMPLE with coarrays and GTK (Linux)
         if: matrix.os == 'ubuntu-26.04'

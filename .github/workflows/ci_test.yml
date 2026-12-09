@@ -62,6 +62,7 @@ jobs:
              brew install pkgconf
              brew install curl
              brew install ghostscript
+             brew install mlx mlx-c
 
       - name: Install SIMPLE (Linux/MacOS)
         id: build
