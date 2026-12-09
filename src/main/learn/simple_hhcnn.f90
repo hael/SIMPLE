@@ -942,8 +942,12 @@ contains
             wk%logits(ic) = self%rd%scale * smx
             if( self%l_lse ) call lse_class(ic)
         enddo
-        zmax    = maxval(wk%logits)
-        wk%prob = exp(wk%logits - zmax)
+        zmax = maxval(wk%logits)
+        ! Use scalar exponentials for bitwise predictions across workspace layouts.
+        !GCC$ novector
+        do ic = 1,self%nclasses
+            wk%prob(ic) = exp(wk%logits(ic) - zmax)
+        enddo
         ssum    = sum(real(wk%prob,dp))
         wk%prob = real(real(wk%prob,dp) / ssum)
 
