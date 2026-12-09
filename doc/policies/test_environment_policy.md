@@ -42,7 +42,8 @@ run overnight; high-level tests run only when explicitly selected with CTest.
 runs `scripts/run_fast_gate.sh` between `make` and `make install`. It first
 runs `scripts/simple_check.py test_registry`, `scripts/simple_check.py descr`,
 `scripts/simple_check.py flex_dag`, `scripts/simple_check.py guide_imports`,
-`scripts/simple_check.py cli_chain` and `scripts/simple_check.py submodule_linkage` (section 4.5), then
+`scripts/simple_check.py omp_allocatable`, `scripts/simple_check.py cli_chain` and
+`scripts/simple_check.py submodule_linkage` (section 4.5), then
 `ctest -L fast` with half the cores rounded up, then
 `scripts/simple_check.py ctest_budget`, which
 fails the build when an entry fails and only warns when the gate takes more
@@ -765,6 +766,11 @@ Before asking for a build:
   private plain procedure of its module (section 4.3). The fast gate runs it
   on every build; a macOS build with gfortran 16 links such a call, so nothing
   else catches it before a Linux build.
+- `python3 scripts/simple_check.py omp_allocatable` — no procedure names a local `type(T), allocatable` scalar
+  inside an OpenMP parallel or task construct. gfortran (14.4, 15.3 and 16.2 checked on 2026-12-08) gives
+  every thread a copy of such a variable, so what the construct writes to it is lost without a message;
+  `class(T), allocatable` is shared (section 4.6). The fast gate runs it on every build, after checking that
+  it still finds its own planted cases.
 - The gate and the build run their Python scripts with the interpreter CMake
   found (`find_package(Python3 3.7 ...)` in the top-level `CMakeLists.txt`,
   `SIMPLE_PYTHON3` in the build's cache), never the `python3` on `PATH` (3.6 on
@@ -815,6 +821,13 @@ Two kinds of code need a check that is easy to leave out:
   padding holds zeros; a test reads it through `max_abs_padding()`, never
   through `get_rmat_ptr_padded`, which is for the callers that hand Fourier
   data on in the FFT layout (`simple_image_slab`, `simple_stack_read_session`).
+- A local `type(T), allocatable` scalar named inside an OpenMP parallel or task construct is copied for
+  every thread by gfortran (14.4, 15.3 and 16.2), as if it were `firstprivate`: what the construct writes
+  to it or to its components is gone after the construct, at one thread too, and `shared(x)` changes
+  nothing. Declare it `class(T), allocatable`, which is shared; a pointer, a `target` or `save` local, a
+  dummy, a component of another variable and a local that a contained procedure names are shared as well.
+  The tile driver of the first MLX run lost its refined rows so (2026-12-08);
+  `scripts/simple_check.py omp_allocatable` (fast gate) finds the case.
 
 ## 5. Library support for tests
 
