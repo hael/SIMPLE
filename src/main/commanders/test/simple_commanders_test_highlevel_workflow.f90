@@ -48,13 +48,12 @@ contains
         real,             parameter :: CS                = 2.7
         real,             parameter :: KV                = 300.0
         real,             parameter :: FRACA             = 0.1
-        integer,          parameter :: NREPROJS_6VXX     = 100
+        integer,          parameter :: NREPROJS_6VXX     = 400
         integer,          parameter :: NREPROJS_1JXY     = 240
         integer,          parameter :: GOLD_STD_2D_6VXX  = 6  ! half-specific references in the last of the 6 solve2D stages only
         integer,          parameter :: GOLD_STD_3D_6VXX  = 9  ! past the 8 solve3D stages: no gold-standard stage
-        integer,          parameter :: NPROJS_6VXX       = 160
+        integer,          parameter :: NPROJS_6VXX       = 640
         integer,          parameter :: NPROJS_1JXY       = NREPROJS_1JXY
-        integer,          parameter :: MOVIE_DIM         = 1536
         integer,          parameter :: NFRAMES           = 16
         integer,          parameter :: NMOVIES_6VXX      = 16
         integer,          parameter :: NMOVIES_1JXY      = 24
@@ -117,7 +116,7 @@ contains
         type(oris)                     :: reproj_poses
         type(string)                   :: truth_volume, solve3D_dir, solve3D_project, final_volume
         character(len=XLONGSTRLEN)     :: workflow_root_path
-        integer                        :: i, j, ldim(3), nreprojs, nprojs_stk, nmovies, nprojs, nper_movie
+        integer                        :: i, j, ldim(3), nreprojs, nprojs_stk, nmovies, nprojs, nper_movie, movie_dim
         integer                        :: reproj_box, npickrefs, nptcls, ncls, status
         real                           :: pickref_smpd, pickref_width, sim_snr
         real                           :: volume_corr, volume_fsc0143
@@ -158,7 +157,8 @@ contains
                 vol_file    = '6VXX.mrc'
                 reproj_file = 'reprojs_6VXX.mrcs'
                 pgrp        = 'c3'
-                sim_snr     = 1.0
+                movie_dim   = 2048
+                sim_snr     = 0.026
                 test_seed   = SEED_6VXX
                 nreprojs    = NREPROJS_6VXX
                 nmovies     = NMOVIES_6VXX
@@ -167,6 +167,7 @@ contains
                 vol_file    = '1JXY.mrc'
                 reproj_file = 'reprojs_1JXY.mrcs'
                 pgrp        = 'd2'
+                movie_dim   = 1536
                 sim_snr     = 1.0
                 test_seed   = SEED_1JXY
                 nreprojs    = NREPROJS_1JXY
@@ -270,11 +271,12 @@ contains
                 call cline_sim_mov%set('mkdir',                 'no')
             endif
             call cline_sim_mov%set('stk',                subset_path)
-            call cline_sim_mov%set('xdim',                 MOVIE_DIM)
-            call cline_sim_mov%set('ydim',                 MOVIE_DIM)
+            call cline_sim_mov%set('xdim',                 movie_dim)
+            call cline_sim_mov%set('ydim',                 movie_dim)
             call cline_sim_mov%set('nframes',                NFRAMES)
             call cline_sim_mov%set('smpd',                      SMPD)
             call cline_sim_mov%set('snr',                    sim_snr)
+            if( system_name == '6vxx' ) call cline_sim_mov%set('bfac', 50.0)
             call cline_sim_mov%set('kv',                          KV)
             call cline_sim_mov%set('cs',                          CS)
             call cline_sim_mov%set('fraca',                    FRACA)

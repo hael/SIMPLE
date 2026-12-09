@@ -136,7 +136,7 @@ convenience and deliberately not a CTest entry.
 | `rec3D_solve` | library | gated stages of the PCG reconstruction operator on generated data, each stage's decision a row of its table; in process, so a library entry (it was a high-level one until 2026-10-18) |
 | `rec3D_frac_update` | library | the PCG fractional-update gates (additivity of the reconstruction sums, the continuation weighting, full-mass preservation, replay) on a project of 600 blob particles at their true poses that the multi-state fixture builds |
 | `mini_stream_6vxx`, `mini_stream_1jxy` | highlevel | independent embedded-model mini-stream validations |
-| `simulated_workflow_6vxx` | highlevel | simulated particles in movies (160 particles in 16 movies from 100 reprojections at SNR 1.0) through import, motion correction, CTF, picking, extraction, `solve2D`, `solve3D`, converting only its own embedded atomic model; it exercises the C1-to-C3 symmetry-axis route. The truth correlation, FSC=0.143 resolution, median pair-pose error and pair fraction within 5 degrees are correctness gates. It reseeds the whole workflow with the root seed 20260923, printed in the log. `simulated_workflow_1jxy` (beta-galactosidase, D2, with a second `solve3D` over two worker processes) was removed on 2026-11-17: its pose recovery split in two groups in about a third of seeds; no registered entry runs solve3D distributed since then |
+| `simulated_workflow_6vxx` | highlevel | simulated particles in movies (640 particles in 16 movies from 400 reprojections at 2048 × 2048 pixels, simulator SNR 0.026 and B-factor 50 Å²) through import, motion correction, CTF, picking, extraction, `solve2D`, `solve3D`, converting only its own embedded atomic model; it exercises the C1-to-C3 symmetry-axis route. The truth correlation, FSC=0.143 resolution, median pair-pose error and pair fraction within 5 degrees are correctness gates. It reseeds the whole workflow with the root seed 20260923, printed in the log. `simulated_workflow_1jxy` (beta-galactosidase, D2, with a second `solve3D` over two worker processes) was removed on 2026-11-17: its pose recovery split in two groups in about a third of seeds; no registered entry runs solve3D distributed since then |
 | `single_workflow_fcc`, `single_workflow_alloy`, `single_workflow_wurtzite` | highlevel | independent SINGLE pipelines on simulated FCC Pt, random-site FCC Pt/Ni and wurtzite CdSe nanoparticles (fcc through `trajectory_solve3D`, whose gates may lose at most 5% of the frames, alloy and wurtzite by hand with the atomicity-prior refinement); the poses are judged by their median rotation error against the truth after one docking of the `autorefine3D_nano` map, up to the rotations of the lattice's group (O for FCC and the alloy, D6 for wurtzite), since these near-symmetric particles are posed only up to them |
 | `simulate_particles` | highlevel | `reproject` and `simulate_particles` on the embedded 6VXX volume; `simulate_particles` with three blob volumes and given populations (exact state counts, every image closest to the projection of its own state's volume at its true pose); 50 images without CTF, each correlating better with the reprojection at its own recorded pose than with one at another image's pose |
 | `state_fixture` | highlevel | the multi-state test fixture (`simple_test_state_fixture`): blob phantoms in its search, known-pose and exact-view modes (built twice, the second from the cache) and the compositional and conformational beta-galactosidase states, each truth holding its declared point group and no larger one (its correlation over the group at least 0.99 and at least 0.01 above its correlation over the next larger group) |
@@ -1110,7 +1110,7 @@ Mac yet; the Mac's values of 2026-10-17 are recorded in the plan's Phase 8 entry
 
 **`simulated_workflow_6vxx`**
 
-- Claim: simulated particles (160 in 16 movies) go through import,
+- Claim: simulated particles (640 in 16 movies) go through import,
   motion correction, CTF estimation, picking, extraction, `solve2D` and `solve3D`, and the map
   matches the map of the atomic model. It exercises C1-to-C3 symmetry-axis discovery.
 - Checks: at least 4 extracted particles and one class; the map written with the expected box and
@@ -1122,7 +1122,7 @@ Mac yet; the Mac's values of 2026-10-17 are recorded in the plan's Phase 8 entry
   seed, while the found maps correlated at 0.88 (s 0.02-0.03) with FSC 4.5-4.8 Å. The current
   configuration needs a fresh seed profile; its fixed seed is a correctness gate.
 - Identity: the declared outputs of a one-thread run (the entry is deterministic).
-- Cost: 1129 s at 1 thread (reserving 2 cores).
+- Cost: 2245 s on macOS at 1 thread (reserving 2 cores) for the 2048² fixture at SNR 0.026.
 - Removed (2026-11-17): `simulated_workflow_1jxy`. Its shared-memory or distributed solve3D failed the pose gate in 13 of 40
   solves of a 20-seed profile, the pair fraction within 5 degrees at 0.48-0.50 in every failure while the map passed;
   the maintainer had it removed rather than chase it.
