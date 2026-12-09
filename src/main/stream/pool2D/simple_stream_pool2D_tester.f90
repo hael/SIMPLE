@@ -22,6 +22,7 @@ contains
         call test_mask_clamped_to_box()
         call test_restart_after_kill()
         call test_unclassified_publishes_nothing()
+        call test_published_stack_halves()
         call test_snapshot_without_frcs()
     end subroutine run_all_stream_pool2D_tests
 
@@ -235,6 +236,57 @@ contains
         call sets(1)%kill
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_unclassified_publishes_nothing
+
+    !> Both publication paths write halves beside the merged stack; pruning also clears
+    !! the .mrc halves left by older pool publications.
+    subroutine test_published_stack_halves()
+        use simple_stream_refine2D_utils, only: delete_pool_publication
+        class(stream_pool2D), allocatable :: pool
+        type(image)      :: img
+        type(class_frcs) :: frcs
+        type(string)     :: cwd_saved, root
+        integer          :: nfail0, nstks, i
+        write(*,'(A)') 'test_published_stack_halves'
+        nfail0 = tests_failed
+        call enter_fixture('pool2D_published_halves', cwd_saved, root)
+        allocate(pool)
+        call pool%new()
+        call make_set(pool%proj, [1])
+        call pool%proj%os_stk%set(1, 'nptcls_stk', 1)
+        call pool%proj%os_ptcl2D%set(1, 'indstk', 1)
+        call pool%proj%os_ptcl2D%set(1, 'updatecnt', 1)
+        call pool%proj%os_cls2D%new(1, is_ptcl=.false.)
+        call pool%proj%os_cls2D%set(1, 'pop', 1)
+        pool%refs      = 'refs.mrc'
+        pool%dims%box  = 8
+        pool%dims%smpd = 2.
+        call img%new([8,8,1], 2.)
+        call img%write(pool%refs, 1)
+        call img%write(string('refs_even.mrc'), 1)
+        call img%write(string('refs_odd.mrc'), 1)
+        call img%kill()
+        call frcs%new(1, 8, 2.)
+        call frcs%write(string(FRCS_FILE))
+        call frcs%kill()
+        do i = 1,2
+            pool%l_scaling   = i == 2
+            pool%native_box  = 8 * i
+            pool%native_smpd = 2. / real(i)
+            call pool%publish(string('00001.simple'), nstks, string(''), .true.)
+            call assert_int(1, nstks, 'the classified stack is published')
+            call assert_true(file_exists('00001_cavgs_even.mrcs'), 'the publication has its even half')
+            call assert_true(file_exists('00001_cavgs_odd.mrcs'),  'the publication has its odd half')
+            call simple_touch('00001_cavgs_even.mrc')
+            call simple_touch('00001_cavgs_odd.mrc')
+            call delete_pool_publication(string('00001.simple'))
+            call assert_false(file_exists('00001_cavgs_even.mrcs') .or. file_exists('00001_cavgs_odd.mrcs'),&
+                &'pruning removes the published halves')
+            call assert_false(file_exists('00001_cavgs_even.mrc') .or. file_exists('00001_cavgs_odd.mrc'),&
+                &'pruning removes the older half names as well')
+        enddo
+        call pool%kill()
+        call leave_fixture(cwd_saved, root, nfail0)
+    end subroutine test_published_stack_halves
 
     !> a snapshot of the current iteration before its frcs.bin exists is reported as not written
     !! (no particles, no file) instead of stopping the stage; an empty pool's current iteration is 0

@@ -93,8 +93,8 @@ completed iteration left it.
 2. **Nothing classified:** a pool with no classified stack publishes nothing for that iteration.
 3. **File names:** a publication is `<id>.simple` (5-digit id) in p06's completed folder
    (`DIR_STREAM_COMPLETED`). Its class averages and FRCs are written beside it first
-   (`<id>_cavgs.mrcs` with `_even` and `_odd`, `<id>_frcs.bin`), and the project last, under a
-   temporary name renamed into place. A reader that finds the project finds it complete.
+   (`<id>_cavgs.mrcs`, `<id>_cavgs_even.mrcs`, `<id>_cavgs_odd.mrcs`, `<id>_frcs.bin`), and
+   the project last, under a temporary name renamed into place. A reader that finds the project finds it complete.
 4. **Ids** increase by one per publication. A restarted p06 continues after the highest id on
    disk (`restore_export_id`).
 5. **Retention:** the newest `NPUBLICATIONS_KEPT` (2) publications are kept. When publication `n`
@@ -155,6 +155,8 @@ completed iteration left it.
      `frc2D` entries in its out segment; the volumes and FSCs stay. The route's solve2D, the
      fallback's `solve3D_cavgs` and the expansion read them, and an assignment whose expansion
      fails matches them; p06 removes a publication two publications later (section 3, item 5).
+     For older pool publications with `.mrc` halves beside a `.mrcs` stack, p07 copies the halves
+     under the `.mrcs` names expected by `solve3D_cavgs`.
 6. **The jobs** (`next_job`), each in the pass that makes it due, none while another runs:
    - without references, once `MIN_PTCLS_PER_STATE` (5) particles per state (`nstates`) are
      selected: the route when it is due (the first set taken, or an attempt failed with attempts
@@ -435,8 +437,10 @@ input and its forwarding are gone.
    FSCs, populations or orientations, since they come from class averages. The stage's project
    does not register them.
 10. **Failed** (`next_attempt`): the route runs again from its solve2D (a new random start), at
-    most `ROUTE_TRIES` (2) attempts in all; the first set's rows the earlier attempt deselected
-    stay deselected. Then the fallback: once the next publication is merged, `solve3D_cavgs` runs
+    most `ROUTE_TRIES` (2) attempts in all. Before the next solve2D starts, p07 removes the prior
+    attempt's `solve2D/frcs.bin` so the first refinement stage can use its own shell count.
+    The first set's rows the earlier attempt deselected stay deselected. Then the fallback: once
+    the next publication is merged, `solve3D_cavgs` runs
     once on its pool class averages (`start_fallback`), checked the same way. When the fallback
     fails too, or the pool has published its last, the attempt with the smallest even/odd angular
     distance (`best_attempt`; one not measured last) gives the references, with a warning, rather

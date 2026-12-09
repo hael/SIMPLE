@@ -1410,6 +1410,7 @@ contains
     !! the pool's final publication (pool_final=yes in its out segment), which starts multistate
     !! 3D's final run. @p nstks is the number of stacks published (0: nothing was written).
     subroutine publish( self, projfile, nstks, optics_dir, l_final )
+        use simple_fileio, only: strip_fext
         class(stream_pool2D), intent(inout) :: self
         class(string),        intent(in)    :: projfile
         integer,              intent(out)   :: nstks
@@ -1417,23 +1418,24 @@ contains
         logical,              intent(in)    :: l_final
         type(sp_project) :: pub
         type(class_frcs) :: frcs
-        type(string)     :: pool_refs, cavgsfname, frcsfname
+        type(string)     :: pool_refs, cavgsfname, frcsfname, cavgs_body
         call build_pool_publication(self%proj, pub, nstks, optics_dir)
         if( nstks == 0 ) return
         call pool_publication_names(projfile, cavgsfname, frcsfname)
+        cavgs_body = strip_fext(cavgsfname)
         pool_refs = string(POOL_DIR)//self%refs
         if( self%l_scaling )then
             call self%rescale_cavgs(pool_refs, cavgsfname)
-            call self%rescale_cavgs(add2fbody(pool_refs, MRC_EXT, '_even'), add2fbody(cavgsfname, MRC_EXT, '_even'))
-            call self%rescale_cavgs(add2fbody(pool_refs, MRC_EXT, '_odd'),  add2fbody(cavgsfname, MRC_EXT, '_odd'))
+            call self%rescale_cavgs(add2fbody(pool_refs, MRC_EXT, '_even'), cavgs_body//'_even'//STK_EXT)
+            call self%rescale_cavgs(add2fbody(pool_refs, MRC_EXT, '_odd'),  cavgs_body//'_odd'//STK_EXT)
             call frcs%read(string(POOL_DIR)//FRCS_FILE)
             call frcs%pad(self%native_smpd, self%native_box)
             call frcs%write(frcsfname)
             call frcs%kill
         else
             call simple_copy_file(pool_refs, cavgsfname)
-            call simple_copy_file(add2fbody(pool_refs, MRC_EXT, '_even'), add2fbody(cavgsfname, MRC_EXT, '_even'))
-            call simple_copy_file(add2fbody(pool_refs, MRC_EXT, '_odd'),  add2fbody(cavgsfname, MRC_EXT, '_odd'))
+            call simple_copy_file(add2fbody(pool_refs, MRC_EXT, '_even'), cavgs_body//'_even'//STK_EXT)
+            call simple_copy_file(add2fbody(pool_refs, MRC_EXT, '_odd'),  cavgs_body//'_odd'//STK_EXT)
             call simple_copy_file(string(POOL_DIR)//FRCS_FILE, frcsfname)
         endif
         call pub%os_out%kill

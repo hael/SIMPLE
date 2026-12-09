@@ -945,12 +945,16 @@ contains
     ! expansion fails. The copies outlive pool 2D's retention of its publications, and are pruned
     ! with the quality folder (prune_quality_dirs).
     subroutine take_cavgs( self, set, stem )
+        use simple_defs_fname, only: STK_EXT
+        use simple_fileio,     only: strip_fext
         class(stream_stage_solve3D), intent(inout) :: self
         class(sp_project),           intent(inout) :: set
         class(string),               intent(in)    :: stem
+        character(len=5), parameter :: HALVES(2) = ['_even', '_odd ']
         type(string) :: stk, frcs, dir, stk_copy, frcs_copy, ext
+        type(string) :: half_body, src, dst
         real         :: smpd, mskdiam
-        integer      :: ncls
+        integer      :: ncls, i
         call set%get_cavgs_stk(stk, ncls, smpd, fail=.false.)
         if( ncls <= 0 .or. .not. file_exists(stk) ) THROW_HARD('no class averages in the export '//stem%to_char())
         call set%get_frcs(frcs, 'frc2D', fail=.false.)
@@ -962,10 +966,15 @@ contains
         frcs_copy = dir//'/'//basename(frcs)
         call simple_copy_file(stk,  stk_copy)
         call simple_copy_file(frcs, frcs_copy)
-        ! the even and odd halves beside it, which solve3D_cavgs reads
+        ! Older pool publications used .mrc for halves of a .mrcs stack.
         ext = string('.')//fname2ext(stk)
-        if( file_exists(add2fbody(stk, ext%to_char(), '_even')) ) call simple_copy_file(add2fbody(stk, ext%to_char(), '_even'), add2fbody(stk_copy, ext%to_char(), '_even'))
-        if( file_exists(add2fbody(stk, ext%to_char(), '_odd'))  ) call simple_copy_file(add2fbody(stk, ext%to_char(), '_odd'),  add2fbody(stk_copy, ext%to_char(), '_odd'))
+        do i = 1, size(HALVES)
+            half_body = strip_fext(stk)//trim(HALVES(i))
+            src = half_body//ext
+            dst = dir//'/'//basename(src)
+            if( ext == STK_EXT .and. .not. file_exists(src) ) src = half_body//MRC_EXT
+            if( file_exists(src) ) call simple_copy_file(src, dst)
+        enddo
         mskdiam = 0.
         call set%get_mskdiam('cavg', mskdiam)
         if( mskdiam > 0. )then
@@ -1089,6 +1098,7 @@ contains
     ! NCLS2D_FIRST classes with the pool's mask diameter, on the 3D jobs' resources, otherwise with
     ! solve2D's defaults. Each attempt starts afresh from here.
     subroutine start_solve2D_first( self )
+        use simple_defs_fname, only: FRCS_FILE
         class(stream_stage_solve3D), intent(inout) :: self
         type(cmdline) :: cline_job
         type(string)  :: cwd, dir
@@ -1108,6 +1118,8 @@ contains
         call simple_getcwd(cwd)
         dir = cwd//'/'//SOLVE2D_DIR
         call fresh_job_dir(dir, SOLVE2D_DIR) ! never the directory of a job left unfinished
+        ! A fresh solve2D starts at its first crop. The previous run's FRCs use its final crop.
+        call del_file(dir//'/'//FRCS_FILE)
         call self%spproj%write(dir//'/'//SOLVE2D_DIR//METADATA_EXT)
         call set_solve2D_route_cline(cline_job, SOLVE2D_DIR//METADATA_EXT, self%mskdiam)
         call self%set_job_resources(cline_job, .true.)

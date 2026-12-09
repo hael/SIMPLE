@@ -319,6 +319,7 @@ contains
     !> a publication's class averages and FRCs are copied into its quality folder and replace the
     !! stage's earlier ones, whose state volume stays; a publication without FRCs cannot be used
     subroutine test_take_cavgs()
+        use simple_fileio, only: fname_size
         class(stream_stage_solve3D), allocatable :: stage
         integer,                     parameter   :: NCLS_PUB = 4, NCLS_OLD = 2, BOX = 8
         type(cmdline)    :: cline
@@ -346,7 +347,8 @@ contains
         call simple_mkdir('pub')
         call write_stack(string('pub/00003_cavgs.mrcs'), NCLS_PUB)
         call write_stack(string('pub/00003_cavgs_even.mrcs'), NCLS_PUB)
-        call write_stack(string('pub/00003_cavgs_odd.mrcs'),  NCLS_PUB)
+        call write_stack(string('pub/00003_cavgs_even.mrc'), NCLS_OLD)
+        call write_stack(string('pub/00003_cavgs_odd.mrc'),  NCLS_PUB)
         call set%add_cavgs2os_out(string('pub/00003_cavgs.mrcs'), VOL_SMPD, 'cavg', mskdiam=150.)
         problem = stage%publication_problem(set)
         call assert_char('its FRCs are missing', problem%to_char(), 'a publication without FRCs cannot be used')
@@ -368,8 +370,10 @@ contains
         call assert_real(150., mskdiam, 1.e-4, 'with its mask diameter')
         call assert_int(NCLS_PUB, stage%spproj%os_cls2D%get_noris(), 'the classes stay the publication''s')
         call assert_true(stage%spproj%isthere_in_osout('vol', 1), 'the state volume stays')
-        call assert_true(file_exists(add2fbody(stk, '.mrcs', '_even')), 'the even half is copied beside them')
-        call assert_true(file_exists(add2fbody(stk, '.mrcs', '_odd')),  'and the odd half')
+        call assert_true(fname_size(add2fbody(stk, '.mrcs', '_even')) == fname_size(string('pub/00003_cavgs_even.mrcs')),&
+            &'the even half with the published stack extension takes precedence')
+        call assert_true(fname_size(add2fbody(stk, '.mrcs', '_odd')) == fname_size(string('pub/00003_cavgs_odd.mrc')),&
+            &'an older .mrc half is copied with the published stack extension')
         ! pool 2D removes its older publications
         call del_file('pub/00003_cavgs.mrcs')
         call del_file('pub/00003_frcs.bin')

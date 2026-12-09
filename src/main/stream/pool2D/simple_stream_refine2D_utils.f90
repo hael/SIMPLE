@@ -383,13 +383,18 @@ contains
 
     !> Removes the publication @p projfile and the class averages and FRCs written beside it.
     subroutine delete_pool_publication( projfile )
+        use simple_fileio, only: strip_fext
         class(string), intent(in) :: projfile
-        type(string) :: cavgsfname, frcsfname
+        type(string) :: cavgsfname, frcsfname, cavgs_body
         call pool_publication_names(projfile, cavgsfname, frcsfname)
+        cavgs_body = strip_fext(cavgsfname)
         call del_file(projfile)
         call del_file(cavgsfname)
-        call del_file(add2fbody(cavgsfname, MRC_EXT, '_even'))
-        call del_file(add2fbody(cavgsfname, MRC_EXT, '_odd'))
+        call del_file(cavgs_body//'_even'//STK_EXT)
+        call del_file(cavgs_body//'_odd'//STK_EXT)
+        ! Older pool publications used .mrc for their halves.
+        call del_file(cavgs_body//'_even'//MRC_EXT)
+        call del_file(cavgs_body//'_odd'//MRC_EXT)
         call del_file(frcsfname)
     end subroutine delete_pool_publication
 
