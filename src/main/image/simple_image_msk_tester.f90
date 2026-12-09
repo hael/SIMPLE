@@ -421,7 +421,7 @@ contains
     subroutine test_graphene_mask()
         integer, parameter :: BOX         = 160
         real,    parameter :: SMPD        = 0.358 ! Nyquist 0.716 A: all three bands inside
-        real,    parameter :: SMPD_COARSE = 0.7 ! Nyquist 1.4 A: only band 1 (2.14 A) inside
+        real,    parameter :: SMPD_COARSE = 0.7   ! Nyquist 1.4 A: only band 1 (2.14 A) inside
         write(*,'(A)') 'test_graphene_mask'
         call check_bands(SMPD, [GRAPHENE_BAND1, GRAPHENE_BAND2], 6, 'two bands inside Nyquist')
         call check_bands(SMPD, [GRAPHENE_BAND1, GRAPHENE_BAND2, GRAPHENE_BAND3], 9, 'three bands inside Nyquist')

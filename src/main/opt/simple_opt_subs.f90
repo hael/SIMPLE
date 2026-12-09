@@ -18,14 +18,14 @@ contains
     subroutine amoeba(p,y,pb,yb,ftol,func,fun_self,iter,itmax,nevals)
         real, intent(inout) :: p(:,:) !< the ndim+1 rows of p are ndim vec:s which are the vertices of the starting simplex
         !! the best point is put in slot 1 upon convergence
-        real,     intent(inout) :: y(:) !< must be pre-initialized to the values of func evaluated at the ndim+1 vertices (rows) of p
-        real,     intent(inout) :: pb(:) !< for updating the best point
-        real,     intent(inout) :: yb !< for updating the cost of best point
-        real,     intent(in)    :: ftol !< fractional convergence tolerance to be achieved in the function value (0.0005)
+        real,     intent(inout) :: y(:)     !< must be pre-initialized to the values of func evaluated at the ndim+1 vertices (rows) of p
+        real,     intent(inout) :: pb(:)    !< for updating the best point
+        real,     intent(inout) :: yb       !< for updating the cost of best point
+        real,     intent(in)    :: ftol     !< fractional convergence tolerance to be achieved in the function value (0.0005)
         class(*), intent(inout) :: fun_self !< self-pointer for cost function
-        integer,  intent(out)   :: iter !< number of exectuted iterations
-        integer,  intent(in)    :: itmax !< maximum number of iterations
-        integer,  intent(inout) :: nevals !< number of costfun evals counter
+        integer,  intent(out)   :: iter     !< number of exectuted iterations
+        integer,  intent(in)    :: itmax    !< maximum number of iterations
+        integer,  intent(inout) :: nevals   !< number of costfun evals counter
         procedure(costfun), pointer              :: func
         real,               parameter            :: tiny = 1.0e-10
         real,               dimension(size(p,2)) :: psum, pvtx

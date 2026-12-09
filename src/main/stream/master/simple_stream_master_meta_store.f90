@@ -60,35 +60,35 @@ private
 
 type :: stream_master_meta_store
     ! preprocessing
-    type(gui_metadata_stream_preprocess)       :: preprocess
-    type(gui_metadata_micrograph), allocatable :: preprocess_micrographs(:)
-    type(gui_metadata_histogram), allocatable  :: preprocess_histograms(:) ! astigmatism, CTF resolution, ice fraction
-    type(gui_metadata_timeplot), allocatable   :: preprocess_timeplots(:) ! astigmatism, CTF resolution, defocus, rate
+    type(gui_metadata_stream_preprocess)         :: preprocess
+    type(gui_metadata_micrograph),   allocatable :: preprocess_micrographs(:)
+    type(gui_metadata_histogram),    allocatable :: preprocess_histograms(:) ! astigmatism, CTF resolution, ice fraction
+    type(gui_metadata_timeplot),     allocatable :: preprocess_timeplots(:)  ! astigmatism, CTF resolution, defocus, rate
     ! optics assignment
     type(gui_metadata_stream_optics_assignment)  :: optics_assignment
     type(gui_metadata_optics_group), allocatable :: optics_groups(:)
     ! initial analysis: picking and initial analysis
-    type(gui_metadata_stream_picking)          :: initial_picking
-    type(gui_metadata_micrograph), allocatable :: initial_picking_micrographs(:)
-    type(gui_metadata_stream_initial_analysis) :: initial_analysis
-    type(gui_metadata_cavg2D), allocatable     :: initial_analysis_cavgs(:), initial_analysis_final_cavgs(:)
-    type(gui_metadata_vol3D)                   :: initial_analysis_vol3D
+    type(gui_metadata_stream_picking)            :: initial_picking
+    type(gui_metadata_micrograph),   allocatable :: initial_picking_micrographs(:)
+    type(gui_metadata_stream_initial_analysis)   :: initial_analysis
+    type(gui_metadata_cavg2D),       allocatable :: initial_analysis_cavgs(:), initial_analysis_final_cavgs(:)
+    type(gui_metadata_vol3D)                     :: initial_analysis_vol3D
     ! reference picking
-    type(gui_metadata_stream_picking)          :: reference_picking
-    type(gui_metadata_micrograph), allocatable :: reference_picking_micrographs(:)
-    type(gui_metadata_cavg2D), allocatable     :: reference_picking_cavgs(:)
+    type(gui_metadata_stream_picking)            :: reference_picking
+    type(gui_metadata_micrograph),   allocatable :: reference_picking_micrographs(:)
+    type(gui_metadata_cavg2D),       allocatable :: reference_picking_cavgs(:)
     ! particle sieving; no stage sends reference class averages, which the assembler takes
-    type(gui_metadata_stream_particle_sieving) :: particle_sieving
-    type(gui_metadata_cavg2D), allocatable     :: particle_sieving_cavgs(:), particle_sieving_ref_cavgs(:)
+    type(gui_metadata_stream_particle_sieving)   :: particle_sieving
+    type(gui_metadata_cavg2D),       allocatable :: particle_sieving_cavgs(:), particle_sieving_ref_cavgs(:)
     ! pool 2D
-    type(gui_metadata_stream_pool2D)       :: pool2D
-    type(gui_metadata_cavg2D), allocatable :: pool2D_cavgs(:)
-    type(gui_metadata_stream_snapshot)     :: pool2D_snapshot
-    type(gui_metadata_cavg2D), allocatable :: pool2D_snapshot_cavgs(:)
+    type(gui_metadata_stream_pool2D)             :: pool2D
+    type(gui_metadata_cavg2D),       allocatable :: pool2D_cavgs(:)
+    type(gui_metadata_stream_snapshot)           :: pool2D_snapshot
+    type(gui_metadata_cavg2D),       allocatable :: pool2D_snapshot_cavgs(:)
     ! multistate 3D
     type(gui_metadata_stream_solve3D_multistate) :: solve3D
-    type(gui_metadata_vol3D), allocatable        :: solve3D_vols(:)
-    type(gui_metadata_cavg2D), allocatable       :: solve3D_reprojtiles(:)
+    type(gui_metadata_vol3D),        allocatable :: solve3D_vols(:)
+    type(gui_metadata_cavg2D),       allocatable :: solve3D_reprojtiles(:)
     type(gui_metadata_stream_snapshot)           :: solve3D_snapshot
     logical                                      :: l_exists = .false.
   contains

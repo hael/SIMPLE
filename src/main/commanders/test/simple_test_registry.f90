@@ -17,25 +17,25 @@ integer, parameter :: ENTRY_GATE    = 1 !< a correctness gate, run by test=night
 integer, parameter :: ENTRY_PROFILE = 2 !< a robustness profile only, run by test=profile
 
 type :: test_entry
-    character(len=32)   :: name     = '' !< the CTest name
-    character(len=32)   :: prg      = '' !< simple_test_exec test=<prg>
-    character(len=64)   :: args     = '' !< the other keys of its command line
-    integer             :: nthr     = 1 !< OMP_NUM_THREADS of the entry
-    integer             :: nworkers = 0 !< worker processes it starts at its busiest
-    integer             :: wthr     = 0 !< OpenMP threads of each worker
-    integer             :: ncpu     = 1 !< peak CPU reservation
-    integer             :: deadline = 0 !< seconds, the CTest TIMEOUT
+    character(len=32)   :: name     = ''     !< the CTest name
+    character(len=32)   :: prg      = ''     !< simple_test_exec test=<prg>
+    character(len=64)   :: args     = ''     !< the other keys of its command line
+    integer             :: nthr     = 1      !< OMP_NUM_THREADS of the entry
+    integer             :: nworkers = 0      !< worker processes it starts at its busiest
+    integer             :: wthr     = 0      !< OpenMP threads of each worker
+    integer             :: ncpu     = 1      !< peak CPU reservation
+    integer             :: deadline = 0      !< seconds, the CTest TIMEOUT
     integer             :: kind     = ENTRY_GATE
-    character(len=1024) :: outputs  = '' !< blank-separated patterns relative to the run directory
-    real                :: mem_gb   = 0. !< peak resident memory (GiB), master and workers
-    real                :: disk_gb  = 0. !< what its run directory grows to (GiB)
+    character(len=1024) :: outputs  = ''     !< blank-separated patterns relative to the run directory
+    real                :: mem_gb   = 0.     !< peak resident memory (GiB), master and workers
+    real                :: disk_gb  = 0.     !< what its run directory grows to (GiB)
     logical             :: scales   = .true. !< its master threads follow nthr (a profile's thread count)
 end type test_entry
 
 ! the declared outputs of the one-thread workflows, below their workflow directory: maps, stacks, picked
 ! coordinates, FSC and sigma2 files, solve3D manifests, projects and orientation tables (the CTF text
 ! files hold absolute paths and the BENCH files timings, so they are not outputs)
-character(len=*),  parameter :: SIMWF = 'test_simulated_workflow_'
+character(len=*), parameter :: SIMWF = 'test_simulated_workflow_'
 character(len=48), parameter :: SIMWF_OUT(7) = [character(len=48) :: &
     &'/simulated_workflow/*/*.mrc', '/simulated_workflow/*/*.mrcs', '/simulated_workflow/*/*.box', &
     &'/simulated_workflow/*/*.bin', '/simulated_workflow/*/solve3D_manifest.txt', &
@@ -60,7 +60,7 @@ character(len=48), parameter :: PREPROC_OUT(8) = [character(len=48) :: '*.mrcs',
 character(len=80), parameter :: STREAM_CHAIN_OUT(2) = [character(len=80) :: &
     &'SIMPLE_TEST_stream_chains_*/test_stream_chain_sieve_*/truth_state*.mrc', &
     &'SIMPLE_TEST_stream_chains_*/test_stream_chain_movies_*/truth_state*.mrc']
-character(len=*),  parameter :: SINGLEWF     = 'test_single_workflow_'
+character(len=*), parameter :: SINGLEWF = 'test_single_workflow_'
 character(len=48), parameter :: SINGLEWF_OUT(9) = [character(len=48) :: &
     &'/*/*.mrc', '/final_results/*.mrc', '/*.mrc', '/*/*.bin', '/*/*.pdb', '/*/*_oris.txt', '/ptcls_oris.txt', &
     &'/*/*.simple', '/*.simple']

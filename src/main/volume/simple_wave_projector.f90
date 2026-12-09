@@ -14,7 +14,7 @@ use simple_rec_lattice,          only: rec_lattice, rec_fft_measured
 use simple_wave_imaging,         only: wave_imaging, WAVE_PROJECTION, WAVE_FIRST_BORN, WAVE_RYTOV, WAVE_MSLICE
 use simple_wave_multislice,      only: wave_multislice
 use, intrinsic :: iso_c_binding, only: c_float, c_float_complex
-!$ use omp_lib,               only: omp_get_max_threads, omp_get_thread_num, omp_in_parallel
+!$ use omp_lib,                  only: omp_get_max_threads, omp_get_thread_num, omp_in_parallel
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -34,32 +34,32 @@ end type pass_work
 !! regions, results independent of the threads (wave_model_policy.md, sections 3, 5 and 7)
 type, extends(rec_lattice) :: wave_projector
     private
-    integer              :: model        = 0
-    integer              :: kappa        = 0 !< -1, 0, +1 for ewald=neg, no, pos (projection: 0)
-    integer              :: osf          = 2 !< oversampling of the image formation
-    real                 :: gain         = 1.0 !< g = sqrt(dose a^2)
-    real                 :: bfac         = 0.0 !< B-factor of the lens envelope (A^2), unless per particle
-    integer              :: fft_nthreads = 1
-    type(image)          :: wimg !< persistent padded work image (keeps its FFTW plans)
-    complex, allocatable :: cmat_x(:,:,:) !< packed transform of the current volume
-    complex, allocatable :: cmat_d(:,:,:) !< packed transform of the search direction
-    real, allocatable    :: invenv(:,:,:) !< KB deapodisation of the native box
-    integer              :: nsym         = 1
-    real, allocatable    :: symmats(:,:,:) !< (3,3,nsym), symmats(:,:,1) = I
+    integer                            :: model        = 0
+    integer                            :: kappa        = 0   !< -1, 0, +1 for ewald=neg, no, pos (projection: 0)
+    integer                            :: osf          = 2   !< oversampling of the image formation
+    real                               :: gain         = 1.0 !< g = sqrt(dose a^2)
+    real                               :: bfac         = 0.0 !< B-factor of the lens envelope (A^2), unless per particle
+    integer                            :: fft_nthreads = 1
+    type(image)                        :: wimg           !< persistent padded work image (keeps its FFTW plans)
+    complex,               allocatable :: cmat_x(:,:,:)  !< packed transform of the current volume
+    complex,               allocatable :: cmat_d(:,:,:)  !< packed transform of the search direction
+    real,                  allocatable :: invenv(:,:,:)  !< KB deapodisation of the native box
+    integer                            :: nsym         = 1
+    real,                  allocatable :: symmats(:,:,:) !< (3,3,nsym), symmats(:,:,1) = I
     ! ---- particles ----
-    integer                            :: nptcls = 0
-    real, allocatable                  :: rotmats(:,:,:) !< (3,3,nptcls)
-    real, allocatable                  :: shifts(:,:) !< (2,nptcls), native pixels
-    real, allocatable                  :: curvs(:) !< (nptcls) paraboloid coefficient
-    type(ctfparams), allocatable       :: ctfparms(:) !< (nptcls), at the native sampling
-    real, allocatable                  :: wts(:) !< (nptcls) particle weights
-    real, allocatable                  :: bfacs(:) !< (nptcls) lens B-factors (A^2)
-    type(wave_imaging), allocatable    :: imgs(:) !< one per thread (the single-scatter models)
-    type(wave_multislice), allocatable :: ms(:) !< one per thread (multislice)
-    type(pass_work), allocatable       :: work(:) !< one per thread
+    integer                            :: nptcls       = 0
+    real,                  allocatable :: rotmats(:,:,:) !< (3,3,nptcls)
+    real,                  allocatable :: shifts(:,:)    !< (2,nptcls), native pixels
+    real,                  allocatable :: curvs(:)       !< (nptcls) paraboloid coefficient
+    type(ctfparams),       allocatable :: ctfparms(:)    !< (nptcls), at the native sampling
+    real,                  allocatable :: wts(:)         !< (nptcls) particle weights
+    real,                  allocatable :: bfacs(:)       !< (nptcls) lens B-factors (A^2)
+    type(wave_imaging),    allocatable :: imgs(:)        !< one per thread (the single-scatter models)
+    type(wave_multislice), allocatable :: ms(:)          !< one per thread (multislice)
+    type(pass_work),       allocatable :: work(:)        !< one per thread
     ! ---- gradient accumulator ----
-    complex, allocatable :: gacc(:,:,:)
-    logical              :: l_vol = .false., l_dir = .false., l_grad = .false., exists = .false.
+    complex,               allocatable :: gacc(:,:,:)
+    logical                            :: l_vol = .false., l_dir = .false., l_grad = .false., exists = .false.
   contains
     procedure          :: new
     procedure          :: set_sym
@@ -338,12 +338,12 @@ contains
 
     !> C_i of the current volume (l_dir = .false.) or of the direction (.true.): the rotated cube's spectrum
     subroutine spectrum_cube( self, i, l_dir, cube, phh, phk )
-        class(wave_projector), intent(in)  :: self
-        integer,               intent(in)  :: i
-        logical,               intent(in)  :: l_dir
-        complex,               intent(out) :: cube(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),&
+        class(wave_projector), intent(in) :: self
+        integer,               intent(in) :: i
+        logical,               intent(in) :: l_dir
+        complex, intent(out) :: cube(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),&
                                                   &-(self%Rnat-1):self%Rnat-1)
-        complex,               intent(in)  :: phh(self%lims2(1,1):self%lims2(1,2)), phk(self%lims2(2,1):self%lims2(2,2))
+        complex, intent(in) :: phh(self%lims2(1,1):self%lims2(1,2)), phk(self%lims2(2,1):self%lims2(2,2))
         complex, allocatable :: part(:,:,:)
         complex :: ph
         real    :: rot(3,3), scale

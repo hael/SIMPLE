@@ -10,22 +10,22 @@ private
 
 type strategy2D_alloc
     ! global parameters
-    real    :: power              = EXTR_POWER ! power for the sampling function
-    integer :: snhc_nrefs_bound   = 0 ! refine=snhc
-    integer :: snhc_smpl_ncls     = 0 !       =snhc_smpl
-    integer :: snhc_smpl_ninpl    = 0 !       =snhc_smpl
-    integer :: smpl_ninpl         = 0 !       =greedy_smpl
-    integer :: smpl_ncls          = 0 !       =greedy_smpl
-    real    :: shift_prior_sigma2 = 0. ! the shift prior's variance per axis (shift_prior=yes, the prob modes' refinement)
+    real                 :: power              = EXTR_POWER ! power for the sampling function
+    integer              :: snhc_nrefs_bound   = 0          ! refine=snhc
+    integer              :: snhc_smpl_ncls     = 0          !       =snhc_smpl
+    integer              :: snhc_smpl_ninpl    = 0          !       =snhc_smpl
+    integer              :: smpl_ninpl         = 0          !       =greedy_smpl
+    integer              :: smpl_ncls          = 0          !       =greedy_smpl
+    real                 :: shift_prior_sigma2 = 0.         ! the shift prior's variance per axis (shift_prior=yes, the prob modes' refinement)
     ! per class
     integer, allocatable :: cls_pops(:)
     ! per particle
     integer, allocatable :: srch_order(:,:)
     logical, allocatable :: do_inplsrch(:)
     ! per thread
-    real, allocatable    :: class_space_corrs(:,:) !< class vs. particle correlations
-    real, allocatable    :: class_space_best0(:,:) !< the stored shift's best over the rotations (the map's origin)
-    integer, allocatable :: class_space_inplinds(:,:) !< in-plane rotation indices
+    real,    allocatable :: class_space_corrs(:,:)          !< class vs. particle correlations
+    real,    allocatable :: class_space_best0(:,:)          !< the stored shift's best over the rotations (the map's origin)
+    integer, allocatable :: class_space_inplinds(:,:)       !< in-plane rotation indices
     complex, allocatable :: inpl_bank(:,:,:) !< shifted-particle memo of the in-plane insertion's row
 end type strategy2D_alloc
 
@@ -149,7 +149,7 @@ contains
         class(parameters), intent(in) :: params
         type(sp_project),  intent(in) :: spproj
         integer,           intent(in) :: which_iter
-        integer,           intent(in) :: nptcls ! # of particles in batch
+        integer,           intent(in) :: nptcls  ! # of particles in batch
         integer,           intent(in) :: pinds(nptcls)
         logical, optional, intent(in) :: l_order !< draw the stochastic search order (default); the probabilistic
         !! routes never read it and pass .false., so it is not drawn
@@ -193,7 +193,7 @@ contains
 
     !> the per-thread shifted-particle banks of the in-plane insertion, sized by the team the pass's regions run
     subroutine prep_strategy2D_inpl_bank( nrow, ncol )
-        !$ use omp_lib,   only: omp_get_max_threads
+        !$ use omp_lib, only: omp_get_max_threads
         integer, intent(in) :: nrow, ncol !< twice the number of shells of the band and pftsz + 1 (the bank's shape)
         integer :: nteam
         nteam = nthr_glob

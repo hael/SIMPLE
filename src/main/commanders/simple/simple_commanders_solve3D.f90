@@ -93,7 +93,7 @@ contains
         integer                 :: cavg_ldim(3), cavg_nimgs, final_nstates, fsc_box
         integer(timer_int_kind) :: t_stage
         real                    :: cavg_smpd
-        real                    :: eo_angdist, eo_state_overlap ! the last stage's even/odd agreement (-1: not measured)
+        real                    :: eo_angdist, eo_state_overlap       ! the last stage's even/odd agreement (-1: not measured)
         real                    :: eo_angdist_same, eo_angdist_median ! the angular distance over the halves in one state
         logical                 :: l_reseed, l_reseeded, l_collapsed
         if( cline%defined('part') )then
@@ -904,9 +904,9 @@ contains
         logical                :: l_state_continue
         logical                :: l_force_full_sampling
         logical                :: l_sticky_prev !< the previous stage refined a sticky subset (release_sticky_subset)
-        logical                :: l_starts !< stage 1 runs from several random starts (nstarts > 1)
-        logical                :: l_no2D !< the project carries no usable 2D solution (no classes, class averages or class FRCs): balance=none only
-        logical                :: l_virgin2D !< ptcl2D never searched: no 2D shifts to transfer
+        logical                :: l_starts      !< stage 1 runs from several random starts (nstarts > 1)
+        logical                :: l_no2D        !< the project carries no usable 2D solution (no classes, class averages or class FRCs): balance=none only
+        logical                :: l_virgin2D    !< ptcl2D never searched: no 2D shifts to transfer
         type(string)           :: frcs_probe
         integer                :: nthr_view
         integer                :: automsk_last_stage
@@ -922,7 +922,7 @@ contains
         ! vocabulary, so no command line can select it)
         integer,          allocatable :: members_frz(:) !< its membership: state per frozen-project row, 0 outside
         character(len=*), parameter   :: ADDON_DIAG_DIR  = 'addon_diag' !< addon_diag=yes: the cohort-only map
-        character(len=*), parameter   :: FROZEN_COPY_DIR = 'frozen' !< the frozen project's copy
+        character(len=*), parameter   :: FROZEN_COPY_DIR = 'frozen'     !< the frozen project's copy
         real(dp),         allocatable :: stage_seconds(:)
         type(solve3D_manifest)  :: man_addon
         type(project_superset)  :: superset

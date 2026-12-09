@@ -16,8 +16,8 @@ type :: flex_lattice_volume
     private
     integer              :: box    = 0
     real                 :: smpd   = 1.0
-    type(rec_lattice)    :: lat !< the padded lattice of the gather (geometry only, no support)
-    real, allocatable    :: u(:,:,:) !< (box,box,box) the model volume
+    type(rec_lattice)    :: lat         !< the padded lattice of the gather (geometry only, no support)
+    real,    allocatable :: u(:,:,:)    !< (box,box,box) the model volume
     complex, allocatable :: cmat(:,:,:) !< the padded transform of u / dep, the lattice's packed layout
     logical              :: l_prep = .false.
   contains

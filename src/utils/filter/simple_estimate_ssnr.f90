@@ -87,9 +87,9 @@ contains
 
     !> \brief  converts the FSC to the optimal low-pass filter
     subroutine fsc2optlp_sub( filtsz, corrs, filt, merged )
-        integer,           intent(in)  :: filtsz !< sz of filter
+        integer,           intent(in)  :: filtsz        !< sz of filter
         real,              intent(in)  :: corrs(filtsz) !< fsc plot (correlations)
-        real,              intent(out) :: filt(filtsz) !< output filter coefficients
+        real,              intent(out) :: filt(filtsz)  !< output filter coefficients
         logical, optional, intent(in)  :: merged
         logical :: l_merged
         l_merged = .false.
@@ -234,7 +234,7 @@ contains
     !! \param res resolution value
     subroutine get_resolution( corrs, res, fsc05, fsc0143 )
         real, intent(in)  :: corrs(:), res(:) !<  corrs Fourier shell correlation
-        real, intent(out) :: fsc05, fsc0143 !<  fsc05 resolution at FSC=0.5,  fsc0143 resolution at FSC=0.143
+        real, intent(out) :: fsc05, fsc0143   !<  fsc05 resolution at FSC=0.5,  fsc0143 resolution at FSC=0.143
         integer :: n, ires0143, ires05
         n        = size(corrs)
         ! Start the scan from the first shell that is above the 0.143 threshold.

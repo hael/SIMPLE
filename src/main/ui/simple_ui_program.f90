@@ -72,26 +72,26 @@ type :: ui_program
     type(string)                            :: help
     type(string)                            :: executable
     integer                                 :: visibility     = UI_VIS_DEVELOPER
-    type(ui_input_group), allocatable       :: groups(:)
+    type(ui_input_group),       allocatable :: groups(:)
     type(ui_requirement_group), allocatable :: requirements(:)
     ! image input/output
-    type(linked_list) :: img_ios
+    type(linked_list)                       :: img_ios
     ! file and directory input/output
-    type(linked_list) :: file_ios
+    type(linked_list)                       :: file_ios
     ! parameter input/output
-    type(linked_list) :: parm_ios
+    type(linked_list)                       :: parm_ios
     ! search controls
-    type(linked_list) :: srch_ctrls
+    type(linked_list)                       :: srch_ctrls
     ! filter controls
-    type(linked_list) :: filt_ctrls
+    type(linked_list)                       :: filt_ctrls
     ! mask controls
-    type(linked_list) :: mask_ctrls
+    type(linked_list)                       :: mask_ctrls
     ! computer controls
-    type(linked_list) :: comp_ctrls
+    type(linked_list)                       :: comp_ctrls
     ! sp_project required flag
-    logical :: sp_required = .true.
+    logical                                 :: sp_required    = .true.
     ! existence flag
-    logical :: exists = .false.
+    logical                                 :: exists         = .false.
   contains
     procedure          :: new
     procedure, private :: add_input_num

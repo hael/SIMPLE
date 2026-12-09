@@ -16,8 +16,8 @@ integer :: ft_map_lims(3,2)    = 0 ! Redundant Fourier limits
 integer :: ft_map_lims_nr(3,2) = 0 ! Non-redudant Fourier limits
 integer, allocatable :: ft_map_phys_addrh(:,:) ! Physical address along h-axis
 integer, allocatable :: ft_map_phys_addrk(:,:) ! Physical address along k-axis
-real,    allocatable :: ft_map_spafreqsq(:,:) ! Spatial frequency squared
-real,    allocatable :: ft_map_astigang(:,:) ! Angle of astigmatism
+real,    allocatable :: ft_map_spafreqsq(:,:)  ! Spatial frequency squared
+real,    allocatable :: ft_map_astigang(:,:)   ! Angle of astigmatism
 
 contains
 

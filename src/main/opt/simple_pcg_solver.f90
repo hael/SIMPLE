@@ -14,7 +14,7 @@ character(len=*), parameter :: PCG_STOP_INDEFINITE  = 'indefinite'
 real,             parameter :: PCG_XTOL             = 1.5e-2
 integer,          parameter :: PCG_RESID_REPLACE    = 25
 real,             parameter :: PCG_RHO_FLOOR_FRAC   = 1.0e-2
-real,             parameter :: PCG_RHO_SAMPLED_FRAC = 0.1 !< density below this fraction of its shell's measured mean is unmeasured
+real,             parameter :: PCG_RHO_SAMPLED_FRAC = 0.1   !< density below this fraction of its shell's measured mean is unmeasured
 integer,          parameter :: PCG_VEC_PAR_MIN      = 32768 !< vectors at least this long update with a team
 
 !> A client exposes its natural operator through contiguous rank-1 views. The
@@ -28,19 +28,19 @@ type, abstract :: pcg_operator
 end type pcg_operator
 
 type :: pcg_solver_options
-    integer :: maxits                        = 50
-    real    :: rtol                          = 1.0e-4
-    real    :: xtol                          = PCG_XTOL
-    integer :: residual_replace              = PCG_RESID_REPLACE
-    real    :: start_max_rel_residual        = -1.0
-    logical :: rescale_start                 = .false.
-    logical :: cold_restart                  = .false.
-    logical :: track_preconditioned_residual = .true.
-    logical :: mres_at_exit                  = .true. !< .false.: the exit iteration skips its preconditioner
+    integer           :: maxits                        = 50
+    real              :: rtol                          = 1.0e-4
+    real              :: xtol                          = PCG_XTOL
+    integer           :: residual_replace              = PCG_RESID_REPLACE
+    real              :: start_max_rel_residual        = -1.0
+    logical           :: rescale_start                 = .false.
+    logical           :: cold_restart                  = .false.
+    logical           :: track_preconditioned_residual = .true.
+    logical           :: mres_at_exit                  = .true. !< .false.: the exit iteration skips its preconditioner
     !! application, MRES is the iteration before's
-    logical           :: record_history = .true.
-    integer           :: verbose        = 0
-    character(len=96) :: tag            = 'PCG'
+    logical           :: record_history                = .true.
+    integer           :: verbose                       = 0
+    character(len=96) :: tag                           = 'PCG'
 end type pcg_solver_options
 
 !> Solver facts shared by reconstruction and coupled FLEX solves. The

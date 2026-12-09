@@ -263,7 +263,7 @@ contains
         class(sp_project), intent(in)  :: project
         integer,           intent(in)  :: state
         character(len=*),  intent(out) :: message
-        character(len=32),         parameter   :: MASK_FBODIES(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
+        character(len=32), parameter :: MASK_FBODIES(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
             &ORDER_ENVMASK_FBODY]
         type(string),              allocatable :: names(:)
         character(len=LONGSTRLEN), allocatable :: size_lines(:)

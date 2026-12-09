@@ -32,7 +32,7 @@ contains
 
     !>   for finding closest element in an ordered list
     pure subroutine find_real( arr, n, x, j, dist1 )
-        integer, intent(in)  :: n !< size of list
+        integer, intent(in)  :: n         !< size of list
         real,    intent(in)  :: arr(n), x !< list and search value
         real,    intent(out) :: dist1
         integer, intent(out) :: j
@@ -50,7 +50,7 @@ contains
 
     !>   for finding closest element in an ordered list
     pure subroutine find_int( arr, n, x, j, dist1 )
-        integer, intent(in)  :: n !< size of list
+        integer, intent(in)  :: n         !< size of list
         integer, intent(in)  :: arr(n), x !< list and search value
         integer, intent(out) :: dist1
         integer, intent(out) :: j
@@ -364,7 +364,7 @@ contains
     ! between arr(j) and arr(j+1). arr(1:n) must be monotonic, either increasing or decreasing.
     ! j=0 or j=n is returned to indicate that x is out of range, from numerical recepies
     pure function locate_int( arr, n, x ) result( j )
-        integer, intent(in) :: n !< size of list
+        integer, intent(in) :: n         !< size of list
         integer, intent(in) :: arr(n), x !< list and search value
         integer :: jl, jm, ju, j
         jl = 0 ! initialize lower

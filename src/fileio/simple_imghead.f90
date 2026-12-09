@@ -46,8 +46,8 @@ integer, parameter :: MRC_NVERSION_20141       = 20141
 
 type ImgHead
     private
-    integer                      :: length !< length (in bytes) of the header
-    integer(kind=1), allocatable :: byte_array(:) !< array of bytes
+    integer                      :: length           !< length (in bytes) of the header
+    integer(kind=1), allocatable :: byte_array(:)    !< array of bytes
     logical                      :: exists = .false. !< to indicate existence
   contains
     ! polymorphic constructor
@@ -99,53 +99,53 @@ type ImgHead
 end type ImgHead
 
 type, extends(ImgHead) :: MrcImgHead
-    integer :: nx !< number of columns (fastest changing in map)
-    integer :: ny !< number of rows
-    integer :: nz !< number of sections (slowest changing in map)
-    integer :: mode !< data type: 0 image: signed 8-bit bytes range -128 to 127
+    integer           :: nx           !< number of columns (fastest changing in map)
+    integer           :: ny           !< number of rows
+    integer           :: nz           !< number of sections (slowest changing in map)
+    integer           :: mode         !< data type: 0 image: signed 8-bit bytes range -128 to 127
     !!            1 image: 16-bit halfwords
     !!            2 image: 32-bit reals (DEFAULT MODE)
     !!            3 transform: complex 16-bit integers
     !!            4 transform: complex 32-bit reals (THIS WOULD BE THE DEFAULT FT MODE)
     !!           12 image: IEEE 754 binary16 reals
-    integer           :: nxstart !< number of first column in map (default = 0)
-    integer           :: nystart !< number of first row in map
-    integer           :: nzstart !< number of first section in map
-    integer           :: mx !< number of intervals along x
-    integer           :: my !< number of intervals along y
-    integer           :: mz !< number of intervals along z
-    real              :: cella1 !< cell dims in angstroms
+    integer           :: nxstart      !< number of first column in map (default = 0)
+    integer           :: nystart      !< number of first row in map
+    integer           :: nzstart      !< number of first section in map
+    integer           :: mx           !< number of intervals along x
+    integer           :: my           !< number of intervals along y
+    integer           :: mz           !< number of intervals along z
+    real              :: cella1       !< cell dims in angstroms
     real              :: cella2
     real              :: cella3
-    real              :: cellb1 !< cell angles in degrees
+    real              :: cellb1       !< cell angles in degrees
     real              :: cellb2
     real              :: cellb3
-    integer           :: mapc !< axis corresponding to columns  (1,2,3 for x,y,z)
-    integer           :: mapr !< axis corresponding to rows     (1,2,3 for x,y,z)
-    integer           :: maps !< axis corresponding to sections (1,2,3 for x,y,z)
-    real              :: dmin !< minimum density value
-    real              :: dmax !< maximum density value
-    real              :: dmean !< mean density value
-    integer           :: ispg !< space group number 0 or 1 (default=1)
-    integer           :: nsymbt !< number of bytes used for symmetry data (0 or 80)
-    integer           :: extra !< extra space used for anything - 0 by default
-    integer           :: nversion !< MRC format version (word 28)
-    integer           :: originx !< origin in x used for transforms
-    integer           :: originy !< origin in y used for transforms
-    integer           :: originz !< origin in z used for transforms
-    character(len=4)  :: map !< character string 'map' to identify file type
-    integer           :: machst !< machine stamp
-    real              :: rms !< rms deviation of map from mean density
-    integer           :: nlabl !< number of labels being used
+    integer           :: mapc         !< axis corresponding to columns  (1,2,3 for x,y,z)
+    integer           :: mapr         !< axis corresponding to rows     (1,2,3 for x,y,z)
+    integer           :: maps         !< axis corresponding to sections (1,2,3 for x,y,z)
+    real              :: dmin         !< minimum density value
+    real              :: dmax         !< maximum density value
+    real              :: dmean        !< mean density value
+    integer           :: ispg         !< space group number 0 or 1 (default=1)
+    integer           :: nsymbt       !< number of bytes used for symmetry data (0 or 80)
+    integer           :: extra        !< extra space used for anything - 0 by default
+    integer           :: nversion     !< MRC format version (word 28)
+    integer           :: originx      !< origin in x used for transforms
+    integer           :: originy      !< origin in y used for transforms
+    integer           :: originz      !< origin in z used for transforms
+    character(len=4)  :: map          !< character string 'map' to identify file type
+    integer           :: machst       !< machine stamp
+    real              :: rms          !< rms deviation of map from mean density
+    integer           :: nlabl        !< number of labels being used
     character(len=80) :: label(NLABL) !< 10 80-character text labels
 end type MrcImgHead
 
 type, extends(ImgHead) :: TiffImgHead
     type(c_ptr) :: fhandle          = c_null_ptr !< file handle
     type(c_ptr) :: StripBuffer_cptr = c_null_ptr !< buffer
-    integer     :: nx               = 0 !< number of columns
-    integer     :: ny               = 0 !< number of rows
-    integer     :: nz               = 0 !< number of frames
+    integer     :: nx               = 0          !< number of columns
+    integer     :: ny               = 0          !< number of rows
+    integer     :: nz               = 0          !< number of frames
     integer     :: BitsPerSample    = 0
     integer     :: SamplesPerPixel  = 0
     integer     :: SampleFormat     = 0
@@ -154,69 +154,69 @@ type, extends(ImgHead) :: TiffImgHead
     integer     :: StripSize        = 0
     integer     :: MinVal           = 0
     integer     :: MaxVal           = 0
-    logical     :: isTiled          = .true. !< tiled is not supported
-    real        :: pixsiz           = 0. !< ??
+    logical     :: isTiled          = .true.     !< tiled is not supported
+    real        :: pixsiz           = 0.         !< ??
 end type TiffImgHead
 
 type, extends(ImgHead) :: SpiImgHead
     ! All SPIDER image files consist of unformatted, direct access records.
     ! Each record contains NX 4-byte words which are stored as floating point numbers.
-    real(kind=4) :: nz !< (1) Number of slices (planes) in volume (=1 for an image)
-    real(kind=4) :: ny !< (2) Number of rows per slice
-    real(kind=4) :: irec !< (3) Total number of records (including header records) in each image
+    real(kind=4) :: nz       !< (1) Number of slices (planes) in volume (=1 for an image)
+    real(kind=4) :: ny       !< (2) Number of rows per slice
+    real(kind=4) :: irec     !< (3) Total number of records (including header records) in each image
     !! of a simple image or stacked image file
-    real(kind=4) :: iform !< (5) File type specifier:   1 = 2D image
+    real(kind=4) :: iform    !< (5) File type specifier:   1 = 2D image
     !!                             3 = 3D volume
     !!                           -11 = 2D Fourier odd
     !!                           -12 = 2D Fourier even
     !!                           -21 = 3D Fourier odd
     !!                           -22 = 3D Fourier even
-    real(kind=4) :: imami !< (6) Maximum/minimum flag = 0 when the file is created, and = 1 when
+    real(kind=4) :: imami    !< (6) Maximum/minimum flag = 0 when the file is created, and = 1 when
     !! the maximum, minimum, average, and standard deviation have been computed
     !! and stored into this header record (see following locations)
-    real(kind=4) :: fmax !< (7) Maximum data value
-    real(kind=4) :: fmin !< (8) Minimum data value
-    real(kind=4) :: av !< (9) Average data value
-    real(kind=4) :: sig !< (10) Standard deviation of data. A value of -1.0 or 0.0 indicates that
+    real(kind=4) :: fmax     !< (7) Maximum data value
+    real(kind=4) :: fmin     !< (8) Minimum data value
+    real(kind=4) :: av       !< (9) Average data value
+    real(kind=4) :: sig      !< (10) Standard deviation of data. A value of -1.0 or 0.0 indicates that
     !! SIG has not been computed
-    real(kind=4) :: nx !< (12) Number of pixels (samples) per line
-    real(kind=4) :: labrec !< (13) Number of records in file header (label)
-    real(kind=4) :: iangle !< (14) Flag that following three tilt angles are present
-    real(kind=4) :: phi !< (15) Tilt angle: phi (See note #2 below)
-    real(kind=4) :: theta !< (16) Tilt angle: theta
-    real(kind=4) :: gamma !< (17) Tilt angle: gamma (also called psi)
-    real(kind=4) :: xoff !< (18) X translation
-    real(kind=4) :: yoff !< (19) Y translation
-    real(kind=4) :: zoff !< (20) Z translation
-    real(kind=4) :: scale !< (21) Scale factor
-    real(kind=4) :: labbyt !< (22) Total number of bytes in header
-    real(kind=4) :: lenbyt !< (23) Record length in bytes
-    real(kind=4) :: istack !< (24) istack has a value of 0 in simple 2D or 3D (non-stack) files. In an
+    real(kind=4) :: nx       !< (12) Number of pixels (samples) per line
+    real(kind=4) :: labrec   !< (13) Number of records in file header (label)
+    real(kind=4) :: iangle   !< (14) Flag that following three tilt angles are present
+    real(kind=4) :: phi      !< (15) Tilt angle: phi (See note #2 below)
+    real(kind=4) :: theta    !< (16) Tilt angle: theta
+    real(kind=4) :: gamma    !< (17) Tilt angle: gamma (also called psi)
+    real(kind=4) :: xoff     !< (18) X translation
+    real(kind=4) :: yoff     !< (19) Y translation
+    real(kind=4) :: zoff     !< (20) Z translation
+    real(kind=4) :: scale    !< (21) Scale factor
+    real(kind=4) :: labbyt   !< (22) Total number of bytes in header
+    real(kind=4) :: lenbyt   !< (23) Record length in bytes
+    real(kind=4) :: istack   !< (24) istack has a value of 0 in simple 2D or 3D (non-stack) files. In an
     !! "image stack" there is one overall stack header followed by a stack of images, in which
     !! each image has its own image header. A value of >0 in this position in the overall stack
     !! header indicates a stack of images. A value of <0 in this position in the overall stack
     !! header indicates an indexed stack of images
-    real(kind=4) :: maxim !< (26) only used in the overall header for a stacked image file. There, this position
+    real(kind=4) :: maxim    !< (26) only used in the overall header for a stacked image file. There, this position
     !! contains the number of the highest image currently used in the stack. This number is
     !! updated, if necessary, when an image is added or deleted from the stack
-    real(kind=4) :: imgnum !< (27) Position is only used in a stacked image header. There, it contains the number of
+    real(kind=4) :: imgnum   !< (27) Position is only used in a stacked image header. There, it contains the number of
     !! the current image or zero if this image is unused
     real(kind=4) :: lastindx !< (28) Position is only used in overall header of indexed stacks. There, this position is the
     !! highest index location currently in use
-    real(kind=4) :: kangle !< (31) Flag that additional rotation angles follow in header.
+    real(kind=4) :: kangle   !< (31) Flag that additional rotation angles follow in header.
     !! 1 = one additional angle set is present, 2 = two additional angle sets
-    real(kind=4) :: phi1 !< (32) angle
-    real(kind=4) :: theta1 !< (33) angle
-    real(kind=4) :: psi1 !< (34) angle
-    real(kind=4) :: phi2 !< (35) angle
-    real(kind=4) :: theta2 !< (36) angle
-    real(kind=4) :: psi2 !< (37) angle
-    real(kind=4) :: pixsiz !< (38) pixel size (Angstroms)
-    real(kind=4) :: ev !< (39) electron voltage
-    real(kind=4) :: proj !< (40) project number
-    real(kind=4) :: mic !< (41) micrograph number
-    real(kind=4) :: num !< (42) micrograph window number
-    real(kind=4) :: glonum !< (43) global image number
+    real(kind=4) :: phi1     !< (32) angle
+    real(kind=4) :: theta1   !< (33) angle
+    real(kind=4) :: psi1     !< (34) angle
+    real(kind=4) :: phi2     !< (35) angle
+    real(kind=4) :: theta2   !< (36) angle
+    real(kind=4) :: psi2     !< (37) angle
+    real(kind=4) :: pixsiz   !< (38) pixel size (Angstroms)
+    real(kind=4) :: ev       !< (39) electron voltage
+    real(kind=4) :: proj     !< (40) project number
+    real(kind=4) :: mic      !< (41) micrograph number
+    real(kind=4) :: num      !< (42) micrograph window number
+    real(kind=4) :: glonum   !< (43) global image number
 end type SpiImgHead
 
 contains
@@ -225,9 +225,9 @@ contains
 
     !>  \brief  create an imghead object
     subroutine new( self, ldim, length )
-        class(ImgHead), target, intent(inout) :: self !< instance
+        class(ImgHead), target, intent(inout) :: self    !< instance
         integer, optional,      intent(in)    :: ldim(3) !< logical dims of image
-        integer, optional,      intent(in)    :: length !< length of the header record.
+        integer, optional,      intent(in)    :: length  !< length of the header record.
         integer :: llength
         call self%kill
         select type( self )
@@ -1437,10 +1437,10 @@ contains
 
     !>  \brief  is for finding logical dimension and number of particles in stack
     subroutine find_ldim_nptcls( fname, ldim, nptcls, doprint, formatchar )
-        class(string),              intent(in)  :: fname !< filename
-        integer,                    intent(out) :: ldim(3) !< logical dimension
-        integer,                    intent(out) :: nptcls !< number of particles
-        logical, optional,          intent(in)  :: doprint !< do print or not
+        class(string),              intent(in)  :: fname      !< filename
+        integer,                    intent(out) :: ldim(3)    !< logical dimension
+        integer,                    intent(out) :: nptcls     !< number of particles
+        logical, optional,          intent(in)  :: doprint    !< do print or not
         character(len=1), optional, intent(in)  :: formatchar !< input format
         real             :: smpd_ignore
         integer          :: iform
@@ -1486,7 +1486,7 @@ contains
 
     !>  \brief  is for explicitly reading sampling distance from an image header
     real function find_img_smpd( fname, formatchar ) result( smpd )
-        class(string),              intent(in) :: fname !< filename
+        class(string),              intent(in) :: fname      !< filename
         character(len=1), optional, intent(in) :: formatchar !< input format
         integer          :: ldim(3), nptcls, iform
         character(len=1) :: form
@@ -1514,9 +1514,9 @@ contains
 
     !>  \brief  is for checking logical dimension and number of particles in stack
     logical function has_ldim_nptcls( fname, ldim, nptcls )
-        class(string), intent(in) :: fname !< filename
+        class(string), intent(in) :: fname   !< filename
         integer,       intent(in) :: ldim(3) !< expected logical dimension
-        integer,       intent(in) :: nptcls !< number of expected particles
+        integer,       intent(in) :: nptcls  !< number of expected particles
         integer :: ldim_found(3), nptcls_found
         call find_ldim_nptcls( fname, ldim_found, nptcls_found )
         if( ldim_found(1) /= ldim(1) .or. ldim_found(2) /= ldim(2) )then

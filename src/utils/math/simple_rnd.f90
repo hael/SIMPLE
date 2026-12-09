@@ -75,11 +75,11 @@ logical        :: l_run_seed_cached = .false.
 ! any of them changes every probabilistic trajectory and bumps RND_KEYED_VERSION.
 integer,        parameter :: RND_KEYED_VERSION = 1
 integer,        parameter :: RND_KEY_NLANES    = 9
-integer(int64), parameter :: RND_MASK32        = 4294967295_int64 !< 2^32 - 1
-integer(int64), parameter :: RND_MIX_C1        = 569420461_int64 !< 0x21f0aaad, the mixer's first multiplier (lowbias32)
-integer(int64), parameter :: RND_MIX_C2        = 1935289751_int64 !< 0x735a2d97, its second
-integer(int64), parameter :: RND_LANE_A0       = 1779033703_int64 !< 0x6a09e667, the first lane's initial value (fractional part of sqrt 2)
-integer(int64), parameter :: RND_LANE_B0       = 1359893119_int64 !< 0x510e527f, the second lane's (fractional part of sqrt 11)
+integer(int64), parameter :: RND_MASK32        = 4294967295_int64     !< 2^32 - 1
+integer(int64), parameter :: RND_MIX_C1        = 569420461_int64      !< 0x21f0aaad, the mixer's first multiplier (lowbias32)
+integer(int64), parameter :: RND_MIX_C2        = 1935289751_int64     !< 0x735a2d97, its second
+integer(int64), parameter :: RND_LANE_A0       = 1779033703_int64     !< 0x6a09e667, the first lane's initial value (fractional part of sqrt 2)
+integer(int64), parameter :: RND_LANE_B0       = 1359893119_int64     !< 0x510e527f, the second lane's (fractional part of sqrt 11)
 real(dp),       parameter :: RND_TWO53         = 9007199254740992._dp !< 2^53
 ! the families of section 4.3
 integer, parameter :: RND_FAM_SAMPLE = 1 !< the sample (the project owner's draws: particle 0, the sampler's ordinal)
@@ -99,7 +99,7 @@ integer, parameter :: RND_SCOPE_STRIDE = 16
 
 !> the key of one draw (section 4.2); a field the family has no use for stays 0
 type :: rnd_key
-    integer(int64) :: seed      = 0_int64 !< the run's seed (SIMPLE_SEED)
+    integer(int64) :: seed      = 0_int64           !< the run's seed (SIMPLE_SEED)
     integer        :: version   = RND_KEYED_VERSION !< the generator's schema version
     integer        :: scope     = 0 !< the logical pass: rnd_scope(program, pass)
     integer        :: iteration = 0 !< which_iter within the scope
@@ -465,7 +465,7 @@ contains
 
     function greedy_sampling_prealloc( pvec, pvec_sorted, sorted_inds, nsmpl_ub, nsmpl_lb_in ) result( which )
         use simple_math, only: hpsort
-        real,              intent(in)    :: pvec(:) !< probabilities
+        real,              intent(in)    :: pvec(:)        !< probabilities
         real,              intent(inout) :: pvec_sorted(:) !< sorted probabilities
         integer,           intent(inout) :: sorted_inds(:)
         integer,           intent(in)    :: nsmpl_ub

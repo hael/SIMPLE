@@ -1,6 +1,6 @@
 !@descr: flex_pca: the fit engine: one master loop for single, paired and worker fits, the distributed round, the probe part codec and its reduces
 submodule (simple_flex_probe_fit) simple_flex_probe_fit_engine
-!$ use omp_lib, only: omp_get_max_threads
+!$ use omp_lib,                only: omp_get_max_threads
 use simple_core_module_api,    only: del_file, dtiny, fclose, file_exists, fileiochk, fopen, logfhandle, &
     &simple_rename, tic, timer_int_kind, toc
 use simple_flex_pca_stages,    only: flex_stage_request, PCA_STAGE_PROBE, PCA_STAGE_FULLSET

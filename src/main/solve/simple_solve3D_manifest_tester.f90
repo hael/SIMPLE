@@ -74,8 +74,8 @@ contains
         type(solve3D_manifest),     intent(inout) :: man
         type(sp_project),           intent(inout) :: spproj
         integer,                    intent(in)    :: nstates
-        character(len=*), optional, intent(in)    :: vol1 !< the starting-volume input (a path)
-        character(len=*), optional, intent(in)    :: bundle !< an add-on's carried bundle manifest
+        character(len=*), optional, intent(in)    :: vol1     !< the starting-volume input (a path)
+        character(len=*), optional, intent(in)    :: bundle   !< an add-on's carried bundle manifest
         integer, optional,          intent(in)    :: nu_stage !< the nu_stage given on the run's command line
         integer, optional,          intent(in)    :: gold_std_stage
         type(cmdline) :: cl

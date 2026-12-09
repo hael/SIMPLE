@@ -1,10 +1,10 @@
 !@descr: particle batch preparation helpers for matcher workflows
 module simple_matcher_ptcl_batch
 use simple_pftc_srch_api
-use simple_builder,         only: builder
-use simple_matcher_ptcl_io, only: prepimgbatch, ptcl_read_session, killimgbatch, &
+use simple_builder,                only: builder
+use simple_matcher_ptcl_io,        only: prepimgbatch, ptcl_read_session, killimgbatch, &
     &records_open, record_slot, put_record
-!$ use omp_lib, only: omp_get_max_threads
+!$ use omp_lib,                    only: omp_get_max_threads
 use simple_matcher_2Dprep,         only: prepimg4align, prepimg4align_cropped, prepimg4align_cart, ptcl_on_disk
 use simple_cartft_calc,            only: cartft_calc
 use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_read_header
@@ -404,7 +404,7 @@ contains
         class(builder),           intent(inout) :: build
         integer,                  intent(in)    :: nptcls_here
         integer,                  intent(in)    :: pinds(nptcls_here)
-        class(ptcl_read_session), intent(inout) :: reads !< the read session of the pass
+        class(ptcl_read_session), intent(inout) :: reads     !< the read session of the pass
         class(image), optional,   intent(inout) :: ptcl_imgs(nptcls_here)
         class(image),             intent(inout) :: ptcl_match_imgs(:)
         class(image),             intent(inout) :: ptcl_match_imgs_pad(:)

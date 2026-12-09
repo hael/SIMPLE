@@ -23,22 +23,22 @@ public :: run_all_rec_halfset_tests
 integer, parameter :: TRUTH_VOLUME_BOX = 24
 integer, parameter :: BOX              = TRUTH_VOLUME_BOX
 integer, parameter :: NBLOBS           = 4
-real,    parameter :: CTRS(3,NBLOBS) = reshape([&
+real, parameter :: CTRS(3,NBLOBS) = reshape([&
     &-5.0, -3.0,  2.0, &
     & 4.0,  5.0, -3.0, &
     & 0.0, -6.0, -5.0, &
     & 3.0, -2.0,  6.0], [3,NBLOBS])
-real,    parameter :: SIGMAS(NBLOBS)   = [2.0, 2.5, 1.8, 2.2]
-real,    parameter :: AMPS(NBLOBS)     = [1.0, 0.8, 0.6, 0.5]
-real,    parameter :: SMPD             = 1.5
-real,    parameter :: LAMBDA           = 1.e-3
-real,    parameter :: MSKRAD           = 10.
-real,    parameter :: OBS_SNR          = 0.5
-integer, parameter :: EVEN_SEED        = 20260815
-integer, parameter :: ODD_SEED         = 20260816
-integer, parameter :: MAXITS           = 40
-integer, parameter :: N_LOW_SHELLS     = 3
-integer, parameter :: N_HIGH_SHELLS    = 3
+real,    parameter :: SIGMAS(NBLOBS) = [2.0, 2.5, 1.8, 2.2]
+real,    parameter :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
+real,    parameter :: SMPD           = 1.5
+real,    parameter :: LAMBDA         = 1.e-3
+real,    parameter :: MSKRAD         = 10.
+real,    parameter :: OBS_SNR        = 0.5
+integer, parameter :: EVEN_SEED      = 20260815
+integer, parameter :: ODD_SEED       = 20260816
+integer, parameter :: MAXITS         = 40
+integer, parameter :: N_LOW_SHELLS   = 3
+integer, parameter :: N_HIGH_SHELLS  = 3
 ! carried unchanged from the standalone half-set test (2b39155e1), not derived; CLEAN_CORR_MIN below is not
 real(dp), parameter :: SNR_RELTOL     = 0.12_dp
 real(dp), parameter :: NOISE_CORR_TOL = 0.08_dp

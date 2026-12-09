@@ -53,7 +53,7 @@ type, extends(optimizer) :: opt_lbfgsb
     integer               :: isave(44)
     real(dp)              :: f
     real(dp)              :: dsave(24)
-    integer, allocatable  :: nbd(:), iwa(:)
+    integer,  allocatable :: nbd(:), iwa(:)
     real(dp), allocatable :: l(:), u(:), g(:), wa(:)
     logical               :: exists = .false.
   contains
@@ -83,9 +83,9 @@ contains
     !>  \brief  nonlinear conjugate gradient minimizer
     subroutine lbfgsb_minimize( self, spec, fun_self, lowest_cost )
         use simple_opt_spec, only: opt_spec
-        class(opt_lbfgsb), intent(inout) :: self !< instance
-        class(opt_spec),   intent(inout) :: spec !< specification
-        class(*),          intent(inout) :: fun_self !< self-pointer for cost function
+        class(opt_lbfgsb), intent(inout) :: self        !< instance
+        class(opt_spec),   intent(inout) :: spec        !< specification
+        class(*),          intent(inout) :: fun_self    !< self-pointer for cost function
         real,              intent(out)   :: lowest_cost !< minimum function value
         integer :: ithr
         if ( (.not. associated(spec%costfun) ).and.( .not. associated(spec%costfun_8)) ) then

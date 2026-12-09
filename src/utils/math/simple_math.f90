@@ -110,7 +110,7 @@ contains
     !>   to put the which element (if it exists) last in the array,
     !!         swapping it with its present position
     subroutine put_last( which, arr )
-        integer, intent(in)    :: which !< index
+        integer, intent(in)    :: which  !< index
         integer, intent(inout) :: arr(:) !< array for modification
         integer :: pos, i, sz
         sz = size(arr)
@@ -273,9 +273,9 @@ contains
 
     !>   implements the sortmeans algorithm
     subroutine sortmeans( dat, maxits, means, labels )
-        real,                 intent(in)  :: dat(:) !< array for input
-        integer,              intent(in)  :: maxits !< limit sort
-        real,                 intent(out) :: means(:) !< array for output
+        real,                 intent(in)  :: dat(:)    !< array for input
+        integer,              intent(in)  :: maxits    !< limit sort
+        real,                 intent(out) :: means(:)  !< array for output
         integer, allocatable, intent(out) :: labels(:) !< labels for output
         logical, allocatable :: mask(:)
         real,    allocatable :: dat_sorted(:)
@@ -405,10 +405,10 @@ contains
     ! Source https://www.mathworks.com/help/stats/hierarchical-clustering.html#bq_679x-10
     subroutine hac_med_thres( distmat, distthres, labels, medoids, pops )
         real,                 intent(in)    :: distmat(:,:) ! distance matrix
-        real,                 intent(in)    :: distthres ! distance threshold for class merging
-        integer, allocatable, intent(inout) :: labels(:) ! cluster labels
-        integer, allocatable, intent(inout) :: medoids(:) ! cluster medoids
-        integer, allocatable, intent(inout) :: pops(:) ! cluster populations
+        real,                 intent(in)    :: distthres    ! distance threshold for class merging
+        integer, allocatable, intent(inout) :: labels(:)    ! cluster labels
+        integer, allocatable, intent(inout) :: medoids(:)   ! cluster medoids
+        integer, allocatable, intent(inout) :: pops(:)      ! cluster populations
         logical, allocatable :: available(:), outliers(:)
         integer :: N, i, icls, jcls, cnt, ncls, sz_dim1, sz_dim2, loc(1)
         real    :: d
@@ -502,10 +502,10 @@ contains
 
     ! Source https://www.mathworks.com/help/stats/hierarchical-clustering.html#bq_679x-10
     subroutine hac_1d( vec, thresh, labels, centroids, populations )
-        real,                 intent(in)  :: vec(:) ! input vector
-        real,                 intent(in)  :: thresh ! threshold for class merging
-        integer,              intent(out) :: labels(:) ! labels of the elements in vec
-        real, allocatable,    intent(out) :: centroids(:) ! centroids of the classes
+        real,                 intent(in)  :: vec(:)         ! input vector
+        real,                 intent(in)  :: thresh         ! threshold for class merging
+        integer,              intent(out) :: labels(:)      ! labels of the elements in vec
+        real, allocatable,    intent(out) :: centroids(:)   ! centroids of the classes
         integer, allocatable, intent(out) :: populations(:) ! number of elements belonging to each class
         real,    allocatable :: mat(:,:) ! matrix that contains the distances
         logical, allocatable :: mask(:), outliers(:)
@@ -828,10 +828,10 @@ contains
     end function quadri
 
     subroutine create_hist_vector( x, n, xhist, yhist )
-        real,    intent(in)    :: x(:) ! data
-        integer, intent(in)    :: n ! number of intervals
+        real,    intent(in)    :: x(:)         ! data
+        integer, intent(in)    :: n            ! number of intervals
         real,    intent(inout) :: xhist(0:n-1) ! discretization of the values
-        integer, intent(inout) :: yhist(n) ! number of occurences
+        integer, intent(inout) :: yhist(n)     ! number of occurences
         integer :: i, j
         real    :: xmin, xmax, dx
         xmin  = minval(x)
@@ -1122,9 +1122,9 @@ contains
 
     !>   4 shifting variables
     subroutine shft(a,b,c,d)
-        real, intent(out)   :: a !< new pos 1
+        real, intent(out)   :: a   !< new pos 1
         real, intent(inout) :: b,c !< pos 2 and 3
-        real, intent(in)    :: d !< pos4
+        real, intent(in)    :: d   !< pos4
         a = b
         b = c
         c = d

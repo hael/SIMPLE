@@ -30,16 +30,16 @@ private
 
 real,    parameter :: MOLDIAMS_PICK(6) = [20., 100., 200., 300., 400., 500.] ! diameter bin edges (A), also picksegdiam's diameters
 integer, parameter :: NBINS            = size(MOLDIAMS_PICK) - 1
-real,    parameter :: SMPD_SHRINK1     = 4.0 ! sampling of the segmentation; its 2x erosion is added back to the diameters
-real,    parameter :: SIGMA_CRIT       = 3. ! accepted-bin threshold on the absolute robust z-score of the bin mean
-real,    parameter :: BOXFAC_MAX       = 1.5 ! box expansion factor at very small diameters
-real,    parameter :: BOXFAC_MIN       = 1.0 ! floor expansion factor
+real,    parameter :: SMPD_SHRINK1     = 4.0  ! sampling of the segmentation; its 2x erosion is added back to the diameters
+real,    parameter :: SIGMA_CRIT       = 3.   ! accepted-bin threshold on the absolute robust z-score of the bin mean
+real,    parameter :: BOXFAC_MAX       = 1.5  ! box expansion factor at very small diameters
+real,    parameter :: BOXFAC_MIN       = 1.0  ! floor expansion factor
 real,    parameter :: BOXFAC_DECAY_PX  = 400. ! the factor reaches BOXFAC_MIN at this diameter in pixels
 
 type :: segdiam_bin_picker
     private
     logical :: accepted_bins(NBINS) = .false.
-    integer :: box                  = 0 ! box size (px) written to the box files
+    integer :: box                  = 0  ! box size (px) written to the box files
     real    :: mskdiam              = 0. ! mask diameter (A) for that box; 0 when the box was supplied
     logical :: l_bins_set           = .false.
   contains

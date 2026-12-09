@@ -13,7 +13,7 @@ private
 #include "simple_local_flags.inc"
 
 type :: gui_metadata_base
-    integer :: meta_type     = 0 ! integer tag identifying the concrete subtype (see simple_gui_metadata_types)
+    integer :: meta_type     = 0       ! integer tag identifying the concrete subtype (see simple_gui_metadata_types)
     logical :: l_initialized = .false. ! set by new(), cleared by kill()
     logical :: l_assigned    = .false. ! set by derived-type setters once data has been populated
   contains

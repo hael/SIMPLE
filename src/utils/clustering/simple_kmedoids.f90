@@ -9,8 +9,8 @@ private
 
 type kmedoids
     private
-    real, pointer        :: ptr_dmat(:,:) => null()
-    real, allocatable    :: dists2meds(:,:)
+    real,    pointer     :: ptr_dmat(:,:) => null()
+    real,    allocatable :: dists2meds(:,:)
     integer              :: n             = 0, ncls=0
     integer              :: i_medoid_glob = 0
     integer, allocatable :: i_medoids(:), cls_labels(:), cls_pops(:)

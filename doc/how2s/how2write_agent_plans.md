@@ -368,6 +368,7 @@ Defaults taken without a question: ...
 
 ## 7. Common rules and stop conditions
 <no new parameter; no floor relaxed; fix as you go with a table row first>
+<code comments are self-contained: none cites this plan, a decision, a section or any other document>
 <stops: ...; gates no ruling may waive: ...>
 
 ## 8. Phases
@@ -404,6 +405,7 @@ Defaults taken without a question: ...
 | "User-owned validation" section | Never closed, in every case |
 | Deleting the notes of removed code | No record of the largest removed experiment (2D SGD) |
 | Process weight instead of an endpoint | The heaviest and the lightest record both rejected within weeks |
+| Numbered decisions cited in code comments | Two runs left "decision 44", "section 6 of the plan" and the plan's path in the code; 532 comment lines of 214 sources cited a document on 2026-12-09 (`mlx_backend_polar_matching`) |
 
 ## 12. What this rests on
 

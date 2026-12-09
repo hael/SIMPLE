@@ -10,7 +10,7 @@ private
 type :: ori
     private
     real        :: pparms(N_PTCL_ORIPARAMS) = 0. !< hardcoded per-particle parameters (see simple_defs_ori)
-    type(hash)  :: htab !< hash table for dynamic parameters
+    type(hash)  :: htab  !< hash table for dynamic parameters
     type(chash) :: chtab !< hash table for filenames etc.
     logical     :: is_ptcl                  = .false. !< to indicate whether the info is of particle kind
     logical     :: existence                = .false. !< to indicate existence
@@ -586,9 +586,9 @@ contains
 
     !>  \brief  for generating a random Euler angle neighbour to o_prev
     subroutine rnd_euler_near( self, o_prev, athres, eullims )
-        class(ori), intent(inout) :: self !< instance
-        class(ori), intent(in)    :: o_prev !< template ori
-        real,       intent(in)    :: athres !< Euler angle threshold in degrees
+        class(ori), intent(inout) :: self         !< instance
+        class(ori), intent(in)    :: o_prev       !< template ori
+        real,       intent(in)    :: athres       !< Euler angle threshold in degrees
         real,       intent(inout) :: eullims(3,2) !< Euler angle limits
         real :: euls(3)
         euls(1) = o_prev%e1get()
@@ -607,10 +607,10 @@ contains
     end subroutine rnd_euler_near
 
     subroutine rnd_euler_near_projinpl( self, o_prev, athres_proj, athres_inpl, eullims )
-        class(ori), intent(inout) :: self !< instance
+        class(ori), intent(inout) :: self   !< instance
         class(ori), intent(in)    :: o_prev !< template ori
         real,       intent(in)    :: athres_proj, athres_inpl !< Euler angle thresholds in degrees
-        real,       intent(inout) :: eullims(3,2) !< Euler angle limits
+        real,       intent(inout) :: eullims(3,2)             !< Euler angle limits
         real :: euls(3)
         euls(1) = o_prev%e1get()
         euls(2) = o_prev%e2get()
@@ -628,7 +628,7 @@ contains
     end subroutine rnd_euler_near_projinpl
 
     subroutine rnd_euler_offset( self, uni_thres, eullims )
-        class(ori), intent(inout) :: self !< instance
+        class(ori), intent(inout) :: self         !< instance
         real,       intent(in)    :: uni_thres(3)
         real,       intent(inout) :: eullims(3,2) !< Euler angle limits
         real :: euls(3)
@@ -650,7 +650,7 @@ contains
     !>  \brief  for generating random ori
     subroutine rnd_ori( self, trs, eullims )
         class(ori),     intent(inout) :: self
-        real, optional, intent(in)    :: trs !< threshold
+        real, optional, intent(in)    :: trs          !< threshold
         real, optional, intent(inout) :: eullims(3,2) !< Euler angles
         real :: x, y, z
         if( present(trs) )then

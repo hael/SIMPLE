@@ -18,10 +18,10 @@ integer, parameter :: OPEN_TO_WRITE = 2
 type :: nrtxtfile
     private
     integer      :: funit         = 0 !< FILE*
-    type(string) :: fname !< filename
+    type(string) :: fname             !< filename
     integer      :: recs_per_line = 0 !< recordings per line
     integer      :: ndatalines    = 0 !< # lines
-    integer      :: access_type !< read/write
+    integer      :: access_type       !< read/write
   contains
     procedure          :: new
     procedure          :: readNextDataLine
@@ -38,13 +38,13 @@ contains
 
     subroutine new( self, fname, access_type, wanted_recs_per_line )
         class(nrtxtfile),  intent(inout) :: self
-        class(string),     intent(in)    :: fname !< filename
+        class(string),     intent(in)    :: fname       !< filename
         integer,           intent(in)    :: access_type !< Either OPEN_TO_READ or OPEN_TO_WRITE
         integer, optional, intent(in)    :: wanted_recs_per_line
         character(len=XLONGSTRLEN) :: buffer !< will hold a line from the file
         integer                    :: recs_on_curr_line
         integer                    :: tot_nr_of_recs, tmpunit
-        integer                    :: ios !< ios is negative if an end of record condition is encountered or if
+        integer                    :: ios    !< ios is negative if an end of record condition is encountered or if
         !! an endfile condition was detected. It is positive if an error was
         !! detected. ios is zero otherwise.
         character(len=512) :: io_msg

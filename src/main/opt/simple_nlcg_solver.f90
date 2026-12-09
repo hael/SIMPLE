@@ -25,12 +25,12 @@ type, abstract :: nlcg_objective
 end type nlcg_objective
 
 type :: nlcg_solver_options
-    integer           :: maxits         = 4 !< iterations (each one full gradient pass)
-    real              :: gtol           = 0.0 !< stop when |Pg|/|Pg_0| falls below; 0 runs maxits
+    integer           :: maxits         = 4      !< iterations (each one full gradient pass)
+    real              :: gtol           = 0.0    !< stop when |Pg|/|Pg_0| falls below; 0 runs maxits
     logical           :: refine_step    = .true. !< refine the Gauss-Newton step by a parabola on the subset
-    real              :: tmin_frac      = 0.1 !< the refined step stays within [tmin_frac, tmax_frac] t0
+    real              :: tmin_frac      = 0.1    !< the refined step stays within [tmin_frac, tmax_frac] t0
     real              :: tmax_frac      = 3.0
-    integer           :: max_backtracks = 3 !< halvings of a step that raised the loss
+    integer           :: max_backtracks = 3      !< halvings of a step that raised the loss
     integer           :: verbose        = 0
     character(len=96) :: tag            = 'NLCG'
 end type nlcg_solver_options
@@ -42,10 +42,10 @@ type :: nlcg_solver_outcome
     integer               :: backtracks      = 0
     real(dp)              :: initial_loss    = 0.0_dp
     real(dp)              :: final_loss      = 0.0_dp
-    real(dp), allocatable :: loss_history(:) !< L after each iteration
-    real(dp), allocatable :: step_history(:) !< the step taken
-    real(dp), allocatable :: gn_step_history(:) !< the Gauss-Newton step t0
-    real(dp), allocatable :: grad_history(:) !< |Pg|/|Pg_0| after each iteration
+    real(dp), allocatable :: loss_history(:)     !< L after each iteration
+    real(dp), allocatable :: step_history(:)     !< the step taken
+    real(dp), allocatable :: gn_step_history(:)  !< the Gauss-Newton step t0
+    real(dp), allocatable :: grad_history(:)     !< |Pg|/|Pg_0| after each iteration
   contains
     procedure :: kill => nlcg_solver_outcome_kill
 end type nlcg_solver_outcome

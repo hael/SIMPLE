@@ -3,8 +3,11 @@
 
 Neighboring declarations with the same layout share columns for the type,
 attributes or intent, and ::. Components of a derived type share one :: column.
-Single-entity initializers align within the run. Separate inline comments from
-the code with one space.
+Single-entity initializers align within the run. Components align their type,
+attributes and ::, also across a group comment. Trailing comments of neighbouring
+declarations share a column when their code lengths lie within COMMENT_SPREAD;
+any other inline comment follows its code after one space. A continued
+declaration is a run of its own. An OpenMP-guarded import joins the imports.
 
 Usage: align_fortran_decls.py [--indent] [--check] [--quiet] [file ...]
   no file: every tracked .f90 outside src/extlibs
@@ -35,13 +38,19 @@ SCOPE_WORDS = frozenset(['abstract', 'interface', 'type', 'contains', 'program',
 NOT_PROC = ('end', 'call', 'use', 'procedure', 'generic', 'final', 'private', 'public')
 # Compare changed lines with strings (including doubled quotes) and comments intact.
 TOKENS = re.compile(r"""'(?:''|[^'])*(?:'|$)|"(?:""|[^"])*(?:"|$)|!.*|\w+|::|=>|//|\*\*|/=|==|<=|>=|\S""")
-USE_ONLY = re.compile(r'^( *)(use\b(?:\s*,\s*(?:non_intrinsic|intrinsic)\s*::|\s*::)?\s*\w+\s*,)\s*(only)\s*:(.*)$', re.I)
+USE_ONLY = re.compile(r'^( *)((?:!\$ *)?use\b(?:\s*,\s*(?:non_intrinsic|intrinsic)\s*::|\s*::)?\s*\w+\s*,)\s*(only)\s*:(.*)$', re.I)
 UNIT_START = re.compile(r'^(?:module\s+\w+\s*(?:!.*)?$|submodule\s*\(|program\s+\w+)', re.I)
 UNIT_END = re.compile(r'^end\s*(?:(?:sub)?module|program)\b', re.I)
 TYPE_DEF = re.compile(r'^type\b(?:\s*[:,]|\s+(?!is\b)\w+)', re.I)
 CONTAINS = re.compile(r'^contains\b', re.I)
 FINDENT_FLAGS = ['-ifree', '-i4', '-m4', '-s8', '-c4', '-C4', '-k4', '-K',
                  '--align_paren=0', '--openmp=0', '-l0', '-M0']
+
+
+def tokens(line):
+    """a line's tokens; an OpenMP-guarded import is read as the statement behind its sentinel"""
+    guarded = re.match(r'^\s*!\$\s*(use\b.*)$', line, re.I)
+    return ['!$'] + TOKENS.findall(guarded.group(1)) if guarded else TOKENS.findall(line)
 
 
 def preprocessor_lines(lines):
@@ -134,7 +143,10 @@ class Decl(object):
         intent = [k for k, a in enumerate(alist) if a.lower().startswith('intent(')]
         if component:
             self.kind = 'component'
-            self.cell1, self.cell2 = ', '.join([typ] + alist), None
+            if alist:
+                self.cell1, self.cell2 = typ + ',', ', '.join(alist)
+            else:
+                self.cell1, self.cell2 = typ, None
         elif intent:
             self.kind = 'D'
             k = intent[0]
@@ -205,6 +217,32 @@ def format_table(table):
     return code
 
 
+COMMENT_SPREAD = 12
+
+
+def comment_columns(rows):
+    """the column each row's code is padded to before its trailing comment: neighbouring commented rows whose
+    code lengths lie within COMMENT_SPREAD of each other share one column; a longer row keeps its own."""
+    out = [n for n, _ in rows]
+    group = []
+
+    def flush():
+        col = max([rows[k][0] for k in group] or [0])
+        for k in group:
+            out[k] = col
+        del group[:]
+
+    for k, (n, commented) in enumerate(rows):
+        if not commented:
+            continue
+        lens = [rows[j][0] for j in group] + [n]
+        if group and max(lens) - min(lens) > COMMENT_SPREAD:
+            flush()
+        group.append(k)
+    flush()
+    return out
+
+
 def align_imports(lines, statements, protected):
     """Align only: across adjacent imports at the same indentation."""
     def import_row(first):
@@ -244,16 +282,17 @@ def reformat(text):
     space_trailing_comments(lines, protected)
     stmts = statement_ranges(lines)
     align_imports(lines, stmts, protected)
-    stack, cur = [], []
+    stack, cur, skipped = [], [], set()
 
     def close():
-        for _, group in groupby(cur, key=lambda d: d.kind):
+        for _, group in groupby(cur, key=lambda d: (d.kind, d.first if d.last > d.first else -1)):
             table = list(group)
             code = format_table(table)
-            for d, line in zip(table, code):
+            pad = comment_columns([(len(c), bool(d.comment) and d.first == d.last) for d, c in zip(table, code)])
+            for d, line, col in zip(table, code, pad):
                 old = lines[d.first]
                 if d.comment:
-                    line += ' ' + d.comment
+                    line = line.ljust(col) + ' ' + d.comment
                 lines[d.first] = line + ('\r' if old.endswith('\r') else '')
         cur.clear()
 
@@ -263,6 +302,9 @@ def reformat(text):
         word = _FIRST_WORD.match(code)
         word = word.group(1).lower() if word else ''
         if first in protected or (word not in SCOPE_WORDS and not (word == 'end' and _END_SCOPE.match(code))):
+            if stack and stack[-1] == 'type' and raw.lstrip().startswith('!') and first not in protected:
+                skipped.add(first)
+                continue
             close()
             continue
         probe = ' '.join(blank_strings(lines[k]).split('!')[0].strip().rstrip('&').strip()
@@ -275,7 +317,10 @@ def reformat(text):
         if top in ('proc', 'type', 'module'):
             d = parse_decl(lines, first, last, component=(top == 'type'))
         if d is not None:
-            if cur and (cur[-1].last + 1 != first or cur[-1].indent != d.indent):
+            prev = cur[-1].last + 1 if cur else first
+            while prev in skipped:
+                prev += 1
+            if cur and (prev != first or cur[-1].indent != d.indent):
                 close()
             cur.append(d)
             continue
@@ -334,7 +379,7 @@ def main(argv):
         # Compare those lines verbatim after allowing the verified comment gap.
         space_trailing_comments(old_lines, preprocessor_lines(old_lines))
         if len(new_lines) != len(old_lines) or any(
-                (a.lstrip().startswith('&') and a.lstrip() != b.lstrip()) or TOKENS.findall(a) != TOKENS.findall(b)
+                (a.lstrip().startswith('&') and a.lstrip() != b.lstrip()) or tokens(a) != tokens(b)
                 for a, b in zip(old_lines, new_lines) if a != b):
             sys.stderr.write('refused (source tokens, comments or declaration order changed): %s\n' % f)
             return 2

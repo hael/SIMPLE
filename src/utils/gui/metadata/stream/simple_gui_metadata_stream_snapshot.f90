@@ -22,10 +22,10 @@ type, extends(gui_metadata_base) :: gui_metadata_stream_snapshot
     private
     character(len=LONGSTRLEN) :: snapshot_filename                     = '' ! project file name for the snapshot
     integer                   :: id                                    = 0
-    integer                   :: snapshot_nptcls                       = 0 ! number of particles in the snapshot
-    integer                   :: snapshot_time                         = 0 ! Unix timestamp when the snapshot was written
-    integer                   :: nstates                               = 0 ! number of selected states (3D)
-    integer                   :: states(MAX_STATES_SOLVE3D_MULTISTATE) = 0 ! the selected states (3D)
+    integer                   :: snapshot_nptcls                       = 0  ! number of particles in the snapshot
+    integer                   :: snapshot_time                         = 0  ! Unix timestamp when the snapshot was written
+    integer                   :: nstates                               = 0  ! number of selected states (3D)
+    integer                   :: states(MAX_STATES_SOLVE3D_MULTISTATE) = 0  ! the selected states (3D)
   contains
     procedure :: kill    => kill_override
     procedure :: set

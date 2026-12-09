@@ -18,19 +18,19 @@ use simple_shiftmap_srch,           only: setup_shiftmap_srch, shiftmap_srch
 use simple_pose_student_align,      only: pose_student_align, pose_align_result
 use simple_test_polar_fixture,      only: rotate_half_ring, shift_args
 use simple_test_utils
-!$ use omp_lib,                only: omp_get_thread_num
+!$ use omp_lib, only: omp_get_thread_num
 implicit none
 private
 public :: run_all_pose_student_align_tests
 
 character(len=*), parameter :: PHANTOM     = 'tmp_pose_student_align_tester_phantom.mrc'
-integer,          parameter :: NREFS       = 4 !< the references: two mirror pairs
-integer,          parameter :: NPTCLS      = 12 !< the particles: three per reference
-integer,          parameter :: NTEAM       = 4 !< the team of the thread check
+integer,          parameter :: NREFS       = 4            !< the references: two mirror pairs
+integer,          parameter :: NPTCLS      = 12           !< the particles: three per reference
+integer,          parameter :: NTEAM       = 4            !< the team of the thread check
 integer,          parameter :: MIRR(NREFS) = [3, 4, 1, 2] !< each reference's mirror partner
-real,             parameter :: TRS         = 2. !< the window (pixels): the planted shifts lie beyond it
-real,             parameter :: SHSIG       = 3. !< the prior width (A): a disk of 9 A, 6 px at 1.5 A per pixel
-real,             parameter :: SH_TOL      = 0.25 !< the recovered shift's tolerance (pixels)
+real,             parameter :: TRS         = 2.           !< the window (pixels): the planted shifts lie beyond it
+real,             parameter :: SHSIG       = 3.           !< the prior width (A): a disk of 9 A, 6 px at 1.5 A per pixel
+real,             parameter :: SH_TOL      = 0.25         !< the recovered shift's tolerance (pixels)
 
 real, allocatable, target :: sigma2_fix(:,:) !< the fixture's unit noise spectra: the calculator points at them
 

@@ -37,23 +37,23 @@ public :: stream_resources, stream_resources_from_env
 private
 
 ! the defaults
-integer, parameter :: PREPROCESS_NTHR          = 4 ! per preprocessing job
+integer, parameter :: PREPROCESS_NTHR          = 4  ! per preprocessing job
 integer, parameter :: PREPROCESS_NPARTS        = 16 ! preprocessing jobs at once
 integer, parameter :: OPTICS_NTHR              = 1
 integer, parameter :: INITIAL_ANALYSIS_NTHR    = 32 ! the initial analysis' own process (in-process picking)
 integer, parameter :: INITIAL_ANALYSIS_NTHR2D  = 16 ! its 2D jobs and its sieve's chunks
 integer, parameter :: INITIAL_ANALYSIS_NTHR3D  = 16 ! its 3D job and reprojection
-integer, parameter :: INITIAL_ANALYSIS_NPARTS  = 1 ! parts of its 2D and 3D jobs
-integer, parameter :: INITIAL_ANALYSIS_NCHUNKS = 4 ! its sieve's chunks at once
+integer, parameter :: INITIAL_ANALYSIS_NPARTS  = 1  ! parts of its 2D and 3D jobs
+integer, parameter :: INITIAL_ANALYSIS_NCHUNKS = 4  ! its sieve's chunks at once
 integer, parameter :: REFPICK_NTHR             = 8
 integer, parameter :: REFPICK_NPARTS           = 8
 integer, parameter :: SIEVE_NTHR               = 16 ! per chunk job
-integer, parameter :: SIEVE_NCHUNKS            = 4 ! chunks at once
+integer, parameter :: SIEVE_NCHUNKS            = 4  ! chunks at once
 integer, parameter :: POOL2D_NTHR              = 8
 integer, parameter :: POOL2D_NPARTS            = 6
-integer, parameter :: SOLVE3D_NTHR             = 8 ! the 3D stage's own process
-integer, parameter :: SOLVE3D_NTHR3D           = 8 ! per 3D job
-integer, parameter :: SOLVE3D_NPARTS3D         = 8 ! parts of each 3D job
+integer, parameter :: SOLVE3D_NTHR             = 8  ! the 3D stage's own process
+integer, parameter :: SOLVE3D_NTHR3D           = 8  ! per 3D job
+integer, parameter :: SOLVE3D_NPARTS3D         = 8  ! parts of each 3D job
 
 !> The resources of every stage and of its jobs
 type :: stream_resources

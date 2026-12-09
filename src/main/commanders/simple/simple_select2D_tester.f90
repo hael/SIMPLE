@@ -23,10 +23,10 @@ public :: run_all_select2D_tests
 
 integer,          parameter :: NCLS        = 6
 integer,          parameter :: NPTCLS      = 40
-integer,          parameter :: HIDDEN      = 4 ! pop 0: not shown, always written 0
-integer,          parameter :: DESELECTED  = 2 ! the class the session deselects first
-integer,          parameter :: DESELECTED2 = 5 ! and the one the second save deselects as well
-integer,          parameter :: ZERO_PTCL   = 3 ! state 0 in class 3, which stays selected
+integer,          parameter :: HIDDEN      = 4  ! pop 0: not shown, always written 0
+integer,          parameter :: DESELECTED  = 2  ! the class the session deselects first
+integer,          parameter :: DESELECTED2 = 5  ! and the one the second save deselects as well
+integer,          parameter :: ZERO_PTCL   = 3  ! state 0 in class 3, which stays selected
 integer,          parameter :: BOX         = 32 ! parameters refuses a box under 26 (prg=selection reads it from stk)
 real,             parameter :: SMPD        = 2.0
 integer,          parameter :: CLASSES(5)  = [1, 2, 3, 5, 6]

@@ -14,7 +14,7 @@ use simple_rnd,                    only: rnd_scope_key, ran3, RND_PROG_REFINE3D,
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_test_utils
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
-!$ use omp_lib,             only: omp_set_num_threads, omp_get_max_threads, omp_get_num_procs, omp_get_num_threads, omp_get_wtime
+!$ use omp_lib,            only: omp_set_num_threads, omp_get_max_threads, omp_get_num_procs, omp_get_num_threads, omp_get_wtime
 implicit none
 private
 public :: run_all_polarft_corr_tests

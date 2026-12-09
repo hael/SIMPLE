@@ -27,10 +27,10 @@ end type opt_lm
 
 !> the spec's cost over its box; spec and fun_self are valid during minimize only
 type, extends(lm_problem) :: spec_problem
-    class(opt_spec), pointer :: spec     => null()
-    class(*), pointer        :: fun_self => null()
-    real(dp), allocatable    :: x(:), trial(:), lower(:), upper(:)
-    logical                  :: bounded  = .false.
+    class(opt_spec), pointer     :: spec     => null()
+    class(*),        pointer     :: fun_self => null()
+    real(dp),        allocatable :: x(:), trial(:), lower(:), upper(:)
+    logical                      :: bounded  = .false.
   contains
     procedure :: eval       => spec_problem_eval
     procedure :: limit_step => spec_problem_limit_step

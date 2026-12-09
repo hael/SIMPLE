@@ -25,16 +25,16 @@ private
 type :: eul_prob_marginal
     private
     integer                  :: nrefs  = 0, nrots = 0, kin = 0, i_first = 0, i_last = -1
-    real(dp), allocatable    :: lnz(:,:) !< (nrefs, i_first:i_last) ln of the in-plane partition sum
-    real(dp), allocatable    :: pen(:,:) !< (nrefs, i_first:i_last) the view weight's shift-prior term
-    real, allocatable        :: dmin(:,:) !< (nrefs, i_first:i_last) its row's minimum
-    real, allocatable        :: sh(:,:,:) !< (2, nrefs, i_first:i_last) the shift its row was last computed at
-    real, allocatable        :: temp(:) !< (i_first:i_last) the physical temperature (0 for the argmin)
-    integer, allocatable     :: nin(:) !< (i_first:i_last) the in-plane rows kept
-    integer, allocatable     :: refs(:,:) !< (kin, i_first:i_last) their references, in descending marginal mass
-    real, allocatable        :: rows(:,:,:) !< (nrots, kin, i_first:i_last) their in-plane posteriors
-    real, allocatable        :: wrow(:,:), wcdf(:,:) !< (nrots, nthr) per thread: a row, the draw's work
-    complex(sp), allocatable :: bank(:,:,:) !< (pftsz+1, nk, nthr) per thread: the shifted particle
+    real(dp),    allocatable :: lnz(:,:)    !< (nrefs, i_first:i_last) ln of the in-plane partition sum
+    real(dp),    allocatable :: pen(:,:)    !< (nrefs, i_first:i_last) the view weight's shift-prior term
+    real,        allocatable :: dmin(:,:)   !< (nrefs, i_first:i_last) its row's minimum
+    real,        allocatable :: sh(:,:,:)   !< (2, nrefs, i_first:i_last) the shift its row was last computed at
+    real,        allocatable :: temp(:)     !< (i_first:i_last) the physical temperature (0 for the argmin)
+    integer,     allocatable :: nin(:)      !< (i_first:i_last) the in-plane rows kept
+    integer,     allocatable :: refs(:,:)   !< (kin, i_first:i_last) their references, in descending marginal mass
+    real,        allocatable :: rows(:,:,:) !< (nrots, kin, i_first:i_last) their in-plane posteriors
+    real,        allocatable :: wrow(:,:), wcdf(:,:) !< (nrots, nthr) per thread: a row, the draw's work
+    complex(sp), allocatable :: bank(:,:,:)          !< (pftsz+1, nk, nthr) per thread: the shifted particle
     logical                  :: exists = .false.
   contains
     procedure :: new

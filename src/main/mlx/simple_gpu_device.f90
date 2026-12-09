@@ -22,7 +22,7 @@ private
 ! a size or count the library does not report is -1, a name it does not report empty
 type :: gpu_device
     private
-    character(len=:), allocatable :: backend ! 'Metal', 'CUDA', 'CPU only' or 'none'
+    character(len=:), allocatable :: backend          ! 'Metal', 'CUDA', 'CPU only' or 'none'
     character(len=:), allocatable :: name, architecture
     character(len=:), allocatable :: library, runtime ! mlx-fortran's build and MLX's runtime, for the log
     character(len=:), allocatable :: why ! what the probe found missing, empty when nothing

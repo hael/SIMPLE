@@ -30,9 +30,9 @@ end type gui_comm_args
 ! end never destroys the mutexes the outer one still uses.
 type(gui_comm_args),        target, save :: gui_comm_args_inst
 type(gui_metadata_project), target, save :: gui_project_metadata_inst
-type(c_pthread_t),          save         :: comm_thread_inst ! the worker thread, when remote_active
+type(c_pthread_t),          save         :: comm_thread_inst        ! the worker thread, when remote_active
 logical,                    save         :: remote_active = .false. ! the worker thread runs
-integer,                    save         :: ncomms_active = 0 ! communicators active in the process
+integer,                    save         :: ncomms_active = 0       ! communicators active in the process
 
 public :: gui_communicator
 private

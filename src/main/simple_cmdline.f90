@@ -31,7 +31,7 @@ type cmdline
     private
     type(cmdarg)               :: cmds(MAX_CMDARGS)
     character(len=KEYLEN)      :: checker(MAX_CMDARGS)
-    character(len=XLONGSTRLEN) :: entire_line !! PATH_MAX is 4096 https://github.com/torvalds/linux/blob/master/include/uapi/linux/limits.h
+    character(len=XLONGSTRLEN) :: entire_line        !! PATH_MAX is 4096 https://github.com/torvalds/linux/blob/master/include/uapi/linux/limits.h
     integer                    :: argcnt=0, ncheck=0 !! max system args `getconf ARG_MAX`
   contains
     procedure          :: parse

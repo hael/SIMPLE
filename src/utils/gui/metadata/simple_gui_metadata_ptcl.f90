@@ -20,14 +20,14 @@ type, extends( gui_metadata_base ) :: gui_metadata_ptcl
     private
     character(len=LONGSTRLEN) :: path   = '' ! absolute path to the particle-sample JPEG
     character(len=LONGSTRLEN) :: pathlp = '' ! absolute path to the low-pass particle-sample JPEG
-    integer                   :: idx    = 0 ! particle index within the ptcl2D segment
+    integer                   :: idx    = 0  ! particle index within the ptcl2D segment
     type(sprite_sheet_pos)    :: sprite = sprite_sheet_pos() ! tile position and sheet dimensions
     real                      :: df     = 0.0 ! defocus estimate (microns); valid only when l_df
-    integer                   :: box    = 0 ! particle box size in pixels; valid only when l_box
+    integer                   :: box    = 0   ! particle box size in pixels; valid only when l_box
     logical                   :: l_df   = .false.
     logical                   :: l_box  = .false.
-    integer                   :: i      = 1 ! index of this entry within the current batch (IPC routing)
-    integer                   :: i_max  = 1 ! total entries in the current batch (IPC routing)
+    integer                   :: i      = 1   ! index of this entry within the current batch (IPC routing)
+    integer                   :: i_max  = 1   ! total entries in the current batch (IPC routing)
   contains
     procedure :: kill    => kill_override
     procedure :: set

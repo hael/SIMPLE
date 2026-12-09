@@ -10,10 +10,10 @@ private
 public :: run_all_pickref_corr_batch_tests
 
 integer,  parameter :: T_NX      = 96, T_NY = 80, T_BOX = 12, T_NREFS = 3, T_NFIX = 8, T_NPOS = 40, T_BATCH = 7
-integer,  parameter :: T_YDRAW   = 44 !< the drawn windows' last corner row: they stay clear of the flat block
-real,     parameter :: T_NOISE   = 0.1 !< the micrograph's noise relative to the planted unit-variance references
+integer,  parameter :: T_YDRAW   = 44    !< the drawn windows' last corner row: they stay clear of the flat block
+real,     parameter :: T_NOISE   = 0.1   !< the micrograph's noise relative to the planted unit-variance references
 real(dp), parameter :: TOL_SCORE = 1.d-4 !< single-precision products of T_BOX**2 terms against the double sums
-real,     parameter :: PLANT_MIN = 0.98 !< a planted reference under T_NOISE correlates at 1/sqrt(1 + 0.01)
+real,     parameter :: PLANT_MIN = 0.98  !< a planted reference under T_NOISE correlates at 1/sqrt(1 + 0.01)
 
 contains
 

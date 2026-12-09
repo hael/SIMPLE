@@ -33,7 +33,7 @@ use simple_defs,                    only: nthr_glob
 use simple_test_polar_fixture,      only: rotate_half_ring, shift_args
 use simple_test_utils
 use, intrinsic :: iso_fortran_env, only: int64
-!$ use omp_lib,               only: omp_get_max_threads, omp_set_num_threads
+!$ use omp_lib,                    only: omp_get_max_threads, omp_set_num_threads
 implicit none
 private
 public :: run_all_strategy3D_inplane_tests
@@ -59,7 +59,7 @@ integer,          parameter :: VIEW_NSPACE      = 1000
 integer,          parameter :: VIEW_CELL        = 500
 real,             parameter :: VIEW_LP          = 6.
 real,             parameter :: VIEW_OFF_DEG     = 3.
-real,             parameter :: VIEW_DIR_STEP    = 30. !< the tilt direction: the first multiple whose truth keeps the cell nearest
+real,             parameter :: VIEW_DIR_STEP    = 30.   !< the tilt direction: the first multiple whose truth keeps the cell nearest
 real,             parameter :: VIEW_PSI_DEG     = 17.3
 real,             parameter :: VIEW_SHIFT(2)    = [1.4, -0.6]
 real(dp),         parameter :: VIEW_FLOOR_DEG   = 0.25d0

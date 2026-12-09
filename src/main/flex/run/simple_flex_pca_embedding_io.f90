@@ -62,8 +62,8 @@ contains
 
     subroutine read_embedding_cache( fname, box_crop, smpd_crop, sel, model, latent )
         type(flex_selection), intent(in)    :: sel
-        type(flex_fit_model), intent(inout) :: model !< ncomp, eigvals, sig2_eff read
-        type(flex_latent),    intent(inout) :: latent !< z, contrast, residual energies, precision read
+        type(flex_fit_model), intent(inout) :: model    !< ncomp, eigvals, sig2_eff read
+        type(flex_latent),    intent(inout) :: latent   !< z, contrast, residual energies, precision read
         character(len=*),     intent(in)    :: fname
         integer,              intent(in)    :: box_crop !< the run's working lattice; 0 skips the lattice check
         real,                 intent(in)    :: smpd_crop

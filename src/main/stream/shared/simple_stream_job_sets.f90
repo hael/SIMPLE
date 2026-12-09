@@ -46,10 +46,10 @@ character(len=*), parameter :: SOURCE_KEY = 'stream_set_source' ! projinfo key o
 
 type :: stream_job_sets
     private
-    type(string) :: job_dir ! absolute; sets are written and their jobs run here
+    type(string) :: job_dir       ! absolute; sets are written and their jobs run here
     type(string) :: completed_dir ! absolute; finished sets are moved here
     integer      :: numlen   = 5
-    integer      :: counter  = 0 ! number of the last set
+    integer      :: counter  = 0  ! number of the last set
     logical      :: l_exists = .false.
   contains
     procedure :: new

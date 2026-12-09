@@ -148,55 +148,55 @@ character(len=*), parameter :: REJECTED_PUBLICATIONS = 'rejected_publications.tx
 ! Components and steps are public so simple_stream_stage_solve3D_tester can assemble a stage
 ! and run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_solve3D
-    type(parameters), allocatable :: params
+    type(parameters), allocatable                :: params
     ! allocatable (compile-time policy), allocated in init_params and released in kill
-    type(sp_project), allocatable                :: spproj ! the rows: imported particles, their states and poses
-    type(qsys_env), allocatable                  :: qenv
-    type(qsys_async_job)                         :: job ! the running job
-    type(stream_watcher)                         :: project_buff ! the publications of pool 2D
-    type(rec_list)                               :: setslist ! one record per publication; included once taken or passed over
-    type(stream_pipe)                            :: pipe ! to the master
+    type(sp_project), allocatable                :: spproj          ! the rows: imported particles, their states and poses
+    type(qsys_env),   allocatable                :: qenv
+    type(qsys_async_job)                         :: job             ! the running job
+    type(stream_watcher)                         :: project_buff    ! the publications of pool 2D
+    type(rec_list)                               :: setslist        ! one record per publication; included once taken or passed over
+    type(stream_pipe)                            :: pipe            ! to the master
     type(gui_metadata_stream_solve3D_multistate) :: meta_status
     type(gui_metadata_cavg2D)                    :: meta_reproj
     type(gui_metadata_stream_snapshot)           :: meta_snapshot
-    type(string), allocatable                    :: stk_names(:) ! the stacks in the pool
-    real, allocatable                            :: state_res(:) ! FSC=0.143 resolution per state of the latest refinement (0: none)
-    integer, allocatable                         :: state_pop(:) ! population per state of the latest refinement (0: none)
-    type(string), allocatable                    :: ref_vols(:) ! the reference volumes, one per state (state_refs/); none before
-    real, allocatable                            :: try_angdist(:) ! each attempt's even/odd angular distance (-1: no volumes)
-    logical, allocatable                         :: first_set(:) ! the rows the first publication left selected: their selection stays
-    logical, allocatable                         :: model_rej(:) ! the selected rows the pool model rejects in the newest publication (logged)
-    logical, allocatable                         :: fit_desel(:) ! the rows the latest assignment deselected: a first-set row among them is selected again by the next merge
+    type(string),     allocatable                :: stk_names(:)    ! the stacks in the pool
+    real,             allocatable                :: state_res(:)    ! FSC=0.143 resolution per state of the latest refinement (0: none)
+    integer,          allocatable                :: state_pop(:)    ! population per state of the latest refinement (0: none)
+    type(string),     allocatable                :: ref_vols(:)     ! the reference volumes, one per state (state_refs/); none before
+    real,             allocatable                :: try_angdist(:)  ! each attempt's even/odd angular distance (-1: no volumes)
+    logical,          allocatable                :: first_set(:)    ! the rows the first publication left selected: their selection stays
+    logical,          allocatable                :: model_rej(:)    ! the selected rows the pool model rejects in the newest publication (logged)
+    logical,          allocatable                :: fit_desel(:)    ! the rows the latest assignment deselected: a first-set row among them is selected again by the next merge
     type(string)                                 :: result_projfile ! the latest local refinement's project: 3D snapshots' source
-    type(string)                                 :: assign_dir ! the running assignment's folder (assign/it_<n>)
-    type(string)                                 :: last_stem ! the latest publication taken (its quality folder's name)
+    type(string)                                 :: assign_dir      ! the running assignment's folder (assign/it_<n>)
+    type(string)                                 :: last_stem       ! the latest publication taken (its quality folder's name)
     integer                                      :: phase              = PHASE_IMPORTING
-    integer                                      :: nassign            = 0 ! assignments started
-    integer                                      :: nroute_tries       = 0 ! the route's attempts started
-    integer                                      :: nptcls_at_last_run = 0 ! particles the latest assignment gave a state
-    integer                                      :: nptcls_selected    = 0 ! selected particles in the rows
-    integer                                      :: ref_box            = 0 ! the reference volumes' box and pixel size (A)
+    integer                                      :: nassign            = 0         ! assignments started
+    integer                                      :: nroute_tries       = 0         ! the route's attempts started
+    integer                                      :: nptcls_at_last_run = 0         ! particles the latest assignment gave a state
+    integer                                      :: nptcls_selected    = 0         ! selected particles in the rows
+    integer                                      :: ref_box            = 0         ! the reference volumes' box and pixel size (A)
     real                                         :: ref_smpd           = 0.
-    integer                                      :: last_snapshot_id   = 0 ! the latest 3D snapshot request answered; each is written once
-    integer                                      :: optics_id_offset   = 0 ! optics group ids of the snapshots' STAR files, per GUI display
-    logical                                      :: l_route_due        = .false. ! the route is to run on the first set
-    logical                                      :: l_fallback_pending = .false. ! the route failed: the fallback waits for a later publication
-    logical                                      :: l_fallback_due     = .false. ! that publication is in: the fallback is to run
-    logical                                      :: l_fallback_done    = .false. ! the fallback has run (once a session)
-    logical                                      :: l_assign_due       = .false. ! a publication waits for its assignment
-    logical                                      :: l_expanded         = .false. ! the running assignment matches cls_expansion's sub-classes
-    logical                                      :: l_final_seen       = .false. ! the newest publication taken is the pool's final one
-    logical                                      :: l_dock_refs        = .true. ! the references are compared after docking (a test without the docking's
+    integer                                      :: last_snapshot_id   = 0         ! the latest 3D snapshot request answered; each is written once
+    integer                                      :: optics_id_offset   = 0         ! optics group ids of the snapshots' STAR files, per GUI display
+    logical                                      :: l_route_due        = .false.   ! the route is to run on the first set
+    logical                                      :: l_fallback_pending = .false.   ! the route failed: the fallback waits for a later publication
+    logical                                      :: l_fallback_due     = .false.   ! that publication is in: the fallback is to run
+    logical                                      :: l_fallback_done    = .false.   ! the fallback has run (once a session)
+    logical                                      :: l_assign_due       = .false.   ! a publication waits for its assignment
+    logical                                      :: l_expanded         = .false.   ! the running assignment matches cls_expansion's sub-classes
+    logical                                      :: l_final_seen       = .false.   ! the newest publication taken is the pool's final one
+    logical                                      :: l_dock_refs        = .true.    ! the references are compared after docking (a test without the docking's
     ! time sets it .false.: no comparison)
-    real    :: mskdiam          = 0. ! pool 2D's mask diameter (A), from the latest publication taken
-    logical :: l_restart        = .false.
-    logical :: l_attached       = .false. ! pool 2D's completed folder exists and is watched
-    logical :: l_waiting_logged = .false.
-    logical :: l_exists         = .false.
+    real                                         :: mskdiam            = 0.        ! pool 2D's mask diameter (A), from the latest publication taken
+    logical                                      :: l_restart          = .false.
+    logical                                      :: l_attached         = .false.   ! pool 2D's completed folder exists and is watched
+    logical                                      :: l_waiting_logged   = .false.
+    logical                                      :: l_exists           = .false.
     ! waits (s); tests set them to 0, and settle_s to -1 to take files written in the same second
-    integer :: settle_s = SHORTWAIT ! an export is taken once untouched longer than this;
+    integer                                      :: settle_s           = SHORTWAIT ! an export is taken once untouched longer than this;
     ! pool 2D writes exports with a rename
-    integer :: wait_s = WAITTIME ! pause at the end of a pass
+    integer                                      :: wait_s             = WAITTIME  ! pause at the end of a pass
   contains
     procedure :: new
     procedure :: iterate
@@ -782,7 +782,7 @@ contains
         class(stream_stage_solve3D), intent(inout) :: self
         class(sp_project),           intent(inout) :: set
         integer,                     intent(in)    :: id
-        integer,      allocatable :: kstk(:) ! the stage's stack of each publication stack, 0 when new
+        integer,      allocatable :: kstk(:)   ! the stage's stack of each publication stack, 0 when new
         logical,      allocatable :: l_seen(:) ! the stage's stacks the publication holds
         type(string), allocatable :: new_names(:)
         type(string) :: name

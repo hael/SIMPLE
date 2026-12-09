@@ -1,7 +1,7 @@
 !@descr: library regression of the solve3D symmetry-axis handoff and the next fractional trailing reconstruction
 module simple_solve3D_symmetry_tester
 use simple_test_utils
-!$ use omp_lib,             only: omp_get_max_threads, omp_set_num_threads
+!$ use omp_lib,                       only: omp_get_max_threads, omp_set_num_threads
 use simple_string,                    only: string
 use simple_cmdline,                   only: cmdline
 use simple_parameters,                only: parameters

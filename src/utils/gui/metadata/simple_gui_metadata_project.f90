@@ -40,29 +40,29 @@ type, extends(gui_metadata_base) :: gui_metadata_project
     private
     character(len=LONGSTRLEN)                    :: projname        = '' ! SIMPLE project name
     character(len=LONGSTRLEN)                    :: projfile        = '' ! path to the *.simple project file
-    integer                                      :: nmics           = 0 ! number of records in the mic segment
-    integer                                      :: nmics_selected  = 0 ! number of selected records in the mic segment
-    integer                                      :: nstks           = 0 ! number of records in the stk segment
-    integer                                      :: nptcls          = 0 ! number of records in the ptcl2D segment
-    integer                                      :: nptcls_selected = 0 ! number of selected records in the ptcl2D segment
-    integer                                      :: ncls2D          = 0 ! number of records in the cls2D segment
-    integer                                      :: ncls2D_selected = 0 ! number of selected records in the cls2D segment
-    integer                                      :: nstates3D       = 0 ! number of states in the ptcl3D 'state' label
-    integer                                      :: created         = 0 ! Unix timestamp of first assignment
+    integer                                      :: nmics           = 0  ! number of records in the mic segment
+    integer                                      :: nmics_selected  = 0  ! number of selected records in the mic segment
+    integer                                      :: nstks           = 0  ! number of records in the stk segment
+    integer                                      :: nptcls          = 0  ! number of records in the ptcl2D segment
+    integer                                      :: nptcls_selected = 0  ! number of selected records in the ptcl2D segment
+    integer                                      :: ncls2D          = 0  ! number of records in the cls2D segment
+    integer                                      :: ncls2D_selected = 0  ! number of selected records in the cls2D segment
+    integer                                      :: nstates3D       = 0  ! number of states in the ptcl3D 'state' label
+    integer                                      :: created         = 0  ! Unix timestamp of first assignment
     real                                         :: mskdiam         = 0. ! mask diameter (in A) used for the cls2D run
     real                                         :: mskscale        = 0. ! cavgs box size in A (box * smpd), for overlay scaling
-    integer                                      :: dim_cavgs       = 0 ! cavgs box size (in pixels)
-    integer                                      :: xdim_mic        = 0 ! micrograph width in pixels
-    integer                                      :: ydim_mic        = 0 ! micrograph height in pixels
+    integer                                      :: dim_cavgs       = 0  ! cavgs box size (in pixels)
+    integer                                      :: xdim_mic        = 0  ! micrograph width in pixels
+    integer                                      :: ydim_mic        = 0  ! micrograph height in pixels
     real                                         :: smpd_mic        = 0. ! micrograph pixel size (in A)
-    integer                                      :: pspec_size      = 0 ! power spectrum thumbnail size (in pixels)
+    integer                                      :: pspec_size      = 0  ! power spectrum thumbnail size (in pixels)
     character(len=LONGSTRLEN)                    :: ptcls_jpg       = '' ! path to a JPEG montage of a random particle sample
-    integer                                      :: nptcls_shown    = 0 ! number of particles included in ptcls_jpg
-    type(gui_metadata_micrograph), allocatable   :: meta_movies(:)
-    type(gui_metadata_micrograph), allocatable   :: meta_micrographs(:)
+    integer                                      :: nptcls_shown    = 0  ! number of particles included in ptcls_jpg
+    type(gui_metadata_micrograph),   allocatable :: meta_movies(:)
+    type(gui_metadata_micrograph),   allocatable :: meta_micrographs(:)
     type(gui_metadata_cavg2D_stage), allocatable :: meta_cavg2D(:)
-    type(gui_metadata_vol3D_stage), allocatable  :: meta_vol3D(:)
-    type(gui_metadata_ptcl), allocatable         :: meta_ptcls(:)
+    type(gui_metadata_vol3D_stage),  allocatable :: meta_vol3D(:)
+    type(gui_metadata_ptcl),         allocatable :: meta_ptcls(:)
   contains
     procedure :: kill      => kill_override
     procedure :: set_project

@@ -830,9 +830,9 @@ contains
 
     !> Two populated states and one empty slot: current joint observations alone determine the minimum overlap.
     subroutine test_posterior_multistate_overlap()
-        integer,           parameter   :: NROWS    = 400
-        character(len=10), parameter   :: MODES(2) = [character(len=10) :: 'prob', 'prob_neigh']
-        character(len=64), parameter   :: CASES(10) = [character(len=64) :: &
+        integer,           parameter :: NROWS    = 400
+        character(len=10), parameter :: MODES(2) = [character(len=10) :: 'prob', 'prob_neigh']
+        character(len=64), parameter :: CASES(10) = [character(len=64) :: &
             &'unstable sample, stable history', 'stable sample, unstable history', 'half the labels change', &
             &'stable states and an empty slot', 'populated state absent from sample', 'populated state never updated', &
             &'dropped state does not block', 'the least stable state controls', 'overlap exactly at the limit', &

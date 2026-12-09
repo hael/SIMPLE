@@ -17,29 +17,29 @@ use simple_ori_utils,               only: euler2m
 use simple_test_polar_fixture,      only: shift_args, rotate_half_ring
 use simple_test_utils
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-!$ use omp_lib,                     only: omp_set_num_threads, omp_get_num_threads
+!$ use omp_lib,                    only: omp_set_num_threads, omp_get_num_threads
 implicit none
 
 ! the phantom of simple_pftc_inplane_tester: box 64 at 1.3 A, four Gaussian blobs
-integer,          parameter :: BOX            = 64
-real,             parameter :: SMPD           = 1.3
-real,             parameter :: MSKDIAM        = 60.
-real,             parameter :: TRS            = 5.
-real,             parameter :: LP_LOW         = 8.
-real,             parameter :: LP_FULL        = 2.7
-character(len=*), parameter :: PHANTOM_FILE   = 'polarft_cont_phantom.mrc'
-integer,          parameter :: NBLOBS         = 4
-real,             parameter :: CTRS(3,NBLOBS) = reshape([&
+integer,          parameter :: BOX          = 64
+real,             parameter :: SMPD         = 1.3
+real,             parameter :: MSKDIAM      = 60.
+real,             parameter :: TRS          = 5.
+real,             parameter :: LP_LOW       = 8.
+real,             parameter :: LP_FULL      = 2.7
+character(len=*), parameter :: PHANTOM_FILE = 'polarft_cont_phantom.mrc'
+integer,          parameter :: NBLOBS       = 4
+real, parameter :: CTRS(3,NBLOBS) = reshape([&
     &-9.0, -5.0,  3.0, &
     & 7.0,  8.0, -5.0, &
     & 0.0,-10.0, -8.0, &
     & 5.0, -3.0, 10.0], [3,NBLOBS])
-real,             parameter :: SIGMAS(NBLOBS) = [3.5, 4.0, 3.0, 3.8]
-real,             parameter :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
+real, parameter :: SIGMAS(NBLOBS) = [3.5, 4.0, 3.0, 3.8]
+real, parameter :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
 ! T1/T2 (frozen in Phase 0, polar_continuous_view.md Progress): the 20 directions of the nspace=20 spiral, the judged
 ! shells 2-17, and the KB bank's per-shell relative RMS errors of the section and of its normal derivative; floor 2x KB
-integer,  parameter :: NSPACE_T12   = 20
-integer,  parameter :: KJUDGE(2)    = [2, 17]
+integer, parameter :: NSPACE_T12 = 20
+integer, parameter :: KJUDGE(2)  = [2, 17]
 real(dp), parameter :: KB_SECT_ERR(2:17) = [5.0326d-02, 6.7328d-02, 5.4585d-02, 4.9003d-02, 5.2065d-02, &
     &5.5024d-02, 5.7793d-02, 5.5900d-02, 5.4462d-02, 5.9976d-02, 6.4599d-02, 6.2582d-02, 6.3757d-02, 6.9081d-02, &
     &7.3676d-02, 7.9389d-02]
@@ -634,11 +634,11 @@ contains
         class(parameters), allocatable, target :: p
         integer,           parameter           :: NPROBE = 12, NTEAM = 4
         type(polarft_cont_calc) :: pcont
-        real(dp)                :: rref(3,3), x(5,NPROBE), fs(NPROBE), gs(5,NPROBE), cs(5,5,NPROBE), ft(NPROBE), gt(5,NPROBE), &
+        real(dp) :: rref(3,3), x(5,NPROBE), fs(NPROBE), gs(5,NPROBE), cs(5,5,NPROBE), ft(NPROBE), gt(5,NPROBE), &
             &ct(5,5,NPROBE)
-        integer                 :: i, nthr_prev
-        integer(int64)          :: nsolves, nsect_serial, nsect_team, nevals
-        integer                 :: team_size
+        integer        :: i, nthr_prev
+        integer(int64) :: nsolves, nsect_serial, nsect_team, nevals
+        integer        :: team_size
         write(*,'(A)') 'test_threads'
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()

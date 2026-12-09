@@ -105,7 +105,7 @@ class DeclarationLayoutTests(unittest.TestCase):
                                         cwd=tmp, stderr=subprocess.PIPE, universal_newlines=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_component_comments_follow_each_field_and_leave_strings_intact(self):
+    def test_component_comments_share_a_column_with_near_neighbours_and_leave_strings_intact(self):
         self.assert_layout("""\
             type :: settings
               integer :: n=1                           ! entries
@@ -116,8 +116,75 @@ class DeclarationLayoutTests(unittest.TestCase):
             type :: settings
               integer       :: n     = 1 ! entries
               character(32) :: label = 'don''t  fold ! me' ! field label
-              real, pointer :: p     => null() ! optional field
+              real, pointer :: p     => null()             ! optional field
             end type
+            """)
+
+    def test_components_align_type_attributes_and_comments_across_a_group_comment(self):
+        self.assert_layout("""\
+            type :: bench
+                class(parameters), allocatable :: params
+                real, allocatable :: sigma2(:,:) !< noise power
+                integer, allocatable :: irots(:) !< rotations
+                ! the plans
+                type(c_ptr) :: plan = c_null_ptr
+                integer :: nspace = 0, nstates = 0 !< the sizes of the search space of this benchmark
+                logical :: exists = .false. !< made
+
+                integer :: other
+            end type
+            """, """\
+            type :: bench
+                class(parameters), allocatable :: params
+                real,              allocatable :: sigma2(:,:) !< noise power
+                integer,           allocatable :: irots(:)    !< rotations
+                ! the plans
+                type(c_ptr)                    :: plan   = c_null_ptr
+                integer                        :: nspace = 0, nstates = 0 !< the sizes of the search space of this benchmark
+                logical                        :: exists = .false.        !< made
+
+                integer :: other
+            end type
+            """)
+
+    def test_guarded_import_joins_the_imports_and_a_continued_declaration_stands_alone(self):
+        self.assert_layout("""\
+            module sample
+            use a, only: x
+            !$ use omp_lib, only: omp_get_wtime
+            use longer_name, only: z
+            integer, parameter :: N = 3 !< entries
+            real, parameter :: TOL = 1.e-6 !< tolerance
+            character(len=*), parameter :: NAMES(2) = [character(len=5) :: 'first',&
+                &'other']
+            integer, parameter :: M = 4
+            end module
+            """, """\
+            module sample
+            use a,           only: x
+            !$ use omp_lib,  only: omp_get_wtime
+            use longer_name, only: z
+            integer, parameter :: N   = 3     !< entries
+            real,    parameter :: TOL = 1.e-6 !< tolerance
+            character(len=*), parameter :: NAMES(2) = [character(len=5) :: 'first',&
+                &'other']
+            integer, parameter :: M = 4
+            end module
+            """)
+
+    def test_a_comment_far_from_its_neighbours_keeps_one_space(self):
+        self.assert_layout("""\
+            subroutine f()
+              integer :: n !< entries
+              real :: a_much_longer_declaration_of_many_names, and_another_one !< the outlier
+              integer :: m !< more entries
+            end subroutine
+            """, """\
+            subroutine f()
+              integer :: n !< entries
+              real    :: a_much_longer_declaration_of_many_names, and_another_one !< the outlier
+              integer :: m !< more entries
+            end subroutine
             """)
 
     def test_attribute_order_directives_and_line_endings(self):
@@ -167,9 +234,9 @@ class DeclarationLayoutTests(unittest.TestCase):
                   "end module\n")
         self.assert_layout(source, source.replace('integer::y', 'integer :: y'))
 
-    def test_gate_rejects_aligned_comments_and_accepts_single_space(self):
-        strict = 'subroutine f()\n  real :: x ! first\n  real :: total ! sum\nend subroutine\n'
-        legacy = strict.replace('x !', 'x     !')
+    def test_gate_rejects_ragged_comments_and_accepts_a_shared_column(self):
+        strict = 'subroutine f()\n  real :: x     ! first\n  real :: total ! sum\nend subroutine\n'
+        legacy = strict.replace('x     !', 'x !')
         self.assert_layout(legacy, strict)
         with tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
             path = Path(tmp) / 'sample.f90'

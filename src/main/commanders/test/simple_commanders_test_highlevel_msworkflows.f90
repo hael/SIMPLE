@@ -58,7 +58,7 @@ integer, parameter :: NCAVGS        = 600 !< the simulated images imported as cl
 real,    parameter :: CAVG_SNR      = 2.5 !< of each half of an imported image
 real,    parameter :: CAVG_SHERR    = 1.0 !< pixels: the largest shift of an image (both halves share it)
 integer, parameter :: NSHUFFLE      = 1000
-integer, parameter :: GOLD_STD_3D   = 9 ! past the 8 solve3D stages: no gold-standard stage (single state only)
+integer, parameter :: GOLD_STD_3D   = 9   ! past the 8 solve3D stages: no gold-standard stage (single state only)
 real,    parameter :: POPS(NSTATES) = [0.5, 0.3, 0.2]
 real,    parameter :: SNR           = 1.0
 ! the hard profile: the tetramer and the tetramer with chain D rotated by 10 degrees
@@ -68,7 +68,7 @@ real,    parameter :: HARD_SNR                = 0.5
 real,    parameter :: DOCK_HP                 = 40. !< A, the docking band
 real,    parameter :: DOCK_LP                 = 10.
 real,    parameter :: DIFF_FRAC               = 0.1 !< the difference mask: where two truths differ by this fraction of the larger maximum,
-integer, parameter :: DIFF_DILATE             = 1 !< dilated by this many pixels
+integer, parameter :: DIFF_DILATE             = 1   !< dilated by this many pixels
 ! The state labels of the de novo multi-state routes (shc, cavgs) are reported, a robustness profile: a
 ! single run may merge or lose a state (ruling of 2026-10-18), so whether every true state is resolved
 ! is a success, held over 20 seeds by test=profile. The labels of the states and consensus routes are
@@ -1094,9 +1094,9 @@ contains
         !! states and poses are those of the class-average segment cls3D)
         character(len=*), optional, intent(in) :: images_truth
         integer, optional,          intent(in) :: nimages
-        logical, optional,          intent(in) :: images_are_particles !< the judged images are the particle segment
+        logical, optional,          intent(in) :: images_are_particles    !< the judged images are the particle segment
         real, optional,             intent(in) :: max_rot_err, max_sh_err !< the ceilings when gated (the shc route's by default)
-        logical, optional,          intent(in) :: labels_gated !< the labels and the discrimination held to the states route's floors
+        logical, optional,          intent(in) :: labels_gated            !< the labels and the discrimination held to the states route's floors
         !> a route whose labels start at random (the de novo routes and labels): whether every true state is
         !! resolved is a success, held by test=profile to the fraction resolved_floor of its runs, not a
         !! check of the run

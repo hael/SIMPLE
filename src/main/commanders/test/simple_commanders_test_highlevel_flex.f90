@@ -85,7 +85,7 @@ type :: flex_gate_result
     real                      :: label_accuracy  = 0.0
     real                      :: pc_corr         = 0.0
     real(real64)              :: noise_scale     = 1.0_real64
-    integer, allocatable      :: predicted_truth(:)
+    integer,      allocatable :: predicted_truth(:)
     real(real64), allocatable :: z(:,:)
     type(string)              :: map_a
     type(string)              :: map_b

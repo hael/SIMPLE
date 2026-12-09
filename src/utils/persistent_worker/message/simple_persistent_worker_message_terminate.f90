@@ -15,7 +15,7 @@ private
 !> Carries the shutdown timestamp and a human-readable reason; the worker
 !> cancels in-flight tasks and exits upon receipt.
 type, extends(qsys_persistent_worker_message_base) :: qsys_persistent_worker_message_terminate
-    integer               :: terminate_time = 0 !< UNIX timestamp at time of transmission
+    integer               :: terminate_time = 0  !< UNIX timestamp at time of transmission
     character(len=STDLEN) :: reason         = '' !< human-readable terminate reason
   contains
     procedure :: new       => new_qsys_persistent_worker_message_terminate !< constructor

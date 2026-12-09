@@ -84,7 +84,7 @@ contains
     pure real function extremal_decay( it, maxits )
         integer, intent(in) :: it, maxits
         real, parameter :: NEIGH_FRAC_START = 0.95 ! 5% of refs searched at it=1
-        real, parameter :: NEIGH_FRAC_STOP  = 0.3 ! 70% of refs searched at it=maxits
+        real, parameter :: NEIGH_FRAC_STOP  = 0.3  ! 70% of refs searched at it=maxits
         real :: t
         if( it <= maxits )then
             t = real(it - 1) / real(max(1, maxits - 1))

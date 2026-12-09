@@ -6,11 +6,11 @@ implicit none
 
 type(category_descriptor), parameter :: UI_CATEGORY = &
     category_descriptor('heterogeneity', 'Heterogeneity Analysis', 65)
-type(ui_program),          target    :: flex_pca
-type(ui_program),          target    :: refine3D_states
-type(ui_program),          target    :: refine3D_states_cavgs
-type(ui_program),          target    :: classify3D_refs
-type(ui_program),          target    :: ptcl3D_state_consensus
+type(ui_program), target :: flex_pca
+type(ui_program), target :: refine3D_states
+type(ui_program), target :: refine3D_states_cavgs
+type(ui_program), target :: classify3D_refs
+type(ui_program), target :: ptcl3D_state_consensus
 
 contains
 

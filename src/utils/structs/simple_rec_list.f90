@@ -26,10 +26,10 @@ end interface
 
 ! Convenience type to hold information about individual project files
 type, extends(rec) :: project_rec
-    type(string) :: projname ! project file name
-    integer      :: micind     = 0 ! index of micrograph in project
-    integer      :: nptcls     = 0 ! # of particles
-    integer      :: nptcls_sel = 0 ! # of particles (state=1)
+    type(string) :: projname             ! project file name
+    integer      :: micind     = 0       ! index of micrograph in project
+    integer      :: nptcls     = 0       ! # of particles
+    integer      :: nptcls_sel = 0       ! # of particles (state=1)
     logical      :: included   = .false. ! whether the record has been imported
   contains
     procedure :: print => print_proj
@@ -37,10 +37,10 @@ end type project_rec
 
 ! Convenience type to hold information about processes
 type, extends(rec) :: process_rec
-    type(string) :: str_id ! unique string ID
-    type(string) :: folder ! location
-    type(string) :: projfile ! project filename
-    type(string) :: volume ! volume filename
+    type(string) :: str_id    ! unique string ID
+    type(string) :: folder    ! location
+    type(string) :: projfile  ! project filename
+    type(string) :: volume    ! volume filename
     type(string) :: alnvolume ! aligned volume filename
     logical      :: submitted = .false. ! process has been submitted (running)
     logical      :: completed = .false. ! has completed
@@ -51,7 +51,7 @@ end type process_rec
 
 ! Convenience type to keep track of converged chunks
 type, extends(rec) :: chunk_rec
-    type(string) :: projfile ! project filename
+    type(string) :: projfile            ! project filename
     logical      :: busy      = .false. ! true after submission and until completion is detected
     logical      :: processed = .false. ! chunk: has converged; set: has been clustered/selected/matched
     logical      :: included  = .false. ! whether the set has been imported into the pool

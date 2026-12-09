@@ -37,7 +37,7 @@ private
 
 type :: forked_process
     private
-    type(cmdline), allocatable :: cline ! what the child runs execute with (set_cline, or start's)
+    type(cmdline), allocatable :: cline           ! what the child runs execute with (set_cline, or start's)
     type(string)               :: name
     type(string)               :: logfile
     integer(kind=c_pid_t)      :: pid         = -1
@@ -50,7 +50,7 @@ type :: forked_process
     logical                    :: stopped     = .false.
     logical                    :: skipped     = .false.
     logical                    :: new_session = .false. ! the child leads its own session
-    integer(kind=c_int)        :: wstatus     = 0 ! wait status of the reaped child
+    integer(kind=c_int)        :: wstatus     = 0       ! wait status of the reaped child
   contains
     procedure :: execute => execute_test
     procedure :: start

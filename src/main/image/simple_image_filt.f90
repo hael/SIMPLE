@@ -801,7 +801,7 @@ contains
         real, optional,    intent(in)    :: sdev_noise
         logical, optional, intent(in)    :: gaussian_patch
         real,    allocatable :: rmat_pad(:,:), rmat_filt(:,:), patch_means(:,:), patch_weights(:,:)
-        integer, parameter   :: DEFAULT_PATCH_SIZE    = 3 ! current default
+        integer, parameter   :: DEFAULT_PATCH_SIZE    = 3  ! current default
         integer, parameter   :: DEFAULT_SEARCH_RADIUS = 10 ! current default, gives a 21x21 search box
         real,    parameter   :: DEFAULT_WEIGHT_THRESH = 1.e-3
         real,    parameter   :: MEAN_GATE_NSIGMA      = 3.

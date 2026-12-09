@@ -20,18 +20,18 @@ public :: wave_multislice
 !! sweeps back through segments of ceil(sqrt(nat)) sections from checkpoints (wave_model_policy.md, section 3)
 type :: wave_multislice
     private
-    integer              :: nat = 0, R = 0, rl = 0, n = 0, osf = 0, kappa = 0, kseg = 0, nseg = 0
-    complex              :: c = cmplx(0.,0.)
-    type(wave_imaging)   :: wimg !< the lens and detector of the exit wave
-    type(wave_field)     :: fpsi !< the wave
-    type(wave_field)     :: fw !< work field (transmissions, tangents, cotangents)
-    complex, allocatable :: prop(:,:) !< one-section propagator on the fine grid, FFT order
-    complex, allocatable :: pmid(:,:) !< exit to midplane
-    complex, allocatable :: ck(:,:,:) !< the wave entering each segment
-    complex, allocatable :: segp(:,:,:) !< a segment's waves after each transmission
-    complex, allocatable :: segt(:,:,:) !< a segment's transmissions
-    complex, allocatable :: dpsi(:,:), tt(:,:), sj(:,:)
-    integer, allocatable :: order(:) !< the sections in the beam's order
+    integer                                       :: nat = 0, R = 0, rl = 0, n = 0, osf = 0, kappa = 0, kseg = 0, nseg = 0
+    complex                                       :: c         = cmplx(0.,0.)
+    type(wave_imaging)                            :: wimg        !< the lens and detector of the exit wave
+    type(wave_field)                              :: fpsi        !< the wave
+    type(wave_field)                              :: fw          !< work field (transmissions, tangents, cotangents)
+    complex,                  allocatable         :: prop(:,:)   !< one-section propagator on the fine grid, FFT order
+    complex,                  allocatable         :: pmid(:,:)   !< exit to midplane
+    complex,                  allocatable         :: ck(:,:,:)   !< the wave entering each segment
+    complex,                  allocatable         :: segp(:,:,:) !< a segment's waves after each transmission
+    complex,                  allocatable         :: segt(:,:,:) !< a segment's transmissions
+    complex,                  allocatable         :: dpsi(:,:), tt(:,:), sj(:,:)
+    integer,                  allocatable         :: order(:)    !< the sections in the beam's order
     ! the sections' spectra along l and z: zs(1:nat,-R:R,-R:R), transformed along the first dimension
     type(c_ptr)                                   :: zs_ptr    = c_null_ptr, zd_ptr = c_null_ptr, plan_bwd = c_null_ptr, plan_fwd = c_null_ptr
     complex(c_float_complex), pointer, contiguous :: zs(:,:,:) => null() !< of the point forward stored

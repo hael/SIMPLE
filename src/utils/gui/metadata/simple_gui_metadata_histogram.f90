@@ -20,8 +20,8 @@ type, extends( gui_metadata_base ) :: gui_metadata_histogram
     private
     character(len=SHORTSTRLEN) :: name                       = '' ! display name for the histogram
     real                       :: labels(MAX_HISTOGRAM_BINS) = 0. ! bin boundary / centre values
-    integer                    :: data(MAX_HISTOGRAM_BINS)   = 0 ! bin counts
-    integer                    :: n_labels                   = 0 ! number of populated bins
+    integer                    :: data(MAX_HISTOGRAM_BINS)   = 0  ! bin counts
+    integer                    :: n_labels                   = 0  ! number of populated bins
   contains
     procedure :: kill    => kill_override
     procedure :: set

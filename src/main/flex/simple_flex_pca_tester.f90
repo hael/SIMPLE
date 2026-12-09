@@ -498,7 +498,7 @@ contains
     !! the noise scale calibrates to 1, the held-out rule picks K = 2 and the posterior
     !! means are closer to the truth than the raw latents
     subroutine test_deconvolution( n, smin, smax )
-        integer,  intent(in) :: n !< particles; the K ladder runs to min(4, n/2000)
+        integer,  intent(in) :: n          !< particles; the K ladder runs to min(4, n/2000)
         real(dp), intent(in) :: smin, smax !< per-axis noise variance drawn uniformly in [smin,smax]
         integer,  parameter   :: D = 4
         real(dp), allocatable :: x(:,:), z(:,:), prec(:,:,:), zhalf(:,:,:), z0(:,:)

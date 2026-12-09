@@ -103,7 +103,7 @@ contains
         class(chash),                  intent(in) :: q_descr
         integer,                       intent(in) :: parts_fromto(2) !< reserved: array partition range
         integer, optional,             intent(in) :: fhandle
-        integer, optional,             intent(in) :: nactive !< reserved: active array element count
+        integer, optional,             intent(in) :: nactive         !< reserved: active array element count
         type(string) :: key, sbatch_cmd, sbatch_val
         integer      :: i, which
         logical      :: write2file

@@ -16,18 +16,18 @@ public :: flex_plane_store
 
 type :: flex_plane_store
     private
-    type(fplane_type), allocatable, public  :: held(:) !< by project row; held when cmplx_plane is allocated
-    type(flex_pca_plane_cache), allocatable :: cache
-    logical                                 :: l_on         = .false.
-    logical                                 :: l_resident   = .false. !< every row held: no cache, no budget
-    logical                                 :: l_full       = .false. !< budget reached: no more rows are stored
-    logical                                 :: l_key_set    = .false.
-    logical                                 :: l_cached_key = .false. !< read path the held planes came from
-    integer                                 :: nheld        = 0
-    integer                                 :: nserved      = 0 !< batches served from the store
-    integer                                 :: nprepped     = 0 !< batches read and prepped
-    real(dp)                                :: gb_held      = 0.d0
-    real(dp)                                :: gb_budget    = 0.d0
+    type(fplane_type),          allocatable, public :: held(:) !< by project row; held when cmplx_plane is allocated
+    type(flex_pca_plane_cache), allocatable         :: cache
+    logical                                         :: l_on         = .false.
+    logical                                         :: l_resident   = .false. !< every row held: no cache, no budget
+    logical                                         :: l_full       = .false. !< budget reached: no more rows are stored
+    logical                                         :: l_key_set    = .false.
+    logical                                         :: l_cached_key = .false. !< read path the held planes came from
+    integer                                         :: nheld        = 0
+    integer                                         :: nserved      = 0       !< batches served from the store
+    integer                                         :: nprepped     = 0       !< batches read and prepped
+    real(dp)                                        :: gb_held      = 0.d0
+    real(dp)                                        :: gb_budget    = 0.d0
   contains
     procedure, public :: ensure_cache      => plane_store_ensure_cache
     procedure, public :: adopt_cache       => plane_store_adopt_cache

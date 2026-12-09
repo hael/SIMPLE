@@ -10,7 +10,7 @@ implicit none
 contains
 
     module subroutine exec_test_simulated_workflow( self, cline )
-        !$ use omp_lib, only: omp_set_num_threads
+        !$ use omp_lib,                   only: omp_set_num_threads
         use simple_test_utils,            only: offset_seed
         use simple_atoms,                 only: atoms
         use simple_test_truth_metrics,    only: add_gaussian_blob, validate_reconstructed_volume, sym_pair_pose_error
@@ -50,8 +50,8 @@ contains
         real,             parameter :: FRACA             = 0.1
         integer,          parameter :: NREPROJS_6VXX     = 100
         integer,          parameter :: NREPROJS_1JXY     = 240
-        integer,          parameter :: GOLD_STD_2D_6VXX  = 6 ! half-specific references in the last of the 6 solve2D stages only
-        integer,          parameter :: GOLD_STD_3D_6VXX  = 9 ! past the 8 solve3D stages: no gold-standard stage
+        integer,          parameter :: GOLD_STD_2D_6VXX  = 6  ! half-specific references in the last of the 6 solve2D stages only
+        integer,          parameter :: GOLD_STD_3D_6VXX  = 9  ! past the 8 solve3D stages: no gold-standard stage
         integer,          parameter :: NPROJS_6VXX       = 160
         integer,          parameter :: NPROJS_1JXY       = NREPROJS_1JXY
         integer,          parameter :: MOVIE_DIM         = 1536
@@ -81,8 +81,8 @@ contains
         integer, parameter :: NFIDUCIALS_1JXY                      = 2
         real,    parameter :: FIDUCIAL_SIGMA_1JXY(NFIDUCIALS_1JXY) = [8.0, 8.0]
         ! The secondary orbit encodes the frame without becoming a second dominant object.
-        real,              parameter   :: FIDUCIAL_AMP_1JXY(NFIDUCIALS_1JXY) = [1.00, 0.20]
-        real,              parameter   :: FIDUCIAL_POS_1JXY(3,4,NFIDUCIALS_1JXY) = reshape([ &
+        real, parameter :: FIDUCIAL_AMP_1JXY(NFIDUCIALS_1JXY) = [1.00, 0.20]
+        real, parameter :: FIDUCIAL_POS_1JXY(3,4,NFIDUCIALS_1JXY) = reshape([ &
             &45.0,  30.0,  50.0, &
             &45.0, -30.0, -50.0, &
             &-45.0,  30.0, -50.0, &

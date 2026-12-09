@@ -22,14 +22,14 @@ real(dp), parameter :: PI_DP            = acos(-1._dp)
 
 type :: stack_display
     private
-    real, allocatable            :: pix(:,:,:) ! nx x ny x ncls raw intensities
-    integer(kind=8), allocatable :: counts(:) ! histogram of the finite pixels of every class
+    real,            allocatable :: pix(:,:,:)   ! nx x ny x ncls raw intensities
+    integer(kind=8), allocatable :: counts(:)    ! histogram of the finite pixels of every class
     integer                      :: nx = 0, ny = 0, ncls = 0
     integer                      :: revision = 0 ! changes with every display setting
     real(dp)                     :: range_lo = 0._dp, range_hi = 1._dp ! manual bounds and histogram domain
     real(dp)                     :: auto_lo  = 0._dp, auto_hi  = 1._dp ! automatic window
     real(dp)                     :: brightness = 0._dp, contrast = 1._dp
-    real(dp)                     :: wmin = 0._dp, wmax = 1._dp ! current window
+    real(dp)                     :: wmin = 0._dp, wmax = 1._dp         ! current window
     logical                      :: usable   = .false. ! the stack has finite pixels
     logical                      :: l_exists = .false.
   contains

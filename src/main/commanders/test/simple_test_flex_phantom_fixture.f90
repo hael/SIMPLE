@@ -115,14 +115,14 @@ contains
         class(string), intent(in)  :: root
         integer,       intent(in)  :: nst
         type(string),  intent(out) :: truths(nst), truth_mean, truth_diff
-        real,    parameter   :: LOBE_POS(3,3) = reshape([-8.0, -2.0, 0.0,   8.0, -2.0, 0.0,   0.0, 12.0, 0.0], [3,3])
-        integer, parameter   :: NBLOBS        = 6
-        real,    parameter   :: POS(3,NBLOBS) = reshape([ &
+        real,    parameter :: LOBE_POS(3,3) = reshape([-8.0, -2.0, 0.0,   8.0, -2.0, 0.0,   0.0, 12.0, 0.0], [3,3])
+        integer, parameter :: NBLOBS        = 6
+        real, parameter :: POS(3,NBLOBS) = reshape([ &
             &-18., -10.,   4.,   14.,   8.,  -8.,   -6.,  18.,  12., &
             &  4., -16., -14.,   20., -12.,  16.,  -20.,  13., -11.], [3,NBLOBS])
-        real,    parameter   :: SIGMA(NBLOBS) = [7.0, 6.0, 5.5, 6.5, 4.5, 5.0]
-        real,    parameter   :: AMP(NBLOBS)   = [1.0, 0.85, 0.75, 0.70, 0.55, 0.50]
-        real,    allocatable :: base(:,:,:), a(:,:,:), b(:,:,:), mean(:,:,:)
+        real, parameter   :: SIGMA(NBLOBS) = [7.0, 6.0, 5.5, 6.5, 4.5, 5.0]
+        real, parameter   :: AMP(NBLOBS)   = [1.0, 0.85, 0.75, 0.70, 0.55, 0.50]
+        real, allocatable :: base(:,:,:), a(:,:,:), b(:,:,:), mean(:,:,:)
         type(image) :: vol
         real        :: ctr(3), d2
         integer     :: blob, ix, iy, iz, s

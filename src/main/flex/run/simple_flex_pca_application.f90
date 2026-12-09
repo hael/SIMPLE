@@ -45,8 +45,8 @@ integer, parameter :: MIN_NSTATES = 3
 character(len=*), parameter :: TRIAL_PREFIX = 'flex_pca_trial'
 
 type :: flex_pca_application
-    type(flex_run_session), allocatable         :: sess
-    type(flex_plane_store), allocatable         :: plane_store
+    type(flex_run_session),         allocatable :: sess
+    type(flex_plane_store),         allocatable :: plane_store
     type(flex_support_environment), allocatable :: rec_env
   contains
     procedure          :: run        => app_run

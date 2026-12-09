@@ -5,9 +5,9 @@
 ! then at 4 A from the 8 A poses. Pinned: objective, rotation and shift errors fall, the refined
 ! map beats the perturbed one, and the floors declared below. Fixture files are removed.
 module simple_strategy3D_cont_1jyx_tester
-use simple_test_cftc_fixture, only: objective_gradient
-use ieee_arithmetic,          only: ieee_is_finite
-!$  use omp_lib, only: omp_get_max_threads, omp_get_thread_num
+use simple_test_cftc_fixture,     only: objective_gradient
+use ieee_arithmetic,              only: ieee_is_finite
+!$  use omp_lib,                  only: omp_get_max_threads, omp_get_thread_num
 use simple_atoms,                 only: atoms
 use simple_cartft_calc,           only: cartft_calc
 use simple_builder,               only: builder
@@ -81,9 +81,9 @@ integer,           parameter :: NOBJFUNS               = 2
 integer,           parameter :: TEST_OBJFUNS(NOBJFUNS) = [OBJFUN_CC, OBJFUN_EUCLID]
 character(len=6),  parameter :: OBJFUN_NAMES(NOBJFUNS) = ['cc    ', 'euclid']
 ! floors (section 10.1), declared before the first run of the Phase 3 code
-real(dp), parameter :: TRUTH_FACTOR            = 0.1_dp !< median error / injected error
+real(dp), parameter :: TRUTH_FACTOR            = 0.1_dp             !< median error / injected error
 real(dp), parameter :: BASIN_FRACTION_FLOOR(2) = [0.95_dp, 0.90_dp] !< per band
-real(dp), parameter :: MAP_CORR_MARGIN         = 0.01_dp !< below the exact-pose map
+real(dp), parameter :: MAP_CORR_MARGIN         = 0.01_dp            !< below the exact-pose map
 
 contains
 
@@ -607,7 +607,7 @@ contains
         real(dp),        intent(in) :: initial_rotations(:, :, :), initial_shifts(:, :)
         real(dp),        intent(in) :: terminal_rotations(:, :, :, :), terminal_shifts(:, :, :)
         integer, parameter   :: NMAPS      = 2 + NOBJFUNS !< exact, perturbed, refined per objective
-        integer, parameter   :: REC_MAXITS = 2 !< the production budget
+        integer, parameter   :: REC_MAXITS = 2            !< the production budget
         complex, allocatable :: planes(:, :, :)
         real,    allocatable :: map_array(:, :, :), truth_array(:, :, :), fsc(:), resolutions(:), vol(:, :, :)
         type(image)       :: particle, maps(NMAPS), truth_metric, metric

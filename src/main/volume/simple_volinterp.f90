@@ -10,7 +10,7 @@ contains
     !>  \brief  generates an array of projection images of volume vol in orientations o
     function reproject( vol, o, top ) result( imgs )
         class(image),      intent(inout) :: vol !< volume to project
-        class(oris),       intent(inout) :: o !< orientations
+        class(oris),       intent(inout) :: o   !< orientations
         integer, optional, intent(in)    :: top !< stop index
         type(image), allocatable :: imgs(:) !< resulting images
         type(image), allocatable :: imgs_pad(:)
@@ -80,8 +80,8 @@ contains
 
     !>  \brief  rotates a volume by Euler angle o using Fourier gridding
     function rotvol( vol, o, shvec ) result( rovol )
-        class(image),   intent(inout) :: vol !< volume to project
-        class(ori),     intent(inout) :: o !< orientation
+        class(image),   intent(inout) :: vol      !< volume to project
+        class(ori),     intent(inout) :: o        !< orientation
         real, optional, intent(in)    :: shvec(3) !< 3D shift vector
         type(projector) :: vol_pad
         type(image)     :: rovol_pad, rovol

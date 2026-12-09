@@ -18,13 +18,13 @@ contains
     subroutine merge_chunk_projfiles( chunk_fnames, folder, merged_proj, projname_out, write_proj, cavgs_out, &
         &cavgs_replace, update_classno )
         class(string),           intent(in)    :: chunk_fnames(:) ! List of project files
-        class(string),           intent(in)    :: folder ! output folder
-        class(sp_project),       intent(inout) :: merged_proj ! output project, assumed to have compuational env info
-        class(string), optional, intent(in)    :: projname_out ! name for output project file
-        logical, optional,       intent(in)    :: write_proj ! write project file
-        logical, optional,       intent(in)    :: cavgs_replace ! replace cavgs
-        logical, optional,       intent(in)    :: update_classno ! update the ptcl class numbers
-        class(string), optional, intent(in)    :: cavgs_out ! name for output cls2D stack
+        class(string),           intent(in)    :: folder          ! output folder
+        class(sp_project),       intent(inout) :: merged_proj     ! output project, assumed to have compuational env info
+        class(string), optional, intent(in)    :: projname_out    ! name for output project file
+        logical, optional,       intent(in)    :: write_proj      ! write project file
+        logical, optional,       intent(in)    :: cavgs_replace   ! replace cavgs
+        logical, optional,       intent(in)    :: update_classno  ! update the ptcl class numbers
+        class(string), optional, intent(in)    :: cavgs_out       ! name for output cls2D stack
         type(sp_project), allocatable :: chunks(:)
         type(string),     allocatable :: chunks_sigma2_state(:)
         real,             allocatable :: states(:)
@@ -322,8 +322,8 @@ contains
 
     subroutine merge_chunk_projfiles_without_sigma2( chunk_fnames, folder, merged_proj )
         class(string),     intent(in)    :: chunk_fnames(:) ! List of project files
-        class(string),     intent(in)    :: folder ! output folder
-        class(sp_project), intent(inout) :: merged_proj ! output project, assumed to have compuational env info
+        class(string),     intent(in)    :: folder          ! output folder
+        class(sp_project), intent(inout) :: merged_proj     ! output project, assumed to have compuational env info
         type(sp_project), allocatable :: chunks(:)
         real,             allocatable :: states(:)
         integer,          allocatable :: clsmap(:)
@@ -512,9 +512,9 @@ contains
 
     subroutine merge_selected_project_files( project_fnames, projfile_out, merged_proj, write_proj )
         class(string),     intent(in)    :: project_fnames(:) ! SIMPLE project files to merge
-        class(string),     intent(in)    :: projfile_out ! output project file
-        class(sp_project), intent(inout) :: merged_proj ! output project
-        logical, optional, intent(in)    :: write_proj ! write project file
+        class(string),     intent(in)    :: projfile_out      ! output project file
+        class(sp_project), intent(inout) :: merged_proj       ! output project
+        logical, optional, intent(in)    :: write_proj        ! write project file
         real,                  parameter   :: SMPD_TOL = 0.001
         type(sp_project),      allocatable :: projects(:)
         type(string),          allocatable :: project_sigma2_states(:)

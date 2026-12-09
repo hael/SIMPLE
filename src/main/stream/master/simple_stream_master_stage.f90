@@ -54,9 +54,9 @@ end type stream_master_stage_fork
 
 type :: stream_master_stage
     integer                        :: id               = 0
-    type(stream_master_stage_fork) :: fork ! holds the stage's command line (set_cline)
-    type(stream_pipe)              :: reader ! the stage's GUI messages
-    type(stream_pipe)              :: writer ! the GUI updates, to a stage that reads them
+    type(stream_master_stage_fork) :: fork        ! holds the stage's command line (set_cline)
+    type(stream_pipe)              :: reader      ! the stage's GUI messages
+    type(stream_pipe)              :: writer      ! the GUI updates, to a stage that reads them
     character(len=:), allocatable  :: last_update ! the last update sent since the stage started
     logical                        :: l_updates        = .false.
     logical                        :: l_stop_requested = .false.

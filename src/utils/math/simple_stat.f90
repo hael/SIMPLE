@@ -999,9 +999,9 @@ contains
     end function corrs2weights
 
     elemental real(dp) function corr2distweight( cc, npix, tau )
-        real,    intent(in) :: cc ! correlation
+        real,    intent(in) :: cc   ! correlation
         integer, intent(in) :: npix ! total number of carteasian pixels
-        real,    intent(in) :: tau !< scale factor
+        real,    intent(in) :: tau  !< scale factor
         corr2distweight = 2.d0 * (1.d0-real(cc,dp)) * real(npix,dp) / real(tau,dp)
     end function corr2distweight
 
@@ -1128,7 +1128,7 @@ contains
     end subroutine kstwo
 
     subroutine analyze_smat( s, symmetrize, smin, smax )
-        real,    intent(inout) :: s(:,:) !< similarity matrix
+        real,    intent(inout) :: s(:,:)     !< similarity matrix
         logical, intent(in)    :: symmetrize !< force diag symmetry
         real,    intent(out)   :: smin, smax
         integer :: i, j, n, npairs
@@ -1452,7 +1452,7 @@ contains
     ! calculated as the median of absolute deviations of the data points
     real function mad_sp( x, med )
         real, intent(in) :: x(:) ! data points
-        real, intent(in) :: med ! median of data points
+        real, intent(in) :: med  ! median of data points
         real, allocatable :: absdevs(:)
         allocate(absdevs(size(x)), source=abs(x - med))
         mad_sp = median_nocopy(absdevs)
@@ -1461,7 +1461,7 @@ contains
     ! median absolute deviation in double precision
     real(dp) function mad_dp( x, med )
         real(dp), intent(in) :: x(:) ! data points
-        real(dp), intent(in) :: med ! median of data points
+        real(dp), intent(in) :: med  ! median of data points
         mad_dp = median_dp(abs(x - med))
     end function mad_dp
 
@@ -1486,7 +1486,7 @@ contains
     ! median absolute deviation, assuming underlying Gaussian distribution
     real function mad_gau( x, med )
         real, intent(in) :: x(:) ! data points
-        real, intent(in) :: med ! median of data points
+        real, intent(in) :: med  ! median of data points
         mad_gau = 1.4826 * mad(x, med)
     end function mad_gau
 

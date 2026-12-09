@@ -23,7 +23,7 @@ contains
         class(cmdline),                     intent(inout) :: cline
         integer,           parameter   :: NPTCLS      = 2000
         real,              parameter   :: SNR         = 0.5
-        real,              parameter   :: SHERR_PX    = 6. !< the planted shifts' range (pixels at 2.2 A): 13 A, the picking error's scale
+        real,              parameter   :: SHERR_PX    = 6.  !< the planted shifts' range (pixels at 2.2 A): 13 A, the picking error's scale
         real,              parameter   :: SHIFT_SIGMA = 10. !< center_ptcls' default prior (A), whose 3-sigma disk bounds every shift
         class(parameters), allocatable :: params
         real,              allocatable :: e3_before(:), cls_before(:), dx(:), dy(:), rplant(:), rres(:), sorted(:)

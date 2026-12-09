@@ -53,10 +53,10 @@ end type lm_problem
 type :: lm_options
     integer               :: maxits         = 40
     real(dp)              :: predicted_tol  = LM_PREDICTED_RELATIVE_TOL !< relative to |f|: a smaller prediction ends it unevaluated
-    real(dp)              :: accepted_tol   = LM_ACCEPTED_RELATIVE_TOL !< relative to |f|: a smaller accepted reduction ends it
-    real(dp)              :: stationary_tol = LM_STATIONARY_TOL !< on the masked, scaled gradient
+    real(dp)              :: accepted_tol   = LM_ACCEPTED_RELATIVE_TOL  !< relative to |f|: a smaller accepted reduction ends it
+    real(dp)              :: stationary_tol = LM_STATIONARY_TOL         !< on the masked, scaled gradient
     real(dp), allocatable :: scale(:)
-    logical, allocatable  :: active(:)
+    logical,  allocatable :: active(:)
 end type lm_options
 
 !> The status (LM_*), the counters and the objective at the returned current point (prior excluded). The status

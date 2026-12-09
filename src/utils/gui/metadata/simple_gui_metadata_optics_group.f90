@@ -14,9 +14,9 @@ integer, parameter :: MAX_OPTICS_SHIFTS = 100 ! beam-shift entries a group holds
 
 type, extends( gui_metadata_base ) :: gui_metadata_optics_group
     private
-    integer :: i                          = 1 ! index of this optics group within the current batch
-    integer :: i_max                      = 1 ! total optics groups in the current batch
-    integer :: n_shifts                   = 0 ! number of populated beam-shift entries
+    integer :: i                          = 1  ! index of this optics group within the current batch
+    integer :: i_max                      = 1  ! total optics groups in the current batch
+    integer :: n_shifts                   = 0  ! number of populated beam-shift entries
     real    :: xshifts(MAX_OPTICS_SHIFTS) = 0. ! beam-shift x components (Angstroms)
     real    :: yshifts(MAX_OPTICS_SHIFTS) = 0. ! beam-shift y components (Angstroms)
   contains

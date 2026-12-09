@@ -28,7 +28,7 @@ type :: test_suite_result
     integer               :: failures  = 0
     logical               :: completed = .false.
     integer(longer)       :: t_start   = 0_longer ! system_clock count at begin_test_suite
-    real                  :: seconds   = 0. ! wall time from begin to end of the suite
+    real                  :: seconds   = 0.       ! wall time from begin to end of the suite
 end type test_suite_result
 
 type :: test_failure

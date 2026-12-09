@@ -85,8 +85,8 @@ contains
         integer,                        intent(in)    :: kmax_in
         integer,                        intent(out)   :: k_out
         character(len=*), optional,     intent(in)    :: prior_fname
-        character(len=*), optional,     intent(in)    :: labels_fname !< per-particle argmax component + its responsibility
-        integer, optional,              intent(in)    :: pinds(:) !< project rows for that file
+        character(len=*), optional,     intent(in)    :: labels_fname  !< per-particle argmax component + its responsibility
+        integer, optional,              intent(in)    :: pinds(:)      !< project rows for that file
         integer, allocatable, optional, intent(out)   :: labels_out(:) !< argmax component per particle
         real(dp), allocatable :: R(:,:,:), Nz(:,:,:), mu(:,:), Sig(:,:,:), pik(:), xhat(:,:), xcov(:,:,:)
         real(dp), allocatable :: score(:), resp(:,:)

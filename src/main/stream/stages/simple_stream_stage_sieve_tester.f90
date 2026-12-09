@@ -19,7 +19,7 @@ implicit none
 
 character(len=*), parameter :: TEST_PROJFILE = 'test_sieve.simple'
 character(len=*), parameter :: UPSTREAM      = 'refpick' ! the reference-picking stage directory (dir_target)
-real,             parameter :: MSKDIAM_REFS  = 136. ! the mask diameter make_pickrefs decided
+real,             parameter :: MSKDIAM_REFS  = 136.      ! the mask diameter make_pickrefs decided
 
 contains
 

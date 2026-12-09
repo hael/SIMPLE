@@ -11,10 +11,10 @@ private
 
 type, extends(image) :: image_bin
     private
-    integer, allocatable :: bimat(:,:,:) ! Integer version, no extra Fourier pixels
-    integer              :: bldim(3)     = 0 ! Logical dimension
-    real                 :: bsmpd        = 0. ! Sampling distance
-    integer              :: nccs         = 0 ! # connected components
+    integer, allocatable :: bimat(:,:,:)           ! Integer version, no extra Fourier pixels
+    integer              :: bldim(3)     = 0       ! Logical dimension
+    real                 :: bsmpd        = 0.      ! Sampling distance
+    integer              :: nccs         = 0       ! # connected components
     logical              :: bimat_is_set = .false. ! bimat set flag
   contains
     ! CONSTRUCTORS
@@ -344,7 +344,7 @@ contains
     ! must invoke order_ccs() and update_img_rmat() manually afterwards.
     subroutine elim_cc( self, n_cc, update )
         class(image_bin),  intent(inout) :: self
-        integer,           intent(in)    :: n_cc ! 1-based label of the CC to remove
+        integer,           intent(in)    :: n_cc   ! 1-based label of the CC to remove
         logical, optional, intent(in)    :: update ! re-label and sync rmat (default .true.)
         integer, allocatable :: bimat_copy(:,:,:)
         logical :: l_update
@@ -394,9 +394,9 @@ contains
         class(image_bin), intent(inout) :: self
         integer,          intent(in)    :: n_cc
         real,             intent(out)   :: diam
-        integer, allocatable :: pos(:,:) ! position of the pixels of a fixed cc
+        integer, allocatable :: pos(:,:)       ! position of the pixels of a fixed cc
         integer, allocatable :: imat_cc(:,:,:) ! auxiliary
-        logical, allocatable :: msk(:) ! For using function pixels_dist
+        logical, allocatable :: msk(:)         ! For using function pixels_dist
         real :: center_of_mass(3) ! geometrical center of mass
         real :: radius
         if(.not. any(self%bimat > 0)) then
@@ -852,7 +852,7 @@ contains
 
     !>  \brief cos_edge applies cosine squared edge to a binary image
     subroutine cos_edge( self, falloff, cos_img )
-        class(image_bin),       intent(inout) :: self ! input
+        class(image_bin),       intent(inout) :: self    ! input
         integer,                intent(in)    :: falloff
         class(image), optional, intent(inout) :: cos_img ! output
         real, allocatable :: rmat(:,:,:)

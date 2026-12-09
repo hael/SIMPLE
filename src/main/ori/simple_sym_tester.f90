@@ -12,8 +12,8 @@ public :: run_all_sym_tests
 
 real,             parameter :: DEG_TOL  = 1.0e-2 ! angle tolerance in degrees
 real,             parameter :: MAT_TOL  = 1.0e-3 ! rotation-matrix element tolerance
-integer,          parameter :: NSPIRAL  = 400 ! projection directions per reference spiral (must be even)
-integer,          parameter :: NTRIALS  = 20 ! random orientations per point group
+integer,          parameter :: NSPIRAL  = 400    ! projection directions per reference spiral (must be even)
+integer,          parameter :: NTRIALS  = 20     ! random orientations per point group
 character(len=3), parameter :: PGRPS(9) = ['c1 ','c2 ','c4 ','c5 ','d2 ','d7 ','t  ','o  ','i  ']
 integer,          parameter :: NSYMS(9) = [ 1,    2,    4,    5,    4,    14,   12,   24,   60  ]
 

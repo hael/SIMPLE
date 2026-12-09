@@ -567,7 +567,7 @@ contains
         ! floors of section 10.6 of doc/implementation_notes/completed/species_discovery_completed.md, set before the first run
         real,    parameter :: MIN_PT_RECALL  = 0.98 ! Pt over its eligible atoms: runs with discovery and the pure case
         real,    parameter :: MIN_ALL_RECALL = 0.95 ! all eligible atoms of all species, runs with discovery
-        integer, parameter :: MAX_FALSE      = 1 ! false atoms per run
+        integer, parameter :: MAX_FALSE      = 1    ! false atoms per run
         ! the second element over its eligible atoms, runs with the list: by the floor rule from the profile
         ! of 2026-10-18 (scratch/keep/profiles/phase5/after_e, 20 seed offsets): Ni median 0.977, robust
         ! spread 0.012, worst 0.908, admissible up to 0.895 (it was 0.90)
@@ -576,11 +576,11 @@ contains
         ! scratch/keep/profiles/phase1/species_discovery): median 0.985, robust spread 0.022, worst 0.908,
         ! admissible up to 0.886 (the control, element=Pt alone, recovers none); 0.90 sat inside the spread
         real, parameter :: MIN_AL_RECALL   = 0.88
-        real, parameter :: MAX_PLAIN_LIGHT = 0.90 ! light case: element=Pt finds fewer than this of the eligible Al
-        real, parameter :: MIN_HALF_AGREE  = 0.95 ! label agreement between the half maps
-        real, parameter :: UNCERTAIN_POST  = 0.9 ! a call with a lower largest posterior is uncertain (sixth ruling)
-        real, parameter :: MIN_ELIG_SNR    = 6.5 ! eligibility: filtered peak of the atom's own kernel over filtered noise
-        real, parameter :: MATCH_NN_FRAC   = 0.3 ! found atom matches a generating atom within this many d_NN
+        real, parameter :: MAX_PLAIN_LIGHT = 0.90   ! light case: element=Pt finds fewer than this of the eligible Al
+        real, parameter :: MIN_HALF_AGREE  = 0.95   ! label agreement between the half maps
+        real, parameter :: UNCERTAIN_POST  = 0.9    ! a call with a lower largest posterior is uncertain (sixth ruling)
+        real, parameter :: MIN_ELIG_SNR    = 6.5    ! eligibility: filtered peak of the atom's own kernel over filtered noise
+        real, parameter :: MATCH_NN_FRAC   = 0.3    ! found atom matches a generating atom within this many d_NN
         real, parameter :: SIGMA_REF       = 0.4196 ! A, width of the detection template (B 13.9 A**2)
         ! fixtures: the Pt lattice of single_atoms_stats with the element kernels, made to look like the real Pt map
         ! of the maintainer's ruling of 2026-10-09 (section 10.6): per-atom B, the measured signal transfer, noise
@@ -588,12 +588,12 @@ contains
         real,    parameter :: SMPD_FIX    = 0.358
         real,    parameter :: B_CORE      = 12.8 ! A**2, per-atom B = B_CORE + B_RISE (r / r_max)**2 on top of the blur
         real,    parameter :: B_RISE      = 6.
-        real,    parameter :: PEAK_SD     = 17. ! mean core-Pt peak of the filtered clean render over the noise sdev
-        real,    parameter :: R_NOISE     = 18. ! A, the noise sdev is measured outside this radius
-        real,    parameter :: INNER_FRAC  = 0.3 ! core atoms: the inner 30% of the Pt atoms by radius
+        real,    parameter :: PEAK_SD     = 17.  ! mean core-Pt peak of the filtered clean render over the noise sdev
+        real,    parameter :: R_NOISE     = 18.  ! A, the noise sdev is measured outside this radius
+        real,    parameter :: INNER_FRAC  = 0.3  ! core atoms: the inner 30% of the Pt atoms by radius
         real,    parameter :: SECOND_FRAC = 0.25 ! fraction of the atoms given the second element
-        integer, parameter :: BOX_ATOM    = 64 ! ground truth: one atom of each element
-        integer, parameter :: BOX_ELIG    = 64 ! eligibility: each generating atom alone
+        integer, parameter :: BOX_ATOM    = 64   ! ground truth: one atom of each element
+        integer, parameter :: BOX_ELIG    = 64   ! eligibility: each generating atom alone
         ! signal transfer relative to 2-2.5 A at shell centres (1/A): 0.37 beyond 20 A, 0.50 at 10-20 A, 0.86 at 5-10 A,
         ! 1 from 5 A to 1.6 A, then a cosine fall to 0 at 1.1 A
         real, parameter :: TF_S(4) = [0.025, 0.075, 0.15, 0.2]
@@ -607,18 +607,18 @@ contains
         ! the runs of a case share one detect_atoms run (directory det); every run but the species-free one (noel) then
         ! calls detect_atomic_species on copies of its atoms, table and model: with the element list (RUN_EL, its length
         ! the class count), or with the class count free (RUN_DISC), on the half maps' noise where RUN_HALVES
-        integer,           parameter :: NELEM              = 3, NCASES = 4, NRUNS = 15
-        character(len=2),  parameter :: ELEMS(NELEM)    = ['PT', 'NI', 'AL']
-        character(len=5),  parameter :: CASES(NCASES)   = ['pure ', 'alloy', 'core ', 'light']
-        character(len=2),  parameter :: SECOND(NCASES)  = ['  ', 'NI', 'NI', 'AL']
-        integer,           parameter :: RUN_CASE(NRUNS) = [1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 4, 4, 4, 4]
+        integer,          parameter :: NELEM              = 3, NCASES = 4, NRUNS = 15
+        character(len=2), parameter :: ELEMS(NELEM)    = ['PT', 'NI', 'AL']
+        character(len=5), parameter :: CASES(NCASES)   = ['pure ', 'alloy', 'core ', 'light']
+        character(len=2), parameter :: SECOND(NCASES)  = ['  ', 'NI', 'NI', 'AL']
+        integer,          parameter :: RUN_CASE(NRUNS) = [1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 4, 4, 4, 4]
         character(len=11), parameter :: RUN_NAME(NRUNS)    = [character(len=11) :: 'pt', 'ptni', 'noel', 'noel_disc',&
             &'pt', 'ptni', 'ptni_halves', 'noel', 'noel_disc', 'pt', 'ptni', 'pt', 'ptal', 'noel', 'noel_disc']
-        character(len=5),  parameter :: RUN_EL(NRUNS)      = [character(len=5) :: 'Pt', 'Pt,Ni', '', '', 'Pt', 'Pt,Ni',&
+        character(len=5), parameter :: RUN_EL(NRUNS)      = [character(len=5) :: 'Pt', 'Pt,Ni', '', '', 'Pt', 'Pt,Ni',&
             &'Pt,Ni', '', '', 'Pt', 'Pt,Ni', 'Pt', 'Pt,Al', '', '']
-        logical,           parameter :: RUN_DISC(NRUNS)    = [.false., .false., .false., .true., .false., .false.,&
+        logical, parameter :: RUN_DISC(NRUNS)    = [.false., .false., .false., .true., .false., .false.,&
             &.false., .false., .true., .false., .false., .false., .false., .false., .true.]
-        logical,           parameter :: RUN_HALVES(NRUNS)  = [.false., .false., .false., .false., .false., .false.,&
+        logical, parameter :: RUN_HALVES(NRUNS)  = [.false., .false., .false., .false., .false., .false.,&
             &.true., .false., .false., .false., .false., .false., .false., .false., .false.]
         ! the detect_atoms products a species run reads, copied into its directory and left unchanged by it
         character(len=*), parameter   :: PRODUCTS(3) = [character(len=13) :: 'map_ATMS.pdb', 'map_atoms.csv', 'map_model.txt']
@@ -1745,7 +1745,7 @@ contains
         use simple_test_truth_metrics,            only: dock_both_hands, carry_pose, group_errors, group_operators
         use simple_test_utils,                    only: set_fixed_seed, offset_seed
         use simple_test_gate,                     only: test_gate
-        !$ use omp_lib,                     only: omp_set_num_threads
+        !$ use omp_lib,                           only: omp_set_num_threads
         class(commander_test_single_workflow), intent(inout) :: self
         class(cmdline),                        intent(inout) :: cline
         class(cmdline),    allocatable :: cline_sim, cline_reproject, cline_trajectory, cline_denoise
@@ -1829,11 +1829,11 @@ contains
             89, 90, 93, 94, 96, 97, 99, 101, 106, 107, 110, 112, 113, 114, 123, 128, 130, 132, 134, &
             136, 144, 148, 155, 159, 170, 182, 188, 195, 197, 208, 213, 219, 220, 224, 226, 231, &
             241, 247, 249, 252, 253, 254, 255, 263, 265, 266, 271, 273, 278 ]
-        real,    parameter :: TRAJECTORY_SNR  = 0.2
-        real,    parameter :: MIN_VOL_CORR    = 0.90
-        real,    parameter :: MAX_FSC0143     = 5.0
-        real,    parameter :: DOCK_HP         = 100.0
-        real,    parameter :: DOCK_LP         = 5.0
+        real, parameter :: TRAJECTORY_SNR = 0.2
+        real, parameter :: MIN_VOL_CORR   = 0.90
+        real, parameter :: MAX_FSC0143    = 5.0
+        real, parameter :: DOCK_HP        = 100.0
+        real, parameter :: DOCK_LP        = 5.0
         integer :: chdir_status
         ! the docking that frames the poses: to 2 A, where the lattice fringes fix the orientation (to
         ! 5 A the fcc median rotation error read 20 deg against 5 deg, the wurtzite one 2.9 against 1.6)

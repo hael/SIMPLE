@@ -45,12 +45,12 @@ type :: state_weight_set
     type(state_weights_manifest) :: manifest
     type(string)                 :: manifest_path
     type(string)                 :: dir
-    integer                      :: loaded = 0 !< the state whose column is held
-    real(real32), allocatable    :: column(:)
+    integer                      :: loaded = 0      !< the state whose column is held
+    real(real32),  allocatable   :: column(:)
     integer(int8), allocatable   :: flags(:)
-    real(real32), allocatable    :: cutoff(:) !< per row: the smallest weight of its member states
-    real(real64), allocatable    :: mass(:), ess(:) !< per state: of the members' weights, over every row
-    integer, allocatable         :: nmembers(:) !< per state: member rows
+    real(real32),  allocatable   :: cutoff(:)       !< per row: the smallest weight of its member states
+    real(real64),  allocatable   :: mass(:), ess(:) !< per state: of the members' weights, over every row
+    integer,       allocatable   :: nmembers(:)     !< per state: member rows
     logical                      :: exists = .false.
   contains
     procedure          :: new

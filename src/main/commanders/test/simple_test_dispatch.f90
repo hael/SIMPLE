@@ -25,10 +25,10 @@ private
 #include "simple_local_flags.inc"
 
 integer,          parameter :: EXEC_QUEUED      = 0, EXEC_RUNNING = 1, EXEC_PASSED = 2, EXEC_FAILED = 3, EXEC_TIMEDOUT = 4
-integer,          parameter :: EXEC_NOT_RUN     = 5 !< never started: the dispatcher was interrupted first
-integer,          parameter :: EXEC_INTERRUPTED = 6 !< stopped because the dispatcher was interrupted (no verdict)
+integer,          parameter :: EXEC_NOT_RUN     = 5      !< never started: the dispatcher was interrupted first
+integer,          parameter :: EXEC_INTERRUPTED = 6      !< stopped because the dispatcher was interrupted (no verdict)
 integer,          parameter :: POLL_US          = 200000 !< poll interval of the children (microseconds)
-real,             parameter :: SAMPLE_S         = 1. !< interval of the CPU and memory samples (seconds)
+real,             parameter :: SAMPLE_S         = 1.     !< interval of the CPU and memory samples (seconds)
 character(len=*), parameter :: MARKER           = 'SIMPLE_TEST_EXECUTION' !< <dispatcher pid>.<execution index>
 
 abstract interface
@@ -42,20 +42,20 @@ end interface
 
 !> one test execution: what to run and, once run, how it ended
 type :: test_execution
-    character(len=64)   :: label       = '' !< names its directory and its row of the report
-    character(len=32)   :: prg         = '' !< simple_test_exec test=<prg>
-    character(len=256)  :: args        = '' !< the other keys of its command line
-    character(len=1024) :: dir         = '' !< its run directory, absolute
+    character(len=64)   :: label       = ''  !< names its directory and its row of the report
+    character(len=32)   :: prg         = ''  !< simple_test_exec test=<prg>
+    character(len=256)  :: args        = ''  !< the other keys of its command line
+    character(len=1024) :: dir         = ''  !< its run directory, absolute
     integer             :: seed_offset = 0
-    integer             :: nthr        = 1 !< OMP_NUM_THREADS of the child
-    integer             :: ncpu        = 1 !< peak CPU reservation
-    real                :: mem_gb      = 0. !< peak resident memory reservation (GiB)
-    real                :: disk_gb     = 0. !< what its run directory grows to (GiB)
-    integer             :: deadline    = 0 !< seconds; 0 is none
+    integer             :: nthr        = 1   !< OMP_NUM_THREADS of the child
+    integer             :: ncpu        = 1   !< peak CPU reservation
+    real                :: mem_gb      = 0.  !< peak resident memory reservation (GiB)
+    real                :: disk_gb     = 0.  !< what its run directory grows to (GiB)
+    integer             :: deadline    = 0   !< seconds; 0 is none
     integer             :: state       = EXEC_QUEUED
-    integer             :: pid         = 0 !< of the child, which leads its session
-    integer             :: exit_code   = 0 !< exit status, or minus the signal that ended it
-    real                :: wall        = 0. !< seconds
+    integer             :: pid         = 0   !< of the child, which leads its session
+    integer             :: exit_code   = 0   !< exit status, or minus the signal that ended it
+    real                :: wall        = 0.  !< seconds
     real                :: peak_cpu    = -1. !< cores, the largest sampled use of its session
     real                :: peak_rss_gb = -1. !< GiB, the largest sampled resident memory of its session
 end type test_execution
@@ -76,8 +76,8 @@ type :: test_dispatcher
     private
     type(test_execution), allocatable :: execs(:)
     integer                           :: nexecs       = 0
-    integer                           :: budget       = 1 !< cores
-    integer                           :: grace        = 30 !< seconds between SIGTERM and SIGKILL
+    integer                           :: budget       = 1      !< cores
+    integer                           :: grace        = 30     !< seconds between SIGTERM and SIGKILL
     logical                           :: keep_outputs = .true. !< .false.: a passed execution's subdirectories are deleted, its disk freed
   contains
     procedure :: new
@@ -499,7 +499,7 @@ contains
     !! run directory, write stdout and stderr to run.log there, end at once on SIGTERM (the gate
     !! table and the log are flushed row by row), set the threads and the seed offset, run the test.
     subroutine execute_child( self, cline )
-        !$ use omp_lib, only: omp_set_num_threads
+        !$ use omp_lib,        only: omp_set_num_threads
         use unix,              only: c_open, c_dup2, c_close, O_WRONLY, O_CREAT, O_TRUNC, c_mode_t
         use simple_syslib,     only: simple_chdir
         use simple_test_utils, only: set_test_seed_offset, fix_test_seed

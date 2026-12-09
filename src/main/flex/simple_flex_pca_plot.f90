@@ -12,10 +12,10 @@ private
 public :: flex_plot_latent_jpg
 
 integer, parameter :: PANEL  = 640 !< panel edge in pixels
-integer, parameter :: GUTTER = 24 !< white margin around panels
+integer, parameter :: GUTTER = 24  !< white margin around panels
 integer, parameter :: NBINS  = 160 !< density histogram bins per axis
-integer, parameter :: DOT    = 2 !< scatter dot edge in pixels
-integer, parameter :: LEGEND = 14 !< legend square edge
+integer, parameter :: DOT    = 2   !< scatter dot edge in pixels
+integer, parameter :: LEGEND = 14  !< legend square edge
 real,    parameter :: PCT    = 0.5 !< percentile clipped at each end
 !> matplotlib tab10
 real, parameter :: TAB10(3,10)  = reshape([ &

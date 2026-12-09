@@ -199,11 +199,11 @@ contains
         integer,          parameter :: NMID         = 2500 ! rows of the first add-on's project: the base set and the second
         real,             parameter :: BASE_SELECT  = 0.75 ! seeded selection of the base set (about 1500 frozen particles)
         real,             parameter :: SNR          = 0.2
-        integer,          parameter :: NSAMPLE      = 500 ! sampled in the base run and in the add-on (trailing from stage 5)
+        integer,          parameter :: NSAMPLE      = 500  ! sampled in the base run and in the add-on (trailing from stage 5)
         real,             parameter :: GATE_LPSTART = 20.
         real,             parameter :: GATE_LPSTOP  = 8.
-        integer,          parameter :: GOLD_STD_3D  = 9 ! past the 8 solve3D stages: no gold-standard stage
-        integer,          parameter :: NCLS2D       = 10 ! class labels for class-balanced sampling
+        integer,          parameter :: GOLD_STD_3D  = 9    ! past the 8 solve3D stages: no gold-standard stage
+        integer,          parameter :: NCLS2D       = 10   ! class labels for class-balanced sampling
         integer,          parameter :: NPAIRS       = 20000
         integer,          parameter :: GATE_SEED    = 20260926
         real,             parameter :: DOCK_HP      = 100.
@@ -232,11 +232,11 @@ contains
         ! coverage and loss floors from five runs of 2026-09-26 (coverage 1.00, a correlation loss of at most 0.001,
         ! the union FSC 4.83-5.03 A against the base 5.13-5.48 A), worst run plus a margin rather than the floor
         ! rule; MIN_REPORT_CORR is the report's own DOCK_CORR_FLOOR, below which the report docks
-        real,              parameter   :: MIN_COVERAGE    = 0.9 !< cohort particles with updatecnt > 0
-        real,              parameter   :: MIN_UNION_CORR  = 0.9 !< docked union map vs truth
+        real,              parameter   :: MIN_COVERAGE    = 0.9  !< cohort particles with updatecnt > 0
+        real,              parameter   :: MIN_UNION_CORR  = 0.9  !< docked union map vs truth
         real,              parameter   :: MAX_CORR_LOSS   = 0.03 !< union map correlation below the base map's
-        real,              parameter   :: MAX_FSC_LOSS    = 1.0 !< union FSC=0.143 above the base map's (A)
-        real,              parameter   :: MIN_REPORT_CORR = 0.9 !< report: union vs base map up to the base FSC=0.143 resolution
+        real,              parameter   :: MAX_FSC_LOSS    = 1.0  !< union FSC=0.143 above the base map's (A)
+        real,              parameter   :: MIN_REPORT_CORR = 0.9  !< report: union vs base map up to the base FSC=0.143 resolution
         class(cmdline),    allocatable :: cl
         class(sp_project), allocatable :: spproj, strict_proj, out_proj, frz_proj
         class(sp_project), allocatable :: pub_proj, mid_proj

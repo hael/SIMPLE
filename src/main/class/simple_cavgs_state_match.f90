@@ -26,9 +26,9 @@ public :: matched_pose, reduce_state_matches
 private
 #include "simple_local_flags.inc"
 
-real,    parameter :: LP_SAMPLING   = 3. ! the matched images' pixel size is lp/LP_SAMPLING (or the inputs' when coarser)
+real,    parameter :: LP_SAMPLING   = 3.   ! the matched images' pixel size is lp/LP_SAMPLING (or the inputs' when coarser)
 real,    parameter :: HP_MATCH      = 100. ! high-pass limit of the alignment (A)
-integer, parameter :: BOX_MATCH_MIN = 32 ! the matched images' box at least (or the input's when smaller)
+integer, parameter :: BOX_MATCH_MIN = 32   ! the matched images' box at least (or the input's when smaller)
 
 interface
     !> white-box tests (submodule simple_cavgs_state_match_tester, built only with BUILD_TESTS=ON)

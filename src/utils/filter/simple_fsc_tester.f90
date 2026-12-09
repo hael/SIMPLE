@@ -11,7 +11,7 @@ use simple_defs_fsc,      only: FSC_PHASE_SEED, FSC_RANDOMIZED_WARN, FSC_CORR_PH
 use simple_estimate_ssnr, only: get_resolution
 use simple_test_utils,    only: assert_true, assert_false, assert_real, assert_int, enter_fixture, leave_fixture, &
     &tests_failed, set_fixed_seed, fix_test_seed
-!$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads, omp_get_num_threads, omp_get_dynamic, omp_set_dynamic
+!$ use omp_lib,           only: omp_get_max_threads, omp_set_num_threads, omp_get_num_threads, omp_get_dynamic, omp_set_dynamic
 implicit none
 private
 public :: run_all_fsc_tests

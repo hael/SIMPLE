@@ -77,7 +77,7 @@ contains
     subroutine segdiampick_mics( spproj, pcontrast, mic_to, moldiam_max, box_in_pix, mskdiam )
         class(sp_project), intent(inout) :: spproj
         character(len=*),  intent(in)    :: pcontrast
-        integer,           intent(inout) :: mic_to ! last micrograph to process
+        integer,           intent(inout) :: mic_to  ! last micrograph to process
         real,              intent(in)    :: moldiam_max
         integer,           intent(out)   :: box_in_pix
         real,              intent(out)   :: mskdiam ! estimated mask diameter

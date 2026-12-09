@@ -12,7 +12,7 @@ private
 
 type :: compute_route
     private
-    character(len=:), allocatable :: key !< no, yes or auto
+    character(len=:), allocatable :: key    !< no, yes or auto
     character(len=:), allocatable :: reason !< why the route is what it is
     logical                       :: gpu     = .false.
     logical                       :: pending = .false. !< the node's GPU has to be looked at

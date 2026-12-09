@@ -20,17 +20,17 @@ private
 #include "simple_local_flags.inc"
 
 real,    parameter :: CN_CLOSE_PACKED = 12.
-real,    parameter :: V_UNDEFINED     = 1. ! variance of ln I of an atom without a measurement spread (or I <= 0)
+real,    parameter :: V_UNDEFINED     = 1.    ! variance of ln I of an atom without a measurement spread (or I <= 0)
 real,    parameter :: INT_FLOOR_FRAC  = 1.e-3 ! ln I of an atom with I <= 0 is taken at this fraction of the median I
-real,    parameter :: APER_NN_FRAC    = 0.5 ! aperture radius of the half maps' intensities, in d_NN
+real,    parameter :: APER_NN_FRAC    = 0.5   ! aperture radius of the half maps' intensities, in d_NN
 integer, parameter :: NSHELL_MAX      = 5
-integer, parameter :: NSHELL_ATOMS    = 20 ! a radial shell holds at least this many atoms
-real,    parameter :: LOW_SNR         = 6.5 ! shells below this intensity signal-to-noise are flagged
-real,    parameter :: INNER_FRAC      = 0.3 ! interior atoms for the coordination deficit
-real,    parameter :: SURF_CONFINED   = 0.8 ! a class with more of its atoms in the outer zone is flagged
-integer, parameter :: NTAU_ITER       = 10 ! refits of the coordination spread within the classes, at most
+integer, parameter :: NSHELL_ATOMS    = 20    ! a radial shell holds at least this many atoms
+real,    parameter :: LOW_SNR         = 6.5   ! shells below this intensity signal-to-noise are flagged
+real,    parameter :: INNER_FRAC      = 0.3   ! interior atoms for the coordination deficit
+real,    parameter :: SURF_CONFINED   = 0.8   ! a class with more of its atoms in the outer zone is flagged
+integer, parameter :: NTAU_ITER       = 10    ! refits of the coordination spread within the classes, at most
 real,    parameter :: TAU_TOL         = 1.e-3 ! the coordination spread has settled when no bin changes by more
-integer, parameter :: NTAU_MIN        = 5 ! a coordination bin with fewer atoms takes the spread of all atoms
+integer, parameter :: NTAU_MIN        = 5     ! a coordination bin with fewer atoms takes the spread of all atoms
 
 contains
 

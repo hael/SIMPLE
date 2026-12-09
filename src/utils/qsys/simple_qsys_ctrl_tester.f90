@@ -18,9 +18,9 @@ implicit none
 private
 public :: run_all_qsys_ctrl_tests
 
-integer, parameter :: NPARTS  = 4 ! partitions
+integer, parameter :: NPARTS  = 4   ! partitions
 integer, parameter :: NPTCLS  = 100 ! particles, split evenly: 1-25, 26-50, 51-75, 76-100
-integer, parameter :: NCUNITS = 2 ! computing units (< NPARTS)
+integer, parameter :: NCUNITS = 2   ! computing units (< NPARTS)
 
 contains
 

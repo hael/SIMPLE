@@ -25,9 +25,9 @@ contains
         integer, parameter :: NREADS    = 18
         integer, parameter :: READ_TOP1 = 11 !< the read of the most likely class's agreement with the reference
         ! each read: its file (1 the report, 2 the diagnostics), its row's label and the column of its number
-        integer,           parameter   :: READ_FILE(NREADS) = [1,1,1,1,1,1,1,1,1,1, 2,2,2,2,2,2,2,2]
-        integer,           parameter   :: READ_COL(NREADS)  = [1,1,1,1,2,1,2,1,1,1, 1,2,1,1,1,1,1,1]
-        character(len=*),  parameter   :: READ_LABELS(NREADS) = [character(len=50) :: &
+        integer, parameter :: READ_FILE(NREADS) = [1,1,1,1,1,1,1,1,1,1, 2,2,2,2,2,2,2,2]
+        integer, parameter :: READ_COL(NREADS)  = [1,1,1,1,2,1,2,1,1,1, 1,2,1,1,1,1,1,1]
+        character(len=*), parameter :: READ_LABELS(NREADS) = [character(len=50) :: &
             &'Particles given a shortlist (%)', 'Shortlists containing the reference''s class (%)', &
             &'Shortlist length (median)', 'Class averages vs the teacher''s, FRC 0.5 (A)', &
             &'Class averages vs the teacher''s, FRC 0.5 (A)', 'Cost per particle (ms)', 'Cost per particle (ms)', &
@@ -37,7 +37,7 @@ contains
             &'Every list holds the reference''s class (%)', 'Aligned class = the reference''s class (%)', &
             &'Angle to the reference''s, same class (deg, median)', 'Shift to the reference''s, all (A, median)', &
             &'Picking error (A, median and 90th pct)', 'Alignment']
-        character(len=*),  parameter   :: READ_KEYS(NREADS) = [character(len=40) :: 'shortlisted_pct', &
+        character(len=*), parameter :: READ_KEYS(NREADS) = [character(len=40) :: 'shortlisted_pct', &
             &'shortlist_has_class_pct', 'shortlist_length_median', 'student_cavgs_frc05_A', 'full_search_cavgs_frc05_A', &
             &'student_cost_ms', 'full_search_cost_ms', 'reference_shifts_shortlist_has_class_pct', 'predict_wall_s', &
             &'full_search_wall_s', 'same_class_pct', 'reference_shifts_same_class_pct', 'list_has_class_pct', &
@@ -150,9 +150,9 @@ contains
             use simple_commanders_class_student, only: commander_predict_classes
             use simple_strategy_student_common,  only: fname_base
             logical, intent(out) :: l_table, l_cands, l_recs, l_clean, l_empty_part
-            character(len=*),  parameter   :: RUN_DIRS(3) = [character(len=17) :: 'parts_check/shm', 'parts_check/distr', &
+            character(len=*), parameter :: RUN_DIRS(3) = [character(len=17) :: 'parts_check/shm', 'parts_check/distr', &
                 &'parts_check/empty']
-            character(len=*),  parameter   :: PART_FILES(5) = [character(len=32) :: 'class_student_part1_pred.txt', &
+            character(len=*), parameter :: PART_FILES(5) = [character(len=32) :: 'class_student_part1_pred.txt', &
                 &'class_student_part2_cands.bin', 'algndoc_1.simple', 'JOB_FINISHED_2', 'distr_simple_script_1']
             class(sp_project), allocatable :: input, runs(:)
             type(commander_predict_classes) :: xpredict

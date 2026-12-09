@@ -22,7 +22,7 @@ type, extends( gui_metadata_base ) :: gui_metadata_timeplot
     real                       :: labels(MAX_TIMEPLOT_POINTS) = 0. ! x-axis values
     real                       :: data(MAX_TIMEPLOT_POINTS)   = 0. ! primary y-axis trace
     real                       :: data2(MAX_TIMEPLOT_POINTS)  = 0. ! secondary y-axis trace (optional)
-    integer                    :: n_labels                    = 0 ! number of populated points
+    integer                    :: n_labels                    = 0  ! number of populated points
   contains
     procedure :: kill    => kill_override
     procedure :: set

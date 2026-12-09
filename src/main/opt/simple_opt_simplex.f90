@@ -11,10 +11,10 @@ private
 
 type, extends(optimizer) :: opt_simplex
     private
-    real, allocatable :: p(:,:) !< vertices of the simplex
-    real, allocatable :: y(:) !< cost function vals
-    real, allocatable :: pb(:) !< best point
-    real              :: yb     = 0. !< best cost function value
+    real, allocatable :: p(:,:)           !< vertices of the simplex
+    real, allocatable :: y(:)             !< cost function vals
+    real, allocatable :: pb(:)            !< best point
+    real              :: yb     = 0.      !< best cost function value
     logical           :: exists = .false. !< to indicate existence
   contains
     procedure :: new      => new_opt_simplex
@@ -39,9 +39,9 @@ contains
     !> \brief  restarted simplex minimization
     subroutine simplex_minimize( self, spec, fun_self, lowest_cost )
         use simple_opt_subs, only: amoeba
-        class(opt_simplex), intent(inout) :: self !< instance
-        class(opt_spec),    intent(inout) :: spec !< specification
-        class(*),           intent(inout) :: fun_self !< self-pointer for cost function
+        class(opt_simplex), intent(inout) :: self        !< instance
+        class(opt_spec),    intent(inout) :: spec        !< specification
+        class(*),           intent(inout) :: fun_self    !< self-pointer for cost function
         real,               intent(out)   :: lowest_cost !< lowest cost
         real, allocatable :: lims_dyn(:,:)
         integer :: i, avgniter

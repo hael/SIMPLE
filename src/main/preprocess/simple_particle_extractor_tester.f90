@@ -178,7 +178,7 @@ contains
 
     subroutine test_binary_model_constructors()
         use simple_test_utils, only: assert_real
-        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        !$ use omp_lib,        only: omp_get_max_threads, omp_set_num_threads
         integer, parameter :: NX           = 48, NY = 40, NFR = 3, BOX_TEST = 8, REF_FRAME = 2
         integer, parameter :: DRIFT(2,NFR) = reshape([0,0,2,-1,-1,2], [2,NFR])
         real,    parameter :: PIXEL_SIZE   = 1.5, DOSE = 6., FRAME_WEIGHTS(NFR) = [0.25,0.5,0.25]
@@ -378,7 +378,7 @@ contains
 
     subroutine test_particle_frame_cache()
         use simple_test_utils, only: assert_real
-        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        !$ use omp_lib,        only: omp_get_max_threads, omp_set_num_threads
         integer,               parameter           :: NX               = 48, NY = 40, NFR = 3, REF_FRAME = 2, NPTCLS = 2
         integer,               parameter           :: BOXES(3)         = [8,10,10]
         real,                  parameter           :: SAMPLINGS(3)     = [1.5,1.5,2.0], PIXEL_TOL = 1024. * epsilon(1.)

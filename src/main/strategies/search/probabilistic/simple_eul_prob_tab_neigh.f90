@@ -37,12 +37,12 @@ integer, parameter :: MIN_STOCH_FINE_REFS = 5
 
 type, extends(eul_prob_tab) :: eul_prob_tab_neigh
     type(prob_candidate_store)               :: candidate_store
-    type(prob_candidate_buffer), allocatable :: candidate_buffers(:) !< per thread; the batch's store at the assignment
-    integer, allocatable                     :: candidate_fill_counts(:)
-    real, allocatable                        :: cell_radius(:) !< geom: degrees from each subspace's representative to its farthest member
-    type(view_solve), allocatable            :: geom_views(:,:) !< topk solved proposals of the current batch
-    integer, allocatable                     :: geom_refs(:,:), geom_inpls(:,:), geom_keep(:,:), geom_nkeep(:), geom_nvalid(:), geom_nbasins(:)
-    real, allocatable                        :: geom_coords(:,:), geom_shifts(:,:,:), geom_weights(:,:)
+    type(prob_candidate_buffer), allocatable :: candidate_buffers(:)     !< per thread; the batch's store at the assignment
+    integer,                     allocatable :: candidate_fill_counts(:)
+    real,                        allocatable :: cell_radius(:)           !< geom: degrees from each subspace's representative to its farthest member
+    type(view_solve),            allocatable :: geom_views(:,:)          !< topk solved proposals of the current batch
+    integer,                     allocatable :: geom_refs(:,:), geom_inpls(:,:), geom_keep(:,:), geom_nkeep(:), geom_nvalid(:), geom_nbasins(:)
+    real,                        allocatable :: geom_coords(:,:), geom_shifts(:,:,:), geom_weights(:,:)
     logical                                  :: l_direct_stoch_neigh = .false.
     integer                                  :: nkept                = 0 !< particles without a valid candidate, orientation kept (the assignment's count)
   contains
@@ -59,16 +59,16 @@ end type eul_prob_tab_neigh
 
 ! Workspace for per-thread arrays for both the stochastic and subspace paths
 type :: eval_ws
-    integer, allocatable :: evaluated_ref_ids(:,:) ! [nrefs,nthr]
-    integer, allocatable :: best_evals(:,:) ! [max_refine,nthr]
+    integer, allocatable :: evaluated_ref_ids(:,:)   ! [nrefs,nthr]
+    integer, allocatable :: best_evals(:,:)          ! [max_refine,nthr]
     integer, allocatable :: fullref_to_sparse_ref(:) ! [nstates*nspace]
-    real, allocatable    :: evaluated_ref_dists(:,:) ! [nrefs,nthr]
-    real, allocatable    :: evaluated_ref_dmins(:,:) ! [nrefs,nthr] each candidate's least loss over the rotations
-    real, allocatable    :: state_eval_dists(:,:) ! [nrefs,nthr]
+    real,    allocatable :: evaluated_ref_dists(:,:) ! [nrefs,nthr]
+    real,    allocatable :: evaluated_ref_dmins(:,:) ! [nrefs,nthr] each candidate's least loss over the rotations
+    real,    allocatable :: state_eval_dists(:,:)    ! [nrefs,nthr]
     ! Subspace-path only:
-    integer, allocatable :: sub_ref_counts(:,:) ! [nsubs,nstates]
-    integer, allocatable :: sub_ref_offsets(:,:) ! [nsubs,nstates]
-    integer, allocatable :: sub_ref_list(:) ! [nrefs]
+    integer, allocatable :: sub_ref_counts(:,:)      ! [nsubs,nstates]
+    integer, allocatable :: sub_ref_offsets(:,:)     ! [nsubs,nstates]
+    integer, allocatable :: sub_ref_list(:)          ! [nrefs]
   contains
     procedure, private :: alloc_eval_stoch_ws
     procedure, private :: alloc_eval_subspace_ws
@@ -79,11 +79,11 @@ end type eval_ws
 
 ! Workspace for coarse subspaces used by the geom/state path
 type :: coarse_search_ws
-    real, allocatable    :: peak_subspace_dists(:,:,:) ! [npeak,nstates,nthr]
-    integer, allocatable :: peak_subspace_inds(:,:,:) ! [npeak,nstates,nthr]
-    integer, allocatable :: peak_subspace_count(:,:) ! [nstates,nthr]
-    integer, allocatable :: pooled_sub_inds(:,:,:) ! [npooled,nstates,nthr]
-    integer, allocatable :: pooled_sub_count(:,:) ! [nstates,nthr]
+    real,    allocatable :: peak_subspace_dists(:,:,:) ! [npeak,nstates,nthr]
+    integer, allocatable :: peak_subspace_inds(:,:,:)  ! [npeak,nstates,nthr]
+    integer, allocatable :: peak_subspace_count(:,:)   ! [nstates,nthr]
+    integer, allocatable :: pooled_sub_inds(:,:,:)     ! [npooled,nstates,nthr]
+    integer, allocatable :: pooled_sub_count(:,:)      ! [nstates,nthr]
   contains
     procedure :: alloc_coarse_ws
     procedure :: dealloc_coarse_ws
@@ -255,7 +255,7 @@ contains
         type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0)
         integer,                allocatable :: direct_srch_order(:,:)
         real,                   allocatable :: corrs_inpl(:,:)
-        complex(sp),            allocatable :: seed_bank(:,:,:) !< per thread: the seed-shifted particle memo
+        complex(sp),            allocatable :: seed_bank(:,:,:)            !< per thread: the seed-shifted particle memo
         type(eval_ws)  :: eval_work
         integer        :: i, ithr, max_refs_to_refine, nfull_refs
         real           :: sigma2_prior !< the shift prior's variance per axis (shift_prior=yes)
@@ -511,12 +511,12 @@ contains
         integer,                   intent(in)    :: i_first, i_last
         type(pftc_shsrch_grad), target      :: grad_shsrch_obj(nthr_glob)
         type(pftc_shsrch_grad), target      :: grad_shsrch_disk(nthr_glob) !< the disk's (shift_sigma > 0)
-        complex(sp),            allocatable :: seed_bank(:,:,:,:) !< per thread: the seed-shifted particle memos of a block's slots
-        logical,                allocatable :: l_bank(:,:) !< per thread: which slots hold one
+        complex(sp),            allocatable :: seed_bank(:,:,:,:)          !< per thread: the seed-shifted particle memos of a block's slots
+        logical,                allocatable :: l_bank(:,:)    !< per thread: which slots hold one
         real(sp),               allocatable :: dists_blk(:,:) !< per thread: the block kernel's drawn distances (representatives x block)
         integer,                allocatable :: irots_blk(:,:) !< per thread: its drawn in-plane indices
         integer,                allocatable :: rep_full(:), rep_isub(:), rep_state(:) !< the representatives the state mode scores, in order
-        integer,                allocatable :: prev_projs(:) !< the batch's previous directions (state mode)
+        integer,                allocatable :: prev_projs(:)          !< the batch's previous directions (state mode)
         integer,                allocatable :: porder(:), blocks(:,:) !< the batch by half and previous cell, its blocks in porder
         type(coarse_search_ws) :: coarse_ws
         type(eval_ws)          :: eval_work

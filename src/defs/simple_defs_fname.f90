@@ -104,7 +104,7 @@ character(len=*), parameter :: DIR_PICKER          = 'picker/'
 character(len=*), parameter :: DIR_PREPROC         = './'
 ! 2D CLASS SUMS
 character(len=*), parameter :: CAVG_STATE_FILE    = 'cavg_state'//BIN_EXT ! carried 2D class sums
-character(len=*), parameter :: CAVG_CONTRIB_FBODY = 'cavg_contrib_part' ! per-worker 2D class sums
+character(len=*), parameter :: CAVG_CONTRIB_FBODY = 'cavg_contrib_part'   ! per-worker 2D class sums
 ! STREAMING
 character(len=*), parameter :: PREPROCESS_PREFIX  = 'preprocess_'
 character(len=*), parameter :: STREAM_SPPROJFILES = './stream_spprojfiles.txt'

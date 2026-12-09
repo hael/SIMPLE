@@ -10,54 +10,54 @@ public :: run_all_convergence_tests
 public :: cont_particle_stable
 private
 
-integer, parameter :: STAGE_PLATEAU_PATIENCE = 3 !< solve3D stage plateau exit: iterations without gain on the stage's best
-real,    parameter :: STAGE_PLATEAU_MI_GAIN  = 0.02 !< accumulated orientation-overlap gain above the last accepted high
+integer, parameter :: STAGE_PLATEAU_PATIENCE = 3      !< solve3D stage plateau exit: iterations without gain on the stage's best
+real,    parameter :: STAGE_PLATEAU_MI_GAIN  = 0.02   !< accumulated orientation-overlap gain above the last accepted high
 real,    parameter :: FRAC_SRCH_FULL         = 99.999 !< % search space scanned at which every particle saw every reference (the row is then not printed)
 
 type convergence
     private
-    type(stats_struct) :: score !< objective function stats
-    type(stats_struct) :: dist !< angular distance stats
+    type(stats_struct) :: score     !< objective function stats
+    type(stats_struct) :: dist      !< angular distance stats
     type(stats_struct) :: dist_inpl !< in-plane angular distance stats
     type(stats_struct) :: frac_srch !< fraction of search space scanned stats
-    type(stats_struct) :: shincarg !< shift increment
-    type(stats_struct) :: lp !< low-pass limit
-    type(stats_struct) :: lp_est !< low-pass limit, estimated
-    type(stats_struct) :: res !< resolution @ FSC=0.143
-    type(stats_struct) :: res05 !< resolution @ FSC=0.5
-    integer            :: iteration              = 0 !< current interation
+    type(stats_struct) :: shincarg  !< shift increment
+    type(stats_struct) :: lp        !< low-pass limit
+    type(stats_struct) :: lp_est    !< low-pass limit, estimated
+    type(stats_struct) :: res       !< resolution @ FSC=0.143
+    type(stats_struct) :: res05     !< resolution @ FSC=0.5
+    integer            :: iteration              = 0  !< current interation
     real               :: mi_class               = 0. !< class parameter distribution overlap
     real               :: mi_proj                = 0. !< projection parameter distribution overlap
     real               :: mi_state               = 0. !< state parameter distribution overlap
     real               :: frac_greedy            = 0. !< fraction of greedy searches
     real               :: cont_inpl_improved_pct = 0. !< continuous in-plane runs that improved (%)
-    integer            :: cont_inpl_attempts     = 0 !< continuous in-plane runs attempted
+    integer            :: cont_inpl_attempts     = 0  !< continuous in-plane runs attempted
     real               :: pose_cont_improved_pct = 0. !< continuous pose runs that improved (%)
-    integer            :: pose_cont_attempts     = 0 !< continuous pose runs attempted
-    integer            :: cont_streak_g0         = 0 !< refine=cont: sample generation the passing streak began with (0: none)
+    integer            :: pose_cont_attempts     = 0  !< continuous pose runs attempted
+    integer            :: cont_streak_g0         = 0  !< refine=cont: sample generation the passing streak began with (0: none)
     real               :: cont_stable_pct        = 0. !< refine=cont: stable particles of the least stable state (%)
     real               :: cont_coverage_pct      = 0. !< refine=cont: active particles sampled during the streak (%)
     real               :: progress               = 0. !< progress estimation
-    integer            :: prob_beta_tail_start   = 0 !< the probability tables' annealing tail to prob_beta_end: its first iteration (0: the run still searches at prob_beta); set when the overlap or the resolution stops gaining, or by the budget before an iteration's draws (start_budget_tail)
-    integer            :: res_hist_iter(2)       = 0 !< the iterations of the last two checks (the latest first; 0: none), for the gain test two iterations back
+    integer            :: prob_beta_tail_start   = 0  !< the probability tables' annealing tail to prob_beta_end: its first iteration (0: the run still searches at prob_beta); set when the overlap or the resolution stops gaining, or by the budget before an iteration's draws (start_budget_tail)
+    integer            :: res_hist_iter(2)       = 0  !< the iterations of the last two checks (the latest first; 0: none), for the gain test two iterations back
     real               :: res05_hist(2)          = 0. !< their FSC=0.5 resolutions
     real               :: res143_hist(2)         = 0. !< their FSC=0.143 resolutions
-    integer            :: res_best_startit       = 0 !< startit of the stage the bests belong to (0: none)
-    integer            :: res_best_iter          = 0 !< the iteration that last improved either best
+    integer            :: res_best_startit       = 0  !< startit of the stage the bests belong to (0: none)
+    integer            :: res_best_iter          = 0  !< the iteration that last improved either best
     real               :: res05_best             = 0. !< the stage's finest FSC=0.5 resolution so far
     real               :: res143_best            = 0. !< the stage's finest FSC=0.143 resolution so far
-    integer            :: mi_gain_startit        = 0 !< stage owning the overlap progress
-    integer            :: mi_gain_iter           = 0 !< last significant overlap gain in this stage
+    integer            :: mi_gain_startit        = 0  !< stage owning the overlap progress
+    integer            :: mi_gain_iter           = 0  !< last significant overlap gain in this stage
     real               :: mi_proj_anchor         = 0. !< overlap at the last significant gain
-    real, allocatable  :: res05_hist_s(:,:) !< (2, nstates) per state FSC=0.5 of the same two checks (nstates > 1)
-    real, allocatable  :: res143_hist_s(:,:) !< (2, nstates) per state FSC=0.143
+    real, allocatable  :: res05_hist_s(:,:)           !< (2, nstates) per state FSC=0.5 of the same two checks (nstates > 1)
+    real, allocatable  :: res143_hist_s(:,:)          !< (2, nstates) per state FSC=0.143
     ! the state readout of the probabilistic assignment's joint draw over states and directions (set_state_readout),
     ! written to STATS_FILE by the next check_conv3D and cleared there
-    logical           :: l_state_readout = .false.
-    real              :: state_neff_draw = 0. !< mean effective number of states at the draw's factor
-    real              :: state_neff_phys = 0. !< the same at factor 1
-    real              :: state_mode_frac = 0. !< fraction of the draws in the row mode's state
-    real, allocatable :: state_mass_unref(:) !< per state its block's tempered mass share on unrefined entries (< 0: none)
+    logical            :: l_state_readout        = .false.
+    real               :: state_neff_draw        = 0. !< mean effective number of states at the draw's factor
+    real               :: state_neff_phys        = 0. !< the same at factor 1
+    real               :: state_mode_frac        = 0. !< fraction of the draws in the row mode's state
+    real, allocatable  :: state_mass_unref(:)         !< per state its block's tempered mass share on unrefined entries (< 0: none)
   contains
     procedure          :: check_conv2D
     procedure, nopass  :: print_verdict

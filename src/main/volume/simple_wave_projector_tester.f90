@@ -42,7 +42,7 @@ use simple_test_wave_projector_golden_fixture, only: CENTRES16, CENTRES24, G16_P
     &G16_FB_NEG_PAR, G16_FB_NEG_IMG, G16_FB_POS_PAR, G16_FB_POS_IMG, G16_RY_NEG_PAR, G16_RY_NEG_IMG, G16_RY_POS_PAR, &
     &G16_RY_POS_IMG, G24_PROJECTION_PAR, G24_PROJECTION_IMG, G24_RY_NEG_PAR, G24_RY_NEG_IMG, G24_FB_POS_PAR, G24_FB_POS_IMG
 use simple_test_utils,                         only: assert_true, fix_test_seed
-!$ use omp_lib,                only: omp_get_max_threads, omp_set_num_threads
+!$ use omp_lib,                                only: omp_get_max_threads, omp_set_num_threads
 implicit none
 
 integer, parameter :: BOX = 24, R = BOX/2, NP = 4

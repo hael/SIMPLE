@@ -21,8 +21,8 @@ character(len=*), parameter :: UPSTREAM                       = 'preproc' ! the 
 real,             parameter :: SMPD                           = 1.3
 integer,          parameter :: NPTCLS_PER_MIC                 = 10
 integer,          parameter :: BOX_CAVG                       = 16
-real,             parameter :: GRADIENT                       = 0.001 ! per pixel along x, so no image is constant
-real,             parameter :: PIXEL_TOL                      = 0.01 ! pixel (1,1) is the class value + GRADIENT
+real,             parameter :: GRADIENT                       = 0.001     ! per pixel along x, so no image is constant
+real,             parameter :: PIXEL_TOL                      = 0.01      ! pixel (1,1) is the class value + GRADIENT
 integer,          parameter :: ALL_ACCEPTED(STREAM_NMOVS_SET) = 1
 
 contains

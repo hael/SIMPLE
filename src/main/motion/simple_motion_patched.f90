@@ -19,34 +19,34 @@ public :: motion_patched
 ! module global constants
 real,    parameter :: TOL         = 1e-6 !< tolerance parameter
 real,    parameter :: TRS_DEFAULT = 5.
-integer, parameter :: PATCH_PDIM  = 18 ! dimension of fitted polynomial
+integer, parameter :: PATCH_PDIM  = 18   ! dimension of fitted polynomial
 
 type :: motion_patched
     private
     logical                        :: existence
     class(parameters), pointer     :: p_ptr              => null()
     type(image_stack), allocatable :: frame_patches(:,:)
-    real, allocatable              :: shifts_patches(:,:,:,:)
-    real, allocatable              :: shifts_patches_for_fit(:,:,:,:)
-    real, allocatable              :: global_shifts(:,:) ! isotropic solution
-    real, allocatable              :: frameweights(:)
-    real, allocatable              :: patch_centers(:,:,:) ! patches centers
-    integer, allocatable           :: updateres(:,:)
-    integer, allocatable           :: lims_patches(:,:,:,:) ! patches corners
+    real,              allocatable :: shifts_patches(:,:,:,:)
+    real,              allocatable :: shifts_patches_for_fit(:,:,:,:)
+    real,              allocatable :: global_shifts(:,:)    ! isotropic solution
+    real,              allocatable :: frameweights(:)
+    real,              allocatable :: patch_centers(:,:,:)  ! patches centers
+    integer,           allocatable :: updateres(:,:)
+    integer,           allocatable :: lims_patches(:,:,:,:) ! patches corners
     type(string)                   :: shift_fname
     integer                        :: nframes
-    integer                        :: ldim(3) ! size of entire frame, reference
+    integer                        :: ldim(3)       ! size of entire frame, reference
     integer                        :: ldim_patch(3) ! size of one patch
-    integer                        :: npatch(2) ! # of patches in the x/y dimension
-    integer                        :: fixed_frame        = 1 ! frame of reference for alignment
-    integer                        :: interp_fixed_frame = 1 ! frame of reference for interpolation
+    integer                        :: npatch(2)     ! # of patches in the x/y dimension
+    integer                        :: fixed_frame        = 1    ! frame of reference for alignment
+    integer                        :: interp_fixed_frame = 1    ! frame of reference for interpolation
     real                           :: smpd               = 0.
     real                           :: bfactor            = -1.
     real(dp)                       :: poly_coeffs(PATCH_PDIM,2) ! coefficients of fitted polynomial
-    real                           :: polyfit_rmsd(2) ! polynomial fitting goodness of fit
+    real                           :: polyfit_rmsd(2)           ! polynomial fitting goodness of fit
     real                           :: trs
     real                           :: lp
-    real, public                   :: hp
+    real,              public      :: hp
     logical                        :: has_global_shifts
     logical                        :: has_frameweights   = .false.
     logical                        :: fitshifts          = .false.
@@ -254,8 +254,8 @@ contains
 
     subroutine fit_polynomial( self )
         class(motion_patched), intent(inout) :: self
-        real(dp) :: yx(self%nframes*self%npatch(1)*self%npatch(2)) ! along x
-        real(dp) :: yy(self%nframes*self%npatch(1)*self%npatch(2)) ! along y
+        real(dp) :: yx(self%nframes*self%npatch(1)*self%npatch(2))  ! along x
+        real(dp) :: yy(self%nframes*self%npatch(1)*self%npatch(2))  ! along y
         real(dp) :: x(3,self%nframes*self%npatch(1)*self%npatch(2)) ! x,y,t
         real(dp) :: sig(self%nframes*self%npatch(1)*self%npatch(2))
         real(dp) :: v(PATCH_PDIM,PATCH_PDIM), w(PATCH_PDIM), chisq
@@ -409,8 +409,8 @@ contains
     subroutine get_poly4star( self, polycoeffs, patch_shifts, patch_centers )
         class(motion_patched), intent(inout) :: self
         real(dp), allocatable, intent(inout) :: polycoeffs(:), patch_shifts(:,:,:,:), patch_centers(:,:,:)
-        real(dp) :: yx(self%nframes*self%npatch(1)*self%npatch(2)) ! along x
-        real(dp) :: yy(self%nframes*self%npatch(1)*self%npatch(2)) ! along y
+        real(dp) :: yx(self%nframes*self%npatch(1)*self%npatch(2))  ! along x
+        real(dp) :: yy(self%nframes*self%npatch(1)*self%npatch(2))  ! along y
         real(dp) :: x(3,self%nframes*self%npatch(1)*self%npatch(2)) ! x,y,t
         real(dp) :: sig(self%nframes*self%npatch(1)*self%npatch(2))
         real(dp) :: v(PATCH_PDIM,PATCH_PDIM), w(PATCH_PDIM), chisq

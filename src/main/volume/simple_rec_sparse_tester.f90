@@ -20,12 +20,12 @@ public :: run_all_rec_sparse_tests
 integer, parameter :: BOX        = 32
 real,    parameter :: SMPD       = 1.0
 real,    parameter :: ATOM_SIGMA = 0.55 !< px: the atoms carry strong Nyquist content, as AET data do
-real,    parameter :: ATOM_RAD   = 9.6 !< px: atoms lie within this radius
-real,    parameter :: ATOM_DMIN  = 2.2 !< px: minimum atom spacing
+real,    parameter :: ATOM_RAD   = 9.6  !< px: atoms lie within this radius
+real,    parameter :: ATOM_DMIN  = 2.2  !< px: minimum atom spacing
 integer, parameter :: NATOMS     = 75
 real,    parameter :: MSKRAD     = 13.
-real,    parameter :: CORR_RAD   = 11. !< px: correlation with the truth inside this sphere
-integer, parameter :: MAXITS     = 2 !< the production budget
+real,    parameter :: CORR_RAD   = 11.  !< px: correlation with the truth inside this sphere
+integer, parameter :: MAXITS     = 2    !< the production budget
 ! from the box-64 emulation (pcg_sparse_sampling_fix.md): the fix keeps 0.35 % beyond Nyquist, the defect 17 %
 real(dp), parameter :: BEYOND_NYQ_MAX = 0.03_dp
 

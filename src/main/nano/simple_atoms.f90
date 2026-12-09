@@ -26,19 +26,19 @@ type :: atoms
     character(len=1), allocatable :: altloc(:)
     character(len=3), allocatable :: resname(:)
     character(len=1), allocatable :: chain(:)
-    integer, allocatable          :: resnum(:)
+    integer,          allocatable :: resnum(:)
     character(len=1), allocatable :: icode(:)
-    real, allocatable             :: xyz(:,:) ! dim1 -> 1:#atms, dime2 -> 1:3 Cartesian dims
-    real, allocatable             :: occupancy(:)
-    real, allocatable             :: beta(:)
+    real,             allocatable :: xyz(:,:) ! dim1 -> 1:#atms, dime2 -> 1:3 Cartesian dims
+    real,             allocatable :: occupancy(:)
+    real,             allocatable :: beta(:)
     character(len=2), allocatable :: element(:)
     character(len=2), allocatable :: charge(:)
-    real, allocatable             :: mw(:)
-    real, allocatable             :: radius(:)
-    real, allocatable             :: atom_corr(:)
-    integer, allocatable          :: num(:)
-    integer, allocatable          :: Z(:)
-    logical, allocatable          :: het(:)
+    real,             allocatable :: mw(:)
+    real,             allocatable :: radius(:)
+    real,             allocatable :: atom_corr(:)
+    integer,          allocatable :: num(:)
+    integer,          allocatable :: Z(:)
+    logical,          allocatable :: het(:)
     logical                       :: exists  = .false.
     logical                       :: is_xpdb = .false.
   contains
@@ -1667,9 +1667,9 @@ contains
         logical,     intent(out)   :: outside
         integer, parameter :: HALO = 8
         type(image) :: vol_native, vol_fine
-        real        :: anchor_coord(3), fine_coord(3), frac(3), grid(3), point(3), &
+        real :: anchor_coord(3), fine_coord(3), frac(3), grid(3), point(3), &
             &scale, smpd_fine, smpd_in, val, wx, wy, wz
-        integer     :: atom_vox(3), box_core, box_fine, box_native, center, corner_native(3), &
+        integer :: atom_vox(3), box_core, box_fine, box_native, center, corner_native(3), &
             &edge, halo_here, hi(3), i, ii, j, jj, k, kk, ldim(3), lo(3), max_box, os_factor
         ldim    = vol%get_ldim()
         smpd_in = vol%get_smpd()

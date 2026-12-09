@@ -16,7 +16,7 @@ real(dp), parameter :: FLEX_FSC_SIGNAL_THRESHOLD = 0.143_dp
 ! covariance band clear of it
 real,    parameter :: COV_LP_OVER_NYQUIST = 2.5
 real,    parameter :: COV_LP_DEFAULT      = 16.0 !< default lp (A); smpd_target = lp / COV_LP_OVER_NYQUIST; also the flex_pca UI default
-integer, parameter :: COV_MINBOX          = 64 !< smallest working box
+integer, parameter :: COV_MINBOX          = 64   !< smallest working box
 
 !> flex_pca state initialization of the refine3D workflows (simple_refine3D_flex_init): the smallest state
 !! count it delivers, and the population floor (min_state_frac) it runs at unless the command line gives one

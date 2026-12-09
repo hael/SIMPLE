@@ -21,7 +21,7 @@ public :: POSE_STUDENT_VERSION, run_all_pose_student_tests
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: POSE_STUDENT_VERSION = 4 !< 4: the weights a file name beside the header, the threshold written to round-trip
+integer,          parameter :: POSE_STUDENT_VERSION = 4    !< 4: the weights a file name beside the header, the threshold written to round-trip
 real(sp),         parameter :: CONE_MASS            = 0.99 !< the cone holds this share of the posterior
 character(len=*), parameter :: MODEL_TITLE          = 'pose student model'
 
@@ -30,10 +30,10 @@ character(len=*), parameter :: MODEL_TITLE          = 'pose student model'
 !! the cone (the smallest set of folded directions holding CONE_MASS, at most KMAX_STUDENT), its mass and its
 !! angular radius about the mode (the spread on the folded sphere). mode and cone(:) name the partner of larger mass
 type :: student_pred
-    integer  :: mode               = 0 !< the direction of largest folded mass (its heavier partner)
+    integer  :: mode               = 0  !< the direction of largest folded mass (its heavier partner)
     real(sp) :: pmax               = 0. !< the folded mass of the mode
-    integer  :: k99                = 0 !< folded directions holding CONE_MASS
-    integer  :: ncone              = 0 !< the cone's size (k99 capped)
+    integer  :: k99                = 0  !< folded directions holding CONE_MASS
+    integer  :: ncone              = 0  !< the cone's size (k99 capped)
     real(sp) :: conf               = 0. !< the folded mass inside the cone
     real(sp) :: radius             = 0. !< the cone's angular radius about the mode on the folded sphere (degrees)
     integer  :: cone(KMAX_STUDENT) = 0
@@ -41,16 +41,16 @@ end type student_pred
 
 type :: pose_student
     private
-    type(polar_student), allocatable :: core !< the network, the features, the band, the training, the common model file
+    type(polar_student), allocatable :: core            !< the network, the features, the band, the training, the common model file
     integer                          :: nspace     = 0
-    character(len=:), allocatable    :: pgrp
-    type(oris), allocatable          :: grid
-    integer, allocatable             :: mirr(:) !< the grid's mirror partner per direction (the antipode's class)
-    integer, allocatable             :: rep(:) !< (nspace/2) the network's classes: the unmirrored direction of each mirror pair
-    integer, allocatable             :: pair_of(:) !< (nspace) the class of each direction, the pair it belongs to
-    real(sp), allocatable            :: frame(:) !< (nspace/2) each pair's mirror frame angle (the partner's psi, degrees)
+    character(len=:),    allocatable :: pgrp
+    type(oris),          allocatable :: grid
+    integer,             allocatable :: mirr(:)         !< the grid's mirror partner per direction (the antipode's class)
+    integer,             allocatable :: rep(:)          !< (nspace/2) the network's classes: the unmirrored direction of each mirror pair
+    integer,             allocatable :: pair_of(:)      !< (nspace) the class of each direction, the pair it belongs to
+    real(sp),            allocatable :: frame(:)        !< (nspace/2) each pair's mirror frame angle (the partner's psi, degrees)
     integer                          :: nclass     = 0
-    type(sym), allocatable           :: symop
+    type(sym),           allocatable :: symop
     real(sp)                         :: cone_bound = 0. !< the route's bound on the folded cone's radius (degrees; ruling R1: the dense search's cell), recorded with the threshold it was calibrated with
     integer(int64)                   :: vol1_hash  = 0_int64
     logical                          :: exists     = .false.

@@ -1,6 +1,6 @@
 !@descr: flex_pca: the mean and its scale, the data-free basis initialiser and its calibration, probe-state and basis I/O, basis pooling, deflation and cross-half angles
 module simple_flex_pca_basis
-!$ use omp_lib, only: omp_get_max_threads, omp_get_thread_num, omp_set_max_active_levels, omp_get_max_active_levels
+!$ use omp_lib,                           only: omp_get_max_threads, omp_get_thread_num, omp_set_max_active_levels, omp_get_max_active_levels
 use simple_core_module_api,               only: arr2file, dp, dtiny, eigsrt, fclose, fdim, file2rarr, file_exists, fileiochk, &
     &fopen, fplane_type, int2str_pad, jacobi, logfhandle, maximgbatchsz, mrc_ext, ori, osmpl_pad_fac, &
     &simple_exception, simple_rename, string, tic, timer_int_kind, tiny, toc

@@ -8,7 +8,7 @@ use simple_image_slab,             only: image_slab, SLAB_OK, SLAB_OVER_BUDGET, 
 use simple_image,                  only: image
 use simple_cartesian_fourier,      only: extract_native_fourier_plane
 use, intrinsic :: iso_fortran_env, only: int64
-!$ use omp_lib,                only: omp_get_max_threads, omp_get_thread_num
+!$ use omp_lib,                    only: omp_get_max_threads, omp_get_thread_num
 implicit none
 #include "simple_local_flags.inc"
 
@@ -47,7 +47,7 @@ type :: ptcl_read_counts
     integer(int64)       :: bytes_prefetch_used = 0_int64 !< window bytes images were decoded from
     integer(int64)       :: bytes_advised       = 0_int64 !< file bytes hinted to the kernel beyond the window
     integer(int64)       :: nbuffered           = 0_int64 !< images copied from the particle buffer, no file touched
-    real(timer_int_kind) :: rt_read             = 0. !< wall time reading stacks (L_BENCH_GLOB)
+    real(timer_int_kind) :: rt_read             = 0.      !< wall time reading stacks (L_BENCH_GLOB)
 end type ptcl_read_counts
 
 type(ptcl_read_counts) :: read_totals
@@ -60,7 +60,7 @@ type(ptcl_read_counts) :: read_totals
 ! reconstruction, which takes its observations from them.
 type(image_slab) :: pass_slab
 integer, allocatable :: pass_slot(:) !< slab slot of particle p at pass_slot(p - pass_lo + 1), 0 when absent
-logical, allocatable :: pass_put(:) !< records: slot k has been put
+logical, allocatable :: pass_put(:)  !< records: slot k has been put
 integer :: pass_lo        = 0
 integer :: pass_box       = 0
 logical :: l_pass_ready   = .false.

@@ -26,7 +26,7 @@ type :: wave_field
     ! an optional real field and its half spectrum, out of place (new with_real)
     type(c_ptr)                       :: rdata_ptr = c_null_ptr, hdata_ptr = c_null_ptr
     type(c_ptr)                       :: plan_r2c  = c_null_ptr, plan_c2r  = c_null_ptr
-    real(c_float), pointer            :: rmat(:,:) => null() !< (n,n)
+    real(c_float),            pointer :: rmat(:,:) => null() !< (n,n)
     complex(c_float_complex), pointer :: hmat(:,:) => null() !< (0:n/2,n), the half spectrum in FFT order along k
   contains
     procedure          :: new

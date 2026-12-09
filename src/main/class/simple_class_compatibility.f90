@@ -26,21 +26,21 @@ private
 
 ! Preprocessing constants for class-average compatibility analysis.
 integer, parameter :: PREPROCESS_BOXSIZE    = 128 ! Working box size for resized class averages (pixels)
-integer, parameter :: PREPROCESS_MORPH_SIZE = 5 ! Number of dilate/erode passes for morphological closing
+integer, parameter :: PREPROCESS_MORPH_SIZE = 5   ! Number of dilate/erode passes for morphological closing
 
 ! Support-model search and convergence constants.
-integer, parameter :: NRELAX                     = 5 ! Number of relaxation candidates in support-model grid
-integer, parameter :: NQ                         = 3 ! Number of lower/upper quantile candidates in grid
+integer, parameter :: NRELAX                     = 5    ! Number of relaxation candidates in support-model grid
+integer, parameter :: NQ                         = 3    ! Number of lower/upper quantile candidates in grid
 real,    parameter :: DEFAULT_RELAX              = 0.07 ! Default relative interval expansion for c/a axis estimation
 real,    parameter :: DEFAULT_QLO                = 0.08 ! Default quantile candidates for c/a axis estimation
 real,    parameter :: DEFAULT_QHI                = 0.93 ! Default quantile candidates for c/a axis estimation
-real,    parameter :: CONV_ABS_EPS               = 0.5 ! Absolute tolerance (pixels) for axis stability
+real,    parameter :: CONV_ABS_EPS               = 0.5  ! Absolute tolerance (pixels) for axis stability
 real,    parameter :: CONV_REL_EPS               = 0.01 ! Relative tolerance for axis stability
 real,    parameter :: RESCUE_EDGE_FRAC           = 0.10 ! Extra margin for boundary rescue in size compatibility
 real,    parameter :: SUPPORT_EDGE_SOFT_FRAC_MAX = 0.10 ! Initial soft edge slack (10%) for c/a bounds during support check
 real,    parameter :: RELAX_GRID(NRELAX)         = [0.03, 0.05, 0.07, 0.10, 0.15] ! Relative interval expansion candidates
-real,    parameter :: QLOW_GRID(NQ)              = [0.05, 0.10, 0.15] ! Lower-quantile candidates for c-axis estimate
-real,    parameter :: QHIGH_GRID(NQ)             = [0.85, 0.90, 0.95] ! Upper-quantile candidates for a-axis estimate
+real,    parameter :: QLOW_GRID(NQ)              = [0.05, 0.10, 0.15]             ! Lower-quantile candidates for c-axis estimate
+real,    parameter :: QHIGH_GRID(NQ)             = [0.85, 0.90, 0.95]             ! Upper-quantile candidates for a-axis estimate
 
 type :: support_model_training_set
     ! Per-training-batch Feret bounds extracted from selected class averages.

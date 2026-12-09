@@ -60,35 +60,35 @@ public :: run_all_stream_stage_optics_tests
 private
 
 integer, parameter :: MAX_PROJECTS_IMPORT = 50 ! completed upstream projects taken per pass
-integer, parameter :: NMAPS_KEPT          = 5 ! optics maps left on disk for the readers
+integer, parameter :: NMAPS_KEPT          = 5  ! optics maps left on disk for the readers
 
 ! Components and steps are public so simple_stream_stage_optics_tester can assemble a stage
 ! and run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_optics
     type(parameters), allocatable               :: params
-    type(sp_project), allocatable               :: spproj ! every imported micrograph and the optics groups (new..kill)
+    type(sp_project), allocatable               :: spproj       ! every imported micrograph and the optics groups (new..kill)
     type(stream_watcher)                        :: project_buff ! completed preprocessing projects
     type(starproject_stream)                    :: starproj_stream
-    type(stream_pipe)                           :: pipe ! to the master
+    type(stream_pipe)                           :: pipe         ! to the master
     type(gui_metadata_stream_optics_assignment) :: meta_status
     type(gui_metadata_optics_group)             :: meta_group
-    type(string)                                :: map_dir ! absolute; where the optics maps are published
-    integer                                     :: map_id    = 0
-    integer                                     :: last_ogid = 0 ! the highest optics group id given; ids are kept across passes
+    type(string)                                :: map_dir      ! absolute; where the optics maps are published
+    integer                                     :: map_id           = 0
+    integer                                     :: last_ogid        = 0         ! the highest optics group id given; ids are kept across passes
     ! on a restart: the newest map's group id of each import index (0: not listed), the micrographs
     ! it lists not imported again yet, and whether no map is published until they are
-    integer, allocatable :: restored_ogid(:)
-    integer              :: n_restore_left   = 0
-    logical              :: l_restoring      = .false.
-    logical              :: l_ungrouped      = .false. ! micrographs imported while restoring, not grouped yet
-    logical              :: l_attached       = .false. ! the upstream completed-projects folder exists and is watched
-    logical              :: l_waiting_logged = .false.
-    logical              :: l_nmics_reached  = .false.
-    logical              :: l_exists         = .false.
+    integer,          allocatable               :: restored_ogid(:)
+    integer                                     :: n_restore_left   = 0
+    logical                                     :: l_restoring      = .false.
+    logical                                     :: l_ungrouped      = .false.   ! micrographs imported while restoring, not grouped yet
+    logical                                     :: l_attached       = .false.   ! the upstream completed-projects folder exists and is watched
+    logical                                     :: l_waiting_logged = .false.
+    logical                                     :: l_nmics_reached  = .false.
+    logical                                     :: l_exists         = .false.
     ! waits (s); tests set them to 0, and settle_s to -1 to take files written in the same second
-    integer :: settle_s = SHORTWAIT ! an upstream project is taken once untouched longer than this;
+    integer                                     :: settle_s         = SHORTWAIT ! an upstream project is taken once untouched longer than this;
     ! preprocessing moves finished projects in with a rename
-    integer :: wait_s = WAITTIME ! pause in a pass that imports nothing
+    integer                                     :: wait_s           = WAITTIME  ! pause in a pass that imports nothing
   contains
     procedure          :: new
     procedure          :: iterate

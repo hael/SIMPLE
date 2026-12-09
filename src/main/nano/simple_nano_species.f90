@@ -18,19 +18,19 @@ public :: maxima_shape
 private
 #include "simple_local_flags.inc"
 
-integer,  parameter :: MAX_NSPECIES    = 3 ! largest number of classes tried
-real,     parameter :: MIN_SEPARATION  = 3. ! adjacent classes need a separation D of at least this
-integer,  parameter :: MIN_CLASS_ATOMS = 8 ! a class holds at least max(MIN_CLASS_ATOMS, MIN_CLASS_FRAC * N) atoms
+integer,  parameter :: MAX_NSPECIES    = 3     ! largest number of classes tried
+real,     parameter :: MIN_SEPARATION  = 3.    ! adjacent classes need a separation D of at least this
+integer,  parameter :: MIN_CLASS_ATOMS = 8     ! a class holds at least max(MIN_CLASS_ATOMS, MIN_CLASS_FRAC * N) atoms
 real,     parameter :: MIN_CLASS_FRAC  = 0.02
-integer,  parameter :: MAXITS_EM       = 200 ! a fit still moving after this many iterations is crawling on a flat likelihood
+integer,  parameter :: MAXITS_EM       = 200   ! a fit still moving after this many iterations is crawling on a flat likelihood
 real(dp), parameter :: TOL_EM          = 1.d-8 ! relative change of the log-likelihood that ends EM
 real(dp), parameter :: PI_MIN_EM       = 1.d-6 ! mixing floor of the deconvolution fit: a component below it freezes
-real,     parameter :: U_MAX           = 50. ! upper end of the threshold search
-real,     parameter :: BFAC_MIN        = 1. ! range of the width search, B in A**2
+real,     parameter :: U_MAX           = 50.   ! upper end of the threshold search
+real,     parameter :: BFAC_MIN        = 1.    ! range of the width search, B in A**2
 real,     parameter :: BFAC_MAX        = 200.
-integer,  parameter :: NGRID_B         = 100 ! log-spaced grid of the width search before golden-section refinement
+integer,  parameter :: NGRID_B         = 100   ! log-spaced grid of the width search before golden-section refinement
 integer,  parameter :: NGOLD_B         = 40
-integer,  parameter :: NITER_SLOPE     = 20 ! alternations of the class fit and the shared covariate slope
+integer,  parameter :: NITER_SLOPE     = 20    ! alternations of the class fit and the shared covariate slope
 real(dp), parameter :: SLOPE_TOL_REL   = 1.d-3 ! the slope has converged when it moves by less than this mean intensity
 real(dp), parameter :: TOL_SLOPE_EM    = 1.d-4 ! EM tolerance of the class fits inside the alternation
 real(dp), parameter :: TOL_SLOPE_FIN   = 1.d-6 ! EM tolerance of the class fit at the slope chosen

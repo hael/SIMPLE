@@ -22,12 +22,12 @@ type :: fsc_area_score_result
     real                 :: cfar                = 0.
     real                 :: wauc_min            = 0.
     real                 :: wauc_max            = 0.
-    real, allocatable    :: res(:)
-    real, allocatable    :: dirs(:,:)
-    real, allocatable    :: cfsc(:,:)
-    real, allocatable    :: wauc(:)
-    real, allocatable    :: crossing_find(:)
-    real, allocatable    :: crossing_res(:)
+    real,    allocatable :: res(:)
+    real,    allocatable :: dirs(:,:)
+    real,    allocatable :: cfsc(:,:)
+    real,    allocatable :: wauc(:)
+    real,    allocatable :: crossing_find(:)
+    real,    allocatable :: crossing_res(:)
     integer, allocatable :: counts(:,:)
     integer, allocatable :: included_bins(:)
     logical              :: exists              = .false.

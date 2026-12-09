@@ -29,14 +29,14 @@ public :: write_cavg_quality_model_builtin_code
 ! Built-in presets are complete model specifications. To promote a learned
 ! model into the code, add a named preset and include it in both public and
 ! printable built-in model inventories below.
-character(len=*),  parameter :: CAVG_QUALITY_MODEL_CHUNK_DEFAULT = 'chunk100mics'
-character(len=*),  parameter :: CAVG_QUALITY_MODEL_SIEVE_DEFAULT = 'sieve'
-character(len=*),  parameter :: CAVG_QUALITY_MODEL_POOL_DEFAULT  = 'pool'
-character(len=*),  parameter :: CAVG_QUALITY_MODEL_NANO_DEFAULT  = 'nano'
+character(len=*), parameter :: CAVG_QUALITY_MODEL_CHUNK_DEFAULT = 'chunk100mics'
+character(len=*), parameter :: CAVG_QUALITY_MODEL_SIEVE_DEFAULT = 'sieve'
+character(len=*), parameter :: CAVG_QUALITY_MODEL_POOL_DEFAULT  = 'pool'
+character(len=*), parameter :: CAVG_QUALITY_MODEL_NANO_DEFAULT  = 'nano'
 character(len=64), parameter :: CAVG_QUALITY_BUILTIN_MODELS(4) = [character(len=64) :: &
     CAVG_QUALITY_MODEL_CHUNK_DEFAULT, CAVG_QUALITY_MODEL_SIEVE_DEFAULT, CAVG_QUALITY_MODEL_POOL_DEFAULT, &
     CAVG_QUALITY_MODEL_NANO_DEFAULT]
-character(len=*),  parameter :: BUILTIN_MODEL_NAMES = CAVG_QUALITY_MODEL_CHUNK_DEFAULT // '|' // &
+character(len=*), parameter :: BUILTIN_MODEL_NAMES = CAVG_QUALITY_MODEL_CHUNK_DEFAULT // '|' // &
     CAVG_QUALITY_MODEL_SIEVE_DEFAULT // '|' // CAVG_QUALITY_MODEL_POOL_DEFAULT // '|' // CAVG_QUALITY_MODEL_NANO_DEFAULT
 !> the nano preset is a threshold on lattice_peak, the log10 ratio of the strongest smoothed Fourier peak in the
 !! 3 A-Nyquist band to its ring mean, which enters the nano bank raw: LAT_PEAK_MIN by default (set for recall, see
@@ -51,7 +51,7 @@ real, parameter :: NANO_LATTICE_PEAK_SCALE = 0.1
 ! logistic artifact learned from
 ! an out-of-tree chunk training set.
 character(len=*), parameter :: CHUNK100MICS_FEATURE_POLICY = 'microchunk_plus_score_signal'
-real,             parameter :: CAVG_QUALITY_LOGISTIC_WEIGHTS(CAVG_QUALITY_NFEATS) = [ &
+real, parameter :: CAVG_QUALITY_LOGISTIC_WEIGHTS(CAVG_QUALITY_NFEATS) = [ &
     7.142857E-02, 7.142857E-02, 7.142857E-02, 7.142857E-02, &
     7.142857E-02, 7.142857E-02, 7.142857E-02, 7.142857E-02, &
     7.142857E-02, 7.142857E-02, 7.142857E-02, 7.142857E-02, &

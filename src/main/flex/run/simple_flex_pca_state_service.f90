@@ -211,7 +211,7 @@ contains
     !! else from the embedding artifact the original run wrote) and replace z / precision by the
     !! posterior means / precisions under the deconvolved mixture prior.
     subroutine apply_latent_deconvolution( latent, model, sel, applied, labels, resume, adopted, srcfile )
-        type(flex_latent),    intent(inout) :: latent !< z and precision deconvolved in place; zhalf consumed
+        type(flex_latent),    intent(inout) :: latent    !< z and precision deconvolved in place; zhalf consumed
         type(flex_fit_model), intent(in)    :: model
         type(flex_selection), intent(in)    :: sel
         integer, allocatable, intent(inout) :: labels(:) !< mixture component per particle

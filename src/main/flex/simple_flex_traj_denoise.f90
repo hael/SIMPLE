@@ -24,20 +24,20 @@ private
 real(dp), parameter :: TAUS(10)  = [0.d0, 0.25d0, 0.5d0, 1.d0, 2.d0, 4.d0, 8.d0, 16.d0, 32.d0, -1.d0] !< noise units; < 0: none
 integer,  parameter :: RANKS(8)  = [1, 2, 4, 8, 16, 32, 64, 128] !< latent ranks tried, up to the models'
 real(dp), parameter :: HS(8)     = [2.d0, 4.d0, 8.d0, 16.d0, 32.d0, 64.d0, 128.d0, -1.d0] !< frames; < 0: none
-integer,  parameter :: BLOCKSZ   = 10 !< frames per block when the sets are windows
-integer,  parameter :: NVMAX     = 1000 !< validation frames per set, at most
-integer,  parameter :: NQMAX     = 1000 !< held-out coefficients per coefficient set, at most
-integer,  parameter :: NMIN      = 12 !< fewest frames a set needs for the models
-real(dp), parameter :: RIDGE     = 1.d-6 !< ridge of the ML latent system, relative to its largest diagonal
-real(dp), parameter :: WIENER    = 0.1d0 !< CV prediction denominator + this
+integer,  parameter :: BLOCKSZ   = 10     !< frames per block when the sets are windows
+integer,  parameter :: NVMAX     = 1000   !< validation frames per set, at most
+integer,  parameter :: NQMAX     = 1000   !< held-out coefficients per coefficient set, at most
+integer,  parameter :: NMIN      = 12     !< fewest frames a set needs for the models
+real(dp), parameter :: RIDGE     = 1.d-6  !< ridge of the ML latent system, relative to its largest diagonal
+real(dp), parameter :: WIENER    = 0.1d0  !< CV prediction denominator + this
 real(dp), parameter :: LWMIN     = -46.d0 !< log weights this far below the largest are zero
-real(dp), parameter :: SNR_BAND  = 0.1d0 !< derived fit band: up to the last shell whose spectral SNR reaches this
-integer,  parameter :: KBAND_MIN = 6 !< derived fit band: at least this many shells
-integer,  parameter :: CHUNK     = 128 !< coefficients per matrix product of the pre-images (one per thread)
-integer,  parameter :: NVB_MIN   = 16 !< validation frames per CV block, at least (one block per thread)
-integer,  parameter :: NVB_MAX   = 64 !< and at most (bounds a thread's kernel block)
-integer,  parameter :: LIBCOLS   = 1024 !< threaded BLAS: columns of a CV product (validation frames x bandwidths)
-integer,  parameter :: LIBCHUNK  = 512 !< threaded BLAS: coefficients per pre-image product
+real(dp), parameter :: SNR_BAND  = 0.1d0  !< derived fit band: up to the last shell whose spectral SNR reaches this
+integer,  parameter :: KBAND_MIN = 6      !< derived fit band: at least this many shells
+integer,  parameter :: CHUNK     = 128    !< coefficients per matrix product of the pre-images (one per thread)
+integer,  parameter :: NVB_MIN   = 16     !< validation frames per CV block, at least (one block per thread)
+integer,  parameter :: NVB_MAX   = 64     !< and at most (bounds a thread's kernel block)
+integer,  parameter :: LIBCOLS   = 1024   !< threaded BLAS: columns of a CV product (validation frames x bandwidths)
+integer,  parameter :: LIBCHUNK  = 512    !< threaded BLAS: coefficients per pre-image product
 
 ! whether the linked BLAS threads one product (probe_blas, once per run). A serial BLAS is called inside the OpenMP
 ! team, one product per thread; a threaded one (an OpenMP OpenBLAS, MKL, a pthreads OpenBLAS) from the serial region

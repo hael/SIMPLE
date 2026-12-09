@@ -25,39 +25,39 @@ integer, parameter :: ORIDIST_NBINS_Y  = 180 / ORIDIST_BINWIDTH ! elevation, -90
 
 type, extends( gui_metadata_base ) :: gui_metadata_vol3D
     private
-    character(len=LONGSTRLEN)              :: reprojpath                                = '' ! absolute path to the reprojections image
-    character(len=LONGSTRLEN)              :: volpath                                   = '' ! absolute path to the raw reconstructed volume
-    character(len=LONGSTRLEN)              :: pprocpath                                 = '' ! absolute path to the postprocessed volume (_pproc)
-    character(len=LONGSTRLEN)              :: lppath                                    = '' ! absolute path to the low-pass filtered volume (_lp)
-    character(len=LONGSTRLEN)              :: pprocmirrpath                             = '' ! absolute path to the mirrored postprocessed volume (_pproc_mirr)
-    character(len=LONGSTRLEN)              :: oridistpath                               = '' ! absolute path to the orientation-distribution histogram image; empty means unset
-    integer                                :: state                                     = 1 ! state index (multistate reconstructions)
-    integer                                :: box                                       = 0 ! volume box size in pixels
+    character(len=LONGSTRLEN)              :: reprojpath                                = ''  ! absolute path to the reprojections image
+    character(len=LONGSTRLEN)              :: volpath                                   = ''  ! absolute path to the raw reconstructed volume
+    character(len=LONGSTRLEN)              :: pprocpath                                 = ''  ! absolute path to the postprocessed volume (_pproc)
+    character(len=LONGSTRLEN)              :: lppath                                    = ''  ! absolute path to the low-pass filtered volume (_lp)
+    character(len=LONGSTRLEN)              :: pprocmirrpath                             = ''  ! absolute path to the mirrored postprocessed volume (_pproc_mirr)
+    character(len=LONGSTRLEN)              :: oridistpath                               = ''  ! absolute path to the orientation-distribution histogram image; empty means unset
+    integer                                :: state                                     = 1   ! state index (multistate reconstructions)
+    integer                                :: box                                       = 0   ! volume box size in pixels
     real                                   :: smpd                                      = 0.0 ! pixel size (Angstroms)
     real                                   :: res0143                                   = 0.0 ! FSC=0.143 resolution estimate (Angstroms); valid only when l_res0143
     real                                   :: res05                                     = 0.0 ! FSC=0.5 resolution estimate (Angstroms); valid only when l_res05
     real                                   :: cfar                                      = 0.0 ! conical FSC area ratio of the half maps (anisotropy, 0..1); set when > 0
-    integer                                :: pop                                       = 0 ! particle population count; valid only when l_pop
+    integer                                :: pop                                       = 0   ! particle population count; valid only when l_pop
     logical                                :: l_res0143                                 = .false.
     logical                                :: l_res05                                   = .false.
     logical                                :: l_pop                                     = .false.
     real                                   :: fsc_invres(MAX_FSC_VOL3D)                 = 0.0 ! FSC curve x-axis, 1/resolution
     real                                   :: fsc_corr(MAX_FSC_VOL3D)                   = 0.0 ! FSC curve correlation values
-    integer                                :: n_fsc                                     = 0 ! number of populated FSC points
-    integer                                :: oridist(ORIDIST_NBINS_X, ORIDIST_NBINS_Y) = 0 ! orientation distribution histogram
+    integer                                :: n_fsc                                     = 0   ! number of populated FSC points
+    integer                                :: oridist(ORIDIST_NBINS_X, ORIDIST_NBINS_Y) = 0   ! orientation distribution histogram
     logical                                :: l_oridist                                 = .false.
     type(gui_metadata_cavg2D), allocatable :: reprojtiles(:) ! orthogonal reprojection sprite-sheet tiles; unset when unallocated
     integer                                :: i                                         = 1 ! index of this entry within the current batch (IPC routing)
     integer                                :: i_max                                     = 1 ! total entries in the current batch (IPC routing)
     ! per-kind MRC header min/max (dmin/dmax); recorded only for kinds present on disk
-    real    :: volpath_min            = 0.0, volpath_max = 0.0
-    real    :: pprocpath_min          = 0.0, pprocpath_max = 0.0
-    real    :: lppath_min             = 0.0, lppath_max = 0.0
-    real    :: pprocmirrpath_min      = 0.0, pprocmirrpath_max = 0.0
-    logical :: l_volpath_minmax       = .false.
-    logical :: l_pprocpath_minmax     = .false.
-    logical :: l_lppath_minmax        = .false.
-    logical :: l_pprocmirrpath_minmax = .false.
+    real                                   :: volpath_min            = 0.0, volpath_max = 0.0
+    real                                   :: pprocpath_min          = 0.0, pprocpath_max = 0.0
+    real                                   :: lppath_min             = 0.0, lppath_max = 0.0
+    real                                   :: pprocmirrpath_min      = 0.0, pprocmirrpath_max = 0.0
+    logical                                :: l_volpath_minmax                          = .false.
+    logical                                :: l_pprocpath_minmax                        = .false.
+    logical                                :: l_lppath_minmax                           = .false.
+    logical                                :: l_pprocmirrpath_minmax                    = .false.
   contains
     procedure :: kill      => kill_override
     procedure :: set

@@ -35,7 +35,7 @@ integer       :: nstates_glob               = 1, nptcls_eff = 0
 integer       :: nstages_refine3D           = 0
 integer, parameter :: FINAL_REC_MAXITS_FLOOR = 5
 ! state reseeding of multi-state solve3D_cavgs (reseed_states=yes); provisional until validated
-integer, parameter :: RESEED_MIN_POP  = 5 ! a state of no more entries leaves the probabilistic search (eul_prob_tab MIN_POP)
+integer, parameter :: RESEED_MIN_POP  = 5    ! a state of no more entries leaves the probabilistic search (eul_prob_tab MIN_POP)
 real,    parameter :: RESEED_MIN_FRAC = 0.02 ! a state with less of the selected entries is reseeded too
 
 !> Immutable solve3D_addon context for the stage controller. Absent (or
@@ -49,9 +49,9 @@ real,    parameter :: RESEED_MIN_FRAC = 0.02 ! a state with less of the selected
 !! entry stage's box and planned limit.
 type :: solve3D_addon_ctx
     logical      :: active     = .false.
-    real         :: overlap    = 0.95 !< stage-3 early-stopping overlap target
+    real         :: overlap    = 0.95    !< stage-3 early-stopping overlap target
     logical      :: l_register = .false. !< the next stage command line is the registration pass
-    type(string) :: frozen_rec !< frozen run context file
+    type(string) :: frozen_rec           !< frozen run context file
 end type solve3D_addon_ctx
 
 ! In submodule: simple_solve3D_controller.f90

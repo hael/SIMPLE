@@ -28,9 +28,9 @@ logical, parameter :: VERIFY_PEER = .false. ! set to .false. to disable SSL peer
 
 ! Holds the server's reply after a successful request.
 type :: http_response
-    type(string) :: content ! response body (accumulated across callbacks)
+    type(string) :: content      ! response body (accumulated across callbacks)
     type(string) :: content_type ! Content-Type header value
-    integer      :: code ! HTTP status code (e.g. 200, 404)
+    integer      :: code         ! HTTP status code (e.g. 200, 404)
 end type http_response
 
 ! Bound to a single URL; no curl handle persists between requests.

@@ -59,10 +59,10 @@ end type raw_scratch
 
 type :: stack_read_session
     private
-    type(open_stack), allocatable  :: held(:) !< stacks kept open: the boundary stack and the window's
-    type(window_span), allocatable :: wspans(:) !< the spans in the window
-    type(raw_scratch), allocatable :: bufs(:) !< raw span scratch, one per stream
-    integer(kind=1), pointer       :: wbuf(:)  => null() !< the window, owned by the producer
+    type(open_stack),  allocatable :: held(:)            !< stacks kept open: the boundary stack and the window's
+    type(window_span), allocatable :: wspans(:)          !< the spans in the window
+    type(raw_scratch), allocatable :: bufs(:)            !< raw span scratch, one per stream
+    integer(kind=1),   pointer     :: wbuf(:)  => null() !< the window, owned by the producer
     type(stack_read_counts)        :: counts
     type(c_ptr)                    :: producer = c_null_ptr
     real                           :: smpd     = 0.

@@ -23,10 +23,10 @@ integer, parameter :: BUFFSZ_DEFAULT = 5
 !> Simple chash type
 type :: chash
     private
-    type(string), allocatable :: keys(:) !< chash keys
+    type(string), allocatable :: keys(:)   !< chash keys
     type(string), allocatable :: values(:) !< chash values
     integer                   :: buffsz      = BUFFSZ_DEFAULT !< size of first buffer and subsequent allocation increments
-    integer                   :: chash_index = 0 !< current highest index in hash
+    integer                   :: chash_index = 0       !< current highest index in hash
     logical                   :: exists      = .false. !< to indicate existence
   contains
     !< CONSTRUCTORS
@@ -86,7 +86,7 @@ contains
 
     !>  \brief  is a constructor
     function constructor_by_sz( sz, buffsz ) result( self )
-        integer,           intent(in) :: sz !< initial size
+        integer,           intent(in) :: sz     !< initial size
         integer, optional, intent(in) :: buffsz !< size of subsequent allocation increments
         type(chash) :: self
         call self%new_by_sz(sz, buffsz)
@@ -103,8 +103,8 @@ contains
 
     !>  \brief  is a constructor
     subroutine new_by_sz( self, sz, buffsz )
-        class(chash),      intent(inout) :: self !< instance
-        integer,           intent(in)    :: sz !< initial size
+        class(chash),      intent(inout) :: self   !< instance
+        integer,           intent(in)    :: sz     !< initial size
         integer, optional, intent(in)    :: buffsz !< size of subsequent allocation increments
         call self%kill
         if( present(buffsz) )then
@@ -119,7 +119,7 @@ contains
     !>  \brief  allocates keys and values without touching buffsz and chash_index
     subroutine alloc_chash( self, sz )
         class(chash), intent(inout) :: self !< instance
-        integer,      intent(in)    :: sz !< total size
+        integer,      intent(in)    :: sz   !< total size
         call self%dealloc_chash
         allocate(self%keys(sz), self%values(sz))
     end subroutine alloc_chash

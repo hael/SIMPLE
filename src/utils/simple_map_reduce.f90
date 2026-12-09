@@ -87,7 +87,7 @@ contains
 
     !>  \brief  for generating balanced partitions for pairwise calculations on nobjs ojects
     subroutine split_pairs_in_parts( nobjs, nparts )
-        integer, intent(in) :: nobjs !< number objects to analyse in pairs
+        integer, intent(in) :: nobjs  !< number objects to analyse in pairs
         integer, intent(in) :: nparts !< number of partitions (nodes) for parallel execution
         integer, allocatable :: pairs(:,:), parts(:,:)
         integer      :: npairs, cnt, funit, i, j

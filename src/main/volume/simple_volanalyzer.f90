@@ -12,10 +12,10 @@ public :: init_volanalyzer, calc_volpair_corrmat, dock_compare_volumes
 private
 #include "simple_local_flags.inc"
 
-class(parameters), pointer     :: p_ptr => null() !> parameters pointer
-type(string),      allocatable :: volnames(:) !< names of volumes to analyze
+class(parameters), pointer     :: p_ptr => null()  !> parameters pointer
+type(string),      allocatable :: volnames(:)      !< names of volumes to analyze
 type(string),      allocatable :: volnames_mirr(:) !< names of mirrored volumes to analyze
-real,              allocatable :: corrmat(:,:) !< similarity matrix
+real,              allocatable :: corrmat(:,:)     !< similarity matrix
 type(dock_vols) :: dvols
 integer         :: nvols = 0, ldim(3) = 0
 

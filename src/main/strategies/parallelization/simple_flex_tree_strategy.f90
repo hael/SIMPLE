@@ -19,15 +19,15 @@ character(len=*), parameter :: TREE_STATE = 'tree_state.txt', STEP_DONE = 'TREE_
 
 type, abstract :: flex_tree_strategy
     private
-    type(flex_tree), allocatable      :: tree
-    type(flex_tree_node), allocatable :: jparent
-    type(string)                      :: workdir
-    class(commander_base), pointer    :: flex_runner => null(), refine_runner => null()
-    logical, allocatable              :: entry_rows(:)
-    integer                           :: nrows = 0, part_nthr = 0
-    integer                           :: minpop      = 3000 ! the tree's own default (the global one is cls_expansion's)
-    logical                           :: initialized = .false.
-    logical                           :: completed   = .false.
+    type(flex_tree),       allocatable :: tree
+    type(flex_tree_node),  allocatable :: jparent
+    type(string)                       :: workdir
+    class(commander_base), pointer     :: flex_runner => null(), refine_runner => null()
+    logical,               allocatable :: entry_rows(:)
+    integer                            :: nrows = 0, part_nthr = 0
+    integer                            :: minpop      = 3000 ! the tree's own default (the global one is cls_expansion's)
+    logical                            :: initialized = .false.
+    logical                            :: completed   = .false.
   contains
     procedure(init_interface), deferred :: initialize
     procedure(exec_interface), deferred :: execute
@@ -503,8 +503,8 @@ contains
         integer,                   intent(in)    :: inode
         type(flex_tree_node),      intent(inout) :: node
         logical,                   intent(out)   :: ready
-        type(cmdline),     allocatable :: rec_cline
-        character(len=24), parameter   :: keys(*) = [character(len=24) :: &
+        type(cmdline), allocatable :: rec_cline
+        character(len=24), parameter :: keys(*) = [character(len=24) :: &
             'neigs', 'npreimages', 'preimage_auto', 'n_probe_iters', 'nkern', 'state_axis', &
             'state_placement', 'min_neff', 'min_state_frac', 'column_separation', &
             'maxits_rec', 'rtol', 'lp', 'box_crop', 'smpd_target', 'umap']
@@ -678,10 +678,10 @@ contains
         logical,                    intent(out)   :: l_done
         integer, optional,          intent(in)    :: npeaks
         character(len=*), optional, intent(in)    :: volrec
-        character(len=24), parameter   :: keys(*) = [character(len=24) :: &
+        character(len=24), parameter :: keys(*) = [character(len=24) :: &
             'nspace_sub', 'trs', 'ml_reg', 'automsk', 'filt_mode', 'athres_cont']
-        type(cmdline),     allocatable :: refine_cline
-        type(string),      allocatable :: volumes(:)
+        type(cmdline), allocatable :: refine_cline
+        type(string),  allocatable :: volumes(:)
         type(string) :: directory, project
         integer      :: i
         logical      :: l_sdone

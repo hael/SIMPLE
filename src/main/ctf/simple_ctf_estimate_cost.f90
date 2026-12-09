@@ -19,9 +19,9 @@ character(len=*), parameter :: CTF_CONT_SOLVER = 'lbfgsb' !< the continuous fit'
 type ctf_estimate_cost1D
     private
     class(ctfparams), pointer :: parms !< For microscope characteristics
-    real, pointer             :: spec1d(:)
-    logical, pointer          :: resmsk(:)
-    type(ctf)                 :: tfun !< Transfer function
+    real,             pointer :: spec1d(:)
+    logical,          pointer :: resmsk(:)
+    type(ctf)                 :: tfun  !< Transfer function
     integer                   :: reslims1d(2) = 0
   contains
     procedure, private :: init1D
@@ -34,14 +34,14 @@ end type ctf_estimate_cost1D
 
 type ctf_estimate_cost2D
     private
-    class(image), pointer     :: pspec !< reference SQRT( power spectrum )
-    class(ctfparams), pointer :: parms !< For microscope characteristics
-    integer, pointer          :: inds(:,:) !< Mask indices
-    type(opt_spec)            :: ospec !< optimizer specification
-    type(opt_de)              :: diffevol !< DE optimizer
-    type(ctf)                 :: tfun !< Transfer function
+    class(image),     pointer :: pspec     !< reference SQRT( power spectrum )
+    class(ctfparams), pointer :: parms     !< For microscope characteristics
+    integer,          pointer :: inds(:,:) !< Mask indices
+    type(opt_spec)            :: ospec     !< optimizer specification
+    type(opt_de)              :: diffevol  !< DE optimizer
+    type(ctf)                 :: tfun      !< Transfer function
     real                      :: astigtol   = 0.05 !< Astigmatic tolerance
-    integer                   :: ndim       = 0 !< # of dimensions to optimize
+    integer                   :: ndim       = 0    !< # of dimensions to optimize
     integer                   :: ldim(3)    = 0
     integer                   :: flims(3,2) = 0
     integer                   :: ninds      = 0
@@ -57,19 +57,19 @@ end type ctf_estimate_cost2D
 
 type ctf_estimate_cost4Dcont
     private
-    class(image), pointer     :: pspec            => null() !< reference SQRT( power spectrum ) normalized
+    class(image),     pointer :: pspec            => null() !< reference SQRT( power spectrum ) normalized
     class(ctfparams), pointer :: parms            => null() !< For microscope characteristics
     class(optimizer), pointer :: opt_obj          => null() !< optimizer object
-    integer, pointer          :: inds(:,:) !< Mask indices
-    type(opt_spec)            :: ospec !< optimizer specification object
+    integer,          pointer :: inds(:,:) !< Mask indices
+    type(opt_spec)            :: ospec     !< optimizer specification object
     real(dp)                  :: kv, cs, angast, phshift, smpd, amp_contr_const, wl, wlsq ! CTF
-    real(dp)                  :: conversionfactor = 0.d0 ! unit conversion
+    real(dp)                  :: conversionfactor = 0.d0   ! unit conversion
     real(dp)                  :: astigtol         = 0.05d0 !< Astigmatic tolerance (microns)
     character(len=8)          :: solver           = CTF_CONT_SOLVER
-    integer                   :: ndim             = 0 !< # of dimensions to optimize
-    integer                   :: ldim(3)          = 0 !< dimensions of spectrum
-    integer                   :: flims(3,2)       = 0 !< fourier limits
-    integer                   :: ninds            = 0 !< number of pixels to correlate
+    integer                   :: ndim             = 0      !< # of dimensions to optimize
+    integer                   :: ldim(3)          = 0      !< dimensions of spectrum
+    integer                   :: flims(3,2)       = 0      !< fourier limits
+    integer                   :: ninds            = 0      !< number of pixels to correlate
   contains
     procedure, private :: init4Dcont
     procedure, private :: minimize4Dcont
@@ -180,7 +180,7 @@ contains
 
     real function cost1D( self, df, phshift )
         class(ctf_estimate_cost1D), intent(inout) :: self
-        real,                       intent(in)    :: df !< average defocus
+        real,                       intent(in)    :: df      !< average defocus
         real,                       intent(in)    :: phshift !< canonical additive CTF phase shift
         real     :: spaFreqSq
         real(dp) :: ctf_sqsum,dotproduct,tval,corr,ctf_sum
@@ -293,9 +293,9 @@ contains
     ! spectrum (the model) and the pre-processed micrograph spectrum (the data)
     real function calc_cost2D( self, dfx, dfy, angast, phshift )
         class(ctf_estimate_cost2D), intent(inout) :: self
-        real,                       intent(in)    :: dfx !< defocus x-axis
-        real,                       intent(in)    :: dfy !< defocus y-axis
-        real,                       intent(in)    :: angast !< angle of astigmatism
+        real,                       intent(in)    :: dfx     !< defocus x-axis
+        real,                       intent(in)    :: dfy     !< defocus y-axis
+        real,                       intent(in)    :: angast  !< angle of astigmatism
         real,                       intent(in)    :: phshift !< additive phase shift (radians)
         real, pointer :: prmat(:,:,:)
         real     :: ang, spaFreqSq

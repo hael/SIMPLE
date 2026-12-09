@@ -65,16 +65,16 @@ private
 public :: run_all_stream_chain_sieve_tests, run_all_stream_chain_movie_tests
 
 ! the particles
-integer, parameter :: BOX        = 64 ! sieve working and movie projection box (px)
-integer, parameter :: BOX_DIRECT = 108 ! direct fixture's native particle box (px)
-real,    parameter :: SMPD       = 2.0 ! A
+integer, parameter :: BOX        = 64   ! sieve working and movie projection box (px)
+integer, parameter :: BOX_DIRECT = 108  ! direct fixture's native particle box (px)
+real,    parameter :: SMPD       = 2.0  ! A
 real,    parameter :: MSKDIAM    = 100. ! A
 real,    parameter :: KV         = 300.
 real,    parameter :: CS         = 2.7
 real,    parameter :: FRACA      = 0.1
-real,    parameter :: DEFOCUS    = 1.5 ! microns
+real,    parameter :: DEFOCUS    = 1.5  ! microns
 ! the driver
-integer, parameter :: PASS_WAIT_S  = 5 ! between passes
+integer, parameter :: PASS_WAIT_S  = 5        ! between passes
 integer, parameter :: TIME_LIMIT_S = 3 * 3600 ! a test that has not finished by then fails
 ! the stages' work, small enough for a test
 integer, parameter :: NCLS2D         = 10
@@ -213,8 +213,8 @@ contains
             &dir_refpick, dir_sieve, dir_pool, dir_3D
         type(string) :: truth1, truth2, truth1_cmp, truth2_cmp, pickrefs, pickrefs1, pickrefs2, &
             &ptcl_stk, ptcl_stk1, ptcl_stk2
-        integer      :: nfail0, t0, nprocessed
-        logical      :: l_done, l_pre_active, l_initial_input_ready, l_initial_active, l_cannot_start_3D
+        integer :: nfail0, t0, nprocessed
+        logical :: l_done, l_pre_active, l_initial_input_ready, l_initial_active, l_cannot_start_3D
         allocate(cline)
         write(*,'(A)') 'test_movies_to_solve3D'
         nfail0 = tests_failed

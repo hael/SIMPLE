@@ -229,9 +229,9 @@ contains
     subroutine loc_var_masked( self, bin_mask, hwin, var_fg, var_bg )
         class(image), intent(in)  :: self
         real,         intent(in)  :: bin_mask(:,:) ! 0=background, /=0=foreground
-        integer,      intent(in)  :: hwin ! kernel half-width (pixels)
-        real,         intent(out) :: var_fg ! mean local variance over foreground
-        real,         intent(out) :: var_bg ! mean local variance over background
+        integer,      intent(in)  :: hwin          ! kernel half-width (pixels)
+        real,         intent(out) :: var_fg        ! mean local variance over foreground
+        real,         intent(out) :: var_bg        ! mean local variance over background
         ! SAT indexed 0:nr, 0:nc so that border queries at i0-1=0 need no guard
         real(8), allocatable :: sat(:,:), sat2(:,:)
         real    :: rmat(self%ldim(1), self%ldim(2), 1)
@@ -885,8 +885,8 @@ contains
         real,           intent(out)   :: grad(self%ldim(1), self%ldim(2), self%ldim(3)) ! gradient matrix
         real, optional, intent(out)   :: Dc(self%ldim(1), self%ldim(2), self%ldim(3)), Dr(self%ldim(1), self%ldim(2), self%ldim(3)) ! derivates column and row matrices
         real,    allocatable :: wc(:,:), wr(:,:) ! row and column Sobel masks
-        integer, parameter   :: L1 = 5 , L2 = 3 ! dimension of the masks
-        type(image) :: img_p ! padded image
+        integer, parameter   :: L1 = 5 , L2 = 3  ! dimension of the masks
+        type(image) :: img_p   ! padded image
         integer     :: ldim(3) ! dimension of the image, save just for comfort
         integer     :: i,j,m,n ! loop indeces
         real        :: Ddc(self%ldim(1),self%ldim(2),self%ldim(3))
@@ -1133,7 +1133,7 @@ contains
     module subroutine calc_3D_shape_descriptors( self, radius, eccentricity, anisotropy, asphericity, acylindricity, rg_sq )
         class(image), intent(in)  :: self
         real,         intent(in)  :: radius
-        real,         intent(out) :: eccentricity, anisotropy ! dimensionless
+        real,         intent(out) :: eccentricity, anisotropy   ! dimensionless
         real,         intent(out) :: asphericity, acylindricity ! dimensionless, normalized by rg_sq
         real,         intent(out) :: rg_sq ! voxel squared
         real :: eigvals(3), eigvecs(3,3), gyr_eigvals(3)

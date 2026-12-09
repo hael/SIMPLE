@@ -44,8 +44,8 @@ integer :: num_profile_loops, num_profile_vars
 logical :: in_loop = .false.
 integer,                           parameter, public             :: MAX_TOKENS         = 10 !< number of entries in token dictionary
 integer,                           parameter, public             :: MAX_TOKEN_CHARSIZE = 30 !< max char length of tokens
-real(timer_int_kind),              allocatable, public           :: elapsed_times(:) !< timer loop storage of elapsed times
-real(timer_int_kind),              allocatable, public           :: profile_matrix(:, :) !< profiler storage of elapsed times for each token
+real(timer_int_kind),              allocatable, public           :: elapsed_times(:)        !< timer loop storage of elapsed times
+real(timer_int_kind),              allocatable, public           :: profile_matrix(:, :)    !< profiler storage of elapsed times for each token
 integer(timer_int_kind),           dimension(MAX_TOKENS), public :: profile_last_timerstamp !< storage of time stamps for profiler
 character(len=MAX_TOKEN_CHARSIZE), dimension(MAX_TOKENS), public :: profile_labels     = ""
 

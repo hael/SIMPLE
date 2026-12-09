@@ -23,14 +23,14 @@ private
 
 type, extends(pftc_tile) :: pftc_tile_mlx
     private
-    type(pftc_refs_mlx), pointer :: refs    => null() !< the device's resident references
-    type(pftc_rows_mlx), pointer :: rows    => null() !< the device's engine of the dense rows
-    type(gpu_traffic), pointer   :: traffic => null() !< the pass's counters
-    type(mlx_array), allocatable :: dists(:,:), irots(:,:), dmins(:,:) !< the results of each reference tile by engine tile (REFS_TILE, ROWS_TILE)
-    integer, allocatable         :: irefs(:) !< the references asked for
-    integer                      :: ihalf   = 1
-    integer                      :: nptcls  = 0
-    integer                      :: rpad   = 0, bpad = 0
+    type(pftc_refs_mlx), pointer     :: refs    => null() !< the device's resident references
+    type(pftc_rows_mlx), pointer     :: rows    => null() !< the device's engine of the dense rows
+    type(gpu_traffic),   pointer     :: traffic => null() !< the pass's counters
+    type(mlx_array),     allocatable :: dists(:,:), irots(:,:), dmins(:,:) !< the results of each reference tile by engine tile (REFS_TILE, ROWS_TILE)
+    integer,             allocatable :: irefs(:) !< the references asked for
+    integer                          :: ihalf   = 1
+    integer                          :: nptcls  = 0
+    integer                          :: rpad   = 0, bpad = 0
   contains
     procedure :: new
     procedure :: submit_rows

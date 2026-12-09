@@ -918,7 +918,7 @@ contains
 
     !>  \brief  Find the first non-blank character in a string and return its position.
     pure integer function first_non_blank( str, back )
-        character(len=*),  intent(in) :: str !< input string
+        character(len=*),  intent(in) :: str  !< input string
         logical, optional, intent(in) :: back !<  if .true., we'll look for the last non-blank character in the string
         logical :: bback
         ! reverse?
@@ -929,7 +929,7 @@ contains
 
     !>  \brief  find the first blank character in a string and return its position.
     pure integer function first_blank( str, back )
-        character(len=*),  intent(in) :: str !< input string
+        character(len=*),  intent(in) :: str  !< input string
         logical, optional, intent(in) :: back !<  if .true., we'll look for the last blank character in the string
         logical :: bback
         ! reverse?
@@ -943,8 +943,8 @@ contains
 
     !>  \brief  test whether two strings are equal, ignoring blank characters
     logical function strings_are_equal( instr1, instr2, case_sensitive )
-        character(len=*),  intent(in) :: instr1 !< input string
-        character(len=*),  intent(in) :: instr2 !< input string
+        character(len=*),  intent(in) :: instr1         !< input string
+        character(len=*),  intent(in) :: instr2         !< input string
         logical, optional, intent(in) :: case_sensitive !< is the comparison case-sensitive
         character(len=:), allocatable :: local_str1, local_str2
         integer :: first_non_blank_1, first_non_blank_2

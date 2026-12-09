@@ -18,12 +18,12 @@ private
 
 !> how a device's dense rows agree with score_block_posterior's on the same pairs (compare_device_rows)
 type :: device_rows_agreement
-    integer  :: npairs        = 0 !< pairs compared
-    integer  :: nchanged      = 0 !< pairs whose drawn rotation differs
-    integer  :: nkind         = 0 !< pairs valid on one side and invalid on the other (drawn distance or row minimum)
-    integer  :: ncells        = 0 !< values outside abs(device - host) <= 1e-6 + 1e-6 abs(host)
+    integer  :: npairs        = 0     !< pairs compared
+    integer  :: nchanged      = 0     !< pairs whose drawn rotation differs
+    integer  :: nkind         = 0     !< pairs valid on one side and invalid on the other (drawn distance or row minimum)
+    integer  :: ncells        = 0     !< values outside abs(device - host) <= 1e-6 + 1e-6 abs(host)
     real(dp) :: max_rel       = 0._dp !< the largest difference of a particle's row (minima, and distances drawn at the same rotation) over the row's largest distance
-    integer  :: nchanged_host = 0 !< the control: pairs whose drawn rotation differs between the host's per-pair kernel (gen_posterior_val) and its block kernel
+    integer  :: nchanged_host = 0     !< the control: pairs whose drawn rotation differs between the host's per-pair kernel (gen_posterior_val) and its block kernel
   contains
     procedure :: draws_within_rate
 end type device_rows_agreement
@@ -36,8 +36,8 @@ integer :: ntiles_opened = 0
 type, extends(pftc_device) :: pftc_device_host
     private
     class(polarft_calc), pointer :: calc     => null() !< the calculator whose kernels answer
-    integer                      :: nloads   = 0 !< load_refs calls answered
-    integer                      :: nrefs    = 0 !< the references of the last load
+    integer                      :: nloads   = 0       !< load_refs calls answered
+    integer                      :: nrefs    = 0       !< the references of the last load
     logical                      :: l_refuse = .false. !< refuse every load, as a device without room would
   contains
     procedure :: new
@@ -51,9 +51,9 @@ end type pftc_device_host
 !> a tile on the host: the rows of its particles from score_block_posterior, kept from the submit to the collect
 type, extends(pftc_tile) :: pftc_tile_host
     private
-    class(polarft_calc), pointer :: calc => null()
-    real(sp), allocatable        :: dists(:,:), dmins(:,:)
-    integer, allocatable         :: irots(:,:)
+    class(polarft_calc), pointer     :: calc => null()
+    real(sp),            allocatable :: dists(:,:), dmins(:,:)
+    integer,             allocatable :: irots(:,:)
   contains
     procedure :: submit_rows
     procedure :: collect_rows

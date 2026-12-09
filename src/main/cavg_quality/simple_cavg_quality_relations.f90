@@ -33,8 +33,8 @@ type, public :: cavg_quality_relation_analysis
     real                         :: signal_oa_minmax(2) = 0.0
     logical, allocatable         :: eligible(:)
     integer, allocatable         :: class_inds(:)
-    real, allocatable            :: raw(:)
-    real, allocatable            :: feature(:)
+    real,    allocatable         :: raw(:)
+    real,    allocatable         :: feature(:)
     type(cavg_sigstats_matrices) :: signal
   contains
     procedure :: calculate => calculate_relation_analysis

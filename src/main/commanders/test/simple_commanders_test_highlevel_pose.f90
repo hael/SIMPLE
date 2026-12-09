@@ -60,7 +60,7 @@ contains
         class(cmdline),                           intent(inout) :: cline
         integer, parameter :: PFTSZ_BENCH     = 160 !< the half ring of a 270 A mask at 2 A
         integer, parameter :: NKS_BENCH(4)    = [12, 18, 25, 37] !< rings of the band at 20, 15, 12 and 8 A of a 300 A box
-        integer, parameter :: WIDTHS_BENCH(3) = [16, 32, 64] !< the designs learn_pose_student tries
+        integer, parameter :: WIDTHS_BENCH(3) = [16, 32, 64]     !< the designs learn_pose_student tries
         integer, parameter :: NREP_BENCH      = 5
         integer :: fnr, nthr, nspace
         logical :: ok_identity
@@ -110,14 +110,14 @@ contains
         character(len=*),   parameter   :: MODEL                     = 'student.txt'
         character(len=*),   parameter   :: PRED_TABLE                = 'student_pred.txt'
         character(len=*),   parameter   :: WEIGHTS                   = 'student_weights.bin'
-        integer,            parameter   :: NPARTS_CHK                = 4 !< the parts' check: uneven ranges, the third of one unselected row
+        integer,            parameter   :: NPARTS_CHK                = 4        !< the parts' check: uneven ranges, the third of one unselected row
         integer,            parameter   :: PART_RANGES(2,NPARTS_CHK) = reshape([1,700, 701,1998, 1999,1999, 2000,2000], [2,NPARTS_CHK])
-        integer,            parameter   :: NPTCLS                    = 2000 !< 1 000 training rows (100 held out), 1 000 test rows
+        integer,            parameter   :: NPTCLS                    = 2000     !< 1 000 training rows (100 held out), 1 000 test rows
         integer,            parameter   :: NSPACE                    = NSPACE_STUDENT
         integer,            parameter   :: GATE_SEED                 = 20261108 !< the classic generator's seed before every search (in-process identity)
-        real,               parameter   :: SNR                       = 1. !< the fixture's phantom SNR
-        real,               parameter   :: LP                        = 8. !< the band: 16 rings at the blob box (64 at 2 A), two ring bands in the readout
-        real,               parameter   :: SHIFT_SIGMA               = 2. !< the centring width of the training's shift disk (3 widths): the 2 px of the measurements, not the 10 px default
+        real,               parameter   :: SNR                       = 1.       !< the fixture's phantom SNR
+        real,               parameter   :: LP                        = 8.       !< the band: 16 rings at the blob box (64 at 2 A), two ring bands in the readout
+        real,               parameter   :: SHIFT_SIGMA               = 2.       !< the centring width of the training's shift disk (3 widths): the 2 px of the measurements, not the 10 px default
         class(cmdline),     allocatable :: cl
         class(sp_project),  allocatable :: proj, pred, searched, control, dense
         real,               allocatable :: corrs(:), res(:)
@@ -477,8 +477,8 @@ contains
         subroutine master_as_shared_memory( l_table, l_records, l_clean )
             use simple_fileio, only: files_identical
             logical, intent(out) :: l_table, l_records, l_clean
-            character(len=*),  parameter   :: RUN_DIRS(2) = [character(len=5) :: 'shm', 'distr']
-            character(len=*),  parameter   :: PART_FILES(4) = [character(len=24) :: 'student_part1_pred.txt', &
+            character(len=*), parameter :: RUN_DIRS(2) = [character(len=5) :: 'shm', 'distr']
+            character(len=*), parameter :: PART_FILES(4) = [character(len=24) :: 'student_part1_pred.txt', &
                 &'algndoc_2.simple', 'JOB_FINISHED_1', 'distr_simple_script_2']
             class(sp_project), allocatable :: runs(:)
             type(string) :: here

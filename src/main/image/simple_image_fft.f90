@@ -629,7 +629,7 @@ contains
         logical,         intent(in)    :: lmsk(self%ldim(1),self%ldim(2),self%ldim(3))
         class(image),    intent(inout) :: self_out
         real,            intent(in)    :: shvec(2)
-        class(ctf),      intent(inout) :: tfun !< CTF object
+        class(ctf),      intent(inout) :: tfun     !< CTF object
         type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
         real, parameter :: SHTHRESH = 0.001
         ! FFT / phase
@@ -862,7 +862,7 @@ contains
         class(image),    intent(inout) :: self
         class(image),    intent(inout) :: self_out
         real,            intent(in)    :: shvec(2)
-        class(ctf),      intent(inout) :: tfun !< CTF object
+        class(ctf),      intent(inout) :: tfun     !< CTF object
         type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
         real, parameter :: SHTHRESH = 0.001
         real, parameter :: ONE      = 1.0

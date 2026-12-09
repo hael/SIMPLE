@@ -1,6 +1,6 @@
 !@descr: flex_pca projection-aware latent model: the mean and basis projections, particle preparation, the pair index
 module simple_flex_reconstructor_latent_ops
-!$ use omp_lib, only: omp_get_thread_num
+!$ use omp_lib,                 only: omp_get_thread_num
 use simple_flex_pca_planes,     only: flex_plane_store
 use simple_core_module_api,     only: fdim, fplane_type, kbwinsz, ori, simple_exception, tic, timer_int_kind, tiny, toc
 use simple_flex_lattice_volume, only: flex_lattice_volume

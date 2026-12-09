@@ -18,15 +18,15 @@ private
 
 type ctf
     private
-    real :: smpd            = 0. !< sampling distance (input unit: A)
-    real :: kV              = 0. !< acceleration voltage of the electron microscope (input unit: kV)
-    real :: Cs              = 0. !< spherical aberration (input unit: mm)
-    real :: wl              = 0. !< wavelength (input unit: A)
+    real :: smpd            = 0.   !< sampling distance (input unit: A)
+    real :: kV              = 0.   !< acceleration voltage of the electron microscope (input unit: kV)
+    real :: Cs              = 0.   !< spherical aberration (input unit: mm)
+    real :: wl              = 0.   !< wavelength (input unit: A)
     real :: amp_contr       = 0.07 !< fraction of amplitude contrast ([0.07,0.15] see Mindell 03)
-    real :: amp_contr_const = 0. !< Amplitude contrast derived term
-    real :: dfx             = 0. !< underfocus x-axis, underfocus is positive; larger value = more underfocus (input unit: microns)
-    real :: dfy             = 0. !< underfocus y-axis (input unit: microns)
-    real :: angast          = 0. !< azimuth of x-axis 0.0 means axis is at 3 o'clock (input unit: degrees)
+    real :: amp_contr_const = 0.   !< Amplitude contrast derived term
+    real :: dfx             = 0.   !< underfocus x-axis, underfocus is positive; larger value = more underfocus (input unit: microns)
+    real :: dfy             = 0.   !< underfocus y-axis (input unit: microns)
+    real :: angast          = 0.   !< azimuth of x-axis 0.0 means axis is at 3 o'clock (input unit: degrees)
   contains
     procedure          :: init
     procedure          :: get_ctfvars
@@ -49,9 +49,9 @@ end interface
 contains
 
     elemental function constructor( smpd, kV, Cs, amp_contr ) result( self )
-        real, intent(in) :: smpd !< sampling distance
-        real, intent(in) :: kV !< accelleration voltage
-        real, intent(in) :: Cs !< constant
+        real, intent(in) :: smpd      !< sampling distance
+        real, intent(in) :: kV        !< accelleration voltage
+        real, intent(in) :: Cs        !< constant
         real, intent(in) :: amp_contr !< amplitude contrast
         type(ctf) :: self
         real      :: phaseq
@@ -68,9 +68,9 @@ contains
 
     !>  \brief  initialise a CTF object with defocus/astigmatism params
     elemental subroutine init( self, dfx, dfy, angast )
-        class(ctf), intent(inout) :: self !< instance
-        real,       intent(in)    :: dfx !< defocus x-axis (um)
-        real,       intent(in)    :: dfy !< defocus y-axis (um)
+        class(ctf), intent(inout) :: self   !< instance
+        real,       intent(in)    :: dfx    !< defocus x-axis (um)
+        real,       intent(in)    :: dfy    !< defocus y-axis (um)
         real,       intent(in)    :: angast !< astigmatism (degrees)
         self%dfx    = (dfx*1.0e4)/self%smpd
         self%dfy    = (dfy*1.0e4)/self%smpd
@@ -100,9 +100,9 @@ contains
     !!  gives rise to a positive phase shift of scattered electrons, whereas the spherical aberration gives a
     !!  negative phase shift of scattered electrons
     elemental real function eval_phase( self, spaFreqSq, ang, add_phshift )
-        class(ctf), intent(in) :: self !< instance
-        real,       intent(in) :: spaFreqSq !< square of spatial frequency at which to compute the ctf (1/pixels^2)
-        real,       intent(in) :: ang !< angle at which to compute the ctf (radians)
+        class(ctf), intent(in) :: self        !< instance
+        real,       intent(in) :: spaFreqSq   !< square of spatial frequency at which to compute the ctf (1/pixels^2)
+        real,       intent(in) :: ang         !< angle at which to compute the ctf (radians)
         real,       intent(in) :: add_phshift !< additive CTF phase shift (canonical radians)
         real :: df !< defocus at point at which we're evaluating the ctf
         !! compute the defocus
@@ -115,9 +115,9 @@ contains
     !> Returns the CTF for a phase already canonicalized to [0,2pi).
     !! Use this in verified pixel loops to avoid repeated modulo operations.
     elemental real function eval_canonical( self, spaFreqSq, ang, add_phshift )
-        class(ctf), intent(in) :: self !< instance
-        real,       intent(in) :: spaFreqSq !< squared reciprocal pixels
-        real,       intent(in) :: ang !< angle at which to compute the CTF (radians)
+        class(ctf), intent(in) :: self        !< instance
+        real,       intent(in) :: spaFreqSq   !< squared reciprocal pixels
+        real,       intent(in) :: ang         !< angle at which to compute the CTF (radians)
         real,       intent(in) :: add_phshift !< additive CTF phase shift (canonical radians)
         eval_canonical = sin( self%eval_phase(spaFreqSq, ang, add_phshift) + self%amp_contr_const )
     end function eval_canonical
@@ -125,7 +125,7 @@ contains
     !>  \brief  Return the effective defocus given the pre-set CTF parameters (from CTFFIND4)
     elemental real function eval_df( self, ang )
         class(ctf), intent(in) :: self !< instance
-        real,       intent(in) :: ang !< angle at which to compute the defocus (radians)
+        real,       intent(in) :: ang  !< angle at which to compute the defocus (radians)
         eval_df = 0.5 * (self%dfx + self%dfy + cos(2.0 * (ang - self%angast)) * (self%dfx - self%dfy))
     end function eval_df
 
@@ -133,8 +133,8 @@ contains
     integer function nextrema( self, spaFreqSq, ang, phshift )
         class(ctf), intent(in) :: self
         real,       intent(in) :: spaFreqSq !< squared reciprocal pixels
-        real,       intent(in) :: ang !< Angle at which to compute the CTF (radians) )
-        real,       intent(in) :: phshift !< additive CTF phase shift (radians)
+        real,       intent(in) :: ang       !< Angle at which to compute the CTF (radians) )
+        real,       intent(in) :: phshift   !< additive CTF phase shift (radians)
         real :: nextrema_before_chi_extremum, chi_extremem_spafreqsq, df, rn
         real :: canonical_phase
         canonical_phase = canonical_phshift(phshift)

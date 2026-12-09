@@ -17,15 +17,15 @@ integer :: ftexp_transf_kzero ! index shift for transfer & b-factor matrix
 
 type :: ft_expanded
     private
-    complex, allocatable     :: cmat(:,:) !< Fourier components
-    logical, allocatable     :: bandmsk(:,:) !< for band-passed correlation
+    complex,     allocatable :: cmat(:,:)       !< Fourier components
+    logical,     allocatable :: bandmsk(:,:)    !< for band-passed correlation
     complex(dp), allocatable :: tmp_cmat12(:,:) !< temporary matrix for shift search
-    real                     :: hp !< high-pass limit
-    real                     :: lp !< low-pass limit
+    real                     :: hp             !< high-pass limit
+    real                     :: lp             !< low-pass limit
     real                     :: smpd      = 0. !< sampling distance of originating image
-    real(dp)                 :: sumsq     = 0.d0 !< sum of squares
-    integer                  :: lims(3,2) !< physical limits for the Fourier transform
-    integer                  :: flims(3,2) !< shifted limits
+    real(dp)                 :: sumsq     = 0.d0    !< sum of squares
+    integer                  :: lims(3,2)           !< physical limits for the Fourier transform
+    integer                  :: flims(3,2)          !< shifted limits
     integer                  :: ldim(3)   = [1,1,1] !< logical dimension of originating image
     integer                  :: kzero !< to determine shift index to be applied to access the transfer matrix
     logical                  :: existence = .false. !< existence

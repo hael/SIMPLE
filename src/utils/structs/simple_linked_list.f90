@@ -8,8 +8,8 @@ private
 #include "simple_local_flags.inc"
 
 type :: node
-    class(*), allocatable :: value
-    type(node), pointer   :: next => null()
+    class(*),   allocatable :: value
+    type(node), pointer     :: next => null()
   contains
     final :: kill_node
 end type node

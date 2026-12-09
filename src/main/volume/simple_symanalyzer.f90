@@ -18,7 +18,7 @@ real,    parameter :: ZSCORE_LBOUND_PEAK = 1.0
 real,    parameter :: ZSCORE_LBOUND_C1   = 2.9
 integer, parameter :: MAXKMIT            = 20
 integer, parameter :: NCLS               = 4
-integer :: nsym ! total number of symmetries considered
+integer :: nsym       ! total number of symmetries considered
 integer :: kfromto(2) ! Fourier index range
 
 type sym_stats

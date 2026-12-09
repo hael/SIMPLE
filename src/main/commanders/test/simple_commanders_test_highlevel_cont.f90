@@ -133,7 +133,7 @@ contains
         real,             parameter :: LP                   = 8.
         real,             parameter :: TRS                  = 5., ATHRES_CONT = 15. !< the bounds of E25 and of Phase 0 (O6)
         real,             parameter :: ROT_ERR              = 15. !< injected rotation (deg)
-        real,             parameter :: SH_ERR               = 2. !< injected shift (pixels)
+        real,             parameter :: SH_ERR               = 2.  !< injected shift (pixels)
         integer,          parameter :: PERTURBATION_SEED    = 20260915
         integer,          parameter :: NPAIRS               = 20000
         integer,          parameter :: GATE_SEED            = 20260930
@@ -883,7 +883,7 @@ contains
         use simple_ui, only: make_ui
         class(commander_test_cont_refine3D_bench), intent(inout) :: self
         class(cmdline),                            intent(inout) :: cline
-        character(len=12), parameter   :: STAGE_KEYS(6) = [character(len=12) :: 'automsk', 'mskfile', 'ml_reg', &
+        character(len=12), parameter :: STAGE_KEYS(6) = [character(len=12) :: 'automsk', 'mskfile', 'ml_reg', &
             &'filt_mode', 'box_crop', 'postprocess']
         class(parameters), allocatable :: params
         class(cmdline),    allocatable :: stage
@@ -997,7 +997,7 @@ contains
         character(len=*), parameter :: PROJNAME   = 'cont_bench'
         character(len=*), parameter :: REF_DIR    = 'reference'
         real,             parameter :: MSKDIAM    = 120. !< Angstroms, as E25
-        real,             parameter :: TRS_A      = 6.5 !< Angstroms, E25's 5 pixels
+        real,             parameter :: TRS_A      = 6.5  !< Angstroms, E25's 5 pixels
         real,             parameter :: LOCAL_ROT  = 2.,  LOCAL_SH_A  = 1.,  LOCAL_LP  = 3.
         ! the capture bound clears the seed error, so no particle's optimum lies against it
         real,              parameter   :: CAPTURE_ROT       = 15., CAPTURE_SH_A = 2.6, CAPTURE_LP = 8., CAPTURE_ATHRES = 20.

@@ -18,8 +18,8 @@ private
 integer,          parameter :: EO_COMPLETE     = 0, EO_MISSING = 1, EO_PARTIAL = 2, EO_INCONSISTENT = 3
 integer(int64),   parameter :: EO_SEED_DEFAULT = 20261014_int64 !< the transaction's own random stream
 integer(int64),   parameter :: MINSTD_A        = 48271_int64, MINSTD_M = 2147483647_int64
-integer,          parameter :: MIN_GROUPS_WARN = 20 !< fewer independent groups than this warns
-real,             parameter :: IMBALANCE_WARN  = 0.05 !< halves differing by more of the active warns
+integer,          parameter :: MIN_GROUPS_WARN = 20             !< fewer independent groups than this warns
+real,             parameter :: IMBALANCE_WARN  = 0.05           !< halves differing by more of the active warns
 character(len=*), parameter :: KEY_GROUP       = 'eo_group', KEY_INDEX = 'eo_byindex'
 
 interface

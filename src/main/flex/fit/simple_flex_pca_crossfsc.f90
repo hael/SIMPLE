@@ -24,11 +24,11 @@ real(dp), parameter :: COV_XFSC_H_FLOOR = 1.0d-10
 type crossfsc_record
     integer              :: it_eff = 0 !< global iteration stamp (never a worker-local counter)
     integer              :: ncomp_a = 0, ncomp_b = 0 !< per-fit delivered ranks
-    integer              :: kmatch = 0 !< number of matched pairs
+    integer              :: kmatch = 0             !< number of matched pairs
     integer, allocatable :: match_a(:), match_b(:) !< pairing (component indices)
-    real, allocatable    :: fsc_cross(:,:) !< (filtsz,kmatch) cross-fit FSC curves (sign resolved)
-    real, allocatable    :: h_a(:,:) !< (filtsz,ncomp_a) fit A sampling profiles
-    real, allocatable    :: h_b(:,:) !< (filtsz,ncomp_b)
+    real,    allocatable :: fsc_cross(:,:)         !< (filtsz,kmatch) cross-fit FSC curves (sign resolved)
+    real,    allocatable :: h_a(:,:) !< (filtsz,ncomp_a) fit A sampling profiles
+    real,    allocatable :: h_b(:,:) !< (filtsz,ncomp_b)
   contains
     procedure :: kill => crossfsc_kill_record
 end type crossfsc_record
@@ -226,10 +226,10 @@ contains
     !! fudge = params%tau (the ml_reg knob); k_lo = max(6, covariance_kfromto(1)), the
     !! reslim_ind analog: no addition at very low resolution (signal assumed infinite).
     subroutine crossfsc_to_invtau2( fsc, h, fudge, k_lo, invtau2 )
-        real,    intent(in)  :: fsc(:) !< one component's cross-fit FSC (1:filtsz)
-        real,    intent(in)  :: h(:) !< that fit's own sampling profile (1:filtsz)
-        real,    intent(in)  :: fudge !< params%tau
-        integer, intent(in)  :: k_lo !< low-resolution exemption index
+        real,    intent(in)  :: fsc(:)     !< one component's cross-fit FSC (1:filtsz)
+        real,    intent(in)  :: h(:)       !< that fit's own sampling profile (1:filtsz)
+        real,    intent(in)  :: fudge      !< params%tau
+        integer, intent(in)  :: k_lo       !< low-resolution exemption index
         real,    intent(out) :: invtau2(:) !< (1:filtsz)
         real    :: fc, ssnr, sig2, tau2
         integer :: sh, n

@@ -104,9 +104,9 @@ type :: cavg_quality_model_spec
 end type cavg_quality_model_spec
 
 type :: cavg_quality_result
-    real, allocatable    :: raw(:,:)
-    real, allocatable    :: features(:,:)
-    real, allocatable    :: scores(:)
+    real,    allocatable :: raw(:,:)
+    real,    allocatable :: features(:,:)
+    real,    allocatable :: scores(:)
     integer, allocatable :: states(:)
     integer, allocatable :: labels(:)
     integer, allocatable :: medoids(:)
@@ -137,8 +137,8 @@ type :: cavg_quality_training_dataset
     real                      :: relational_corr_lp        = 0.0
     real                      :: relational_corr_trs       = 0.0
     integer                   :: ncls                      = 0
-    real, allocatable         :: features(:,:)
-    real, allocatable         :: relational_feature(:)
+    real,    allocatable      :: features(:,:)
+    real,    allocatable      :: relational_feature(:)
     integer, allocatable      :: manual_states(:)
     logical, allocatable      :: hard_reject(:)
 end type cavg_quality_training_dataset

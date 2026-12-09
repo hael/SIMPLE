@@ -5,5 +5,5 @@ implicit none
 private
 public :: ORDER_ENVMASK_FBODY, ORDER_ENVMASK_SUFFIX
 character(len=*), parameter :: ORDER_ENVMASK_FBODY  = 'order_envmask3D_state' !< refinement artifact, per state
-character(len=*), parameter :: ORDER_ENVMASK_SUFFIX = '_order_envmask' !< nu_filt3D output beside its average
+character(len=*), parameter :: ORDER_ENVMASK_SUFFIX = '_order_envmask'        !< nu_filt3D output beside its average
 end module simple_defs_automask

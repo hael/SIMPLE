@@ -53,7 +53,7 @@ contains
     !>   returns the Fourier index of res
     real pure function calc_lowpass_lim( find, box, smpd )
         integer, intent(in) :: find, box !< box size
-        real,    intent(in) :: smpd !< smpd pixel size \f$ (\si{\angstrom}) \f$
+        real,    intent(in) :: smpd      !< smpd pixel size \f$ (\si{\angstrom}) \f$
         calc_lowpass_lim = real(box)*smpd/real(find)
     end function calc_lowpass_lim
 

@@ -37,15 +37,15 @@ type :: image
     private
     logical                                :: ft          = .false. !< Fourier transformed or not
     integer                                :: ldim(3)     = [1,1,1] !< logical image dimensions
-    integer                                :: nc !< number of F-comps
+    integer                                :: nc   !< number of F-comps
     real                                   :: smpd !< sampling distance
-    type(ftiter)                           :: fit !< Fourier iterator object
-    type(c_ptr)                            :: p !< c pointer for fftw allocation
-    real(kind=c_float), pointer            :: rmat(:,:,:) => null() !< image pixels/voxels (in data)
+    type(ftiter)                           :: fit  !< Fourier iterator object
+    type(c_ptr)                            :: p    !< c pointer for fftw allocation
+    real(kind=c_float),            pointer :: rmat(:,:,:) => null() !< image pixels/voxels (in data)
     complex(kind=c_float_complex), pointer :: cmat(:,:,:) => null() !< Fourier components
-    real                                   :: shconst(3) !< shift constant
-    type(c_ptr)                            :: plan_fwd !< fftw plan for the image (fwd)
-    type(c_ptr)                            :: plan_bwd !< fftw plan for the image (bwd)
+    real                                   :: shconst(3)            !< shift constant
+    type(c_ptr)                            :: plan_fwd       !< fftw plan for the image (fwd)
+    type(c_ptr)                            :: plan_bwd       !< fftw plan for the image (bwd)
     integer                                :: array_shape(3) !< shape of complex array
     logical                                :: wthreads    = .false. !< with threads flag
     logical                                :: existence   = .false. !< indicates existence
@@ -803,7 +803,7 @@ interface
     end subroutine div_cmat_at_cmplx
 
     module subroutine add_cmats_to_cmat( self1 , self2 , self3, self4, cmat_sums )
-        class(image),                  intent(in)    :: self1, self2,self3,self4
+        class(image), intent(in) :: self1, self2,self3,self4
         complex(kind=c_float_complex), intent(inout) :: cmat_sums(self1%array_shape(1),&
                                             &self1%array_shape(2),self1%array_shape(3),4)
     end subroutine add_cmats_to_cmat
@@ -856,7 +856,7 @@ interface
         logical,         intent(in)    :: lmsk(self%ldim(1),self%ldim(2),self%ldim(3))
         class(image),    intent(inout) :: self_out
         real,            intent(in)    :: shvec(2)
-        class(ctf),      intent(inout) :: tfun !< CTF object
+        class(ctf),      intent(inout) :: tfun     !< CTF object
         type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
     end subroutine norm_noise_fft_clip_shift_ctf_flip
 
@@ -877,7 +877,7 @@ interface
         class(image),    intent(inout) :: self
         class(image),    intent(inout) :: self_out
         real,            intent(in)    :: shvec(2)
-        class(ctf),      intent(inout) :: tfun !< CTF object
+        class(ctf),      intent(inout) :: tfun     !< CTF object
         type(ctfparams), intent(in)    :: ctfparms !< CTF parameters
     end subroutine fft_clip_shift_ctf_flip
 
@@ -1677,7 +1677,7 @@ interface
     module subroutine calc_3D_shape_descriptors( self, radius, eccentricity, anisotropy, asphericity, acylindricity, rg_sq )
         class(image), intent(in)  :: self
         real,         intent(in)  :: radius
-        real,         intent(out) :: eccentricity, anisotropy ! dimensionless
+        real,         intent(out) :: eccentricity, anisotropy   ! dimensionless
         real,         intent(out) :: asphericity, acylindricity ! dimensionless, normalized by rg_sq
         real,         intent(out) :: rg_sq ! voxel squared
     end subroutine calc_3D_shape_descriptors
@@ -2075,20 +2075,20 @@ interface
     ! ===== image CTF procedure interfaces =====
 
     module subroutine apply_ctf_wpad( self, tfun, dfx, mode, phshift, dfy, angast, bfac )
-        class(image),     intent(inout) :: self !< instance
-        class(ctf),       intent(inout) :: tfun !< CTF object
-        real,             intent(in)    :: dfx !< defocus x-axis
-        character(len=*), intent(in)    :: mode !< abs, ctf, flip, flipneg, neg, square
+        class(image),     intent(inout) :: self    !< instance
+        class(ctf),       intent(inout) :: tfun    !< CTF object
+        real,             intent(in)    :: dfx     !< defocus x-axis
+        character(len=*), intent(in)    :: mode    !< abs, ctf, flip, flipneg, neg, square
         real,             intent(in)    :: phshift !< additive phase shift (radians)
-        real, optional,   intent(in)    :: dfy !< defocus y-axis
-        real, optional,   intent(in)    :: angast !< angle of astigmatism
-        real, optional,   intent(in)    :: bfac !< bfactor
+        real, optional,   intent(in)    :: dfy     !< defocus y-axis
+        real, optional,   intent(in)    :: angast  !< angle of astigmatism
+        real, optional,   intent(in)    :: bfac    !< bfactor
     end subroutine apply_ctf_wpad
 
     module subroutine apply_ctf( self, tfun, mode, ctfparms )
-        class(image),     intent(inout) :: self !< instance
-        class(ctf),       intent(inout) :: tfun !< CTF object
-        character(len=*), intent(in)    :: mode !< abs, ctf, flip, flipneg, neg, square
+        class(image),     intent(inout) :: self     !< instance
+        class(ctf),       intent(inout) :: tfun     !< CTF object
+        character(len=*), intent(in)    :: mode     !< abs, ctf, flip, flipneg, neg, square
         type(ctfparams),  intent(in)    :: ctfparms !< CTF parameters
     end subroutine apply_ctf
 
@@ -2313,23 +2313,23 @@ interface
     ! ===== polarization procedure interfaces =====
 
     module subroutine memoize4polarize( self, pdim )
-        class(image), intent(in) :: self !< instance
+        class(image), intent(in) :: self    !< instance
         integer,      intent(in) :: pdim(3) !< pftsz,kfrom,kto
     end subroutine memoize4polarize
 
     module subroutine memoize4polarize_oversamp( self, pdim )
-        class(image), intent(in) :: self !< instance
+        class(image), intent(in) :: self    !< instance
         integer,      intent(in) :: pdim(3) !< pftsz,kfrom,kto
     end subroutine memoize4polarize_oversamp
 
     module subroutine polarize( self, pdim, pft )
-        class(image), intent(in)    :: self !< image instance to polarize
+        class(image), intent(in)    :: self    !< image instance to polarize
         integer,      intent(in)    :: pdim(3) !< pftsz,kfrom,kto: must be the memoised geometry
         complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft to be filled
     end subroutine polarize
 
     module subroutine polarize_oversamp( self, pdim, pft )
-        class(image), intent(in)    :: self !< padded image instance to polarize
+        class(image), intent(in)    :: self    !< padded image instance to polarize
         integer,      intent(in)    :: pdim(3) !< pftsz,kfrom,kto: must be the memoised geometry
         complex,      intent(inout) :: pft(pdim(1),pdim(2):pdim(3)) !< polarft (original image dims)
     end subroutine polarize_oversamp

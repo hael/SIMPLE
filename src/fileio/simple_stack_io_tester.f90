@@ -20,15 +20,15 @@ use simple_syslib,                 only: io_set_faults, open_fd_count, set_open_
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_forked_process,         only: forked_process, FORK_STATUS_FAILED
 use simple_image_slab,             only: image_slab, SLAB_OK, SLAB_OVER_BUDGET, SLAB_NO_MEMORY
-!$ use omp_lib,          only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
-use simple_cmdline, only: cmdline
-use simple_imghead, only: MrcImgHead, MRC_MODE_FLOAT32, MRC_MODE_FLOAT16, MRC_NVERSION_20141, find_ldim_nptcls
+!$ use omp_lib,                    only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
+use simple_cmdline,                only: cmdline
+use simple_imghead,                only: MrcImgHead, MRC_MODE_FLOAT32, MRC_MODE_FLOAT16, MRC_NVERSION_20141, find_ldim_nptcls
 implicit none
 private
 public :: run_all_stack_io_tests
 
 integer, parameter :: BOX   = 16 ! box size of the small synthetic stacks
-integer, parameter :: NIMGS = 5 ! odd, so a buffer of two ends in a partial flush/refill
+integer, parameter :: NIMGS = 5  ! odd, so a buffer of two ends in a partial flush/refill
 integer, parameter :: BUFSZ = 2
 ! 1025**2 * 2 elements exceed two float16 write buffers (FLOAT16_WRITE_BUFFER_ELEMS = 1024**2 in
 ! simple_imgfile) and 1025 does not divide the buffer length, so every row boundary case of the
@@ -359,9 +359,9 @@ contains
 
     !> subnormals are exact, half the smallest subnormal rounds to a signed zero, 3/2 of it to twice it
     subroutine test_float16_encoder_boundaries()
-        integer(int32),     parameter :: EXPECTED_BITS(8) = [1_int32,32769_int32,256_int32,33024_int32, &
+        integer(int32), parameter :: EXPECTED_BITS(8) = [1_int32,32769_int32,256_int32,33024_int32, &
             &0_int32,32768_int32,2_int32,32770_int32]
-        real(kind=c_float), pointer   :: pixels(:,:,:) => null(), actual_pixels(:,:,:) => null()
+        real(kind=c_float), pointer :: pixels(:,:,:) => null(), actual_pixels(:,:,:) => null()
         type(image)    :: source, actual
         integer(int32) :: bits(8)
         write(*,'(A)') 'test_float16_encoder_boundaries'

@@ -8,9 +8,9 @@ integer, parameter :: POLMEM_NORMAL = 1, POLMEM_OVERSAMP = 2
 ! polarization memoization (polarize checks the caller's pdim against mem_poldim)
 integer :: mem_poldim(3) = 0 !< Polar-FT matrix dimensions
 real,    allocatable :: mem_polweights_mat(:,:,:) !< polar weights matrix for the image to polar transformer
-integer, allocatable :: mem_polph_mat(:,:,:) !< physical h addresses for the image to polar transformer
-integer, allocatable :: mem_polk_mat(:,:,:) !< physical k addresses for the image to polar transformer
-logical, allocatable :: mem_polconjg_mat(:,:,:) !< conjugation flags for the image to polar transformer
+integer, allocatable :: mem_polph_mat(:,:,:)      !< physical h addresses for the image to polar transformer
+integer, allocatable :: mem_polk_mat(:,:,:)       !< physical k addresses for the image to polar transformer
+logical, allocatable :: mem_polconjg_mat(:,:,:)   !< conjugation flags for the image to polar transformer
 integer :: mem_polwdim    = 0 !< dimension of K-B window
 integer :: mem_polwlen    = 0 !< dimension squared of K-B window
 integer :: mem_polldim(3) = 0 !< image dimensions used for memoized polarization
@@ -20,7 +20,7 @@ contains
 
     !> \brief  initialises the image polarizer
     module subroutine memoize4polarize( self, pdim )
-        class(image), intent(in) :: self !< instance
+        class(image), intent(in) :: self    !< instance
         integer,      intent(in) :: pdim(3) !< pftsz,kfrom,kto
         real, allocatable :: wx(:), wy(:), sinang(:), negcosang(:)
         type(kbinterpol) :: kbwin !< KB kernel object

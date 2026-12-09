@@ -55,12 +55,12 @@ type :: param_registry
     integer                           :: nreals   = 0
     integer                           :: nfiles   = 0
     integer                           :: ndirs    = 0
-    type(char_binding), allocatable   :: char_bindings(:)
+    type(char_binding),   allocatable :: char_bindings(:)
     type(string_binding), allocatable :: string_bindings(:)
-    type(int_binding), allocatable    :: int_bindings(:)
-    type(real_binding), allocatable   :: real_bindings(:)
-    type(file_binding), allocatable   :: file_bindings(:)
-    type(dir_binding), allocatable    :: dir_bindings(:)
+    type(int_binding),    allocatable :: int_bindings(:)
+    type(real_binding),   allocatable :: real_bindings(:)
+    type(file_binding),   allocatable :: file_bindings(:)
+    type(dir_binding),    allocatable :: dir_bindings(:)
   contains
     procedure          :: clear
     procedure, private :: add_char_fixed

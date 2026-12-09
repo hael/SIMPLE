@@ -29,9 +29,9 @@ private
 
 integer(int64), parameter :: CAVG_CNN_MAGIC   = 7741227103_int64
 integer(int64), parameter :: CAVG_CNN_VERSION = 1_int64
-integer,        parameter :: CAVG_CNN_NBLK    = 5 !< residual blocks, each halving the map
-integer,        parameter :: CAVG_CNN_GROUPS  = 8 !< GroupNorm's groups
-integer,        parameter :: CAVG_CNN_NSYM    = 8 !< the symmetries of the square the logits are averaged over
+integer,        parameter :: CAVG_CNN_NBLK    = 5     !< residual blocks, each halving the map
+integer,        parameter :: CAVG_CNN_GROUPS  = 8     !< GroupNorm's groups
+integer,        parameter :: CAVG_CNN_NSYM    = 8     !< the symmetries of the square the logits are averaged over
 real(dp),       parameter :: CAVG_CNN_GN_EPS  = 1.d-5 !< GroupNorm's epsilon (PyTorch's default; the exporter checks it)
 #ifdef SIMPLE_BLAS_TEAM_SAFE
 logical, parameter :: L_BLAS_TEAM_SAFE = .true.
@@ -56,7 +56,7 @@ type :: cavg_cnn
     integer               :: width  = 0, cin = 0, box = 0
     real(sp)              :: smpd   = 0.
     logical               :: l_blas = L_BLAS_TEAM_SAFE
-    real(sp), allocatable :: w0(:,:) !< the stem's 3x3 convolution (9 cin, width)
+    real(sp), allocatable :: w0(:,:)        !< the stem's 3x3 convolution (9 cin, width)
     type(cnn_gn)          :: n0
     type(cnn_block)       :: blk(CAVG_CNN_NBLK)
     real(sp), allocatable :: wh(:,:), bh(:) !< the head (channels of the last block, 2) and its bias

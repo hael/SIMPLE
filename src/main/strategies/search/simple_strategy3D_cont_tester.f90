@@ -5,9 +5,9 @@
 ! status, convergence fields), the euclid sigma2 residual at the committed pose, threaded batches
 ! equal to serial, particles outside the sample untouched, continuous pass fields, the athres_cont bound.
 module simple_strategy3D_cont_tester
-use simple_test_cftc_fixture, only: objective_gradient
-use simple_core_module_api,   only: dp, euler2m, string, rad2deg, del_file
-!$ use omp_lib,             only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
+use simple_test_cftc_fixture,      only: objective_gradient
+use simple_core_module_api,        only: dp, euler2m, string, rad2deg, del_file
+!$ use omp_lib,                    only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
 use simple_defs_ori,               only: N_PTCL_ORIPARAMS
 use simple_builder,                only: builder
 use simple_parameters,             only: parameters
@@ -673,7 +673,7 @@ contains
     ! shincarg, mi_proj, mi_state and frac as they were; a refine=cont pass writes them from
     ! the seed-to-result pose update. Expected values: the input record; the pose update computed here.
     subroutine test_followup_keeps_convergence_fields()
-        character(len=9),  parameter           :: KEYS(6) = [character(len=9) :: 'dist', 'dist_inpl', 'shincarg', &
+        character(len=9), parameter :: KEYS(6) = [character(len=9) :: 'dist', 'dist_inpl', 'shincarg', &
             &'mi_proj', 'mi_state', 'frac']
         real,              parameter           :: DISCRETE(6) = [7.5, 3.25, 1.5, 0., 0., 55.]
         class(builder),    allocatable, target :: b

@@ -37,7 +37,7 @@ contains
     subroutine pick_1( self, micname, smpd, moldiam_max, pcontrast, denfname, topofname, binfname, empty, thumbfname )
         use simple_gui_utils, only: mic2thumb
         class(picksegdiam),      intent(inout) :: self
-        class(string),           intent(in)    :: micname !< micrograph file name
+        class(string),           intent(in)    :: micname    !< micrograph file name
         real,                    intent(in)    :: smpd, moldiam_max
         character(len=*),        intent(in)    :: pcontrast
         class(string), optional, intent(in)    :: denfname, topofname, binfname

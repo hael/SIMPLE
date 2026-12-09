@@ -1,6 +1,6 @@
 !@descr: flex_pca: the MAP embedding of every particle with its per-particle contrast and statistics
 module simple_flex_pca_embed
-!$ use omp_lib, only: omp_get_max_threads, omp_get_thread_num
+!$ use omp_lib,                           only: omp_get_max_threads, omp_get_thread_num
 use simple_core_module_api,               only: del_file, dp, dtiny, eigsrt, fclose, file_exists, fileiochk, fopen, fplane_type, &
     &jacobi, logfhandle, maximgbatchsz, ori, simple_exception, simple_rename, string, tic, timer_int_kind, toc
 use simple_flex_pca_records,              only: flex_fit_model, flex_selection, flex_latent
@@ -62,7 +62,7 @@ contains
         integer,           allocatable :: nzeroG_thr(:), nzeroR_thr(:), nzeroZ_thr(:) ! dead-basis counters
         real(dp),          allocatable :: Ainv_th(:,:,:) ! posterior covariance, for the tr(G A^-1) term
         real(dp),          allocatable :: Gth(:,:,:), Ath(:,:,:), zth(:,:), zbest(:,:), cth(:,:), bth(:,:), myth(:)
-        real(dp),          allocatable :: Gtilth(:,:,:) ! per-thread noise-whitened projected Gram
+        real(dp),          allocatable :: Gtilth(:,:,:)  ! per-thread noise-whitened projected Gram
         real(dp),          allocatable :: gwork(:,:,:), gvec(:,:,:), gev(:,:), gspec_thr(:,:), gspec(:)
         integer,           allocatable :: gcnt_thr(:)
         real(dp)                :: ah, aah

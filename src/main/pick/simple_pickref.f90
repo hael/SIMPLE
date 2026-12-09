@@ -23,27 +23,27 @@ type(image) :: mic_raw
 type pickref
     private
     ! control parameters
-    real    :: smpd_shrink      = 0., maxdiam = 0., t = 0.
-    real    :: dist_thres = 0.
-    integer :: ldim(3), ldim_box(3), ldim_raw_box(3), nboxes = 0, nboxes_ub = 0, nx = 0, ny = 0
-    integer :: nx_offset        = 0, ny_offset = 0, npeaks = 0, nrefs = 0, offset = 0, offset_ub = 0
-    integer :: peak_thres_level = 2, nboxes_max = 0
+    real                     :: smpd_shrink      = 0., maxdiam = 0., t = 0.
+    real                     :: dist_thres          = 0.
+    integer                  :: ldim(3), ldim_box(3), ldim_raw_box(3), nboxes = 0, nboxes_ub = 0, nx = 0, ny = 0
+    integer                  :: nx_offset        = 0, ny_offset = 0, npeaks = 0, nrefs = 0, offset = 0, offset_ub = 0
+    integer                  :: peak_thres_level = 2, nboxes_max = 0
     ! peak stats
-    real :: smd_corr    = 0., ksstat_corr = 0., prob_corr = 0.
-    real :: a_corr_peak = 0., s_corr_peak = 0., a_corr_nonpeak = 0., s_corr_nonpeak = 0.
+    real                     :: smd_corr    = 0., ksstat_corr = 0., prob_corr = 0.
+    real                     :: a_corr_peak = 0., s_corr_peak = 0., a_corr_nonpeak = 0., s_corr_nonpeak = 0.
     ! images
     type(image)              :: mic_shrink, mic_roi, mic_copy
     type(image), allocatable :: boxrefs(:)
     ! masks
-    logical, allocatable :: l_mic_mask(:,:), l_err_refs(:)
+    logical,     allocatable :: l_mic_mask(:,:), l_err_refs(:)
     ! indices
-    integer, allocatable :: positions(:,:), inds_offset(:,:)
+    integer,     allocatable :: positions(:,:), inds_offset(:,:)
     ! scores
-    real, allocatable :: box_scores(:,:), box_scores_mem(:,:)
+    real,        allocatable :: box_scores(:,:), box_scores_mem(:,:)
     ! flags
-    logical :: l_black_ptcls_input = .true.
-    logical :: l_roi               = .false.
-    logical :: exists              = .false.
+    logical                  :: l_black_ptcls_input = .true.
+    logical                  :: l_roi               = .false.
+    logical                  :: exists              = .false.
   contains
     procedure          :: new
     procedure          :: refpick
@@ -69,7 +69,7 @@ contains
 
     subroutine read_mic_raw_pickref( micname, smpd, subtr_backgr )
         class(string),     intent(in) :: micname !< micrograph file name
-        real,              intent(in) :: smpd !< sampling distance in A
+        real,              intent(in) :: smpd    !< sampling distance in A
         logical, optional, intent(in) :: subtr_backgr
         integer :: nframes
         ! set micrograph info

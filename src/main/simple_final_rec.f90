@@ -36,7 +36,7 @@ contains
         class(cmdline),        intent(in)    :: cline_refine !< refinement command line the final map continues from
         class(commander_base), intent(inout) :: xrec3D
         logical,               intent(in)    :: l_postprocess, particle_final
-        real,                  intent(in)    :: lp_snapshot !< planned low-pass fallback for the diagnostic snapshot
+        real,                  intent(in)    :: lp_snapshot  !< planned low-pass fallback for the diagnostic snapshot
         integer, allocatable :: rec_rows(:)
         type(cmdline)          :: cline_final
         type(state_weight_set) :: wset

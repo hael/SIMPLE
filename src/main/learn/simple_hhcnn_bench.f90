@@ -4,8 +4,8 @@ use simple_rnd, only: gasdev, ran3
 !$ use omp_lib, only: omp_set_num_threads
 implicit none
 
-integer, parameter :: BENCH_BATCH = 256 !< the training step's mini-batch, the production size
-integer, parameter :: BENCH_NONE  = 32 !< samples of each single-thread pass measurement
+integer, parameter :: BENCH_BATCH = 256  !< the training step's mini-batch, the production size
+integer, parameter :: BENCH_NONE  = 32   !< samples of each single-thread pass measurement
 integer, parameter :: BENCH_NPRED = 2048 !< samples of the team's prediction throughput
 
 contains
@@ -23,11 +23,11 @@ contains
         logical, intent(out) :: ok_identity
         real(sp),           allocatable :: x(:,:,:,:), g(:,:), side(:), t(:,:), xr(:,:,:,:)
         character(len=256), allocatable :: rate_rows(:), other_rows(:)
-        character(len=*),   parameter   :: HEAD = '# nk width weights | fwd_us blocks_us readout_us bwd_us | '//&
+        character(len=*), parameter :: HEAD = '# nk width weights | fwd_us blocks_us readout_us bwd_us | '//&
             &'step1_ms stepN_ms steps_per_s_N samples_per_s_N | predN_us_per_ptcl | identity'
-        character(len=*),   parameter   :: HEAD_OTHER = '# nk width | forward: im2col gate pool rest | backward: '//&
+        character(len=*), parameter :: HEAD_OTHER = '# nk width | forward: im2col gate pool rest | backward: '//&
             &'pool gate col2im rest (rest: the first block''s normalisation, the copies, the readout''s backward)'
-        character(len=*),   parameter   :: HEAD_RATES = '# nk width | MFLOP per sample: blocks_fwd blocks_bwd products '//&
+        character(len=*), parameter :: HEAD_RATES = '# nk width | MFLOP per sample: blocks_fwd blocks_bwd products '//&
             &'rotations; per step: step | GFLOP/s at one thread: blocks_gemm_fwd blocks_gemm_bwd blocks_fwd products '//&
             &'rotations fwd bwd step1; at the team: stepN | step: chunks threads_busy occupancy'
         type(hhcnn)             :: net, net1

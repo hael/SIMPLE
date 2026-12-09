@@ -38,7 +38,7 @@ public :: vrefhash
 !-------------------------
 type :: vrefhash_node
     type(string)                 :: key
-    class(*), pointer            :: p    => null() ! <--- reference to external TARGET
+    class(*),            pointer :: p    => null() ! <--- reference to external TARGET
     type(vrefhash_node), pointer :: next => null()
   contains
     final :: finalize_node

@@ -93,12 +93,12 @@ end type stats_struct
 !> Planes are stored on the native lattice, k<=0 only: index (h,k) holds the padded sample
 !! (h*OSMPL_PAD_FAC, k*OSMPL_PAD_FAC); frlims are the padded limits the samples were taken from.
 type fplane_type
-    complex, allocatable :: cmplx_plane(:,:) !< Reconstruction numerator or whitened observation
-    real, allocatable    :: ctfsq_plane(:,:) !< CTF normalization or squared forward transfer
+    complex, allocatable :: cmplx_plane(:,:)    !< Reconstruction numerator or whitened observation
+    real,    allocatable :: ctfsq_plane(:,:)    !< CTF normalization or squared forward transfer
     complex, allocatable :: transfer_plane(:,:) !< Optional forward transfer applied to model projections
-    integer              :: frlims(3,2) = 0 !< Redundant (padded) Fourier limits
-    real                 :: shconst(3)  = 0. !< memoized constants for origin shifting
-    integer              :: nyq         = 0 !< Nyqvist Fourier index
+    integer              :: frlims(3,2) = 0     !< Redundant (padded) Fourier limits
+    real                 :: shconst(3)  = 0.    !< memoized constants for origin shifting
+    integer              :: nyq         = 0     !< Nyqvist Fourier index
 end type fplane_type
 
 type inpl_struct
@@ -146,7 +146,7 @@ end type lp_crop_inf
 type class_sample
     integer              :: clsind = 0, pop = 0, nsample = 0, group = 0
     integer, allocatable :: pinds(:)
-    real, allocatable    :: ccs(:)
+    real,    allocatable :: ccs(:)
 end type class_sample
 
 type :: sigma_array

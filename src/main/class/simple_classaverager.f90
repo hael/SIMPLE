@@ -35,29 +35,29 @@ private
 
 ! Convenience type to handle real/reciprocal domain individual slice/cavg pointers
 type :: matrix_ptrs
-    real(kind=c_float), pointer            :: r(:,:) => null()
+    real(kind=c_float),            pointer :: r(:,:) => null()
     complex(kind=c_float_complex), pointer :: c(:,:) => null()
     logical                                :: ft     = .false.
 end type matrix_ptrs
 
 ! To handle sets of cavgs Fourier images & CTF^2
 type :: stack
-    type(c_ptr)                            :: p           = c_null_ptr ! allocation pointer
-    type(c_ptr)                            :: plan_fwd    = c_null_ptr ! forward plan
-    type(c_ptr)                            :: plan_bwd    = c_null_ptr ! backward plan
-    type(ftiter)                           :: fit ! convenience fourier iterator
-    type(kbinterpol)                       :: kbwin ! shared 2D KB interpolation kernel
-    real(kind=c_float), pointer            :: rmat(:,:,:) => null() ! pointer to real cavgs array
-    complex(kind=c_float_complex), pointer :: cmat(:,:,:) => null() ! pointer to complex cavgs array
-    type(matrix_ptrs), allocatable         :: slices(:) ! pointers to individual slices/cavgs
-    real, allocatable                      :: ctfsq(:,:,:) ! CTF^2 array
-    real, allocatable                      :: soft_mask(:,:) ! convenience soft mask
-    logical, allocatable                   :: nyq_mask(:,:) ! convenience resolution mask
-    integer                                :: ldim(2)     = 0 ! slice dimension
-    integer                                :: rshape(2)   = 0 ! slice real space physical dimensions
-    integer                                :: cshape(2)   = 0 ! slice complex physical dimensions
-    integer                                :: flims(3,2)  = 0 ! slice non-redundant Fourier limits
-    integer                                :: nslices     = 0 ! # of slices/cavgs
+    type(c_ptr)                                :: p           = c_null_ptr ! allocation pointer
+    type(c_ptr)                                :: plan_fwd    = c_null_ptr ! forward plan
+    type(c_ptr)                                :: plan_bwd    = c_null_ptr ! backward plan
+    type(ftiter)                               :: fit   ! convenience fourier iterator
+    type(kbinterpol)                           :: kbwin ! shared 2D KB interpolation kernel
+    real(kind=c_float),            pointer     :: rmat(:,:,:) => null() ! pointer to real cavgs array
+    complex(kind=c_float_complex), pointer     :: cmat(:,:,:) => null() ! pointer to complex cavgs array
+    type(matrix_ptrs),             allocatable :: slices(:)             ! pointers to individual slices/cavgs
+    real,                          allocatable :: ctfsq(:,:,:)          ! CTF^2 array
+    real,                          allocatable :: soft_mask(:,:)        ! convenience soft mask
+    logical,                       allocatable :: nyq_mask(:,:)         ! convenience resolution mask
+    integer                                    :: ldim(2)     = 0       ! slice dimension
+    integer                                    :: rshape(2)   = 0       ! slice real space physical dimensions
+    integer                                    :: cshape(2)   = 0       ! slice complex physical dimensions
+    integer                                    :: flims(3,2)  = 0       ! slice non-redundant Fourier limits
+    integer                                    :: nslices     = 0       ! # of slices/cavgs
   contains
     procedure          :: new_stack
     procedure          :: zero, zero_slice
@@ -79,9 +79,9 @@ end type stack
 
 ! To handle even, odd & merged cavgs
 type cavgs_set
-    type(stack) :: even !< even cavgs
-    type(stack) :: odd !< odd cavgs
-    type(stack) :: merged !< merged cavgs
+    type(stack) :: even        !< even cavgs
+    type(stack) :: odd         !< odd cavgs
+    type(stack) :: merged      !< merged cavgs
     integer     :: ldim(2) = 0 !< real dimensions
     integer     :: ncls    = 0 !< # of cavgs
   contains
@@ -93,14 +93,14 @@ end type cavgs_set
 
 ! To hande particle metadata
 type ptcl_record
-    type(ctf)       :: tfun !< transfer function
-    type(ctfparams) :: ctfparams !< CTF parameters
+    type(ctf)       :: tfun             !< transfer function
+    type(ctfparams) :: ctfparams        !< CTF parameters
     real            :: e3         = 0.0 !< in-plane rotations
     real            :: shift(2)   = 0.0 !< rotational origin shift
-    integer         :: pind       = 0 !< particle index
-    integer         :: eo         = -1 !< even is 0, odd is 1, default is -1
-    integer         :: class      = 0 !< class assignment
-    integer         :: ind_in_stk = 0 !< index in stack
+    integer         :: pind       = 0   !< particle index
+    integer         :: eo         = -1  !< even is 0, odd is 1, default is -1
+    integer         :: class      = 0   !< class assignment
+    integer         :: ind_in_stk = 0   !< index in stack
 end type ptcl_record
 
 ! Module constantsvariables
@@ -108,8 +108,8 @@ integer, parameter :: READBUFFSZ   = 1024
 integer, parameter :: CAVG_KB_WDIM = 2 * ceiling(KBWINSZ - 0.5) + 1
 
 ! Module variables (the restoration state lives in simple_classaverager_restore, its only user)
-type(image),       target, allocatable :: cavgs_even(:) !< Even class averages for reading
-type(image),       target, allocatable :: cavgs_odd(:) !< Odd class averages for reading
+type(image),       target, allocatable :: cavgs_even(:)   !< Even class averages for reading
+type(image),       target, allocatable :: cavgs_odd(:)    !< Odd class averages for reading
 type(image),       target, allocatable :: cavgs_merged(:) !< Merged class averages for reading
 class(parameters), pointer             :: p_ptr => null() !< active parameters instance
 
@@ -295,9 +295,9 @@ interface
         integer,            intent(in)    :: nptcls
         class(image),       intent(inout) :: ptcl_imgs(nptcls)
         real(dp), optional, intent(inout) :: ts_sum, wall_region
-        integer, optional,  intent(in)    :: ent_n(:) !< per batch particle the in-plane entries it is summed at (0: its committed pose)
+        integer, optional,  intent(in)    :: ent_n(:)    !< per batch particle the in-plane entries it is summed at (0: its committed pose)
         real, optional,     intent(in)    :: ent_e3(:,:) !< (entry, batch particle) the entries' angles, degrees
-        real, optional,     intent(in)    :: ent_w(:,:) !< (entry, batch particle) their weights, summing to 1 per particle
+        real, optional,     intent(in)    :: ent_w(:,:)  !< (entry, batch particle) their weights, summing to 1 per particle
     end subroutine cavger_update_sums
 
     module subroutine run_all_cavger_insert_tests()

@@ -34,11 +34,11 @@ type :: cavg_sums
     integer                  :: part      = 0
     real                     :: smpd_crop = 0.
     logical                  :: l_frac    = .false.
-    real, allocatable        :: mrep(:) ! STATE: represented population M(c)
-    real, allocatable        :: offsets(:,:) ! CONTRIBUTION: centering offsets (2,ncls)
-    integer, allocatable     :: eo_pops(:,:) ! CONTRIBUTION: accumulated even/odd counts (2,ncls)
-    complex(sp), allocatable :: cmat(:,:,:,:) ! numerators (cshape(1),cshape(2),ncls,even:odd)
-    real, allocatable        :: ctfsq(:,:,:,:) ! CTF^2 sums, same shape
+    real,        allocatable :: mrep(:)        ! STATE: represented population M(c)
+    real,        allocatable :: offsets(:,:)   ! CONTRIBUTION: centering offsets (2,ncls)
+    integer,     allocatable :: eo_pops(:,:)   ! CONTRIBUTION: accumulated even/odd counts (2,ncls)
+    complex(sp), allocatable :: cmat(:,:,:,:)  ! numerators (cshape(1),cshape(2),ncls,even:odd)
+    real,        allocatable :: ctfsq(:,:,:,:) ! CTF^2 sums, same shape
     logical                  :: exists    = .false.
   contains
     procedure          :: new

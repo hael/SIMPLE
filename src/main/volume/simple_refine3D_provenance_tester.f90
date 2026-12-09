@@ -26,7 +26,7 @@ contains
     subroutine test_rebind_reference_set()
         use simple_fileio,            only: arr2file
         use simple_sigma2_state_file, only: sigma2_state_digest_file
-        character(len=32), parameter   :: MASKS(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
+        character(len=32), parameter :: MASKS(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, &
             &ORDER_ENVMASK_FBODY]
         class(sp_project), allocatable :: child, merged
         class(parameters), allocatable :: params

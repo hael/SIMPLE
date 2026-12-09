@@ -11,15 +11,15 @@ public :: SIEVE2_SEED_DIR, SIEVE2_BATCH_DIR, SIEVE2_ROUND_DIR, SIEVE2_LEARN_DIR,
 public :: SIEVE2_REPORT, SIEVE2_STUDENT_TABLE, SIEVE2_ROUND_CAVGS_DIR, SIEVE2_ROUND_CAVGS, SIEVE2_ROUND_CAVGS_JPG
 
 ! ---- the workflow
-integer,  parameter :: SIEVE2_NMICS          = 100 !< micrographs of the seed solve2D at most (nmics)
+integer,  parameter :: SIEVE2_NMICS          = 100   !< micrographs of the seed solve2D at most (nmics)
 integer,  parameter :: SIEVE2_SEED_NPTCLS    = 10000 !< the seed takes no further micrograph once it holds as many
-integer,  parameter :: SIEVE2_NCLS           = 100 !< classes (ncls)
+integer,  parameter :: SIEVE2_NCLS           = 100   !< classes (ncls)
 integer,  parameter :: SIEVE2_BATCH_NPTCLS   = 10000 !< selected particles a batch holds at least, the tail excepted
-integer,  parameter :: SIEVE2_ROUND_NBATCHES = 5 !< batches between greedy rounds
-real,     parameter :: SIEVE2_ROUND_OLD_FRAC = 0.25 !< share of the earlier particles a round searches, at least the new count
+integer,  parameter :: SIEVE2_ROUND_NBATCHES = 5     !< batches between greedy rounds
+real,     parameter :: SIEVE2_ROUND_OLD_FRAC = 0.25  !< share of the earlier particles a round searches, at least the new count
 integer,  parameter :: SIEVE2_TRAIN_NPTCLS   = 10000 !< the class student's training sample
 real(dp), parameter :: SIEVE2_JUNK_THRES     = 0.9d0 !< a populated class is junk when the CNN's p_junk exceeds it
-real,     parameter :: SIEVE2_LPSTOP         = 10. !< the alignment's finest low-pass limit (A, lpstop)
+real,     parameter :: SIEVE2_LPSTOP         = 10.   !< the alignment's finest low-pass limit (A, lpstop)
 !> the references freeze once SIEVE2_FREEZE_NROUNDS rounds running moved the class averages less than this (weighted
 !! correlation with the previous ones); later rounds search the new particles only and keep the references
 real,    parameter :: SIEVE2_FREEZE_CORR    = 0.99

@@ -17,11 +17,11 @@ private
 #include "simple_local_flags.inc"
 
 character(len=*), parameter :: VIEW_PARTITION_FBODY    = 'view_partition'
-character(len=*), parameter :: VIEW_PARTITION_CRIT     = 'cc' !< in-plane, shift and mirror invariant correlation
-real,             parameter :: VIEW_PARTITION_HP       = 30. !< high-pass limit: the protein, not the micelle/belt outline
-real,             parameter :: VIEW_PARTITION_LP       = 6. !< low-pass limit of the class-average alignment (as cluster_cavgs)
+character(len=*), parameter :: VIEW_PARTITION_CRIT     = 'cc'  !< in-plane, shift and mirror invariant correlation
+real,             parameter :: VIEW_PARTITION_HP       = 30.   !< high-pass limit: the protein, not the micelle/belt outline
+real,             parameter :: VIEW_PARTITION_LP       = 6.    !< low-pass limit of the class-average alignment (as cluster_cavgs)
 real,             parameter :: VIEW_PARTITION_MIN_FRAC = 0.025 !< smallest cavg group, fraction of the particles in units
-real,             parameter :: VIEW_PARTITION_TRS      = 10. !< shift search range of the class-average alignment (as cluster_cavgs)
+real,             parameter :: VIEW_PARTITION_TRS      = 10.   !< shift search range of the class-average alignment (as cluster_cavgs)
 
 contains
 

@@ -9,7 +9,7 @@ use, intrinsic :: iso_fortran_env, only: int64
 use simple_core_module_api,        only: dp, sp, simple_exception
 use simple_polarft_calc,           only: polarft_calc
 use simple_cartft_calc,            only: cartft_calc
-!$ use omp_lib,             only: omp_get_thread_num, omp_get_max_threads
+!$ use omp_lib,                    only: omp_get_thread_num, omp_get_max_threads
 implicit none
 private
 public :: polarft_cont_calc
@@ -19,10 +19,10 @@ public :: run_all_polarft_cont_calc_tests
 
 !> one thread's drawn reference and the section it last cut: reused while the view variables stay unchanged
 type :: cont_sect_cache
-    complex(sp), allocatable :: sect(:,:) !< (pftsz, kfrom:kto) the section at the cached view
-    complex(sp), allocatable :: dsect(:,:,:) !< (pftsz, kfrom:kto, 2) its derivatives in the two tilts
-    real(dp)                 :: rref(3,3) = 0.d0 !< the drawn reference's rotation
-    real(dp)                 :: omega(2)  = 0.d0 !< the tilts of the cached section
+    complex(sp), allocatable :: sect(:,:)           !< (pftsz, kfrom:kto) the section at the cached view
+    complex(sp), allocatable :: dsect(:,:,:)        !< (pftsz, kfrom:kto, 2) its derivatives in the two tilts
+    real(dp)                 :: rref(3,3) = 0.d0    !< the drawn reference's rotation
+    real(dp)                 :: omega(2)  = 0.d0    !< the tilts of the cached section
     integer                  :: state     = 0
     logical                  :: iseven    = .true.
     logical                  :: l_ref     = .false. !< a reference is set
@@ -34,11 +34,11 @@ end type cont_sect_cache
 
 type :: polarft_cont_calc
     private
-    class(polarft_calc), pointer       :: pftc       => null()
-    class(cartft_calc), pointer        :: cftc       => null()
+    class(polarft_calc),   pointer     :: pftc       => null()
+    class(cartft_calc),    pointer     :: cftc       => null()
     integer                            :: pftsz      = 0
     integer                            :: kfromto(2) = 0
-    real(sp), allocatable              :: q(:,:,:) !< (2, pftsz, kfrom:kto) polar sample positions in the section frame
+    real(sp),              allocatable :: q(:,:,:) !< (2, pftsz, kfrom:kto) polar sample positions in the section frame
     type(cont_sect_cache), allocatable :: cache(:) !< one per thread of the team at new
     logical                            :: exists     = .false.
   contains

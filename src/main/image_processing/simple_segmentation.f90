@@ -248,7 +248,7 @@ contains
 
     ! classic Sobel edge detection routine
     subroutine sobel( img_in, thresh )
-        class(image), intent(inout) :: img_in ! image input and output
+        class(image), intent(inout) :: img_in    ! image input and output
         real,         intent(in)    :: thresh(1) ! threshold for Sobel algorithm
         real, allocatable :: grad(:,:,:), rmat(:,:,:)
         integer :: ldim(3)
@@ -272,12 +272,12 @@ contains
         real,    allocatable :: grad(:,:,:)
         integer, parameter   :: N_MAXIT = 100 !max number of iterations
         real    :: tthresh(1), ggoal !selected threshold and ratio nforeground/nbackground
-        real    :: t(3) !to calculate 3 possible sobel thresholds for each iteration
+        real    :: t(3)     !to calculate 3 possible sobel thresholds for each iteration
         real    :: ratio(3) !n_foreground/nbackground for 3 different values of the thresh
-        real    :: diff(3) !difference between the ideal ratio (= goal) and the obtained 3 ratios
+        real    :: diff(3)  !difference between the ideal ratio (= goal) and the obtained 3 ratios
         integer :: n_it, ldim(3)
         logical :: DEBUG
-        real    :: r !random # which guarantees me not to get stuck
+        real    :: r        !random # which guarantees me not to get stuck
         DEBUG  = .false.
         ggoal = 2.
         ldim = img%get_ldim()
@@ -473,13 +473,13 @@ contains
     ! Canny routine for edge detection, in its classical version.
     ! It requires a double threshold.
     subroutine canny_edge( img_in, thresh, lp )
-        class(image),   intent(inout) :: img_in ! input and output image
+        class(image),   intent(inout) :: img_in    ! input and output image
         real,           intent(in)    :: thresh(2) ! low and high thresholds
-        real, optional, intent(in)    :: lp(1) ! lp filtering
+        real, optional, intent(in)    :: lp(1)     ! lp filtering
         real, allocatable :: dir_mat(:,:,:), Dc(:,:,:), Dr(:,:,:), grad(:,:,:) !derivates, gradient
         type(image_bin) :: Gr !gradient image
         integer         :: ldim(3), r(3), k, i, j, nsz !just for implementation
-        integer         :: neigh_8_inds(3,8) ! 8-neighborhoods of a pixel
+        integer         :: neigh_8_inds(3,8)           ! 8-neighborhoods of a pixel
         real            :: smpd, llp(1)
         ldim = img_in%get_ldim()
         smpd = img_in%get_smpd()
@@ -539,8 +539,8 @@ contains
         real, optional,    intent(inout) :: thresh
         real, optional,    intent(in)    :: mskrad
         logical, optional, intent(in)    :: positive ! consider just the positive range (specific for nanoparticles)
-        logical, optional, intent(in)    :: tight ! for generating a tight mask in automasking
-        logical, optional, intent(in)    :: tighter ! for generating a tighter mask
+        logical, optional, intent(in)    :: tight    ! for generating a tight mask in automasking
+        logical, optional, intent(in)    :: tighter  ! for generating a tighter mask
         real,    pointer     :: rmat(:,:,:)
         real,    allocatable :: x(:)
         logical, allocatable :: lmsk(:,:,:)
@@ -620,11 +620,11 @@ contains
     ! otsu_img_robust
     subroutine otsu_robust_fast( img, is2D, noneg, thresh )
         class(image), intent(inout) :: img
-        logical,      intent(in)    :: is2D ! is it a 2D image
+        logical,      intent(in)    :: is2D  ! is it a 2D image
         logical,      intent(in)    :: noneg ! is it a nanoparticle
         real,         intent(inout) :: thresh(3)
         real, allocatable :: neigh_8_pixs(:)
-        real, pointer     :: rmat(:,:,:) ! original matrix
+        real, pointer     :: rmat(:,:,:)   ! original matrix
         real, pointer     :: rmat_t(:,:,:) ! for the thresholded img
         real, pointer     :: rmat_avg(:,:,:),rmat_med(:,:,:)
         type(image) :: img_copy

@@ -16,7 +16,7 @@ use json_kinds,            only: RK, IK
 use json_module,           only: json_core, json_value
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED, FORK_STATUS_STOPPED
 use simple_cmdline,        only: cmdline
-!$ use omp_lib,              only: omp_set_num_threads
+!$ use omp_lib,            only: omp_set_num_threads
 implicit none
 private
 public :: run_all_sp_project_tests

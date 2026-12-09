@@ -45,11 +45,11 @@ integer, parameter :: ASYNC_JOB_FAILED  = 3 ! exited with a non-zero status
 
 type :: qsys_async_job
     private
-    type(string) :: dir ! absolute job directory
+    type(string) :: dir             ! absolute job directory
     type(string) :: label
     type(string) :: exit_code_fname ! absolute
-    integer      :: last_check = 0 ! the latest liveness check (check_job_lost)
-    integer      :: nmisses    = 0 ! liveness checks in a row that found the job gone
+    integer      :: last_check = 0  ! the latest liveness check (check_job_lost)
+    integer      :: nmisses    = 0  ! liveness checks in a row that found the job gone
     logical      :: l_started  = .false.
   contains
     procedure :: start

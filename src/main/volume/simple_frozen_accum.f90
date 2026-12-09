@@ -31,13 +31,13 @@ character(len=*), parameter :: BUNDLE_SCHEMA         = 'solve3D_addon_carried_bu
 type :: frozen_accum
     private
     character(len=64)    :: run_id       = ''
-    integer              :: nstates      = 0 !< inherited state count
-    integer              :: nrows        = 0 !< rows of the add-on's working project (the consumers' index space)
-    integer              :: nrows_frozen = 0 !< rows of the frozen project (the producers' index space)
-    integer              :: nfrozen      = 0 !< frozen particles (state > 0 and updatecnt > 0 in the frozen project)
+    integer              :: nstates      = 0       !< inherited state count
+    integer              :: nrows        = 0       !< rows of the add-on's working project (the consumers' index space)
+    integer              :: nrows_frozen = 0       !< rows of the frozen project (the producers' index space)
+    integer              :: nfrozen      = 0       !< frozen particles (state > 0 and updatecnt > 0 in the frozen project)
     integer, allocatable :: nfrozen_state(:)
-    character(len=8)     :: weighting    = '' !< the loading run's reconstruction weighting (euclid|cc)
-    integer(kind=8)      :: wset_id(2)   = 0_8 !< the loading run's state weight set identity (0 under hard labels)
+    character(len=8)     :: weighting    = ''      !< the loading run's reconstruction weighting (euclid|cc)
+    integer(kind=8)      :: wset_id(2)   = 0_8     !< the loading run's state weight set identity (0 under hard labels)
     logical              :: l_carried    = .false. !< a carried store: carried_* sets
     type(string)         :: dir !< directory of the sets, the working directory when empty
   contains
@@ -72,7 +72,7 @@ type :: carried_bundle
     integer              :: nstates           = 0
     integer              :: nrows             = 0
     integer, allocatable :: boxes(:) !< the stage box and the native box (one when equal)
-    real, allocatable    :: smpds(:) !< the sampling at each box
+    real,    allocatable :: smpds(:) !< the sampling at each box
     integer, allocatable :: ncarried_state(:)
     character(len=8)     :: weighting         = ''
     integer(kind=8)      :: wset_id(2)        = 0_8

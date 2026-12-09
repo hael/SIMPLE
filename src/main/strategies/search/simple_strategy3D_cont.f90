@@ -28,13 +28,13 @@ private
 type, extends(strategy3D) :: strategy3D_cont
     private
     class(parameters), pointer :: p_ptr    => null()
-    class(builder), pointer    :: b_ptr    => null()
-    type(cartft_pose_opt)      :: opt !< the optimizer of this particle's search
-    type(ori)                  :: seed_ori !< the stored pose, the transaction seed
-    type(ori)                  :: result_ori !< the seed, or the accepted pose
+    class(builder),    pointer :: b_ptr    => null()
+    type(cartft_pose_opt)      :: opt           !< the optimizer of this particle's search
+    type(ori)                  :: seed_ori      !< the stored pose, the transaction seed
+    type(ori)                  :: result_ori    !< the seed, or the accepted pose
     integer                    :: status   = CARTFT_NOT_ATTEMPTED
     real                       :: score    = 0. !< corr_cart: at the result, at the seed when rejected
-    integer                    :: npix     = 0 !< pixels per evaluation of the particle's slot
+    integer                    :: npix     = 0  !< pixels per evaluation of the particle's slot
     logical                    :: searched = .false.
     logical                    :: exists   = .false.
   contains

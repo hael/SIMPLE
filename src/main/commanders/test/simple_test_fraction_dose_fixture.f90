@@ -188,10 +188,10 @@ contains
         type(string), intent(in) :: directory
         integer,      intent(in) :: nstates, box
         real,         intent(in) :: smpd
-        character(len=20), parameter   :: suffixes(4) = [character(len=20) :: &
+        character(len=20), parameter :: suffixes(4) = [character(len=20) :: &
             &'_even_nu_filt.mrc', '_odd_nu_filt.mrc', '_nu_filt.mrc', '_nu_locres.mrc']
-        class(image),      allocatable :: maps(:)
-        real,              pointer     :: pixels(:,:,:), even(:,:,:), odd(:,:,:), merged(:,:,:)
+        class(image), allocatable :: maps(:)
+        real,         pointer     :: pixels(:,:,:), even(:,:,:), odd(:,:,:), merged(:,:,:)
         type(string) :: tag, fname
         real         :: tolerance
         integer      :: state, product

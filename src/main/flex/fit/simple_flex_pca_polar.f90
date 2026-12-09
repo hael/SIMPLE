@@ -23,10 +23,10 @@ integer, parameter :: POLAR_NANG_MIN = 6
 type :: polar_grid_t
     integer              :: kfrom  = 0, kto = 0, nk = 0, nsamp = 0
     integer              :: hlo    = 0, hhi = 0, klo = 0 !< particle-plane bounds (native lattice, as stored)
-    integer, allocatable :: rbeg(:), rend(:) !< (nk) sample range of each ring
-    real, allocatable    :: rad(:), cs(:), sn(:), wq(:) !< (nsamp)
-    real, allocatable    :: sqwq(:) !< (nsamp) sqrt(wq), hoisted out of the inner loop
-    real, allocatable    :: wq_ring(:) !< (nk) per-sample weight of that ring
+    integer, allocatable :: rbeg(:), rend(:)             !< (nk) sample range of each ring
+    real,    allocatable :: rad(:), cs(:), sn(:), wq(:)  !< (nsamp)
+    real,    allocatable :: sqwq(:)    !< (nsamp) sqrt(wq), hoisted out of the inner loop
+    real,    allocatable :: wq_ring(:) !< (nk) per-sample weight of that ring
     logical              :: exists = .false.
   contains
     procedure :: build => polar_grid_build
@@ -41,17 +41,17 @@ type :: flex_polar_bank
     integer               :: ndir_es       = 0, nsamp_es = 0, nsamp2_es = 0, nk_es = 0
     integer               :: hlo_es        = 0, hhi_es = 0, klo_es = 0
     integer               :: nyqr_es       = 0, nyqb_es = 0, rhyb_es = 0, npos_es = 0
-    integer, allocatable  :: hex_es(:), kex_es(:)
+    integer,  allocatable :: hex_es(:), kex_es(:)
     type(polar_grid_t)    :: pg_es
-    real, allocatable     :: rmatb_es(:,:,:), nrmb_es(:,:)
-    real, allocatable     :: cae(:), sae(:)
-    integer, allocatable  :: dir_es(:)
-    logical, allocatable  :: dused_es(:)
-    real, allocatable     :: UsallE(:,:,:)
+    real,     allocatable :: rmatb_es(:,:,:), nrmb_es(:,:)
+    real,     allocatable :: cae(:), sae(:)
+    integer,  allocatable :: dir_es(:)
+    logical,  allocatable :: dused_es(:)
+    real,     allocatable :: UsallE(:,:,:)
     real(dp), allocatable :: CfE(:,:,:), Cm0E(:,:,:), c00E(:,:)
-    complex, allocatable  :: UbankE(:,:,:)
-    real, allocatable     :: CspE(:,:,:)
-    real, allocatable     :: xws_es(:,:), wr_es(:,:), Reb_es(:,:)
+    complex,  allocatable :: UbankE(:,:,:)
+    real,     allocatable :: CspE(:,:,:)
+    real,     allocatable :: xws_es(:,:), wr_es(:,:), Reb_es(:,:)
     real(dp), allocatable :: wrd_es(:,:)
     real                  :: sec_bank   = 0.
   contains
@@ -181,12 +181,12 @@ contains
     !> Polar central sections (S) of the mean and `nrec` basis volumes at ONE direction, all at once: one
     !! sample set (window geometry once per sample), gathered from every volume
     subroutine polar_project_recs( rec0, recs, nrec, rotmat, g, out )
-        type(flex_lattice_volume), intent(in)  :: rec0 !< slot 0 (the mean)
+        type(flex_lattice_volume), intent(in)  :: rec0       !< slot 0 (the mean)
         type(flex_lattice_volume), intent(in)  :: recs(nrec) !< slots 1..nrec (the basis)
         integer,                   intent(in)  :: nrec
         real,                      intent(in)  :: rotmat(3,3)
         type(polar_grid_t),        intent(in)  :: g
-        complex,                   intent(out) :: out(:,0:) !< (nsamp, 0:nrec)
+        complex,                   intent(out) :: out(:,0:)  !< (nsamp, 0:nrec)
         real, allocatable :: locs(:,:)
         type(rec_samples) :: samples
         real              :: hb, kb

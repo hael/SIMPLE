@@ -564,10 +564,10 @@ contains
             character(len=*), intent(in) :: name, key, val
             real,             intent(in) :: lp_expected
             real, optional,   intent(in) :: lp
-            character(len=24), parameter   :: PPROC_NAMES(4) = [character(len=24) :: 'pair_pproc.mrc', &
+            character(len=24), parameter :: PPROC_NAMES(4) = [character(len=24) :: 'pair_pproc.mrc', &
                 &'pair_pproc_nu.mrc', 'pair_pproc_unmasked.mrc', 'pair_pproc_nu_locres.mrc']
-            class(cmdline),    allocatable :: cline
-            real,              allocatable :: expected(:,:,:), actual(:,:,:)
+            class(cmdline), allocatable :: cline
+            real,           allocatable :: expected(:,:,:), actual(:,:,:)
             type(image) :: ref
             integer     :: i
             logical     :: silent, executed

@@ -144,12 +144,12 @@ private
 #include "simple_local_flags.inc"
 
 integer, parameter :: NMICS_PLAN(2)       = [100, 500] ! micrographs of the init cycle, and of the "all" set
-integer, parameter :: MAX_PROJECTS_IMPORT = 50 ! completed upstream projects taken per pass
-integer, parameter :: NTHUMB_MAX          = 10 ! most recent micrograph thumbnails sent to the GUI
+integer, parameter :: MAX_PROJECTS_IMPORT = 50         ! completed upstream projects taken per pass
+integer, parameter :: NTHUMB_MAX          = 10         ! most recent micrograph thumbnails sent to the GUI
 integer, parameter :: NCLS_MIN            = 10, NCLS_MAX = 100 ! solve2D class-count bounds
 integer, parameter :: NSAMPLE2D           = 2000 ! minimum solve2D sample
-real,    parameter :: LPSTOP2D            = 8. ! solve2D low-pass stop (A)
-integer, parameter :: EXTRACT_NTHR        = 4 ! threads of each extraction (one per project, several at once)
+real,    parameter :: LPSTOP2D            = 8.   ! solve2D low-pass stop (A)
+integer, parameter :: EXTRACT_NTHR        = 4    ! threads of each extraction (one per project, several at once)
 ! the state choice's vetoes (follow-up plan, decisions 11-14), PROVISIONAL until a validation run on
 ! datasets with a known answer sets them: one object (its largest component holds this share of the
 ! foreground inside the mask), this share of the candidates' population, and an FSC 0.143
@@ -169,65 +169,65 @@ integer, parameter :: ALL_COLLECT = 0, ALL_SIEVE = 1, ALL_CLASSIFY = 2, ALL_SELE
 ! Components and steps are public so simple_stream_stage_initial_analysis_tester can assemble a
 ! stage and run one step at a time; production code uses new/iterate/finished/finalize/kill.
 type :: stream_stage_initial_analysis
-    type(parameters), allocatable :: params
+    type(parameters),     allocatable          :: params
     ! allocatable (compile-time policy), allocated in init_params and released in kill
-    type(qsys_env), allocatable                :: qenv
-    type(qsys_env), allocatable                :: qenv_local ! jobs that run on this machine (the reprojection)
-    type(sp_project), allocatable              :: spproj ! cycle 1 project
-    type(sp_project), allocatable              :: spproj_part ! one project of the "all" set
-    type(sp_project), allocatable              :: spproj_all ! cycle 2 project
+    type(qsys_env),       allocatable          :: qenv
+    type(qsys_env),       allocatable          :: qenv_local   ! jobs that run on this machine (the reprojection)
+    type(sp_project),     allocatable          :: spproj       ! cycle 1 project
+    type(sp_project),     allocatable          :: spproj_part  ! one project of the "all" set
+    type(sp_project),     allocatable          :: spproj_all   ! cycle 2 project
     type(stream_watcher)                       :: project_buff
     type(rec_list)                             :: project_list ! one record per accepted imported micrograph
     type(rec_list)                             :: extracted_project_list ! one record per extracted micrograph of the "all" set
     type(segdiam_bin_picker)                   :: picker
-    type(ptcl_sieve), allocatable              :: sieve
-    type(qsys_async_job)                       :: job ! the current cycle step's extraction, 2D or 3D run
+    type(ptcl_sieve),     allocatable          :: sieve
+    type(qsys_async_job)                       :: job             ! the current cycle step's extraction, 2D or 3D run
     type(qsys_async_job), allocatable          :: extract_jobs(:) ! the "all" extractions, one per project
-    logical, allocatable                       :: extract_collected(:)
+    logical,              allocatable          :: extract_collected(:)
     type(stream_pipe)                          :: pipe
     type(gui_metadata_stream_picking)          :: meta_picking
     type(gui_metadata_stream_initial_analysis) :: meta_initial_analysis
     type(gui_metadata_micrograph)              :: meta_micrograph
     type(gui_metadata_cavg2D)                  :: meta_cavg2D, meta_pickrefs
-    type(string)                               :: cwd ! absolute stage directory
+    type(string)                               :: cwd             ! absolute stage directory
     ! the reprojection of the chosen solve3D state: the volume, the directory of the 3D result,
     ! the state, and the particles' sampling and box the references are rescaled to
-    type(string) :: reproj_vol, reproj_dir
+    type(string)                               :: reproj_vol, reproj_dir
     ! the automasking of the mask estimate: gen_pickrefs' amsklp, ngrow, winsz and edge
-    type(automask2D_settings) :: msk_settings
-    integer                   :: reproj_state      = 0
-    integer                   :: reproj_box_part   = 0
-    real                      :: reproj_smpd_part  = 0.
-    integer                   :: icycle            = 1
-    integer                   :: step1             = INIT_SETUP
-    integer                   :: step2             = ALL_COLLECT
-    integer                   :: nmics_target      = NMICS_PLAN(1)
-    integer                   :: n_mics_imported   = 0
-    integer                   :: nmics_failed_pick = 0 ! micrographs imported when cycle 1's pick found no diameter bin
-    integer                   :: n_ptcls_imported  = 0
-    integer                   :: n_extract_started = 0
-    integer                   :: n_extract_done    = 0
-    integer                   :: box               = 0 ! picking and extraction box (px)
-    real                      :: mskdiam_box       = 0. ! the box's default mask diameter (A): cycle 1, the sieve and the 3D route
-    real                      :: mskdiam           = 0. ! mask diameter (A) of cycle 2, from cycle 1's selection
-    integer                   :: vis_cycle         = 0
-    logical                   :: l_attached        = .false.
-    logical                   :: l_restart         = .false. ! the output directory existed before params%new
-    logical                   :: l_waiting_logged  = .false.
-    logical                   :: l_sieve_active    = .false.
-    logical                   :: l_done            = .false.
-    logical                   :: l_exists          = .false.
+    type(automask2D_settings)                  :: msk_settings
+    integer                                    :: reproj_state        = 0
+    integer                                    :: reproj_box_part     = 0
+    real                                       :: reproj_smpd_part    = 0.
+    integer                                    :: icycle              = 1
+    integer                                    :: step1               = INIT_SETUP
+    integer                                    :: step2               = ALL_COLLECT
+    integer                                    :: nmics_target        = NMICS_PLAN(1)
+    integer                                    :: n_mics_imported     = 0
+    integer                                    :: nmics_failed_pick   = 0         ! micrographs imported when cycle 1's pick found no diameter bin
+    integer                                    :: n_ptcls_imported    = 0
+    integer                                    :: n_extract_started   = 0
+    integer                                    :: n_extract_done      = 0
+    integer                                    :: box                 = 0         ! picking and extraction box (px)
+    real                                       :: mskdiam_box         = 0.        ! the box's default mask diameter (A): cycle 1, the sieve and the 3D route
+    real                                       :: mskdiam             = 0.        ! mask diameter (A) of cycle 2, from cycle 1's selection
+    integer                                    :: vis_cycle           = 0
+    logical                                    :: l_attached          = .false.
+    logical                                    :: l_restart           = .false.   ! the output directory existed before params%new
+    logical                                    :: l_waiting_logged    = .false.
+    logical                                    :: l_sieve_active      = .false.
+    logical                                    :: l_done              = .false.
+    logical                                    :: l_exists            = .false.
     ! preprocessing idle or stopped: when first seen (0: it is not), the last watch, whether that
     ! watch was capped, and whether every micrograph it will hand on is imported
-    integer :: upstream_done_since = 0
-    integer :: last_watch          = 0
-    logical :: l_watch_capped      = .false.
-    logical :: l_upstream_quiet    = .false.
-    logical :: l_final_wait_logged = .false.
+    integer                                    :: upstream_done_since = 0
+    integer                                    :: last_watch          = 0
+    logical                                    :: l_watch_capped      = .false.
+    logical                                    :: l_upstream_quiet    = .false.
+    logical                                    :: l_final_wait_logged = .false.
     ! waits (s); tests set them to 0, and settle_s to -1 to take files written in the same second
-    integer :: settle_s = SHORTWAIT ! an upstream project is taken once untouched longer than this;
+    integer                                    :: settle_s            = SHORTWAIT ! an upstream project is taken once untouched longer than this;
     ! preprocessing moves finished projects in with a rename
-    integer :: wait_s = WAITTIME ! pause at the end of a pass
+    integer                                    :: wait_s              = WAITTIME  ! pause at the end of a pass
   contains
     procedure :: new
     procedure :: iterate
@@ -1327,7 +1327,7 @@ contains
     subroutine start_solve2D( qenv, job, params, projfile, outdir, nptcls, nptcls_per_cls, mskdiam )
         class(qsys_env),      intent(inout) :: qenv
         type(qsys_async_job), intent(inout) :: job
-        class(parameters),    intent(in)    :: params ! the jobs' threads and parts
+        class(parameters),    intent(in)    :: params  ! the jobs' threads and parts
         class(string),        intent(in)    :: projfile, outdir
         integer,              intent(in)    :: nptcls, nptcls_per_cls
         real,                 intent(in)    :: mskdiam ! (A)

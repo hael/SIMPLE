@@ -28,12 +28,16 @@ statement. In a derived type, indent `contains` by two spaces and its bindings b
   a new run in place. A blank line, standalone comment or other statement ends the run.
 - For new dummy declarations, write `optional`, `allocatable` or `pointer` before
   `intent(...)`. The formatter accepts the existing attribute order on each line.
-- Within a derived type, adjacent components share one `::` column. Within any run,
-  single-entity initializers align their `=` or `=>`.
-- A trailing comment starts one space after the code, including on executable
-  statements and continuation lines. In a continued declaration, only the first
-  line participates in column alignment.
-  A comment on the first line of a continued declaration ends the alignment run.
+- Within a derived type, components align their type, their attributes and one `::`
+  column. A standalone comment between components does not end their run; a blank
+  line does. Within any run, single-entity initializers align their `=` or `=>`.
+- Trailing comments of neighbouring declarations in a run share one column while
+  their code lengths lie within 12 columns of each other (`COMMENT_SPREAD`). A
+  declaration much longer than its neighbours keeps its comment one space after the
+  code, and so does a comment on an executable statement or a continuation line.
+- A continued declaration is a run of its own: it sets no column for its neighbours.
+- No module variable among a module's constants: a module holds its named constants
+  in one block, and state belongs to an object or is passed as an argument.
 - Type-bound bindings, statements with semicolons and tab-indented declarations
   are outside declaration alignment. For `use ..., only:` see
   [simple-modern-fortran](../simple-modern-fortran/SKILL.md).
@@ -48,10 +52,22 @@ statement. In a derived type, indent `contains` by two spaces and its bindings b
         character(len=:), allocatable :: msg
 ```
 
+```fortran
+type :: fill_result
+    class(parameters), allocatable :: params
+    real(sp),          allocatable :: dists(:,:) !< (nrefs, nptcls) the rows' distances
+    integer,           allocatable :: inpls(:,:) !< (nrefs, nptcls) the drawn in-plane indices
+    ! the sizes
+    integer                        :: nptcls = 0 !< particles
+    logical                        :: exists = .false.
+end type fill_result
+```
+
 ## Format and check
 
 Pass the files being edited to the formatter. Its standard-library mode aligns declaration
-blocks and adjacent `use ..., only:` statements. Add `--indent` for the full structural
+blocks and adjacent `use ..., only:` statements, an OpenMP-guarded `!$ use` among them
+included. Add `--indent` for the full structural
 format with findent 4.4.3 on PATH. This also indents continued imports and signatures
 one level and retains hanging alignment in expressions. Keep the original indentation
 inside continued character literals because CPP can include it in a macro argument's

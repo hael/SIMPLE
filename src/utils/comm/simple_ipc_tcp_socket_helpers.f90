@@ -9,7 +9,7 @@ integer, parameter, public :: TCP_MAX_MSG = 1460 ! 1500 MTU - 20 IP header - 20 
 ! POSIX poll event flags
 integer(kind=c_short), parameter, public :: POLLIN   = 1_c_short
 integer(kind=c_short), parameter, public :: POLLOUT  = 4_c_short
-integer(kind=c_short), parameter, public :: POLLERR  = 8_c_short ! Linux POLLERR
+integer(kind=c_short), parameter, public :: POLLERR  = 8_c_short  ! Linux POLLERR
 integer(kind=c_short), parameter, public :: POLLHUP  = 16_c_short ! Linux POLLHUP
 integer(kind=c_short), parameter, public :: POLLNVAL = 32_c_short ! Linux POLLNVAL (invalid fd)
 
@@ -27,7 +27,7 @@ end type c_pollfd
 
 private
 
-integer(kind=c_int), parameter :: MSG_PEEK     = 2_c_int ! POSIX MSG_PEEK
+integer(kind=c_int), parameter :: MSG_PEEK     = 2_c_int  ! POSIX MSG_PEEK
 integer(kind=c_int), parameter :: MSG_DONTWAIT = 64_c_int ! Linux MSG_DONTWAIT
 
 ! Direct C bindings for POSIX poll(2) and recv(2).
@@ -36,7 +36,7 @@ interface
     function c_poll(fds, nfds, timeout) result(rc) bind(c, name='poll')
         import :: c_int, c_long, c_pollfd
         type(c_pollfd), intent(inout) :: fds(*)
-        integer(kind=c_long), value :: nfds ! nfds_t = unsigned long on Linux
+        integer(kind=c_long), value :: nfds    ! nfds_t = unsigned long on Linux
         integer(kind=c_int),  value :: timeout ! milliseconds; -1 = block, 0 = nowait
         integer(kind=c_int) :: rc
     end function c_poll

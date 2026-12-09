@@ -89,7 +89,7 @@ contains
         class(sp_project), intent(inout) :: self
         class(string),     intent(in)    :: stk
         type(ctfparams),   intent(in)    :: ctfvars ! CTF parameters associated with stk
-        class(oris),       intent(inout) :: os ! parameters associated with stk (dfx,dfy,angast,phshift)
+        class(oris),       intent(inout) :: os      ! parameters associated with stk (dfx,dfy,angast,phshift)
         type(string) :: stk_abspath, projname, fbody
         integer      :: n_os_stk, n_os_ptcl2D, n_os_ptcl3D, ldim(3), nptcls, pind
         real         :: stack_phase

@@ -45,22 +45,22 @@ end type state_weights_file_header
 
 !> The manifest record of one published generation
 type :: state_weights_manifest
-    integer(int64)    :: generation    = 0_int64
-    integer           :: kind          = 0
-    character(len=64) :: producer      = ''
-    integer           :: nstates       = 0
-    integer           :: nptcls        = 0
-    integer(int64)    :: layout_digest = 0_int64
+    integer(int64)              :: generation           = 0_int64
+    integer                     :: kind                 = 0
+    character(len=64)           :: producer             = ''
+    integer                     :: nstates              = 0
+    integer                     :: nptcls               = 0
+    integer(int64)              :: layout_digest        = 0_int64
     ! provenance: the set this one was derived from (one state of it, rows remapped); zero for none
     integer(int64)              :: parent_generation    = 0_int64
     integer(int64)              :: parent_layout_digest = 0_int64
     integer                     :: parent_state         = 0
-    type(string), allocatable   :: fnames(:) !< state file names, relative to the manifest's directory
+    type(string),   allocatable :: fnames(:) !< state file names, relative to the manifest's directory
     integer(int64), allocatable :: nbytes(:)
     integer(int64), allocatable :: checksums(:)
-    real(real64), allocatable   :: mass(:) !< sum of the weights
-    real(real64), allocatable   :: ess(:) !< effective sample size, mass**2 / sum of squared weights
-    integer, allocatable        :: pop(:) !< hard population (flagged rows)
+    real(real64),   allocatable :: mass(:)   !< sum of the weights
+    real(real64),   allocatable :: ess(:)    !< effective sample size, mass**2 / sum of squared weights
+    integer,        allocatable :: pop(:)    !< hard population (flagged rows)
 end type state_weights_manifest
 
 contains

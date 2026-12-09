@@ -13,8 +13,8 @@ private
 !> the CPU route: the fill's stages over blocks of one half, a block processed whole by one thread
 type, extends(eul_prob_fill) :: eul_prob_fill_blocks
     private
-    type(eul_prob_slot), allocatable :: slots(:) !< a thread's slot
-    integer, allocatable             :: blocks(:,:) !< the batch's blocks: first and last position in the fill's order
+    type(eul_prob_slot), allocatable :: slots(:)    !< a thread's slot
+    integer,             allocatable :: blocks(:,:) !< the batch's blocks: first and last position in the fill's order
     integer                          :: nblocks = 0
   contains
     procedure          :: run

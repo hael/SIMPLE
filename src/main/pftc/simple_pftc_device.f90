@@ -26,7 +26,7 @@ end type pftc_device
 !! (step); an extension holds what the tile keeps between a submit and its collect
 type, abstract :: pftc_tile
     private
-    integer :: generation = -1 !< the references' generation the tile was opened against
+    integer :: generation = -1     !< the references' generation the tile was opened against
     integer :: stage      = TILE_CLOSED
     logical :: l_even     = .true. !< the half of its particles
   contains

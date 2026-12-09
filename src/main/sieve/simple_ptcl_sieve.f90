@@ -107,7 +107,7 @@ type :: chunk2D_state
     type(string)               :: projfile
     type(string)               :: folder
     type(cmdline), allocatable :: cline ! the chunk's 2D job command line (generate_chunk_*_cline)
-    type(qsys_async_job)       :: job ! the chunk's 2D job, while this process runs it
+    type(qsys_async_job)       :: job   ! the chunk's 2D job, while this process runs it
     integer                    :: id                 = 0
     integer                    :: nptcls             = 0
     integer                    :: nptcls_selected    = 0
@@ -168,20 +168,20 @@ type :: ptcl_sieve
     private
     type(chunk2D_state), allocatable :: chunks_coarse(:)
     type(chunk2D_state), allocatable :: chunks_fine(:)
-    integer, allocatable             :: latest_jpeg_inds(:)
-    integer, allocatable             :: latest_jpeg_pops(:)
-    integer, allocatable             :: latest_jpeg_selection(:)
-    real, allocatable                :: latest_jpeg_res(:)
+    integer,             allocatable :: latest_jpeg_inds(:)
+    integer,             allocatable :: latest_jpeg_pops(:)
+    integer,             allocatable :: latest_jpeg_selection(:)
+    real,                allocatable :: latest_jpeg_res(:)
     type(class_compatibility)        :: coarse_compatibility_model
     type(class_compatibility)        :: fine_compatibility_model
     type(chunk2D_coarse_defaults)    :: coarse_defaults
     type(chunk2D_fine_defaults)      :: fine_defaults
-    type(qsys_env), allocatable      :: qenv ! new..kill (compile-time policy)
+    type(qsys_env),      allocatable :: qenv       ! new..kill (compile-time policy)
     type(string)                     :: outdir_chunks_coarse
     type(string)                     :: outdir_chunks_fine
     type(string)                     :: completedir
     type(string)                     :: optics_dir ! optics maps for the handed-off chunks; empty: none
-    type(string)                     :: partition ! queue partition of the chunk jobs; empty: the environment's
+    type(string)                     :: partition  ! queue partition of the chunk jobs; empty: the environment's
     type(string)                     :: latest_jpeg
     type(string)                     :: latest_stkname
     logical                          :: coarse_only             = .false.
@@ -743,8 +743,8 @@ contains
     logical function get_latest( self, jpeg_inds, jpeg_pops, jpeg_res, jpeg, stk, xtiles, ytiles, selection )
         class(ptcl_sieve),    intent(in)    :: self
         integer, allocatable, intent(inout) :: jpeg_inds(:), jpeg_pops(:), selection(:) ! class indices and populations in the JPEG tile order
-        real, allocatable,    intent(inout) :: jpeg_res(:) ! resolution (Angstrom) per class, same order
-        type(string),         intent(out)   :: jpeg, stk ! paths to the JPEG contact sheet and MRC reference stack
+        real, allocatable,    intent(inout) :: jpeg_res(:)    ! resolution (Angstrom) per class, same order
+        type(string),         intent(out)   :: jpeg, stk      ! paths to the JPEG contact sheet and MRC reference stack
         integer,              intent(out)   :: xtiles, ytiles ! tile grid dimensions of the JPEG contact sheet
         ! release any prior allocations so the caller gets a clean result on .false. return
         if( allocated(jpeg_inds)  ) deallocate(jpeg_inds)

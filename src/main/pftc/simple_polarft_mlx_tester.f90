@@ -118,10 +118,10 @@ contains
     !! breaches stop (adoption after memoize_refs, a required device that refuses the references, a tile submitted
     !! against older references, a tile collected before its submit)
     subroutine test_stops()
-        integer,           parameter :: NSCENARIOS = 5
-        integer,           parameter :: SCENARIOS(NSCENARIOS) = [SCENARIO_LIFECYCLE, SCENARIO_LATE_ADOPTION,&
+        integer, parameter :: NSCENARIOS = 5
+        integer, parameter :: SCENARIOS(NSCENARIOS) = [SCENARIO_LIFECYCLE, SCENARIO_LATE_ADOPTION,&
             &SCENARIO_REQUIRED_REFUSAL, SCENARIO_STALE_TILE, SCENARIO_UNSUBMITTED_TILE]
-        integer,           parameter :: EXPECTED(NSCENARIOS) = [FORK_STATUS_STOPPED, FORK_STATUS_FAILED,&
+        integer, parameter :: EXPECTED(NSCENARIOS) = [FORK_STATUS_STOPPED, FORK_STATUS_FAILED,&
             &FORK_STATUS_FAILED, FORK_STATUS_FAILED, FORK_STATUS_FAILED]
         character(len=21), parameter :: NAMES(NSCENARIOS) = [character(len=21) :: 'PFTC_DEVICE_LIFECYCLE',&
             &'PFTC_DEVICE_LATE', 'PFTC_DEVICE_REQUIRED', 'PFTC_TILE_STALE', 'PFTC_TILE_UNSUBMITTED']

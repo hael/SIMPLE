@@ -121,11 +121,11 @@ interface
     function list_dirs(path, str_len, list_fout, str_len_fout, count) bind(c,name="list_dirs")
         use, intrinsic :: iso_c_binding
         implicit none
-        character(kind=c_char,len=1), dimension(*), intent(in)    :: path !> input pathname
-        integer(c_int),                             intent(in)    :: str_len !> input pathname string length
-        character(kind=c_char,len=1), dimension(*), intent(in)    :: list_fout !> output list string file name
+        character(kind=c_char,len=1), dimension(*), intent(in)    :: path         !> input pathname
+        integer(c_int),                             intent(in)    :: str_len      !> input pathname string length
+        character(kind=c_char,len=1), dimension(*), intent(in)    :: list_fout    !> output list string file name
         integer(c_int),                             intent(in)    :: str_len_fout !> output list file name string length
-        integer(c_int),                             intent(inout) :: count !> return number of elements in results
+        integer(c_int),                             intent(inout) :: count        !> return number of elements in results
         integer(c_int) :: list_dirs !> return success
     end function list_dirs
 
@@ -147,20 +147,20 @@ interface
     function get_absolute_pathname(infile, inlen, outfile, outlen) bind(c,name="get_absolute_pathname")
         use, intrinsic :: iso_c_binding
         implicit none
-        character(kind=c_char,len=1), dimension(*), intent(in)    :: infile !> input pathname
-        integer(c_int),                             intent(in)    :: inlen !> input pathname string length
+        character(kind=c_char,len=1), dimension(*), intent(in)    :: infile  !> input pathname
+        integer(c_int),                             intent(in)    :: inlen   !> input pathname string length
         character(kind=c_char,len=1), dimension(*), intent(inout) :: outfile !> output pathname
-        integer(c_int),                             intent(out)   :: outlen !> output pathname string length
+        integer(c_int),                             intent(out)   :: outlen  !> output pathname string length
         integer(c_int) :: get_absolute_pathname !> return status
     end function get_absolute_pathname
 
     function get_sysinfo(HWM, totRAM, shRAM, bufRAM, peakBuf) bind(c,name="get_sysinfo")
         use, intrinsic :: iso_c_binding
         implicit none
-        integer(c_long), intent(inout) :: HWM !> high-water mark
-        integer(c_long), intent(inout) :: totRAM !> total RAM usage
-        integer(c_long), intent(inout) :: shRAM !> shared RAM usage
-        integer(c_long), intent(inout) :: bufRAM !> this process's buffered RAM
+        integer(c_long), intent(inout) :: HWM     !> high-water mark
+        integer(c_long), intent(inout) :: totRAM  !> total RAM usage
+        integer(c_long), intent(inout) :: shRAM   !> shared RAM usage
+        integer(c_long), intent(inout) :: bufRAM  !> this process's buffered RAM
         integer(c_long), intent(inout) :: peakBuf !> this process's peak RAM usage
         integer(c_int) :: get_sysinfo
     end function get_sysinfo
@@ -169,7 +169,7 @@ interface
         use, intrinsic :: iso_c_binding
         implicit none
         character(kind=c_char,len=1), dimension(*), intent(in) :: path !> path on the filesystem of interest
-        integer(c_int),                             intent(in) :: len !> path string length
+        integer(c_int),                             intent(in) :: len  !> path string length
         integer(c_int) :: fs_is_rotational_c !> 1 rotational, 0 solid state, -1 unknown
     end function fs_is_rotational_c
 
@@ -177,7 +177,7 @@ interface
         use, intrinsic :: iso_c_binding
         implicit none
         character(kind=c_char,len=1), dimension(*), intent(in) :: path !> path on the filesystem of interest
-        integer(c_int),                             intent(in) :: len !> path string length
+        integer(c_int),                             intent(in) :: len  !> path string length
         integer(c_long_long) :: fs_avail_bytes_c !> available bytes, -1 unknown
     end function fs_avail_bytes_c
 
@@ -351,7 +351,7 @@ interface
         implicit none
         character(kind=c_char,len=1), dimension(*), intent(in) :: source !> input string
         integer(c_int),                             intent(in) :: src_len
-        character(kind=c_char,len=1), dimension(*), intent(in) :: regex !> input RE string
+        character(kind=c_char,len=1), dimension(*), intent(in) :: regex  !> input RE string
         integer(c_int),                             intent(in) :: rgx_len
         integer(c_int) :: regexp_match
     end function
@@ -669,7 +669,7 @@ contains
     !> \brief  Rename or move file; an existing fileout is replaced atomically (rename(2)), never absent
     subroutine simple_rename( filein, fileout, overwrite )
         class(*),          intent(in) :: filein, fileout !< input filename
-        logical, optional, intent(in) :: overwrite !< ignored: the replacement is always atomic (one caller
+        logical, optional, intent(in) :: overwrite       !< ignored: the replacement is always atomic (one caller
         !! in simple_commanders_solve3D.f90 still passes it)
         character(kind=c_char, len=:), allocatable :: f1, f2
         character(len=:),              allocatable :: msg

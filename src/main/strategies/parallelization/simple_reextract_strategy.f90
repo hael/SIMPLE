@@ -48,7 +48,7 @@ type, extends(reextract_strategy) :: reextract_distr_strategy
     type(qsys_env)           :: qenv
     type(chash)              :: job_descr
     type(chash), allocatable :: part_params(:)
-    integer, allocatable     :: parts(:,:)
+    integer,     allocatable :: parts(:,:)
     integer                  :: nmics_tot = 0
     logical                  :: skip_run  = .false.
   contains

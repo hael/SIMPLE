@@ -13,19 +13,19 @@ implicit none
 #include "simple_local_flags.inc"
 
 ! restoration state
-type(ptcl_record), allocatable :: precs(:) !< Particle records
+type(ptcl_record), allocatable :: precs(:)        !< Particle records
 type(image),       allocatable :: tmp_pad_imgs(:) !< Temporary images for on-the-fly classes update
 type(cavgs_set) :: cavgs !< Class averages
-type(builder), pointer     :: b_ptr => null() !< active builder instance
-integer,       allocatable :: eo_pops(:,:) !< Even/odd class populations
+type(builder), pointer     :: b_ptr => null()     !< active builder instance
+integer,       allocatable :: eo_pops(:,:)        !< Even/odd class populations
 real,          allocatable :: center_offsets(:,:) !< Class-centering offsets of the references (2,ncls)
-integer :: ncls            = 0 !< # classes
+integer :: ncls            = 0       !< # classes
 integer :: ldim(3)         = [0,0,0] !< logical dimension of image
 integer :: ldim_crop(3)    = [0,0,0] !< logical dimension of cropped image
 integer :: ldim_pd(3)      = [0,0,0] !< logical dimension of image, padded
 integer :: ldim_croppd(3)  = [0,0,0] !< logical dimension of cropped image, padded
-real    :: smpd            = 0. !< sampling distance
-real    :: smpd_crop       = 0. !< cropped sampling distance
+real    :: smpd            = 0.      !< sampling distance
+real    :: smpd_crop       = 0.      !< cropped sampling distance
 logical :: l_cropped_ptcls = .false. !< particles handed to cavger_update_sums are at box_crop
 
 contains
@@ -969,7 +969,7 @@ contains
         type(image), optional,              intent(inout) :: cavg
         type(image), optional, allocatable, intent(inout) :: imgs_ori(:)
         integer, optional,                  intent(in)    :: pinds_in(:)
-        logical, optional,                  intent(in)    :: keep_ft !< return the class-frame Fourier planes (no ifft, no gridding correction)
+        logical, optional,                  intent(in)    :: keep_ft  !< return the class-frame Fourier planes (no ifft, no gridding correction)
         type(image), optional,              intent(inout) :: gridcorr !< the gridding-correction image, for the caller
         class(oris), pointer     :: pos
         type(image), allocatable :: img(:)

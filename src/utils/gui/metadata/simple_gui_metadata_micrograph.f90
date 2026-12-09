@@ -19,16 +19,16 @@ integer, parameter :: MAX_MIC_COORDINATES = 5000 ! box centres a micrograph hold
 
 type, extends( gui_metadata_base ) :: gui_metadata_micrograph
     private
-    character(len=LONGSTRLEN) :: path                               = '' ! absolute path to the micrograph file
-    character(len=LONGSTRLEN) :: ctfimg                             = '' ! absolute path to the CTF image file
+    character(len=LONGSTRLEN) :: path                               = ''  ! absolute path to the micrograph file
+    character(len=LONGSTRLEN) :: ctfimg                             = ''  ! absolute path to the CTF image file
     real                      :: dfx                                = 0.0 ! defocus value along x (Angstroms)
     real                      :: dfy                                = 0.0 ! defocus value along y (Angstroms)
     real                      :: ctfres                             = 0.0 ! CTF resolution estimate (Angstroms)
-    integer                   :: i                                  = 1 ! index of this micrograph within the current batch
-    integer                   :: i_max                              = 1 ! total micrographs in the current batch
-    integer                   :: xdim                               = 0 ! micrograph width in pixels
-    integer                   :: ydim                               = 0 ! micrograph height in pixels
-    integer                   :: n_coordinates                      = 0 ! number of populated coordinate entries
+    integer                   :: i                                  = 1   ! index of this micrograph within the current batch
+    integer                   :: i_max                              = 1   ! total micrographs in the current batch
+    integer                   :: xdim                               = 0   ! micrograph width in pixels
+    integer                   :: ydim                               = 0   ! micrograph height in pixels
+    integer                   :: n_coordinates                      = 0   ! number of populated coordinate entries
     integer(kind=2)           :: x_coordinates(MAX_MIC_COORDINATES) = 0_2 ! particle box centre x (int16, limits transfer size)
     integer(kind=2)           :: y_coordinates(MAX_MIC_COORDINATES) = 0_2 ! particle box centre y (int16, limits transfer size)
   contains

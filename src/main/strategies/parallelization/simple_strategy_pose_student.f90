@@ -907,7 +907,7 @@ contains
         integer, parameter :: TH_NSTEPS = 6 !< the timed per-particle steps
         ! the committed pose (the cone's alignment given the map, the readout's at the stored shift otherwise) and the
         ! readout's direction and in-plane angle
-        character(len=*),         parameter   :: PRED_HEADER = '# iptcl eo mode pmax k99 ncone conf radius_deg iproj_ref dist_mode_deg '//&
+        character(len=*), parameter :: PRED_HEADER = '# iptcl eo mode pmax k99 ncone conf radius_deg iproj_ref dist_mode_deg '//&
             &'dist_cone_deg rank_ref in_cone route e1 e2 e3 x y e1_ro e2_ro e3_ro'
         type(image),              allocatable :: ptcl_imgs(:), ptcl_imgs_pad(:)
         real,                     allocatable :: wk(:,:), prob(:,:)

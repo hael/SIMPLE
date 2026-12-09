@@ -25,9 +25,9 @@ contains
         real(dp), intent(out) :: centroids(ncomp,nstates)
         logical,  intent(out) :: ok
         integer,  parameter   :: NNODE_MAX = 20000 ! graph nodes; kd-tree kNN keeps this affordable
-        integer,  parameter   :: KNN       = 24 ! neighbours per node in the affinity graph
-        integer,  parameter   :: NDIFF     = 2 ! non-trivial diffusion coordinates retained
-        integer,  parameter   :: NPOW      = 300 ! orthogonal-iteration sweeps
+        integer,  parameter   :: KNN       = 24    ! neighbours per node in the affinity graph
+        integer,  parameter   :: NDIFF     = 2     ! non-trivial diffusion coordinates retained
+        integer,  parameter   :: NPOW      = 300   ! orthogonal-iteration sweeps
         real(dp), parameter   :: RHO_FLOOR = 0.1d0
         real,     allocatable :: feats(:,:)
         integer,  allocatable :: nodes(:), er(:), ec(:), sel(:), cell(:), ccnt(:)

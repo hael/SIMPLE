@@ -26,8 +26,8 @@ contains
 
     subroutine read_mic_subtr_backgr_shrink( micname, smpd, scale, pcontrast, mic_raw, mic_shrink, l_empty, mic_mask )
         class(string),                  intent(in)    :: micname !< micrograph file name
-        real,                           intent(in)    :: smpd !< sampling distance in A
-        real,                           intent(in)    :: scale !< scale factor
+        real,                           intent(in)    :: smpd    !< sampling distance in A
+        real,                           intent(in)    :: scale   !< scale factor
         character(len=*),               intent(in)    :: pcontrast
         class(image),                   intent(inout) :: mic_raw, mic_shrink
         logical,                        intent(out)   :: l_empty
@@ -82,7 +82,7 @@ contains
 
     subroutine read_mic_subtr_backgr( micname, smpd, pcontrast, mic_raw, l_empty )
         class(string),    intent(in)    :: micname !< micrograph file name
-        real,             intent(in)    :: smpd !< sampling distance in A
+        real,             intent(in)    :: smpd    !< sampling distance in A
         character(len=*), intent(in)    :: pcontrast
         class(image),     intent(inout) :: mic_raw
         logical,          intent(out)   :: l_empty
@@ -542,7 +542,7 @@ contains
 
     subroutine flag_ice( micrograph, mask )
         class(image), intent(inout) :: micrograph ! raw micrograph
-        logical,      intent(inout) :: mask(:,:) ! picking mask at the size the first pass of picking is performed
+        logical,      intent(inout) :: mask(:,:)  ! picking mask at the size the first pass of picking is performed
         real,    parameter   :: THRESHOLD = 5.
         real,    parameter   :: SMPD_ICE  = ICE_BAND1/2. - 0.15
         integer, parameter   :: BOX       = 128

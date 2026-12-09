@@ -29,7 +29,7 @@ contains
 
     subroutine test_undefined_energy_tracks()
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_value, ieee_quiet_nan
-        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        !$ use omp_lib,                    only: omp_get_max_threads, omp_set_num_threads
         class(parameters),          allocatable         :: params
         class(motion_align_hybrid), allocatable         :: aligner
         type(image),                allocatable, target :: frames(:)

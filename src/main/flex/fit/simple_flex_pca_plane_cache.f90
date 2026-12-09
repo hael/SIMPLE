@@ -7,7 +7,7 @@
 !! renamed into place. The run that built it deletes it once the master has its embedding, since nothing
 !! after the embedding reads planes (with mkdir=yes no later run could adopt it).
 module simple_flex_pca_plane_cache
-!$ use omp_lib, only: omp_get_thread_num
+!$ use omp_lib,             only: omp_get_thread_num
 use simple_core_module_api, only: del_file, dp, fclose, file_exists, filepath, fopen, fplane_type, int2str, logfhandle, &
     &maximgbatchsz, simple_abspath, simple_exception, simple_file_stat, simple_mkdir, string, tic, timer_int_kind, toc, &
     &STDLEN, CWD_GLOB

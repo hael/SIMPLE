@@ -40,27 +40,27 @@ end type refine2D_strategy
 
 !> Timings of an iteration, from its start to the end of finalize_iteration (the REFINE2D_STRATEGY bench record)
 type :: refine2D_bench_state
-    integer(timer_int_kind) :: t_tot         = 0
-    integer(timer_int_kind) :: t_sigma_prep  = 0
-    integer(timer_int_kind) :: t_sigma       = 0
-    integer(timer_int_kind) :: t             = 0 !< start of the phase being timed
-    real(timer_int_kind)    :: rt_tot        = 0.
-    real(timer_int_kind)    :: rt_sigma_prep = 0.
-    real(timer_int_kind)    :: rt_sigma      = 0.
-    real(timer_int_kind)    :: rt_setup      = 0. !< job description, stale artifacts, the carried-sums check
-    real(timer_int_kind)    :: rt_prestep    = 0. !< the master's sample draw (the probabilistic modes)
-    real(timer_int_kind)    :: rt_search     = 0. !< shared memory: the matcher; distributed: scheduling and search
-    real(timer_int_kind)    :: rt_merge      = 0. !< merging the partitions' alignment documents
-    real(timer_int_kind)    :: rt_cavg       = 0. !< distributed class-average assembly
-    real(timer_int_kind)    :: rt_proj_io    = 0. !< the master's project segment writes and rereads
-    real(timer_int_kind)    :: rt_conv       = 0. !< convergence
-    real(timer_int_kind)    :: rt_star       = 0. !< the cls2D star file
-    real(timer_int_kind)    :: rt_jpeg       = 0. !< the class-average JPEG
+    integer(timer_int_kind) :: t_tot                = 0
+    integer(timer_int_kind) :: t_sigma_prep         = 0
+    integer(timer_int_kind) :: t_sigma              = 0
+    integer(timer_int_kind) :: t                    = 0  !< start of the phase being timed
+    real(timer_int_kind)    :: rt_tot               = 0.
+    real(timer_int_kind)    :: rt_sigma_prep        = 0.
+    real(timer_int_kind)    :: rt_sigma             = 0.
+    real(timer_int_kind)    :: rt_setup             = 0. !< job description, stale artifacts, the carried-sums check
+    real(timer_int_kind)    :: rt_prestep           = 0. !< the master's sample draw (the probabilistic modes)
+    real(timer_int_kind)    :: rt_search            = 0. !< shared memory: the matcher; distributed: scheduling and search
+    real(timer_int_kind)    :: rt_merge             = 0. !< merging the partitions' alignment documents
+    real(timer_int_kind)    :: rt_cavg              = 0. !< distributed class-average assembly
+    real(timer_int_kind)    :: rt_proj_io           = 0. !< the master's project segment writes and rereads
+    real(timer_int_kind)    :: rt_conv              = 0. !< convergence
+    real(timer_int_kind)    :: rt_star              = 0. !< the cls2D star file
+    real(timer_int_kind)    :: rt_jpeg              = 0. !< the class-average JPEG
     ! the canonical sigma2 store this iteration updated, and the rows its update replaced
-    integer        :: sigma2_nptcls        = 0
-    integer        :: sigma2_nshells       = 0
-    integer(int64) :: sigma2_nbytes        = 0_int64
-    integer        :: sigma2_nrows_updated = 0
+    integer                 :: sigma2_nptcls        = 0
+    integer                 :: sigma2_nshells       = 0
+    integer(int64)          :: sigma2_nbytes        = 0_int64
+    integer                 :: sigma2_nrows_updated = 0
 end type refine2D_bench_state
 
 type, extends(refine2D_strategy) :: refine2D_inmem_strategy
@@ -342,7 +342,7 @@ contains
 
     subroutine distr_execute_iteration( self, params, build, cline, converged )
         use simple_stream_utils, only: terminate_stream
-        !$ use omp_lib,                  only: omp_get_max_threads, omp_set_num_threads
+        !$ use omp_lib,          only: omp_get_max_threads, omp_set_num_threads
         class(refine2D_distr_strategy), intent(inout) :: self
         type(parameters),               intent(inout) :: params
         type(builder),                  intent(inout) :: build

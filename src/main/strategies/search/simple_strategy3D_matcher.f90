@@ -76,11 +76,11 @@ contains
         class(parameters),         pointer             :: p_ptr
         class(builder),            pointer             :: b_ptr
         class(eul_prob_tab),       allocatable, target :: eulprob_obj_part !< the part's assignment (a neighbourhood table on the pipeline's prob_neigh route)
-        class(eul_prob_fill_base), allocatable         :: tile_fill !< the dense table's fill on the GPU route, handed to the table
-        type(prob_insert_poses),   target              :: extra_poses !< the weighted insertion's poses of this part (topk > 1)
+        class(eul_prob_fill_base), allocatable         :: tile_fill        !< the dense table's fill on the GPU route, handed to the table
+        type(prob_insert_poses),   target              :: extra_poses      !< the weighted insertion's poses of this part (topk > 1)
         type(compute_route) :: route !< CPU or GPU for the pass's steps that have both
         type(gpu_budget),  target :: gpu_share !< this part's share of the GPU (GPU route)
-        type(gpu_traffic), target :: gpu_work !< what crossed to the GPU and back in this pass
+        type(gpu_traffic), target :: gpu_work  !< what crossed to the GPU and back in this pass
         logical :: l_gpu_form
         type :: strategy3D_per_ptcl
             class(strategy3D), pointer :: ptr => null()
@@ -97,7 +97,7 @@ contains
         real,              allocatable         :: view_wc(:)
         logical,           allocatable         :: view_counted(:)
         integer,           allocatable         :: disk_njoint_b(:) !< per particle of the batch: continuous solves the disk demoted
-        type(cartft_calc), allocatable, target :: cftc_view !< the B-spline references of the view refinement (cont_view)
+        type(cartft_calc), allocatable, target :: cftc_view        !< the B-spline references of the view refinement (cont_view)
         integer(int64)      :: view_counts(6) !< view solves, sections cut, cost evaluations, extras solved, inserted, merged
         integer             :: view_nptcls_ins
         integer(int64)      :: disk_njoint

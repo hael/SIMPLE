@@ -19,35 +19,35 @@ public :: LEARN_BALANCED_GOOD_LOSS_WEIGHT, LEARN_BALANCED_BAD_LOSS_WEIGHT
 public :: run_all_quality_logistic_tests
 public :: stable_sigmoid_8
 
-integer,          parameter :: QUALITY_MAX_FEATS               = 16 !< the largest feature bank of any quality model
-integer,          parameter :: QUALITY_MAX_INTERACTIONS        = (QUALITY_MAX_FEATS * (QUALITY_MAX_FEATS - 1)) / 2
-integer,          parameter :: LEARN_ROLE_SKIP                 = 0
-integer,          parameter :: LEARN_ROLE_BALANCED             = 1
-integer,          parameter :: LEARN_ROLE_RECALL_ONLY          = 2
-integer,          parameter :: LEARN_ROLE_SPECIFICITY_ONLY     = 3
-real,             parameter :: LEARN_ROBUST_TAIL_FRAC          = 0.25
-real,             parameter :: LEARN_ROBUST_TAIL_WEIGHT        = 0.50
-real,             parameter :: LEARN_BALANCED_GOOD_LOSS_WEIGHT = 0.65
-real,             parameter :: LEARN_BALANCED_BAD_LOSS_WEIGHT  = 1.0 - LEARN_BALANCED_GOOD_LOSS_WEIGHT
-real,             parameter :: LOGISTIC_LAMBDAS(7)     = [1.0e-4, 3.0e-4, 1.0e-3, 3.0e-3, &
+integer, parameter :: QUALITY_MAX_FEATS               = 16 !< the largest feature bank of any quality model
+integer, parameter :: QUALITY_MAX_INTERACTIONS        = (QUALITY_MAX_FEATS * (QUALITY_MAX_FEATS - 1)) / 2
+integer, parameter :: LEARN_ROLE_SKIP                 = 0
+integer, parameter :: LEARN_ROLE_BALANCED             = 1
+integer, parameter :: LEARN_ROLE_RECALL_ONLY          = 2
+integer, parameter :: LEARN_ROLE_SPECIFICITY_ONLY     = 3
+real,    parameter :: LEARN_ROBUST_TAIL_FRAC          = 0.25
+real,    parameter :: LEARN_ROBUST_TAIL_WEIGHT        = 0.50
+real,    parameter :: LEARN_BALANCED_GOOD_LOSS_WEIGHT = 0.65
+real,    parameter :: LEARN_BALANCED_BAD_LOSS_WEIGHT  = 1.0 - LEARN_BALANCED_GOOD_LOSS_WEIGHT
+real, parameter :: LOGISTIC_LAMBDAS(7)     = [1.0e-4, 3.0e-4, 1.0e-3, 3.0e-3, &
                                                  1.0e-2, 3.0e-2, 1.0e-1]
-real,             parameter :: LOGISTIC_THRESHOLDS(20) = [0.02, 0.05, 0.075, 0.10, 0.15, 0.20, &
+real, parameter :: LOGISTIC_THRESHOLDS(20) = [0.02, 0.05, 0.075, 0.10, 0.15, 0.20, &
                                                  0.25, 0.30, 0.35, 0.40, 0.45, 0.50, &
                                                  0.55, 0.60, 0.65, 0.70, 0.75, 0.80, &
                                                  0.85, 0.90]
-real,             parameter :: LOGISTIC_COEFF_ABS_BOUND        = 20.0
-character(len=*), parameter :: LOGISTIC_SOLVER                 = 'lm' !< the fit's optimiser (R6); testers pass either to new
+real,             parameter :: LOGISTIC_COEFF_ABS_BOUND = 20.0
+character(len=*), parameter :: LOGISTIC_SOLVER          = 'lm' !< the fit's optimiser (R6); testers pass either to new
 
 !> the design: intercept, the policy's features, their pairwise products, optionally one extra (relational) column
 type :: quality_logistic_problem
     private
-    integer, public           :: nobs                                          = 0
-    integer, public           :: ndim                                          = 0
-    integer, public           :: n_linear                                      = 0
-    integer, public           :: n_interactions                                = 0
-    integer, public           :: linear_features(QUALITY_MAX_FEATS)            = 0
-    integer, public           :: interaction_terms(QUALITY_MAX_INTERACTIONS,2) = 0
-    logical, public           :: has_extra                                     = .false.
+    integer,      public      :: nobs                                          = 0
+    integer,      public      :: ndim                                          = 0
+    integer,      public      :: n_linear                                      = 0
+    integer,      public      :: n_interactions                                = 0
+    integer,      public      :: linear_features(QUALITY_MAX_FEATS)            = 0
+    integer,      public      :: interaction_terms(QUALITY_MAX_INTERACTIONS,2) = 0
+    logical,      public      :: has_extra                                     = .false.
     real(kind=8), public      :: lambda                                        = 0.0d0
     real(kind=8), public      :: total_weight                                  = 0.0d0
     character(len=8)          :: solver                                        = LOGISTIC_SOLVER

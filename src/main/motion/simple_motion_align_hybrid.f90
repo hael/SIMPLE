@@ -26,48 +26,48 @@ integer, parameter :: LBFGSB_MAXITS = 60
 
 type :: motion_align_hybrid
     private
-    type(image), pointer           :: frames_orig(:) !< pointer to stack of frames
-    type(image), allocatable       :: frames(:) !< cropped frames
-    type(image), allocatable       :: frames_sh(:) !< shifted cropped frames
-    type(image)                    :: reference !< reference image
-    real, allocatable              :: weights(:,:) !< weight matrix (b-factor*band-pass)
-    type(ft_expanded), allocatable :: frames_ftexp(:) !< ft expanded of frames
-    type(ft_expanded), allocatable :: frames_ftexp_sh(:) !< ft expanded of shifted frames
+    type(image),       pointer     :: frames_orig(:)      !< pointer to stack of frames
+    type(image),       allocatable :: frames(:)           !< cropped frames
+    type(image),       allocatable :: frames_sh(:)        !< shifted cropped frames
+    type(image)                    :: reference           !< reference image
+    real,              allocatable :: weights(:,:)        !< weight matrix (b-factor*band-pass)
+    type(ft_expanded), allocatable :: frames_ftexp(:)     !< ft expanded of frames
+    type(ft_expanded), allocatable :: frames_ftexp_sh(:)  !< ft expanded of shifted frames
     type(ft_expanded), allocatable :: references_ftexp(:) !< ft expanded of references
-    real, allocatable              :: shifts_toplot(:,:) !< for plotting
-    real, allocatable              :: opt_shifts(:,:) !< shifts identified
-    real, allocatable              :: frameweights(:) !< array of frameweights
-    real, allocatable              :: corrs(:) !< per-frame correlations
-    real(dp)                       :: polyx(POLYDIM), polyy(POLYDIM) !< polynomial coefficients
+    real,              allocatable :: shifts_toplot(:,:)  !< for plotting
+    real,              allocatable :: opt_shifts(:,:)     !< shifts identified
+    real,              allocatable :: frameweights(:)     !< array of frameweights
+    real,              allocatable :: corrs(:)            !< per-frame correlations
+    real(dp)                       :: polyx(POLYDIM), polyy(POLYDIM)       !< polynomial coefficients
     real                           :: ftol             = CFTOL, gtol=CGTOL !< tolerance parameters for minimizer
-    real                           :: hp               = -1.,      lp=-1. !< high/low pass value
-    real                           :: lpstart          = -1., lpstop=-1. !< resolutions limits
-    real                           :: bfactor          = -1. !< b-factor for alignment weights
-    real                           :: resstep          = 0. !< resolution step
-    real                           :: corr             = -1. !< correlation
+    real                           :: hp               = -1.,      lp=-1.  !< high/low pass value
+    real                           :: lpstart          = -1., lpstop=-1.   !< resolutions limits
+    real                           :: bfactor          = -1.      !< b-factor for alignment weights
+    real                           :: resstep          = 0.       !< resolution step
+    real                           :: corr             = -1.      !< correlation
     real                           :: shsrch_tol       = SRCH_TOL !< tolerance parameter for continuous srch update
-    real                           :: smpd             = 0. !< sampling distance
-    real                           :: scale_factor     = 1. !< local frame scaling
-    real                           :: scale_factors(2) = 1. !< per-axis crop ratios
-    real                           :: scale_movies     = 1. !< scaling of movies for shift search
-    real                           :: trs              = 10. !< half correlation disrete search bound
+    real                           :: smpd             = 0.       !< sampling distance
+    real                           :: scale_factor     = 1.       !< local frame scaling
+    real                           :: scale_factors(2) = 1.       !< per-axis crop ratios
+    real                           :: scale_movies     = 1.       !< scaling of movies for shift search
+    real                           :: trs              = 10.      !< half correlation disrete search bound
     integer                        :: ldim(3)          = 0, ldim_sc(3) = 0 !< frame dimensions
     integer                        :: cdim(3)          = 0
-    integer                        :: iwcrit           = 0 !< wcrit enumerator
+    integer                        :: iwcrit           = 0            !< wcrit enumerator
     integer                        :: maxits_dcorr     = MAXITS_DCORR !< maximum number of iterations for discrete search
-    integer                        :: maxits_corr      = MAXITS_CORR !< maximum number of iterations for continuous search
-    integer                        :: nframes          = 0 !< number of frames
-    integer                        :: fixed_frame      = 1 !< fixed (non-shifted) frame
-    integer                        :: px               = 0 , py=0 !< patch x/y id
-    integer                        :: lp_updates       = 1 !< # of resolution updates performed [0;3]
-    logical                        :: l_bfac           = .false. !< whether to use b-factor weights
-    logical                        :: fitshifts        = .false. ! whether to perform iterative incremental shifts fitting
-    logical                        :: rand_init_shifts = .false. !< randomize initial condition?
+    integer                        :: maxits_corr      = MAXITS_CORR  !< maximum number of iterations for continuous search
+    integer                        :: nframes          = 0            !< number of frames
+    integer                        :: fixed_frame      = 1            !< fixed (non-shifted) frame
+    integer                        :: px               = 0 , py=0     !< patch x/y id
+    integer                        :: lp_updates       = 1            !< # of resolution updates performed [0;3]
+    logical                        :: l_bfac           = .false.      !< whether to use b-factor weights
+    logical                        :: fitshifts        = .false.      ! whether to perform iterative incremental shifts fitting
+    logical                        :: rand_init_shifts = .false.      !< randomize initial condition?
     logical                        :: existence        = .false.
     ! benchmarking
-    logical                 :: L_BENCH = .false.
-    integer(timer_int_kind) :: t_init,   t_coarse,  t_cont,  t_tot, t_initftexp, t, t_minimize
-    real(timer_int_kind)    :: rt_init, rt_coarse, rt_cont, rt_tot, rt_initftexp, rt_calc_shift, rt_minimize, rt_genref, rt_shift
+    logical                        :: L_BENCH          = .false.
+    integer(timer_int_kind)        :: t_init,   t_coarse,  t_cont,  t_tot, t_initftexp, t, t_minimize
+    real(timer_int_kind)           :: rt_init, rt_coarse, rt_cont, rt_tot, rt_initftexp, rt_calc_shift, rt_minimize, rt_genref, rt_shift
 
   contains
     ! Constructor

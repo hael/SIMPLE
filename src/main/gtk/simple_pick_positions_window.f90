@@ -28,14 +28,14 @@ private
 public :: run_pick_positions_window
 
 type :: picking_window
-    type(manual_picker), pointer  :: picks    => null()
-    type(stack_display), pointer  :: disp     => null()
-    type(gtkui_display_panel)     :: panel
-    type(c_ptr)                   :: window = c_null_ptr, area = c_null_ptr, status = c_null_ptr, surface = c_null_ptr
-    character(len=:), allocatable :: outfile, title
-    integer                       :: revision = -1
-    logical                       :: fitted = .false., dragging = .false., panning = .false.
-    real(dp)                      :: last_pointer(2) = 0._dp, drag_offset(2) = 0._dp
+    type(manual_picker), pointer     :: picks    => null()
+    type(stack_display), pointer     :: disp     => null()
+    type(gtkui_display_panel)        :: panel
+    type(c_ptr)                      :: window = c_null_ptr, area = c_null_ptr, status = c_null_ptr, surface = c_null_ptr
+    character(len=:),    allocatable :: outfile, title
+    integer                          :: revision = -1
+    logical                          :: fitted = .false., dragging = .false., panning = .false.
+    real(dp)                         :: last_pointer(2) = 0._dp, drag_offset(2) = 0._dp
 end type picking_window
 
 contains

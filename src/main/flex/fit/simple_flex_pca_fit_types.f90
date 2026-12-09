@@ -28,9 +28,9 @@ public :: cleanup_plane
 !> identity, selection and artifact namespaces
 type :: flex_fit_spec
     integer              :: id             = 0 !< 1 = fit A, 2 = fit B, 0 = single fit
-    type(string)         :: fprefix !< eigenvolume namespace (default 'flex_pca_pc')
-    type(string)         :: meta_fname !< probe-state file (default COV_PROBE_META)
-    type(flex_selection) :: sel !< this fit's half of the master's selection
+    type(string)         :: fprefix            !< eigenvolume namespace (default 'flex_pca_pc')
+    type(string)         :: meta_fname         !< probe-state file (default COV_PROBE_META)
+    type(flex_selection) :: sel       !< this fit's half of the master's selection
     integer, allocatable :: ppinds(:) !< probe-stage subsample; owned per fit (the banked-
     integer              :: npp            = 0
     real(dp)             :: conv_thresh    = 0.d0
@@ -52,11 +52,11 @@ type :: flex_fit_history
     logical                  :: l_mix_active = .false.
     logical                  :: l_mix_used   = .false.
     real(dp)                 :: ldOm_mix     = 0.d0, ldOm_used = 0.d0
-    real(dp), allocatable    :: mix_xi(:,:), mix_Om(:,:), mix_Ominv(:,:), mix_pi(:)
-    real(dp), allocatable    :: mix_Omxi(:,:), mix_xiOx(:), mix_lpi(:)
-    real(dp), allocatable    :: rhs0th(:,:), mkth(:,:,:), lwth(:,:), rkth(:,:)
-    real(dp), allocatable    :: mxa_sr(:,:), mxa_sm(:,:,:), mxa_smm(:,:,:,:), mxa_sainv(:,:,:)
-    real(dp), allocatable    :: dm_sr(:), dm_sm(:,:), dm_smm(:,:,:), dm_sai(:,:), dm_z(:,:)
+    real(dp),    allocatable :: mix_xi(:,:), mix_Om(:,:), mix_Ominv(:,:), mix_pi(:)
+    real(dp),    allocatable :: mix_Omxi(:,:), mix_xiOx(:), mix_lpi(:)
+    real(dp),    allocatable :: rhs0th(:,:), mkth(:,:,:), lwth(:,:), rkth(:,:)
+    real(dp),    allocatable :: mxa_sr(:,:), mxa_sm(:,:,:), mxa_smm(:,:,:,:), mxa_sainv(:,:,:)
+    real(dp),    allocatable :: dm_sr(:), dm_sm(:,:), dm_smm(:,:,:), dm_sai(:,:), dm_z(:,:)
     integer                  :: dm_nz        = 0
   contains
     procedure :: kill => flex_fit_history_kill
@@ -69,24 +69,24 @@ type :: flex_fit_diag
     ! ---- cross-fit-FSC (crossfsc) per-fit hooks; the driver (xfsc_ctx_t) owns every decision ----
     ! fit_iter_finish harvests the writer payloads when l_xf_harvest is set (H from kpk_e/kpk_o) and sets
     ! xf_invtau2 (record t-1, xfsc_prep_iter) as the operator's ridge before the solves, once.
-    logical           :: l_xf_harvest = .false.
-    real, allocatable :: xf_h_e(:,:), xf_h_o(:,:) !< (filtsz,ncomp) per-shell H, pre-ridge
-    real, allocatable :: xf_invtau2(:,:) !< (ncomp,filtsz) ridge from record t-1
+    logical               :: l_xf_harvest = .false.
+    real,     allocatable :: xf_h_e(:,:), xf_h_o(:,:) !< (filtsz,ncomp) per-shell H, pre-ridge
+    real,     allocatable :: xf_invtau2(:,:)          !< (ncomp,filtsz) ridge from record t-1
   contains
     procedure :: kill => flex_fit_diag_kill
 end type flex_fit_diag
 
 !> per-iteration workspace: prior, thread scratch, batch rows, Gamma and likelihood accumulators, projection planes
 type :: flex_fit_iter
-    real(dp), allocatable          :: prior(:)
-    real(dp), allocatable          :: Gth(:,:,:), Ath(:,:,:), bth(:,:), cth(:,:), zth(:,:)
-    real(dp), allocatable          :: Ainvth(:,:,:), Acpth(:,:,:)
-    real(dp), allocatable          :: hth(:,:)
-    real(dp), allocatable          :: nll_thr(:)
-    real(dp), allocatable          :: zbatch(:,:), dens(:,:,:)
-    logical, allocatable           :: valid(:), valid_e(:), valid_o(:)
-    real(dp), allocatable          :: gam_thr(:,:), gam_acc(:), gam_sum(:)
-    integer, allocatable           :: nval_thr(:)
+    real(dp),          allocatable :: prior(:)
+    real(dp),          allocatable :: Gth(:,:,:), Ath(:,:,:), bth(:,:), cth(:,:), zth(:,:)
+    real(dp),          allocatable :: Ainvth(:,:,:), Acpth(:,:,:)
+    real(dp),          allocatable :: hth(:,:)
+    real(dp),          allocatable :: nll_thr(:)
+    real(dp),          allocatable :: zbatch(:,:), dens(:,:,:)
+    logical,           allocatable :: valid(:), valid_e(:), valid_o(:)
+    real(dp),          allocatable :: gam_thr(:,:), gam_acc(:), gam_sum(:)
+    integer,           allocatable :: nval_thr(:)
     real(dp)                       :: nll_tot = 0.d0
     integer                        :: nval    = 0
     type(fplane_type), allocatable :: basis_fpls(:,:), mean_fpl(:)
@@ -102,11 +102,11 @@ end type flex_fit_iter
 type :: flex_probe_part
     integer               :: ncomp          = 0, nval = 0
     real(dp)              :: nll_sum        = 0.d0
-    real(dp), allocatable :: gam_sum(:) !< Gamma numerator (summed, divided by the reduced nval)
-    real, allocatable     :: kpk_e(:,:), kpk_o(:,:) !< packed PCG pair kernels
-    complex, allocatable  :: rpk_e(:,:), rpk_o(:,:) !< packed PCG right-hand sides
+    real(dp), allocatable :: gam_sum(:)             !< Gamma numerator (summed, divided by the reduced nval)
+    real,     allocatable :: kpk_e(:,:), kpk_o(:,:) !< packed PCG pair kernels
+    complex,  allocatable :: rpk_e(:,:), rpk_o(:,:) !< packed PCG right-hand sides
     real(dp), allocatable :: mix_sr(:), mix_sm(:,:), mix_smm(:,:,:), mix_sainv(:,:) !< MCFA additive statistics
-    real(dp), allocatable :: z_sub(:,:) !< writer: this part's latent subsample; reader: the pool
+    real(dp), allocatable :: z_sub(:,:)         !< writer: this part's latent subsample; reader: the pool
     integer               :: nz             = 0 !< rows of z_sub in use (the pool's fill on the reader)
     logical               :: l_mix_borrowed = .false. !< restore returns the mixture buffers to the fit
   contains
@@ -140,8 +140,8 @@ type :: xfsc_ctx_t
     logical                          :: l_any    = .false. !< ridge or writer live -> artifact state resident
     logical                          :: l_loaded = .false. !< artifact reloaded from disk (restart-complete series)
     logical                          :: l_paired = .false. !< this driver is the paired engine
-    integer                          :: v_reg    = 0 !< par.4 arms: 0 internal / 1 cross / 2 blend
-    integer                          :: klo      = 6 !< low-resolution exemption index (reslim_ind analog)
+    integer                          :: v_reg    = 0       !< par.4 arms: 0 internal / 1 cross / 2 blend
+    integer                          :: klo      = 6       !< low-resolution exemption index (reslim_ind analog)
     integer                          :: filtsz   = 0
     type(crossfsc_file), allocatable :: xf
   contains

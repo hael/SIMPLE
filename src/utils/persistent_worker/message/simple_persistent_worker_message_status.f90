@@ -14,7 +14,7 @@ private
 !> Status wire message sent by the server to a persistent worker.
 !> Carries an idle/error acknowledgment when no task is available.
 type, extends(qsys_persistent_worker_message_base) :: qsys_persistent_worker_message_status
-    integer               :: status  = 0 !< status code at time of transmission
+    integer               :: status  = 0  !< status code at time of transmission
     character(len=STDLEN) :: message = '' !< human-readable status description
   contains
     procedure :: new       => new_qsys_persistent_worker_message_status !< constructor

@@ -6,10 +6,10 @@
 !! kernel weights and hard labels must agree. Truth-quality metrics are printed for phase-0 calibration;
 !! state-count, chance-separation, same-frame map ordering and weight-set consistency are independent guards.
 submodule (simple_flex_pca_application) simple_flex_pca_application_tester
-use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-use, intrinsic :: iso_fortran_env, only: real32
-use simple_defs,                   only: CWD_GLOB, STDLEN
-use simple_syslib,                 only: file_exists, simple_chdir, simple_mkdir
+use, intrinsic :: ieee_arithmetic,    only: ieee_is_finite
+use, intrinsic :: iso_fortran_env,    only: real32
+use simple_defs,                      only: CWD_GLOB, STDLEN
+use simple_syslib,                    only: file_exists, simple_chdir, simple_mkdir
 !$ use omp_lib,                       only: omp_get_max_active_levels, omp_set_max_active_levels
 use simple_commanders_flex_pca,       only: commander_flex_pca
 use simple_oris,                      only: oris

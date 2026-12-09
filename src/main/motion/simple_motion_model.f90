@@ -11,52 +11,52 @@ public :: motion_model
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: MODEL_VERSION = 0 ! Attempt at versioning the model
-integer, parameter :: FILE_VERSION  = 1 ! Version 1 adds flipgain after the gain filename
+integer, parameter :: MODEL_VERSION = 0  ! Attempt at versioning the model
+integer, parameter :: FILE_VERSION  = 1  ! Version 1 adds flipgain after the gain filename
 integer, parameter :: MODELSZ       = 18 ! number of the models polynomial coefficients
 
 type :: motion_model
-    class(parameters), pointer :: p_ptr => null()
+    class(parameters), pointer     :: p_ptr          => null()
     ! Files
-    type(string)          :: file_name
-    type(string)          :: movie
-    type(string)          :: gain
-    character(len=STDLEN) :: flipgain = 'no'
+    type(string)                   :: file_name
+    type(string)                   :: movie
+    type(string)                   :: gain
+    character(len=STDLEN)          :: flipgain       = 'no'
     ! Decoded movie geometry and scaled motion-correction geometry
-    real    :: smpd_movie
-    integer :: ldim_movie(2)
-    real    :: smpd
-    integer :: ldim(2)
-    real    :: binning
-    integer :: nframes
-    integer :: total_nframes
+    real                           :: smpd_movie
+    integer                        :: ldim_movie(2)
+    real                           :: smpd
+    integer                        :: ldim(2)
+    real                           :: binning
+    integer                        :: nframes
+    integer                        :: total_nframes
     ! Dose
-    real    :: voltage
-    real    :: dose_per_frame
-    real    :: target_dose_per_frame
-    real    :: total_dose, accumulated_dose
-    logical :: dw
+    real                           :: voltage
+    real                           :: dose_per_frame
+    real                           :: target_dose_per_frame
+    real                           :: total_dose, accumulated_dose
+    logical                        :: dw
     ! EER
-    logical :: eer
-    integer :: eer_fraction
-    integer :: eer_upsampling = 1
+    logical                        :: eer
+    integer                        :: eer_fraction
+    integer                        :: eer_upsampling = 1
     ! Stage drift
-    real, allocatable :: drift_offsets_x(:), drift_offsets_y(:)
-    real, allocatable :: frameweights(:)
+    real,              allocatable :: drift_offsets_x(:), drift_offsets_y(:)
+    real,              allocatable :: frameweights(:)
     ! Local motion & patches
-    integer              :: npatch         = 0, nx_patch=0, ny_patch=0
-    integer              :: ldim_patch(2)  = 0
-    integer, allocatable :: patch_bounds(:,:,:,:) ! Patch boundaries
-    real, allocatable    :: patch_coords(:,:,:) ! Patch center coordinates
-    real, allocatable    :: local_offsets_x(:,:,:), local_offsets_y(:,:,:) ! Local offsets
-    real                 :: rmsd_fit(2)    = 0.0
-    logical              :: patch_accepted = .true.
+    integer                        :: npatch         = 0, nx_patch=0, ny_patch=0
+    integer                        :: ldim_patch(2)  = 0
+    integer,           allocatable :: patch_bounds(:,:,:,:) ! Patch boundaries
+    real,              allocatable :: patch_coords(:,:,:)   ! Patch center coordinates
+    real,              allocatable :: local_offsets_x(:,:,:), local_offsets_y(:,:,:) ! Local offsets
+    real                           :: rmsd_fit(2)    = 0.0
+    logical                        :: patch_accepted = .true.
     ! Polynomial models
-    integer  :: fixed_frame ! Index of reference frame
-    real(dp) :: model_coeffs_x(MODELSZ), model_coeffs_y(MODELSZ) ! Polynomial model coefficients
+    integer                        :: fixed_frame ! Index of reference frame
+    real(dp)                       :: model_coeffs_x(MODELSZ), model_coeffs_y(MODELSZ) ! Polynomial model coefficients
     ! outliers
-    integer, allocatable :: outlier_coords(:,:)
-    logical              :: exists = .false.
+    integer,           allocatable :: outlier_coords(:,:)
+    logical                        :: exists         = .false.
   contains
     procedure          :: new
     procedure          :: add_patches
@@ -266,8 +266,8 @@ contains
         use simple_motion_correct_utils, only: patch_poly, pix2polycoords, apply_patch_poly
         class(motion_model), intent(inout) :: self
         integer,             intent(in)    :: ref_frame
-        real(dp) :: yx(self%nframes*self%nx_patch*self%ny_patch) ! along x
-        real(dp) :: yy(self%nframes*self%nx_patch*self%ny_patch) ! along y
+        real(dp) :: yx(self%nframes*self%nx_patch*self%ny_patch)  ! along x
+        real(dp) :: yy(self%nframes*self%nx_patch*self%ny_patch)  ! along y
         real(dp) :: x(3,self%nframes*self%nx_patch*self%ny_patch) ! x,y,t
         real(dp) :: sig(self%nframes*self%nx_patch*self%ny_patch)
         real(dp) :: v(MODELSZ,MODELSZ), w(MODELSZ), chisq
@@ -326,8 +326,8 @@ contains
         integer,             intent(in)    :: ref_frame
         real(dp),            intent(in)    :: cx, cy
         real(dp),            intent(inout) :: px(MODELSZ), py(MODELSZ)
-        real(dp) :: yx(self%nframes*self%nx_patch*self%ny_patch) ! along x
-        real(dp) :: yy(self%nframes*self%nx_patch*self%ny_patch) ! along y
+        real(dp) :: yx(self%nframes*self%nx_patch*self%ny_patch)  ! along x
+        real(dp) :: yy(self%nframes*self%nx_patch*self%ny_patch)  ! along y
         real(dp) :: x(3,self%nframes*self%nx_patch*self%ny_patch) ! x,y,t
         real(dp) :: sig(self%nframes*self%nx_patch*self%ny_patch)
         real(dp) :: v(MODELSZ,MODELSZ), w(MODELSZ), chisq, dsq, rx, ry, pcx, pcy

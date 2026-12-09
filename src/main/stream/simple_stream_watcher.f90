@@ -14,19 +14,19 @@ integer, parameter :: HISTORY_CAPACITY0 = 1024 ! first capacity of the history; 
 
 type stream_watcher
     private
-    type(string), allocatable    :: history(:) !< basenames of the files reported, in the order added (the first n_history)
-    integer, allocatable         :: history_order(:) !< history indices in lexical order, for is_past's binary search
-    type(string), allocatable    :: watch_dirs(:) !< directories to watch
-    type(string)                 :: watch_dir !< movies directory to watch
-    type(string)                 :: regexp !< movies extensions
-    integer, public, allocatable :: ratehistory(:)
-    integer, public              :: n_history   = 0 !< history of movies detected
-    integer, public              :: rate        = 0 !< current rate of movie detection
-    integer                      :: report_time = 600 !< a file is reported once untouched this long; negative: as soon as listed
-    integer                      :: ratetime    = 0 !< time of last rate checkpoint
-    integer                      :: raten       = 0 !< number imported at last rate checkpoint
-    integer                      :: n_watch     = 0 !< number of times the folder has been watched
-    logical                      :: exists      = .false.
+    type(string), allocatable         :: history(:)        !< basenames of the files reported, in the order added (the first n_history)
+    integer,      allocatable         :: history_order(:)  !< history indices in lexical order, for is_past's binary search
+    type(string), allocatable         :: watch_dirs(:)     !< directories to watch
+    type(string)                      :: watch_dir         !< movies directory to watch
+    type(string)                      :: regexp            !< movies extensions
+    integer,      public, allocatable :: ratehistory(:)
+    integer,      public              :: n_history   = 0   !< history of movies detected
+    integer,      public              :: rate        = 0   !< current rate of movie detection
+    integer                           :: report_time = 600 !< a file is reported once untouched this long; negative: as soon as listed
+    integer                           :: ratetime    = 0   !< time of last rate checkpoint
+    integer                           :: raten       = 0   !< number imported at last rate checkpoint
+    integer                           :: n_watch     = 0   !< number of times the folder has been watched
+    logical                           :: exists      = .false.
   contains
     ! doers
     procedure          :: watch

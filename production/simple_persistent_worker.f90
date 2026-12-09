@@ -35,10 +35,10 @@ implicit none
 ! ------------------------------------------------------------------
 ! Constants
 ! ------------------------------------------------------------------
-integer, parameter :: HEARTBEAT_TIMEOUT_MS = 5000 !< unused; send_recv_msg uses the client's TCP_TIMEOUT_MS
-integer, parameter :: HEARTBEAT_MAX_RETRY  = 5 !< unused
+integer, parameter :: HEARTBEAT_TIMEOUT_MS = 5000   !< unused; send_recv_msg uses the client's TCP_TIMEOUT_MS
+integer, parameter :: HEARTBEAT_MAX_RETRY  = 5      !< unused
 integer, parameter :: POLL_TIME_US         = 200000 !< unused
-integer, parameter :: JOIN_TIMEOUT_MS      = 10000 !< max wait before abandoning blocking join
+integer, parameter :: JOIN_TIMEOUT_MS      = 10000  !< max wait before abandoning blocking join
 integer, parameter :: JOIN_POLL_US         = 100000 !< polling interval while waiting for completion
 
 ! ------------------------------------------------------------------
@@ -46,12 +46,12 @@ integer, parameter :: JOIN_POLL_US         = 100000 !< polling interval while wa
 ! ------------------------------------------------------------------
 type :: worker_thread_args
     type(qsys_persistent_worker_message_task) :: task_msg !< task being executed
-    type(c_pthread_mutex_t)                   :: mutex !< guards all mutable fields below
-    type(c_pthread_t)                         :: thread !< pthread handle
+    type(c_pthread_mutex_t)                   :: mutex    !< guards all mutable fields below
+    type(c_pthread_t)                         :: thread   !< pthread handle
     logical                                   :: started   = .false. !< true after successful pthread_create
     logical                                   :: complete  = .false. !< set by thread on exit
-    integer                                   :: nthr      = 0 !< >0 while slot is occupied
-    integer                                   :: exit_code = 0 !< script exit status
+    integer                                   :: nthr      = 0       !< >0 while slot is occupied
+    integer                                   :: exit_code = 0       !< script exit status
 end type worker_thread_args
 
 ! ------------------------------------------------------------------
@@ -66,10 +66,10 @@ character(len=STDLEN) :: xarg
 type(string)          :: arg_kv, arg_val
 
 ! Worker identity / configuration
-type(string) :: server_list !< comma-separated server IPs
-integer      :: nthr      = 1 !< total thread slots
+type(string) :: server_list    !< comma-separated server IPs
+integer      :: nthr      = 1  !< total thread slots
 integer      :: port      = -1 !< server TCP port
-integer      :: worker_id = 0 !< this worker's ID
+integer      :: worker_id = 0  !< this worker's ID
 
 ! IPC + message objects
 type(ipc_tcp_socket_client)                    :: ipc_socket_client

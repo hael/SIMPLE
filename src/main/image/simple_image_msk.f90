@@ -44,9 +44,9 @@ type, extends(image_bin) :: image_msk
     real    :: msk       = 0. !< maximum circular mask
     real    :: amsklp    = 0. !< low-pass limit
     real    :: pix_thres = 0. !< binarisation threshold
-    integer :: edge      = 6 !< edge width
-    integer :: binwidth  = 1 !< additional layers to grow
-    integer :: idim(3)   = 0 !< image dimension
+    integer :: edge      = 6  !< edge width
+    integer :: binwidth  = 1  !< additional layers to grow
+    integer :: idim(3)   = 0  !< image dimension
   contains
     procedure          :: automask3D
     procedure          :: apply_3Dmask
@@ -74,7 +74,7 @@ contains
         class(image), optional, intent(inout) :: vol_masked
         real, optional,         intent(in)    :: lp_override
         logical, optional,      intent(in)    :: l_report
-        class(image), optional, intent(inout) :: core !< binary core before dilation
+        class(image), optional, intent(inout) :: core    !< binary core before dilation
         class(image), optional, intent(inout) :: dilated !< binary envelope after dilation, before the skirt
         integer, optional,      intent(in)    :: binwidth_override, edge_override
         logical :: l_rep
@@ -252,8 +252,8 @@ contains
     !>  \brief  volume mask projector
     subroutine env_rproject(self, e, img)
         class(image_msk), intent(inout) :: self !< projector instance
-        class(ori),       intent(inout) :: e !< Euler angle
-        type(image),      intent(inout) :: img !< resulting projection image
+        class(ori),       intent(inout) :: e    !< Euler angle
+        type(image),      intent(inout) :: img  !< resulting projection image
         real, allocatable :: rmat(:,:,:)
         real    :: out_coos(3), maxrad, rad(3), thresh
         real    :: incr_k(3), rvec(3), rvec_k(3)

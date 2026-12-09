@@ -10,14 +10,14 @@ contains
  
     !>  \brief  is for applying CTF to an image
     module subroutine apply_ctf_wpad( self, tfun, dfx, mode, phshift, dfy, angast, bfac )
-        class(image),     intent(inout) :: self !< instance
-        class(ctf),       intent(inout) :: tfun !< CTF object
-        real,             intent(in)    :: dfx !< defocus x-axis
-        character(len=*), intent(in)    :: mode !< abs, ctf, flip, flipneg, neg, square
+        class(image),     intent(inout) :: self    !< instance
+        class(ctf),       intent(inout) :: tfun    !< CTF object
+        real,             intent(in)    :: dfx     !< defocus x-axis
+        character(len=*), intent(in)    :: mode    !< abs, ctf, flip, flipneg, neg, square
         real,             intent(in)    :: phshift !< additive phase shift (radians)
-        real, optional,   intent(in)    :: dfy !< defocus y-axis
-        real, optional,   intent(in)    :: angast !< angle of astigmatism
-        real, optional,   intent(in)    :: bfac !< bfactor
+        real, optional,   intent(in)    :: dfy     !< defocus y-axis
+        real, optional,   intent(in)    :: angast  !< angle of astigmatism
+        real, optional,   intent(in)    :: bfac    !< bfactor
         integer         :: ldim(3), ldim_pd(3)
         type(ctfparams) :: ctfparms
         type(image)     :: img_pd
@@ -54,9 +54,9 @@ contains
     !>  \brief  is for optimised serial application of CTF
     !!          modes: abs, ctf, flip, flipneg, neg, square
     module subroutine apply_ctf( self, tfun, mode, ctfparms )
-        class(image),     intent(inout) :: self !< instance
-        class(ctf),       intent(inout) :: tfun !< CTF object
-        character(len=*), intent(in)    :: mode !< abs, ctf, flip, flipneg, neg, square
+        class(image),     intent(inout) :: self     !< instance
+        class(ctf),       intent(inout) :: tfun     !< CTF object
+        character(len=*), intent(in)    :: mode     !< abs, ctf, flip, flipneg, neg, square
         type(ctfparams),  intent(in)    :: ctfparms !< CTF parameters
         type(ctfvars) :: ctfvals
         real, parameter :: ZERO = 0., ONE = 1.0, MIN_SQUARE = 0.001

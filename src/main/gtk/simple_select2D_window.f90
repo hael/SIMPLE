@@ -50,16 +50,16 @@ end type s2d_delegate
 
 ! one window run, shared with the GTK handlers through their user data
 type :: s2d_window
-    type(cls2D_selection), pointer :: sel     => null()
-    type(stack_display), pointer   :: disp    => null()
-    character(len=:), allocatable  :: projname, projfile
-    type(s2d_delegate)             :: dlg
-    type(gtkui_image_grid)         :: grid
-    type(gtkui_display_panel)      :: panel
-    type(c_ptr)                    :: window = c_null_ptr, path_label = c_null_ptr, footer = c_null_ptr, popover = c_null_ptr
-    type(c_ptr)                    :: radio(3) = c_null_ptr, btn_select = c_null_ptr, btn_deselect = c_null_ptr
-    integer                        :: nfields = 0, fields(2) = 0
-    logical                        :: syncing = .false. ! radio buttons set from the model, not by the user
+    type(cls2D_selection), pointer     :: sel     => null()
+    type(stack_display),   pointer     :: disp    => null()
+    character(len=:),      allocatable :: projname, projfile
+    type(s2d_delegate)                 :: dlg
+    type(gtkui_image_grid)             :: grid
+    type(gtkui_display_panel)          :: panel
+    type(c_ptr)                        :: window = c_null_ptr, path_label = c_null_ptr, footer = c_null_ptr, popover = c_null_ptr
+    type(c_ptr)                        :: radio(3) = c_null_ptr, btn_select = c_null_ptr, btn_deselect = c_null_ptr
+    integer                            :: nfields = 0, fields(2) = 0
+    logical                            :: syncing = .false. ! radio buttons set from the model, not by the user
 end type s2d_window
 
 contains

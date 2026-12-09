@@ -11,19 +11,19 @@ implicit none
 public :: gpu_budget
 private
 
-integer(int64), parameter :: RUNTIME_RESERVE = 4_int64 * GIB !< what a part's runtime takes of the device beside MLX's arrays
-integer(int64), parameter :: TILE_CAP        = 1_int64 * GIB !< a tile's arrays are never larger
+integer(int64), parameter :: RUNTIME_RESERVE = 4_int64 * GIB  !< what a part's runtime takes of the device beside MLX's arrays
+integer(int64), parameter :: TILE_CAP        = 1_int64 * GIB  !< a tile's arrays are never larger
 integer(int64), parameter :: TILE_FLOOR      = GIB / 16_int64 !< nor smaller: a share too small still gets a tile
-integer(int64), parameter :: CACHE_FLOOR     = GIB / 4_int64 !< the cache is never capped below this
+integer(int64), parameter :: CACHE_FLOOR     = GIB / 4_int64  !< the cache is never capped below this
 
 type :: gpu_budget
     private
     integer(int64) :: device   = -1_int64 !< the device's memory (bytes); -1 unknown
     integer(int64) :: largest  = -1_int64 !< the largest single buffer the device allocates; -1 unknown
-    integer(int64) :: share    = 0_int64 !< this part's share
-    integer(int64) :: tile     = 0_int64 !< the bytes a tile's arrays may take
-    integer(int64) :: resident = 0_int64 !< the bytes that stay on the device across the part's calls
-    integer(int64) :: cache    = 0_int64 !< the cap of MLX's cache
+    integer(int64) :: share    = 0_int64  !< this part's share
+    integer(int64) :: tile     = 0_int64  !< the bytes a tile's arrays may take
+    integer(int64) :: resident = 0_int64  !< the bytes that stay on the device across the part's calls
+    integer(int64) :: cache    = 0_int64  !< the cap of MLX's cache
     integer        :: nparts   = 1
     logical        :: exists   = .false.
   contains

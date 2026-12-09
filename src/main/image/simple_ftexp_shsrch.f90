@@ -11,22 +11,22 @@ public :: ftexp_shsrch
 private
 #include "simple_local_flags.inc"
 
-real,             parameter :: TOL          = 1e-4 !< tolerance parameter
-integer,          parameter :: MAXITS       = 30 !< maximum number of iterations
+real,             parameter :: TOL          = 1e-4     !< tolerance parameter
+integer,          parameter :: MAXITS       = 30       !< maximum number of iterations
 character(len=*), parameter :: FTEXP_SOLVER = 'lbfgsb' !< the search's optimiser; testers pass 'lm' to new
 
 type :: ftexp_shsrch
     private
-    type(opt_spec), public      :: ospec !< optimizer specification object
-    class(optimizer), pointer   :: opt_obj            => null() !< pointer to nonlinear optimizer
+    type(opt_spec),     public  :: ospec !< optimizer specification object
+    class(optimizer),   pointer :: opt_obj            => null() !< pointer to nonlinear optimizer
     class(ft_expanded), pointer :: reference          => null() !< reference ft_exp
     class(ft_expanded), pointer :: particle           => null() !< particle ft_exp
     real(dp)                    :: denominator        = 0.d0
-    real(dp)                    :: curv(2,2)          = 0.d0 !< the cost's Gauss-Newton matrix of the solve ('lm')
+    real(dp)                    :: curv(2,2)          = 0.d0    !< the cost's Gauss-Newton matrix of the solve ('lm')
     character(len=8)            :: solver             = FTEXP_SOLVER
-    real                        :: maxHWshift         = 0. !< maximum half-width of shift
-    real                        :: motion_correctftol = 1e-4 !< function error tolerance
-    real                        :: motion_correctgtol = 1e-4 !< gradient error tolerance
+    real                        :: maxHWshift         = 0.      !< maximum half-width of shift
+    real                        :: motion_correctftol = 1e-4    !< function error tolerance
+    real                        :: motion_correctgtol = 1e-4    !< gradient error tolerance
     real                        :: shsrch_tol         = TOL
     logical                     :: existence          = .false.
   contains

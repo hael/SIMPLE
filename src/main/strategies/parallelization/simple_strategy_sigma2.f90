@@ -162,7 +162,7 @@ contains
         use simple_sigma2_state,        only: sigma2_state_candidate_path, sigma2_state_assemble_candidate, &
             &sigma2_state_range_path, sigma2_state_next_generation
         use simple_sigma2_state_file,   only: sigma2_state_publish
-        !$ use omp_lib,               only: omp_set_num_threads
+        !$ use omp_lib,                 only: omp_set_num_threads
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
         integer,           intent(in)    :: which_iter, nthr

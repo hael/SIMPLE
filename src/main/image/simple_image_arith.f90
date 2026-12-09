@@ -653,7 +653,7 @@ contains
 
     !>  adds complex matrices from images & arrays. Specialized routine for simple_classaverager
     module subroutine add_cmats_to_cmat( self1 , self2 , self3, self4, cmat_sums )
-        class(image),                  intent(in)    :: self1, self2,self3,self4
+        class(image), intent(in) :: self1, self2,self3,self4
         complex(kind=c_float_complex), intent(inout) :: cmat_sums(self1%array_shape(1),&
                                             &self1%array_shape(2),self1%array_shape(3),4)
         !$omp parallel workshare proc_bind(close)

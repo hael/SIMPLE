@@ -15,11 +15,11 @@ type :: ftiter
     !! including redundant Friedel mates in the negative frequencies of the first dimension
     integer :: clogi_ubounds_all(3) = [0,0,0] !<  In each dimension, the upper bound of the complex image's logical addresses,
     !! including redundant Friedel mates in the negative frequencies of the first dimension
-    integer :: ldim(3)   = [1,1,1] !< logical image dimensions
-    integer :: lfnys(3)  = 0 !< Nyqvist indices
-    integer :: lhps(3)   = 0 !< High-pass indices
-    real    :: dsteps(3) = 0. !< wavelengths of first components
-    real    :: smpd      = 0. !< sampling distance (Angstroms per pixel)
+    integer :: ldim(3)              = [1,1,1] !< logical image dimensions
+    integer :: lfnys(3)             = 0       !< Nyqvist indices
+    integer :: lhps(3)              = 0       !< High-pass indices
+    real    :: dsteps(3)            = 0.      !< wavelengths of first components
+    real    :: smpd                 = 0.      !< sampling distance (Angstroms per pixel)
   contains
     ! CONSTRUCTOR
     procedure :: new

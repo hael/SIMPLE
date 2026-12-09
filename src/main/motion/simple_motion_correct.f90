@@ -26,36 +26,36 @@ private
 
 ! data structures for isotropic correction
 type(image), target, allocatable :: movie_frames_scaled(:) !< scaled movie frames
-real,        allocatable         :: opt_shifts(:,:) !< optimal shifts identified
+real,        allocatable         :: opt_shifts(:,:)        !< optimal shifts identified
 
 ! data structures for patch-based motion correction
 type(motion_patched) :: motion_patch
-real(dp), allocatable :: patched_polyn(:) !< polynomial from patched-based correction
+real(dp), allocatable :: patched_polyn(:)        !< polynomial from patched-based correction
 real(dp), allocatable :: patched_shifts(:,:,:,:) !< shifts from patched-based correction
-real(dp), allocatable :: patched_centers(:,:,:) !< patch centers
+real(dp), allocatable :: patched_centers(:,:,:)  !< patch centers
 
 ! data structures used by both isotropic & patch-based correction
-type(eer_decoder) :: eer !< eer object
+type(eer_decoder) :: eer      !< eer object
 type(image)       :: gain_img !< gain reference image
 real, allocatable :: shifts_toplot(:,:) !< shifts for plotting & parsing
-real, allocatable :: frameweights(:) !< array of frameweights
+real, allocatable :: frameweights(:)    !< array of frameweights
 
 ! module global variables
 type(string) :: patched_shift_fname !< file name for shift plot for patched-based alignment
 integer, allocatable :: pos_outliers(:,:) !< positions of defects & hot pixels
-integer :: nframes                     = 0 !< number of frames used for alignement
-integer :: total_nframes               = 0 !< total number of frames in movie
-integer :: fixed_frame                 = 0 !< fixed frame of reference for isotropic alignment (0,0)
+integer :: nframes                     = 0       !< number of frames used for alignement
+integer :: total_nframes               = 0       !< total number of frames in movie
+integer :: fixed_frame                 = 0       !< fixed frame of reference for isotropic alignment (0,0)
 integer :: ldim(3)                     = [0,0,0] !< logical dimension of frame
 integer :: ldim_scaled(3)              = [0,0,0] !< shrunken logical dimension of frame
-integer :: eer_fraction                = 0 !< number of EER frames within a movie fraction
-real    :: total_dose                  = 0. !< total dose in e/A2
-real    :: dose_per_frame              = 0. !< dose per frame in e/A2
-real    :: hp                          = 0. !< high-pass limit
-real    :: lp                          = 0. !< low-pass limit
-real    :: smpd                        = 0. !< sampling distance
-real    :: smpd_scaled                 = 0. !< sampling distance
-real    :: kV                          = 300. !< acceleration voltage
+integer :: eer_fraction                = 0       !< number of EER frames within a movie fraction
+real    :: total_dose                  = 0.      !< total dose in e/A2
+real    :: dose_per_frame              = 0.      !< dose per frame in e/A2
+real    :: hp                          = 0.      !< high-pass limit
+real    :: lp                          = 0.      !< low-pass limit
+real    :: smpd                        = 0.      !< sampling distance
+real    :: smpd_scaled                 = 0.      !< sampling distance
+real    :: kV                          = 300.    !< acceleration voltage
 logical :: do_scale                    = .false. !< scale or not
 logical :: l_eer                       = .false. !< whether eer format is in use
 logical :: motion_correct_with_patched = .false. !< run patch-based aniso or not
@@ -85,9 +85,9 @@ contains
         use simple_motion_correct_utils, only: eer_scale_movie_convention
         class(parameters), target, intent(in)    :: params
         class(string),             intent(in)    :: movie_stack_fname !< input filename of stack
-        type(ctfparams),           intent(in)    :: ctfvars !< CTF parameters
+        type(ctfparams),           intent(in)    :: ctfvars           !< CTF parameters
         type(image),               intent(inout) :: movie_sum
-        class(string), optional,   intent(in)    :: gainref !< gain reference filename
+        class(string), optional,   intent(in)    :: gainref           !< gain reference filename
         type(image), allocatable :: movie_frames(:)
         real    :: dimo4
         integer :: shp(3), iframe, n_eer_frames, ldim_input(2)
@@ -255,10 +255,10 @@ contains
     subroutine motion_correct_iso( params, movie_stack_fname, ctfvars, bfactor, movie_sum, gainref_fname )
         class(parameters),       intent(in)    :: params
         class(string),           intent(in)    :: movie_stack_fname !< input filename of stack
-        type(ctfparams),         intent(inout) :: ctfvars !< CTF params
-        real,                    intent(in)    :: bfactor !< B-factor
+        type(ctfparams),         intent(inout) :: ctfvars           !< CTF params
+        real,                    intent(in)    :: bfactor           !< B-factor
         type(image),             intent(inout) :: movie_sum
-        class(string), optional, intent(in)    :: gainref_fname !< gain reference filename
+        class(string), optional, intent(in)    :: gainref_fname     !< gain reference filename
         real                      :: ave, sdev, var, minw, maxw, corr
         logical                   :: err_stat
         type(motion_align_hybrid) :: hybrid_srch

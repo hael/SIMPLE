@@ -14,7 +14,7 @@ use simple_image,             only: image
 use simple_rec_lattice,       only: rec_lattice, rec_fft_measured
 use simple_cartesian_fourier, only: gather_packed_window
 use simple_test_utils,        only: assert_true, fix_test_seed
-!$ use omp_lib,          only: omp_get_max_threads, omp_set_num_threads
+!$ use omp_lib,               only: omp_get_max_threads, omp_set_num_threads
 implicit none
 private
 public :: run_all_rec_lattice_tests
@@ -311,7 +311,7 @@ contains
     subroutine test_cube()
         integer,            parameter   :: NTHR(4) = [1, 11, 16, 24]
         class(rec_lattice), allocatable :: lat
-        complex,            allocatable :: cmat(:,:,:), cube(:,:,:), q(:,:,:), cube_ref(:,:,:), plane(:,:), accum(:,:,:), &
+        complex, allocatable :: cmat(:,:,:), cube(:,:,:), q(:,:,:), cube_ref(:,:,:), plane(:,:), accum(:,:,:), &
             &accum_ref(:,:,:)
         real     :: rots(3,3,2), re
         real(dp) :: lhs, rhs

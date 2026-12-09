@@ -149,8 +149,12 @@ See `doc/refactoring_notes/completed/comment_novel_inventory_2026-09-30.md`.
 - No dates, names, commit hashes, run measurements, "used to" narration,
   rejected alternatives, `file.f90:NNN` references or out-of-tree paths in
   code. Git history keeps them; decision logs live in `doc/`.
+- A comment is self-contained: it never refers to another document. No `doc/`
+  path, `.md` name, plan, policy, decision, ruling, section or phase number. Say
+  what the reader of the code needs, in the comment; the documents point at the
+  code, not the code at them.
 - Do not restate a policy note or list what the compiler knows (dependencies,
-  routine lists, field lists); point to the doc instead.
+  routine lists, field lists).
 - When code changes, fix or delete the comments it falsifies. A comment that
   names a switch or path must name one that exists.
 - Never call continuous pose refinement "polish"/"polishing" (names, comments,

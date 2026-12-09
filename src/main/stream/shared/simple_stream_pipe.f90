@@ -43,7 +43,7 @@ public :: stream_pipe
 private
 #include "simple_local_flags.inc"
 
-integer, parameter :: MAX_SEND_RETRIES = 200 ! EAGAIN retries before an unsent frame is dropped
+integer, parameter :: MAX_SEND_RETRIES = 200   ! EAGAIN retries before an unsent frame is dropped
 integer, parameter :: RETRY_SLEEP_US   = 10000 ! pause between EAGAIN retries
 integer, parameter :: READ_CHUNK_BYTES = 65536 ! one read; a pipe holds no more than this by default
 
@@ -52,11 +52,11 @@ type :: stream_pipe
     integer                       :: fd_read             = -1
     integer                       :: fd_write            = -1
     integer                       :: max_frame_bytes     = 0
-    integer                       :: expected_len        = -1 ! payload bytes of the frame being assembled; -1 before its header
-    integer                       :: max_partial_retries = 0 ! EAGAIN retries before a part-written frame is abandoned; 0: no limit
+    integer                       :: expected_len        = -1      ! payload bytes of the frame being assembled; -1 before its header
+    integer                       :: max_partial_retries = 0       ! EAGAIN retries before a part-written frame is abandoned; 0: no limit
     logical                       :: l_broken            = .false. ! a frame was abandoned part-written: sends are dropped until discard
     character(len=:), allocatable :: pending ! bytes read and not yet returned
-    character(len=:), allocatable :: label ! names the channel in diagnostics
+    character(len=:), allocatable :: label   ! names the channel in diagnostics
   contains
     procedure          :: new
     procedure          :: send

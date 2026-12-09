@@ -14,9 +14,9 @@ public :: run_all_kbinterpol_tests
 ! the standard kernel: W = 3, beta = pi sqrt((W/alpha)^2 (alpha - 1/2)^2 - 0.8) = 6.48607653
 real(dp), parameter :: BETA_REF    = 6.48607653051083_dp
 real(dp), parameter :: I0_BETA_REF = 104.94085488702105_dp ! I0(beta), power series to 1e-18
-real(dp), parameter :: SINHC_REF   = 50.5654844798751_dp ! sinh(beta)/beta, the instrument function at 0
+real(dp), parameter :: SINHC_REF   = 50.5654844798751_dp   ! sinh(beta)/beta, the instrument function at 0
 integer,  parameter :: NCOEFF      = 15 ! degree-14 polynomial of apod_fast
-integer,  parameter :: IWINSZ      = 1 ! ceiling(KBWINSZ - 0.5)
+integer,  parameter :: IWINSZ      = 1  ! ceiling(KBWINSZ - 0.5)
 integer,  parameter :: WDIM        = 2 * IWINSZ + 1
 real,     parameter :: FD_STEP     = 1.0e-3
 

@@ -20,9 +20,9 @@ real :: effective_patch_fit_threshold = PATCH_FIT_THRESHOLD
 type :: motion_correct_iter
     private
     ! these image objects are part of the instance to avoid excessive memory re-allocations
-    type(image) :: moviesum, moviesum_corrected
-    type(image) :: moviesum_ctf, pspec_sum, pspec_ctf, img_jpg
-    type(image) :: pspec_half_n_half, thumbnail
+    type(image)  :: moviesum, moviesum_corrected
+    type(image)  :: moviesum_ctf, pspec_sum, pspec_ctf, img_jpg
+    type(image)  :: pspec_half_n_half, thumbnail
     ! these strings are part of the instance for reporting purposes
     type(string) :: moviename, moviename_intg
     type(string) :: moviename_forctf, moviename_thumb

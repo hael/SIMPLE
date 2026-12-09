@@ -6,7 +6,7 @@ use simple_tseries_denoise, only: flex_denoise_imgarr
 use simple_imgarr_utils,    only: dealloc_imgarr
 use simple_rnd,             only: gasdev
 use simple_test_utils,      only: assert_true, assert_false, assert_int, assert_real, set_fixed_seed
-!$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads, omp_get_dynamic, omp_set_dynamic
+!$ use omp_lib,             only: omp_get_max_threads, omp_set_num_threads, omp_get_dynamic, omp_set_dynamic
 implicit none
 private
 public :: run_all_tseries_denoise_tests

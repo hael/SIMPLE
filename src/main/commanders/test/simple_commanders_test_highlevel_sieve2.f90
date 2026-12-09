@@ -22,9 +22,9 @@ contains
         class(commander_test_particle_sieving_2), intent(inout) :: self
         class(cmdline),                           intent(inout) :: cline
         integer, parameter :: NPTCLS           = 2000
-        integer, parameter :: NSTKS            = 20 !< one stack per micrograph, 100 particles each
-        integer, parameter :: NSEED_MICS       = 5 !< the seed's stacks, ended by its particle cap
-        integer, parameter :: NMICS            = 10 !< nmics, which the cap comes before
+        integer, parameter :: NSTKS            = 20  !< one stack per micrograph, 100 particles each
+        integer, parameter :: NSEED_MICS       = 5   !< the seed's stacks, ended by its particle cap
+        integer, parameter :: NMICS            = 10  !< nmics, which the cap comes before
         integer, parameter :: NCLS             = 10
         integer, parameter :: BATCH_NPTCLS     = 300 !< three stacks, so that every batch closes at it
         integer, parameter :: ROUND_NBATCHES   = 2
@@ -34,13 +34,13 @@ contains
         integer, parameter :: NBATCHES         = (NPTCLS - NSEED_PTCLS) / BATCH_NPTCLS
         integer, parameter :: NROUNDS          = (NBATCHES + ROUND_NBATCHES - 1) / ROUND_NBATCHES
         real,    parameter :: SNR              = 0.5
-        real,    parameter :: SHERR_PX         = 6. !< the planted shifts' range (pixels at 2.2 A), the class_student test's
+        real,    parameter :: SHERR_PX         = 6.   !< the planted shifts' range (pixels at 2.2 A), the class_student test's
         real,    parameter :: HALVES_IMBALANCE = 0.05 !< the even/odd partition's own warning bound (IMBALANCE_WARN)
         !> frozen between the p_junk values the fixture network gives the miniature's classes, so both labels occur
         real(dp),           parameter   :: JUNK_THRES     = 0.503d0
-        real,               parameter   :: LPSTOP         = 10. !< coarser than the miniature's class FRCs, so the rounds' cap binds
+        real,               parameter   :: LPSTOP         = 10.  !< coarser than the miniature's class FRCs, so the rounds' cap binds
         real,               parameter   :: FREEZE_CORR    = 0.99 !< below the miniature's class-average correlations, so a round freezes
-        integer,            parameter   :: FREEZE_NROUNDS = 1 !< so that a frozen round keeping the references comes before the last
+        integer,            parameter   :: FREEZE_NROUNDS = 1    !< so that a frozen round keeping the references comes before the last
         character(len=*),   parameter   :: WEIGHTS        = SIMPLE_SOURCE_PATH//'/testdata/cavg_cnn/weights.raw'
         class(parameters),  allocatable :: params, params_run
         class(ptcl_sieve2), allocatable :: sieve

@@ -17,7 +17,7 @@ character(len=*), parameter :: MANIFEST_FNAME         = 'solve3D_manifest.txt'
 character(len=*), parameter :: SIGMA2_FNAME           = 'sigma2_state.bin'
 character(len=*), parameter :: SIGMA2_MAGIC           = 'SIMPLE_SIGMA2_V2'
 character(len=*), parameter :: RUN_ID_KEY             = 'solve3D_run_id' !< projinfo's copy of the manifest's run_id
-integer,          parameter :: SIGMA2_DIGEST_BYTES(2) = [121, 128] !< after the 16-byte magic, word 14 of 8 bytes
+integer,          parameter :: SIGMA2_DIGEST_BYTES(2) = [121, 128]       !< after the 16-byte magic, word 14 of 8 bytes
 
 contains
 

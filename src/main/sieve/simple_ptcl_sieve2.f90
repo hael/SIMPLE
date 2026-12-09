@@ -33,48 +33,48 @@ type :: sieve2_settings
     real(dp)             :: junk_thres     = SIEVE2_JUNK_THRES
     real                 :: round_old_frac = SIEVE2_ROUND_OLD_FRAC
     real                 :: freeze_corr    = SIEVE2_FREEZE_CORR !< above 1 the references never freeze
-    integer              :: nparts         = 0 !< the children's parts; 0 runs them in shared memory
-    real                 :: mskdiam        = 0. !< the mask diameter (A, mskdiam); 0: the seed's solve2D estimates it
+    integer              :: nparts         = 0             !< the children's parts; 0 runs them in shared memory
+    real                 :: mskdiam        = 0.            !< the mask diameter (A, mskdiam); 0: the seed's solve2D estimates it
     real                 :: lpstop         = SIEVE2_LPSTOP !< the alignment's finest low-pass limit (A, lpstop)
-    logical              :: final_restore  = .false. !< restore_cavgs: a frozen last round restores the references
+    logical              :: final_restore  = .false.       !< restore_cavgs: a frozen last round restores the references
     integer, allocatable :: retrain_rounds(:) !< greedy rounds after which the student is trained again (retrain)
 end type sieve2_settings
 
 type :: ptcl_sieve2
     private
     type(sieve2_settings)         :: s
-    type(sp_project), allocatable :: proj !< the work project: the input's rows, owned here
-    type(string)                  :: edir !< the execution directory
-    type(string)                  :: projfile !< the work project's file
+    type(sp_project), allocatable :: proj      !< the work project: the input's rows, owned here
+    type(string)                  :: edir      !< the execution directory
+    type(string)                  :: projfile  !< the work project's file
     type(string)                  :: copy_name !< its name, the name of every step's copy
-    type(string)                  :: weights !< the class-average CNN's weights
+    type(string)                  :: weights   !< the class-average CNN's weights
     type(string)                  :: cavgs, frcs, sigma2, model !< the current artifacts, absolute
-    type(string)                  :: carried !< the carried class sums at the full box, from round 1 on
+    type(string)                  :: carried         !< the carried class sums at the full box, from round 1 on
     real                          :: mskdiam    = 0.
     real                          :: smpd       = 0. !< the particles' and the class averages' sampling (A)
-    integer                       :: box        = 0 !< the full box of the class averages the rounds compare
+    integer                       :: box        = 0  !< the full box of the class averages the rounds compare
     integer                       :: nthr       = 1
     integer                       :: nptcls     = 0
     integer                       :: nbatches   = 0
     integer                       :: nrounds    = 0
-    integer                       :: n_new      = 0 !< particles ingested since the last greedy round
-    integer                       :: nnew_srch  = 0 !< new particles the rounds searched, for the student's agreement
-    integer                       :: nnew_kept  = 0 !< of them, those the search left in the student's class
-    integer                       :: nlab_srch  = 0 !< the new particles searched in rounds with labels
-    integer                       :: nlab_kept  = 0 !< of them, those the search left in the student's class
-    integer                       :: njunk_srch = 0 !< the new particles searched whose predicted class was junk
-    integer                       :: njunk_kept = 0 !< of them, those the search left in the student's class
+    integer                       :: n_new      = 0  !< particles ingested since the last greedy round
+    integer                       :: nnew_srch  = 0  !< new particles the rounds searched, for the student's agreement
+    integer                       :: nnew_kept  = 0  !< of them, those the search left in the student's class
+    integer                       :: nlab_srch  = 0  !< the new particles searched in rounds with labels
+    integer                       :: nlab_kept  = 0  !< of them, those the search left in the student's class
+    integer                       :: njunk_srch = 0  !< the new particles searched whose predicted class was junk
+    integer                       :: njunk_kept = 0  !< of them, those the search left in the student's class
     integer(timer_int_kind)       :: t_run      = 0
-    logical, allocatable          :: sel(:) !< selected in the input
-    logical, allocatable          :: ingested(:) !< classified by the seed or a batch
-    logical, allocatable          :: bad(:) !< the classes the last labelling found junk
-    logical, allocatable          :: pending(:) !< batch particles whose sigma2 records are not seeded yet
-    real(dp), allocatable         :: pjunk(:) !< the last labelling's p_junk, by class
-    integer, allocatable          :: cls_pred(:) !< new particles the student put in a class, over the rounds
-    integer, allocatable          :: cls_kept(:) !< of them, those their first round left there
-    integer, allocatable          :: cls_into(:) !< new particles their first round put in a class
-    integer, allocatable          :: lab_frame(:) !< the labelling's frame by class: 1 junk, 2 junk the CNN's most probable group, 0 neither
-    integer, allocatable          :: ptcl_batch(:) !< 0 the seed, b > 0 batch b, -1 not selected
+    logical,          allocatable :: sel(:)          !< selected in the input
+    logical,          allocatable :: ingested(:)     !< classified by the seed or a batch
+    logical,          allocatable :: bad(:)          !< the classes the last labelling found junk
+    logical,          allocatable :: pending(:)      !< batch particles whose sigma2 records are not seeded yet
+    real(dp),         allocatable :: pjunk(:)        !< the last labelling's p_junk, by class
+    integer,          allocatable :: cls_pred(:)     !< new particles the student put in a class, over the rounds
+    integer,          allocatable :: cls_kept(:)     !< of them, those their first round left there
+    integer,          allocatable :: cls_into(:)     !< new particles their first round put in a class
+    integer,          allocatable :: lab_frame(:)    !< the labelling's frame by class: 1 junk, 2 junk the CNN's most probable group, 0 neither
+    integer,          allocatable :: ptcl_batch(:)   !< 0 the seed, b > 0 batch b, -1 not selected
     logical                       :: exists     = .false.
   contains
     procedure                  :: new

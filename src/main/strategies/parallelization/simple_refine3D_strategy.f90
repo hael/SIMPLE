@@ -50,29 +50,29 @@ type, abstract :: refine3D_strategy
 end type refine3D_strategy
 
 type :: refine3D_bench_state
-    integer(timer_int_kind) :: t_init        = 0
-    integer(timer_int_kind) :: t_model       = 0
-    integer(timer_int_kind) :: t_sigma       = 0
-    integer(timer_int_kind) :: t_sigma_prep  = 0
-    integer(timer_int_kind) :: t_prob        = 0
-    integer(timer_int_kind) :: t_sched       = 0
-    integer(timer_int_kind) :: t_assemble    = 0
-    integer(timer_int_kind) :: t_tot         = 0
-    real(timer_int_kind)    :: rt_init       = 0.
-    real(timer_int_kind)    :: rt_model      = 0.
-    real(timer_int_kind)    :: rt_sigma      = 0.
-    real(timer_int_kind)    :: rt_sigma_prep = 0.
-    real(timer_int_kind)    :: rt_prob       = 0.
-    real(timer_int_kind)    :: rt_sched      = 0.
-    real(timer_int_kind)    :: rt_assemble   = 0.
-    real(timer_int_kind)    :: rt_tot        = 0.
+    integer(timer_int_kind) :: t_init               = 0
+    integer(timer_int_kind) :: t_model              = 0
+    integer(timer_int_kind) :: t_sigma              = 0
+    integer(timer_int_kind) :: t_sigma_prep         = 0
+    integer(timer_int_kind) :: t_prob               = 0
+    integer(timer_int_kind) :: t_sched              = 0
+    integer(timer_int_kind) :: t_assemble           = 0
+    integer(timer_int_kind) :: t_tot                = 0
+    real(timer_int_kind)    :: rt_init              = 0.
+    real(timer_int_kind)    :: rt_model             = 0.
+    real(timer_int_kind)    :: rt_sigma             = 0.
+    real(timer_int_kind)    :: rt_sigma_prep        = 0.
+    real(timer_int_kind)    :: rt_prob              = 0.
+    real(timer_int_kind)    :: rt_sched             = 0.
+    real(timer_int_kind)    :: rt_assemble          = 0.
+    real(timer_int_kind)    :: rt_tot               = 0.
     ! the canonical sigma2 store this iteration updated, and the rows its update replaced
-    integer        :: sigma2_nptcls        = 0
-    integer        :: sigma2_nshells       = 0
-    integer(int64) :: sigma2_nbytes        = 0_int64
-    integer        :: sigma2_nrows_updated = 0
+    integer                 :: sigma2_nptcls        = 0
+    integer                 :: sigma2_nshells       = 0
+    integer(int64)          :: sigma2_nbytes        = 0_int64
+    integer                 :: sigma2_nrows_updated = 0
     ! mean % of the search space scanned, as the convergence check reports it; negative without a check
-    real :: frac_srch = -1.
+    real                    :: frac_srch            = -1.
 end type refine3D_bench_state
 
 ! ======================================================================
@@ -80,12 +80,12 @@ end type refine3D_bench_state
 ! ======================================================================
 
 type, extends(refine3D_strategy) :: refine3D_inmem_strategy
-    type(refine3D_bench_state), private :: bench
-    type(convergence)                   :: conv
-    type(parameters), allocatable       :: params_followup !< the parameters of the continuous followup pass (pose_cont=yes)
-    real, private                       :: requested_trs     = 0.
-    logical, private                    :: requested_doshift = .false.
-    logical                             :: l_sigma
+    type(refine3D_bench_state), private     :: bench
+    type(convergence)                       :: conv
+    type(parameters),           allocatable :: params_followup !< the parameters of the continuous followup pass (pose_cont=yes)
+    real,                       private     :: requested_trs     = 0.
+    logical,                    private     :: requested_doshift = .false.
+    logical                                 :: l_sigma
   contains
     procedure :: initialize         => inmem_initialize
     procedure :: execute_iteration  => inmem_execute_iteration
@@ -107,11 +107,11 @@ type, extends(refine3D_strategy) :: refine3D_distr_strategy
     logical                             :: l_multistates
     logical                             :: l_combine_eo
     ! Prototypes / persistent command lines
-    type(cmdline)     :: cline_rec3D
-    type(cmdline)     :: cline_commit_sigma2
-    type(convergence) :: conv
+    type(cmdline)                       :: cline_rec3D
+    type(cmdline)                       :: cline_commit_sigma2
+    type(convergence)                   :: conv
     ! the master's general toolbox, made on its builder at the first iteration's reprojection model
-    logical :: l_master_tbox = .false.
+    logical                             :: l_master_tbox = .false.
   contains
     procedure :: initialize         => distr_initialize
     procedure :: execute_iteration  => distr_execute_iteration
@@ -1715,8 +1715,8 @@ contains
 
 
     subroutine distr_execute_iteration(self, params, build, cline, converged)
-        use simple_eul_prob_tab_utils, only: merge_prob_readouts, prob_insert_cone, insert_cone_from_fsc, prob_readout
-        !$ use omp_lib,                  only: omp_get_max_threads, omp_set_num_threads
+        use simple_eul_prob_tab_utils,      only: merge_prob_readouts, prob_insert_cone, insert_cone_from_fsc, prob_readout
+        !$ use omp_lib,                     only: omp_get_max_threads, omp_set_num_threads
         use simple_matcher_smpl_and_lplims, only: sample_ptcls4iter3D, master_draws_sample3D, sample_ptcls4prob3D
         class(refine3D_distr_strategy), intent(inout) :: self
         type(parameters),               intent(inout) :: params

@@ -22,27 +22,27 @@ use simple_test_polar_fixture,      only: shift_args
 use simple_test_utils
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_value, ieee_quiet_nan
 use, intrinsic :: iso_fortran_env, only: int64
-!$ use omp_lib, only: omp_get_max_threads, omp_get_num_procs, omp_get_thread_num, omp_set_num_threads
+!$ use omp_lib,                    only: omp_get_max_threads, omp_get_num_procs, omp_get_thread_num, omp_set_num_threads
 implicit none
 private
 public :: run_all_pftc_inplane_tests
 
 ! the phantom: box 64 at 1.3 A, four Gaussian blobs inside a 60 A mask
-integer,          parameter :: BOX            = 64
-real,             parameter :: SMPD           = 1.3
-real,             parameter :: MSKDIAM        = 60.
-real,             parameter :: LP_LOW         = 8.
-real,             parameter :: LP_FULL        = 2.7
-real,             parameter :: TRS            = 5.
-character(len=*), parameter :: PHANTOM_FILE   = 'pftc_inplane_phantom.mrc'
-integer,          parameter :: NBLOBS         = 4
-real,             parameter :: CTRS(3,NBLOBS) = reshape([&
+integer,          parameter :: BOX          = 64
+real,             parameter :: SMPD         = 1.3
+real,             parameter :: MSKDIAM      = 60.
+real,             parameter :: LP_LOW       = 8.
+real,             parameter :: LP_FULL      = 2.7
+real,             parameter :: TRS          = 5.
+character(len=*), parameter :: PHANTOM_FILE = 'pftc_inplane_phantom.mrc'
+integer,          parameter :: NBLOBS       = 4
+real, parameter :: CTRS(3,NBLOBS) = reshape([&
     &-9.0, -5.0,  3.0, &
     & 7.0,  8.0, -5.0, &
     & 0.0,-10.0, -8.0, &
     & 5.0, -3.0, 10.0], [3,NBLOBS])
-real,             parameter :: SIGMAS(NBLOBS) = [3.5, 4.0, 3.0, 3.8]
-real,             parameter :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
+real, parameter :: SIGMAS(NBLOBS) = [3.5, 4.0, 3.0, 3.8]
+real, parameter :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
 ! the truth pose of the particle relative to the reference
 real, parameter :: TRUTH_ANGLE    = 37.
 real, parameter :: TRUTH_SHIFT(2) = [2., -1.5]

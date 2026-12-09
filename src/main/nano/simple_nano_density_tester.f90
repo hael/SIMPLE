@@ -7,18 +7,18 @@ submodule (simple_nano_density) simple_nano_density_tester
 use simple_test_utils,                only: assert_true, assert_int, assert_real, set_fixed_seed
 use simple_rnd,                       only: gasdev
 use simple_test_nano_density_fixture, only: rendered_transfer, notch_kernel, render_notch
-!$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+!$ use omp_lib,                       only: omp_get_max_threads, omp_set_num_threads
 implicit none
 #include "simple_local_flags.inc"
 
-integer, parameter :: BOX     = 88 ! the particle box, 31.5 A
+integer, parameter :: BOX     = 88    ! the particle box, 31.5 A
 real,    parameter :: SMPD    = 0.358
 real,    parameter :: DNN     = 2.75
-integer, parameter :: NSHELL  = 3 ! cuboctahedron of 147 atoms
-real,    parameter :: HAMP    = 0.6 ! the transfer the particles are rendered with: 1 - HAMP exp(-HBFAC s**2/4)
+integer, parameter :: NSHELL  = 3     ! cuboctahedron of 147 atoms
+real,    parameter :: HAMP    = 0.6   ! the transfer the particles are rendered with: 1 - HAMP exp(-HBFAC s**2/4)
 real,    parameter :: HBFAC   = 200.
 real,    parameter :: DS_FINE = 0.005 ! shells of the notch table that stands for the known transfer, 1/A
-real,    parameter :: DS_MEAS = 0.02 ! shells of the measured transfer, 1/A (the module's)
+real,    parameter :: DS_MEAS = 0.02  ! shells of the measured transfer, 1/A (the module's)
 ! with the transfer measured (ruling 5 of atomic_density_model.md, 2026-10-26): the curve within T_TOL of the rendered
 ! one where the atoms have power, ln S and ln B_p within MEAS_SCALE_TOL of the truth in the gauge (the scale is a soft
 ! direction once the curve is measured: the measurement's own noise moves it by about 4% at 147 atoms)
@@ -34,7 +34,7 @@ real, parameter :: BP              = 28.
 real, parameter :: PEAK_SNR        = 40.
 real, parameter :: CORR_SD         = 0.23
 real, parameter :: INT_SCATTER_IN  = 0.015 ! intrinsic scatter of ln I, fully coordinated atoms (real maps 0.03)
-real, parameter :: INT_SCATTER_OUT = 0.03 ! the same at the surface (real maps 0.06)
+real, parameter :: INT_SCATTER_OUT = 0.03  ! the same at the surface (real maps 0.06)
 
 contains
 

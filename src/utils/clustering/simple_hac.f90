@@ -16,23 +16,23 @@ private
 
 type hac
     private
-    integer               :: N          = 0 !< nr of data entries
-    integer               :: nclust     = 0 !< nr of clusters at which merging stops (0: threshold stop)
-    integer               :: nclust_out = 0 !< nr of clusters the last cluster call formed
-    integer               :: nmerge     = 0 !< nr of merges of the last cluster call
-    real(dp)              :: thres      = 0._dp !< largest linkage distance that merges (threshold stop)
-    real(dp)              :: wmin       = 0._dp !< minimum cluster weight under the count stop (0: none)
+    integer               :: N          = 0       !< nr of data entries
+    integer               :: nclust     = 0       !< nr of clusters at which merging stops (0: threshold stop)
+    integer               :: nclust_out = 0       !< nr of clusters the last cluster call formed
+    integer               :: nmerge     = 0       !< nr of merges of the last cluster call
+    real(dp)              :: thres      = 0._dp   !< largest linkage distance that merges (threshold stop)
+    real(dp)              :: wmin       = 0._dp   !< minimum cluster weight under the count stop (0: none)
     logical               :: l_complete = .false. !< complete linkage, else average
-    real(dp), allocatable :: D(:,:) !< private distance matrix
-    real(dp), allocatable :: dlink(:,:) !< linkage distance between clusters (active rows/columns)
-    integer, allocatable  :: rep(:) !< cluster of every entry, named by its smallest member index
-    integer, allocatable  :: csize(:) !< population of the cluster named by an entry
-    logical, allocatable  :: active(:) !< entry names a cluster that still exists
-    logical, allocatable  :: incl(:) !< entry may merge (the mask)
-    real(dp), allocatable :: w(:) !< weight of every entry (1 without weights)
-    real(dp), allocatable :: cmass(:) !< summed weight of the cluster named by an entry
-    integer, allocatable  :: hpairs(:,:) !< (2,N-1) clusters joined at each merge, smaller name first
-    real(dp), allocatable :: heights(:) !< (N-1) linkage distance of each merge
+    real(dp), allocatable :: D(:,:)      !< private distance matrix
+    real(dp), allocatable :: dlink(:,:)  !< linkage distance between clusters (active rows/columns)
+    integer,  allocatable :: rep(:)      !< cluster of every entry, named by its smallest member index
+    integer,  allocatable :: csize(:)    !< population of the cluster named by an entry
+    logical,  allocatable :: active(:)   !< entry names a cluster that still exists
+    logical,  allocatable :: incl(:)     !< entry may merge (the mask)
+    real(dp), allocatable :: w(:)        !< weight of every entry (1 without weights)
+    real(dp), allocatable :: cmass(:)    !< summed weight of the cluster named by an entry
+    integer,  allocatable :: hpairs(:,:) !< (2,N-1) clusters joined at each merge, smaller name first
+    real(dp), allocatable :: heights(:)  !< (N-1) linkage distance of each merge
     logical               :: exists     = .false. !< to indicate existence
   contains
     procedure          :: new
@@ -54,12 +54,12 @@ contains
     !!          past nclust until every unmasked cluster weighs at least min_weight
     subroutine new( self, N, D, linkage, nclust, thres, mask, weights, min_weight )
         class(hac),         intent(inout) :: self
-        integer,            intent(in)    :: N ! # data entries
-        real(dp),           intent(in)    :: D(N,N) ! distance matrix
-        character(len=*),   intent(in)    :: linkage ! 'average' | 'complete'
-        integer, optional,  intent(in)    :: nclust ! # clusters to form
-        real(dp), optional, intent(in)    :: thres ! largest linkage distance that merges
-        logical, optional,  intent(in)    :: mask(N) ! .false. entries stay singletons
+        integer,            intent(in)    :: N          ! # data entries
+        real(dp),           intent(in)    :: D(N,N)     ! distance matrix
+        character(len=*),   intent(in)    :: linkage    ! 'average' | 'complete'
+        integer, optional,  intent(in)    :: nclust     ! # clusters to form
+        real(dp), optional, intent(in)    :: thres      ! largest linkage distance that merges
+        logical, optional,  intent(in)    :: mask(N)    ! .false. entries stay singletons
         real(dp), optional, intent(in)    :: weights(N) ! weight of every entry
         real(dp), optional, intent(in)    :: min_weight ! minimum cluster weight
         call self%kill
@@ -104,7 +104,7 @@ contains
     subroutine cluster( self, medoids, labels )
         class(hac),           intent(inout) :: self
         integer, allocatable, intent(inout) :: medoids(:) !< medoid of every cluster
-        integer, allocatable, intent(inout) :: labels(:) !< cluster labels, 1 the most populated
+        integer, allocatable, intent(inout) :: labels(:)  !< cluster labels, 1 the most populated
         if( .not. self%exists ) THROW_HARD('object does not exist; cluster')
         if( allocated(medoids) ) deallocate(medoids)
         if( allocated(labels)  ) deallocate(labels)

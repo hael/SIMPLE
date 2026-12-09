@@ -14,7 +14,7 @@ use simple_syslib,                 only: file_exists
 use simple_timer,                  only: tic, toc, timer_int_kind
 use simple_hhcnn,                  only: hhcnn, hhcnn_profile
 use simple_polar_feats,            only: polar_feats, polar_feat
-!$ use omp_lib,          only: omp_get_max_threads
+!$ use omp_lib,                    only: omp_get_max_threads
 implicit none
 
 public :: polar_student, polar_student_header, student_train_profile, polar_student_targets, teacher_rot_bin
@@ -23,10 +23,10 @@ private
 #include "simple_local_flags.inc"
 
 integer,  parameter :: RECORD_CHUNK  = 1024 !< the header reader's unit: a record of any length is read in pieces of this many characters
-integer,  parameter :: BATCH_MAX     = 256 !< the batch: a sixteenth of the training rows within these bounds
+integer,  parameter :: BATCH_MAX     = 256  !< the batch: a sixteenth of the training rows within these bounds
 integer,  parameter :: BATCH_MIN     = 16
 integer,  parameter :: BATCH_FRAC    = 16
-integer,  parameter :: MAX_EXTRA     = 64 !< the header keys the core leaves to its owner
+integer,  parameter :: MAX_EXTRA     = 64   !< the header keys the core leaves to its owner
 real(sp), parameter :: LEARNING_RATE = 1.e-3
 real(sp), parameter :: WEIGHT_DECAY  = 1.e-5
 
@@ -48,8 +48,8 @@ type :: polar_student_header
     integer(int64)                :: seed           = 0_int64, selection_hash = 0_int64
     logical                       :: with_ctf = .true.
     character(len=:), allocatable :: weights_file, holdout_rule, teacher_project, readout
-    real(sp), allocatable         :: wk(:,:)
-    type(string), allocatable     :: keys(:), vals(:)
+    real(sp),         allocatable :: wk(:,:)
+    type(string),     allocatable :: keys(:), vals(:)
   contains
     procedure :: read => header_read
     procedure :: kill => header_kill
@@ -58,15 +58,15 @@ end type polar_student_header
 type :: polar_student
     private
     ! the geometry, the band, the classes
-    integer                  :: pftsz    = 0, pftsz_net = 0, nrots = 0, nk = 0, kfromto(2) = 0, box = 0, box_crop = 0, width = 0
-    integer                  :: nclass   = 0, nweights = 0
-    real(sp)                 :: lp       = 0., smpd = 0., mskdiam = 0.
-    logical                  :: with_ctf = .true.
-    logical                  :: l_refl   = .true. !< the classes score the reflected map too (the pose student's mirror pairs)
-    logical                  :: l_lse    = .false. !< the log-sum-exp readout: a class's logit is its in-plane marginal
-    real(sp), allocatable    :: wk(:,:) !< (kfromto(1):kfromto(2), 2) the frozen shell weights per half
-    type(polar_feats)        :: feats
-    type(hhcnn), allocatable :: net
+    integer                       :: pftsz    = 0, pftsz_net = 0, nrots = 0, nk = 0, kfromto(2) = 0, box = 0, box_crop = 0, width = 0
+    integer                       :: nclass   = 0, nweights = 0
+    real(sp)                      :: lp       = 0., smpd = 0., mskdiam = 0.
+    logical                       :: with_ctf       = .true.
+    logical                       :: l_refl         = .true.  !< the classes score the reflected map too (the pose student's mirror pairs)
+    logical                       :: l_lse          = .false. !< the log-sum-exp readout: a class's logit is its in-plane marginal
+    real(sp),         allocatable :: wk(:,:) !< (kfromto(1):kfromto(2), 2) the frozen shell weights per half
+    type(polar_feats)             :: feats
+    type(hhcnn),      allocatable :: net
     ! the teacher and the training record
     real(sp)                      :: prob_beta      = 0.
     real(sp)                      :: shift_aug_px   = 0.
@@ -74,7 +74,7 @@ type :: polar_student
     integer(int64)                :: seed           = 0_int64
     integer                       :: nptcls_train   = 0, nheldout = 0, batch_size = 0, epochs_run = 0, best_epoch = 0
     real(sp)                      :: loss_train     = 0., loss_held = 0., mode_held = 0., time_train_s = 0.
-    real(dp)                      :: rt_assemble    = 0.d0 !< the last training's batch assembly (wall seconds)
+    real(dp)                      :: rt_assemble    = 0.d0             !< the last training's batch assembly (wall seconds)
     real(sp)                      :: conf_threshold = 0., conf_fraction = 0., heldout_seeded = 0., heldout_recovered = 0. !< the confidence threshold (0: none), the declared fraction above it, the held-out fraction seeded and, of the seeded, recovered
     integer(int64)                :: selection_hash = 0_int64
     character(len=:), allocatable :: teacher_project, holdout_rule

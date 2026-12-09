@@ -17,13 +17,13 @@ private
 !> one per thread; the shift maps on the calculator are set up once before the parallel region (setup_shiftmap_srch)
 type :: class_student_align
     private
-    class(builder), pointer :: b_ptr  => null()
-    type(shiftmap_srch)     :: smap
-    real, allocatable       :: vals(:) !< a class's objective over the rotations at the stored shift
-    real, allocatable       :: corrs0(:) !< per class of the list: the stored shift's best score
-    integer, allocatable    :: irots0(:) !< and its rotation
-    integer                 :: nmax   = 0 !< the longest list align takes
-    logical                 :: exists = .false.
+    class(builder), pointer     :: b_ptr  => null()
+    type(shiftmap_srch)         :: smap
+    real,           allocatable :: vals(:)    !< a class's objective over the rotations at the stored shift
+    real,           allocatable :: corrs0(:)  !< per class of the list: the stored shift's best score
+    integer,        allocatable :: irots0(:)  !< and its rotation
+    integer                     :: nmax   = 0 !< the longest list align takes
+    logical                     :: exists = .false.
   contains
     procedure :: new
     procedure :: align

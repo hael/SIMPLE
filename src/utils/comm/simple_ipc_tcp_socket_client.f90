@@ -15,7 +15,7 @@ use simple_ipc_tcp_socket_helpers, only: c_pollfd, fd_is_healthy, TCP_MAX_MSG
 implicit none
 
 integer, parameter, public  :: TCP_MAX_RETRIES = 5
-integer, parameter, public  :: TCP_TIMEOUT_MS  = 1000 ! 1 second timeout for connect/send/recv operations
+integer, parameter, public  :: TCP_TIMEOUT_MS  = 1000    ! 1 second timeout for connect/send/recv operations
 logical, parameter, private :: DEBUG           = .false. ! Debug flag
 
 public :: ipc_tcp_socket_client

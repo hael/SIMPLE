@@ -19,7 +19,7 @@ private
 
 integer,          parameter :: ROWS_TILE   = 64 !< particles a tile of the engine
 integer,          parameter :: THREADGROUP = 64
-integer,          parameter :: SUMS_BLOCK  = 4 !< the sums' kernel: a thread's block of particles and of reference rows
+integer,          parameter :: SUMS_BLOCK  = 4  !< the sums' kernel: a thread's block of particles and of reference rows
 character(len=1), parameter :: NL          = achar(10)
 ! the draw's target is never below the smallest real. The host's rules the kernel takes with it are the defs
 ! modules': the distances' ceiling, the invalid distance and the bound below which one is valid
@@ -128,13 +128,13 @@ character(len=*), parameter :: CUDA_P  = 'float dp = fmaf(raw[base + pick], w, 1
 
 type :: pftc_rows_mlx
     private
-    type(mlx_custom_kernel) :: sums_kernel !< each pair's sums over the band
-    type(mlx_custom_kernel) :: kernel !< each pair's draw from its row
-    type(mlx_array)         :: par !< the kernel's constants
+    type(mlx_custom_kernel) :: sums_kernel  !< each pair's sums over the band
+    type(mlx_custom_kernel) :: kernel       !< each pair's draw from its row
+    type(mlx_array)         :: par          !< the kernel's constants
     type(mlx_array)         :: half_weights !< (pftsz+1, 1, 1): what each bin of a half spectrum counts in the real transform
     integer                 :: pftsz  = 0
     integer                 :: nrots  = 0
-    integer                 :: rt     = 0 !< references a tile
+    integer                 :: rt     = 0   !< references a tile
     logical                 :: exists = .false.
   contains
     procedure :: new

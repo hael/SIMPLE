@@ -11,7 +11,7 @@ use simple_image,          only: image, unmemoize_mask_coords
 use simple_atoms,          only: atoms, parse_element_list
 use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
 use simple_cmdline,        only: cmdline
-!$ use omp_lib,    only: omp_get_max_threads, omp_set_num_threads
+!$ use omp_lib,            only: omp_get_max_threads, omp_set_num_threads
 implicit none
 private
 public :: run_all_atoms_tests
@@ -551,7 +551,7 @@ contains
     ! pseudo-atom symbols, a selector inside a list and a list of fewer than two symbols are rejected, without stopping
     subroutine test_parse_element_list()
         character(len=2), allocatable :: syms(:)
-        character(len=*), parameter   :: REJECTED(7) = [character(len=9) :: 'Pt,Pt', 'Pt,', ',Pt', 'Pt,Xx', 'Pt,X1',&
+        character(len=*), parameter :: REJECTED(7) = [character(len=9) :: 'Pt,Pt', 'Pt,', ',Pt', 'Pt,Xx', 'Pt,X1',&
             &'CdSeW,Pt', 'Pt,Pt2']
         character(len=5) :: selector
         type(string)     :: errmsg

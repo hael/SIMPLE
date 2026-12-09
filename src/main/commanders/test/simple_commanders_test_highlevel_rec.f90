@@ -67,10 +67,10 @@ contains
         integer, parameter :: MRES_ITS(2) = [2, 5]
         ! stage 14: the line-partial inner product at a production-size box; DOT_RELTOL is twice the largest
         ! relative error of a calibration over 40 seeds (ceiling 1e-6), judged on three seeds outside it
-        integer, parameter   :: DOT_BOX = 128, DOT_TEAM = 4
-        integer, parameter   :: DOT_SEEDS(3)      = [45, 46, 47]
-        real,    parameter   :: DOT_RELTOL        = 2.2e-9
-        real,    parameter   :: CTRS(3,NBLOBS) = reshape([&
+        integer, parameter :: DOT_BOX = 128, DOT_TEAM = 4
+        integer, parameter :: DOT_SEEDS(3) = [45, 46, 47]
+        real,    parameter :: DOT_RELTOL   = 2.2e-9
+        real, parameter :: CTRS(3,NBLOBS) = reshape([&
             &-5.0,-3.0, 2.0,&
             &4.0, 5.0,-3.0,&
             &0.0,-6.0,-5.0,&
@@ -1246,7 +1246,7 @@ contains
         use simple_image,            only: image
         use simple_timer,            only: clock_count, clock_seconds_since
         use simple_rnd,              only: unset_run_seed
-        !$ use omp_lib,               only: omp_get_max_threads, omp_set_num_threads
+        !$ use omp_lib,              only: omp_get_max_threads, omp_set_num_threads
         class(commander_test_rec3D_precond_bench), intent(inout) :: self
         class(cmdline),                            intent(inout) :: cline
         character(len=*), parameter :: BENCH_TSV    = 'rec3D_precond_bench.tsv'
@@ -1255,10 +1255,10 @@ contains
         character(len=*), parameter :: SYSTEMS_TXT  = 'rec_precond_systems.txt'
         character(len=*), parameter :: PROVENANCE   = 'rec3D_precond_bench'
         character(len=5), parameter :: VIEW_SETS(3) = ['dense', 'cone ', 'tilt ']
-        real,             parameter :: SMPD         = 1.5 !< A
-        real,             parameter :: MSKFRAC      = 0.4 !< support radius over the box, beyond the phantoms
-        real,             parameter :: SNR          = 0.1 !< signal-to-noise power ratio of a plane over its disk
-        integer,          parameter :: NPREC_REPS   = 5 !< timed preconditioner applications, their median reported
+        real,             parameter :: SMPD         = 1.5    !< A
+        real,             parameter :: MSKFRAC      = 0.4    !< support radius over the box, beyond the phantoms
+        real,             parameter :: SNR          = 0.1    !< signal-to-noise power ratio of a plane over its disk
+        integer,          parameter :: NPREC_REPS   = 5      !< timed preconditioner applications, their median reported
         integer,          parameter :: BENCH_SEED   = 20261128
         integer,          parameter :: MAXARGS      = 1024
         integer,          parameter :: KS(2)        = [2, 5] !< production's budget, and five; never ten or more (overfitting)

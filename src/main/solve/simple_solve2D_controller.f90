@@ -35,7 +35,7 @@ integer,          parameter :: NSAMPLE_DEFAULT_2D     = 200000
 integer,          parameter :: COVERAGE_NITS_CAP      = 10
 character(len=3), parameter :: EO_STAGE               = 'yes'
 ! Stage omission: a stage whose planned limit the class averages already resolve past is omitted
-integer, parameter :: SKIP_MIN_STAGE       = 2 ! never the first two stages (the second is the centring stage)
+integer, parameter :: SKIP_MIN_STAGE       = 2   ! never the first two stages (the second is the centring stage)
 real,    parameter :: FRC05_SKIP_PTCL_FRAC = 0.5 ! the fraction of the particles whose classes must resolve past the limit at FRC=0.5
 
 ! convenience type
@@ -501,7 +501,7 @@ contains
     !! population fraction in classes past lp. A class with pop < 1 is left out; 0 without a populated class.
     subroutine frc05_ptcl_quantile( res05s, pops, frac, res05_q, lp, frac_past )
         real,           intent(in)  :: res05s(:) !< FRC=0.5 resolution per class (A)
-        integer,        intent(in)  :: pops(:) !< population per class
+        integer,        intent(in)  :: pops(:)   !< population per class
         real,           intent(in)  :: frac
         real,           intent(out) :: res05_q
         real, optional, intent(in)  :: lp
@@ -588,7 +588,7 @@ contains
         type(stage_params), intent(in) :: stage_parms(:)
         integer,            intent(in) :: istage, start_stage, stop_stage
         real,               intent(in) :: res05_hist(:) !< the quantile at the ends of the executed stages, in order
-        integer,            intent(in) :: nhist !< # stages executed so far
+        integer,            intent(in) :: nhist         !< # stages executed so far
         logical, optional,  intent(in) :: sigma2_anneal
         l_behind = .false.
         if( present(sigma2_anneal) )then

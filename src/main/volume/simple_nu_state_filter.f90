@@ -31,8 +31,8 @@ type nu_iteration_display
 end type nu_iteration_display
 
 type nu_state_filter_timings
-    real(timer_int_kind) :: envmask = 0.
-    real(timer_int_kind) :: filter  = 0.
+    real(timer_int_kind) :: envmask    = 0.
+    real(timer_int_kind) :: filter     = 0.
     ! the filter's own split (simple_nu_filter, get_nu_filter_timings)
     real(timer_int_kind) :: filtering  = 0.
     real(timer_int_kind) :: objective  = 0.
@@ -68,7 +68,7 @@ contains
         class(string),                           intent(in)    :: volname, eonames(2)
         real,                                    intent(out)   :: align_lp
         type(nu_state_filter_timings), optional, intent(inout) :: timings
-        class(image), optional,                  intent(in)    :: base_support !< the support that constrained the base pair (PCG)
+        class(image), optional,                  intent(in)    :: base_support       !< the support that constrained the base pair (PCG)
         logical, optional,                       intent(in)    :: l_base_constrained !< the base pair was solved on base_support, not the sphere
         character(len=*), optional,              intent(out)   :: support_kind
         type(nu_iteration_display), optional,    intent(in)    :: display

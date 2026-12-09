@@ -11,15 +11,15 @@ private
 
 type sym
     private
-    type(oris)                    :: e_sym !< symmetry eulers
+    type(oris)                    :: e_sym      !< symmetry eulers
     character(len=3), allocatable :: subgrps(:) !< subgroups
-    real                          :: eullims(3,2)        = 0. !< euler angles limits (asymetric unit, including mirrors)
-    real                          :: eullims_nomirr(3,2) = 0. !< euler angles limits (asymetric unit, excluding mirrors)
-    integer                       :: n                   = 1 !< # symmetry ops
-    integer                       :: ncsym               = 1 !< num of order C sym
-    integer                       :: ndsym               = 1 !< num of order D sym
-    integer                       :: t_or_o              = 0 !< tetahedral or octahedral symmetry
-    character(len=3)              :: pgrp                = 'c1' !< point-group symmetry
+    real                          :: eullims(3,2)        = 0.      !< euler angles limits (asymetric unit, including mirrors)
+    real                          :: eullims_nomirr(3,2) = 0.      !< euler angles limits (asymetric unit, excluding mirrors)
+    integer                       :: n                   = 1       !< # symmetry ops
+    integer                       :: ncsym               = 1       !< num of order C sym
+    integer                       :: ndsym               = 1       !< num of order D sym
+    integer                       :: t_or_o              = 0       !< tetahedral or octahedral symmetry
+    character(len=3)              :: pgrp                = 'c1'    !< point-group symmetry
     logical                       :: c_or_d              = .false. !< c- or d-symmetry
   contains
     ! constructor
@@ -297,7 +297,7 @@ contains
     !>  \brief  is a symmetry adaptor
     subroutine apply_ori( self, e_in, symop, e_sym )
         class(sym), intent(in)    :: self
-        class(ori), intent(in)    :: e_in !< orientation object
+        class(ori), intent(in)    :: e_in  !< orientation object
         integer,    intent(in)    :: symop !< index of sym operation
         type(ori),  intent(inout) :: e_sym
         type(ori) :: e_symop, e_tmp
@@ -323,7 +323,7 @@ contains
     !>  \brief  is a symmetry adaptor
     subroutine apply2all( self, e_in, symop )
         class(sym),  intent(inout) :: self
-        class(oris), intent(inout) :: e_in !< orientations object
+        class(oris), intent(inout) :: e_in  !< orientations object
         integer,     intent(in)    :: symop !< index of sym operation
         type(ori) :: o, o2
         integer   :: i
@@ -374,10 +374,10 @@ contains
     !>          orientation between two orientations
     subroutine sym_dists_ori( self, oref, oasym, osym, euldist, inplrotdist )
         class(sym), intent(inout) :: self
-        class(ori), intent(in)    :: oref !< is the untouched reference
-        class(ori), intent(in)    :: oasym !< is the orientation determined within asymmetric unit
-        class(ori), intent(inout) :: osym !< symmetry-equivalent representative minimizing in-plane tie distance
-        real,       intent(out)   :: euldist !< minimum Euler distance across symmetry operations
+        class(ori), intent(in)    :: oref        !< is the untouched reference
+        class(ori), intent(in)    :: oasym       !< is the orientation determined within asymmetric unit
+        class(ori), intent(inout) :: osym        !< symmetry-equivalent representative minimizing in-plane tie distance
+        real,       intent(out)   :: euldist     !< minimum Euler distance across symmetry operations
         real,       intent(out)   :: inplrotdist !< in-plane distance for osym
         type(ori) :: o
         real      :: dist, inpldist
@@ -422,7 +422,7 @@ contains
         class(sym), intent(in)    :: self
         real,       intent(in)    :: euls_ref(3), euls_asym(3)
         real,       intent(inout) :: euls_sym(3) !< symmetry-equivalent representative minimizing in-plane tie distance
-        real,       intent(out)   :: euldist !< minimum Euler distance across symmetry operations
+        real,       intent(out)   :: euldist     !< minimum Euler distance across symmetry operations
         real,       intent(out)   :: inplrotdist !< in-plane distance for euls_sym
         real    :: euls(3), dist, inpldist
         integer :: isym
@@ -620,10 +620,10 @@ contains
     !>  apply symmetry orientations with shift
     subroutine apply_sym_with_shift( self, os, symaxis_ori, shvec, state )
         class(sym),        intent(inout) :: self
-        class(oris),       intent(inout) :: os !< output orientations
+        class(oris),       intent(inout) :: os          !< output orientations
         class(ori),        intent(in)    :: symaxis_ori !< input orientations
-        real,              intent(in)    :: shvec(3) !< shift vector
-        integer, optional, intent(in)    :: state !< current state
+        real,              intent(in)    :: shvec(3)    !< shift vector
+        integer, optional, intent(in)    :: state       !< current state
         type(ori) :: o
         integer   :: i, s
         if( present(state) )then
@@ -684,7 +684,7 @@ contains
     !! of each other to create more complex search spaces
     subroutine nearest_proj_neighbors_thres( self, os_asym_unit, o, euldist_thres, lnns )
         class(sym), intent(inout) :: self
-        type(oris), intent(inout) :: os_asym_unit !< sampled orientations from assymetric unit, eg from spiral with symmetry
+        type(oris), intent(inout) :: os_asym_unit  !< sampled orientations from assymetric unit, eg from spiral with symmetry
         class(ori), intent(in)    :: o
         real,       intent(in)    :: euldist_thres ! in degrees
         logical,    intent(inout) :: lnns(os_asym_unit%get_noris())
@@ -721,7 +721,7 @@ contains
         class(sym), intent(inout) :: self
         type(oris), intent(inout) :: os_asym_unit !< sampled orientations from assymetric unit, eg from spiral with symmetry
         class(ori), intent(in)    :: o
-        integer,    intent(in)    :: nnn !< number of nearest neighbors
+        integer,    intent(in)    :: nnn          !< number of nearest neighbors
         logical,    intent(inout) :: lnns(os_asym_unit%get_noris())
         real      :: dists(os_asym_unit%get_noris())
         integer   :: i, isym, inds(os_asym_unit%get_noris())
@@ -754,7 +754,7 @@ contains
     !>  \brief  is for retrieving nearest symmetry neighbours in an assymetric set of projection directions
     subroutine nearest_sym_neighbors( self, asym_os, nnmat )
         class(sym),           intent(inout) :: self
-        type(oris),           intent(inout) :: asym_os !< C1 projection directions
+        type(oris),           intent(inout) :: asym_os    !< C1 projection directions
         integer, allocatable, intent(inout) :: nnmat(:,:) !< nearest-neighbour matrix
         real, allocatable :: dists(:)
         type(ori) :: oasym, osym, oj
@@ -1150,7 +1150,7 @@ contains
 
         !> get even symmetry
         subroutine getevensym( cstr, o )
-            integer,          intent(in) :: o !< order
+            integer,          intent(in) :: o    !< order
             character(len=1), intent(in) :: cstr !< sym type
             integer :: i
             do i=2,o
@@ -1170,7 +1170,7 @@ contains
         function fmtsymstr( symtype, iord ) result( ostr )
             character(len=1), intent(in) :: symtype
             integer,          intent(in) :: iord !< order
-            character(len=2) :: ord !< temp
+            character(len=2) :: ord  !< temp
             character(len=3) :: ostr !< formatted output
             write(ord,'(I2)') iord
             write(ostr,'(A1,A2)') symtype, adjustl(ord)

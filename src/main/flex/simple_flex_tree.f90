@@ -18,14 +18,14 @@ integer, parameter :: TREE_UNASSESSED = 0, TREE_SPLIT = 1, TREE_MERGE = 2, TREE_
 type :: flex_tree_model
     type(string)              :: name, project_file, embedding_file
     type(string)              :: mean_file, mask_file, noise_file
-    type(string)              :: mean_scale_file ! optional scale applied to mean_file for this fit
+    type(string)              :: mean_scale_file         ! optional scale applied to mean_file for this fit
     type(string), allocatable :: basis_files(:)
-    type(string)              :: weights_file ! state-weight manifest, distinct from latent coefficients
-    type(string)              :: targets_file ! state coordinates, bandwidths and effective populations
+    type(string)              :: weights_file            ! state-weight manifest, distinct from latent coefficients
+    type(string)              :: targets_file            ! state coordinates, bandwidths and effective populations
     type(string)              :: provenance_file
     type(string), allocatable :: diagnostics(:)
     integer                   :: ncomp         = 0, box = 0
-    real                      :: smpd          = 0. ! working lattice; zero box/smpd means not recorded
+    real                      :: smpd          = 0.      ! working lattice; zero box/smpd means not recorded
     logical                   :: unit_noise    = .false. ! true records the unit-spectrum fallback
     integer(int64)            :: layout_digest = 0_int64 ! zero means not recorded
 end type flex_tree_model
@@ -37,17 +37,17 @@ type :: flex_tree_decision
     type(string), allocatable :: reports(:)
     logical                   :: has_merge_stats = .false.
     real(dp)                  :: merge_d2        = 0._dp, merge_z = 0._dp
-    real(dp), allocatable     :: child_populations(:) ! get_children() order
+    real(dp),     allocatable :: child_populations(:) ! get_children() order
 end type flex_tree_decision
 
 ! Copyable payload: absent fields describe results that have not been produced.
 ! Explicit maps describe this node's result (including an aggregate); otherwise use the project registry.
 type :: flex_tree_node
     type(string)                          :: name, project_file
-    integer, allocatable                  :: project_states(:) ! absent/empty selects the whole node project
+    integer,                  allocatable :: project_states(:)     ! absent/empty selects the whole node project
     type(string)                          :: map_file, even_file, odd_file, mask_file, fsc_file
-    type(string), allocatable             :: map_metadata_files(:) ! support/provenance sidecars
-    type(flex_tree_model), allocatable    :: models(:)
+    type(string),             allocatable :: map_metadata_files(:) ! support/provenance sidecars
+    type(flex_tree_model),    allocatable :: models(:)
     type(flex_tree_decision), allocatable :: decision
 end type flex_tree_node
 

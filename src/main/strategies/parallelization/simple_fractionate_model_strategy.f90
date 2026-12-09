@@ -57,7 +57,7 @@ type, extends(fractionate_model_strategy) :: fractionate_model_distr_strategy
     type(qsys_env)           :: qenv
     type(chash)              :: job_descr
     type(chash), allocatable :: part_params(:)
-    integer, allocatable     :: parts(:,:)
+    integer,     allocatable :: parts(:,:)
     integer                  :: nmovies  = 0
     logical                  :: skip_run = .false.
   contains
@@ -707,7 +707,7 @@ contains
     !> Restore interval class averages through the same distributed commander used by solve2D.
     subroutine generate_fractions_cavgs(params, cline, frame_projects, frame_ranges)
         use simple_commanders_mkcavgs, only: commander_make_cavgs_distr
-        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        !$ use omp_lib,                only: omp_get_max_threads, omp_set_num_threads
         type(parameters), intent(in) :: params
         class(cmdline),   intent(in) :: cline
         type(string),     intent(in) :: frame_projects(:)
@@ -788,7 +788,7 @@ contains
         use simple_commanders_resolest,  only: commander_fsc_area_score
         use simple_dose_series_manifest, only: dose_series_manifest
         use simple_refine3D_fnames,      only: refine3D_state_vol_fname, refine3D_fsc_fname, refine3D_state_halfvol_fname
-        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        !$ use omp_lib,                  only: omp_get_max_threads, omp_set_num_threads
         type(parameters), intent(in)    :: params
         class(cmdline),   intent(inout) :: cline
         type(string),     intent(in)    :: frame_projects(:)

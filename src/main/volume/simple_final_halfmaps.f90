@@ -21,7 +21,7 @@ public :: publish_final_fsc, reset_final_halfmaps, final_fsc_valid, find_final_r
 public :: remove_stale_final_names
 #include "simple_local_flags.inc"
 
-character,        parameter :: TAB = achar(9)
+character, parameter :: TAB = achar(9)
 character(len=*), parameter :: FINAL_FSC_COLUMNS = 'frequency_A^-1'//TAB//'resolution_A'//TAB//'unmasked'//TAB// &
     &'masked'//TAB//'randomized'//TAB//'corrected'
 character(len=*), parameter :: EVEN_SUFFIX = '_even.mrc', ODD_SUFFIX = '_odd.mrc'
@@ -29,7 +29,7 @@ character(len=*), parameter :: EVEN_SUFFIX = '_even.mrc', ODD_SUFFIX = '_odd.mrc
 character(len=*), parameter :: DISPLAY_SUFFIXES(7) = [character(len=24) :: FINAL_PPROC_UNMASKED_SUFFIX//MRC_EXT, &
     &PPROC_SUFFIX//MRC_EXT, PPROC_SUFFIX//MIRR_SUFFIX//MRC_EXT, FINAL_PPROC_NU_UNMASKED_SUFFIX//MRC_EXT, &
     &PPROC_NU_SUFFIX//MRC_EXT, PPROC_NU_SUFFIX//MIRR_SUFFIX//MRC_EXT, NULOCRES_SUFFIX//MRC_EXT]
-real,             parameter :: FINAL_FSC_TOL = 2.e-6 !< the scorer's same-seed tolerance (A2)
+real, parameter :: FINAL_FSC_TOL = 2.e-6 !< the scorer's same-seed tolerance (A2)
 
 !> One state's measurement at a particle final: made by measure, read by the master, staged last by stage
 type :: final_measurement
@@ -270,7 +270,7 @@ contains
         use simple_defs_fsc, only: FSC_PHASE_SEED, FSC_CORR_NONE_NO_MASK, FSC_CORR_NONE_NO_ONSET
         class(final_measurement), intent(in) :: self
         class(string),            intent(in) :: working_map !< the working map's name
-        class(image),             intent(in) :: working !< the working map
+        class(image),             intent(in) :: working     !< the working map
         type(string)      :: stem, map_name
         character(len=24) :: crossing
         character(len=17) :: fields(6)
@@ -435,9 +435,9 @@ contains
         use simple_syslib, only: simple_list_files
         integer, intent(in) :: state
         logical, intent(in) :: l_written
-        character(len=*), parameter   :: SET_SUFFIXES(6) = [character(len=24) :: MRC_EXT, EVEN_SUFFIX, ODD_SUFFIX, &
+        character(len=*), parameter :: SET_SUFFIXES(6) = [character(len=24) :: MRC_EXT, EVEN_SUFFIX, ODD_SUFFIX, &
             &FINAL_MASK_SUFFIX, FINAL_FSC_SUFFIX, FINAL_FSC_SUFFIX//'.pending']
-        type(string),     allocatable :: names(:)
+        type(string), allocatable :: names(:)
         type(string) :: stem, name
         integer      :: i, k
         logical      :: l_keep

@@ -36,11 +36,11 @@ type :: gtkui_display_panel
     type(stack_display), pointer :: disp     => null()
     type(c_ptr)                  :: root = c_null_ptr, hist = c_null_ptr, adj_bright = c_null_ptr, adj_contrast = c_null_ptr
     type(c_ptr)                  :: notify = c_null_ptr, font = c_null_ptr, cursor_ew = c_null_ptr
-    real(dp)                     :: hb(4)    = 0._dp ! histogram plot: left, top, right, bottom
+    real(dp)                     :: hb(4)    = 0._dp   ! histogram plot: left, top, right, bottom
     logical                      :: hist_ok  = .false.
     logical                      :: syncing  = .false. ! adjustments set from the model, not by the user
-    integer                      :: drag     = 0 ! dragged limit: 1 Min, 2 Max, 0 none
-    integer                      :: active   = 1 ! the limit the arrow keys move
+    integer                      :: drag     = 0       ! dragged limit: 1 Min, 2 Max, 0 none
+    integer                      :: active   = 1       ! the limit the arrow keys move
     real(dp)                     :: drag_off = 0._dp
   contains
     procedure :: new

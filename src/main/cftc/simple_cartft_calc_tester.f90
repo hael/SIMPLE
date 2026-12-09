@@ -13,22 +13,22 @@ use simple_builder,                only: builder
 use simple_matcher_refvol_utils,   only: read_reprojection_model, remove_ref_section_files
 use simple_matcher_ptcl_batch,     only: prep_cart_batch, prep_sigmas_objfun
 use simple_euclid_sigma2,          only: euclid_sigma2
-!$ use omp_lib,             only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
-use simple_refine3D_fnames,   only: refine3D_cart_refvols_fname
-use simple_cartft_pose_opt,   only: cartft_pose_opt, right_increment_rotation, CARTFT_ACCEPTED, CARTFT_BOUND_REJECTED
-use simple_cmdline,           only: cmdline
-use simple_memoize_ft_maps,   only: memoize_ft_maps, forget_ft_maps
-use simple_parameters,        only: parameters
-use simple_polarft_calc,      only: polarft_calc, vol_pad2ref_pfts_opt
-use simple_projector,         only: projector
-use simple_oris,              only: oris
-use simple_sp_project,        only: sp_project
-use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_init_header, sigma2_state_create_candidate, &
+!$ use omp_lib,                    only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
+use simple_refine3D_fnames,        only: refine3D_cart_refvols_fname
+use simple_cartft_pose_opt,        only: cartft_pose_opt, right_increment_rotation, CARTFT_ACCEPTED, CARTFT_BOUND_REJECTED
+use simple_cmdline,                only: cmdline
+use simple_memoize_ft_maps,        only: memoize_ft_maps, forget_ft_maps
+use simple_parameters,             only: parameters
+use simple_polarft_calc,           only: polarft_calc, vol_pad2ref_pfts_opt
+use simple_projector,              only: projector
+use simple_oris,                   only: oris
+use simple_sp_project,             only: sp_project
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, sigma2_state_create_candidate, &
     &sigma2_state_write_local_range, sigma2_state_read_particles, sigma2_state_read_global, sigma2_state_read_header, &
     &sigma2_state_write_particles, sigma2_state_write_global, sigma2_state_publish, SIGMA2_PROV_RESIDUAL
-use simple_sigma2_state,      only: sigma2_state_candidate_path, sigma2_state_range_path, sigma2_state_prepare_update, &
+use simple_sigma2_state,           only: sigma2_state_candidate_path, sigma2_state_range_path, sigma2_state_prepare_update, &
     &sigma2_state_assemble_candidate
-use simple_matcher_2Dprep,    only: prepimg4align_cart
+use simple_matcher_2Dprep,         only: prepimg4align_cart
 use simple_test_utils
 use simple_test_sigma2_fixture, only: write_test_sigma2_store
 use simple_forked_process,      only: forked_process, FORK_STATUS_FAILED
@@ -148,12 +148,12 @@ contains
         ! are four (objective, Gauss-Newton: at float32's floor) and two times its largest errors. The gradient is
         ! judged as the step it moves, H^-1 dg in radians and pixels (near the optimum the gradient itself vanishes),
         ! against the ceiling of decision 5 of float32_kernels_and_pcg_precond.md
-        integer,          parameter   :: SP_SEEDS(3) = [20261129, 20261130, 20261131]
-        real(dp),         parameter   :: SP_TOLS(4)  = [1.42e-7_dp, 1.e-7_dp, 2.13e-7_dp, 4.39e-6_dp]
-        character(len=*), parameter   :: MEASURES(4) = [character(len=14) :: 'objective', 'gradient step', 'Gauss-Newton',&
+        integer,  parameter :: SP_SEEDS(3) = [20261129, 20261130, 20261131]
+        real(dp), parameter :: SP_TOLS(4)  = [1.42e-7_dp, 1.e-7_dp, 2.13e-7_dp, 4.39e-6_dp]
+        character(len=*), parameter :: MEASURES(4) = [character(len=14) :: 'objective', 'gradient step', 'Gauss-Newton',&
             &'shell residual']
-        integer,          allocatable :: seed(:)
-        complex,          allocatable :: prediction(:,:), observed(:,:)
+        integer, allocatable :: seed(:)
+        complex, allocatable :: prediction(:,:), observed(:,:)
         type(cartft_calc) :: calc
         type(ctfparams)   :: ctfparms
         real              :: sigma2(0:SPK_BOX/2), rms

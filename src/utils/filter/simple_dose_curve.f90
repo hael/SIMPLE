@@ -16,7 +16,7 @@ public :: run_all_dose_curve_tests
 private
 
 character(len=*), parameter :: VERSION_LINE = '# SIMPLE dose curve 1'
-integer,          parameter :: NHEADER      = 7 !< program kv dose_per_fraction band line contrast nknots
+integer,          parameter :: NHEADER      = 7        !< program kv dose_per_fraction band line contrast nknots
 real(dp),         parameter :: KV_ATOL      = 1.e-3_dp
 real(dp),         parameter :: DOSE_RTOL    = 1.e-5_dp !< the saved dose per fraction is single precision
 
@@ -25,10 +25,10 @@ type :: dose_curve
     integer               :: nknots   = 0
     real(dp)              :: kv       = 0._dp, dose_per_fraction = 0._dp, hp = 0._dp, lp = 0._dp
     real(dp)              :: b0       = 0._dp, beta = 0._dp, lnc0 = 0._dp, gamma = 0._dp
-    integer, allocatable  :: ffrom(:), fto(:) !< (nknots) movie fractions of each window
-    real(dp), allocatable :: dose(:) !< (nknots) scaled dose at the window centre
-    real(dp), allocatable :: c(:), b(:) !< (nknots) contrast and B-factor relative to window 1
-    logical, allocatable  :: used(:) !< (nknots) the window's attenuation was fitted
+    integer,  allocatable :: ffrom(:), fto(:) !< (nknots) movie fractions of each window
+    real(dp), allocatable :: dose(:)          !< (nknots) scaled dose at the window centre
+    real(dp), allocatable :: c(:), b(:)       !< (nknots) contrast and B-factor relative to window 1
+    logical,  allocatable :: used(:)          !< (nknots) the window's attenuation was fitted
     logical               :: l_exists = .false.
   contains
     procedure          :: new

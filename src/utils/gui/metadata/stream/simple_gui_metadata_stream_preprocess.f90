@@ -17,10 +17,10 @@ private
 type, extends(gui_metadata_base) :: gui_metadata_stream_preprocess
     private
     character(len=STDLEN) :: stage               = 'unknown'
-    integer               :: movies_imported     = 0 ! total movies received from the file watcher
-    integer               :: movies_processed    = 0 ! movies that completed motion-correction and CTF
-    integer               :: movies_rejected     = 0 ! movies failing quality cutoffs
-    integer               :: movies_rate         = 0 ! movie detection rate (movies per hour)
+    integer               :: movies_imported     = 0   ! total movies received from the file watcher
+    integer               :: movies_processed    = 0   ! movies that completed motion-correction and CTF
+    integer               :: movies_rejected     = 0   ! movies failing quality cutoffs
+    integer               :: movies_rate         = 0   ! movie detection rate (movies per hour)
     real                  :: average_ctf_res     = 0.0 ! mean CTF resolution estimate (Å)
     real                  :: average_ice_score   = 0.0 ! mean ice-contamination score
     real                  :: average_astigmatism = 0.0 ! mean astigmatism magnitude (Å)

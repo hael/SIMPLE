@@ -5,9 +5,9 @@ implicit none
 
 type(category_descriptor), parameter :: UI_CATEGORY = &
     category_descriptor('postprocess', 'Post-processing', 69)
-type(ui_program),          target    :: postprocess
-type(ui_program),          target    :: postprocess_pdb
-type(ui_program),          target    :: enhance
+type(ui_program), target :: postprocess
+type(ui_program), target :: postprocess_pdb
+type(ui_program), target :: enhance
 
 contains
 

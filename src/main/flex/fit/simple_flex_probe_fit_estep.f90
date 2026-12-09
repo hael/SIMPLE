@@ -1,6 +1,6 @@
 !@descr: flex_pca probe fit E-step: stage setup, polar bank/former, posterior solve, insertion and reduction
 submodule (simple_flex_probe_fit) simple_flex_probe_fit_estep
-!$ use omp_lib, only: omp_get_thread_num, omp_get_wtime
+!$ use omp_lib,                           only: omp_get_thread_num, omp_get_wtime
 use simple_core_module_api,               only: dtiny, logfhandle, maximgbatchsz, oris, osmpl_pad_fac, tic, timer_int_kind, toc
 use simple_math,                          only: ceil_div, floor_div
 use simple_flex_pca_polar,                only: polar_grid_build, polar_project_recs, polar_relative_inplane, &

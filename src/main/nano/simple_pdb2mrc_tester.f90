@@ -9,7 +9,7 @@ use simple_molecule_data,         only: molecule_data
 use simple_test_molecule_fixture, only: betagal_1jyx, sars_cov2_spkgp_6vxx
 use simple_fileio,                only: files_identical
 use simple_test_utils,            only: assert_real, assert_true
-!$ use omp_lib,           only: omp_get_max_threads, omp_set_num_threads
+!$ use omp_lib,                   only: omp_get_max_threads, omp_set_num_threads
 implicit none
 private
 public :: run_all_pdb2mrc_tests

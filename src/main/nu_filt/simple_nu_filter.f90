@@ -123,15 +123,15 @@ logical :: NU_DEV_OUTPUT = .false.
 ! Controls for NU-evidence-driven envelope masking. beta regularizes boundary
 ! area only; connectivity and hole filling are the caller's responsibility.
 type :: nu_envmask_params
-    real :: nsigma = 3.0 ! threshold, in null MADs above the null median
+    real    :: nsigma      = 3.0 ! threshold, in null MADs above the null median
     ! Binary MRF boundary smoothness; higher values give smoother boundaries.
-    real :: beta = NU_ENVMASK_BETA
+    real    :: beta        = NU_ENVMASK_BETA
     ! Local density weight; positive values retain strong but poorly ordered density.
-    real :: dens_weight = NU_ENVMASK_DENS_WEIGHT
-    real :: lp_smooth   = 8.0 ! scale, in Angstrom, at which the envelope is defined
+    real    :: dens_weight = NU_ENVMASK_DENS_WEIGHT
+    real    :: lp_smooth   = 8.0 ! scale, in Angstrom, at which the envelope is defined
     ! Use a scale-free baseline-to-best ratio so weak ordered density is not outvoted.
-    logical :: l_relative = NU_ENVMASK_RELATIVE
-    integer :: maxits     = 6 ! ICM sweeps
+    logical :: l_relative  = NU_ENVMASK_RELATIVE
+    integer :: maxits      = 6   ! ICM sweeps
 end type nu_envmask_params
 
 type :: nu_order_stats
@@ -144,33 +144,33 @@ type :: nu_order_stats
 end type nu_order_stats
 
 type :: nu_envmask_stats
-    real    :: null_med    = 0.
-    real    :: null_mad    = 0.
-    real    :: thres       = 0.
-    real    :: nsigma      = 0.
-    real    :: beta_used   = 0.
-    real    :: dens_med    = 0.
-    real    :: dens_mad    = 0.
-    real    :: dens_weight = 0.
-    integer :: n_support   = 0
-    integer :: n_seed      = 0
-    integer :: n_signal    = 0
-    integer :: nits        = 0
-    real    :: pct_seed    = 0.
-    real    :: pct_signal  = 0.
-    real    :: lp_smooth   = 0.
-    logical :: l_relative  = .false.
+    real    :: null_med         = 0.
+    real    :: null_mad         = 0.
+    real    :: thres            = 0.
+    real    :: nsigma           = 0.
+    real    :: beta_used        = 0.
+    real    :: dens_med         = 0.
+    real    :: dens_mad         = 0.
+    real    :: dens_weight      = 0.
+    integer :: n_support        = 0
+    integer :: n_seed           = 0
+    integer :: n_signal         = 0
+    integer :: nits             = 0
+    real    :: pct_seed         = 0.
+    real    :: pct_signal       = 0.
+    real    :: lp_smooth        = 0.
+    logical :: l_relative       = .false.
     ! label domain (observed density envelope, or the observed support) and null set
     integer :: n_calib          = 0
-    real    :: pct_calib        = 0. !< domain as a percentage of the support
-    real    :: pct_signal_calib = 0. !< signal as a percentage of the domain
-    logical :: l_null_majority  = .true. !< solvent held the majority of the domain (mixture regime validity)
+    real    :: pct_calib        = 0.      !< domain as a percentage of the support
+    real    :: pct_signal_calib = 0.      !< signal as a percentage of the domain
+    logical :: l_null_majority  = .true.  !< solvent held the majority of the domain (mixture regime validity)
     logical :: l_null_shell     = .false. !< null designated by the Euclidean shell rather than estimated from the mixture
-    integer :: n_null           = 0 !< voxels the null statistics were estimated on
-    real    :: pct_null         = 0. !< null set as a percentage of the domain
-    real    :: core_med         = 0. !< median margin inside the core (domain minus shell), separation diagnostic
-    real    :: pct_signal_null  = 0. !< signal as a percentage of the null shell: the dilation ring carrying evidence
-    logical :: l_null_valid     = .true. !< the null is trusted: majority (mixture) or sufficient shell (Euclidean)
+    integer :: n_null           = 0       !< voxels the null statistics were estimated on
+    real    :: pct_null         = 0.      !< null set as a percentage of the domain
+    real    :: core_med         = 0.      !< median margin inside the core (domain minus shell), separation diagnostic
+    real    :: pct_signal_null  = 0.      !< signal as a percentage of the null shell: the dilation ring carrying evidence
+    logical :: l_null_valid     = .true.  !< the null is trusted: majority (mixture) or sufficient shell (Euclidean)
 end type nu_envmask_stats
 
 interface

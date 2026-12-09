@@ -39,7 +39,7 @@ character(len=32) :: nu_solvent_clamp_source = 'density_envelope'
 ! Envelope-constrained pair (set_nu_evidence_null_shell): null on the density envelope's dilation
 ! ring at full base-support weight; labels free only on the observed density envelope.
 logical, allocatable :: nu_calib_lmask(:) !< labels free here; fixed solvent elsewhere
-logical, allocatable :: nu_null_lmask(:) !< null statistics estimated here (the Euclidean shell)
+logical, allocatable :: nu_null_lmask(:)  !< null statistics estimated here (the Euclidean shell)
 integer :: n_nu_calib       = 0
 integer :: n_nu_null        = 0
 integer :: nu_bank_cap_find = 0 !< FSC-anchored static-bank cap in Fourier shells; 0 = uncapped (no fsc_res)

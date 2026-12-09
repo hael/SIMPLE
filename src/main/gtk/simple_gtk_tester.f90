@@ -28,10 +28,10 @@ public :: run_all_gtk_tile_tests, run_all_gtk_window_tests
 private
 #ifdef USE_GTK
 
-integer(c_int), parameter :: TILE_BOX  = 128_c_int ! side of the synthetic tile, pixels
-integer,        parameter :: MARGIN    = 12 ! window padding, pixels
+integer(c_int), parameter :: TILE_BOX  = 128_c_int  ! side of the synthetic tile, pixels
+integer,        parameter :: MARGIN    = 12         ! window padding, pixels
 integer(c_int), parameter :: WINDOW_MS = 1500_c_int ! the window closes itself this long after its first draw
-integer(c_int), parameter :: PAINT_W   = 300_c_int ! offscreen canvas of the paint check, pixels
+integer(c_int), parameter :: PAINT_W   = 300_c_int  ! offscreen canvas of the paint check, pixels
 integer(c_int), parameter :: PAINT_H   = 200_c_int
 
 ! one window run, shared with the GTK callbacks through their user data

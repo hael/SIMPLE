@@ -64,12 +64,12 @@ type :: gui_assembler
     private
     type(json_core)           :: json
     type(json_value), pointer :: json_root => null() ! root of the assembled JSON document
-    type(string)              :: hashes(NSECTIONS) ! FNV-1a hash of each content section last sent
-    integer                   :: job_id    = 0 ! pipeline job identifier
-    integer                   :: starttime = 0 ! Unix timestamp of job start
-    integer                   :: stoptime  = 0 ! Unix timestamp of job stop (0 while running)
+    type(string)              :: hashes(NSECTIONS)   ! FNV-1a hash of each content section last sent
+    integer                   :: job_id    = 0       ! pipeline job identifier
+    integer                   :: starttime = 0       ! Unix timestamp of job start
+    integer                   :: stoptime  = 0       ! Unix timestamp of job stop (0 while running)
     logical                   :: init      = .false. ! .true. once new() has been called
-    real                      :: version   = 1.0 ! JSON schema version sent to the frontend
+    real                      :: version   = 1.0     ! JSON schema version sent to the frontend
   contains
     procedure          :: new
     procedure          :: kill

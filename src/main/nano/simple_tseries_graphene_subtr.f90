@@ -9,8 +9,8 @@ implicit none
 public :: init_graphene_subtr, calc_peaks, remove_lattices, kill_graphene_subtr
 private
 
-real, parameter :: angular_threshold = 3.0 ! Degrees
-real, parameter :: REMOVAL_HWIDTH1   = 3. ! pixels, obscuring half-width 1
+real, parameter :: angular_threshold = 3.0      ! Degrees
+real, parameter :: REMOVAL_HWIDTH1   = 3.       ! pixels, obscuring half-width 1
 real, parameter :: REMOVAL_HWIDTH2   = sqrt(6.) ! obscuring half-width 2
 real, parameter :: REMOVAL_HWIDTH3   = sqrt(3.) ! obscuring half-width 3
 

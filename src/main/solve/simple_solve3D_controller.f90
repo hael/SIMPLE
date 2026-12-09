@@ -8,9 +8,9 @@ integer, parameter :: NSTAGES             = 8
 integer, parameter :: NSTAGES_INI3D_MAX   = 7
 integer, parameter :: MAXITS(8)           = [20,20,17,15,12,12,12,25]
 integer, parameter :: NSPACE(8)           = [500,1000,1000,1000,2500,2500,5000,5000]
-integer, parameter :: NSPACE_CAVGS_EARLY  = 500 ! nspace for the first CAVGS_EARLY_NSTAGES stages of solve3D_cavgs
-integer, parameter :: MAXITS_CAVGS_EARLY  = 15 ! maxits for the first CAVGS_EARLY_NSTAGES stages of solve3D_cavgs
-integer, parameter :: CAVGS_EARLY_NSTAGES = 3 ! # of early solve3D_cavgs stages using NSPACE_CAVGS_EARLY
+integer, parameter :: NSPACE_CAVGS_EARLY  = 500  ! nspace for the first CAVGS_EARLY_NSTAGES stages of solve3D_cavgs
+integer, parameter :: MAXITS_CAVGS_EARLY  = 15   ! maxits for the first CAVGS_EARLY_NSTAGES stages of solve3D_cavgs
+integer, parameter :: CAVGS_EARLY_NSTAGES = 3    ! # of early solve3D_cavgs stages using NSPACE_CAVGS_EARLY
 integer, parameter :: NSPACE_REGISTER     = 1000 ! nspace of the solve3D_addon registration pass
 integer, parameter :: NSPACE_SUB          = 126
 integer, parameter :: NSPACE_SUB_BASE     = 2500
@@ -25,11 +25,11 @@ integer,          parameter :: VOL_SUPPLIED_STAGE      = NOSYMSRCH_STAGE + 1 ! f
 integer,          parameter :: PROB_REFINE_STAGE       = 3 ! prob refinement stages 3-5
 integer,          parameter :: STICKY_LAST_STAGE       = 4 ! single state holds its sticky subset through this stage, free from the next
 integer,          parameter :: TRAILREC_STAGE_SINGLE   = STICKY_LAST_STAGE + 1 ! single state trails from the first freely sampled stage
-integer,          parameter :: NU_FILTER_STAGE         = 5 ! switch on staged NU filtering (6 until 2026-10-18)
-integer,          parameter :: GOLD_STD_STAGE          = 6 ! first eligible single-state gold-standard stage
-integer,          parameter :: AUTOMSK_START_STAGE     = 7 ! a requested automsk acts in the last two stages, spherical before
-integer,          parameter :: PROB_NEIGH_REFINE_STAGE = 6 ! prob_neigh refinement stages 6-8, single and multi-state
-integer,          parameter :: NSTAGES_INDEPENDENT     = 5 ! default last stage of independent multi-state solve3D
+integer,          parameter :: NU_FILTER_STAGE         = 5   ! switch on staged NU filtering (6 until 2026-10-18)
+integer,          parameter :: GOLD_STD_STAGE          = 6   ! first eligible single-state gold-standard stage
+integer,          parameter :: AUTOMSK_START_STAGE     = 7   ! a requested automsk acts in the last two stages, spherical before
+integer,          parameter :: PROB_NEIGH_REFINE_STAGE = 6   ! prob_neigh refinement stages 6-8, single and multi-state
+integer,          parameter :: NSTAGES_INDEPENDENT     = 5   ! default last stage of independent multi-state solve3D
 real,             parameter :: FRACSRCH_SCAN_EXIT      = 95. ! multi-state shc stage 2 also ends above this mean % scanned
 integer,          parameter :: TRAILREC_STAGE_MULTI    = NSTAGES
 character(len=*), parameter :: PROB_NEIGH_MODE_EARLY   = 'shc'
@@ -38,16 +38,16 @@ character(len=*), parameter :: PROB_NEIGH_MODE_MULTI   = 'state'
 
 ! Filtering and low-pass defaults
 real,    parameter :: LPSTOP_BOUNDS(2)        = [4.5,6.0]
-integer, parameter :: FSC05_PROMOTE_MIN_STAGE = 2 ! FSC=0.5 stage-boundary promotion applies past this stage
-integer, parameter :: STAGE_MINITS            = 3 ! every stage runs this many iterations before its exits apply
-real,    parameter :: LPSTART_MSKDIAM_DIV     = 8. ! size ladder: first limit mskdiam/8 within LPSTART_SIZE_BOUNDS
+integer, parameter :: FSC05_PROMOTE_MIN_STAGE = 2         ! FSC=0.5 stage-boundary promotion applies past this stage
+integer, parameter :: STAGE_MINITS            = 3         ! every stage runs this many iterations before its exits apply
+real,    parameter :: LPSTART_MSKDIAM_DIV     = 8.        ! size ladder: first limit mskdiam/8 within LPSTART_SIZE_BOUNDS
 real,    parameter :: LPSTART_SIZE_BOUNDS(2)  = [10.,30.] ! start bounds of the size ladder
-real,    parameter :: LPSTOP_MSKDIAM_DIV      = 160./6. ! last limit mskdiam/26.7 within LPSTOP_BOUNDS (6 A at PfCRT's 160 A)
+real,    parameter :: LPSTOP_MSKDIAM_DIV      = 160./6.   ! last limit mskdiam/26.7 within LPSTOP_BOUNDS (6 A at PfCRT's 160 A)
 real,    parameter :: CENLP_DEFAULT           = 30.
 real,    parameter :: LPSYMSRCH_LB            = 12.
-real,    parameter :: LPSTART_INI3D           = 20. ! default lpstart for solve3D_cavgs/cavgs_ini
-real,    parameter :: LPSTOP_INI3D            = 8. ! default lpstop for solve3D_cavgs/cavgs_ini
-real,    parameter :: LPSTOP_INDEPENDENT      = 6. ! conservative default for independent multi-state solve3D
+real,    parameter :: LPSTART_INI3D           = 20.       ! default lpstart for solve3D_cavgs/cavgs_ini
+real,    parameter :: LPSTOP_INI3D            = 8.        ! default lpstop for solve3D_cavgs/cavgs_ini
+real,    parameter :: LPSTOP_INDEPENDENT      = 6.        ! conservative default for independent multi-state solve3D
 
 ! Sampling and update defaults
 real,    parameter :: UPDATE_FRAC_MAX         = 0.9 ! ensures fractional update remains on
@@ -576,7 +576,7 @@ contains
         integer,                  intent(in) :: istage, first_stage
         logical,                  intent(in) :: l_cavgs
         logical,                  intent(in) :: l_cmdline_lp_override
-        logical,                  intent(in) :: l_addon !< solve3D_addon stage: the cohort's own sampling, no sticky subset
+        logical,                  intent(in) :: l_addon    !< solve3D_addon stage: the cohort's own sampling, no sticky subset
         logical,                  intent(in) :: l_register !< solve3D_addon registration pass: full update, planned limit
         real    :: lp_eff, lpstop_eff, lp_cap
         logical :: l_full_update_stage, l_explicit_lp, l_lp_from_fsc05

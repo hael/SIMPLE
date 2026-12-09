@@ -13,28 +13,28 @@ public :: flex_cls_frc_cutoff, flex_cls_allocate_subclasses, flex_cls_split_floo
 private
 #include "simple_local_flags.inc"
 
-integer,  parameter :: FLEX_CLS_N_ALS       = 4 !< prior-free probe iterations
-integer,  parameter :: FLEX_CLS_N_PPCA      = 8 !< PPCA iterations (upper bound, convergence stops earlier)
-integer,  parameter :: FLEX_CLS_N_RESTARTS  = 3 !< random starts of the ALS probe
-real(dp), parameter :: FLEX_CLS_RIDGE_REL   = 1.d-3 !< Tikhonov ridge on the basis block, relative to G(1,1)
-real(dp), parameter :: FLEX_CLS_CONV_TOL    = 1.d-3 !< relative latent change that stops the PPCA loop
-real(dp), parameter :: FLEX_CLS_WIENER_EPS  = 0.1d0 !< sub-average denominator ctf^2 + eps, per member
-real(dp), parameter :: FLEX_CLS_NUIS_RIDGE  = 1.d-6 !< ridge on the free nuisance block of the E-step, relative to max A(q,q)
+integer,  parameter :: FLEX_CLS_N_ALS       = 4      !< prior-free probe iterations
+integer,  parameter :: FLEX_CLS_N_PPCA      = 8      !< PPCA iterations (upper bound, convergence stops earlier)
+integer,  parameter :: FLEX_CLS_N_RESTARTS  = 3      !< random starts of the ALS probe
+real(dp), parameter :: FLEX_CLS_RIDGE_REL   = 1.d-3  !< Tikhonov ridge on the basis block, relative to G(1,1)
+real(dp), parameter :: FLEX_CLS_CONV_TOL    = 1.d-3  !< relative latent change that stops the PPCA loop
+real(dp), parameter :: FLEX_CLS_WIENER_EPS  = 0.1d0  !< sub-average denominator ctf^2 + eps, per member
+real(dp), parameter :: FLEX_CLS_NUIS_RIDGE  = 1.d-6  !< ridge on the free nuisance block of the E-step, relative to max A(q,q)
 real(dp), parameter :: FLEX_CLS_INV_RIDGE   = 1.d-12 !< ridge before inverting a small SPD matrix, relative to max |A|
-real(dp), parameter :: FLEX_CLS_GROUP_ALPHA = 0.5d0 !< a group's subclass total grows as its population**alpha
+real(dp), parameter :: FLEX_CLS_GROUP_ALPHA = 0.5d0  !< a group's subclass total grows as its population**alpha
 
 type flex_cls_model
     integer                  :: nfit   = 0, ncomp = 0, nptcls = 0
-    integer, allocatable     :: fitidx(:) !< (nfit) indices of the fitted coefficients in the caller's arrays
-    complex(dp), allocatable :: mu(:) !< (nfit) mean
-    complex(dp), allocatable :: U(:,:) !< (nfit,ncomp) basis
-    real(dp), allocatable    :: z(:,:) !< (nptcls,ncomp) MAP latent of every member
-    real(dp), allocatable    :: prec(:,:,:) !< (ncomp,ncomp,nptcls) posterior precision
-    integer                  :: nnuis  = 0 !< fixed nuisance columns (pose-residual tangents), fitted jointly, never placed on
-    complex(dp), allocatable :: N(:,:) !< (nfit,nnuis) orthonormalised nuisance columns
-    real(dp), allocatable    :: nu(:,:) !< (nptcls,nnuis) nuisance coefficients of every member
-    real(dp), allocatable    :: resid(:) !< (nptcls) weighted fit residual per coefficient (1 = noise level)
-    real(dp), allocatable    :: cpow(:) !< (nptcls) log of the member's weighted CTF power over the fit band
+    integer,     allocatable :: fitidx(:)   !< (nfit) indices of the fitted coefficients in the caller's arrays
+    complex(dp), allocatable :: mu(:)       !< (nfit) mean
+    complex(dp), allocatable :: U(:,:)      !< (nfit,ncomp) basis
+    real(dp),    allocatable :: z(:,:)      !< (nptcls,ncomp) MAP latent of every member
+    real(dp),    allocatable :: prec(:,:,:) !< (ncomp,ncomp,nptcls) posterior precision
+    integer                  :: nnuis  = 0  !< fixed nuisance columns (pose-residual tangents), fitted jointly, never placed on
+    complex(dp), allocatable :: N(:,:)      !< (nfit,nnuis) orthonormalised nuisance columns
+    real(dp),    allocatable :: nu(:,:)     !< (nptcls,nnuis) nuisance coefficients of every member
+    real(dp),    allocatable :: resid(:)    !< (nptcls) weighted fit residual per coefficient (1 = noise level)
+    real(dp),    allocatable :: cpow(:)     !< (nptcls) log of the member's weighted CTF power over the fit band
     logical                  :: exists = .false.
   contains
     procedure :: new  => model_new
@@ -79,14 +79,14 @@ contains
     !> fits mean and basis on the coefficients in fitmask; leaves every member's latent and precision in the model
     subroutine flex_cls_fit( model, y, c, w, wq, fitmask, ncomp, verbose, nuis )
         type(flex_cls_model),  intent(inout) :: model
-        complex(sp),           intent(in)    :: y(:,:) !< (ncoeff,nptcls) coefficients in the class frame
-        real(sp),              intent(in)    :: c(:,:) !< (ncoeff,nptcls) CTF in the class frame
-        real(sp),              intent(in)    :: w(:,:) !< (ncoeff,nptcls) inverse noise variance
-        real(sp),              intent(in)    :: wq(:) !< (ncoeff) half-plane quadrature weight
+        complex(sp),           intent(in)    :: y(:,:)     !< (ncoeff,nptcls) coefficients in the class frame
+        real(sp),              intent(in)    :: c(:,:)     !< (ncoeff,nptcls) CTF in the class frame
+        real(sp),              intent(in)    :: w(:,:)     !< (ncoeff,nptcls) inverse noise variance
+        real(sp),              intent(in)    :: wq(:)      !< (ncoeff) half-plane quadrature weight
         logical,               intent(in)    :: fitmask(:) !< (ncoeff) coefficient enters the fit
         integer,               intent(in)    :: ncomp
         logical, optional,     intent(in)    :: verbose
-        complex(sp), optional, intent(in)    :: nuis(:,:) !< (ncoeff,nnuis) nuisance columns, fitted jointly, never placed on
+        complex(sp), optional, intent(in)    :: nuis(:,:)  !< (ncoeff,nnuis) nuisance columns, fitted jointly, never placed on
         complex(sp), allocatable :: yf(:,:)
         real(sp),    allocatable :: cf(:,:), wf(:,:), wqf(:)
         real(dp),    allocatable :: ea(:,:), eaa(:,:,:), zprev(:,:), ubest(:,:), zbest(:,:)
@@ -248,7 +248,7 @@ contains
     !! then per class by highest averages on pop; a class of at least minsplit members holds up to pop/minpop, any
     !! other class one. ngot < ntot when the capacities run out, ngot > ntot when ntot is below the class count.
     pure subroutine flex_cls_allocate_subclasses( pops, groups, ntot, minpop, minsplit, nsub, ngot )
-        integer, intent(in)  :: pops(:) !< class populations
+        integer, intent(in)  :: pops(:)   !< class populations
         integer, intent(in)  :: groups(:) !< group label of every class (any positive integers)
         integer, intent(in)  :: ntot, minpop, minsplit
         integer, intent(out) :: nsub(size(pops)), ngot
@@ -326,7 +326,7 @@ contains
 
     !> in-plane pose tangents of a class mean on the half-plane lattice: d/dx, d/dy (phase ramps), d/dtheta (central differences)
     subroutine flex_cls_pose_tangents( mu, hidx, kidx, box, nuis )
-        complex(dp), intent(in)  :: mu(:) !< (ncoeff)
+        complex(dp), intent(in)  :: mu(:)     !< (ncoeff)
         integer,     intent(in)  :: hidx(:), kidx(:), box
         complex(sp), intent(out) :: nuis(:,:) !< (ncoeff,3)
         integer, allocatable :: lookup(:,:)
@@ -364,8 +364,8 @@ contains
 
     !> per-class noise spectrum when no canonical sigma2 is available: residual power to the CTF-weighted mean, per shell
     subroutine flex_cls_shell_noise( y, c, shell, nsh, s2 )
-        complex(sp), intent(in)  :: y(:,:) !< (ncoeff,nptcls)
-        real(sp),    intent(in)  :: c(:,:) !< (ncoeff,nptcls)
+        complex(sp), intent(in)  :: y(:,:)   !< (ncoeff,nptcls)
+        real(sp),    intent(in)  :: c(:,:)   !< (ncoeff,nptcls)
         integer,     intent(in)  :: shell(:) !< (ncoeff) shell index in 1..nsh
         integer,     intent(in)  :: nsh
         real(sp),    intent(out) :: s2(nsh)
@@ -478,12 +478,12 @@ contains
     !! half solutions, and the fitted coefficients keep the fitted basis. even: the halves (default: alternately)
     subroutine flex_cls_extend_basis( model, y, c, w, shell, uext, frc_basis, even )
         type(flex_cls_model), intent(in)  :: model
-        complex(sp),          intent(in)  :: y(:,:) !< (ncoeff,nptcls)
+        complex(sp),          intent(in)  :: y(:,:)         !< (ncoeff,nptcls)
         real(sp),             intent(in)  :: c(:,:), w(:,:) !< (ncoeff,nptcls)
-        integer,              intent(in)  :: shell(:) !< (ncoeff)
-        complex(dp),          intent(out) :: uext(:,:) !< (ncoeff,ncomp)
-        real(dp), optional,   intent(out) :: frc_basis(:) !< (nsh) even/odd FRC of the columns on every shell
-        logical, optional,    intent(in)  :: even(:) !< (nptcls) the even half
+        integer,              intent(in)  :: shell(:)       !< (ncoeff)
+        complex(dp),          intent(out) :: uext(:,:)      !< (ncoeff,ncomp)
+        real(dp), optional,   intent(out) :: frc_basis(:)   !< (nsh) even/odd FRC of the columns on every shell
+        logical, optional,    intent(in)  :: even(:)        !< (nptcls) the even half
         integer,     allocatable :: half(:)
         integer,     parameter   :: CHUNK = 512
         real(dp),    allocatable :: cov(:,:), wsh(:), num(:), dee(:), doo(:)
@@ -664,11 +664,11 @@ contains
 
     !> even/odd FRC per shell of the class's CTF-weighted mean, blockwise
     subroutine flex_cls_half_frc( y, c, w, shell, nsh, frc, even )
-        complex(sp), intent(in)  :: y(:,:) !< (ncoeff,nptcls)
+        complex(sp), intent(in)  :: y(:,:)         !< (ncoeff,nptcls)
         real(sp),    intent(in)  :: c(:,:), w(:,:) !< (ncoeff,nptcls)
         integer,     intent(in)  :: shell(:), nsh
         real(dp),    intent(out) :: frc(nsh)
-        logical,     intent(in)  :: even(:) !< (nptcls) the even half
+        logical,     intent(in)  :: even(:)        !< (nptcls) the even half
         integer,     parameter   :: CHUNK = 2048
         complex(dp), allocatable :: me(:), mo(:)
         real(dp),    allocatable :: de(:), do_(:)

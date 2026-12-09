@@ -20,24 +20,24 @@ private
 #include "simple_local_flags.inc"
 
 !> the cache's contract: one integer(int64) per slot, record 1 of the cache file
-integer,        parameter :: POLAR_FEATS_NHEAD      = 16
-integer(int64), parameter :: FEATS_CACHE_MAGIC      = 6180339887_int64
-integer(int64), parameter :: FEATS_CACHE_VERSION    = 2_int64 !< 2: the tensors on the network's capped half ring
-integer,        parameter :: IH_MAGIC = 1, IH_VERSION = 2, IH_PATH = 3, IH_MTIME = 4, IH_ROWS = 5, IH_BOX = 6, IH_BOXCROP = 7, &
+integer,        parameter :: POLAR_FEATS_NHEAD   = 16
+integer(int64), parameter :: FEATS_CACHE_MAGIC   = 6180339887_int64
+integer(int64), parameter :: FEATS_CACHE_VERSION = 2_int64 !< 2: the tensors on the network's capped half ring
+integer, parameter :: IH_MAGIC = 1, IH_VERSION = 2, IH_PATH = 3, IH_MTIME = 4, IH_ROWS = 5, IH_BOX = 6, IH_BOXCROP = 7, &
     &IH_SMPD = 8, IH_NSEL = 9, IH_SELHASH = 10, IH_HIGHROW = 11, IH_PFTSZ = 12, IH_KFROM = 13, IH_KTO = 14, IH_WHASH = 15, &
     &IH_CTF = 16
 integer(int64), parameter :: FREE_SPACE_DENOM       = 4_int64 !< the cache takes at most a quarter of the free space
-real(dp),       parameter :: NET_ANGLE_OVERSAMPLING = 2._dp !< the network's half ring holds at most this many times pi k_max angles, the outer ring's sampling limit
+real(dp),       parameter :: NET_ANGLE_OVERSAMPLING = 2._dp   !< the network's half ring holds at most this many times pi k_max angles, the outer ring's sampling limit
 ! the overflow-safe rolling hashes of the selection and the weights: two Lehmer generators on primes below 2^31
 integer(int64), parameter :: HASH_M1 = 2147483647_int64, HASH_A1 = 48271_int64
 integer(int64), parameter :: HASH_M2 = 2147483629_int64, HASH_A2 = 16807_int64
 
 !> one particle's input: the packed half ring, the ring-averaged CTF squared beside it, the side scalar
 type :: polar_feat
-    real(sp), allocatable :: x(:,:,:) !< (pftsz, kfromto(1):kfromto(2), 2): Re and Im of the CTF-multiplied ring, each scaled by sqrt(w_k) and by the band's scale
-    real(sp), allocatable :: ctf2(:) !< (kfromto(1):kfromto(2)): the ring mean of the CTF squared, the first layer's normaliser
-    real(sp)              :: tazim  = 0. !< the azimuthal variation of the CTF squared: the mean over rings of its coefficient of variation
-    real(sp)              :: logpow = 0. !< the side scalar: log of the weighted power
+    real(sp), allocatable :: x(:,:,:)      !< (pftsz, kfromto(1):kfromto(2), 2): Re and Im of the CTF-multiplied ring, each scaled by sqrt(w_k) and by the band's scale
+    real(sp), allocatable :: ctf2(:)       !< (kfromto(1):kfromto(2)): the ring mean of the CTF squared, the first layer's normaliser
+    real(sp)              :: tazim  = 0.   !< the azimuthal variation of the CTF squared: the mean over rings of its coefficient of variation
+    real(sp)              :: logpow = 0.   !< the side scalar: log of the weighted power
     real(dp)              :: wsq    = 0.d0 !< the weighted power sum_k w_k sum_p |X_kp|^2 over the half ring (the calculator's wsqsum)
     logical               :: iseven = .true.
   contains
@@ -49,7 +49,7 @@ end type polar_feat
 type :: polar_feat_work
     private
     complex(sp), allocatable :: pft(:,:)
-    real(sp), allocatable    :: ctfmat(:,:)
+    real(sp),    allocatable :: ctfmat(:,:)
   contains
     procedure :: kill => work_kill
 end type polar_feat_work
@@ -61,8 +61,8 @@ type :: polar_feats
     private
     integer               :: pftsz      = 0, pftsz_in = 0, nrots = 0, box = 0, nk = 0
     integer               :: kfromto(2) = 0
-    real(sp), allocatable :: wk(:,:) !< (kfromto(1):kfromto(2), 2) the shell weights k/sigma2(k) per half
-    real(sp), allocatable :: sqw(:,:) !< their square roots
+    real(sp), allocatable :: wk(:,:)          !< (kfromto(1):kfromto(2), 2) the shell weights k/sigma2(k) per half
+    real(sp), allocatable :: sqw(:,:)         !< their square roots
     real(dp), allocatable :: ax(:,:), ay(:,:) !< (pftsz, kfromto(1):kfromto(2)) the phase ramp's shift arguments on the network's half ring
     real(dp), allocatable :: ax_in(:,:), ay_in(:,:) !< (pftsz_in, kfromto(1):kfromto(2)) the same on the calculator's half ring
     real(sp), allocatable :: rs_re(:,:), rs_im(:,:) !< (pftsz, pftsz_in) the band-limited resampling of the real and imaginary channels

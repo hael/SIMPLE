@@ -9,7 +9,7 @@
 ! The data are arguments of every call, not copied: R and N are d x d per point. xd_select_k chooses the
 ! number of components by held-out log-likelihood on two disjoint strided halves.
 module simple_xd_gmm
-!$ use omp_lib, only: omp_get_max_threads, omp_get_thread_num
+!$ use omp_lib,              only: omp_get_max_threads, omp_get_thread_num
 use simple_core_module_api,  only: dp, dpi, dtiny, logfhandle, simple_exception
 use simple_linalg,           only: cholesky, chol_forward, jacobi
 use simple_stat,             only: logsumexp
@@ -30,9 +30,9 @@ type xd_gmm
     real(dp)              :: tol    = 0._dp !< relative log-likelihood change of convergence
     real(dp)              :: pi_min = 0._dp !< mixing floor: a component below it freezes
     real(dp)              :: ll     = 0._dp !< log-likelihood of the last fit (sum over points)
-    real(dp), allocatable :: mu(:,:) !< (d,k)
-    real(dp), allocatable :: Sig(:,:,:) !< (d,d,k)
-    real(dp), allocatable :: pik(:) !< (k)
+    real(dp), allocatable :: mu(:,:)        !< (d,k)
+    real(dp), allocatable :: Sig(:,:,:)     !< (d,d,k)
+    real(dp), allocatable :: pik(:)         !< (k)
     logical               :: exists = .false.
   contains
     procedure          :: new
@@ -71,8 +71,8 @@ contains
     !!          uniform mixing proportions
     subroutine init( self, X, Nz, means0 )
         class(xd_gmm),      intent(inout) :: self
-        real(dp),           intent(in)    :: X(:,:) !< (n,d) observations
-        real(dp),           intent(in)    :: Nz(:,:,:) !< (d,d,n) noise covariances
+        real(dp),           intent(in)    :: X(:,:)      !< (n,d) observations
+        real(dp),           intent(in)    :: Nz(:,:,:)   !< (d,d,n) noise covariances
         real(dp), optional, intent(in)    :: means0(:,:) !< (d,k) initial means
         real(dp) :: cobs(self%d,self%d), xmean(self%d), S(self%d,self%d), Nbar(self%d,self%d), ridge
         integer  :: n, i, q, r, jbest
@@ -111,8 +111,8 @@ contains
     !>  \brief  extreme-deconvolution EM from the current model
     subroutine fit( self, X, R, Nz )
         class(xd_gmm), intent(inout) :: self
-        real(dp),      intent(in)    :: X(:,:) !< (n,d) observations
-        real(dp),      intent(in)    :: R(:,:,:) !< (d,d,n) projections
+        real(dp),      intent(in)    :: X(:,:)    !< (n,d) observations
+        real(dp),      intent(in)    :: R(:,:,:)  !< (d,d,n) projections
         real(dp),      intent(in)    :: Nz(:,:,:) !< (d,d,n) noise covariances
         real(dp), allocatable :: sw(:,:), sb(:,:,:), sBB(:,:,:,:)
         real(dp) :: Lk(self%d,self%d,self%k), RSk(self%d,self%d,self%k), yk(self%d,self%k), b(self%d)
@@ -234,9 +234,9 @@ contains
     subroutine posterior( self, X, R, Nz, xhat, xcov, resp )
         class(xd_gmm),      intent(in)  :: self
         real(dp),           intent(in)  :: X(:,:), R(:,:,:), Nz(:,:,:)
-        real(dp),           intent(out) :: xhat(:,:) !< (n,d)
+        real(dp),           intent(out) :: xhat(:,:)   !< (n,d)
         real(dp),           intent(out) :: xcov(:,:,:) !< (d,d,n)
-        real(dp), optional, intent(out) :: resp(:,:) !< (n,k)
+        real(dp), optional, intent(out) :: resp(:,:)   !< (n,k)
         real(dp) :: L(self%d,self%d), RS(self%d,self%d), y(self%d), b(self%d,self%k), Bk(self%d,self%d,self%k)
         real(dp) :: logp(self%k), lse, rk(self%k), xi(self%d)
         integer  :: i, c

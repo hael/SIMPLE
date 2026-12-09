@@ -42,7 +42,7 @@ character(len=7),  parameter :: MOVIEPATH      = 'movies/'
 type relion_project
     integer                   :: opticsgroups
     type(string), allocatable :: movienames(:)
-    integer, allocatable      :: moviegroup(:)
+    integer,      allocatable :: moviegroup(:)
   contains
     procedure         :: create
     procedure         :: write_corrected_micrographs_star
@@ -772,9 +772,9 @@ contains
     ! distance threshold based yerarchical clustering
     ! Source https://www.mathworks.com/help/stats/hierarchical-clustering.html#bq_679x-10
     subroutine h_clust(data_in,thresh,labels,centroids,populations)
-        real,                 intent(in)  :: data_in(:,:) ! input data, point coords
-        real,                 intent(in)  :: thresh ! threshold for class merging
-        integer,              intent(out) :: labels(:) ! labels of the elements in vec
+        real,                 intent(in)  :: data_in(:,:)   ! input data, point coords
+        real,                 intent(in)  :: thresh         ! threshold for class merging
+        integer,              intent(out) :: labels(:)      ! labels of the elements in vec
         real, allocatable,    intent(out) :: centroids(:,:) ! centroids of the classes
         integer, allocatable, intent(out) :: populations(:) ! number of elements belonging to each class
         real,    allocatable :: mat(:,:) ! pariwise distances matrix

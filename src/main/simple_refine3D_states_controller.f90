@@ -36,14 +36,14 @@ type :: refine3D_states_policy
     character(len=STDLEN)           :: label        = '' !< workflow label of the log lines and errors
     type(refine3D_flex_init_policy) :: flex !< the flex_pca initialization; its weights are discarded
     logical                         :: l_full_batch = .false. !< every active row in every iteration, no sample
-    logical                         :: l_gui_stages = .true. !< every stage map is published to the GUI
+    logical                         :: l_gui_stages = .true.  !< every stage map is published to the GUI
 end type refine3D_states_policy
 
 type :: refine3D_states_controller
     private
     type(refine3D_states_policy)    :: policy
     type(lp_crop_inf)               :: lpinfo_multi(2)
-    type(string), allocatable       :: init_vols(:)
+    type(string),       allocatable :: init_vols(:)
     type(class_sample), allocatable :: clssmp_units(:)
     integer                         :: nstates_project    = 0
     integer                         :: nptcls_eff         = 0

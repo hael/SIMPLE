@@ -48,7 +48,7 @@ integer, parameter :: LISTEN_BACKLOG = 5
 ! POD struct passed by pointer to the listener pthread.
 type, bind(c) :: listener_args
     integer(kind=c_int)     :: fd       = -1
-    integer(kind=c_int)     :: ready    = 0 ! set to 1 once listen() succeeds
+    integer(kind=c_int)     :: ready    = 0          ! set to 1 once listen() succeeds
     type(c_pthread_mutex_t) :: mutex
     type(c_ptr)             :: data_ptr = c_null_ptr ! optional opaque payload for listener
 end type listener_args

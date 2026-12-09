@@ -26,7 +26,7 @@ character(len=*), parameter :: TEST_PROJFILE = 'test_solve3D.simple'
 character(len=*), parameter :: UPSTREAM      = 'pool2D' ! the pool 2D stage directory (dir_target)
 integer,          parameter :: NSTATES       = 3
 integer,          parameter :: VOL_BOX       = 16
-integer,          parameter :: DOCK_BOX      = 64 ! the docking's smallest box (dock_vols)
+integer,          parameter :: DOCK_BOX      = 64       ! the docking's smallest box (dock_vols)
 real,             parameter :: VOL_SMPD      = 2.0
 
 contains

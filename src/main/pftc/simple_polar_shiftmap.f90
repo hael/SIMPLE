@@ -25,14 +25,14 @@ type :: polar_shiftmap
     integer                  :: nrho        = 0 !< shift magnitudes of the grid
     integer                  :: nalpha      = 0 !< shift directions of the grid
     integer                  :: nharm_max   = 0 !< highest harmonic order kept at any magnitude
-    real(dp), allocatable    :: rho(:) !< the magnitudes (pixels)
-    real(dp), allocatable    :: alpha(:) !< the directions (radians)
-    real(dp), allocatable    :: area(:) !< the translation area of one cell at each magnitude (pixels^2)
-    real(dp), allocatable    :: logarea(:), ca(:), sa(:)
-    integer, allocatable     :: nharm(:) !< highest harmonic order kept at each magnitude
-    real(dp), allocatable    :: jn(:,:,:) !< J_n(2 pi k rho / box): (0:nharm_max, kfromto(1):kfromto(2), nrho)
-    complex(dp), allocatable :: tw(:,:) !< exp(i n theta_p): (pftsz, 0:nharm_max)
-    complex(dp), allocatable :: ea(:,:) !< exp(-i n alpha_j): (nalpha, 0:nharm_max)
+    real(dp),    allocatable :: rho(:)          !< the magnitudes (pixels)
+    real(dp),    allocatable :: alpha(:)        !< the directions (radians)
+    real(dp),    allocatable :: area(:)         !< the translation area of one cell at each magnitude (pixels^2)
+    real(dp),    allocatable :: logarea(:), ca(:), sa(:)
+    integer,     allocatable :: nharm(:)        !< highest harmonic order kept at each magnitude
+    real(dp),    allocatable :: jn(:,:,:)       !< J_n(2 pi k rho / box): (0:nharm_max, kfromto(1):kfromto(2), nrho)
+    complex(dp), allocatable :: tw(:,:)         !< exp(i n theta_p): (pftsz, 0:nharm_max)
+    complex(dp), allocatable :: ea(:,:)         !< exp(-i n alpha_j): (nalpha, 0:nharm_max)
     logical                  :: exists_flag = .false.
   contains
     procedure          :: new

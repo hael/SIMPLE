@@ -17,10 +17,10 @@ private
 
 real(dp), parameter :: TAUS(8)  = [0.d0, 0.25d0, 0.5d0, 1.d0, 2.d0, 4.d0, 8.d0, -1.d0] !< bandwidths in noise units; < 0: the class mean
 integer,  parameter :: RANKS(5) = [1, 2, 4, 8, 16] !< latent ranks the cross-validation tries
-integer,  parameter :: BLOCK    = 4 !< side of the Fourier blocks of the coefficient split
-integer,  parameter :: NSAMPLE  = 1000 !< validation members and candidate representatives, at most
-real(dp), parameter :: RIDGE    = 1.d-6 !< ridge of the ML latent system, relative to its largest diagonal
-real(dp), parameter :: WIENER   = 0.1d0 !< CV prediction denominator + this times the mean member density
+integer,  parameter :: BLOCK    = 4      !< side of the Fourier blocks of the coefficient split
+integer,  parameter :: NSAMPLE  = 1000   !< validation members and candidate representatives, at most
+real(dp), parameter :: RIDGE    = 1.d-6  !< ridge of the ML latent system, relative to its largest diagonal
+real(dp), parameter :: WIENER   = 0.1d0  !< CV prediction denominator + this times the mean member density
 real(dp), parameter :: LWMIN    = -46.d0 !< log weights this far below the largest are zero
 
 !> One class: its members' latents in the directions the cross-validation chose, the pre-image bandwidth and the
@@ -29,18 +29,18 @@ type flex_cls_kernel
     private
     integer                  :: n      = 0, nk = 0, nn = 0, nsig = 0, nrep = 0, ncv = 0
     real(dp)                 :: tau_cv = -1.d0, tau = -1.d0, zscore = 0.d0, overlap = 0.d0
-    logical                  :: l_pre  = .false. !< the representatives are pre-images (else the class mean)
+    logical                  :: l_pre  = .false.  !< the representatives are pre-images (else the class mean)
     logical                  :: exists = .false.
-    real(dp), allocatable    :: cv(:), cv_rank(:) !< CV error per bandwidth at the chosen rank; best per rank
-    logical, allocatable     :: info(:) !< (n) the members with a latent
-    real(dp), allocatable    :: cov(:,:,:), snz(:,:,:) !< full-model latent covariance and nuisance-latent block
-    real(dp), allocatable    :: wsig(:,:) !< (nk,nsig) the chosen directions, zr = z wsig
-    real(dp), allocatable    :: zr(:,:), covr(:,:,:) !< latents and covariances in them
-    real(dp), allocatable    :: covc(:,:) !< a pre-image centre's covariance, the members' mean
-    integer, allocatable     :: fitidx(:) !< the model's band, basis and nuisance columns (the Stein term)
+    real(dp),    allocatable :: cv(:), cv_rank(:) !< CV error per bandwidth at the chosen rank; best per rank
+    logical,     allocatable :: info(:)           !< (n) the members with a latent
+    real(dp),    allocatable :: cov(:,:,:), snz(:,:,:) !< full-model latent covariance and nuisance-latent block
+    real(dp),    allocatable :: wsig(:,:)            !< (nk,nsig) the chosen directions, zr = z wsig
+    real(dp),    allocatable :: zr(:,:), covr(:,:,:) !< latents and covariances in them
+    real(dp),    allocatable :: covc(:,:)            !< a pre-image centre's covariance, the members' mean
+    integer,     allocatable :: fitidx(:)            !< the model's band, basis and nuisance columns (the Stein term)
     complex(dp), allocatable :: basis(:,:), nuisance(:,:)
-    integer, allocatable     :: imem(:), lab(:) !< (nrep) whose pre-image; (n) hard labels
-    real(dp), allocatable    :: kw(:,:) !< (n,nrep) weights, a representative's largest 1
+    integer,     allocatable :: imem(:), lab(:)      !< (nrep) whose pre-image; (n) hard labels
+    real(dp),    allocatable :: kw(:,:) !< (n,nrep) weights, a representative's largest 1
   contains
     procedure :: new
     procedure :: select
@@ -75,10 +75,10 @@ contains
     subroutine new( self, model, nuis, y, c, w, wq, hidx, kidx, seed )
         class(flex_cls_kernel), intent(inout) :: self
         type(flex_cls_model),   intent(in)    :: model
-        complex(sp),            intent(in)    :: nuis(:,:) !< (ncoeff,nnuis) the model's nuisance columns
-        complex(sp),            intent(in)    :: y(:,:) !< (ncoeff,nptcls) coefficients in the class frame
+        complex(sp),            intent(in)    :: nuis(:,:)      !< (ncoeff,nnuis) the model's nuisance columns
+        complex(sp),            intent(in)    :: y(:,:)         !< (ncoeff,nptcls) coefficients in the class frame
         real(sp),               intent(in)    :: c(:,:), w(:,:) !< (ncoeff,nptcls) CTF, inverse noise variance
-        real(sp),               intent(in)    :: wq(:) !< (ncoeff) half-plane quadrature weight
+        real(sp),               intent(in)    :: wq(:)          !< (ncoeff) half-plane quadrature weight
         integer,                intent(in)    :: hidx(:), kidx(:), seed
         real(dp), allocatable :: z(:,:), wall(:,:)
         logical,  allocatable :: fitmask(:), seta(:), setb(:)
@@ -207,10 +207,10 @@ contains
     subroutine average( self, irep, y, c, w, members, avg )
         class(flex_cls_kernel), intent(in)  :: self
         integer,                intent(in)  :: irep
-        complex(sp),            intent(in)  :: y(:,:) !< (ncoeff,nptcls)
+        complex(sp),            intent(in)  :: y(:,:)         !< (ncoeff,nptcls)
         real(sp),               intent(in)  :: c(:,:), w(:,:) !< (ncoeff,nptcls)
-        logical,                intent(in)  :: members(:) !< (nptcls)
-        complex(sp),            intent(out) :: avg(:) !< (ncoeff)
+        logical,                intent(in)  :: members(:)     !< (nptcls)
+        complex(sp),            intent(out) :: avg(:)         !< (ncoeff)
         real(dp) :: cen(max(self%nsig,1))
         if( irep < 1 .or. irep > self%nrep ) THROW_HARD('flex_cls_kernel%average: representative index')
         cen = 0.d0
@@ -391,7 +391,7 @@ contains
     subroutine logweights( self, cen, lw, ok )
         class(flex_cls_kernel), intent(in)  :: self
         real(dp),               intent(in)  :: cen(:,:) !< (nsig,nloc)
-        real(dp),               intent(out) :: lw(:,:) !< (n,nloc)
+        real(dp),               intent(out) :: lw(:,:)  !< (n,nloc)
         logical, allocatable,   intent(out) :: ok(:)
         real(dp), allocatable :: prec(:,:,:), logdet(:)
         real(dp) :: d(self%nsig)
@@ -496,9 +496,9 @@ contains
         type(flex_cls_model), intent(in)  :: model
         complex(sp),          intent(in)  :: y(:,:)
         real(sp),             intent(in)  :: c(:,:), w(:,:), wq(:)
-        real(dp),             intent(out) :: z(:,:) !< (nptcls,ncomp)
+        real(dp),             intent(out) :: z(:,:)     !< (nptcls,ncomp)
         real(dp),             intent(out) :: cov(:,:,:) !< (ncomp,ncomp,nptcls)
-        logical, allocatable, intent(out) :: info(:) !< (nptcls)
+        logical, allocatable, intent(out) :: info(:)    !< (nptcls)
         real(dp), optional,   intent(out) :: snz(:,:,:) !< (nnuis,ncomp,nptcls)
         real(dp),    allocatable :: A(:,:), S(:,:), b(:)
         complex(dp), allocatable :: col(:)

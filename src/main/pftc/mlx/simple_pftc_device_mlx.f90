@@ -21,9 +21,9 @@ type, extends(pftc_device) :: pftc_device_mlx
     private
     type(pftc_refs_mlx), pointer :: refs            => null() !< the references on the device (tiles point at them)
     type(pftc_rows_mlx), pointer :: rows            => null() !< the dense rows' engine, made with the references' sizes
-    type(gpu_budget), pointer    :: budget          => null() !< the pass's: this part's share of the device
-    type(gpu_traffic), pointer   :: traffic         => null() !< the pass's: what crosses is counted there
-    integer                      :: previous_device = -1 !< MLX's default device before this one took the GPU
+    type(gpu_budget),    pointer :: budget          => null() !< the pass's: this part's share of the device
+    type(gpu_traffic),   pointer :: traffic         => null() !< the pass's: what crosses is counted there
+    integer                      :: previous_device = -1      !< MLX's default device before this one took the GPU
     logical                      :: exists          = .false.
   contains
     procedure :: new

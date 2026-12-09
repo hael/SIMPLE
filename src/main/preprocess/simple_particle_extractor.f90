@@ -23,10 +23,10 @@ type :: ptcl_extractor
     type(image), allocatable :: particle(:), frame_particle(:)
     type(image), allocatable :: particles_frames(:,:)
     type(motion_model)       :: mmodel
-    real, allocatable        :: weights(:), isoshifts(:,:)
-    real(dp), allocatable    :: frac_c(:), frac_b(:) !< (nframes) contrast and B-factor of the measured dose curve
-    integer, allocatable     :: hotpix_coords(:,:)
-    logical, allocatable     :: particle_mask(:,:,:)
+    real,        allocatable :: weights(:), isoshifts(:,:)
+    real(dp),    allocatable :: frac_c(:), frac_b(:) !< (nframes) contrast and B-factor of the measured dose curve
+    integer,     allocatable :: hotpix_coords(:,:)
+    logical,     allocatable :: particle_mask(:,:,:)
     type(string)             :: gainrefname, moviename, docname
     type(image)              :: gain
     type(eer_decoder)        :: eer

@@ -27,17 +27,17 @@ public :: create_cls_expansion_strategy
 private
 #include "simple_local_flags.inc"
 
-integer,          parameter :: FLEX_CLS_NEIGS_DEFAULT = 16 !< rank of the per-class covariance model
+integer,          parameter :: FLEX_CLS_NEIGS_DEFAULT = 16       !< rank of the per-class covariance model
 integer,          parameter :: FLEX_CLS_SEED_BASE     = 20260930 !< per-class random seed = base + class index
-real,             parameter :: FLEX_CLS_BAND_FIRST_LP = 20. !< the band-selection fit stops here at most (A); lp= sets the band
-character(len=*), parameter :: FLEX_CLS_MAP_FILE      = 'cls_expansion_class_map.txt' !< subclass parent local pop neff sep repro
+real,             parameter :: FLEX_CLS_BAND_FIRST_LP = 20.      !< the band-selection fit stops here at most (A); lp= sets the band
+character(len=*), parameter :: FLEX_CLS_MAP_FILE      = 'cls_expansion_class_map.txt'  !< subclass parent local pop neff sep repro
 character(len=*), parameter :: FLEX_CLS_ALLOC_FILE    = 'cls_expansion_allocation.txt' !< class group pop nsub: the split's budget
-character(len=*), parameter :: FLEX_CLS_GROUPS_FBODY  = 'cls_expansion_groups' !< class-average groups: stacks and table
-character(len=*), parameter :: FLEX_CLS_CAVGS_FILE    = 'cls_expansion_cavgs.mrc' !< kernel sub-class averages, filtered
+character(len=*), parameter :: FLEX_CLS_GROUPS_FBODY  = 'cls_expansion_groups'         !< class-average groups: stacks and table
+character(len=*), parameter :: FLEX_CLS_CAVGS_FILE    = 'cls_expansion_cavgs.mrc'      !< kernel sub-class averages, filtered
 character(len=*), parameter :: FLEX_CLS_CAVGS_EVEN    = 'cls_expansion_cavgs_even.mrc' !< the same over the even members, unfiltered
-character(len=*), parameter :: FLEX_CLS_CAVGS_ODD     = 'cls_expansion_cavgs_odd.mrc' !< the same over the odd members, unfiltered
-character(len=*), parameter :: FLEX_CLS_FRCS_TXT      = 'cls_expansion_frcs.txt' !< even/odd FRC per subclass (row frc(1:nyq))
-character(len=*), parameter :: FLEX_CLS_FRCS          = 'cls_expansion_frcs.bin' !< the same as class FRCs (frc2D)
+character(len=*), parameter :: FLEX_CLS_CAVGS_ODD     = 'cls_expansion_cavgs_odd.mrc'  !< the same over the odd members, unfiltered
+character(len=*), parameter :: FLEX_CLS_FRCS_TXT      = 'cls_expansion_frcs.txt'       !< even/odd FRC per subclass (row frc(1:nyq))
+character(len=*), parameter :: FLEX_CLS_FRCS          = 'cls_expansion_frcs.bin'       !< the same as class FRCs (frc2D)
 
 type, abstract :: cls_expansion_strategy
   contains
@@ -952,8 +952,8 @@ contains
         type(image), allocatable, intent(inout) :: cavgs_even(:), cavgs_odd(:)
         real, allocatable,        intent(inout) :: frcs(:,:)
         integer, allocatable,     intent(out)   :: half_pops(:,:) !< (2,nsplit) members of each subclass in the even, odd half
-        integer,                  intent(out)   :: nsplit !< subclasses delivered (the budget; 1 when the class is kept whole)
-        real, allocatable,        intent(out)   :: neffs(:) !< (nsplit) effective population of every delivered subclass
+        integer,                  intent(out)   :: nsplit         !< subclasses delivered (the budget; 1 when the class is kept whole)
+        real, allocatable,        intent(out)   :: neffs(:)       !< (nsplit) effective population of every delivered subclass
         complex(sp), allocatable :: y(:,:), nuis(:,:)
         real(sp),    allocatable :: c(:,:), w(:,:), wq(:)
         integer,     allocatable :: hidx(:), kidx(:), shell(:)
@@ -1214,8 +1214,8 @@ contains
         integer,          intent(in)    :: nsplit
         integer,          intent(in)    :: new_class(:), new_parent(:)
         integer,          intent(in)    :: parent_of_subcls(:), pop_of_subcls(:)
-        real,             intent(in)    :: neff_of_subcls(:) !< the hard population
-        real,             intent(in)    :: sep_of_subcls(:) !< Ashman's D of the parent's split (same for its subclasses)
+        real,             intent(in)    :: neff_of_subcls(:)  !< the hard population
+        real,             intent(in)    :: sep_of_subcls(:)   !< Ashman's D of the parent's split (same for its subclasses)
         real,             intent(in)    :: repro_of_subcls(:) !< cross-half reproducibility of the subclass difference
         integer,          intent(in)    :: pop_even_of_subcls(:), pop_odd_of_subcls(:) !< members in the even, odd half
         type(string),     intent(in)    :: cavgs_stk !< the sub-class average stack to register

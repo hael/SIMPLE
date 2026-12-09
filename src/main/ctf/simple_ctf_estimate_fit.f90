@@ -22,45 +22,45 @@ integer :: glob_count = 0 ! debug only
 
 type ctf_estimate_fit
     private
-    class(image), pointer         :: micrograph
-    type(image), allocatable      :: tiles(:,:) ! for storing all tiles used to build power spectra
-    type(image), allocatable      :: pspec_patch(:,:) ! patches micrograph powerspec
-    type(image)                   :: pspec ! all micrograph powerspec
-    type(image)                   :: pspec_ctf ! CTF powerspec
-    type(image)                   :: pspec4ctfres ! powerspec for CTFres calculation
-    type(ctf)                     :: tfun ! transfer function object
-    type(ctfparams)               :: parms ! for storing ctf parameters
+    class(image),    pointer      :: micrograph
+    type(image),     allocatable  :: tiles(:,:)       ! for storing all tiles used to build power spectra
+    type(image),     allocatable  :: pspec_patch(:,:) ! patches micrograph powerspec
+    type(image)                   :: pspec            ! all micrograph powerspec
+    type(image)                   :: pspec_ctf        ! CTF powerspec
+    type(image)                   :: pspec4ctfres     ! powerspec for CTFres calculation
+    type(ctf)                     :: tfun             ! transfer function object
+    type(ctfparams)               :: parms            ! for storing ctf parameters
     type(ctfparams), allocatable  :: parms_patch(:,:) ! for storing patch ctf parameters
-    type(ctf_estimate_cost2D)     :: cost2D ! 2D discrete optimization object
-    type(ctf_estimate_cost4Dcont) :: costcont ! 4D continuous optimization object
-    real, allocatable             :: roavg_spec1d(:) ! 1D rotational average spectrum
-    integer, allocatable          :: inds_msk(:,:) ! indices of pixels within resolution mask
-    integer, allocatable          :: tiles_centers(:,:,:) ! location of tiles centers
-    logical, allocatable          :: cc_msk(:,:,:) ! redundant (including Friedel symmetry) resolution mask
-    logical, allocatable          :: resmsk1D(:) ! 1D resolution mask
-    integer, allocatable          :: centers(:,:,:)
+    type(ctf_estimate_cost2D)     :: cost2D           ! 2D discrete optimization object
+    type(ctf_estimate_cost4Dcont) :: costcont         ! 4D continuous optimization object
+    real,            allocatable  :: roavg_spec1d(:)  ! 1D rotational average spectrum
+    integer,         allocatable  :: inds_msk(:,:)    ! indices of pixels within resolution mask
+    integer,         allocatable  :: tiles_centers(:,:,:) ! location of tiles centers
+    logical,         allocatable  :: cc_msk(:,:,:)        ! redundant (including Friedel symmetry) resolution mask
+    logical,         allocatable  :: resmsk1D(:)          ! 1D resolution mask
+    integer,         allocatable  :: centers(:,:,:)
     real(dp)                      :: polyx(POLYDIM), polyy(POLYDIM)
     real                          :: smpd            = 0.
     real                          :: df_lims(2)      = [DFMIN_DEFAULT, DFMAX_DEFAULT] ! defocus range
-    real                          :: df_step         = 0.05 ! defocus step for grid search
-    real                          :: astigtol        = 0.05 ! tolerated astigmatism
-    real                          :: phshift_lims(2) = [0., PI] ! phase-shift fitting range (radians)
+    real                          :: df_step         = 0.05        ! defocus step for grid search
+    real                          :: astigtol        = 0.05        ! tolerated astigmatism
+    real                          :: phshift_lims(2) = [0., PI]    ! phase-shift fitting range (radians)
     real                          :: phshift_step    = 0.174532925 ! initial phase grid step (radians)
-    real                          :: hp              = 0. ! high-pass limit
-    real                          :: lp              = 0. ! low-pass limit
+    real                          :: hp              = 0.          ! high-pass limit
+    real                          :: lp              = 0.          ! low-pass limit
     real                          :: cc_fit          = -1.
     real                          :: ctfres          = -1.
     real                          :: icefrac         = 0.
-    integer                       :: box             = 0 ! box size
-    integer                       :: ntiles(2)       = 0 ! # tiles along x/y
+    integer                       :: box             = 0           ! box size
+    integer                       :: ntiles(2)       = 0           ! # tiles along x/y
     integer                       :: ntotpatch       = 0
     integer                       :: npatches(2)     = 0
-    integer                       :: flims(3,2)      = 0 ! fourier dimensions
-    integer                       :: flims1d(2)      = 0 ! fourier dimensions
-    integer                       :: freslims1d(2)   = 0 ! fourier dimensions
-    integer                       :: ldim_box(3)     = 0 ! box logical dimensions
-    integer                       :: ldim_mic(3)     = 0 ! logical dimensions
-    integer                       :: npix_msk        = 0 ! # pixels in non-redudant resolution mask
+    integer                       :: flims(3,2)      = 0           ! fourier dimensions
+    integer                       :: flims1d(2)      = 0           ! fourier dimensions
+    integer                       :: freslims1d(2)   = 0           ! fourier dimensions
+    integer                       :: ldim_box(3)     = 0           ! box logical dimensions
+    integer                       :: ldim_mic(3)     = 0           ! logical dimensions
+    integer                       :: npix_msk        = 0           ! # pixels in non-redudant resolution mask
     logical                       :: exists          = .false.
     integer(timer_int_kind)       :: t, t_tot
     real(timer_int_kind)          :: rt_gen_tiles, rt_mic2spec, rt_2Dprep, rt_2D, rt_stats, rt_tot, rt_patch, rt_icefrac
@@ -108,14 +108,14 @@ contains
 
     subroutine new( self, micrograph, box, parms, dfrange, resrange, astigtol_in, phshift_lims, phshift_step)
         class(ctf_estimate_fit), intent(inout) :: self
-        class(image), target,    intent(inout) :: micrograph !< all micrograph powerspec
+        class(image), target,    intent(inout) :: micrograph      !< all micrograph powerspec
         integer,                 intent(in)    :: box
         class(ctfparams),        intent(in)    :: parms
-        real,                    intent(in)    :: dfrange(2) !< defocus range, [30.0,5.0] default
-        real,                    intent(in)    :: resrange(2) !< resolution range, [30.0,5.0] default
-        real,                    intent(in)    :: astigtol_in !< tolerated astigmatism, 0.05 microns default
+        real,                    intent(in)    :: dfrange(2)      !< defocus range, [30.0,5.0] default
+        real,                    intent(in)    :: resrange(2)     !< resolution range, [30.0,5.0] default
+        real,                    intent(in)    :: astigtol_in     !< tolerated astigmatism, 0.05 microns default
         real,                    intent(in)    :: phshift_lims(2) !< phase-shift range (radians)
-        real,                    intent(in)    :: phshift_step !< phase-shift grid step (radians)
+        real,                    intent(in)    :: phshift_step    !< phase-shift grid step (radians)
         integer :: i,j,sh
         call self%kill
         if( BENCH ) self%t_tot = tic()
@@ -656,9 +656,9 @@ contains
         class(ctf_estimate_fit), intent(inout) :: self
         type(ctf_estimate_cost1D) :: ctfcosts(NSTEPS)
         type(ctfparams)           :: ctf_parms(NBINS)
-        real                      :: dfs(NSTEPS), costs(NSTEPS), best_phases(NSTEPS), &
+        real :: dfs(NSTEPS), costs(NSTEPS), best_phases(NSTEPS), &
             &cc_fine(NBINS), df_best, phase, phase_cost
-        integer                   :: i, loc, start, end, step, cnt, iph, nphases
+        integer :: i, loc, start, end, step, cnt, iph, nphases
         ! no astigmatism
         costs       = huge(1.)
         best_phases = self%parms%phshift
@@ -811,10 +811,10 @@ contains
     !>  \brief  is for making a |CTF| spectrum image
     subroutine ctf2pspecimg( self, img, dfx, dfy, angast, phshift )
         class(ctf_estimate_fit), intent(inout) :: self
-        class(image),            intent(inout) :: img !< image (output)
-        real,                    intent(in)    :: dfx !< defocus x-axis
-        real,                    intent(in)    :: dfy !< defocus y-axis
-        real,                    intent(in)    :: angast !< angle of astigmatism
+        class(image),            intent(inout) :: img     !< image (output)
+        real,                    intent(in)    :: dfx     !< defocus x-axis
+        real,                    intent(in)    :: dfy     !< defocus y-axis
+        real,                    intent(in)    :: angast  !< angle of astigmatism
         real,                    intent(in)    :: phshift !< additive phase shift (radians)
         real    :: ang, tval, spaFreqSq, hinv, kinv, inv_ldim(3), canonical_phase
         integer :: lims(3,2),h,mh,k,mk,ldim(3), i,j
@@ -869,8 +869,8 @@ contains
         class(ctf_estimate_fit), intent(inout) :: self
         real,                    intent(in)    :: ctfresthreshold
         real,    parameter   :: target_smpd     = 1.40 ! Angs
-        real,    parameter   :: min_angdist     = 10. ! degrees
-        integer, parameter   :: cross_halfwidth = 10 ! pixels
+        real,    parameter   :: min_angdist     = 10.  ! degrees
+        integer, parameter   :: cross_halfwidth = 10   ! pixels
         real,    pointer     :: ppspec(:,:,:)
         real,    allocatable :: spec1d(:),spec1d_fit(:),spec1d_rank(:),ctf1d(:),nextrema1d(:),frc(:)
         integer, allocatable :: nvals1d(:)

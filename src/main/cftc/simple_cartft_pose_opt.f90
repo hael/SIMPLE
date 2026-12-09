@@ -25,14 +25,14 @@ public :: run_all_cartft_pose_opt_tests
 #include "simple_local_flags.inc"
 
 ! the engine's outcomes (simple_lm_solver), one to one, and the transaction's own two
-integer, parameter :: CARTFT_NOT_ATTEMPTED       = 0 !< stage or solve not run
-integer, parameter :: CARTFT_INVALID_PREPARATION = -1 !< the particle slot holds no valid preparation
+integer, parameter :: CARTFT_NOT_ATTEMPTED       = 0           !< stage or solve not run
+integer, parameter :: CARTFT_INVALID_PREPARATION = -1          !< the particle slot holds no valid preparation
 integer, parameter :: CARTFT_ACCEPTED            = LM_ACCEPTED !< an objective-reducing pose was committed
-integer, parameter :: CARTFT_NO_IMPROVEMENT      = LM_NO_IMPROVEMENT !< finite, no reduction; seed kept
+integer, parameter :: CARTFT_NO_IMPROVEMENT      = LM_NO_IMPROVEMENT     !< finite, no reduction; seed kept
 integer, parameter :: CARTFT_NO_RELIABLE_UPDATE  = LM_NO_RELIABLE_UPDATE !< unobservable data system; seed kept
-integer, parameter :: CARTFT_BOUND_REJECTED      = LM_BOUND_REJECTED !< every proposal left the step or cumulative bound; seed kept
-integer, parameter :: CARTFT_INVALID_NUMERICS    = LM_INVALID_NUMERICS !< non-finite objective or step; seed kept
-integer, parameter :: CARTFT_ITERATION_LIMIT     = LM_ITERATION_LIMIT !< iteration cap reached without a decision
+integer, parameter :: CARTFT_BOUND_REJECTED      = LM_BOUND_REJECTED     !< every proposal left the step or cumulative bound; seed kept
+integer, parameter :: CARTFT_INVALID_NUMERICS    = LM_INVALID_NUMERICS   !< non-finite objective or step; seed kept
+integer, parameter :: CARTFT_ITERATION_LIMIT     = LM_ITERATION_LIMIT    !< iteration cap reached without a decision
 integer, parameter :: CARTFT_STAGE_SHIFT         = 1, CARTFT_STAGE_JOINT = 2
 
 real(dp), parameter :: SHIFT_RESIDUAL_FLOOR = real(epsilon(1.), dp)**2
@@ -42,7 +42,7 @@ integer,  parameter :: DEFAULT_MAXITS            = 40
 real(dp), parameter :: DEFAULT_ROTATION_SCALE    = 0.1_dp
 real(dp), parameter :: DEFAULT_SHIFT_STEP_NATIVE = 1._dp !< native pixels per proposal
 ! bench histogram of actual over predicted reduction at accepted steps (>= 0.25 by the acceptance rule)
-integer,          parameter :: NRATIO_BINS = 5 ! bin edges: RATIO_EDGES in the _system submodule
+integer, parameter :: NRATIO_BINS = 5 ! bin edges: RATIO_EDGES in the _system submodule
 character(len=*), parameter :: RATIO_LABELS(NRATIO_BINS) = [character(len=9) :: '0.25-0.75', '0.75-1.25', &
     &'1.25-1.75', '1.75-2.5', '>= 2.5']
 
@@ -50,11 +50,11 @@ character(len=*), parameter :: RATIO_LABELS(NRATIO_BINS) = [character(len=9) :: 
 type :: cartft_stage
     integer  :: status              = CARTFT_NOT_ATTEMPTED
     integer  :: niter               = 0
-    integer  :: nattempted          = 0 !< trial poses proposed, bound-rejected ones included
-    integer  :: ntrials             = 0 !< trial poses evaluated
-    integer  :: naccepted           = 0 !< trial poses accepted
-    integer  :: nbound_hits         = 0 !< proposals capped or rejected by a bound
-    integer  :: nratio(NRATIO_BINS) = 0 !< accepted steps per bin of actual over predicted reduction
+    integer  :: nattempted          = 0      !< trial poses proposed, bound-rejected ones included
+    integer  :: ntrials             = 0      !< trial poses evaluated
+    integer  :: naccepted           = 0      !< trial poses accepted
+    integer  :: nbound_hits         = 0      !< proposals capped or rejected by a bound
+    integer  :: nratio(NRATIO_BINS) = 0      !< accepted steps per bin of actual over predicted reduction
     real(dp) :: max_rotation_step   = 0._dp
     real(dp) :: max_shift_step      = 0._dp
     real(dp) :: objective_before    = -1._dp !< set by a transaction
@@ -64,25 +64,25 @@ end type cartft_stage
 type :: cartft_pose_opt
     private
     ! geometry
-    integer :: box      = 0 !< native box of the project shifts
-    integer :: box_crop = 0 !< box of the calculator
+    integer               :: box                   = 0      !< native box of the project shifts
+    integer               :: box_crop              = 0      !< box of the calculator
     ! policy
-    logical  :: refine_shifts         = .true. !< false when trs = 0: shifts frozen
-    real(dp) :: shift_prior_weight    = 0._dp !< zero disables the Cartesian shift prior
-    real(dp) :: rotation_prior_weight = 0._dp !< fixed-width Matrix-Fisher prior
-    integer  :: maxits                = DEFAULT_MAXITS !< iteration cap of each stage
-    real(dp) :: rotation_scale        = 0._dp !< radians per joint proposal (scaling and cap)
-    real(dp) :: max_total_rotation    = 0._dp !< radians from the seed (athres_cont)
-    real(dp) :: shift_step_bound      = 0._dp !< cropped pixels per proposal
-    real(dp) :: max_total_shift       = 0._dp !< cropped pixels from the seed (trs)
+    logical               :: refine_shifts         = .true. !< false when trs = 0: shifts frozen
+    real(dp)              :: shift_prior_weight    = 0._dp  !< zero disables the Cartesian shift prior
+    real(dp)              :: rotation_prior_weight = 0._dp  !< fixed-width Matrix-Fisher prior
+    integer               :: maxits                = DEFAULT_MAXITS !< iteration cap of each stage
+    real(dp)              :: rotation_scale        = 0._dp          !< radians per joint proposal (scaling and cap)
+    real(dp)              :: max_total_rotation    = 0._dp          !< radians from the seed (athres_cont)
+    real(dp)              :: shift_step_bound      = 0._dp          !< cropped pixels per proposal
+    real(dp)              :: max_total_shift       = 0._dp          !< cropped pixels from the seed (trs)
     ! record of the last solve
-    integer               :: status  = CARTFT_NOT_ATTEMPTED
+    integer               :: status                = CARTFT_NOT_ATTEMPTED
     real(dp)              :: objective_before    = -1._dp, objective_after = -1._dp
     real(dp)              :: cumulative_rotation = 0._dp, cumulative_shift = 0._dp
-    integer               :: npasses = 0 !< calculator evaluations since the last solve began
+    integer               :: npasses               = 0 !< calculator evaluations since the last solve began
     type(cartft_stage)    :: stages(2)
-    real(dp), allocatable :: shell_residual(:) !< whitened |r|^2 per shell at the returned pose (euclid)
-    logical               :: exists  = .false.
+    real(dp), allocatable :: shell_residual(:)         !< whitened |r|^2 per shell at the returned pose (euclid)
+    logical               :: exists                = .false.
   contains
     ! lifecycle
     procedure          :: new
@@ -123,19 +123,19 @@ end type cartft_pose_work
 !> refine_joint's solve for lm_solve: the current and trial pose, the anchor of the cumulative guard,
 !! the priors, and the stage statistics the engine does not keep (calc is valid during the solve only)
 type, extends(lm_problem) :: cartft_pose_problem
-    class(cartft_calc), pointer :: calc                => null()
-    integer                     :: state               = 0, iptcl = 0
-    logical                     :: iseven              = .true.
-    real(dp)                    :: rotmat(3,3)         = 0._dp, shift(2) = 0._dp, trial_rotmat(3,3) = 0._dp, trial_shift(2) = 0._dp
-    logical                     :: cumulative_guard    = .false.
-    real(dp)                    :: anchor_rotmat(3,3)  = 0._dp, anchor_shift(2) = 0._dp
-    real(dp)                    :: shift_prior_weight  = 0._dp, rotation_prior_weight = 0._dp
-    real(dp)                    :: rotation_scale      = 0._dp, shift_step_bound = 0._dp
-    real(dp)                    :: max_total_rotation  = 0._dp, max_total_shift = 0._dp
-    real(dp), allocatable       :: residual(:), trial_residual(:) !< whitened |r|^2 per shell (with residual_out)
-    integer                     :: npasses             = 0
-    integer                     :: nratio(NRATIO_BINS) = 0
-    real(dp)                    :: max_rotation_step   = 0._dp, max_shift_step = 0._dp
+    class(cartft_calc), pointer     :: calc                => null()
+    integer                         :: state               = 0, iptcl = 0
+    logical                         :: iseven              = .true.
+    real(dp)                        :: rotmat(3,3)         = 0._dp, shift(2) = 0._dp, trial_rotmat(3,3) = 0._dp, trial_shift(2) = 0._dp
+    logical                         :: cumulative_guard    = .false.
+    real(dp)                        :: anchor_rotmat(3,3)  = 0._dp, anchor_shift(2) = 0._dp
+    real(dp)                        :: shift_prior_weight  = 0._dp, rotation_prior_weight = 0._dp
+    real(dp)                        :: rotation_scale      = 0._dp, shift_step_bound = 0._dp
+    real(dp)                        :: max_total_rotation  = 0._dp, max_total_shift = 0._dp
+    real(dp),           allocatable :: residual(:), trial_residual(:) !< whitened |r|^2 per shell (with residual_out)
+    integer                         :: npasses             = 0
+    integer                         :: nratio(NRATIO_BINS) = 0
+    real(dp)                        :: max_rotation_step   = 0._dp, max_shift_step = 0._dp
   contains
     procedure :: eval            => pose_problem_eval
     procedure :: limit_step      => pose_problem_limit_step

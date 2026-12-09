@@ -24,13 +24,13 @@ type, extends(gui_metadata_base) :: gui_metadata_stream_solve3D_multistate
     private
 
     character(len=STDLEN) :: stage                                            = 'unknown'
-    integer               :: solve3D_stage                                    = 0 ! internal solve3D progress: 0=not started, 1=running, 2=complete
-    integer               :: refine_iteration                                 = 0 ! solve3D_addon passes started
-    integer               :: nstates                                          = 0 ! number of states being resolved
-    integer               :: particles_imported                               = 0 ! particles selected now
-    integer               :: particles_at_last_refine                         = 0 ! particles the latest run (solve3D, addon or final) took
-    integer               :: last_import_time                                 = 0 ! Unix timestamp of most recent import event
-    real                  :: resolution                                       = 0.0 ! overall current low-pass/resolution estimate
+    integer               :: solve3D_stage                                    = 0       ! internal solve3D progress: 0=not started, 1=running, 2=complete
+    integer               :: refine_iteration                                 = 0       ! solve3D_addon passes started
+    integer               :: nstates                                          = 0       ! number of states being resolved
+    integer               :: particles_imported                               = 0       ! particles selected now
+    integer               :: particles_at_last_refine                         = 0       ! particles the latest run (solve3D, addon or final) took
+    integer               :: last_import_time                                 = 0       ! Unix timestamp of most recent import event
+    real                  :: resolution                                       = 0.0     ! overall current low-pass/resolution estimate
     integer               :: state_populations(MAX_STATES_SOLVE3D_MULTISTATE) = 0
     real                  :: state_resolutions(MAX_STATES_SOLVE3D_MULTISTATE) = 0.0
     logical               :: l_states                                         = .false. ! set_state_stats has set the per-state stats

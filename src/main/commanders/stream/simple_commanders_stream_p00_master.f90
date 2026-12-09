@@ -107,7 +107,7 @@ contains
         logical                          :: l_stop, l_stopping, l_last_loop
         logical                          :: l_restart_seen(NSTAGES) ! a restart request in the last answer, acted on once
         integer                          :: id, nmics_stop, loop_counter, rc, max_frame_bytes
-        integer                          :: stop_times(NSTAGES) ! when each stage was asked to stop (0: not yet)
+        integer                          :: stop_times(NSTAGES)     ! when each stage was asked to stop (0: not yet)
         ! the command line
         l_existing_pickrefs = cline%defined('pickrefs')
         l_existing_box      = cline%defined('box_extract')

@@ -134,8 +134,8 @@ contains
     !!          hpsort) are cut into k consecutive blocks of (nearly) equal size, and means(:,c) is the mean of
     !!          block c, the lowest keys first
     subroutine equal_mass_quantile_start( X, key, k, means )
-        real(dp), intent(in)  :: X(:,:) !< (n,d)
-        real(dp), intent(in)  :: key(:) !< (n) sort key, e.g. the projection on a dominant axis
+        real(dp), intent(in)  :: X(:,:)     !< (n,d)
+        real(dp), intent(in)  :: key(:)     !< (n) sort key, e.g. the projection on a dominant axis
         integer,  intent(in)  :: k
         real(dp), intent(out) :: means(:,:) !< (d,k)
         real,    allocatable :: skey(:)

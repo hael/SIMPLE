@@ -683,12 +683,12 @@ contains
     !=================
 
     subroutine apply_dose_weighing( self, nframes, frames, frange, total_dose, voltage, mode )
-        class(image),     intent(inout) :: self ! is never used here, only for function call convenience
+        class(image),     intent(inout) :: self       ! is never used here, only for function call convenience
         integer,          intent(in)    :: nframes
         class(image),     intent(inout) :: frames(nframes)
         integer,          intent(in)    :: frange(2)
         real,             intent(in)    :: total_dose ! in e-/A2
-        real,             intent(in)    :: voltage ! in kV
+        real,             intent(in)    :: voltage    ! in kV
         character(len=*), intent(in)    :: mode
         real(dp), parameter :: A                 = 0.245d0
         real(dp), parameter :: B                 = -1.665d0

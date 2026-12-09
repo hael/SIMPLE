@@ -12,8 +12,8 @@ implicit none
 
 integer,          parameter :: TW_BOXES(2) = [16, 32]
 integer,          parameter :: TW_NP       = 20 ! particles: chunks cut at several places
-integer,          parameter :: TW_ZERO     = 5 ! a particle of weight zero: its samples are empty
-integer,          parameter :: TW_CUT      = 7 ! the batch given in two calls
+integer,          parameter :: TW_ZERO     = 5  ! a particle of weight zero: its samples are empty
+integer,          parameter :: TW_CUT      = 7  ! the batch given in two calls
 integer,          parameter :: TW_TEAMS(4) = [1, 2, 3, 4]
 character(len=2), parameter :: TW_PGRPS(2) = ['c1', 'd2']
 integer,          parameter :: TW_SEED     = 4711

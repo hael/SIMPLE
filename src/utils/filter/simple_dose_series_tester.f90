@@ -3,7 +3,7 @@
 ! is generated exactly, so every expectation here is a closed form, not a recorded run.
 submodule (simple_dose_series) simple_dose_series_tester
 use simple_test_utils ! assertions etc.
-!$ use omp_lib,         only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
+!$ use omp_lib, only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
 implicit none
 
 integer,  parameter :: NSH       = 24, NPERSH = 256

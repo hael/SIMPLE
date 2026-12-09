@@ -34,48 +34,48 @@ type view_solve
 end type view_solve
 
 type strategy3D_spec
-    class(eul_prob_tab), pointer     :: eulprob_obj_part => null()
+    class(eul_prob_tab),     pointer :: eulprob_obj_part => null()
     type(prob_insert_poses), pointer :: extra_poses      => null() !< the weighted insertion's poses of the part (topk > 1), filled by the prob strategy
     integer                          :: iptcl            = 0, iptcl_map=0
 end type strategy3D_spec
 
 type strategy3D_srch
-    character(len=:), allocatable    :: refine !< 3D refinement flag
-    type(pftc_shsrch_grad)           :: grad_shsrch_obj !< origin shift search object, L-BFGS with gradient
+    character(len=:),    allocatable :: refine           !< 3D refinement flag
+    type(pftc_shsrch_grad)           :: grad_shsrch_obj  !< origin shift search object, L-BFGS with gradient
     type(pftc_shsrch_grad)           :: grad_shsrch_obj2 !<
     type(pftc_shsrch_grad)           :: grad_shsrch_first_obj !< origin shift search object, L-BFGS with gradient, used for initial shift search on previous ref
-    type(pftc_shsrch_grad)           :: joint_inpl_optimizer !< selected-reference joint (sx,sy,rotind_frac) refinement
-    type(pftc_shsrch_grad)           :: view_optimizer !< the committed pose's joint solve with its view (cont_view)
-    type(shiftmap_srch), allocatable :: smap !< the polar shift map under the key (l_map)
+    type(pftc_shsrch_grad)           :: joint_inpl_optimizer  !< selected-reference joint (sx,sy,rotind_frac) refinement
+    type(pftc_shsrch_grad)           :: view_optimizer        !< the committed pose's joint solve with its view (cont_view)
+    type(shiftmap_srch), allocatable :: smap   !< the polar shift map under the key (l_map)
     type(ori)                        :: o_prev !< previous orientation
     type(oris)                       :: opeaks !< peak orientations to consider for refinement
-    class(parameters), pointer       :: p_ptr                    => null() !< global parameters
-    class(builder), pointer          :: b_ptr                    => null() !< build handle for access to spproj/eulspace/symmetry
-    integer                          :: iptcl                    = 0 !< global particle index
-    integer                          :: iptcl_map                = 0 !< map particle index
-    integer                          :: ithr                     = 0 !< thread index
-    integer                          :: nrefs                    = 0 !< total # references (nstates*nprojs)
-    integer                          :: nrefs_sub                = 0 !< total # references (nstates*nprojs), subspace
-    integer                          :: npeaks                   = 0 !< # peak subspace orientations to consider
-    integer                          :: npeaks_inpl              = 0 !< # # multi-neighborhood peaks to refine with L-BFGS
-    integer                          :: nstates                  = 0 !< # states
-    integer                          :: nprojs                   = 0 !< # projections
-    integer                          :: nprojs_sub               = 0 !< # projections, subspace
-    integer                          :: nrots                    = 0 !< # in-plane rotations
-    integer                          :: nsym                     = 0 !< symmetry order
-    integer                          :: nnn                      = 0 !< # nearest neighbors
-    integer                          :: nbetter                  = 0 !< # better orientations identified
-    integer                          :: nrefs_eval               = 0 !< # references evaluated
-    integer                          :: nsolns                   = 0 !< # distinct refs with a stored solution this search
-    integer                          :: ntrs_eval                = 0 !< # shifts evaluated
-    integer                          :: prev_roind               = 0 !< previous in-plane rotation index
-    integer                          :: prev_state               = 0 !< previous state index
-    integer                          :: prev_ref                 = 0 !< previous reference index
-    integer                          :: prev_proj                = 0 !< previous projection direction index
-    real                             :: prev_corr                = 1. !< previous best correlation
-    real                             :: prev_shvec(2)            = 0. !< previous origin shift vector
-    real                             :: xy_first(2)              = 0. !< initial shifts identified by searching the previous best reference
-    real                             :: xy_first_rot(2)          = 0. !< initial shifts identified by searching the previous best reference, rotated
+    class(parameters),   pointer     :: p_ptr                    => null() !< global parameters
+    class(builder),      pointer     :: b_ptr                    => null() !< build handle for access to spproj/eulspace/symmetry
+    integer                          :: iptcl                    = 0       !< global particle index
+    integer                          :: iptcl_map                = 0       !< map particle index
+    integer                          :: ithr                     = 0       !< thread index
+    integer                          :: nrefs                    = 0       !< total # references (nstates*nprojs)
+    integer                          :: nrefs_sub                = 0       !< total # references (nstates*nprojs), subspace
+    integer                          :: npeaks                   = 0       !< # peak subspace orientations to consider
+    integer                          :: npeaks_inpl              = 0       !< # # multi-neighborhood peaks to refine with L-BFGS
+    integer                          :: nstates                  = 0       !< # states
+    integer                          :: nprojs                   = 0       !< # projections
+    integer                          :: nprojs_sub               = 0       !< # projections, subspace
+    integer                          :: nrots                    = 0       !< # in-plane rotations
+    integer                          :: nsym                     = 0       !< symmetry order
+    integer                          :: nnn                      = 0       !< # nearest neighbors
+    integer                          :: nbetter                  = 0       !< # better orientations identified
+    integer                          :: nrefs_eval               = 0       !< # references evaluated
+    integer                          :: nsolns                   = 0       !< # distinct refs with a stored solution this search
+    integer                          :: ntrs_eval                = 0       !< # shifts evaluated
+    integer                          :: prev_roind               = 0       !< previous in-plane rotation index
+    integer                          :: prev_state               = 0       !< previous state index
+    integer                          :: prev_ref                 = 0       !< previous reference index
+    integer                          :: prev_proj                = 0       !< previous projection direction index
+    real                             :: prev_corr                = 1.      !< previous best correlation
+    real                             :: prev_shvec(2)            = 0.      !< previous origin shift vector
+    real                             :: xy_first(2)              = 0.      !< initial shifts identified by searching the previous best reference
+    real                             :: xy_first_rot(2)          = 0.      !< initial shifts identified by searching the previous best reference, rotated
     logical                          :: l_neigh                  = .false. !< neighbourhood refinement flag
     logical                          :: l_greedy                 = .false. !< greedy        refinement flag
     logical                          :: l_sh_first               = .false. !< use previous-ref shift seed before orientation/state scoring
@@ -84,13 +84,13 @@ type strategy3D_srch
     integer                          :: continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED !< final selected-reference route outcome
     logical                          :: view_active              = .false. !< the committed pose's view is refined (cont_view)
     type(view_solve)                 :: view !< the committed pose's view solve
-    real                             :: tilt_bound               = 0. !< the tilts' bound, two grid spacings (decision 3 of polar_continuous_view.md)
-    integer                          :: view_nsolved             = 0 !< the extras given the view solve (cont_view, topk > 1)
-    integer                          :: view_ninserted           = 0 !< of them inserted as basins of their own after the merge
-    integer                          :: view_nmerged             = 0 !< merged into another basin
-    real                             :: view_wc                  = 1. !< the committed basin's weight after the merge
+    real                             :: tilt_bound               = 0.      !< the tilts' bound, two grid spacings (decision 3 of polar_continuous_view.md)
+    integer                          :: view_nsolved             = 0       !< the extras given the view solve (cont_view, topk > 1)
+    integer                          :: view_ninserted           = 0       !< of them inserted as basins of their own after the merge
+    integer                          :: view_nmerged             = 0       !< merged into another basin
+    real                             :: view_wc                  = 1.      !< the committed basin's weight after the merge
     logical                          :: view_extras_done         = .false. !< the extras were resolved with the view
-    logical                          :: doshift                  = .true. !< 2 indicate whether 2 serch shifts
+    logical                          :: doshift                  = .true.  !< 2 indicate whether 2 serch shifts
     logical                          :: exists                   = .false. !< 2 indicate existence
   contains
     procedure          :: new

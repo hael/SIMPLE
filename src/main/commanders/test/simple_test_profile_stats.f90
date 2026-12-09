@@ -30,8 +30,8 @@ end type gate_row
 type :: metric_dist
     character(len=NAMELEN) :: name         = ''
     character(len=8)       :: sense        = ''
-    integer                :: runs         = 0 !< executions that wrote it
-    integer                :: nexec        = 0 !< executions of the profile
+    integer                :: runs         = 0  !< executions that wrote it
+    integer                :: nexec        = 0  !< executions of the profile
     real                   :: floor        = 0. !< median of the floors written
     real                   :: med          = 0.
     real                   :: spread       = 0.
@@ -39,7 +39,7 @@ type :: metric_dist
     real                   :: vmax         = 0.
     real                   :: worst        = 0.
     real                   :: failure_rate = 0.
-    integer                :: successes    = 0 !< executions with the value 1 (success metrics)
+    integer                :: successes    = 0  !< executions with the value 1 (success metrics)
 end type metric_dist
 
 contains

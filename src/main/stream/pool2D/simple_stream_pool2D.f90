@@ -53,75 +53,75 @@ logical,          parameter :: DEBUG_HERE     = .false.
 
 !> What the GUI shows of the pool (stats)
 type :: stream_pool2D_stats
-    integer              :: last_complete_iter = 0 ! the latest iteration whose results are back
-    integer              :: nassigned          = 0 ! particles assigned
-    integer              :: nrejected          = 0 ! particles rejected
+    integer              :: last_complete_iter = 0    ! the latest iteration whose results are back
+    integer              :: nassigned          = 0    ! particles assigned
+    integer              :: nrejected          = 0    ! particles rejected
     real                 :: resolution         = 999. ! the current estimated resolution (A)
-    real                 :: mskdiam            = 0. ! the mask the next iteration uses: diameter (A)
-    real                 :: msk_crop           = 0. ! and radius at the working dimensions (px)
-    type(string)         :: cavgs_jpeg ! the class averages' sprite sheet, absolute ('' before the first)
-    type(string)         :: cavgs_mrc ! the class averages, absolute ('' before the first)
+    real                 :: mskdiam            = 0.   ! the mask the next iteration uses: diameter (A)
+    real                 :: msk_crop           = 0.   ! and radius at the working dimensions (px)
+    type(string)         :: cavgs_jpeg  ! the class averages' sprite sheet, absolute ('' before the first)
+    type(string)         :: cavgs_mrc   ! the class averages, absolute ('' before the first)
     integer              :: jpeg_ntilesx       = 0
     integer              :: jpeg_ntilesy       = 0
     integer, allocatable :: jpeg_map(:) ! per tile: class index, population and resolution;
     integer, allocatable :: jpeg_pop(:) ! not allocated before the first
-    real, allocatable    :: jpeg_res(:)
+    real,    allocatable :: jpeg_res(:)
 end type stream_pool2D_stats
 
 type :: stream_pool2D
     private
     ! allocatable (compile-time policy), allocated in new and released in kill
-    type(cmdline), allocatable            :: cline_refine2D ! the iterations' command line
-    type(sp_project), allocatable         :: proj ! the pool: every imported particle
-    type(sp_project), allocatable         :: history(:) ! the last POOL_NHISTORY completed iterations, a ring (history_slot)
-    type(qsys_env), allocatable           :: qenv ! the iterations' queue environment
+    type(cmdline),            allocatable :: cline_refine2D  ! the iterations' command line
+    type(sp_project),         allocatable :: proj            ! the pool: every imported particle
+    type(sp_project),         allocatable :: history(:)      ! the last POOL_NHISTORY completed iterations, a ring (history_slot)
+    type(qsys_env),           allocatable :: qenv            ! the iterations' queue environment
     type(starproject_stream), allocatable :: starproj_stream ! the final project's STAR files
-    type(qsys_async_job)                  :: job ! the current iteration's job (its files: POOL_EXIT_CODE...)
+    type(qsys_async_job)                  :: job             ! the current iteration's job (its files: POOL_EXIT_CODE...)
     integer                               :: history_iter(POOL_NHISTORY) = 0 ! the iteration each history slot holds (0: none)
     ! dimensions, mask and resolution; none is a parameter (they are known at the first import)
-    type(scaled_dims) :: dims ! the working dimensions, downscaled from the native ones
-    integer           :: native_box                  = 0 ! particle box of the imported sets (px)
-    real              :: native_smpd                 = 0. ! their pixel size (A)
-    real              :: mskdiam                     = 0. ! the mask diameter (A)
-    real              :: user_lpstop                 = 0. ! the user's low-pass stop (A), 0 when none was given
-    real              :: lpstop_hard                 = 0. ! the hard low-pass limit (A): the user's, never below Nyquist
-    real              :: lpstart                     = 0. ! the low-pass ramp, from (A)
-    real              :: lpstop                      = 0. ! to (A)
-    real              :: lpcen                       = 0. ! the centering low-pass limit (A)
-    real              :: resolution                  = 999. ! the current estimated resolution (A)
-    real              :: resolutions(POOL_NPREV_RES) = 999. ! its history
-    logical           :: l_scaling                   = .false.
+    type(scaled_dims)                     :: dims ! the working dimensions, downscaled from the native ones
+    integer                               :: native_box                  = 0    ! particle box of the imported sets (px)
+    real                                  :: native_smpd                 = 0.   ! their pixel size (A)
+    real                                  :: mskdiam                     = 0.   ! the mask diameter (A)
+    real                                  :: user_lpstop                 = 0.   ! the user's low-pass stop (A), 0 when none was given
+    real                                  :: lpstop_hard                 = 0.   ! the hard low-pass limit (A): the user's, never below Nyquist
+    real                                  :: lpstart                     = 0.   ! the low-pass ramp, from (A)
+    real                                  :: lpstop                      = 0.   ! to (A)
+    real                                  :: lpcen                       = 0.   ! the centering low-pass limit (A)
+    real                                  :: resolution                  = 999. ! the current estimated resolution (A)
+    real                                  :: resolutions(POOL_NPREV_RES) = 999. ! its history
+    logical                               :: l_scaling                   = .false.
     ! the iterations
-    integer              :: iter                = 0 ! the latest iteration dispatched
-    integer              :: last_complete_iter  = 0
-    integer              :: ncls                = 0
-    integer              :: numlen              = 0
-    integer              :: nattempts           = 0 ! submissions of the current iteration: a failed first is retried once
-    integer              :: lim_ufrac_nptcls    = 0 ! selected particles beyond which an iteration samples stacks
-    logical, allocatable :: stacks_mask(:) ! the stacks of the current iteration
-    type(string)         :: center ! the centering (yes|no) on a full update
-    type(string)         :: refs ! the latest class averages, relative to the stage's folder
-    type(string)         :: orig_projfile ! the stage's project file
-    logical              :: l_active            = .false. ! started
-    logical              :: l_available         = .false. ! no iteration running
-    logical              :: l_failed            = .false. ! the current iteration failed twice: the pool stops
-    logical              :: l_update_frac_given = .false. ! update_frac on the stage's command line
-    logical              :: l_cenlp_given       = .false. ! cenlp on the stage's command line
+    integer                               :: iter                        = 0    ! the latest iteration dispatched
+    integer                               :: last_complete_iter          = 0
+    integer                               :: ncls                        = 0
+    integer                               :: numlen                      = 0
+    integer                               :: nattempts                   = 0    ! submissions of the current iteration: a failed first is retried once
+    integer                               :: lim_ufrac_nptcls            = 0    ! selected particles beyond which an iteration samples stacks
+    logical,                  allocatable :: stacks_mask(:) ! the stacks of the current iteration
+    type(string)                          :: center         ! the centering (yes|no) on a full update
+    type(string)                          :: refs           ! the latest class averages, relative to the stage's folder
+    type(string)                          :: orig_projfile  ! the stage's project file
+    logical                               :: l_active                    = .false. ! started
+    logical                               :: l_available                 = .false. ! no iteration running
+    logical                               :: l_failed                    = .false. ! the current iteration failed twice: the pool stops
+    logical                               :: l_update_frac_given         = .false. ! update_frac on the stage's command line
+    logical                               :: l_cenlp_given               = .false. ! cenlp on the stage's command line
     ! counts and convergence
-    integer :: nptcls          = 0 ! particles in the pool
-    integer :: nptcls_rejected = 0
-    integer :: ncls_rejected   = 0
-    real    :: conv_frac       = 0.
-    real    :: conv_mi_class   = 0.
-    real    :: conv_score      = 0.
+    integer                               :: nptcls                      = 0       ! particles in the pool
+    integer                               :: nptcls_rejected             = 0
+    integer                               :: ncls_rejected               = 0
+    real                                  :: conv_frac                   = 0.
+    real                                  :: conv_mi_class               = 0.
+    real                                  :: conv_score                  = 0.
     ! the GUI's class averages
-    type(string)         :: jpeg ! the current class-average JPEG ('' before the first)
-    integer              :: jpeg_ntiles  = 0
-    integer              :: jpeg_ntilesx = 0
-    integer              :: jpeg_ntilesy = 0
-    integer              :: stats_iter   = 0 ! the iteration write_stats wrote last
-    integer, allocatable :: jpeg_map(:), jpeg_pop(:)
-    real, allocatable    :: jpeg_res(:)
+    type(string)                          :: jpeg ! the current class-average JPEG ('' before the first)
+    integer                               :: jpeg_ntiles                 = 0
+    integer                               :: jpeg_ntilesx                = 0
+    integer                               :: jpeg_ntilesy                = 0
+    integer                               :: stats_iter                  = 0 ! the iteration write_stats wrote last
+    integer,                  allocatable :: jpeg_map(:), jpeg_pop(:)
+    real,                     allocatable :: jpeg_res(:)
   contains
     ! what p06 calls
     procedure          :: new

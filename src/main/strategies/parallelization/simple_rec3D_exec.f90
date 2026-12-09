@@ -31,7 +31,7 @@ use simple_state_weight_set,     only: state_weight_set, STATE_WEIGHT_FLOOR
 use simple_rec_atomic_prior,     only: rec_atomic_prior, rec_atomic_prior_stats
 use simple_atoms,                only: atoms
 use simple_eul_prob_tab_utils,   only: prob_insert_poses
-!$ use omp_lib, only: omp_get_max_threads, omp_get_num_procs, omp_get_max_active_levels, &
+!$ use omp_lib,                  only: omp_get_max_threads, omp_get_num_procs, omp_get_max_active_levels, &
 !$     &omp_set_max_active_levels, omp_set_num_threads, omp_get_thread_limit
 implicit none
 
@@ -67,41 +67,41 @@ type :: rec_assemble_bench
 end type rec_assemble_bench
 
 type :: distributed_half_job
-    type(reconstructor), allocatable      :: recop
+    type(reconstructor),      allocatable :: recop
     type(pcg_solver_outcome), allocatable :: result
-    real, allocatable                     :: x(:,:,:), x_cf(:,:,:), rel_res_hist(:)
+    real,                     allocatable :: x(:,:,:), x_cf(:,:,:), rel_res_hist(:)
     ! the base operator kept for the regularized pair, with its raw density and the count and mass it represents
-    real, allocatable :: d_raw(:,:,:)
-    integer           :: nptcls_raw      = 0
-    real(dp)          :: mass_raw        = 0.0_dp
-    logical           :: l_keep_op       = .false.
-    integer           :: state              = 0, eo = 0, nptcls = 0, niters = 0
-    real(dp)          :: mass            = 0.0_dp !< applied weight mass of the reduction (nptcls under hard labels)
-    integer           :: nfrozen         = 0 !< solve3D_addon: contributors of the frozen term added
-    real(dp)          :: mass_frozen     = 0.0_dp !< solve3D_addon: applied mass of the frozen term added
-    integer           :: band_shell      = 0 !< the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
-    integer           :: prior_npositive = 0
-    character(len=8)  :: half               = '', solve_kind = ''
-    real(dp)          :: time_reduce        = 0.0_dp, time_finalize = 0.0_dp, time_solve = 0.0_dp
-    real(dp)          :: time_sum        = 0.0_dp !< the reduction's slice summation; the rest is read I/O
-    integer(int64)    :: raw_bytes       = 0_int64 !< bench: the raw bytes the reduction read
-    integer           :: nraw            = 0 !< bench: the raw files the reduction read
-    real              :: prior_positive_min = 0.0, prior_positive_max = 0.0
-    real              :: prior_to_khat_l1   = 0.0, prior_to_khat_rms = 0.0
-    logical           :: l_ml_solve         = .false., ready = .false., l_concurrent = .false.
-    logical           :: l_nonzero       = .false. !< nonzero initial guess: eligible for the cold restart
-    logical           :: l_atm_solve     = .false. !< the atomicity-prior re-solve: maxits_atm/rtol_atm budget
+    real,                     allocatable :: d_raw(:,:,:)
+    integer                               :: nptcls_raw      = 0
+    real(dp)                              :: mass_raw        = 0.0_dp
+    logical                               :: l_keep_op       = .false.
+    integer                               :: state              = 0, eo = 0, nptcls = 0, niters = 0
+    real(dp)                              :: mass            = 0.0_dp  !< applied weight mass of the reduction (nptcls under hard labels)
+    integer                               :: nfrozen         = 0       !< solve3D_addon: contributors of the frozen term added
+    real(dp)                              :: mass_frozen     = 0.0_dp  !< solve3D_addon: applied mass of the frozen term added
+    integer                               :: band_shell      = 0       !< the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
+    integer                               :: prior_npositive = 0
+    character(len=8)                      :: half               = '', solve_kind = ''
+    real(dp)                              :: time_reduce        = 0.0_dp, time_finalize = 0.0_dp, time_solve = 0.0_dp
+    real(dp)                              :: time_sum        = 0.0_dp  !< the reduction's slice summation; the rest is read I/O
+    integer(int64)                        :: raw_bytes       = 0_int64 !< bench: the raw bytes the reduction read
+    integer                               :: nraw            = 0       !< bench: the raw files the reduction read
+    real                                  :: prior_positive_min = 0.0, prior_positive_max = 0.0
+    real                                  :: prior_to_khat_l1   = 0.0, prior_to_khat_rms = 0.0
+    logical                               :: l_ml_solve         = .false., ready = .false., l_concurrent = .false.
+    logical                               :: l_nonzero       = .false. !< nonzero initial guess: eligible for the cold restart
+    logical                               :: l_atm_solve     = .false. !< the atomicity-prior re-solve: maxits_atm/rtol_atm budget
 end type distributed_half_job
 
 ! Each task borrows one prepared job until the master joins both halves.
 type :: half_task
-    type(distributed_half_job), pointer :: job
-    type(parameters), pointer           :: params
-    type(rec_atomic_prior), pointer     :: fit_prior => null()
-    real(dp), allocatable               :: amplitudes(:)
-    integer                             :: fit_niters, nthr
-    real                                :: fit_resid
-    logical                             :: refinement
+    type(distributed_half_job), pointer     :: job
+    type(parameters),           pointer     :: params
+    type(rec_atomic_prior),     pointer     :: fit_prior => null()
+    real(dp),                   allocatable :: amplitudes(:)
+    integer                                 :: fit_niters, nthr
+    real                                    :: fit_resid
+    logical                                 :: refinement
 end type half_task
 
 contains
@@ -292,7 +292,7 @@ contains
         integer,                           intent(in)    :: selected_pinds(:)
         class(state_weight_set), optional, intent(inout) :: wset
         real, optional,                    intent(in)    :: wtab(:,:) !< caller's weight table, rows of selected_pinds
-        type(prob_insert_poses), optional, intent(in)    :: extra !< the weighted insertion's poses (topk > 1)
+        type(prob_insert_poses), optional, intent(in)    :: extra     !< the weighted insertion's poses (topk > 1)
         integer, allocatable :: half_pinds(:)
         real,    allocatable :: half_w(:)
         logical                 :: l_weighted

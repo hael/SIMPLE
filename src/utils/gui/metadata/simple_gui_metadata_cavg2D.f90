@@ -20,22 +20,22 @@ private
 type :: sprite_sheet_pos
     real    :: x = 0.0 ! tile x-origin (%, 0–100)
     real    :: y = 0.0 ! tile y-origin (%, 0–100)
-    integer :: h = 0 ! total sprite-sheet height (pixels)
-    integer :: w = 0 ! total sprite-sheet width (pixels)
+    integer :: h = 0   ! total sprite-sheet height (pixels)
+    integer :: w = 0   ! total sprite-sheet width (pixels)
 end type sprite_sheet_pos
 
 type, extends( gui_metadata_base ) :: gui_metadata_cavg2D
     private
     character(len=LONGSTRLEN) :: path    = '' ! absolute path to the cavgs JPEG
     character(len=LONGSTRLEN) :: mrcpath = '' ! absolute path to the cavgs MRC
-    integer                   :: idx     = 0 ! class index within the MRC
+    integer                   :: idx     = 0  ! class index within the MRC
     type(sprite_sheet_pos)    :: sprite  = sprite_sheet_pos() ! tile position and sheet dimensions
     real                      :: res     = 0.0 ! resolution estimate (Angstroms); valid only when l_res
-    integer                   :: pop     = 0 ! particle population count; valid only when l_pop
+    integer                   :: pop     = 0   ! particle population count; valid only when l_pop
     logical                   :: l_res   = .false.
     logical                   :: l_pop   = .false.
-    integer                   :: i       = 1 ! index of this entry within the current batch (IPC routing)
-    integer                   :: i_max   = 1 ! total entries in the current batch (IPC routing)
+    integer                   :: i       = 1   ! index of this entry within the current batch (IPC routing)
+    integer                   :: i_max   = 1   ! total entries in the current batch (IPC routing)
   contains
     procedure :: kill    => kill_override
     procedure :: set

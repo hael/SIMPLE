@@ -7,7 +7,7 @@ use simple_ftiter,               only: ftiter
 use simple_gridding,             only: kb_stencil_envelope_1d
 use simple_cartesian_fourier,    only: gather_packed_window
 use, intrinsic :: iso_c_binding, only: c_float, c_float_complex
-!$ use omp_lib,               only: omp_in_parallel
+!$ use omp_lib,                  only: omp_in_parallel
 implicit none
 private
 #include "simple_local_flags.inc"
@@ -31,29 +31,29 @@ integer, parameter :: REC_FFT_MEASURE_MIN_BOXPD = 200
 !! reads a plane through the KB window, the scatter is its literal transpose, coloured over h for threads
 !! with a serial pass over the windows that wrap, so it is reproducible at any thread count.
 type :: rec_lattice
-    integer              :: box        = 0 !< native box: the solver unknown lives here
-    integer              :: boxpd      = 0 !< padf*box: every Fourier operation happens here
-    integer              :: padf       = 1 !< oversampling factor, OSMPL_PAD_FAC
-    integer              :: pad_off    = 0 !< centred pad/crop offset, (boxpd-box)/2
-    integer              :: Rnat       = 0 !< native Nyquist radius, box/2
-    integer              :: lims2(2,2) = 0 !< (h/k, lo/hi) plane bounds, full symmetric disk
-    integer              :: sqlp       = 0 !< squared native Nyquist radius
+    integer              :: box        = 0   !< native box: the solver unknown lives here
+    integer              :: boxpd      = 0   !< padf*box: every Fourier operation happens here
+    integer              :: padf       = 1   !< oversampling factor, OSMPL_PAD_FAC
+    integer              :: pad_off    = 0   !< centred pad/crop offset, (boxpd-box)/2
+    integer              :: Rnat       = 0   !< native Nyquist radius, box/2
+    integer              :: lims2(2,2) = 0   !< (h/k, lo/hi) plane bounds, full symmetric disk
+    integer              :: sqlp       = 0   !< squared native Nyquist radius
     real                 :: padsc      = 1.0 !< padf**3, undoes fwd_ft's 1/product(ldim)
     real                 :: smpd       = 1.0
     type(kbinterpol)     :: kbwin
     integer              :: iwinsz     = 0
     integer              :: wdim       = 0
-    integer              :: stride     = 0 !< OpenMP colouring stride of the scatter
-    integer              :: lims3(3,2) = 0 !< (h/k/m, lo/hi) volume array bounds of the padded lattice
-    integer              :: cdim(3)    = 0 !< complex array shape of the padded lattice
-    integer              :: wlims(2)   = 0 !< [lo,hi] canonical period-box wrap range
-    integer              :: sq_rim     = 0 !< below this h^2+k^2 a KB window cannot wrap
-    integer, allocatable :: wrap(:) !< cyci_1d over every index a KB window can reach
-    integer              :: hlims(2)   = 0 !< first-index bounds of a half accumulator: margin rows, h >= 0, mate, sink
-    integer, allocatable :: hrow(:) !< a tap's h (wrap's domain) -> its row in a half accumulator, see new_lattice
-    real, allocatable    :: dep1d(:) !< 1D deposition envelope of the padded lattice
-    real, allocatable    :: mask(:,:,:) !< hard solve support P (window > 0)
-    real, allocatable    :: window(:,:,:) !< soft output window; the shipped map is window*u
+    integer              :: stride     = 0   !< OpenMP colouring stride of the scatter
+    integer              :: lims3(3,2) = 0   !< (h/k/m, lo/hi) volume array bounds of the padded lattice
+    integer              :: cdim(3)    = 0   !< complex array shape of the padded lattice
+    integer              :: wlims(2)   = 0   !< [lo,hi] canonical period-box wrap range
+    integer              :: sq_rim     = 0   !< below this h^2+k^2 a KB window cannot wrap
+    integer, allocatable :: wrap(:)          !< cyci_1d over every index a KB window can reach
+    integer              :: hlims(2)   = 0   !< first-index bounds of a half accumulator: margin rows, h >= 0, mate, sink
+    integer, allocatable :: hrow(:)          !< a tap's h (wrap's domain) -> its row in a half accumulator, see new_lattice
+    real,    allocatable :: dep1d(:)         !< 1D deposition envelope of the padded lattice
+    real,    allocatable :: mask(:,:,:)      !< hard solve support P (window > 0)
+    real,    allocatable :: window(:,:,:)    !< soft output window; the shipped map is window*u
     logical              :: l_mask     = .false.
   contains
     procedure :: new_lattice
@@ -337,10 +337,10 @@ contains
     !> G_i: gathers the plane of rotation rot (and curvature curv) from cmat, the padded lattice's packed
     !! transform; padsc restores the native scale. Threaded over the plane
     subroutine gather_plane( self, cmat, rot, curv, plane )
-        class(rec_lattice), intent(in)  :: self
-        complex,            intent(in)  :: cmat(:,:,:)
-        real,               intent(in)  :: rot(3,3), curv
-        complex,            intent(out) :: plane(self%lims2(1,1):self%lims2(1,2),&
+        class(rec_lattice), intent(in) :: self
+        complex,            intent(in) :: cmat(:,:,:)
+        real,               intent(in) :: rot(3,3), curv
+        complex, intent(out) :: plane(self%lims2(1,1):self%lims2(1,2),&
                                                 &self%lims2(2,1):self%lims2(2,2))
         real    :: loc(3), w(self%wdim,self%wdim,self%wdim)
         integer :: h, k, i0(3)
@@ -365,11 +365,11 @@ contains
     !! the windows of one sweep disjoint (rows a stride apart stay a window apart under any rotation and
     !! curvature, since |loc_1 - loc_2| >= padf |h_1 - h_2|), the windows that wrap go in a serial pass
     subroutine scatter_plane( self, plane, rots, curv, vol_accum )
-        class(rec_lattice), intent(in)    :: self
-        complex,            intent(in)    :: plane(self%lims2(1,1):self%lims2(1,2),&
+        class(rec_lattice), intent(in) :: self
+        complex, intent(in) :: plane(self%lims2(1,1):self%lims2(1,2),&
                                                   &self%lims2(2,1):self%lims2(2,2))
-        real,               intent(in)    :: rots(:,:,:), curv
-        complex,            intent(inout) :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
+        real, intent(in) :: rots(:,:,:), curv
+        complex, intent(inout) :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
                                                       &self%lims3(2,1):self%lims3(2,2),&
                                                       &self%lims3(3,1):self%lims3(3,2))
         real    :: loc(3), w(self%wdim,self%wdim,self%wdim)
@@ -399,11 +399,11 @@ contains
     !> the serial pass of a plane over the wrapping rim (see win_wraps): confined to the outermost shell,
     !! reproducible unlike an atomic; each row visits only its two segments outside the free middle |k| < kb
     subroutine scatter_rim( self, plane, rots, curv, vol_accum )
-        class(rec_lattice), intent(in)    :: self
-        complex,            intent(in)    :: plane(self%lims2(1,1):self%lims2(1,2),&
+        class(rec_lattice), intent(in) :: self
+        complex, intent(in) :: plane(self%lims2(1,1):self%lims2(1,2),&
                                                   &self%lims2(2,1):self%lims2(2,2))
-        real,               intent(in)    :: rots(:,:,:), curv
-        complex,            intent(inout) :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
+        real, intent(in) :: rots(:,:,:), curv
+        complex, intent(inout) :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
                                                       &self%lims3(2,1):self%lims3(2,2),&
                                                       &self%lims3(3,1):self%lims3(3,2))
         real    :: loc(3), w(self%wdim,self%wdim,self%wdim)
@@ -470,10 +470,10 @@ contains
     !! it is left out), zero elsewhere: the rotated cube of multislice, the planes l = 0 its central section.
     !! Threaded over the cube unless a caller's particle loop already is
     subroutine gather_cube( self, cmat, rot, cube )
-        class(rec_lattice), intent(in)  :: self
-        complex,            intent(in)  :: cmat(:,:,:)
-        real,               intent(in)  :: rot(3,3)
-        complex,            intent(out) :: cube(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),&
+        class(rec_lattice), intent(in) :: self
+        complex,            intent(in) :: cmat(:,:,:)
+        real,               intent(in) :: rot(3,3)
+        complex, intent(out) :: cube(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),&
                                                &-(self%lims2(1,2)-1):self%lims2(1,2)-1)
         real    :: loc(3), w(self%wdim,self%wdim,self%wdim)
         integer :: h, k, l, i0(3), rl
@@ -499,11 +499,11 @@ contains
     !! accumulator: the coloured scatter of scatter_plane (points of different h stay padf |h_1 - h_2| apart
     !! under any rotation), the windows that wrap in a serial pass
     subroutine scatter_cube( self, cube, rots, vol_accum )
-        class(rec_lattice), intent(in)    :: self
-        complex,            intent(in)    :: cube(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),&
+        class(rec_lattice), intent(in) :: self
+        complex, intent(in) :: cube(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),&
                                                  &-(self%lims2(1,2)-1):self%lims2(1,2)-1)
-        real,               intent(in)    :: rots(:,:,:)
-        complex,            intent(inout) :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
+        real, intent(in) :: rots(:,:,:)
+        complex, intent(inout) :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
                                                       &self%lims3(2,1):self%lims3(2,2),&
                                                       &self%lims3(3,1):self%lims3(3,2))
         real    :: loc(3), w(self%wdim,self%wdim,self%wdim)
@@ -568,12 +568,12 @@ contains
     !! transform, as the two-cap planes of a curved wave model need. A caller that extends the lattice
     !! passes its parent component as self and its own work image, disjoint subobjects
     function fold_lattice_accum( self, vol_accum, wimg, l_hermitian ) result( z )
-        class(rec_lattice), intent(in)    :: self
-        complex,            intent(in)    :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
+        class(rec_lattice), intent(in) :: self
+        complex, intent(in) :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
                                                       &self%lims3(2,1):self%lims3(2,2),&
                                                       &self%lims3(3,1):self%lims3(3,2))
-        class(image),       intent(inout) :: wimg
-        logical,            intent(in)    :: l_hermitian
+        class(image), intent(inout) :: wimg
+        logical,      intent(in)    :: l_hermitian
         real,                     allocatable :: z(:,:,:)
         complex(c_float_complex), pointer     :: cptr(:,:,:)
         real(c_float),            pointer     :: rptr(:,:,:)
@@ -622,11 +622,11 @@ contains
     !> fold_lattice_accum without l_hermitian for a half accumulator (hlims, the mate at h = lims3(1,2)): its rows
     !! h = 0 to lims3(1,2) as they are, the same values the full accumulator's fold lays
     function fold_half_accum( self, half, wimg ) result( z )
-        class(rec_lattice), intent(in)    :: self
-        complex,            intent(in)    :: half(self%hlims(1):self%hlims(2),&
+        class(rec_lattice), intent(in) :: self
+        complex, intent(in) :: half(self%hlims(1):self%hlims(2),&
                                                  &self%lims3(2,1):self%lims3(2,2),&
                                                  &self%lims3(3,1):self%lims3(3,2))
-        class(image),       intent(inout) :: wimg
+        class(image), intent(inout) :: wimg
         real,                     allocatable :: z(:,:,:)
         complex(c_float_complex), pointer     :: cptr(:,:,:)
         real(c_float),            pointer     :: rptr(:,:,:)
@@ -732,11 +732,11 @@ contains
 
     !> KB-weighted scatter of one complex value into the full-range accumulator
     pure subroutine scatter_window( self, i0, w, val, vol_accum )
-        class(rec_lattice), intent(in)    :: self
-        integer,            intent(in)    :: i0(3)
-        real,               intent(in)    :: w(self%wdim,self%wdim,self%wdim)
-        complex,            intent(in)    :: val
-        complex,            intent(inout) :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
+        class(rec_lattice), intent(in) :: self
+        integer,            intent(in) :: i0(3)
+        real,               intent(in) :: w(self%wdim,self%wdim,self%wdim)
+        complex,            intent(in) :: val
+        complex, intent(inout) :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
                                                             &self%lims3(2,1):self%lims3(2,2),&
                                                             &self%lims3(3,1):self%lims3(3,2))
         integer :: di, dj, dk, hh, kk, mm
@@ -754,14 +754,14 @@ contains
 
     !> B and D through one wrapped KB-window traversal
     pure subroutine scatter_window_pair( self, i0, w, bval, dval, bacc, dacc )
-        class(rec_lattice), intent(in)    :: self
-        integer,            intent(in)    :: i0(3)
-        real,               intent(in)    :: w(self%wdim,self%wdim,self%wdim), dval
-        complex,            intent(in)    :: bval
-        complex,            intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
+        class(rec_lattice), intent(in) :: self
+        integer,            intent(in) :: i0(3)
+        real,               intent(in) :: w(self%wdim,self%wdim,self%wdim), dval
+        complex,            intent(in) :: bval
+        complex, intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
-        real,               intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
+        real, intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
         integer :: di, dj, dk, hh, kk, mm
@@ -780,14 +780,14 @@ contains
 
     !> B and D through one non-wrapping, contiguous KB-window traversal
     pure subroutine scatter_window_pair_nowrap( self, i0, w, bval, dval, bacc, dacc )
-        class(rec_lattice), intent(in)    :: self
-        integer,            intent(in)    :: i0(3)
-        real,               intent(in)    :: w(self%wdim,self%wdim,self%wdim), dval
-        complex,            intent(in)    :: bval
-        complex,            intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
+        class(rec_lattice), intent(in) :: self
+        integer,            intent(in) :: i0(3)
+        real,               intent(in) :: w(self%wdim,self%wdim,self%wdim), dval
+        complex,            intent(in) :: bval
+        complex, intent(inout) :: bacc(self%lims3(1,1):self%lims3(1,2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
-        real,               intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
+        real, intent(inout) :: dacc(self%lims3(1,1):self%lims3(1,2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
         integer :: di, dj, dk, h0, kk, mm
@@ -807,11 +807,11 @@ contains
     !> interior-only complex scatter for windows proven not to wrap: self%wrap is the identity there,
     !! so direct indexing is bit-identical and the inner run contiguous
     pure subroutine scatter_window_cmplx_nowrap( self, i0, w, val, vol_accum )
-        class(rec_lattice), intent(in)    :: self
-        integer,            intent(in)    :: i0(3)
-        real,               intent(in)    :: w(self%wdim,self%wdim,self%wdim)
-        complex,            intent(in)    :: val
-        complex,            intent(inout) :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
+        class(rec_lattice), intent(in) :: self
+        integer,            intent(in) :: i0(3)
+        real,               intent(in) :: w(self%wdim,self%wdim,self%wdim)
+        complex,            intent(in) :: val
+        complex, intent(inout) :: vol_accum(self%lims3(1,1):self%lims3(1,2),&
                                                             &self%lims3(2,1):self%lims3(2,2),&
                                                             &self%lims3(3,1):self%lims3(3,2))
         integer :: di, dj, dk, h0, kk, mm
@@ -850,14 +850,14 @@ contains
     !> scatter_window_pair into a half accumulator (h through hrow), restricted to the taps whose wrapped layer along
     !! lattice index idx (2 or 3) lies in [lo, hi]
     pure subroutine scatter_window_pair_range( self, i0, wx, wy, wz, bval, dval, idx, lo, hi, bacc, dacc )
-        class(rec_lattice), intent(in)    :: self
-        integer,            intent(in)    :: i0(3), idx, lo, hi
-        real,               intent(in)    :: wx(self%wdim), wy(self%wdim), wz(self%wdim), dval
-        complex,            intent(in)    :: bval
-        complex,            intent(inout) :: bacc(self%hlims(1):self%hlims(2),&
+        class(rec_lattice), intent(in) :: self
+        integer,            intent(in) :: i0(3), idx, lo, hi
+        real,               intent(in) :: wx(self%wdim), wy(self%wdim), wz(self%wdim), dval
+        complex,            intent(in) :: bval
+        complex, intent(inout) :: bacc(self%hlims(1):self%hlims(2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
-        real,               intent(inout) :: dacc(self%hlims(1):self%hlims(2),&
+        real, intent(inout) :: dacc(self%hlims(1):self%hlims(2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
         integer :: di, dj, dk, hh, kk, mm
@@ -886,14 +886,14 @@ contains
     !> scatter_window_pair_nowrap into a half accumulator for a window starting above wlims(1), restricted to the taps
     !! whose layer along lattice index idx (2 or 3) lies in [lo, hi]
     pure subroutine scatter_window_pair_nowrap_range( self, i0, wx, wy, wz, bval, dval, idx, lo, hi, bacc, dacc )
-        class(rec_lattice), intent(in)    :: self
-        integer,            intent(in)    :: i0(3), idx, lo, hi
-        real,               intent(in)    :: wx(self%wdim), wy(self%wdim), wz(self%wdim), dval
-        complex,            intent(in)    :: bval
-        complex,            intent(inout) :: bacc(self%hlims(1):self%hlims(2),&
+        class(rec_lattice), intent(in) :: self
+        integer,            intent(in) :: i0(3), idx, lo, hi
+        real,               intent(in) :: wx(self%wdim), wy(self%wdim), wz(self%wdim), dval
+        complex,            intent(in) :: bval
+        complex, intent(inout) :: bacc(self%hlims(1):self%hlims(2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
-        real,               intent(inout) :: dacc(self%hlims(1):self%hlims(2),&
+        real, intent(inout) :: dacc(self%hlims(1):self%hlims(2),&
                                                        &self%lims3(2,1):self%lims3(2,2),&
                                                        &self%lims3(3,1):self%lims3(3,2))
         integer :: di, dj, dk, h0, kk, mm, dj_lo, dj_hi, dk_lo, dk_hi

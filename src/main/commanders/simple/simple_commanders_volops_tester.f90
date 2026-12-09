@@ -15,12 +15,12 @@ private
 public :: run_all_volops_lib_tests
 
 integer, parameter :: BOX           = 64, NSEED = 4, NTHR = 4
-real,    parameter :: SMPD          = 2.0, MSKDIAM = 100., LP = 8., SIGMA = 3.0 !< A
+real,    parameter :: SMPD          = 2.0, MSKDIAM = 100., LP = 8., SIGMA = 3.0         !< A
 real,    parameter :: SEED(3,NSEED) = reshape([12., 5., 3.,  -4., 14., 6.,  6., -9., 11.,  -10., -6., -8.], [3,NSEED])
 real,    parameter :: AMPS(NSEED)   = [1.0, 0.8, 0.6, 0.9]
 real,    parameter :: SEED_I(3,2)   = reshape([24., 16., 13.,  -10., 22., -15.], [3,2]) !< 32 and 28 A out: 120 blobs apart
 real,    parameter :: CORR_FLOOR    = 0.95 !< a map moved by the program back onto its exact target
-real,    parameter :: CONTROL_CEIL  = 0.8 !< the same comparison before the program ran
+real,    parameter :: CONTROL_CEIL  = 0.8  !< the same comparison before the program ran
 
 contains
 

@@ -22,34 +22,34 @@ private
 type :: builder
     ! GENERAL TOOLBOX
     type(sp_project)                     :: spproj !< centralised single-particle project meta-data handler
-    class(oris), pointer                 :: spproj_field => null() !< pointer to field in spproj
-    type(oris)                           :: eulspace !< discrete projection direction search space
-    type(sym)                            :: pgrpsyms !< symmetry elements object
-    type(euclid_sigma2)                  :: esig !< sigma2 noise variance
-    type(polarft_calc)                   :: pftc !< object for polar Fourier transform calculations
-    type(cartft_calc)                    :: cftc !< Cartesian Fourier calculator of continuous pose refinement
-    type(polarft_cont_calc), allocatable :: pcont !< continuous view refinement on polar sections of pftc and cftc (cont_view)
-    type(image)                          :: img !< individual image/projector objects
-    type(image)                          :: img_crop !< for cropped image
-    type(image)                          :: img_pad !< -"-
+    class(oris),             pointer     :: spproj_field => null() !< pointer to field in spproj
+    type(oris)                           :: eulspace        !< discrete projection direction search space
+    type(sym)                            :: pgrpsyms        !< symmetry elements object
+    type(euclid_sigma2)                  :: esig            !< sigma2 noise variance
+    type(polarft_calc)                   :: pftc            !< object for polar Fourier transform calculations
+    type(cartft_calc)                    :: cftc            !< Cartesian Fourier calculator of continuous pose refinement
+    type(polarft_cont_calc), allocatable :: pcont           !< continuous view refinement on polar sections of pftc and cftc (cont_view)
+    type(image)                          :: img             !< individual image/projector objects
+    type(image)                          :: img_crop        !< for cropped image
+    type(image)                          :: img_pad         !< -"-
     type(projector)                      :: vol, vol_odd
     type(projector)                      :: vol_pad, vol_odd_pad
-    type(image)                          :: vol2 !< -"-
-    type(image)                          :: mskvol !< envelope mask volume
-    type(image), allocatable             :: imgbatch(:) !< batch of images
-    type(image), allocatable             :: img_pad_heap(:) !< heap of padded images for use in norm_noise_taper_edge_pad_fft_gen_fplane4rec
+    type(image)                          :: vol2            !< -"-
+    type(image)                          :: mskvol          !< envelope mask volume
+    type(image),             allocatable :: imgbatch(:)     !< batch of images
+    type(image),             allocatable :: img_pad_heap(:) !< heap of padded images for use in norm_noise_taper_edge_pad_fft_gen_fplane4rec
     ! neighborhood structures
-    integer, allocatable :: subspace_inds(:) !< indices of eulspace_sub in eulspace
-    integer, allocatable :: subspace_full2sub_map(:) !< labels of eulspace in eulspace_sub
+    integer,                 allocatable :: subspace_inds(:)         !< indices of eulspace_sub in eulspace
+    integer,                 allocatable :: subspace_full2sub_map(:) !< labels of eulspace in eulspace_sub
 
     ! STRATEGY2D TOOLBOX
-    type(class_frcs) :: clsfrcs !< projection FRC's used refine2D
+    type(class_frcs)     :: clsfrcs          !< projection FRC's used refine2D
     ! STRATEGY3D TOOLBOX
-    real, allocatable    :: fsc(:,:) !< Fourier Shell Correlation
-    real, allocatable    :: inpl_rots(:) !< in-plane rotations
-    logical, allocatable :: lmsk(:,:,:) !< logical circular 2D mask
-    logical, allocatable :: lmsk_box(:,:,:) !< the box's (shift_sigma > 0: a particle on the disk)
-    integer, allocatable :: obs_mask(:) !< per particle, the mask its preparation in this process normalised it under (-1 none, 0 lmsk, 1 lmsk_box)
+    real,    allocatable :: fsc(:,:)         !< Fourier Shell Correlation
+    real,    allocatable :: inpl_rots(:)     !< in-plane rotations
+    logical, allocatable :: lmsk(:,:,:)      !< logical circular 2D mask
+    logical, allocatable :: lmsk_box(:,:,:)  !< the box's (shift_sigma > 0: a particle on the disk)
+    integer, allocatable :: obs_mask(:)      !< per particle, the mask its preparation in this process normalised it under (-1 none, 0 lmsk, 1 lmsk_box)
     logical, allocatable :: lmsk_crop(:,:,:) !< logical circular 2D mask for cropped image
 
     ! PRIVATE EXISTENCE VARIABLES

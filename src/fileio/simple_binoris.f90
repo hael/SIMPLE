@@ -78,8 +78,8 @@ contains
     ! I/O
 
     subroutine open( self, fname, del_if_exists )
-        class(binoris),    intent(inout) :: self !< instance
-        class(string),     intent(in)    :: fname !< filename
+        class(binoris),    intent(inout) :: self          !< instance
+        class(string),     intent(in)    :: fname         !< filename
         logical, optional, intent(in)    :: del_if_exists !< If the file already exists on disk, replace
         integer(kind=8)            :: filesz
         integer(kind(ENUM_ORISEG)) :: isegment

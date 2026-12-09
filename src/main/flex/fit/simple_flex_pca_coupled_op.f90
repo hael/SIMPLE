@@ -4,8 +4,8 @@
 !  hard support P, the per-voxel coupled divide on the kernel density kpk as preconditioner (padded layout).
 !  CG starts from zero; solve returns u.
 module simple_flex_pca_coupled_op
-use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-!$ use omp_lib, only: omp_get_thread_num, omp_get_max_threads
+use, intrinsic :: ieee_arithmetic,        only: ieee_is_finite
+!$ use omp_lib,                           only: omp_get_thread_num, omp_get_max_threads
 use simple_core_module_api,               only: dp, dtiny, find_ldim_nptcls, fplane_type, logfhandle, ori, osmpl_pad_fac, pi, &
     &simple_exception, sp, string, sym, tic, timer_int_kind, tiny, toc
 use simple_image,                         only: image
@@ -53,46 +53,46 @@ end type flex_support_environment
 !! rec_lattice
 type, extends(rec_lattice) :: flex_coupled_op
     private
-    integer :: ncomp = 0, npairs = 0
+    integer                  :: ncomp = 0, npairs = 0
     ! persistent apply_operator scratch: this runs once per CG iteration, so allocating it per
     ! call made the solve mmap- and page-fault-bound rather than arithmetic-bound
-    complex, allocatable :: op_cq(:,:,:,:) !< per-component transforms on the padded lattice
+    complex,     allocatable :: op_cq(:,:,:,:)      !< per-component transforms on the padded lattice
     ! ---- band-ball index lists (memory): the accumulators and the packed kernels live only on the
     ! lattice points the band can reach. nband is the plane band in native units (set_band); the
     ! expanded list holds every expanded-lattice point within R = pf*(nband+1/2) + sqrt(3)*iwinsz + 1
     ! of a wrap image of the origin, the physical list every physical point the fold reads into.
     ! Slot maps are 0 outside the lists. eorder/efold replay fold_accum's (m,k,h>=0) loop order, so
     ! the fold is bitwise the fold of the dense arrays.
-    integer              :: nband    = 0, nexp = 0, npk = 0, nfold = 0
-    integer, allocatable :: emap(:,:,:) !< (expanded index triple) -> expanded slot
-    integer, allocatable :: pmap(:,:,:) !< (physical i,j,k) -> physical slot
-    integer, allocatable :: eijk(:,:) !< (3,nexp) expanded slot -> index triple
-    integer, allocatable :: pijk(:,:) !< (3,npk)  physical slot -> (i,j,k)
-    integer, allocatable :: eorder(:), efold(:) !< (nfold) fold pairs: kpk(:,efold(t)) += kacc(:,eorder(t))
-    logical              :: l_lists = .false.
-    real, allocatable    :: dep_c(:,:,:) !< the 2x-lattice deposition envelope cropped to the native box (RHS deapodization)
-    real, allocatable    :: khat(:,:,:,:) !< (npairs, cdim) finalized pair kernels
-    real, allocatable    :: ridge(:,:) !< (ncomp, nshell) optional Fourier shell ridge in the operator
-    real, allocatable    :: rhofl(:,:) !< (ncomp, 0:padf*Rnat) preconditioner floors per padded shell
-    real, allocatable    :: rhothr(:,:) !< (ncomp, 0:padf*Rnat) measured thresholds per padded shell
-    real, allocatable    :: pdens(:,:) !< (npairs, npk) the preconditioner density, kpk x FLEX_MSTEP_KSCALE
-    real, allocatable    :: pinv(:,:) !< (npairs, npk) packed per-slot inverses of the preconditioner
-    real, allocatable    :: lam(:) !< (ncomp) Tikhonov term of the operator and preconditioner
-    real                 :: lam_rel = FLEX_MSTEP_LAMBDA_REL_DEFAULT !< lam = lam_rel x low-band mean of the diagonal density
-    integer              :: verbose = 0 !< CG iteration log level (set_verbose; 0 = outcome lines only)
-    logical              :: l_kernel = .false., l_ridge = .false., l_floor = .false.
-    type(image)          :: wimg !< persistent boxpd^3 work image (keeps its plans)
-    type(image)          :: nimg !< persistent box^3 work image (band limit, ridge, precond)
+    integer                  :: nband    = 0, nexp = 0, npk = 0, nfold = 0
+    integer,     allocatable :: emap(:,:,:)         !< (expanded index triple) -> expanded slot
+    integer,     allocatable :: pmap(:,:,:)         !< (physical i,j,k) -> physical slot
+    integer,     allocatable :: eijk(:,:)           !< (3,nexp) expanded slot -> index triple
+    integer,     allocatable :: pijk(:,:)           !< (3,npk)  physical slot -> (i,j,k)
+    integer,     allocatable :: eorder(:), efold(:) !< (nfold) fold pairs: kpk(:,efold(t)) += kacc(:,eorder(t))
+    logical                  :: l_lists   = .false.
+    real,        allocatable :: dep_c(:,:,:)        !< the 2x-lattice deposition envelope cropped to the native box (RHS deapodization)
+    real,        allocatable :: khat(:,:,:,:)       !< (npairs, cdim) finalized pair kernels
+    real,        allocatable :: ridge(:,:)          !< (ncomp, nshell) optional Fourier shell ridge in the operator
+    real,        allocatable :: rhofl(:,:)          !< (ncomp, 0:padf*Rnat) preconditioner floors per padded shell
+    real,        allocatable :: rhothr(:,:)         !< (ncomp, 0:padf*Rnat) measured thresholds per padded shell
+    real,        allocatable :: pdens(:,:)          !< (npairs, npk) the preconditioner density, kpk x FLEX_MSTEP_KSCALE
+    real,        allocatable :: pinv(:,:)           !< (npairs, npk) packed per-slot inverses of the preconditioner
+    real,        allocatable :: lam(:) !< (ncomp) Tikhonov term of the operator and preconditioner
+    real                     :: lam_rel   = FLEX_MSTEP_LAMBDA_REL_DEFAULT !< lam = lam_rel x low-band mean of the diagonal density
+    integer                  :: verbose   = 0    !< CG iteration log level (set_verbose; 0 = outcome lines only)
+    logical                  :: l_kernel = .false., l_ridge = .false., l_floor = .false.
+    type(image)              :: wimg             !< persistent boxpd^3 work image (keeps its plans)
+    type(image)              :: nimg             !< persistent box^3 work image (band limit, ridge, precond)
     ! Per-thread transform pool: independent transforms run one per thread on single-threaded FFTW plans
     ! (the image%construct_thread_safe_tmp_imgs idiom); threaded plans stalled in os_sem_down. Width nthr.
-    type(image), allocatable :: wpool(:) !< per-thread boxpd^3 images
-    type(image), allocatable :: npool(:) !< per-thread box^3 images (band limit)
-    real, allocatable        :: tp_work(:,:,:,:) !< (box,box,box,nthr_pool)
-    real, allocatable        :: tp_emb(:,:,:,:) !< (boxpd,boxpd,boxpd,nthr_pool)
-    complex, allocatable     :: tp_acc(:,:,:,:) !< (cdim,nthr_pool)
+    type(image), allocatable :: wpool(:)         !< per-thread boxpd^3 images
+    type(image), allocatable :: npool(:)         !< per-thread box^3 images (band limit)
+    real,        allocatable :: tp_work(:,:,:,:) !< (box,box,box,nthr_pool)
+    real,        allocatable :: tp_emb(:,:,:,:)  !< (boxpd,boxpd,boxpd,nthr_pool)
+    complex,     allocatable :: tp_acc(:,:,:,:)  !< (cdim,nthr_pool)
     integer                  :: nthr_pool = 0
-    complex, allocatable     :: op_hq(:,:,:,:) !< coupled-multiply output, one plane set per component
-    integer, allocatable     :: pidx(:,:) !< pair_index(min(q,r),max(q,r)) lookup, built once
+    complex,     allocatable :: op_hq(:,:,:,:)   !< coupled-multiply output, one plane set per component
+    integer,     allocatable :: pidx(:,:)        !< pair_index(min(q,r),max(q,r)) lookup, built once
     logical                  :: exists    = .false.
   contains
     procedure          :: new
