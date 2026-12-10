@@ -1,73 +1,66 @@
-name: Exercise the solve3D_cavgs empty-state recovery on Ubuntu
+name: Verify the test-only sieve-to-3D change
 
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
-  recover:
+  sieve:
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 48433851512
-          name: ubuntu-sieve-to-3d-workers
-          path: ${{ runner.temp }}/sieve-capture
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-15 g++-15 gfortran-15 cmake make liblzma-dev \
             libtiff-dev libwebp-dev libfftw3-dev libjpeg-dev gnuplot ghostscript \
             sqlite3 libcurl4-openssl-dev libgtk-3-dev pkg-config
-      - name: Build with USE_ARCHOPT=ON
+      - name: Build Release with USE_ARCHOPT=ON
         run: |
-          mkdir recovery-evidence
-          git rev-parse HEAD > recovery-evidence/revision.txt
-          lscpu > recovery-evidence/cpu.txt
+          mkdir sieve-evidence
+          git rev-parse HEAD > sieve-evidence/revision.txt
+          lscpu > sieve-evidence/cpu.txt
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_ARCHOPT=ON \
-            -DBUILD_TESTS=OFF -DUSE_GTK=ON -DUSE_MLX=OFF -DFORTLS=OFF \
+            -DBUILD_TESTS=ON -DUSE_GTK=ON -DUSE_MLX=OFF -DFORTLS=OFF \
             -DCMAKE_C_COMPILER=gcc-15 -DCMAKE_CXX_COMPILER=g++-15 \
             -DCMAKE_Fortran_COMPILER=gfortran-15
           cmake --build build --parallel "$(nproc)"
           cmake --install build
           grep -E '^(USE_ARCHOPT|CMAKE_Fortran_FLAGS_RELEASE|CMAKE_Fortran_COMPILER):' \
-            build/CMakeCache.txt > recovery-evidence/build-flags.txt
-      - name: Reproduce the empty state and verify stage 1 resumes
-        timeout-minutes: 35
-        shell: bash
+            build/CMakeCache.txt > sieve-evidence/build-flags.txt
+      - name: Check sieve_to_3d twice
         run: |
-          python3 scripts/check_sieve_cavgs_recovery.py \
-            "$RUNNER_TEMP/sieve-capture/trial-2" "$RUNNER_TEMP/recovery" "$PWD/build" \
-            | tee recovery-evidence/recovery.log
-      - name: Save worker evidence
-        if: always()
-        run: |
-          shopt -s nullglob
-          for case in "$RUNNER_TEMP"/recovery/case-*/attempt-01; do
-            dest="recovery-evidence/$(basename "$(dirname "$case")")"
-            worker="$case/solve3D_multistate/solve3D_cavgs"
-            mkdir -p "$dest"
-            cp "$case"/*.tsv "$worker"/*.log "$case"/exit-status "$dest/" || true
-            maps=("$worker"/recvol_state[0-9][0-9]_stage01_lp.mrc)
-            if (( ${#maps[@]} )); then sha256sum "${maps[@]}" > "$dest/stage-maps.sha256"; fi
+          evidence="$PWD/sieve-evidence"
+          export SIMPLE_PATH="$PWD/build"
+          export SIMPLE_QSYS=local SIMPLE_EMAIL=test@localhost
+          export OMP_NUM_THREADS=1 GFORTRAN_UNBUFFERED_ALL=y
+          export PATH="$SIMPLE_PATH/scripts:$SIMPLE_PATH/bin:$PATH"
+          printf 'trial\texit_code\n' > "$evidence/results.tsv"
+          status=0
+          for trial in 1 2; do
+            run_dir="$RUNNER_TEMP/sieve-test-$trial"
+            mkdir "$run_dir" "$evidence/trial-$trial"
+            rc=0
+            (cd "$run_dir" && simple_test_exec test=stream_chains suite=sieve_to_3d) \
+              > "$evidence/trial-$trial/chain.log" 2>&1 || rc=$?
+            printf '%s\t%s\n' "$trial" "$rc" | tee -a "$evidence/results.tsv"
+            grep -E 'REFERENCE VOLUMES TAKEN|FINAL PUBLICATION|^RESULT:|^Assertions:|^FAIL:' \
+              "$evidence/trial-$trial/chain.log" || true
+            find "$run_dir" -name simple_test_stream_chains_report.txt \
+              -exec cp {} "$evidence/trial-$trial/" \;
+            if [[ "$rc" != 0 ]]; then status=$rc; fi
           done
-          if [[ -f "$RUNNER_TEMP/recovery/successful-recovery.txt" ]]; then
-            cp "$RUNNER_TEMP/recovery/successful-recovery.txt" recovery-evidence/
-          fi
-      - name: Upload state recovery logs
+          exit "$status"
+      - name: Upload the sieve test evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ubuntu-sieve-stage1-recovery
-          path: recovery-evidence/
+          name: ubuntu-sieve-test-only
+          path: sieve-evidence/
           if-no-files-found: error
           retention-days: 14
