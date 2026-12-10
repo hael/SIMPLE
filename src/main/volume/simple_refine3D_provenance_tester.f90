@@ -280,7 +280,8 @@ contains
 
     ! Small files exercise identity and interrupted publication without a refinement run.
     subroutine test_provenance()
-        use simple_fileio, only: arr2file
+        use simple_fileio,              only: arr2file
+        use simple_halfmap_diagnostics, only: certify_spherical_fsc, spherical_fsc_valid
         class(sp_project), allocatable :: project
         class(parameters), allocatable :: params
         class(image),      allocatable :: volume
@@ -423,7 +424,26 @@ contains
         call reference_record%new(merged, 'reference', message)
         status = reference_record%validate_reference_set(checked_fsc, support_verified, message)
         call assert_int(REFSET_INVALID, status, 'provenance: stale FSC with equal byte count')
+        ! A startup seed can be rebuilt more than once before the next set of half-maps is published.
+        call arr2file([1.,0.5], fsc)
+        call certify_spherical_fsc(fsc, 1, BOX, SMPD, 12., 1, 4., 'nu')
+        call preserve_reference_fsc(merged, fsc)
+        call arr2file([0.5,1.], fsc)
+        call del_file(fsc//'.sphere')
+        call preserve_reference_fsc(merged, fsc)
+        call reference_record%new(merged, 'reference', message)
+        status = reference_record%validate_reference_set(checked_fsc, support_verified, message)
+        call assert_int(REFSET_OK, status, 'startup: the published reference still validates after a second seed')
+        call assert_true(spherical_fsc_valid(checked_fsc, 1, BOX, SMPD, 12.), 'startup: the producer FSC keeps its certificate')
+        if( status == REFSET_OK )then
+            call arr2file([0.5,1.], checked_fsc)
+            call reference_record%new(merged, 'reference', message)
+            status = reference_record%validate_reference_set(checked_fsc, support_verified, message)
+            call assert_int(REFSET_INVALID, status, 'startup: changing the preserved FSC invalidates its reference')
+        endif
         call begin_reference_set(merged)
+        call assert_false(file_exists(merged//'.fsc'), 'startup: the next publication releases the preserved FSC')
+        call assert_false(file_exists(merged//'.fsc.sphere'), 'startup: the next publication releases the FSC certificate')
         call reference_record%new(merged, 'reference', message)
         status = reference_record%validate_reference_set(checked_fsc, support_verified, message)
         call assert_int(REFSET_INVALID, status, 'provenance: interrupted publication is not legacy')

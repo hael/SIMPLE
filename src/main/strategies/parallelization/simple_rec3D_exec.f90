@@ -16,7 +16,8 @@ use simple_matcher_ptcl_io,      only: prepimgbatch, ptcl_read_session, killimgb
 use simple_matcher_3Drec,        only: write_rec3D_bench, count_inserted_poses
 use simple_image,                only: image
 use simple_imgarr_utils,         only: alloc_imgarr, dealloc_imgarr
-use simple_refine3D_provenance,  only: begin_reference_set, publish_reference_set, publish_reuse_provenance
+use simple_refine3D_provenance,  only: begin_reference_set, preserve_reference_fsc, publish_reference_set, &
+    &publish_reuse_provenance
 use simple_halfmap_diagnostics,  only: halfmap_diagnostics_result, evaluate_halfmap_pair, write_halfmap_diagnostics, &
     &write_support_provenance, certify_spherical_fsc, correct_iteration_fsc
 use simple_image_msk,            only: image_msk
@@ -957,7 +958,11 @@ contains
                 res0143s(state) = max(res0143s(state), 2. * params%smpd_crop)
                 call final_meas%log_check(fsc_base)
             endif
-            if( .not. startup_fsc .and. params%oritype == 'ptcl3D' ) call begin_reference_set(refine3D_state_vol_fname(state))
+            if( startup_fsc )then
+                call preserve_reference_fsc(refine3D_state_vol_fname(state), fname_fsc)
+            else if( params%oritype == 'ptcl3D' )then
+                call begin_reference_set(refine3D_state_vol_fname(state))
+            endif
             call del_file(fname_fsc//'.sphere')
             call arr2file(fsc,fname_fsc)
             certify_curve = params%oritype == 'ptcl3D' .and. .not. l_final_halfmaps .and. &

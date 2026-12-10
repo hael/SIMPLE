@@ -9,19 +9,20 @@
 ! against the truth, in a soft sphere), both its own flat start (the PCG map under the same prior and support)
 ! and the solve with the wrong curvature sign.
 module simple_rec3D_wave_strategy_tester
-use simple_defs,           only: PI
-use simple_type_defs,      only: ctfparams, CTFFLAG_YES
-use simple_string,         only: string
-use simple_syslib,         only: simple_mkdir, simple_chdir
-use simple_fileio,         only: simple_copy_file
-use simple_image,          only: image
-use simple_ori,            only: ori
-use simple_oris,           only: oris
-use simple_cmdline,        only: cmdline
-use simple_sp_project,     only: sp_project
-use simple_commanders_sim, only: commander_simulate_scattering
-use simple_commanders_rec, only: commander_rec3D_wave
-use simple_test_utils,     only: assert_true, set_fixed_seed, enter_fixture, leave_fixture, tests_failed
+use simple_defs,                only: PI, STDLEN
+use simple_type_defs,           only: ctfparams, CTFFLAG_YES
+use simple_string,              only: string
+use simple_syslib,              only: simple_mkdir, simple_chdir, simple_touch, file_exists
+use simple_fileio,              only: basename, simple_copy_file
+use simple_image,               only: image
+use simple_ori,                 only: ori
+use simple_oris,                only: oris
+use simple_cmdline,             only: cmdline
+use simple_sp_project,          only: sp_project
+use simple_commanders_sim,      only: commander_simulate_scattering
+use simple_commanders_rec,      only: commander_rec3D_wave
+use simple_refine3D_provenance, only: preserve_reference_fsc, refine3D_provenance, REFSET_OK
+use simple_test_utils,          only: assert_true, assert_false, set_fixed_seed, enter_fixture, leave_fixture, tests_failed
 implicit none
 private
 public :: run_all_rec3D_wave_lib_tests
@@ -43,8 +44,18 @@ contains
         call set_fixed_seed(WAVE_SEED, propagate=.true.)
         call enter_fixture('rec3D_wave', cwd_saved, root)
         call make_data()
+        call simple_mkdir(string('reconstruction'))
+        call simple_copy_file(string('wave.simple'), string('reconstruction/wave.simple'))
+        call simple_chdir(string('reconstruction'))
         call reconstruct('neg', fsc_neg, fsc_flat)
+        call preserve_reference_fsc(string('recvol_state01.mrc'), string('fsc_state01.bin'))
+        call assert_true(file_exists('recvol_state01.mrc.fsc'), 'wave: a published reference precedes the second solve')
+        call simple_touch(string('recvol_state01_sphere.mrc'))
+        call simple_touch(string('fsc_state01.bin.sphere'))
         call reconstruct('pos', fsc_pos)
+        call assert_false(file_exists('recvol_state01.mrc.fsc'), 'wave: the next solve releases the old reference FSC')
+        call assert_false(file_exists('recvol_state01_sphere.mrc'), 'wave: a previous spherical replay is removed')
+        call assert_false(file_exists('fsc_state01.bin.sphere'), 'wave: the FSC has no inherited PCG certificate')
         write(*,'(A,3F8.4)') '    truth FSC beyond the curvature limit: flat start, Rytov ewald=neg, ewald=pos: ', &
             &fsc_flat, fsc_neg, fsc_pos
         call assert_true(fsc_neg > fsc_flat, 'Rytov with the curvature of the data beats the flat map beyond sqrt(2 lambda D)')
@@ -164,21 +175,19 @@ contains
         deallocate(project, os)
     end subroutine make_data
 
-    !> reconstruct3D_wave (Rytov, ewald) in its own directory; fsc the band mean of the truth FSC of the half-map
-    !! mean, fsc_flat that of the flat start
+    !> Run Rytov with the given curvature and measure the truth FSC of the half-map mean and optional flat start.
     subroutine reconstruct( ewald, fsc, fsc_flat )
         character(len=*), intent(in)  :: ewald
         real,             intent(out) :: fsc
         real, optional,   intent(out) :: fsc_flat
         class(cmdline), allocatable :: cline
         type(commander_rec3D_wave) :: xwave
-        type(string)               :: dir
+        type(refine3D_provenance)  :: record
+        type(string)               :: curve
+        character(len=STDLEN)      :: message
+        logical                    :: verified
         integer                    :: status
         allocate(cline)
-        dir = 'rytov_'//trim(ewald)
-        call simple_mkdir(dir)
-        call simple_copy_file(string('wave.simple'), dir//'/wave.simple', status)
-        call simple_chdir(dir)
         call cline%set('prg',        'reconstruct3D_wave')
         call cline%set('projfile',   'wave.simple')
         call cline%set('mkdir',      'no')
@@ -191,10 +200,15 @@ contains
         call cline%set('nthr',       NTHR)
         call xwave%execute(cline)
         call cline%kill
+        call record%new(string('recvol_state01.mrc'), 'reference', message)
+        status = record%validate_reference_set(curve, verified, message)
+        call assert_true(status == REFSET_OK .and. verified, 'wave: the new maps, FSC and support sidecar validate')
+        call assert_true(basename(curve) == 'fsc_state01.bin', 'wave: the published FSC is the current curve')
+        call assert_true(record%contains_file(string('recvol_state01_even_unfil.mrc')) .and. &
+            &record%contains_file(string('recvol_state01_odd_unfil.mrc')), 'wave: the record binds both unfiltered halves')
+        call record%kill
         fsc = band_fsc('recvol_state01_even.mrc', 'recvol_state01_odd.mrc')
         if( present(fsc_flat) ) fsc_flat = band_fsc('recvol_state01_even_flat.mrc', 'recvol_state01_odd_flat.mrc')
-        call simple_chdir(string('..'))
-        call dir%kill
     end subroutine reconstruct
 
     !> the mean truth FSC of the half-map mean over the shells from BAND_LO to Nyquist, in a soft sphere

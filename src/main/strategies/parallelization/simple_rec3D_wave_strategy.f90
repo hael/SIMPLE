@@ -6,6 +6,7 @@ use simple_error,               only: simple_exception
 use simple_string,              only: string
 use simple_string_utils,        only: int2str_pad
 use simple_fileio,              only: arr2file, fopen, fclose
+use simple_syslib,              only: del_file
 use simple_timer,               only: timer_int_kind
 use simple_parameters,          only: parameters
 use simple_builder,             only: builder
@@ -25,9 +26,11 @@ use simple_matcher_ptcl_io,     only: prepimgbatch, killimgbatch, ptcl_read_sess
 use simple_image_msk,           only: image_msk
 use simple_rec3D_exec,          only: build_rec_state_support, set_rec_solve_support, calculate_rec_state_diagnostics, &
     &accumulate_rec_state_half
-use simple_halfmap_diagnostics, only: halfmap_diagnostics_result, write_halfmap_diagnostics
+use simple_halfmap_diagnostics, only: halfmap_diagnostics_result, write_halfmap_diagnostics, write_support_provenance, &
+    &support_provenance_fname
+use simple_refine3D_provenance, only: begin_reference_set, publish_reference_set
 use simple_refine3D_fnames,     only: refine3D_state_halfvol_fname, refine3D_state_vol_fname, refine3D_fsc_fname, &
-    &refine3D_resolution_txt_fbody, refine3D_state_vol_suffix_fname
+    &refine3D_resolution_txt_fbody, refine3D_state_vol_suffix_fname, SPHERE_AVG_SUFFIX
 !$ use omp_lib,                 only: omp_get_max_threads
 implicit none
 
@@ -100,7 +103,7 @@ contains
         type(nlcg_solver_options)        :: opts
         type(nlcg_solver_outcome)        :: outcome
         type(image)                      :: vols(2), unfil(2), avg
-        type(string)                     :: fname
+        type(string)                     :: fname, volume, half_names_out(2), unfil_names(2), fsc
         type(image_msk)                  :: state_support
         character(len=16)                :: support_kind
         logical                          :: l_state_support
@@ -182,7 +185,7 @@ contains
                 ! the flat start beside the wave maps: the flat model under the same prior and support
                 call vols(ihalf)%set_rmat(xreg, .false.)
                 fname = refine3D_state_vol_suffix_fname(state, '_'//trim(HALF_NAMES(ihalf))//'_flat')
-                call vols(ihalf)%write(fname)
+                call vols(ihalf)%write(fname, del_if_exists=.true.)
                 allocate(obj)
                 call obj%new(params, build, recops(ihalf), halves(1:nhalf(ihalf),ihalf), model, kappa, gain, &
                     &scale_volts)
@@ -208,23 +211,30 @@ contains
             end do
             deallocate(recops)
             ! the maps, and the FSC of the unfiltered pair
+            volume = refine3D_state_vol_fname(state)
+            fsc    = refine3D_fsc_fname(state)
+            call begin_reference_set(volume)
+            ! A wave solve produces neither a PCG startup curve nor a separate spherical replay.
+            call del_file(fsc//'.sphere')
+            call del_file(refine3D_state_vol_suffix_fname(state, SPHERE_AVG_SUFFIX))
             do ihalf = 1, 2
-                fname = refine3D_state_halfvol_fname(state, trim(HALF_NAMES(ihalf)))
-                call vols(ihalf)%write(fname)
-                fname = refine3D_state_halfvol_fname(state, trim(HALF_NAMES(ihalf)), unfil=.true.)
-                call unfil(ihalf)%write(fname)
+                half_names_out(ihalf) = refine3D_state_halfvol_fname(state, trim(HALF_NAMES(ihalf)))
+                unfil_names(ihalf)    = refine3D_state_halfvol_fname(state, trim(HALF_NAMES(ihalf)), unfil=.true.)
+                call vols(ihalf)%write(half_names_out(ihalf), del_if_exists=.true.)
+                call unfil(ihalf)%write(unfil_names(ihalf), del_if_exists=.true.)
             end do
             call avg%copy(vols(1))
             call avg%add(vols(2))
             call avg%mul(0.5)
-            fname = refine3D_state_vol_fname(state)
-            call avg%write(fname)
+            call avg%write(volume, del_if_exists=.true.)
+            call write_support_provenance(volume, l_state_support, 'regularized', support_kind)
             call calculate_rec_state_diagnostics(state, 'WAVE', unfil(1), unfil(2), diag, support_kind)
-            fname = refine3D_fsc_fname(state)
-            call arr2file(diag%fsc, fname)
+            call arr2file(diag%fsc, fsc)
             call write_halfmap_diagnostics(diag, refine3D_resolution_txt_fbody(state))
-            call build%spproj%add_fsc2os_out(fname, state, params%box_crop)
-            call build%spproj%add_vol2os_out(refine3D_state_vol_fname(state), params%smpd_crop, state, 'vol')
+            call publish_reference_set(params, build%spproj, build%spproj_field, state, &
+                &[volume, half_names_out, fsc, support_provenance_fname(volume), unfil_names], align_lp=0.)
+            call build%spproj%add_fsc2os_out(fsc, state, params%box_crop)
+            call build%spproj%add_vol2os_out(volume, params%smpd_crop, state, 'vol')
             call release_pass_buffer
             do ihalf = 1, 2
                 call vols(ihalf)%kill

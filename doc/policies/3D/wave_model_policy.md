@@ -249,7 +249,10 @@ Per state, in shared memory:
    operator's own shrink factor averaged over each shell); the FSC of the
    unfiltered pair (`fsc_stateNN.bin`, `RESOLUTION_STATENN`); per half
    `reconstruct3D_wave_stateNN_<half>_diagnostics.txt` (model, gains, solver
-   history, passes).
+   history, passes). Before replacing the reference maps the solver marks the
+   state as pending. It publishes the merged map, both regularised and unfiltered
+   halves, their FSC and the support sidecar as one reference set. A previous
+   PCG spherical replay and FSC certificate are removed when the state is replaced.
 5. **Project**: read once by the builder; the merged map and the FSC are
    registered in the `out` segment, written once at the end. The particle field
    is not written.

@@ -19,7 +19,7 @@ use simple_sigma2_state_file,      only: sigma2_state_digest_begin, sigma2_state
     &sigma2_state_digest_text, sigma2_state_digest_file
 implicit none
 private
-public :: begin_reference_set, publish_reference_set, rebind_reference_set, refine3D_provenance
+public :: begin_reference_set, publish_reference_set, rebind_reference_set, preserve_reference_fsc, refine3D_provenance
 public :: publish_reuse_provenance, reuse_provenance_matches, provenance_file, provenance_pending_file
 public :: local_import_marker
 public :: REFSET_OK, REFSET_LEGACY
@@ -57,6 +57,10 @@ type :: refine3D_provenance
     procedure, private :: read_record
     procedure, private :: reuse_matches
 end type refine3D_provenance
+
+interface publish_reference_set
+    module procedure publish_pcg_reference_set, publish_reference_files
+end interface
 
 interface
     !> white-box tests (submodule simple_refine3D_provenance_tester, built only with BUILD_TESTS=ON)
@@ -175,6 +179,53 @@ contains
         fname = provenance_file(anchor)//'.pending'
     end function provenance_pending_file
 
+    !> Keep the published curve and its certificate when a startup seed needs the same working filename.
+    subroutine preserve_reference_fsc( volume, working_fsc )
+        use simple_syslib, only: simple_atomic_replace
+        class(string), intent(in) :: volume, working_fsc
+        type(refine3D_provenance) :: record
+        type(string)              :: fsc, saved, manifest, tmp, old_name, new_name
+        character(len=STDLEN)     :: message
+        character(len=LONGSTRLEN) :: line
+        integer                   :: src, dst, ios, status
+        logical                   :: verified
+        manifest = provenance_file(volume)
+        if( .not. file_exists(manifest) ) return
+        call record%new(volume, 'reference', message)
+        status = record%validate_reference_set(fsc, verified, message)
+        call record%kill
+        if( status /= REFSET_OK ) return
+        if( simple_abspath(fsc) /= simple_abspath(working_fsc, check_exists=.false.) ) return
+        saved = volume//'.fsc'
+        call simple_copy_file(fsc, saved, ios)
+        if( ios /= 0 ) THROW_HARD('Cannot preserve the published reference FSC')
+        if( file_exists(fsc//'.sphere') )then
+            call simple_copy_file(fsc//'.sphere', saved//'.sphere', ios)
+            if( ios /= 0 ) THROW_HARD('Cannot preserve the published FSC certificate')
+        else
+            call del_file(saved//'.sphere')
+        endif
+        ! Change only the constituent name. Its original size, digest and producer metadata still apply.
+        old_name = basename(fsc)
+        new_name = basename(saved)
+        tmp = manifest//'.tmp'
+        call fopen(src, file=manifest, status='old', action='read', iostat=ios)
+        if( ios /= 0 ) THROW_HARD('Cannot open reference provenance while preserving its FSC')
+        call fopen(dst, file=tmp, status='replace', action='write', iostat=ios)
+        if( ios /= 0 ) THROW_HARD('Cannot open temporary reference provenance')
+        do
+            read(src,'(A)',iostat=ios) line
+            if( is_iostat_end(ios) ) exit
+            if( ios /= 0 ) THROW_HARD('Cannot read reference provenance while preserving its FSC')
+            if( line == old_name%to_char() ) line = new_name%to_char()
+            write(dst,'(A)') trim(line)
+        enddo
+        call fclose(src)
+        call fclose(dst)
+        call simple_atomic_replace(tmp, manifest, ios)
+        if( ios /= 0 ) THROW_HARD('Cannot publish reference provenance for the preserved FSC')
+    end subroutine preserve_reference_fsc
+
     ! The pending marker distinguishes interrupted publication from a legacy input.
     subroutine begin_reference_set( volume )
         class(string), intent(in) :: volume
@@ -183,11 +234,13 @@ contains
         pending = provenance_pending_file(volume)
         call simple_touch(pending)
         if( file_exists(record) ) call del_file(record)
+        call del_file(volume//'.fsc')
+        call del_file(volume//'.fsc.sphere')
         record = local_import_marker(volume)
         if( file_exists(record) ) call del_file(record)
     end subroutine begin_reference_set
 
-    subroutine publish_reference_set( params, project, particles, state, volume, halves, fsc, align_lp )
+    subroutine publish_pcg_reference_set( params, project, particles, state, volume, halves, fsc, align_lp )
         class(parameters), intent(in) :: params
         class(sp_project), intent(in) :: project
         class(oris),       intent(in) :: particles
@@ -226,14 +279,26 @@ contains
             name = add2fbody(volume, MRC_EXT, NULOCRES_SUFFIX)
             call append(name)
         endif
-        call write_record(params, project, particles, 'reference', volume, files(:n), state, align_lp)
+        call publish_reference_files(params, project, particles, state, files(:n), align_lp)
     contains
         subroutine append( file )
             class(string), intent(in) :: file
             n = n + 1
             files(n) = file
         end subroutine append
-    end subroutine publish_reference_set
+    end subroutine publish_pcg_reference_set
+
+    !> The merged map, even and odd halves, FSC, then the derivatives this reconstruction produced.
+    subroutine publish_reference_files( params, project, particles, state, files, align_lp )
+        class(parameters), intent(in) :: params
+        class(sp_project), intent(in) :: project
+        class(oris),       intent(in) :: particles
+        integer,           intent(in) :: state
+        type(string),      intent(in) :: files(:)
+        real,              intent(in) :: align_lp
+        if( size(files) < 4 .or. size(files) > MAX_FILES ) THROW_HARD('Invalid reference set size')
+        call write_record(params, project, particles, 'reference', files(1), files, state, align_lp)
+    end subroutine publish_reference_files
 
     !> A state sweep child's reference record bound to the merged project: its
     !! constituents, settings digest, map geometry and matching LP kept, the particle identity of project's ptcl3D and
@@ -670,10 +735,12 @@ contains
                 actual_size = -1_int64
                 if( file_exists(self%files(i)) ) inquire(file=self%files(i)%to_char(), size=actual_size)
                 if( bytes <= 0 .or. actual_size /= bytes .or. digest == 0_int64 )then
+                    message = 'missing constituent or invalid size or digest: '//trim(name)
                     status = 1
                     exit
                 endif
                 if( sigma2_state_digest_file(self%files(i)) /= digest )then
+                    message = 'constituent digest mismatch: '//trim(name)
                     status = 1
                     exit
                 endif

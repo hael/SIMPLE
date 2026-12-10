@@ -546,9 +546,10 @@ contains
         !! or staged envelope, a damaged one stopping the run; continuation only on its own convention; the nu final in
         !! the last envelope, in shared memory and over two parts; one reconstruction curve over modes and threads
         subroutine run_envfsc_cases()
-            use simple_file_digest,     only: file_digest
-            use simple_refine3D_fnames, only: refine3D_nu_envmask_fname, refine3D_state_vol_fname
-            use simple_string_utils,    only: posix_quote
+            use simple_file_digest,         only: file_digest
+            use simple_halfmap_diagnostics, only: spherical_fsc_valid
+            use simple_refine3D_fnames,     only: refine3D_fsc_fname, refine3D_nu_envmask_fname, refine3D_state_vol_fname
+            use simple_string_utils,        only: posix_quote
             character(len=24) :: digest
             type(string)      :: envelope, vol
             type(image)       :: changed
@@ -582,9 +583,14 @@ contains
             call check_iteration('nu_next_', 2, 'nu', 'corrected in nu mask (nu_envmask3D_state01.mrc recorded with '// &
                 &'recvol_state01.mrc, digest '//trim(digest)//')')
             call simple_chdir(gate_root, status)
-            ! the same from an envelope the producer took from density for want of evidence
+            ! A grid change rebuilds the startup FSC in place. The producer's recorded fallback envelope still verifies.
             call enter_stage('n_fallback')
-            call run_envfsc_refine('nu', 'yes', truth_abs, 1, 'nu_msk_sig', '1000000')
+            call envfsc_refine_cline('nu', 'yes', truth_abs, 1, 'nu_msk_sig', '1000000')
+            call cl%set('box_crop', BOX/2)
+            call xrefine3D%execute(cl)
+            call gate%check('envfsc_nu_fallback_coarse_grid', &
+                &spherical_fsc_valid(refine3D_fsc_fname(1), 1, BOX/2, 2.*SMPD, MSKDIAM))
+            call cl%kill
             write(digest,'(I0)') file_digest(envelope)
             call run_envfsc_refine('nu', 'yes', simple_abspath(refine3D_state_vol_fname(1)), 2, 'nu_msk_sig', '1000000')
             call check_iteration('nu_fallback_', 2, 'nu', 'recorded with recvol_state01.mrc, digest '//trim(digest)//')')

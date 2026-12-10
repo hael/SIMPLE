@@ -1949,6 +1949,10 @@ records only the refine3D-side integration contract:
   an interrupted NU pass, while matching references that require a completed NU handoff still
   require a positive bandwidth. The named fields record the resolved diameter and realized grid
   radius. An omitted or zero CLI `mskdiam` selects the box default before the solve.
+  When an in-place startup rebuild needs the published reference's FSC path, the master preserves
+  that curve as `recvol_stateNN.mrc.fsc` with its available certificate and atomically updates the
+  constituent name in the reference record. Matching reads the new seed from `fsc_stateNN.bin`.
+  The next publication for that state releases the preserved curve.
 - **Mask-corrected FSC** (`envfsc=yes`, 2026-12-10). Before the spherical pair is released (or on the
   spherical base pair itself) the master corrects its FSC by `phase_rand_fsc` in the iteration's mask:
   the base solve's density window, at a bootstrap the density envelope of the pair (built before the FSC;

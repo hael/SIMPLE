@@ -19,6 +19,8 @@ KEEP=(
   'nu_envmask3D_state??.mrc'
   'recvol_state??.mrc.provenance'
   'recvol_state??.mrc.provenance.pending'
+  'recvol_state??.mrc.fsc'
+  'recvol_state??.mrc.fsc.sphere'
   'recvol_state??.mrc'
   'recvol_state??_even.mrc'
   'recvol_state??_odd.mrc'
