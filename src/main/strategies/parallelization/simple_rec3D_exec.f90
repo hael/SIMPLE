@@ -18,7 +18,7 @@ use simple_image,                only: image
 use simple_imgarr_utils,         only: alloc_imgarr, dealloc_imgarr
 use simple_refine3D_provenance,  only: begin_reference_set, publish_reference_set, publish_reuse_provenance
 use simple_halfmap_diagnostics,  only: halfmap_diagnostics_result, evaluate_halfmap_pair, write_halfmap_diagnostics, &
-    &write_support_provenance, certify_spherical_fsc
+    &write_support_provenance, certify_spherical_fsc, correct_iteration_fsc
 use simple_image_msk,            only: image_msk
 use simple_nu_state_filter,      only: nonuniform_filter_state, nu_aux_member, nu_state_filter_timings
 use simple_refine3D_fnames,      only: refine3D_iter_vol_fname, refine3D_state_halfvol_fname, refine3D_state_vol_fname, &
@@ -57,6 +57,7 @@ type :: rec_assemble_bench
     real(dp)                      :: rt_read            = 0._dp, rt_sum = 0._dp, rt_finalize(2) = 0._dp, rt_solve(2) = 0._dp
     real(dp)                      :: rt_prior_resolve   = 0._dp, rt_finish = 0._dp
     real(dp)                      :: rt_fsc             = 0._dp, rt_map_output = 0._dp, rt_nu_filter = 0._dp
+    real(dp)                      :: rt_fsc_correct = 0._dp     !< the iteration's mask-corrected FSC: mask, draw, curves
     real(dp)                      :: rt_proj_write      = 0._dp, rt_cleanup = 0._dp, rt_nu_handoff = 0._dp, rt_tot = 0._dp
     real(dp)                      :: rt_half_solve(2,2) = 0._dp !< (even/odd, kind): each half's own solve time
     type(nu_state_filter_timings) :: nu
@@ -88,6 +89,7 @@ type :: distributed_half_job
     integer                               :: nraw      = 0            !< bench: the raw files the reduction read
     real                                  :: prior_positive_min = 0.0, prior_positive_max = 0.0
     real                                  :: prior_to_khat_l1   = 0.0, prior_to_khat_rms = 0.0
+    integer(int64)                        :: prior_digest = 0_int64   !< the digest of the curve the ML prior took
     logical                               :: l_ml_solve         = .false., ready = .false., l_concurrent = .false.
     logical                               :: l_nonzero   = .false.    !< nonzero initial guess: eligible for the cold restart
     logical                               :: l_atm_solve = .false.    !< the atomicity-prior re-solve: maxits_atm/rtol_atm budget
@@ -615,7 +617,7 @@ contains
     !! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
     !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
     subroutine rec3D_master_exec( params, build, cline, nu_align_lps, bench, refinement, deliver_display )
-        use simple_final_halfmaps,       only: final_measurement, build_final_mask, final_window_on_mask
+        use simple_final_halfmaps,       only: final_measurement, build_final_mask, final_window_on_mask, fsc_curve_digest
         use simple_frozen_accum,         only: frozen_accum
         use simple_postprocess_strategy, only: write_state_display
         use simple_vol_pproc_policy,     only: remove_display_products, state_envelope_fname
@@ -658,8 +660,8 @@ contains
         type(image_msk), target :: state_support_msk
         type(image_msk) :: density_mask
         class(image), pointer :: nu_density_window
-        logical :: iteration_fsc, startup_fsc, sphere_replay, certify_curve
-        logical :: l_final_snapshot, l_final_prior_c
+        logical :: iteration_fsc, startup_fsc, sphere_replay, certify_curve, l_correct_fsc
+        logical :: l_final_snapshot
         logical :: l_state_support, l_base_support_constrained
         logical :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
         logical :: l_shipped_support_constrained, l_final_halfmaps
@@ -674,6 +676,10 @@ contains
         integer(timer_int_kind)  :: t_state_phase, t_bench
         real(dp)                 :: time_map_output, time_fsc_output, time_nu_filter
         type(rec_assemble_bench) :: bt !< this assembly's phases, handed to bench
+        ! the iteration's mask-corrected FSC: its time in this state, the part of it inside the FSC phase, the raw crossing
+        real(dp)         :: time_fsc_correct, time_fsc_excluded, time_last_correct
+        real             :: raw_res0143_here
+        character(len=8) :: fsc_mask_here
 
         if( L_BENCH_GLOB ) t_bench = tic()
         allocate(even_job%recop, odd_job%recop, even_job%result, odd_job%result)
@@ -686,6 +692,9 @@ contains
         iteration_fsc = params%oritype == 'ptcl3D' .and. (l_refinement .or. cline%defined('sphere_fsc')) &
             &.and. .not. l_final_halfmaps
         sphere_replay = .false.
+        ! the iteration's curve corrected in its mask; a startup seed and class averages keep the direct curve
+        l_correct_fsc = iteration_fsc .and. .not. startup_fsc .and. params%l_envfsc .and. &
+            &(params%automsk == 'density' .or. params%automsk == 'nu')
         l_display = deliver_display .and. params%postprocess == 'yes'
         call validate_rec_common(params)
         ! m_estimator=flex: masses come from the state weight set (its members)
@@ -883,8 +892,9 @@ contains
             l_base_support_constrained = l_state_support
             base_support_kind = state_support_kind
             l_final_snapshot = .false.
-            l_final_prior_c  = .false.
             sphere_replay = iteration_fsc .and. l_base_support_constrained
+            time_fsc_correct  = 0._dp
+            time_fsc_excluded = 0._dp
             call sphere_avg%kill
             call reduce_solve_state_pair(state, prior_free_even, prior_free_odd, n_even, n_odd, 'base', &
                 &atm_even=atm_even, atm_odd=atm_odd)
@@ -925,6 +935,14 @@ contains
             t_state_phase = tic()
             if( .not. sphere_replay ) call calculate_rec_state_diagnostics(state, 'DISTRIBUTED', prior_free_even, &
                 &prior_free_odd, hm_diag, base_support_kind)
+            ! a pair solved on the sphere is corrected here; the spherical replay's pair was corrected before its release
+            if( l_correct_fsc .and. .not. sphere_replay )then
+                call bootstrap_replay_window()
+                call correct_pair_fsc(prior_free_even, prior_free_odd)
+                time_fsc_excluded = time_fsc_excluded + time_last_correct
+            endif
+            raw_res0143_here = hm_diag%raw_res_fsc0143
+            fsc_mask_here    = hm_diag%fsc_mask
             fsc_base        = hm_diag%fsc
             fsc             = hm_diag%fsc
             res0143s(state) = hm_diag%res_fsc0143
@@ -945,7 +963,7 @@ contains
             certify_curve = params%oritype == 'ptcl3D' .and. .not. l_final_halfmaps .and. &
                 &(sphere_replay .or. base_support_kind == 'sphere')
             if( certify_curve ) call certify_spherical_fsc(fname_fsc,state,params%box_crop,params%smpd_crop, &
-                &params%mskdiam,params%which_iter,params%msk_crop)
+                &params%mskdiam,params%which_iter,params%msk_crop,hm_diag%fsc_mask)
             if( startup_fsc )then
                 state_written(state) = .true.
                 call prior_free_even%kill
@@ -957,7 +975,7 @@ contains
                 call write_halfmap_diagnostics(hm_diag, fname_restxt)
                 call fname_restxt%kill
             endif
-            time_fsc_output = real(toc(t_state_phase),dp)
+            time_fsc_output = real(toc(t_state_phase),dp) - time_fsc_excluded
             if( deliver_display .and. .not. l_refinement ) call remove_display_products(display_stem)
             fname_even = refine3D_state_halfvol_fname(state, 'even')
             fname_odd  = refine3D_state_halfvol_fname(state, 'odd')
@@ -968,9 +986,9 @@ contains
             ! a prior-free pair on the sphere is the display's source itself; else the spherical replay left it
             if( .not. l_final_halfmaps .and. .not. l_base_support_constrained ) call sphere_avg%copy(merged)
             if( l_final_halfmaps )then
-                ! the working set's density mask is M (absent without a usable one, and under automsk=no)
-                if( rec_density_support_enabled(params) .and. final_meas%has_mask() )then
-                    call final_meas%get_mask(density_mask)
+                ! the working set's density mask is its support (absent without a usable one, and under automsk=no)
+                if( rec_density_support_enabled(params) .and. final_meas%has_support() )then
+                    call final_meas%get_support(density_mask)
                     call density_mask%write(state_envelope_fname(state), del_if_exists=.true.)
                     call density_mask%kill
                 else
@@ -1004,15 +1022,9 @@ contains
             time_map_output = real(toc(t_state_phase),dp)
             if( params%l_ml_reg )then
                 ! The ordinary global-ML replay starts from the prior-free pair.
-                if( l_final_halfmaps )then
-                    ! c on the window M, the base pair's own curve on the sphere
-                    l_final_prior_c = l_state_support
-                    call reduce_solve_state_pair(state, regularized_even, regularized_odd, n_even, n_odd, 'ml', &
-                        &merge(fsc, fsc_base, l_final_prior_c), prior_free_even, prior_free_odd)
-                else
-                    call reduce_solve_state_pair(state, regularized_even, regularized_odd, n_even, n_odd, 'ml', fsc, &
-                        &prior_free_even, prior_free_odd)
-                endif
+                ! a final's regularized pair takes its recorded curve too, on whichever window it is solved
+                call reduce_solve_state_pair(state, regularized_even, regularized_odd, n_even, n_odd, 'ml', fsc, &
+                    &prior_free_even, prior_free_odd)
                 call merged%kill
                 call merged%copy(regularized_even)
                 call merged%add(regularized_odd)
@@ -1075,7 +1087,7 @@ contains
             if( .not. l_final_halfmaps .and. params%automsk /= 'nu' ) call del_file(refine3D_nu_envmask_fname(state))
             if( certify_curve .and. align_lps(state) > TINY ) &
                 &call certify_spherical_fsc(fname_fsc,state,params%box_crop,params%smpd_crop,params%mskdiam, &
-                    &params%which_iter,params%msk_crop,align_lps(state))
+                    &params%which_iter,params%msk_crop,hm_diag%fsc_mask,align_lps(state))
             call hm_diag%kill
             eonames(1) = fname_even
             eonames(2) = fname_odd
@@ -1099,7 +1111,12 @@ contains
                 call final_meas%stage(fname_vol, merged)
                 call final_meas%kill
             endif
-            call write_output_diagnostics(state, 'distributed', time_map_output, time_fsc_output, time_nu_filter)
+            if( l_correct_fsc )then
+                call write_output_diagnostics(state, 'distributed', time_map_output, time_fsc_output, time_nu_filter, &
+                    &fsc_mask_here, raw_res0143_here, res0143s(state), time_fsc_correct)
+            else
+                call write_output_diagnostics(state, 'distributed', time_map_output, time_fsc_output, time_nu_filter)
+            endif
             if( L_BENCH_GLOB )then
                 bt%rt_map_output  = bt%rt_map_output + time_map_output
                 bt%rt_fsc         = bt%rt_fsc        + time_fsc_output
@@ -1205,29 +1222,45 @@ contains
         end subroutine write_final_state_displays
 
         !> A particle final: the full-box pair from the base reduction's snapshot, M and the four
-        !! curves of the full-box pair, the window (M, or the sphere), then the base pair from the same snapshot
-        !! on that window. No particle is read again.
+        !! curves of the full-box pair, the window (the support, or the sphere), then the base pair from the same
+        !! snapshot on that window. No particle is read again.
         subroutine solve_final_pairs()
-            type(image)       :: full_even, full_odd, avg, mask
-            character(len=16) :: origin
+            use simple_final_halfmaps, only: read_final_nu_envelope
+            type(image)       :: full_even, full_odd, avg, support, nu_mask
+            type(string)      :: nu_source
+            character(len=16) :: support_origin
             integer           :: ne, no
+            logical           :: l_nu
             call reduce_solve_state_pair(state, full_even, full_odd, ne, no, 'fullbox')
             if( ne /= n_even .or. no /= n_odd ) THROW_HARD('full-box final pair populations differ from the reduction')
             call avg%copy(full_even)
             call avg%add(full_odd)
             call avg%mul(0.5)
-            call build_final_mask(params, avg, mask, origin)
+            call build_final_mask(params, avg, support, support_origin)
             call avg%kill
-            call final_meas%measure(params, state, full_even, full_odd, mask, origin)
+            ! under automsk=nu the FSC is measured in the last refinement's nu envelope; PCG keeps the density support
+            l_nu = .false.
+            if( trim(params%automsk) == 'nu' .and. trim(support_origin) /= 'explicit' ) &
+                &call read_final_nu_envelope(state, params%box_crop, params%smpd_crop, nu_mask, nu_source, l_nu)
+            if( l_nu )then
+                call final_meas%measure(params, state, full_even, full_odd, nu_mask, 'nu_envelope', support=support, &
+                    &support_origin=support_origin, mask_source=nu_source%to_char())
+            else
+                if( trim(params%automsk) == 'nu' ) write(logfhandle,'(A)') log_item('FINAL MASK', 'state '// &
+                    &int2str(state)//': no nu envelope of the last refinement; the FSC is measured in the '// &
+                    &trim(support_origin)//' mask')
+                call final_meas%measure(params, state, full_even, full_odd, support, support_origin)
+            endif
             call full_even%kill
             call full_odd%kill
-            call mask%kill
+            call support%kill
+            call nu_mask%kill
             call state_support_msk%kill_bimg
-            if( final_window_on_mask(params%automsk, origin, final_meas%has_mask()) )then
-                call final_meas%get_mask(state_support_msk)
+            if( final_window_on_mask(params%automsk, final_meas%get_support_origin(), final_meas%has_support()) )then
+                call final_meas%get_support(state_support_msk)
                 l_state_support    = .true.
                 state_support_kind = 'density'
-                if( trim(origin) == 'explicit' ) state_support_kind = 'explicit'
+                if( trim(final_meas%get_support_origin()) == 'explicit' ) state_support_kind = 'explicit'
             else
                 l_state_support    = .false.
                 state_support_kind = 'sphere'
@@ -1818,6 +1851,128 @@ contains
                 &merge('yes','no ',atm_prior%uses_fitted_model())
         end function atomic_prior_provenance
 
+        !> A bootstrap's regularized replay is windowed by the density envelope of the pair just solved on the
+        !! sphere, built before that pair's FSC so that the same window masks it under automsk=density
+        subroutine bootstrap_replay_window()
+            type(image)             :: avg
+            integer(timer_int_kind) :: t_window
+            real(dp)                :: rt_window
+            if( .not. params%l_ml_reg .or. l_state_support ) return
+            t_window = tic()
+            call avg%copy(prior_free_even)
+            call avg%add(prior_free_odd)
+            call avg%mul(0.5)
+            call build_rec_density_support(params, state, avg, state_support_msk, 'current prior-free pair')
+            call avg%kill
+            l_state_support    = .true.
+            state_support_kind = 'density'
+            rt_window = real(toc(t_window),dp)
+            if( L_BENCH_GLOB ) bt%rt_support = bt%rt_support + rt_window
+            time_fsc_excluded = time_fsc_excluded + rt_window
+        end subroutine bootstrap_replay_window
+
+        !> The FSC of a spherical pair of this state corrected in the iteration's mask: the density window of the base
+        !! solve, or at a bootstrap the envelope of the pair itself; under automsk=nu the previous iteration's envelope
+        subroutine correct_pair_fsc( even, odd )
+            type(image), intent(in) :: even, odd
+            type(image_msk)         :: window
+            type(image)             :: avg, envelope
+            type(string)            :: source
+            integer(timer_int_kind) :: t_correct
+            logical                 :: l_envelope
+            t_correct = tic()
+            select case(trim(params%automsk))
+                case('density')
+                    if( l_state_support )then
+                        source = 'window of the base solve'
+                        if( .not. sphere_replay ) source = 'envelope of this pair, the replay window'
+                        call correct_iteration_fsc(hm_diag, even, odd, state, params%which_iter, 'density', &
+                            &source%to_char(), density_window=state_support_msk)
+                    else
+                        ! no replay to window: the envelope of this pair serves the FSC alone
+                        call avg%copy(even)
+                        call avg%add(odd)
+                        call avg%mul(0.5)
+                        call window%automask3D(params, avg, .false., lp_override=params%envmsklp, l_report=.false.)
+                        call avg%kill
+                        call correct_iteration_fsc(hm_diag, even, odd, state, params%which_iter, 'density', &
+                            &'envelope of this pair', density_window=window)
+                        call window%kill_bimg
+                        call window%kill
+                    endif
+                case('nu')
+                    call iteration_nu_envelope(envelope, l_envelope, source)
+                    if( l_envelope )then
+                        call correct_iteration_fsc(hm_diag, even, odd, state, params%which_iter, 'nu', &
+                            &source%to_char(), nu_envelope=envelope)
+                    else
+                        call correct_iteration_fsc(hm_diag, even, odd, state, params%which_iter, 'nu', '')
+                    endif
+                    call envelope%kill
+            end select
+            call source%kill
+            time_last_correct = real(toc(t_correct),dp)
+            time_fsc_correct  = time_fsc_correct + time_last_correct
+            if( L_BENCH_GLOB ) bt%rt_fsc_correct = bt%rt_fsc_correct + time_last_correct
+        end subroutine correct_pair_fsc
+
+        !> This state's nu envelope of the previous iteration, read before the NU step replaces it: the one the
+        !! reference's recorded set holds, or one staged beside an unrecorded start volume. A recorded set with a
+        !! missing or changed constituent stops the run.
+        subroutine iteration_nu_envelope( envelope, l_have, source )
+            use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK, REFSET_LEGACY
+            use simple_refine3D_fnames,     only: refine3D_startvol_fname
+            use simple_file_digest,         only: file_digest
+            type(image),  intent(inout) :: envelope
+            logical,      intent(out)   :: l_have
+            type(string), intent(inout) :: source
+            type(refine3D_provenance) :: record
+            type(string)              :: anchor, fname, path, dir, recorded_fsc, staged
+            character(len=STDLEN)     :: message
+            character(len=24)         :: digest
+            integer                   :: status
+            logical                   :: l_support_verified
+            l_have = .false.
+            source = ''
+            if( state > size(params%vols) ) return
+            ! the parsed name may carry trailing blanks, which the record's name must not
+            anchor = params%vols(state)%to_char()
+            if( anchor%is_blank() ) return
+            if( .not. file_exists(anchor) ) return
+            fname = refine3D_nu_envmask_fname(state)
+            call record%new(anchor, 'reference', message)
+            status = record%validate_reference_set(recorded_fsc, l_support_verified, message)
+            if( status == REFSET_OK )then
+                if( record%contains_file(fname) )then
+                    dir = get_fpath(anchor)
+                    if( .not. dir%is_allocated() ) dir = './'
+                    path   = dir//fname
+                    source = basename(fname)//' recorded with '//basename(anchor)
+                    l_have = .true.
+                endif
+            else if( status == REFSET_LEGACY )then
+                ! staging or the run's own start reconstruction left it beside the start volume
+                staged = refine3D_startvol_fname(state)
+                if( basename(anchor) == basename(staged) .or. &
+                    &basename(anchor) == basename(add2fbody(staged, MRC_EXT, '_local')) )then
+                    if( file_exists(fname) )then
+                        path   = fname
+                        source = basename(fname)//' staged with '//basename(anchor)
+                        l_have = .true.
+                    endif
+                endif
+            else
+                errmsg = 'reference integrity failure of '//anchor%to_char()//': '//trim(message)
+                THROW_HARD(errmsg)
+            endif
+            call record%kill
+            if( .not. l_have ) return
+            ! the file digest names the voxels the measurement used
+            write(digest,'(I0)') file_digest(path)
+            source = source//', digest '//trim(digest)
+            call envelope%read_and_crop(path, params%smpd, params%box_crop, params%smpd_crop)
+        end subroutine iteration_nu_envelope
+
         !> Solve the prior-free base pair or the regularized replay.
         subroutine reduce_solve_state_pair( state_here, even, odd, n_even_here, n_odd_here, solve_kind, &
             &fsc_prior, warm_even, warm_odd, atm_even, atm_odd )
@@ -1830,8 +1985,10 @@ contains
             type(image), optional, intent(inout) :: atm_even, atm_odd !< atm_prior=yes: the prior'd pair
             type(image)             :: sphere_even, sphere_odd
             integer(timer_int_kind) :: t_pair
+            real(dp)                :: rt_corr_pair
             integer                 :: ikind
             ikind = merge(2, 1, present(fsc_prior))
+            rt_corr_pair = 0._dp
             if( present(fsc_prior) )then
                 ! regularized pair: closed form of the base pair (warm_even/odd
                 ! are the base solutions it is derived from)
@@ -1880,6 +2037,11 @@ contains
                 call take_spherical_half(even_job, sphere_even)
                 call take_spherical_half(odd_job, sphere_odd)
                 call calculate_rec_state_diagnostics(state_here, 'ITERATION', sphere_even, sphere_odd, hm_diag, 'sphere')
+                ! corrected while the spherical pair exists: it is released below
+                if( l_correct_fsc )then
+                    call correct_pair_fsc(sphere_even, sphere_odd)
+                    rt_corr_pair = time_last_correct
+                endif
                 call sphere_avg%copy(sphere_even)
                 call sphere_avg%add(sphere_odd)
                 call sphere_avg%mul(0.5)
@@ -1888,7 +2050,7 @@ contains
             endif
             call run_half_pair()
             if( L_BENCH_GLOB )then
-                bt%rt_solve(ikind) = bt%rt_solve(ikind) + toc(t_pair)
+                bt%rt_solve(ikind) = bt%rt_solve(ikind) + toc(t_pair) - rt_corr_pair
                 if( even_job%ready ) bt%rt_half_solve(1,ikind) = bt%rt_half_solve(1,ikind) + even_job%time_solve
                 if( odd_job%ready  ) bt%rt_half_solve(2,ikind) = bt%rt_half_solve(2,ikind) + odd_job%time_solve
                 if( solve_kind == 'base' .or. solve_kind == 'ml' ) &
@@ -2255,6 +2417,7 @@ contains
             if( l_final_halfmaps ) call check_final_prior_window(job)
             t_phase = tic()
             call job%recop%set_ml_prior(fsc_prior, params%tau, params%hp)
+            job%prior_digest = fsc_curve_digest(fsc_prior)
             job%band_shell = get_find_at_crit(fsc_prior, 0.143)
             call job%recop%regularize_finalized(job%d_raw)
             call job%recop%set_op_mode(REC_OP_KERNEL)
@@ -2269,29 +2432,29 @@ contains
             job%ready = .true.
         end subroutine prepare_regularized_half_job
 
-        !> The corrected curve goes only to a pair whose window is M voxel for voxel;
-        !! the curve taken is logged with the window's and M's digests
+        !> A final's regularized pair takes the recorded curve on any window; the window must be its designated
+        !! support (else the sphere), logged with the support's and the FSC mask's digests
         subroutine check_final_prior_window( job )
             use simple_final_halfmaps, only: final_voxel_digest
             type(distributed_half_job), intent(inout) :: job
             real, allocatable :: window(:,:,:)
             type(image)       :: win
-            logical           :: l_match
             character(len=24) :: wdigest
-            window  = job%recop%get_window()
-            l_match = final_meas%window_is_mask(window)
-            if( l_final_prior_c .and. .not. l_match ) &
-                &THROW_HARD('the corrected FSC would go to a regularized pair on another window than the final mask')
-            wdigest = 'sphere'
+            window = job%recop%get_window()
+            if( l_state_support )then
+                if( .not. final_meas%window_is_support(window) ) &
+                    &THROW_HARD('a final regularized pair is solved on another window than its support')
+            endif
+            wdigest = 'none'
             if( allocated(window) )then
                 call win%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
                 call win%set_rmat(window, .false.)
                 write(wdigest,'(I0)') final_voxel_digest(win)
                 call win%kill
             endif
-            write(logfhandle,'(A)') log_item('FINAL ML PRIOR', 'state '//int2str(job%state)//' '//trim(job%half)//': '// &
-                &trim(merge('corrected curve c   ', 'base pair own curve ', l_final_prior_c))//', window digest '// &
-                &trim(wdigest)//', mask digest '//trim(final_meas%mask_digest_text()))
+            write(logfhandle,'(A)') log_item('FINAL ML PRIOR', 'state '//int2str(job%state)//' '//trim(job%half)// &
+                &': recorded curve, '//trim(state_support_kind)//' window digest '//trim(wdigest)//', support digest '// &
+                &trim(final_meas%support_digest_text())//', mask digest '//trim(final_meas%mask_digest_text()))
         end subroutine check_final_prior_window
 
         !> bench: one raw accumulator about to be read into job's reduction, and its size
@@ -2392,7 +2555,7 @@ contains
                     &job%nptcls, job%result, job%rel_res_hist, job%time_reduce, job%time_finalize, &
                     &job%time_solve, job%recop%get_data_scale(), job%recop%get_effective_lambda(), &
                     &job%prior_npositive, job%prior_positive_min, job%prior_positive_max, &
-                    &job%prior_to_khat_l1, job%prior_to_khat_rms, job%recop)
+                    &job%prior_to_khat_l1, job%prior_to_khat_rms, job%recop, job%prior_digest)
             else
                 call write_distributed_diagnostics(job%state, job%half, job%solve_kind, job%l_concurrent, &
                     &job%nptcls, job%result, job%rel_res_hist, job%time_reduce, job%time_finalize, &
@@ -2410,7 +2573,7 @@ contains
 
         subroutine write_distributed_diagnostics( state_here, half, solve_kind, l_concurrent, nptcls, result, &
             &history, reduce_time, finalize_time, solve_time, data_scale, lambda_eff, prior_npositive, &
-            &prior_positive_min, prior_positive_max, prior_to_khat_l1, prior_to_khat_rms, recop )
+            &prior_positive_min, prior_positive_max, prior_to_khat_l1, prior_to_khat_rms, recop, prior_digest )
             integer,                  intent(in) :: state_here, nptcls
             character(len=*),         intent(in) :: half, solve_kind
             logical,                  intent(in) :: l_concurrent
@@ -2422,6 +2585,7 @@ contains
             real, optional,           intent(in) :: prior_positive_min, prior_positive_max
             real, optional,           intent(in) :: prior_to_khat_l1, prior_to_khat_rms
             type(reconstructor),      intent(in) :: recop
+            integer(int64), optional, intent(in) :: prior_digest
             type(string) :: fname
             integer      :: funit, i
             fname = 'reconstruct3D_rec_state'//int2str_pad(state_here,2)//'_'//trim(half)//'_'// &
@@ -2453,7 +2617,8 @@ contains
             write(funit,'(A,ES14.6)') 'rec_lambda_effective=',  lambda_eff
             if( present(prior_npositive) )then
                 if( .not. present(prior_positive_min) .or. .not. present(prior_positive_max) .or. &
-                    &.not. present(prior_to_khat_l1) .or. .not. present(prior_to_khat_rms) )then
+                    &.not. present(prior_to_khat_l1) .or. .not. present(prior_to_khat_rms) .or. &
+                    &.not. present(prior_digest) )then
                     THROW_HARD('incomplete distributed PCG ML prior diagnostics')
                 endif
                 write(funit,'(A,I0)')     'ml_prior_nonzero_bins=',       prior_npositive
@@ -2461,6 +2626,7 @@ contains
                 write(funit,'(A,ES14.6)') 'ml_prior_positive_max=',       prior_positive_max
                 write(funit,'(A,ES14.6)') 'ml_prior_to_data_khat_l1=',    prior_to_khat_l1
                 write(funit,'(A,ES14.6)') 'ml_prior_to_data_khat_rms=',   prior_to_khat_rms
+                write(funit,'(A,I0)')     'ml_prior_fsc_digest=',         prior_digest
             endif
             write(funit,'(A,F12.6)')  'raw_reduce_seconds=',    reduce_time
             write(funit,'(A,F12.6)')  'master_finalize_seconds=', finalize_time
@@ -2581,11 +2747,17 @@ contains
         endif
     end subroutine report_beyond_band_excess
 
-    subroutine write_output_diagnostics( state, execution_mode, map_time, fsc_time, nu_filter_time )
-        integer,            intent(in) :: state
-        character(len=*),   intent(in) :: execution_mode
-        real(dp),           intent(in) :: map_time, fsc_time
-        real(dp), optional, intent(in) :: nu_filter_time
+    !> fsc_mask and what follows it: an iteration's mask-corrected FSC, the direct and reported FSC=0.143
+    !! resolutions of its spherical pair (A) and the correction's seconds
+    subroutine write_output_diagnostics( state, execution_mode, map_time, fsc_time, nu_filter_time, &
+        &fsc_mask, raw_res0143, res0143, correction_time )
+        integer,                    intent(in) :: state
+        character(len=*),           intent(in) :: execution_mode
+        real(dp),                   intent(in) :: map_time, fsc_time
+        real(dp), optional,         intent(in) :: nu_filter_time
+        character(len=*), optional, intent(in) :: fsc_mask
+        real, optional,             intent(in) :: raw_res0143, res0143
+        real(dp), optional,         intent(in) :: correction_time
         type(string) :: fname
         integer      :: funit
         fname = 'reconstruct3D_rec_state'//int2str_pad(state,2)//'_output_diagnostics.txt'
@@ -2594,6 +2766,12 @@ contains
         write(funit,'(A,F12.6)') 'halfmap_merged_output_seconds=', map_time
         write(funit,'(A,F12.6)') 'fsc_cfar_summary_seconds=', fsc_time
         if( present(nu_filter_time) ) write(funit,'(A,F12.6)') 'nu_filter_seconds=', nu_filter_time
+        if( present(fsc_mask) )then
+            write(funit,'(A,A)') 'fsc_mask=', trim(fsc_mask)
+            if( present(raw_res0143) )     write(funit,'(A,F12.6)') 'direct_fsc0143_A=', raw_res0143
+            if( present(res0143) )         write(funit,'(A,F12.6)') 'reported_fsc0143_A=', res0143
+            if( present(correction_time) ) write(funit,'(A,F12.6)') 'fsc_mask_correction_seconds=', correction_time
+        endif
         call fclose(funit)
         call fname%kill
     end subroutine write_output_diagnostics
@@ -2610,8 +2788,8 @@ contains
         rt_accounted = 0._dp
         if( bench%rt_tot > TINY ) rt_accounted = 100._dp * (bench%rt_init + bench%rt_support + bench%rt_op_setup + &
             &bench%rt_read + bench%rt_sum + bench%rt_chain + sum(bench%rt_finalize) + sum(bench%rt_solve) + &
-            &bench%rt_prior_resolve + bench%rt_finish + bench%rt_fsc + bench%rt_map_output + bench%rt_nu_filter + &
-            &bench%rt_proj_write + bench%rt_cleanup + bench%rt_nu_handoff) / bench%rt_tot
+            &bench%rt_prior_resolve + bench%rt_finish + bench%rt_fsc + bench%rt_fsc_correct + bench%rt_map_output + &
+            &bench%rt_nu_filter + bench%rt_proj_write + bench%rt_cleanup + bench%rt_nu_handoff) / bench%rt_tot
         call open_bench_report(fnr, 'REC_ASSEMBLE', iter=params%which_iter)
         write(fnr,'(a)') '*** BENCHMARK CONTEXT ***'
         write(fnr,'(a)')    'rec_assemble execution mode             : distributed'
@@ -2650,6 +2828,8 @@ contains
         write(fnr,'(a,1x,f0.3)') 'rec_assemble ml solve                   :', bench%rt_solve(2)
         write(fnr,'(a,1x,f0.3)') 'rec_assemble solve finish               :', bench%rt_finish
         write(fnr,'(a,1x,f0.3)') 'rec_assemble fsc and cfar               :', bench%rt_fsc
+        if( bench%rt_fsc_correct > 0._dp ) &
+            &write(fnr,'(a,1x,f0.3)') 'rec_assemble fsc mask correction        :', bench%rt_fsc_correct
         write(fnr,'(a,1x,f0.3)') 'rec_assemble map output                 :', bench%rt_map_output
         write(fnr,'(a,1x,f0.3)') 'rec_assemble nonuniform filter          :', bench%rt_nu_filter
         write(fnr,'(a,1x,f0.3)') 'rec_assemble project write              :', bench%rt_proj_write

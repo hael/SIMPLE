@@ -664,7 +664,7 @@ contains
         type(string)     :: errmsg
         character(len=5) :: selector
         integer          :: binwidth_min
-        logical          :: l_box_from_stk, l_density_envelope
+        logical          :: l_box_from_stk, l_density_envelope, l_nu_unfiltered
         select case(trim(self%mirr_proj))
             case('no','yes')
             case DEFAULT
@@ -813,6 +813,14 @@ contains
             case DEFAULT
                 THROW_HARD('Unsupported automsk mode: '//trim(self%automsk))
         end select
+        ! the iteration FSC is corrected in the automsk mask, so there must be one
+        self%l_envfsc = self%envfsc == 'yes'
+        if( self%l_envfsc )then
+            if( self%automsk /= 'density' .and. self%automsk /= 'nu' ) THROW_HARD('envfsc=yes requires automsk=density or nu')
+            ! only a refinement's reconstruction solves the spherical pair the correction needs; a worker part only accumulates
+            if( self%prg == 'reconstruct3D' .and. .not. cline%defined('sphere_fsc') .and. .not. cline%defined('part') ) &
+                &THROW_HARD('envfsc=yes needs the spherical pair of a refinement iteration; a standalone reconstruct3D has none')
+        endif
         select case(trim(self%objfun))
             case('cc')
                 self%cc_objfun = OBJFUN_CC
@@ -933,7 +941,13 @@ contains
                 THROW_HARD('unsupported filt_mode flag')
         end select
         if( self%automsk == 'nu' )then
-            if( .not. self%l_nonuniform ) THROW_HARD('automsk=nu requires filt_mode=nonuniform or nonuniform_lpset')
+            ! a particle final measures its FSC in the nu envelope without filtering; its worker parts only accumulate
+            l_nu_unfiltered = cline%defined('part')
+            if( cline%defined('final_halfmaps') )then
+                if( cline%get_carg('final_halfmaps') == 'yes' ) l_nu_unfiltered = .true.
+            endif
+            if( .not. self%l_nonuniform .and. .not. l_nu_unfiltered ) &
+                &THROW_HARD('automsk=nu requires filt_mode=nonuniform or nonuniform_lpset')
             if( self%prg == 'mask' .or. self%prg == 'automask' ) THROW_HARD('standalone masking takes automsk=no, density or tight')
             if( .not.(self%nu_msk_sig >= 0. .and. self%amsklp > 0.) ) &
                 &THROW_HARD('automsk=nu requires non-negative nu_msk_sig and positive amsklp')

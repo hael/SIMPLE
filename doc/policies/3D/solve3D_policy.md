@@ -419,7 +419,7 @@ printed stage limit.
 Stage-boundary FSC=0.5 advance (2026-09-06; one ladder rung since
 2026-10-18, particle route only): past stage 2, when the project's FSC=0.5
 resolution of the best resolved populated state, measured on its registered
-spherical curve, is finer than the planned
+spherical curve (corrected in the stage's mask under `envfsc=yes`), is finer than the planned
 `lpinfo(istage)%lp`, the stage runs at the *next* rung
 `lpinfo(istage+1)%lp` instead, bounded by the ladder cap
 (`LPSTOP_BOUNDS(1)`, 4.5 A, or an explicit `lpstop`; the class-average route
@@ -429,7 +429,8 @@ ladder sets its size.
 **Stage limit from FSC=0.5 (ruling of 2026-11-13).** In a single-state
 particle run, from the first ML-regularized stage (`ML_REG_START_STAGE`, 3)
 until gold standard, a populated state with a current resolution observation can promote the stage.
-The crossing is read from its registered, digest-verified spherical FSC on the producing grid.
+The crossing is read from its registered, digest-verified spherical FSC on the producing grid (the corrected
+curve under `envfsc=yes`).
 A legacy scalar alone leaves the stage on its planned rung. The stage limit uses FSC=0.5 at
 stage entry (`fsc05_sets_stage_lp`, `set_stage_lp_from_fsc05`) when it is
 finer than the planned rung (amended 2026-11-15, below), bounded by the ladder
@@ -910,6 +911,10 @@ iteration's prior-free pair (`reconstruct3D_policy.md`, section 3); the
 matching references are not masked (`automasking_policy.md`).
 Add-on registration stays spherical. A run that ends before stage 7 warns and
 runs `automsk=no`, which the manifest records. Any other value is refused.
+`envfsc=yes` (2026-12-10) reaches only the stages that mask: a stage whose `automsk` is `no` runs without
+it, and the reconstruction children lose it with `automsk`; the request is refused before stage 1 when the
+run masks no stage. Its iterations then correct their FSC in the stage's mask, and stage promotion, the
+limits and the report follow that curve (automasking policy, "FSC"). The final ignores it.
 
 Before gold-standard refinement starts, NU-enabled stages use
 `nonuniform_lpset`, a merged registration reference and the scheduled `lp`.
@@ -1003,7 +1008,8 @@ updated. For multi-state runs it replaced the greedy missing-update pass. On the
 labels.
 
 The final reconstruction inherits only the scientific reconstruction policy it
-needs. It takes its mask setting (`automsk`) from the last stage's command line alone,
+needs. It takes its mask setting (`automsk`) from the last stage's command line alone (under `automsk=nu` its
+FSC is measured in the last stage's NU envelope, kept before the final; final delivery policy, section 2),
 never from solve3D's own parameters (`final_rec_mask_settings`), so it ships the
 mask the last stage ran: none unless `automsk` was given and
 the run reached stage 7.
@@ -1013,8 +1019,8 @@ Final PCG uses unit shell weights and keeps the last sigma2 estimate committed
 by refinement for downstream matching. The shipped map uses the cold-solve budget
 of at least five iterations. The final reconstruction does not apply
 fractional-update sampling or trailing average blending. The particle final
-itself (one reconstruction command, its mask as solve support, the corrected
-FSC, the displays and the B-factor) is
+itself (one reconstruction command, its density mask as solve support, its FSC mask, the NU envelope under
+`automsk=nu`, the corrected FSC, the displays and the B-factor) is
 [final_delivery_policy.md](final_delivery_policy.md).
 
 ## 10. Outputs

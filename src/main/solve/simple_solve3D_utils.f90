@@ -261,6 +261,7 @@ contains
         if( l_delete_which_iter ) call child_cline%delete('which_iter')
         call child_cline%delete('endit')
         call child_cline%delete('automsk')
+        call child_cline%delete('envfsc')
         call child_cline%delete('filt_mode')
         call child_cline%delete('refs')
         call child_cline%delete('refs_even')

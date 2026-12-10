@@ -135,8 +135,14 @@ The iteration FSC is computed directly from prior-free even and odd maps
 solved on the `mskdiam` sphere. The maps an iteration ships are solved on the
 sphere, on the density envelope (`automsk=density`) or on a `mskfile`; with a
 constrained support, the same accumulated observations are also solved on
-the sphere for the measurement. A particle final reports the
-phase-randomization-corrected FSC of its full-box pair. Resolution
+the sphere for the measurement. With `envfsc=yes` (under `automsk=density` or
+`automsk=nu` only) that spherical FSC is corrected by phase randomization in the
+iteration's mask, the density window of the base solve or the evidence envelope
+the previous iteration's NU filter published, and the corrected curve feeds the
+filter, the ML prior, the NU bank, the bandwidth and the report; where the
+unmasked curve crosses finer, the unmasked curve is kept. A particle final reports the
+phase-randomization-corrected FSC of its full-box pair, measured in its density
+envelope or, under `automsk=nu`, in the last iteration's evidence envelope. Resolution
 is quoted at FSC 0.143 and 0.5. A
 directional diagnostic, the conical FSC area ratio (cFAR), computes the FSC
 inside 256 cones of half-angle 20 degrees and reports the ratio of the
@@ -183,7 +189,8 @@ filtering: no mask is applied to them afterwards.
 NU filtering tapers the local cutoff to the coarsest bank member using
 the density envelope under `automsk=density` or the evidence envelope under `automsk=nu`.
 The FSC is always measured on prior-free half-maps solved from the same
-observations on the `mskdiam` sphere.
+observations on the `mskdiam` sphere; `envfsc=yes` then corrects it in the
+iteration's mask, which windows nothing.
 
 ## Convergence
 

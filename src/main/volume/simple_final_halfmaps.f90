@@ -1,7 +1,8 @@
 !@descr: a particle final's measurement: the mask, the four FSC curves of the full-box pair and their record
 ! RELION's postprocessing measurement: the mask M of
 ! the full-box average or the explicit mskfile, the unmasked, masked, randomized and corrected curves, the record
-! (TSV) that binds them to the published files, and its validation.
+! (TSV) that binds them to the published files, and its validation. Under automsk=nu M is the last refinement's
+! nu envelope, kept before the final's reconstructions, and the working solve keeps the density support.
 module simple_final_halfmaps
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_value, ieee_quiet_nan
 use, intrinsic :: iso_fortran_env, only: iostat_end, int64
@@ -17,7 +18,8 @@ implicit none
 private
 public :: final_measurement, build_final_mask, final_window_on_mask, final_voxel_digest
 public :: publish_final_fsc, reset_final_halfmaps, final_fsc_valid, find_final_record, read_final_record
-public :: remove_stale_final_names
+public :: remove_stale_final_names, retain_final_nu_envelopes, read_final_nu_envelope
+public :: fsc_curve_digest
 #include "simple_local_flags.inc"
 
 character, parameter :: TAB = achar(9)
@@ -41,13 +43,22 @@ type :: final_measurement
     integer(int64)    :: average_digest = 0_int64, mask_digest = 0_int64
     real              :: bfac = 0., bfac_from = 0., bfac_to = 0. !< the displays' B and its fit range (A)
     character(len=32) :: bfac_source = ''                        !< empty: no display (B fields NA)
+
+    ! the working solve's support: M, or the density support beside an nu envelope M
+    type(image)        :: support
+    character(len=16)  :: support_origin = 'none'
+    logical            :: l_support      = .false.
+    integer(int64)     :: support_digest = 0_int64
+    character(len=256) :: mask_source    = 'NA' !< the refinement envelope an nu envelope M was resampled from
   contains
     procedure :: measure
-    procedure :: has_mask
-    procedure :: get_mask
+    procedure :: has_support
+    procedure :: get_support
+    procedure :: get_support_origin
     procedure :: get_corrected
-    procedure :: window_is_mask
+    procedure :: window_is_support
     procedure :: mask_digest_text
+    procedure :: support_digest_text
     procedure :: log_check
     procedure :: display_inputs
     procedure :: set_display
@@ -81,8 +92,9 @@ contains
         enddo
     end function final_voxel_digest
 
-    !> the mask M: the explicit mskfile (values in [0,1] within 1e-6, clipped, a voxel above 0.5) or the
-    !! conservative density envelope of the full-box average; origin is explicit or density_envelope
+    !> the mask M and the working solve's support: the explicit mskfile (values in [0,1] within 1e-6, clipped, a
+    !! voxel above 0.5) or the conservative density envelope of the full-box average; origin is explicit or
+    !! density_envelope
     subroutine build_final_mask( params, avg, mask, origin )
         class(parameters), intent(in)    :: params
         class(image),      intent(in)    :: avg
@@ -109,7 +121,7 @@ contains
         endif
     end subroutine build_final_mask
 
-    !> the working solve's window is M when a usable M exists and it is the explicit mask or
+    !> the working solve's window is its support when a usable one exists and it is the explicit mask or
     !! automsk is not no; otherwise the sphere
     pure logical function final_window_on_mask( automsk, origin, l_mask ) result( on_mask )
         character(len=*), intent(in) :: automsk, origin
@@ -118,16 +130,19 @@ contains
     end function final_window_on_mask
 
     !> The four curves of the full-box pair in M (a mask without a voxel above 0.5 is none: the unmasked curve),
-    !! the pair and M written under the final stem; origin as build_final_mask returned it
-    subroutine measure( self, params, state, even, odd, mask, origin )
+    !! the pair and M written under the final stem; origin as build_final_mask returned it, or nu_envelope with its
+    !! source and the density support beside it (without a support M is the working solve's support too)
+    subroutine measure( self, params, state, even, odd, mask, origin, support, support_origin, mask_source )
         use simple_fsc,      only: phase_rand_fsc, fsc_correction_name
         use simple_defs_fsc, only: FSC_PHASE_SEED
-        class(final_measurement), intent(inout) :: self
-        class(parameters),        intent(in)    :: params
-        integer,                  intent(in)    :: state
-        class(image),             intent(inout) :: even, odd
-        class(image),             intent(in)    :: mask
-        character(len=*),         intent(in)    :: origin
+        class(final_measurement),   intent(inout) :: self
+        class(parameters),          intent(in)    :: params
+        integer,                    intent(in)    :: state
+        class(image),               intent(inout) :: even, odd
+        class(image),               intent(in)    :: mask
+        character(len=*),           intent(in)    :: origin
+        class(image), optional,     intent(in)    :: support
+        character(len=*), optional, intent(in)    :: support_origin, mask_source
         type(image)  :: avg
         type(string) :: stem
         call self%kill
@@ -148,10 +163,33 @@ contains
         call self%mask%copy(mask)
         self%l_mask = any(self%mask%get_rmat() > 0.5)
         self%origin = origin
+        if( present(support) )then
+            if( .not. present(support_origin) .or. .not. present(mask_source) ) &
+                &THROW_HARD('a final support beside its mask needs its origin and the mask its source; measure')
+            if( any(support%get_ldim() /= even%get_ldim()) ) THROW_HARD('final pair and support grids differ; measure')
+            call self%support%copy(support)
+            self%support_origin = support_origin
+            self%mask_source    = mask_source
+        else
+            call self%support%copy(mask)
+            self%support_origin = origin
+        endif
+        self%l_support = any(self%support%get_rmat() > 0.5)
+        if( self%l_support )then
+            self%support_digest = final_voxel_digest(self%support)
+        else
+            self%support_origin = 'none'
+        endif
         if( .not. self%l_mask )then
-            self%origin = 'none'
-            write(logfhandle,'(A)') log_item('FINAL MASK', 'state '//int2str(state)//' has no usable mask (no voxel '//&
-                &'above 0.5): the unmasked curve, the sphere for the working solve')
+            self%origin      = 'none'
+            self%mask_source = 'NA'
+            if( self%l_support )then
+                write(logfhandle,'(A)') log_item('FINAL MASK', 'state '//int2str(state)//' has no usable mask (no voxel '//&
+                    &'above 0.5): the unmasked curve')
+            else
+                write(logfhandle,'(A)') log_item('FINAL MASK', 'state '//int2str(state)//' has no usable mask (no voxel '//&
+                    &'above 0.5): the unmasked curve, the sphere for the working solve')
+            endif
         else
             self%mask_digest = final_voxel_digest(self%mask)
         endif
@@ -170,16 +208,22 @@ contains
         endif
     end subroutine measure
 
-    logical function has_mask( self )
+    logical function has_support( self )
         class(final_measurement), intent(in) :: self
-        has_mask = self%l_mask
-    end function has_mask
+        has_support = self%l_support
+    end function has_support
 
-    subroutine get_mask( self, mask )
+    subroutine get_support( self, support )
         class(final_measurement), intent(in)    :: self
-        class(image),             intent(inout) :: mask
-        call mask%copy(self%mask)
-    end subroutine get_mask
+        class(image),             intent(inout) :: support
+        call support%copy(self%support)
+    end subroutine get_support
+
+    function get_support_origin( self ) result( origin )
+        class(final_measurement), intent(in) :: self
+        character(len=16) :: origin
+        origin = self%support_origin
+    end function get_support_origin
 
     function get_corrected( self ) result( c )
         class(final_measurement), intent(in) :: self
@@ -187,17 +231,17 @@ contains
         c = self%c
     end function get_corrected
 
-    !> an operator's window equals M voxel for voxel (a sphere's never does when M is usable)
-    logical function window_is_mask( self, window )
+    !> an operator's window equals the support voxel for voxel (a sphere's never does when the support is usable)
+    logical function window_is_support( self, window )
         class(final_measurement), intent(in) :: self
         real, allocatable,        intent(in) :: window(:,:,:)
         real, allocatable :: vals(:,:,:)
-        window_is_mask = .false.
-        if( .not. self%l_mask .or. .not. allocated(window) ) return
-        vals = self%mask%get_rmat()
+        window_is_support = .false.
+        if( .not. self%l_support .or. .not. allocated(window) ) return
+        vals = self%support%get_rmat()
         if( any(shape(window) /= shape(vals)) ) return
-        window_is_mask = all(window == vals)
-    end function window_is_mask
+        window_is_support = all(window == vals)
+    end function window_is_support
 
     !> the displays' inputs as the record binds them: the written pair (the files a replay reads) and the
     !! display sphere's diameter (A)
@@ -232,6 +276,14 @@ contains
         text = 'NA'
         if( self%l_mask ) write(text,'(I0)') self%mask_digest
     end function mask_digest_text
+
+    !> the support's voxel digest, NA without a usable support
+    function support_digest_text( self ) result( text )
+        class(final_measurement), intent(in) :: self
+        character(len=24) :: text
+        text = 'NA'
+        if( self%l_support ) write(text,'(I0)') self%support_digest
+    end function support_digest_text
 
     !> FINAL FSC CHECK: the base pair's direct crossings and cisTEM's analytic curve from the unmasked one with
     !! f the share of box voxels where M > 0.5; reported, never a gate
@@ -301,7 +353,8 @@ contains
             write(u,'(A)') '# mask_digest=NA'
         endif
         write(u,'(2A)') '# mask_origin=', trim(self%origin)
-        if( trim(self%origin) == 'explicit' )then
+        if( trim(self%origin) == 'nu_envelope' ) write(u,'(2A)') '# mask_source=', trim(self%mask_source)
+        if( trim(self%origin) == 'explicit' .or. trim(self%origin) == 'nu_envelope' )then
             write(u,'(A)') '# envmsklp_A=NA'
         else
             write(u,'(A,G0)') '# envmsklp_A=', self%envmsklp
@@ -385,6 +438,11 @@ contains
     subroutine kill_measurement( self )
         class(final_measurement), intent(inout) :: self
         call self%mask%kill
+        call self%support%kill
+        self%support_origin = 'none'
+        self%l_support      = .false.
+        self%support_digest = 0_int64
+        self%mask_source    = 'NA'
         if( allocated(self%u) ) deallocate(self%u, self%t, self%n, self%c)
         self%average_digest = 0_int64
         self%mask_digest    = 0_int64
@@ -459,6 +517,89 @@ contains
             if( .not. l_keep ) call del_file(name)
         enddo
     end subroutine remove_stale_final_names
+
+    function final_nu_envelope_fname( state ) result( fname )
+        use simple_defs_fsc, only: FINAL_NU_ENVELOPE_FBODY
+        integer, intent(in) :: state
+        type(string) :: fname
+        fname = FINAL_NU_ENVELOPE_FBODY//int2str_pad(state,2)//MRC_EXT
+    end function final_nu_envelope_fname
+
+    !> Before a particle final's reconstructions can replace it: each state's nu envelope that the reference set of
+    !! its last refinement volume records, kept under the final's name beside the final (none for a state without
+    !! one). A recorded set with a missing or changed constituent stops the run.
+    subroutine retain_final_nu_envelopes( nstates )
+        use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK, REFSET_LEGACY
+        use simple_refine3D_fnames,     only: refine3D_nu_envmask_fname, refine3D_state_vol_fname
+        use simple_file_digest,         only: file_digest
+        integer, intent(in) :: nstates
+        type(refine3D_provenance) :: record
+        type(string)              :: anchor, envelope, retained, recorded_fsc
+        character(len=STDLEN)     :: message
+        character(len=24)         :: digest
+        character(len=:), allocatable :: errmsg
+        integer :: s, status
+        logical :: l_support_verified
+        do s = 1,nstates
+            retained = final_nu_envelope_fname(s)
+            call del_file(retained)
+            anchor = refine3D_state_vol_fname(s)
+            if( .not. file_exists(anchor) ) cycle
+            envelope = refine3D_nu_envmask_fname(s)
+            call record%new(anchor, 'reference', message)
+            status = record%validate_reference_set(recorded_fsc, l_support_verified, message)
+            if( status == REFSET_OK )then
+                if( record%contains_file(envelope) )then
+                    call simple_copy_file(envelope, retained)
+                    write(digest,'(I0)') file_digest(retained)
+                    write(logfhandle,'(A)') log_item('FINAL NU ENVELOPE', 'state '//int2str(s)//': '// &
+                        &envelope%to_char()//' recorded with '//anchor%to_char()//', digest '//trim(digest)// &
+                        &', kept as '//retained%to_char())
+                endif
+            else if( status /= REFSET_LEGACY )then
+                errmsg = 'reference integrity failure of '//anchor%to_char()//': '//trim(message)
+                THROW_HARD(errmsg)
+            endif
+            call record%kill
+        enddo
+    end subroutine retain_final_nu_envelopes
+
+    !> A state's kept nu envelope on the final's grid, resampled by read_and_crop and clipped to [0,1], and the
+    !! kept file with the refinement envelope it copies; found is false when none was kept
+    subroutine read_final_nu_envelope( state, box, smpd, mask, source, found )
+        use simple_refine3D_fnames, only: refine3D_nu_envmask_fname, refine3D_state_vol_fname
+        use simple_file_digest,     only: file_digest
+        integer,      intent(in)    :: state, box
+        real,         intent(in)    :: smpd
+        class(image), intent(inout) :: mask
+        type(string), intent(out)   :: source
+        logical,      intent(out)   :: found
+        real, allocatable :: vals(:,:,:)
+        type(string)      :: retained
+        character(len=24) :: digest
+        retained = final_nu_envelope_fname(state)
+        found    = file_exists(retained)
+        if( .not. found ) return
+        call mask%read_and_crop(retained, smpd, box, smpd)
+        ! resampling to another box rings slightly past the envelope's [0,1]
+        vals = mask%get_rmat()
+        vals = min(1., max(0., vals))
+        call mask%set_rmat(vals, .false.)
+        write(digest,'(I0)') file_digest(retained)
+        source = retained//', a copy of '//refine3D_nu_envmask_fname(state)//' recorded with '// &
+            &refine3D_state_vol_fname(state)//', file digest '//trim(digest)
+    end subroutine read_final_nu_envelope
+
+    !> the digest of a curve, the float32 bit patterns in order: the same for an array and the file it is written to
+    integer(int64) function fsc_curve_digest( curve ) result( digest )
+        use simple_file_digest, only: digest_begin, digest_integer
+        real, intent(in) :: curve(:)
+        integer :: k
+        digest = digest_begin()
+        do k = 1,size(curve)
+            call digest_integer(digest, transfer(curve(k), 0))
+        enddo
+    end function fsc_curve_digest
 
     !> the state of the valid final record in dir whose average or working map has the voxel
     !! digest of vol, 0 when no record binds it
@@ -661,7 +802,14 @@ contains
         if( l_mask )then
             mask_file = stem//FINAL_MASK_SUFFIX
             if( trim(field('mask')) /= mask_file%to_char() .or. .not. on_grid(mask_file) ) return
-            if( trim(field('mask_origin')) /= 'density_envelope' .and. trim(field('mask_origin')) /= 'explicit' ) return
+            select case(trim(field('mask_origin')))
+                case('density_envelope', 'explicit')
+                case('nu_envelope')
+                    ! an nu envelope names the refinement envelope it was resampled from
+                    if( trim(field('mask_source')) == '<missing>' .or. trim(field('mask_source')) == 'NA' ) return
+                case default
+                    return
+            end select
         else
             if( trim(field('mask')) /= 'none' .or. trim(field('mask_origin')) /= 'none' ) return
             if( trim(field('mask_digest')) /= 'NA' ) return

@@ -169,7 +169,9 @@ It takes over, when compatible:
 - the NU products;
 - the trailing reconstruction.
 
-A missing FSC is computed from the halves. Without a compatible trailing
+A missing FSC, or one corrected in another mask than this run's (`envfsc` and
+`automsk`), is computed from the halves. Under `envfsc=yes automsk=nu` the source's verified NU evidence
+envelope is staged so the first iteration corrects its FSC in it. Without a compatible trailing
 reconstruction, the first iteration updates every particle and seeds one; later
 iterations update the sampled fraction.
 

@@ -20,10 +20,27 @@ contains
         class(commander_test_cont_refine3D_1jxy), intent(inout) :: self
         class(cmdline),                           intent(inout) :: cline
         class(parameters), allocatable :: params
-        type(string) :: cwd_saved, fixture_root
-        integer      :: status
-        logical      :: all_ok, nu_handoff_only
+        type(string)      :: cwd_saved, fixture_root
+        integer           :: status
+        logical           :: all_ok
+        character(len=16) :: suite
+        character(len=8)  :: stage_automsk, stage_envfsc
+        type(string)      :: key_value
         allocate(params)
+        ! the masked stages' automsk and envfsc (the orientation measurement); they configure those stages, not this
+        ! commander
+        stage_automsk = ''
+        stage_envfsc  = ''
+        if( cline%defined('automsk') )then
+            key_value     = cline%get_carg('automsk')
+            stage_automsk = key_value%to_char()
+            call cline%delete('automsk')
+        endif
+        if( cline%defined('envfsc') )then
+            key_value    = cline%get_carg('envfsc')
+            stage_envfsc = key_value%to_char()
+            call cline%delete('envfsc')
+        endif
         call simple_getcwd(cwd_saved)
         fixture_root = filepath(cwd_saved, 'test_cont_refine3D_1jxy_'//int2str(get_process_id()))
         if( dir_exists(fixture_root) ) call simple_rmdir(fixture_root)
@@ -33,28 +50,27 @@ contains
         call params%new(cline)
         select case(trim(params%suite))
             case('', 'all')
-                nu_handoff_only = .false.
-            case('nu_handoff')
-                nu_handoff_only = .true.
+                suite = 'all'
+            case('nu_handoff', 'envfsc')
+                suite = trim(params%suite)
             case default
-                THROW_HARD('cont_refine3D_1jxy supports suite=all|nu_handoff')
+                THROW_HARD('cont_refine3D_1jxy supports suite=all|nu_handoff|envfsc')
         end select
-        if( nu_handoff_only )then
-            write(logfhandle,'(A)') '>>> CONT_REFINE3D_1JXY SELECTED SUITE: nu_handoff'
-        else
-            write(logfhandle,'(A)') '>>> CONT_REFINE3D_1JXY SELECTED SUITE: all'
-        endif
+        write(logfhandle,'(A)') '>>> CONT_REFINE3D_1JXY SELECTED SUITE: '//trim(suite)
         all_ok = .true.
-        call run_cont_refine3D_gate(params%nthr, filepath(cwd_saved, 'metrics.tsv'), all_ok, nu_handoff_only)
+        call run_cont_refine3D_gate(params%nthr, filepath(cwd_saved, 'metrics.tsv'), all_ok, suite, stage_automsk, stage_envfsc)
         call simple_chdir(cwd_saved, status)
         if( status /= 0 ) THROW_HARD('TEST_CONT_REFINE3D_1JXY FAILED: could not restore original directory')
         if( all_ok )then
             call simple_rmdir(fixture_root)
-            if( nu_handoff_only )then
-                write(logfhandle,'(A)') 'PASS: focused NU-bundle handoff integration'
-            else
-                write(logfhandle,'(A)') 'PASS: complete refine=cont gate, in-place continuation and NU handoff'
-            endif
+            select case(trim(suite))
+                case('nu_handoff')
+                    write(logfhandle,'(A)') 'PASS: focused NU-bundle handoff integration'
+                case('envfsc')
+                    write(logfhandle,'(A)') 'PASS: mask-corrected iteration FSC'
+                case default
+                    write(logfhandle,'(A)') 'PASS: complete refine=cont gate, in-place continuation and NU handoff'
+            end select
             call simple_end('**** SIMPLE_TEST_CONT_REFINE3D_1JXY NORMAL STOP ****')
         else
             THROW_HARD('TEST_CONT_REFINE3D_1JXY FAILED')
@@ -99,7 +115,7 @@ contains
     !  The negative control of every E25 stage (a, b, c): its rotation error and basin fraction
     !  against the truth shuffled among the particles fail the floors. The simulation has no shift,
     !  which shuffling keeps, so the shift error has no such control. Every metric goes to metrics.tsv.
-    subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, nu_handoff_only )
+    subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, suite, stage_automsk, stage_envfsc )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         use simple_atoms,                  only: atoms
         use simple_molecule_data,          only: molecule_data
@@ -113,10 +129,11 @@ contains
         use simple_test_gate,              only: test_gate, NO_FLOOR
         use simple_test_truth_metrics,     only: pair_pose_error, group_errors, axis_operator
         use simple_test_state_fixture,     only: betagal_frame
-        integer,       intent(in)    :: nthr
-        class(string), intent(in)    :: metrics_file
-        logical,       intent(inout) :: all_ok
-        logical,       intent(in)    :: nu_handoff_only
+        integer,          intent(in)    :: nthr
+        class(string),    intent(in)    :: metrics_file
+        logical,          intent(inout) :: all_ok
+        character(len=*), intent(in)    :: suite
+        character(len=*), intent(in)    :: stage_automsk, stage_envfsc !< blank: the stages' defaults
         character(len=*), parameter :: GATE_DIR   = 'cont_refine3D_gate'
         character(len=*), parameter :: ATOM_VOL   = '1JYX_atoms.mrc'
         character(len=*), parameter :: TRUTH_VOL  = '1JYX.mrc'
@@ -205,6 +222,9 @@ contains
         if( status /= 0 ) THROW_HARD('Could not enter '//GATE_DIR)
         call simple_getcwd(gate_root)
         call gate%new(metrics_file)
+        ! the masked stages' settings, when given (the orientation measurement)
+        if( len_trim(stage_automsk) > 0 ) call gate%report('setting_stage_automsk_nu', merge(1., 0., trim(stage_automsk) == 'nu'))
+        if( len_trim(stage_envfsc)  > 0 ) call gate%report('setting_stage_envfsc_yes', merge(1., 0., trim(stage_envfsc) == 'yes'))
         ! ---- the truth: 1JYX centred; the reference is its soft-masked copy (E25) ----
         mol = betagal_1jyx()
         call molecule%pdb2mrc(volfile=string(ATOM_VOL), smpd=SMPD, mol=mol, center_pdb=.true., vol_dim=[BOX,BOX,BOX])
@@ -295,9 +315,14 @@ contains
         call gate%report('seed_median_rotation_error_deg', seed_rot)
         call gate%report('seed_median_shift_error_px',     seed_sh)
         call simple_chdir(gate_root, status)
-        if( nu_handoff_only )then
+        if( trim(suite) == 'nu_handoff' )then
             call run_nu_handoff('density')
             call run_nu_handoff('nu')
+            call finish_gate()
+            return
+        endif
+        if( trim(suite) == 'envfsc' )then
+            call run_envfsc_cases()
             call finish_gate()
             return
         endif
@@ -329,6 +354,7 @@ contains
         call cl%set('nsample',   AUTO_NSAMPLE)
         call cl%set('maxits',    AUTO_MAXITS)
         call cl%set('nthr',      nthr)
+        call set_stage_mask(cl)
         call xlocal%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
@@ -400,6 +426,7 @@ contains
         call cl%set('pgrp',      'c1')
         call cl%set('mskdiam',   MSKDIAM)
         call cl%set('nthr',      nthr)
+        call set_stage_mask(cl)
         call xauto%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
@@ -416,6 +443,7 @@ contains
         call cl%set('mskdiam',   MSKDIAM)
         call cl%set('maxits',    CONT_MAXITS)
         call cl%set('nthr',      nthr)
+        call set_stage_mask(cl)
         call xlocal%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
@@ -440,6 +468,7 @@ contains
         call cl%set('pgrp',          'c1')
         call cl%set('mskdiam',       MSKDIAM)
         call cl%set('nthr',          nthr)
+        call set_stage_mask(cl)
         call xauto%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
@@ -468,6 +497,7 @@ contains
         call cl%set('maxits',    CONT_MAXITS)
         call cl%set('nsample',   AUTO_NSAMPLE)
         call cl%set('nthr',      nthr)
+        call set_stage_mask(cl)
         call xlocal%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
@@ -492,6 +522,13 @@ contains
 
     contains
 
+        !> the masked stages (e, g, h and the in-place continuation) under the automsk and envfsc given, if any
+        subroutine set_stage_mask( cl_here )
+            class(cmdline), intent(inout) :: cl_here
+            if( len_trim(stage_automsk) > 0 ) call cl_here%set('automsk', trim(stage_automsk))
+            if( len_trim(stage_envfsc)  > 0 ) call cl_here%set('envfsc',  trim(stage_envfsc))
+        end subroutine set_stage_mask
+
         subroutine finish_gate()
             all_ok = all_ok .and. gate%passed()
             call gate%kill
@@ -504,6 +541,367 @@ contains
             call shuffled%kill
             call simple_chdir(root, status)
         end subroutine finish_gate
+
+        !> envfsc=yes on the fixture: density corrected in the base solve's window on the same reads; nu in the recorded
+        !! or staged envelope, a damaged one stopping the run; continuation only on its own convention; the nu final in
+        !! the last envelope, in shared memory and over two parts; one reconstruction curve over modes and threads
+        subroutine run_envfsc_cases()
+            use simple_file_digest,     only: file_digest
+            use simple_refine3D_fnames, only: refine3D_nu_envmask_fname, refine3D_state_vol_fname
+            use simple_string_utils,    only: posix_quote
+            character(len=24) :: digest
+            type(string)      :: envelope, vol
+            type(image)       :: changed
+            write(logfhandle,'(A)') '>>> CONT_REFINE3D_1JXY STAGE envfsc'
+            envelope = refine3D_nu_envmask_fname(1)
+            ! density: one pass direct, one corrected, on the same observations
+            call enter_stage('m_direct')
+            call run_envfsc_refine('density', 'no', truth_abs, 1)
+            call check_iteration('direct_', 1, 'none', 'support=sphere')
+            call simple_chdir(gate_root, status)
+            call enter_stage('m_density')
+            call run_envfsc_refine('density', 'yes', truth_abs, 1)
+            call check_iteration('density_', 1, 'density', 'support=sphere; corrected in density mask (window of the base solve)')
+            call gate%check('envfsc_same_raw_reads', &
+                &bench_number('.', 'raw files read') == bench_number('../m_direct', 'raw files read'))
+            call gate%check('envfsc_same_even_solve_iterations', &
+                &bench_number('.', 'base solve iters even') == bench_number('../m_direct', 'base solve iters even'))
+            call gate%check('envfsc_same_odd_solve_iterations', &
+                &bench_number('.', 'base solve iters odd') == bench_number('../m_direct', 'base solve iters odd'))
+            call gate%report('envfsc_density_correction_s', bench_number('.', 'fsc mask correction'))
+            call gate%report('envfsc_density_correction_pct_of_solve', 100. * bench_number('.', 'fsc mask correction') / &
+                &max(TINY, bench_number('.', 'base solve') + bench_number('.', 'ml solve')))
+            call simple_chdir(gate_root, status)
+            ! nu: a fresh start seeds directly and publishes its envelope; the next iteration measures in it
+            call enter_stage('n_seed')
+            call run_envfsc_refine('nu', 'yes', truth_abs, 1)
+            call check_iteration('nu_seed_', 1, 'none', 'support=sphere')
+            call gate%check('envfsc_nu_seed_published_envelope', file_exists(envelope))
+            write(digest,'(I0)') file_digest(envelope)
+            call run_envfsc_refine('nu', 'yes', simple_abspath(refine3D_state_vol_fname(1)), 2)
+            call check_iteration('nu_next_', 2, 'nu', 'corrected in nu mask (nu_envmask3D_state01.mrc recorded with '// &
+                &'recvol_state01.mrc, digest '//trim(digest)//')')
+            call simple_chdir(gate_root, status)
+            ! the same from an envelope the producer took from density for want of evidence
+            call enter_stage('n_fallback')
+            call run_envfsc_refine('nu', 'yes', truth_abs, 1, 'nu_msk_sig', '1000000')
+            write(digest,'(I0)') file_digest(envelope)
+            call run_envfsc_refine('nu', 'yes', simple_abspath(refine3D_state_vol_fname(1)), 2, 'nu_msk_sig', '1000000')
+            call check_iteration('nu_fallback_', 2, 'nu', 'recorded with recvol_state01.mrc, digest '//trim(digest)//')')
+            call simple_chdir(gate_root, status)
+            ! refine3D_local from the seed: the direct FSC is declined, the verified envelope is staged and used
+            call simple_chdir(string('n_seed'), status)
+            write(digest,'(I0)') file_digest(envelope)
+            call simple_chdir(gate_root, status)
+            call run_nu_local('n_local', 0)
+            call check_iteration('nu_local_', 1, 'nu', 'staged with startvol_state01.mrc, digest '//trim(digest)//')', &
+                &l_final_after=.true.)
+            call check_nu_final('nu_local_')
+            call simple_chdir(gate_root, status)
+            ! the same over two parts: the final's workers accumulate under automsk=nu without NU filtering
+            call run_nu_local('n_local_par2', 2)
+            call check_nu_final('nu_local_par2_')
+            call simple_chdir(gate_root, status)
+            ! a recorded envelope changed or removed after publication stops the next iteration (its own process)
+            call enter_stage('n_integrity')
+            call run_envfsc_refine('nu', 'yes', truth_abs, 1)
+            ! the same grid with other voxels: only its recorded digest can tell
+            call changed%new([BOX,BOX,BOX], SMPD)
+            call changed%read(envelope)
+            call changed%mul(0.5)
+            call changed%write(envelope, del_if_exists=.true.)
+            call changed%kill
+            vol = refine3D_state_vol_fname(1)
+            call gate%check('envfsc_changed_envelope_stops', &
+                &envfsc_process('changed_envelope', 'nu', 'yes', ' vol1='//posix_quote(vol%to_char())) /= 0)
+            call del_file(envelope)
+            call gate%check('envfsc_missing_envelope_stops', &
+                &envfsc_process('missing_envelope', 'nu', 'yes', ' vol1='//posix_quote(vol%to_char())) /= 0)
+            call simple_chdir(gate_root, status)
+            ! a distributed continuation carries a curve measured on its own mask convention only; a declined one
+            ! is rebuilt from the particles by the startup reconstruction
+            call continuation_case('density_density', 'm_density', 'density', 'yes', .false.)
+            call continuation_case('density_direct',  'm_density', 'density', 'no',  .true.)
+            call continuation_case('density_nu',      'm_density', 'nu',      'yes', .true.)
+            call continuation_case('nu_density',      'n_seed',    'density', 'yes', .true.)
+            call continuation_case('direct_density',  'm_direct',  'density', 'yes', .true.)
+            call check_modes()
+        end subroutine run_envfsc_cases
+
+        !> refine3D_local from the nu seed in a directory of its own (over nparts > 1), one iteration and its final
+        subroutine run_nu_local( dir, nparts )
+            character(len=*), intent(in) :: dir
+            integer,          intent(in) :: nparts
+            call simple_mkdir(dir)
+            call simple_chdir(string(dir), status)
+            if( status /= 0 ) THROW_HARD('Could not enter '//dir)
+            call cl%set('prg',      'refine3D_local')
+            call cl%set('projfile', simple_abspath(filepath(gate_root, 'n_seed/'//PROJNAME//'.simple')))
+            call cl%set('automsk',  'nu')
+            call cl%set('envfsc',   'yes')
+            call cl%set('mkdir',    'yes')
+            call cl%set('pgrp',     'c1')
+            call cl%set('mskdiam',  MSKDIAM)
+            call cl%set('maxits',   1)
+            call cl%set('nthr',     nthr)
+            if( nparts > 1 ) call cl%set('nparts', nparts)
+            call xlocal%execute(cl)
+            call cl%kill
+        end subroutine run_nu_local
+
+        !> the particle final of an nu refinement here: a valid record whose FSC mask is the last iteration's nu
+        !! envelope, kept beside the final and resampled to the native grid
+        subroutine check_nu_final( prefix )
+            use simple_final_halfmaps,     only: final_fsc_valid, final_voxel_digest
+            use simple_defs_fsc,           only: FINAL_NU_ENVELOPE_FBODY
+            use simple_test_truth_metrics, only: final_record_field
+            use simple_refine3D_fnames,    only: refine3D_nu_envmask_fname
+            use simple_fileio,             only: files_identical
+            character(len=*), intent(in) :: prefix
+            real, allocatable :: vals(:,:,:)
+            type(image)       :: kept
+            type(string)      :: field, kept_name
+            character(len=24) :: digest
+            kept_name = FINAL_NU_ENVELOPE_FBODY//'01'//MRC_EXT
+            call gate%check('envfsc_'//prefix//'final_record_valid', final_fsc_valid(string('.'), 1, BOX, SMPD))
+            field = final_record_field(string('.'), 1, 'mask_origin')
+            call gate%check('envfsc_'//prefix//'final_nu_mask', field == 'nu_envelope')
+            call gate%check('envfsc_'//prefix//'final_kept_last_envelope', &
+                &files_identical(kept_name, refine3D_nu_envmask_fname(1)))
+            digest = 'none'
+            if( file_exists(kept_name) )then
+                call kept%read_and_crop(kept_name, SMPD, BOX, SMPD)
+                vals = kept%get_rmat()
+                vals = min(1., max(0., vals))
+                call kept%set_rmat(vals, .false.)
+                write(digest,'(I0)') final_voxel_digest(kept)
+                call kept%kill
+            endif
+            field = final_record_field(string('.'), 1, 'mask_digest')
+            call gate%check('envfsc_'//prefix//'final_mask_is_the_resampled_envelope', field == trim(digest))
+        end subroutine check_nu_final
+
+        !> continue=yes over two parts from a producer's project, in a directory of its own
+        subroutine continuation_case( tag, producer, automsk, envfsc, l_declined )
+            character(len=*), intent(in) :: tag, producer, automsk, envfsc
+            logical,          intent(in) :: l_declined
+            logical :: l_rebuilt
+            call simple_mkdir('c_'//tag)
+            call simple_chdir(string('c_'//tag), status)
+            if( status /= 0 ) THROW_HARD('Could not enter c_'//tag)
+            call simple_copy_file(filepath(gate_root, producer//'/'//PROJNAME//'.simple'), string(PROJNAME//'.simple'))
+            call gate%check('envfsc_cont_'//tag//'_runs', &
+                &envfsc_process('cont_'//tag, automsk, envfsc, ' continue=yes nparts=2') == 0)
+            l_rebuilt = log_has('envfsc_cont_'//tag//'.log', 'STARTUP FSC: rebuilding')
+            if( l_declined )then
+                call gate%check('envfsc_cont_'//tag//'_declined', l_rebuilt)
+            else
+                call gate%check('envfsc_cont_'//tag//'_carried', .not. l_rebuilt)
+            endif
+            call simple_chdir(gate_root, status)
+        end subroutine continuation_case
+
+        !> the exit status of one refine3D iteration of this directory's project, run as its own process
+        integer function envfsc_process( tag, automsk, envfsc, keys ) result( exitstat )
+            use simple_string_utils, only: posix_quote
+            character(len=*), intent(in) :: tag, automsk, envfsc, keys
+            character(len=4096) :: simple_path
+            type(string)        :: cmd
+            integer             :: plen
+            call get_environment_variable('SIMPLE_PATH', simple_path, length=plen)
+            cmd = posix_quote(trim(simple_path)//'/bin/simple_exec')//' prg=refine3D projfile='// &
+                &posix_quote(PROJNAME//'.simple')//' mkdir=no'//keys// &
+                &' refine=cont objfun=euclid pgrp=c1'// &
+                &' mskdiam='//real2str(MSKDIAM)//' lp='//real2str(LP)//' trs='//real2str(TRS)// &
+                &' athres_cont='//real2str(ATHRES_CONT)//' filt_mode=nonuniform ml_reg=yes automsk='//automsk// &
+                &' envfsc='//envfsc//' postprocess=no startit=2 maxits=1 nthr='//int2str(nthr)// &
+                &' > '//posix_quote('envfsc_'//tag//'.log')//' 2>&1'
+            call exec_cmdline(cmd, exitstat=exitstat)
+            write(logfhandle,'(A,I0)') '>>> CONT_REFINE3D_1JXY ENVFSC '//tag//' exit status: ', exitstat
+        end function envfsc_process
+
+        !> whether a line of the text file holds text
+        logical function log_has( fname, text ) result( found )
+            character(len=*), intent(in) :: fname, text
+            character(len=1024) :: line
+            integer             :: unit, ios
+            found = .false.
+            call fopen(unit, file=string(fname), status='old', action='read', iostat=ios)
+            if( ios /= 0 ) return
+            do
+                read(unit,'(A)',iostat=ios) line
+                if( ios /= 0 ) exit
+                if( index(line, text) == 0 ) cycle
+                found = .true.
+                exit
+            enddo
+            call fclose(unit)
+        end function log_has
+
+        !> refine3D refine=cont with ML and NU filtering under automsk, from vol1, numbered from startit
+        subroutine run_envfsc_refine( automsk, envfsc, vol1, startit, key, val )
+            character(len=*),           intent(in) :: automsk, envfsc
+            class(string),              intent(in) :: vol1
+            integer,                    intent(in) :: startit
+            character(len=*), optional, intent(in) :: key, val
+            call envfsc_refine_cline(automsk, envfsc, vol1, startit, key, val)
+            call xrefine3D%execute(cl)
+            call cl%kill
+        end subroutine run_envfsc_refine
+
+        subroutine envfsc_refine_cline( automsk, envfsc, vol1, startit, key, val )
+            character(len=*),           intent(in) :: automsk, envfsc
+            class(string),              intent(in) :: vol1
+            integer,                    intent(in) :: startit
+            character(len=*), optional, intent(in) :: key, val
+            call cl%kill
+            call cl%set('prg',         'refine3D')
+            call cl%set('projfile',    simple_abspath(string(PROJNAME//'.simple')))
+            call cl%set('mkdir',       'no')
+            call cl%set('vol1',        vol1)
+            call cl%set('refine',      'cont')
+            call cl%set('objfun',      'euclid')
+            call cl%set('pgrp',        'c1')
+            call cl%set('mskdiam',     MSKDIAM)
+            call cl%set('lp',          LP)
+            call cl%set('trs',         TRS)
+            call cl%set('athres_cont', ATHRES_CONT)
+            call cl%set('filt_mode',   'nonuniform')
+            call cl%set('ml_reg',      'yes')
+            call cl%set('automsk',     automsk)
+            call cl%set('envfsc',      envfsc)
+            call cl%set('postprocess', 'no')
+            call cl%set('startit',     startit)
+            call cl%set('maxits',      1)
+            call cl%set('nthr',        nthr)
+            if( present(key) ) call cl%set_from_text(key, val)
+        end subroutine envfsc_refine_cline
+
+        !> the iteration's resolution text names its measurement; unless a final replaced them since, its curve's
+        !! record names the mask and the reported FSC=0.143 resolution is never coarser than the direct one
+        subroutine check_iteration( prefix, iter, mask, mode, l_final_after )
+            use simple_halfmap_diagnostics, only: spherical_fsc_valid
+            use simple_refine3D_fnames,     only: refine3D_resolution_txt_fbody, refine3D_fsc_fname
+            character(len=*),  intent(in) :: prefix, mask, mode
+            integer,           intent(in) :: iter
+            logical, optional, intent(in) :: l_final_after
+            character(len=8)   :: recorded
+            character(len=256) :: line, found_mode
+            real               :: direct, reported
+            integer            :: unit, ios
+            found_mode = ''
+            call fopen(unit, file=refine3D_resolution_txt_fbody(1, iter), status='old', action='read', iostat=ios)
+            if( ios == 0 )then
+                do
+                    read(unit,'(A)',iostat=ios) line
+                    if( ios /= 0 ) exit
+                    if( index(line, '>>> FSC MODE') == 1 ) found_mode = adjustl(line(index(line, ':')+1:))
+                enddo
+                call fclose(unit)
+            endif
+            write(logfhandle,'(A)') '>>> CONT_REFINE3D_1JXY ENVFSC '//prefix//' FSC MODE: '//trim(found_mode)
+            call gate%check('envfsc_'//prefix//'fsc_mode', index(found_mode, mode) > 0)
+            if( present(l_final_after) )then
+                if( l_final_after ) return
+            endif
+            call gate%check('envfsc_'//prefix//'record', &
+                &spherical_fsc_valid(refine3D_fsc_fname(1), 1, BOX, SMPD, MSKDIAM, fsc_mask=recorded) .and. &
+                &trim(recorded) == mask)
+            if( mask == 'none' ) return
+            direct   = diagnostics_value('direct_fsc0143_A=')
+            reported = diagnostics_value('reported_fsc0143_A=')
+            call gate%report('envfsc_'//prefix//'direct_fsc0143_A',   direct)
+            call gate%report('envfsc_'//prefix//'reported_fsc0143_A', reported)
+            call gate%check('envfsc_'//prefix//'never_coarser', direct > 0. .and. reported > 0. .and. &
+                &reported <= direct + 1.e-4)
+        end subroutine check_iteration
+
+        !> a value of the state's output diagnostics, -1 without it
+        real function diagnostics_value( key ) result( val )
+            character(len=*), intent(in) :: key
+            character(len=128) :: line
+            integer            :: unit, ios
+            val = -1.
+            call fopen(unit, file=string('reconstruct3D_rec_state01_output_diagnostics.txt'), status='old', &
+                &action='read', iostat=ios)
+            if( ios /= 0 ) return
+            do
+                read(unit,'(A)',iostat=ios) line
+                if( ios /= 0 ) exit
+                if( index(line, key) == 1 ) read(line(len(key)+1:),*,iostat=ios) val
+            enddo
+            call fclose(unit)
+        end function diagnostics_value
+
+        !> a timing or count of the iteration's assembly record in dir/BENCH, -1 without it
+        real function bench_number( dir, key ) result( val )
+            character(len=*), intent(in) :: dir, key
+            character(len=256) :: line
+            integer            :: unit, ios, ipos
+            val = -1.
+            call fopen(unit, file=string(dir//'/BENCH/REC_ASSEMBLE_BENCH.txt'), status='old', action='read', iostat=ios)
+            if( ios /= 0 ) return
+            do
+                read(unit,'(A)',iostat=ios) line
+                if( ios /= 0 ) exit
+                if( index(line, 'rec_assemble '//key) /= 1 ) cycle
+                ipos = index(line, ':')
+                if( ipos > 0 ) read(line(ipos+1:),*,iostat=ios) val
+                exit
+            enddo
+            call fclose(unit)
+        end function bench_number
+
+        !> reconstruct3D at the seeded poses, the iteration's request (sphere_fsc) on the density window of the truth:
+        !! the corrected curve in shared memory and over two parts, at one and eight threads
+        subroutine check_modes()
+            use simple_commanders_rec,  only: commander_rec3D
+            use simple_refine3D_fnames, only: refine3D_fsc_fname
+            use simple_fileio,          only: file2rarr
+            use simple_math_ft,         only: get_resarr
+            character(len=*), parameter :: TAGS(4) = [character(len=8) :: 'shm_t1', 'shm_t8', 'par2_t1', 'par2_t4']
+            integer,          parameter :: NPARTS(4) = [0, 0, 2, 2], NTHRS(4) = [1, 8, 1, 4]
+            type(commander_rec3D) :: xrec
+            real, allocatable :: curves(:,:), curve(:), res(:)
+            real    :: r05, r0143, crossings(2,4), maxdiff
+            integer :: i
+            do i = 1,size(TAGS)
+                call enter_stage('o_'//trim(TAGS(i)))
+                call cl%set('prg',         'reconstruct3D')
+                call cl%set('projfile',    simple_abspath(string(PROJNAME//'.simple')))
+                call cl%set('mkdir',       'no')
+                call cl%set('pgrp',        'c1')
+                call cl%set('mskdiam',     MSKDIAM)
+                call cl%set('nstates',     1)
+                call cl%set('objfun',      'cc')
+                call cl%set('ml_reg',      'no')
+                call cl%set('automsk',     'density')
+                call cl%set('envfsc',      'yes')
+                call cl%set('vol1',        truth_abs)
+                call cl%set('sphere_fsc',  'yes')
+                call cl%set('which_iter',  1)
+                call cl%set('postprocess', 'no')
+                call cl%set('nthr',        NTHRS(i))
+                if( NPARTS(i) > 1 ) call cl%set('nparts', NPARTS(i))
+                call xrec%execute(cl)
+                call cl%kill
+                curve = file2rarr(refine3D_fsc_fname(1))
+                if( .not. allocated(curves) ) allocate(curves(size(curve),size(TAGS)), source=0.)
+                if( size(curve) == size(curves,1) ) curves(:,i) = curve
+                res = get_resarr(BOX, SMPD)
+                call get_resolution(curve, res(:size(curve)), r05, r0143)
+                crossings(:,i) = [r05, r0143]
+                call simple_chdir(gate_root, status)
+            enddo
+            maxdiff = 0.
+            do i = 2,size(TAGS)
+                maxdiff = max(maxdiff, maxval(abs(curves(:,i) - curves(:,1))))
+            enddo
+            call gate%report('envfsc_modes_max_curve_difference', maxdiff)
+            call gate%check('envfsc_modes_curves_within_2e-6', maxdiff <= 2.e-6)
+            call gate%check('envfsc_modes_same_crossings', all(crossings(1,:) == crossings(1,1)) .and. &
+                &all(crossings(2,:) == crossings(2,1)))
+        end subroutine check_modes
 
         ! A base iteration keeps its assembly-owned NU products; a workflow ending replaces them.
         subroutine run_nu_handoff( automsk )
@@ -894,7 +1292,7 @@ contains
 
     end subroutine run_cont_refine3D_gate
 
-    !> simple_test_exec test=cont_refine3D_bench [suite=local|capture|final|final_planted|list] [objfun=euclid|cc]
+    !> simple_test_exec test=cont_refine3D_bench [suite=local|capture|final|final_planted|calibration|nu_planted|list]
     !! [nptcls=<n>] [snr=<x>] [nparts=<n>] [nthr=<n>]: a measurement, no assertion; outputs stay in a new
     !! ./cont_refine3D_bench. The final suites take the stage's mask, ML, filter, crop and postprocess keys, projfile=.
     module subroutine exec_test_cont_refine3D_bench( self, cline )
@@ -914,7 +1312,7 @@ contains
         projfile_in = ''
         nparts      = 0
         if( cline%defined('suite')  ) suite  = cline%get_carg('suite')
-        l_final = suite == 'final' .or. suite == 'final_planted'
+        l_final = suite == 'final' .or. suite == 'final_planted' .or. suite == 'calibration' .or. suite == 'nu_planted'
         nptcls = CONT_BENCH_NPTCLS
         snr    = CONT_BENCH_SNR
         if( l_final )then
@@ -927,9 +1325,10 @@ contains
         if( cline%defined('snr')    ) snr    = cline%get_rarg('snr')
         select case(suite%to_char())
             case('list')
-                write(logfhandle,'(a)') 'Available suites for cont_refine3D_bench: local, capture, final, final_planted'
+                write(logfhandle,'(a)') 'Available suites for cont_refine3D_bench: local, capture, final, final_planted, '//&
+                    &'calibration, nu_planted'
                 return
-            case('', 'local', 'capture', 'final', 'final_planted')
+            case('', 'local', 'capture', 'final', 'final_planted', 'calibration', 'nu_planted')
             case default
                 THROW_HARD('no sub-suite '//suite%to_char()//' in cont_refine3D_bench; use suite=list')
         end select
@@ -978,7 +1377,7 @@ contains
         call simple_chdir(root, status)
         if( status /= 0 ) THROW_HARD('could not enter '//CONT_BENCH_DIR)
         if( l_final )then
-            call run_final_bench(suite == 'final_planted', stage, projfile_in, nthr, nparts, nptcls, snr)
+            call run_final_bench(suite%to_char(), stage, projfile_in, nthr, nparts, nptcls, snr)
             call stage%kill
             deallocate(stage)
         else
@@ -1231,10 +1630,10 @@ contains
 
     end subroutine run_cont_refine3D_bench
 
-    !> The particle final on the A4 fixture: the simulated 1JYX stack at its
-    !! generating poses (final_planted: every particle's phases random beyond shell 31), or projfile's particles at
-    !! their poses, a lag-one reference, calc_final_rec; crossings, truth, B, reads, time and RSS to metrics.tsv.
-    subroutine run_final_bench( l_planted, stage, projfile_in, nthr, nparts, nptcls, snr )
+    !> The A4 fixture (the simulated 1JYX stack at its generating poses; *_planted: phases random beyond shell 31) or
+    !! projfile's particles, a lag-one reference, then calc_final_rec (final*), the iteration FSC corrected in each
+    !! mask against the truth (calibration) or an NU refinement under envfsc=yes (nu_planted); numbers to metrics.tsv.
+    subroutine run_final_bench( mode, stage, projfile_in, nthr, nparts, nptcls, snr )
         use simple_atoms,                 only: atoms
         use simple_molecule_data,         only: molecule_data
         use simple_test_molecule_fixture, only: betagal_1jyx
@@ -1252,12 +1651,12 @@ contains
         use simple_rnd,                   only: rnd_key, rnd_scope, RND_PROG_FSC, RND_PASS_DIAG
         use simple_bench_io,              only: BENCH_DIR
         use simple_defs_solve3D,          only: FINAL_FSC_SUFFIX
-        use simple_test_truth_metrics,    only: published_final_fsc_matches, final_record_field
-        logical,        intent(in)    :: l_planted
-        class(cmdline), intent(inout) :: stage
-        class(string),  intent(in)    :: projfile_in
-        integer,        intent(in)    :: nthr, nparts, nptcls
-        real,           intent(in)    :: snr
+        use simple_test_truth_metrics,    only: published_final_fsc_matches, final_record_field, compare_to_truth
+        character(len=*), intent(in)    :: mode
+        class(cmdline),   intent(inout) :: stage
+        class(string),    intent(in)    :: projfile_in
+        integer,          intent(in)    :: nthr, nparts, nptcls
+        real,             intent(in)    :: snr
         character(len=*),  parameter   :: ATOM_VOL    = '1JYX_atoms.mrc'
         character(len=*),  parameter   :: PTCL_STK    = 'simulated_particles.mrc'
         character(len=*),  parameter   :: PLANTED_STK = 'planted_particles.mrc'
@@ -1287,8 +1686,9 @@ contains
         integer                            :: i, status, ldim(3), n, box_native, box_stage, saved_log, funit
         integer(int64)                     :: nrecords, nrequests, nbytes, ninserted
         real                               :: smpd_native, bfac, rt_assembly
-        logical                            :: l_bfac, l_ml, l_record
+        logical                            :: l_bfac, l_ml, l_record, l_planted
         allocate(cl, spproj, params)
+        l_planted = mode == 'final_planted' .or. mode == 'nu_planted'
         write(logfhandle,'(a)') '>>> CONT_REFINE3D_BENCH: final reconstruction'
         call simple_getcwd(bench_root)
         call gate%new(filepath(bench_root, 'metrics.tsv'))
@@ -1412,6 +1812,17 @@ contains
         if( nparts > 1 ) call cl%set('nparts', nparts)
         call xrec%execute(cl)
         call cl%kill
+        if( mode == 'calibration' .or. mode == 'nu_planted' )then
+            res = get_resarr(box_native, smpd_native)
+            if( mode == 'calibration' ) call run_calibration
+            if( mode == 'nu_planted'  ) call run_nu_planted
+            call gate%kill
+            call spproj%kill
+            call simple_chdir(bench_root, status)
+            if( status /= 0 ) THROW_HARD('could not return to the benchmark directory')
+            deallocate(cl, spproj, params)
+            return
+        endif
         ! ---- the final: the particle reads and the master's records of this call only ----
         if( dir_exists(string(BENCH_DIR)) ) call simple_rmdir(string(BENCH_DIR))
         params%nstates   = 1
@@ -1472,6 +1883,267 @@ contains
         deallocate(cl, spproj, params)
 
     contains
+
+        !> At the generating poses, the iteration's FSC corrected in the density window of the lag-one reference and in
+        !! the nu envelope an NU iteration published from half-map evidence, each scored against the shell where the
+        !! average of the spherical pair it was measured on crosses FSC=0.5 to the truth in the particle sphere
+        subroutine run_calibration
+            type(string) :: lagged
+            lagged = filepath(final_root, refine3D_state_vol_fname(1))
+            call simple_mkdir('calib_density')
+            call simple_chdir(string('calib_density'), status)
+            if( status /= 0 ) THROW_HARD('could not enter calib_density')
+            call calib_rec('density', 'none', 'yes', lagged, 2, '')
+            call report_calibration('density')
+            call simple_chdir(final_root, status)
+            call simple_mkdir('calib_nu')
+            call simple_chdir(string('calib_nu'), status)
+            if( status /= 0 ) THROW_HARD('could not enter calib_nu')
+            ! one NU iteration publishes its envelope, the next is measured in it
+            call calib_rec('nu', 'nonuniform', 'no', lagged, 2, 'calib_nu_publisher.log')
+            call gate%report('calib_nu_envelope_from_evidence', &
+                &merge(1., 0., log_has_line('calib_nu_publisher.log', 'NU CUTOFF ENVELOPE', 'from half-map evidence')))
+            call calib_rec('nu', 'nonuniform', 'yes', simple_abspath(refine3D_state_vol_fname(1)), 3, '')
+            call report_calibration('nu')
+            call simple_chdir(final_root, status)
+        end subroutine run_calibration
+
+        !> one iteration's reconstruction at the generating poses (cc, no ML), its log to logname when given
+        subroutine calib_rec( automsk, filt_mode, envfsc, vol1, which_iter, logname )
+            character(len=*), intent(in) :: automsk, filt_mode, envfsc, logname
+            class(string),    intent(in) :: vol1
+            integer,          intent(in) :: which_iter
+            integer :: saved, unit
+            call cl%set('prg',         'reconstruct3D')
+            call cl%set('projfile',    projfile)
+            call cl%set('mkdir',       'no')
+            call cl%set('oritype',     'ptcl3D')
+            call cl%set('nstates',     1)
+            call cl%set('pgrp',        'c1')
+            call cl%set('mskdiam',     MSKDIAM)
+            call cl%set('nthr',        nthr)
+            call cl%set('postprocess', 'no')
+            call cl%set('ml_reg',      'no')
+            call cl%set('objfun',      'cc')
+            call cl%set('automsk',     automsk)
+            call cl%set('filt_mode',   filt_mode)
+            call cl%set('envfsc',      envfsc)
+            call cl%set('sphere_fsc',  'yes')
+            call cl%set('which_iter',  which_iter)
+            call cl%set('vol1',        vol1)
+            if( nparts > 1 ) call cl%set('nparts', nparts)
+            saved = logfhandle
+            if( len_trim(logname) > 0 )then
+                call fopen(unit, string(logname), status='replace', action='write')
+                logfhandle = unit
+            endif
+            call xrec%execute(cl)
+            if( len_trim(logname) > 0 )then
+                call fclose(unit)
+                logfhandle = saved
+            endif
+            call cl%kill
+        end subroutine calib_rec
+
+        !> the corrected crossing of this directory's iteration, its direct one, the mask it was measured in and the
+        !! truth crossing of its spherical pair's average; kc - kT in shells
+        subroutine report_calibration( mask )
+            character(len=*), intent(in) :: mask
+            real, allocatable :: curve(:)
+            real    :: r05, r0143, corr, t05, t0143, direct
+            integer :: kc, kt
+            curve = file2rarr(refine3D_fsc_fname(1))
+            call get_resolution(curve, res(:size(curve)), r05, r0143)
+            kc = shell_of(r0143)
+            call compare_to_truth(truth_abs, string('recvol_state01_sphere.mrc'), MSKDIAM, corr, t05, t0143)
+            kt = shell_of(t05)
+            direct = output_diagnostic('direct_fsc0143_A')
+            call gate%report('calib_'//mask//'_in_mask', merge(1., 0., output_diagnostic_text('fsc_mask') == mask))
+            call gate%report('calib_'//mask//'_direct_FSC0.143_shell', real(shell_of(direct)))
+            call gate%report('calib_'//mask//'_corrected_FSC0.143_A', r0143)
+            call gate%report('calib_'//mask//'_corrected_FSC0.143_shell', real(kc))
+            call gate%report('calib_'//mask//'_truth_FSC0.500_A', t05)
+            call gate%report('calib_'//mask//'_truth_FSC0.500_shell', real(kt))
+            call gate%report('calib_'//mask//'_kc_minus_kT', real(kc - kt))
+        end subroutine report_calibration
+
+        !> A three-iteration NU refinement of the planted stack from its generating poses under automsk=nu, envfsc=yes:
+        !! per iteration whether it measured in the envelope the one before published from half-map evidence and its
+        !! crossing; the last corrected curve beyond the planted shell and its two guard shells
+        subroutine run_nu_planted
+            use simple_commanders_refine3D, only: commander_refine3D
+            use simple_refine3D_fnames,     only: refine3D_resolution_txt_fbody
+            integer,          parameter :: NITERS = 3, NGUARD = 2
+            real,             parameter :: LP_ALIGN = 8. !< the matching low-pass, coarser than the planted cutoff
+            character(len=*), parameter :: NU_LOG   = 'nu_planted.log'
+            type(commander_refine3D) :: xrefine
+            real, allocatable :: curve(:)
+            logical            :: l_evidence(NITERS), l_measured(NITERS), l_consumed
+            character(len=512) :: line
+            real               :: r05, r0143, excess_sum, excess_max
+            integer            :: saved, unit, ios, iter, k, k0, nexcess, run, longest
+            call simple_mkdir('nu_planted')
+            call simple_chdir(string('nu_planted'), status)
+            if( status /= 0 ) THROW_HARD('could not enter nu_planted')
+            call cl%set('prg',         'refine3D')
+            call cl%set('projfile',    projfile)
+            call cl%set('mkdir',       'no')
+            call cl%set('vol1',        filepath(final_root, refine3D_state_vol_fname(1)))
+            call cl%set('refine',      'cont')
+            call cl%set('objfun',      'euclid')
+            call cl%set('ml_reg',      'yes')
+            call cl%set('filt_mode',   'nonuniform')
+            call cl%set('automsk',     'nu')
+            call cl%set('envfsc',      'yes')
+            call cl%set('pgrp',        'c1')
+            call cl%set('mskdiam',     MSKDIAM)
+            call cl%set('lp',          LP_ALIGN)
+            call cl%set('trs',         2.)
+            call cl%set('maxits',      NITERS)
+            call cl%set('nthr',        nthr)
+            call cl%set('postprocess', 'no')
+            if( nparts > 1 ) call cl%set('nparts', nparts)
+            saved = logfhandle
+            call fopen(unit, string(NU_LOG), status='replace', action='write')
+            logfhandle = unit
+            call xrefine%execute(cl)
+            call fclose(unit)
+            logfhandle = saved
+            call cl%kill
+            ! the NU step of each iteration and the source of the envelope it published
+            l_evidence = .false.
+            iter = 0
+            call fopen(unit, string(NU_LOG), status='old', action='read')
+            do
+                read(unit,'(A)',iostat=ios) line
+                if( ios /= 0 ) exit
+                if( index(line, '>>> ITERATION ') == 1 ) read(line(15:),*,iostat=ios) iter
+                if( iter < 1 .or. iter > NITERS ) cycle
+                if( index(line, 'NU CUTOFF ENVELOPE') > 0 .and. index(line, 'from half-map evidence') > 0 ) &
+                    &l_evidence(iter) = .true.
+            enddo
+            call fclose(unit)
+            l_consumed = .false.
+            do iter = 1, NITERS
+                l_measured(iter) = index(fsc_mode_of(refine3D_resolution_txt_fbody(1, iter)), &
+                    &'corrected in nu mask (nu_envmask3D_state01.mrc recorded with') > 0
+                if( iter > 1 )then
+                    if( l_measured(iter) .and. l_evidence(iter-1) ) l_consumed = .true.
+                endif
+                call gate%report('nu_planted_iter'//int2str(iter)//'_envelope_from_evidence', merge(1., 0., l_evidence(iter)))
+                call gate%report('nu_planted_iter'//int2str(iter)//'_measured_in_nu_envelope', merge(1., 0., l_measured(iter)))
+                call gate%report('nu_planted_iter'//int2str(iter)//'_FSC0.143_shell', &
+                    &real(shell_of(resolution_of(refine3D_resolution_txt_fbody(1, iter)))))
+            enddo
+            call gate%report('nu_planted_consumes_evidence_envelope', merge(1., 0., l_consumed))
+            ! the last corrected curve beyond the planted shell and its guard shells
+            curve = file2rarr(refine3D_fsc_fname(1))
+            call get_resolution(curve, res(:size(curve)), r05, r0143)
+            call gate%report('nu_planted_last_FSC0.143_shell', real(shell_of(r0143)))
+            k0 = PLANTED_SHELL + NGUARD + 1
+            excess_sum = 0.
+            excess_max = -1.
+            nexcess    = 0
+            run        = 0
+            longest    = 0
+            do k = k0, size(curve)
+                excess_sum = excess_sum + curve(k)
+                excess_max = max(excess_max, curve(k))
+                nexcess    = nexcess + 1
+                if( curve(k) > 0.143 )then
+                    run = run + 1
+                    longest = max(longest, run)
+                else
+                    run = 0
+                endif
+            enddo
+            call gate%report('nu_planted_beyond_guard_first_shell', real(k0))
+            call gate%report('nu_planted_beyond_guard_mean_fsc', excess_sum / real(max(1, nexcess)))
+            call gate%report('nu_planted_beyond_guard_max_fsc', excess_max)
+            call gate%report('nu_planted_beyond_guard_longest_run_above_0.143', real(longest))
+            call simple_chdir(final_root, status)
+        end subroutine run_nu_planted
+
+        !> a key of this directory's output diagnostics, -1 when absent
+        real function output_diagnostic( key ) result( val )
+            character(len=*), intent(in) :: key
+            character(len=64) :: text
+            integer           :: ios
+            val  = -1.
+            text = output_diagnostic_text(key)
+            if( len_trim(text) == 0 ) return
+            read(text,*,iostat=ios) val
+            if( ios /= 0 ) val = -1.
+        end function output_diagnostic
+
+        function output_diagnostic_text( key ) result( text )
+            character(len=*), intent(in) :: key
+            character(len=64)  :: text
+            character(len=256) :: line
+            integer            :: unit, ios
+            text = ''
+            call fopen(unit, string('reconstruct3D_rec_state01_output_diagnostics.txt'), status='old', action='read', &
+                &iostat=ios)
+            if( ios /= 0 ) return
+            do
+                read(unit,'(A)',iostat=ios) line
+                if( ios /= 0 ) exit
+                if( index(line, key//'=') == 1 ) text = adjustl(line(len(key)+2:))
+            enddo
+            call fclose(unit)
+        end function output_diagnostic_text
+
+        !> whether a line of a log file holds both texts
+        logical function log_has_line( fname, text1, text2 ) result( found )
+            character(len=*), intent(in) :: fname, text1, text2
+            character(len=512) :: line
+            integer            :: unit, ios
+            found = .false.
+            call fopen(unit, string(fname), status='old', action='read', iostat=ios)
+            if( ios /= 0 ) return
+            do
+                read(unit,'(A)',iostat=ios) line
+                if( ios /= 0 ) exit
+                if( index(line, text1) > 0 .and. index(line, text2) > 0 )then
+                    found = .true.
+                    exit
+                endif
+            enddo
+            call fclose(unit)
+        end function log_has_line
+
+        !> the FSC MODE of a resolution text, blank without one
+        function fsc_mode_of( fname ) result( mode_text )
+            class(string), intent(in) :: fname
+            character(len=256) :: mode_text, line
+            integer            :: unit, ios
+            mode_text = ''
+            call fopen(unit, fname, status='old', action='read', iostat=ios)
+            if( ios /= 0 ) return
+            do
+                read(unit,'(A)',iostat=ios) line
+                if( ios /= 0 ) exit
+                if( index(line, '>>> FSC MODE') == 1 ) mode_text = adjustl(line(index(line, ':')+1:))
+            enddo
+            call fclose(unit)
+        end function fsc_mode_of
+
+        !> the FSC=0.143 resolution a resolution text reports, 0 without one
+        real function resolution_of( fname ) result( res0143 )
+            class(string), intent(in) :: fname
+            character(len=256) :: line
+            integer            :: unit, ios
+            res0143 = 0.
+            call fopen(unit, fname, status='old', action='read', iostat=ios)
+            if( ios /= 0 ) return
+            do
+                read(unit,'(A)',iostat=ios) line
+                if( ios /= 0 ) exit
+                if( index(line, '>>> RESOLUTION AT FSC=0.143 DETERMINED TO:') == 1 ) &
+                    &read(line(index(line, ':')+1:),*,iostat=ios) res0143
+            enddo
+            call fclose(unit)
+        end function resolution_of
 
         !> every particle of stk_in with its phases random beyond PLANTED_SHELL (keyed per particle), to stk_out
         subroutine plant_cutoff( stk_in, stk_out )

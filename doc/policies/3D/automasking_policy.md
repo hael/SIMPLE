@@ -23,8 +23,8 @@ amplitude window acts.
 
 | Role | Iterations and reconstructions | Particle final |
 |---|---|---|
-| Reconstruction support: the window PCG installs on the reference solve | sphere of `mskdiam` (`automsk=no`), lag-one density envelope (`automsk=density` or `nu`), or `mskfile` | `M` under `automsk=density`, `nu`, or `mskfile`, else the sphere |
-| FSC measurement | no mask is applied: the curve is that of the prior-free pair PCG solved on the sphere | `M` multiplies the full-box pair for the masked and phase-randomized curves |
+| Reconstruction support: the window PCG installs on the reference solve | sphere of `mskdiam` (`automsk=no`), lag-one density envelope (`automsk=density` or `nu`), or `mskfile` | the density envelope of the full-box average under `automsk=density` or `nu`, or `mskfile`, else the sphere |
+| FSC measurement | the prior-free pair PCG solved on the sphere; no mask under `envfsc=no` (the default), with `envfsc=yes` its FSC corrected by phase randomization in the iteration's mask (below), the mask on work copies only | `M` multiplies the full-box pair for the masked and phase-randomized curves: the density envelope, the `mskfile`, or under `automsk=nu` the last refinement's NU envelope |
 | B-fit envelope | density envelope of the display's source, applied to a copy for the Guinier fit; written into no map | none: the fit is on the unmasked, FSC-weighted average |
 | Display window | none is applied: the display is made from the prior-free average PCG solved on the sphere | the soft sphere of `mskdiam`, once, on the full-box average |
 
@@ -57,9 +57,15 @@ Three cases depart from the table and are kept as they are:
   Without `ml_reg` that iteration's reference stays spherical. With `ml_reg`
   the envelope of the pair just solved supports the regularized replay, which
   is the closed form of the spherical pair on that envelope, not a new solve.
+  With `envfsc=yes` that envelope is built before the FSC and also masks it;
+  without `ml_reg` a density bootstrap builds it for the FSC alone.
 - A final under `automsk=no` still builds `M` and attempts the
   phase-randomization correction: there `M` is the FSC measurement mask only,
-  and the working pairs are solved on the sphere.
+  the working pairs are solved on the sphere, and the regularized pair takes
+  the recorded curve as its prior.
+- A final under `automsk=nu` measures its FSC in the last refinement's NU
+  envelope and solves its working pairs on the density envelope of its own
+  full-box average: the one case where a final's FSC mask is not its support.
 
 The same rule holds outside the PCG master (maintainer, 2026-12-09):
 
@@ -101,9 +107,19 @@ NU sphere. A unit-weight voxel keeps its winning candidate. In the skirt,
 both half-maps interpolate between the neighbouring candidate volumes with
 the same fractional coordinate. The saved `_nu_locres` interpolates their
 cutoffs in Å. The matcher reads the composed references. The final
-unfiltered reconstruction inherits density support. A filtered initial map, including the add-on
+unfiltered reconstruction inherits density support and, under `automsk=nu`, measures its FSC in the last NU
+evidence envelope. A filtered initial map, including the add-on
 bootstrap used for residual matching, keeps the stage's NU taper and evidence settings. The last matching envelope
 remains available at its refinement sampling.
+
+The NU evidence envelope has two more readers, both FSC masks and never a window. With `envfsc=yes` the next
+iteration measures its FSC in it: the envelope the reference set of `vol<state>` records (or the one
+`refine3D_local` staged beside a record-less start volume), read before this iteration's NU step replaces it; a
+recorded set with a missing or changed constituent stops the run, and without an envelope (a first iteration) the
+direct curve stays. A particle final under `automsk=nu` measures in the last iteration's envelope, which it copies
+to `final_nu_envmask3D_stateNN.mrc` before any of its reconstructions can replace it
+([final_delivery_policy.md](final_delivery_policy.md)). `scripts/tools/clean_solve3D_dirs.sh` keeps
+`nu_envmask3D_stateNN.mrc` for both.
 
 `automsk=tight` remains available to standalone density-mask utilities; the
 refinement programs do not offer it, and parameter validation rejects it
@@ -129,7 +145,8 @@ solve without a previous pair bootstraps on the sphere; its current base pair
 then supplies the density envelope for the regularized replay.
 
 Iteration FSC uses prior-free PCG halves solved on the soft sphere at
-`msk_crop`.
+`msk_crop`; with `envfsc=yes` their FSC is corrected in the mask of the
+iteration (the FSC section).
 
 The earlier use of the NU evidence envelope as an amplitude window removed
 micelle density present in the particle images. Applying the envelope to
@@ -159,7 +176,8 @@ them:
   `automask3D_stateNN.mrc`
 
 `automask3D_stateNN.mrc` records the lag-one density envelope in an iteration,
-the envelope of the prior-free pair in a bootstrap, or `M` in a final. A
+the envelope of the prior-free pair in a bootstrap, or the support `W` in a final (`W` is `M` but under
+`automsk=nu`). A
 spherical bootstrap using `automsk=density` with NU filtering writes the
 cutoff envelope even when PCG used only a sphere. The support sidecar records
 the window PCG actually installed. The reference-set record, `refine3D_local`'s
@@ -196,15 +214,33 @@ spherical mask confined it to the sphere.
 Every particle refinement iteration measures radial FSC and cFAR directly from even and odd
 PCG solutions on the `mskdiam` sphere at the working grid. Both halves start at zero and receive
 the ordinary base-solve budget. The FFT sees one soft output window per half. All FSC consumers
-use this curve, including the ML prior, NU bank, matching, plots and stage resolution limits.
+use this curve, including the ML prior, NU bank, matching, plots and stage resolution limits (corrected in
+the iteration's mask under `envfsc=yes`, below).
 
 A spherical base pair provides the measurement directly. With a density or explicit solve window,
 the master solves the same accumulated observations on the sphere, restores the map support
 and cold-solves the reference pair. This includes fractional weights, trailing sums and frozen
-add-on contributions. Resolution reports identify the measurement as `support=sphere`.
+add-on contributions. Resolution reports identify the measurement as `support=sphere` (with the mask
+it was corrected in under `envfsc=yes`).
 The volume support sidecar identifies the window used for the shipped map.
 
-Startup and continuation check the state, grid, sphere and binary FSC digest before reuse.
+`envfsc=yes` (refinement, `automsk=density` or `nu`; refused otherwise, and on a standalone `reconstruct3D`)
+corrects that spherical pair's FSC by phase randomization (`phase_rand_fsc`, seed `FSC_PHASE_SEED` plus the
+iteration) before the pair is released, in the iteration's mask: under `automsk=density` the window of the base
+solve (at a bootstrap the density envelope of the pair itself), under `automsk=nu` the previous iteration's NU
+evidence envelope. The corrected curve replaces the direct one in every consumer above; cFAR stays the spherical
+pair's; the unmasked-finer guard keeps the direct curve when that crosses finer. `FSC MODE` then reads
+`support=sphere; corrected in <density|nu> mask (<source>), onset <k>, <outcome>`, and the output diagnostics add
+`fsc_mask`, `direct_fsc0143_A` and `reported_fsc0143_A`. The correction reads no particle and solves nothing again;
+on the `cont` fixture it costs 4.5 % of the iteration's solves (2026-12-10, run `envfsc`). The default `envfsc=no`
+leaves every iteration as it was.
+
+The curve's record, `fsc_stateNN.bin.sphere` (`sphere_pcg_v3`), names the mask it was measured in (`none`,
+`density`, `nu`; records of the two earlier versions read as `none`). `refine3D_local` staging, distributed
+continuation and the spherical startup reuse a curve only on the run's own convention; the startup also takes its
+own direct seed.
+
+Startup and continuation check the state, grid, sphere, mask convention and binary FSC digest before reuse.
 A required curve with missing or incompatible provenance is reconstructed from particles.
 A reconstruction that only regenerates the FSC supplies no NU handoff. The matcher can use
 the saved raw references and the spherical curve until assembly produces new NU references.
@@ -216,6 +252,10 @@ A particle final's curve is the phase-randomization-corrected FSC of its full-bo
 - `automask3D_stateNN.mrc`: the density window used for PCG support or, in a spherical density-mode NU bootstrap, the cutoff taper
 - `*_support.txt` records the support kind installed by PCG (`sphere`,
   `density`, `explicit` or `none`).
+- `nu_envmask3D_stateNN.mrc`: the NU evidence envelope of the last iteration (`automsk=nu`), recorded in the
+  reference set; the next iteration's FSC mask under `envfsc=yes`, kept by `clean_solve3D_dirs.sh`.
+- `final_nu_envmask3D_stateNN.mrc`: the copy a particle final under `automsk=nu` measures its FSC in, named
+  with its source and digest in the final's record.
 - `recvol_stateNN_sphere.mrc`: the prior-free average on the sphere, beside a
   reference solved on a density or explicit window; named in the reference-set
   record and removed when the reference is on the sphere or a final replaces
@@ -238,13 +278,18 @@ directory named in `refine3D_state_sweep.txt`.
 ## Validation criteria
 
 - Refinement accepts `no|density|nu`. The `nu` mode requires
-  `filt_mode=nonuniform` or `nonuniform_lpset`.
+  `filt_mode=nonuniform` or `nonuniform_lpset`, but in an unfiltered final's reconstruction
+  (`final_halfmaps=yes`) and its worker parts.
 - At zero envelope weight each NU reference equals its independently
   low-pass-filtered half at the coarsest cutoff. The skirt and core agree
   with the same field recorded in `_nu_locres`.
 - Iterative PCG uses density support under `automsk=density` and `automsk=nu`. A particle
-  final solves on its mask ([final_delivery_policy.md](final_delivery_policy.md)).
+  final solves on its density support, which is its FSC mask but under `automsk=nu`
+  ([final_delivery_policy.md](final_delivery_policy.md)).
 - Resolution text and logs state the method actually used (`FSC MODE`).
+- Under `envfsc=yes` the iteration's curve is `phase_rand_fsc` of the spherical pair in the
+  iteration's mask (`unit_reconstruction suite=iteration_fsc_correction`, `lib_reconstruction
+  suite=fractional_reconstruction`, `cont_refine3D_1jxy suite=envfsc`); under `envfsc=no` the direct curve.
 - The `_nu_filt` references carry the support of the PCG solve. Across the
   envelope skirt, each half interpolates its own filtered candidates.
 - No display carries a density mask and no map carries two windows: an

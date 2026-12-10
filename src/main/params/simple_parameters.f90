@@ -50,6 +50,7 @@ type :: parameters
     character(len=3)               :: downscale              = 'yes'  !< wheter to downscale or not in motion correction(yes|no){yes}
     character(len=3)               :: dw                     = 'yes'  !< Whether dose weighted micrographs will be generated, for use outside of the motion correction path(yes|no){yes}
     character(len=3)               :: dynreslim              = 'no'   !< Whether the alignement resolution limit should be dynamic in streaming(yes|no){no}
+    character(len=3)               :: envfsc                 = 'no'   !< refinement iteration FSC corrected by phase randomization in the automsk mask(yes|no){no}
     character(len=3)               :: exit_collapse          = 'no'   !< early exit on state collapse(yes|no){no}
     character(len=3)               :: atm_prior              = 'no'   !< PCG atomicity prior: penalize the map outside the span of the atom kernels of pdbfile, after a prior-free base solve(yes|no){no}
     character(len=3)               :: eo_stage               = 'yes'  !< Whether the last stage of solve2D uses a resolution limit determined with e/o pairs(yes|no){yes}
@@ -645,6 +646,7 @@ type :: parameters
     logical                        :: l_lam_anneal             = .false. !< not a command-line key
     logical                        :: l_lpauto                 = .false. !< not a command-line key
     logical                        :: l_lpset                  = .false. !< not a command-line key
+    logical                        :: l_envfsc                 = .false. !< not a command-line key
     logical                        :: l_ml_reg                 = .true.  !< not a command-line key
     logical                        :: l_gold_standard          = .false. !< solve2D worker stage >= its resolved gold_std_stage; not a command-line key
     logical                        :: l_gold_standard_resolved = .false. !< staged 2D reference policy supplied; not a command-line key

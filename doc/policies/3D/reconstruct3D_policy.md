@@ -154,8 +154,10 @@ shifts, state assignments, half assignments, CTF parameters, phase shifts and
 Neither objective weights the shells by a noise spectrum (section 8).
 `mskdiam` supplies the spherical fallback support and `pgrp` is applied by
 coordinate replication. Both `automsk=density` and `automsk=nu` select the conservative
-density envelope during refinement. A particle final solves on its own mask
-([final_delivery_policy.md](final_delivery_policy.md)).
+density envelope during refinement. A particle final solves on its density support and measures its FSC in
+its own mask, under `automsk=nu` the last refinement's NU envelope
+([final_delivery_policy.md](final_delivery_policy.md)). `envfsc=yes` belongs to refinement: a standalone
+reconstruction without the in-process spherical pair (`sphere_fsc`) refuses it.
 
 Under `m_estimator=flex` the project's state weight set replaces the hard state
 labels (2026-10-07). The set decides which states a particle is a member of
@@ -294,7 +296,8 @@ gridding-to-PCG handoff crash was exactly such a jump).
 Refinement solves are two phases from one particle accumulation. The *base*
 solve (`H_data + lambda I`) produces the `_unfil` half pair, which the master
 writes as `recvol_stateNN_{even,odd}_unfil.mrc` in every run (before 2026-12-02
-only under `ml_reg=yes`); FSC/cFAR and resolution metadata come from that pair. It starts from zero, every
+only under `ml_reg=yes`); FSC/cFAR and resolution metadata come from that pair (the FSC corrected in the
+iteration's mask under `envfsc=yes`). It starts from zero, every
 iteration: there are NO cross-iteration warm starts (policy 2026-09-10, PfCRT
 regression `gridding_vs_rec`). Warm-starting from the previous iteration's
 half maps carried an unconverged transient of a slightly different system
@@ -317,7 +320,8 @@ is compute-only inside the even/odd sections; restart reporting and fatal handli
 finalization boundary. Solver callers that do not request an outcome retain
 the historical immediate hard failure. The
 regularized pair is the base pair's finalized operator with the FSC/SSNR
-shell-diagonal `P_tau` installed (`regularize_finalized`, 2026-10-19): the
+shell-diagonal `P_tau` installed (from the iteration's curve as reported; in a particle final from the curve
+the final records, on whatever window it solves) (`regularize_finalized`, 2026-10-19): the
 base pair keeps its operator, its RHS before the support and the raw `D` its
 `end_accum` hands out; the regularized pair masks that RHS with the support
 then in force, keeps `Khat` and the data scale, detaches the real-space
@@ -371,7 +375,7 @@ neither, the run stops with an error. A state with no sampled particle is
 skipped. The support kind field is provenance only (its
 former consumer, the base warm-start selector, went with the warm starts).
 
-PCG runs the one static NU competition (2026-09-18: the static ladder `[20,15,12,10,8,6,5,4]` A capped at `fsc/1.5` from the spherical pair during particle refinement, with the ML-regularized pair as one more member beside the finest retained rung, competing with it at zero prior cost (`ml_reg=yes`) -- the ed36eb4c solve3D machinery, the only NU mechanism since 2026-09-18). Integer
+PCG runs the one static NU competition (2026-09-18: the static ladder `[20,15,12,10,8,6,5,4]` A capped at `fsc/1.5` from the spherical pair during particle refinement (its FSC corrected under `envfsc=yes`), with the ML-regularized pair as one more member beside the finest retained rung, competing with it at zero prior cost (`ml_reg=yes`) -- the ed36eb4c solve3D machinery, the only NU mechanism since 2026-09-18). Integer
 Potts coordinates, unit candidate masses, the four fixed evidence bands.
 The matching handoff is the finest selected label with at least 1% of the
 signal voxels at that label or finer (`nonuniform_filtering_policy.md`
@@ -397,9 +401,11 @@ the volume. The global FSC and cFAR are
 calculated directly from the prior-free base halves. The `>>> FSC MODE` line
 in the resolution report identifies their solve support. This is a
 deliberate, reported choice, not a claim that a constrained estimate is free
-of masked-FSC bias.
+of masked-FSC bias. With `envfsc=yes` the master corrects that FSC by phase randomization in the
+iteration's mask before the spherical pair is released (`correct_iteration_fsc`; automasking policy,
+"FSC"); cFAR stays the direct pair's.
 During refinement with `automsk=density`, the density envelope supports both solves;
-no FSC is masked post hoc. A first solve without a
+under `envfsc=no` no FSC is masked post hoc. A first solve without a
 density source bootstraps on the sphere.
 
 Before any reconstruction-derived density source exists, the base necessarily
@@ -413,7 +419,7 @@ the current prior-free pair under the same name. With `automsk=no`, an
 explicit `mskfile` replaces the sphere for focused reconstruction. The volume support sidecar records `explicit`. Standalone reconstruction reports the
 FSC on that support, solves no pair on the sphere and so writes no display.
 Particle refinement measures its FSC on the sphere, from the spherical pair
-whose average is also the display's source
+whose average is also the display's source (corrected in the iteration's mask under `envfsc=yes`)
 ([automasking policy](automasking_policy.md), "Four roles, one window each").
 Combining `mskfile` with an active automask mode is an input error.
 
@@ -956,7 +962,8 @@ everything but the estimator; gridding was removed on 2026-12-02. What it set an
   since 2026-09-26 postprocess reads the kind to skip its FSC weighting on
   ML-regularized maps);
 - `evaluate_halfmap_pair` masks nothing and applies no phase-randomization
-  correction; the support kind is logged as `>>> FSC MODE` (a particle final's
+  correction; the support kind is logged as `>>> FSC MODE` (an iteration's curve under `envfsc=yes` is
+  corrected after it by `correct_iteration_fsc`, which extends the line; a particle final's
   curve is corrected: [final_delivery_policy.md](final_delivery_policy.md));
 - `postprocess` applies independent display weights after filtering;
 - the PCG support is a hard solve domain plus one soft window (review

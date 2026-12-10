@@ -68,8 +68,11 @@ contains
         call test_iteration_fsc('density', .true.,  .false.)
         call test_iteration_fsc('density', .false., .true.)
         call test_iteration_fsc('density', .true.,  .true.)
+        call test_iteration_fsc_corrected(.false.)
+        call test_iteration_fsc_corrected(.true.)
         call test_final_shell_geometry()
         call test_native_final_support()
+        call test_nu_final()
         call test_final_replay()
         call simple_chdir(root)
         call leave_fixture(cwd_saved, root, nfail0)
@@ -351,7 +354,7 @@ contains
         do i=1,NSTATES
             curve = refine3D_fsc_fname(i)
             call certify_spherical_fsc(curve,i,FLEX_PHANTOM_BOX,FLEX_PHANTOM_SMPD,default_params%mskdiam, &
-                &1,default_params%msk_crop)
+                &1,default_params%msk_crop,'none')
         enddo
         call ensure_spherical_startup(default_params,restart,project,FLEX_PHANTOM_BOX,FLEX_PHANTOM_SMPD)
         do i=1,NSTATES
@@ -364,6 +367,118 @@ contains
         call project%kill
         call restart%kill
     end subroutine test_iteration_fsc
+
+    !> envfsc=yes: the iteration's FSC is phase_rand_fsc of a separate spherical solve of the same observations in
+    !! the density window the base solve used (lagged), with the iteration's seed; at a bootstrap the window is the
+    !! density envelope of the pair just solved on the sphere, and with ML it is the replay's window too
+    subroutine test_iteration_fsc_corrected( ml )
+        use simple_fileio,                 only: file2rarr
+        use simple_parameters,             only: parameters
+        use simple_image_msk,              only: image_msk
+        use simple_fsc,                    only: phase_rand_fsc
+        use simple_defs_fsc,               only: FSC_PHASE_SEED
+        use simple_halfmap_diagnostics,    only: spherical_fsc_valid
+        use simple_refine3D_fnames,        only: refine3D_fsc_fname
+        use simple_sigma2_bootstrap,       only: ensure_sigma2_for_iteration
+        use, intrinsic :: iso_fortran_env, only: int64
+        logical, intent(in) :: ml
+        integer, parameter :: BOX = 32, LAGGED_ITER = 3, BOOT_ITER = 4
+        real,    parameter :: SMPD = FLEX_PHANTOM_SMPD*FLEX_PHANTOM_BOX/BOX
+        character(len=12), parameter :: KEYS(*) = [character(len=12) :: 'automsk','objfun','state','box_crop', &
+            &'maxits_rec','ml_reg','filt_mode']
+        class(image),      allocatable :: even, odd, window
+        class(image_msk),  allocatable :: envelope
+        class(cmdline),    allocatable :: cl
+        class(parameters), allocatable :: params
+        real,              allocatable :: measured(:), c(:), t(:), n(:), u(:)
+        character(len=12) :: args(size(KEYS))
+        character(len=8)  :: recorded
+        type(string)      :: curve
+        integer           :: i, onset, status
+        logical           :: warn, seeded
+        write(*,'(A)') 'test_iteration_fsc_corrected '//trim(merge('ml   ','no ml',ml))
+        allocate(even, odd, window, envelope, cl)
+        args = [character(len=12) :: 'no','cc','1','32','2','no','none']
+        if( ml )then
+            args(2) = 'euclid'
+            args(6) = 'yes'
+        endif
+        call make_project('envfsc_'//trim(merge('ml   ','no_ml',ml)), [(conformer(i), i=1,FLEX_PHANTOM_NPTCLS)])
+        if( ml )then
+            call cl%set('nthr',NTHR)
+            call ensure_sigma2_for_iteration(cl,string('phantom.simple'),'ptcl3D',1,FLEX_PHANTOM_BOX, &
+                &FLEX_PHANTOM_SMPD,'ITERATION FSC TEST',seeded)
+            call cl%kill
+        endif
+        curve = refine3D_fsc_fname(1)
+        ! the spherical pair of the observations, solved apart
+        call run_rec3D(.false.,KEYS,args)
+        call simple_copy_file(state_map_fname(1,'_even_unfil'), string('sphere_even.mrc'))
+        call simple_copy_file(state_map_fname(1,'_odd_unfil'),  string('sphere_odd.mrc'))
+        ! the iteration on the lagged density window, corrected in it
+        call simple_copy_file(truth(1),string('lagged.mrc'))
+        args(1) = 'density'
+        call run_rec3D(.false.,[KEYS,'vol1        ','sphere_fsc  ','envfsc      ','which_iter  '], &
+            &[args,'lagged.mrc  ','yes         ','yes         ','3           '])
+        measured = file2rarr(curve)
+        call read_pair(string('sphere_even.mrc'), string('sphere_odd.mrc'))
+        call window%new([BOX,BOX,BOX],SMPD)
+        call window%read(string('automask3D_state01.mrc'))
+        call phase_rand_fsc(even,odd,window,1,FSC_PHASE_SEED+int(LAGGED_ITER,int64),BOX/2,c,t,n,u,onset,status,warn)
+        call assert_true(size(measured) == size(c), 'envfsc: the iteration curve has every shell')
+        if( size(measured) == size(c) ) call assert_true(maxval(abs(measured-c)) < 2.e-6, &
+            &'envfsc: the iteration FSC is phase_rand_fsc of a separate spherical solve in the base solve''s window')
+        call assert_true(spherical_fsc_valid(curve,1,BOX,SMPD,FLEX_PHANTOM_MSKDIAM,fsc_mask=recorded), &
+            &'envfsc: the corrected curve is certified')
+        call assert_true(trim(recorded) == 'density', 'envfsc: its record names the density mask')
+        ! a bootstrap: no reference, the pair is solved on the sphere and corrected in its own density envelope
+        call run_rec3D(.false.,[KEYS,'sphere_fsc  ','envfsc      ','which_iter  '], &
+            &[args,'yes         ','yes         ','4           '])
+        measured = file2rarr(curve)
+        call read_pair(state_map_fname(1,'_even_unfil'), state_map_fname(1,'_odd_unfil'))
+        allocate(params)
+        call cl%set('prg','reconstruct3D')
+        call cl%set('projfile','phantom.simple')
+        call cl%set('mkdir','no')
+        call cl%set('nstates',NSTATES)
+        call cl%set('mskdiam',FLEX_PHANTOM_MSKDIAM)
+        call cl%set('pgrp','c1')
+        call cl%set('nthr',NTHR)
+        do i = 1,size(KEYS)
+            call cl%set_from_text(trim(KEYS(i)), trim(args(i)))
+        enddo
+        call cl%set('sphere_fsc','yes')
+        call cl%set('envfsc','yes')
+        call params%new(cl, silent=.true.)
+        call window%copy(even)
+        call window%add(odd)
+        call window%mul(0.5)
+        call envelope%automask3D(params, window, .false., lp_override=params%envmsklp, l_report=.false.)
+        if( ml )then
+            call window%read(string('automask3D_state01.mrc'))
+            call assert_true(all(window%get_rmat() == envelope%get_rmat()), &
+                &'bootstrap: the replay window is the density envelope of the pair solved on the sphere')
+        endif
+        call phase_rand_fsc(even,odd,envelope,1,FSC_PHASE_SEED+int(BOOT_ITER,int64),BOX/2,c,t,n,u,onset,status,warn)
+        call assert_true(size(measured) == size(c), 'bootstrap: the iteration curve has every shell')
+        if( size(measured) == size(c) ) call assert_true(maxval(abs(measured-c)) < 2.e-6, &
+            &'bootstrap: the FSC is phase_rand_fsc of the spherical pair in its own density envelope')
+        call envelope%kill_bimg
+        call envelope%kill
+        call even%kill
+        call odd%kill
+        call window%kill
+        call cl%kill
+        deallocate(even, odd, window, envelope, cl, params)
+    contains
+        subroutine read_pair( fe, fo )
+            class(string), intent(in) :: fe, fo
+            call even%new([BOX,BOX,BOX],SMPD)
+            call odd%new([BOX,BOX,BOX],SMPD)
+            call even%read(fe)
+            call odd%read(fo)
+        end subroutine read_pair
+    end subroutine test_iteration_fsc_corrected
 
     ! A real cosine at each of the independent axial frequencies gives one exact
     ! correlation per shell. Flip the sign beyond shell 16 to plant the crossing.
@@ -575,6 +690,208 @@ contains
         call project%kill
     end subroutine test_native_final_support
 
+    !> automsk=nu particle finals after an NU iteration at half the native box, at one thread: the iteration's nu
+    !! envelope resampled to the native grid is the FSC mask (origin nu_envelope, its digest and source recorded),
+    !! the working solve keeps the density support (the density final's M on the same inputs), both regularized
+    !! halves take the recorded curve, envfsc=yes on the stage changes nothing; on the sphere (automsk=no, ML) the
+    !! halves take the recorded curve too; without a recorded envelope the FSC is measured in the density envelope
+    subroutine test_nu_final()
+        use simple_parameters,          only: parameters
+        use simple_final_rec,           only: calc_final_rec
+        use simple_final_halfmaps,      only: final_fsc_valid, final_voxel_digest, fsc_curve_digest
+        use simple_fileio,              only: file2rarr
+        use simple_file_digest,         only: file_digest
+        use simple_refine3D_fnames,     only: refine3D_fsc_fname, refine3D_nu_envmask_fname
+        use simple_sigma2_bootstrap,    only: ensure_sigma2_for_iteration
+        use simple_defs_fsc,            only: FINAL_NU_ENVELOPE_FBODY
+        use simple_halfmap_diagnostics, only: read_support_provenance
+        use simple_syslib,              only: simple_getcwd
+        use simple_string_utils,        only: int2str
+        !$ use omp_lib,                 only: omp_set_num_threads
+        character(len=12), parameter :: KEYS(*) = [character(len=12) :: 'automsk','objfun','box_crop','ml_reg', &
+            &'filt_mode','sphere_fsc','which_iter']
+        integer,           parameter   :: STAGE_BOX = FLEX_PHANTOM_BOX / 2
+        class(parameters), allocatable :: params
+        class(sp_project), allocatable :: project
+        class(cmdline),    allocatable :: stage
+        class(image),      allocatable :: envelope
+        real,              allocatable :: vals(:,:,:)
+        type(commander_rec3D) :: rec
+        type(string)          :: tag, origin, dir_a
+        character(len=24)     :: expected(NSTATES), file_dig(NSTATES)
+        character(len=16)     :: support_kind
+        integer               :: i, s
+        logical               :: constrained, found, l_same
+        allocate(params, project, stage, envelope)
+        params%pgrp        = 'c1'
+        params%nstates     = NSTATES
+        params%nthr        = 1
+        params%mskdiam     = FLEX_PHANTOM_MSKDIAM
+        params%box         = FLEX_PHANTOM_BOX
+        params%smpd        = FLEX_PHANTOM_SMPD
+        params%box_crop    = STAGE_BOX
+        params%smpd_crop   = FLEX_PHANTOM_SMPD * real(FLEX_PHANTOM_BOX) / real(STAGE_BOX)
+        params%postprocess = 'no'
+        ! A: the nu final under envfsc=no
+        call make_nu_iteration('nu_final_a')
+        call simple_getcwd(dir_a)
+        do s = 1, NSTATES
+            tag = int2str_pad(s,2)
+            call envelope%read_and_crop(refine3D_nu_envmask_fname(s), FLEX_PHANTOM_SMPD, FLEX_PHANTOM_BOX, &
+                &FLEX_PHANTOM_SMPD)
+            vals = envelope%get_rmat()
+            vals = min(1., max(0., vals))
+            call envelope%set_rmat(vals, .false.)
+            write(expected(s),'(I0)') final_voxel_digest(envelope)
+            write(file_dig(s),'(I0)') file_digest(refine3D_nu_envmask_fname(s))
+        enddo
+        call final_stage('nu', 'no')
+        do s = 1, NSTATES
+            tag = int2str_pad(s,2)
+            call assert_true(final_fsc_valid(string('.'),s,params%box,params%smpd), 'nu final: the record validates')
+            call assert_true(published_final_fsc_matches(string('.'),s,params%box,params%smpd), &
+                &'nu final: the four curves agree with independent shell sums and the library')
+            origin = final_record_field(string('.'),s,'mask_origin')
+            call assert_true(origin == 'nu_envelope', 'nu final: the FSC mask is the nu envelope')
+            origin = final_record_field(string('.'),s,'mask_digest')
+            call assert_true(origin == trim(expected(s)), &
+                &'nu final: the mask is the iteration''s nu envelope resampled to the native grid')
+            origin = final_record_field(string('.'),s,'mask_source')
+            call assert_true(index(origin%to_char(), 'file digest '//trim(file_dig(s))) > 0, &
+                &'nu final: the record names the iteration envelope''s digest')
+            call assert_false(files_identical(string('automask3D_state'//tag%to_char()//'.mrc'), &
+                &string('rec_final_state'//tag%to_char()//'_mask.mrc')), 'nu final: the support is not the FSC mask')
+            call read_support_provenance(state_map_fname(s,''), constrained, found, support_kind=support_kind)
+            call assert_true(found .and. trim(support_kind) == 'density', 'nu final: the working pair is on density support')
+            call assert_true(prior_is_recorded_curve(s), 'nu final: both regularized halves take the recorded curve')
+            call assert_true(files_identical(string(FINAL_NU_ENVELOPE_FBODY//tag%to_char()//'.mrc'), &
+                &refine3D_nu_envmask_fname(s)), 'nu final: the envelope kept beside the final is the iteration''s')
+        enddo
+        ! B: the same inputs, envfsc=yes on the stage: the same final
+        call make_nu_iteration('nu_final_b')
+        do s = 1, NSTATES
+            call assert_true(files_identical(refine3D_nu_envmask_fname(s), dir_a//'/'//refine3D_nu_envmask_fname(s)), &
+                &'envfsc: the second final starts from the same envelope')
+        enddo
+        call final_stage('nu', 'yes')
+        do s = 1, NSTATES
+            tag = int2str_pad(s,2)
+            l_same = files_identical(refine3D_fsc_fname(s), dir_a//'/'//refine3D_fsc_fname(s))
+            call assert_true(l_same, 'envfsc: the final curve is the same under both values')
+            l_same = diag_value(s,'even','ml_prior_fsc_digest') == diag_value(s,'even','ml_prior_fsc_digest',dir_a) .and. &
+                &diag_value(s,'odd','ml_prior_fsc_digest') == diag_value(s,'odd','ml_prior_fsc_digest',dir_a)
+            call assert_true(l_same, 'envfsc: the ML prior is the same under both values')
+            do i = 1, 3
+                select case(i)
+                    case(1)
+                        origin = 'rec_final_state'//tag%to_char()//'_fsc.tsv'
+                    case(2)
+                        origin = state_map_fname(s,'_even')
+                    case(3)
+                        origin = state_map_fname(s,'_odd')
+                end select
+                call assert_true(files_identical(origin, dir_a//'/'//origin), &
+                    &'envfsc: the same final record and regularized halves under both values: '//origin%to_char())
+            enddo
+        enddo
+        ! C: the same inputs, a density final: its M is the nu final's support
+        call make_nu_iteration('nu_final_c')
+        call final_stage('density', 'no')
+        do s = 1, NSTATES
+            tag = int2str_pad(s,2)
+            call assert_true(final_record_field(string('.'),s,'mask_origin') == 'density_envelope', &
+                &'density final: the FSC mask is the density envelope')
+            call assert_true(files_identical(string('rec_final_state'//tag%to_char()//'_mask.mrc'), &
+                &dir_a//'/automask3D_state'//tag%to_char()//'.mrc'), &
+                &'nu final: its support is the density final''s M on the same inputs')
+            call assert_true(prior_is_recorded_curve(s), 'density final: both regularized halves take the recorded curve')
+        enddo
+        ! on the sphere: an ML final under automsk=no takes the recorded curve
+        call final_stage('no', 'no')
+        do s = 1, NSTATES
+            call read_support_provenance(state_map_fname(s,''), constrained, found, support_kind=support_kind)
+            call assert_true(found .and. .not. constrained, 'automsk=no final: the working pair is on the sphere')
+            call assert_true(prior_is_recorded_curve(s), 'automsk=no final: both regularized halves take the recorded curve')
+        enddo
+        ! the last reference above was made without NU filtering: no recorded envelope, the density envelope
+        call final_stage('nu', 'no')
+        do s = 1, NSTATES
+            call assert_true(final_fsc_valid(string('.'),s,params%box,params%smpd), 'nu final without envelope: valid')
+            call assert_true(final_record_field(string('.'),s,'mask_origin') == 'density_envelope', &
+                &'nu final without a recorded envelope: the FSC is measured in the density envelope')
+        enddo
+        !$ call omp_set_num_threads(NTHR)
+        call envelope%kill
+        call stage%kill
+        call project%kill
+        deallocate(params, project, stage, envelope)
+    contains
+
+        !> a fresh phantom project in dir and one ML iteration under automsk=nu with NU filtering at the stage box
+        subroutine make_nu_iteration( dir )
+            character(len=*), intent(in) :: dir
+            class(cmdline), allocatable :: cl
+            logical :: seeded
+            call make_project(dir, [(conformer(i), i=1,FLEX_PHANTOM_NPTCLS)])
+            allocate(cl)
+            call cl%set('nthr', NTHR)
+            call ensure_sigma2_for_iteration(cl, string('phantom.simple'), 'ptcl3D', 1, FLEX_PHANTOM_BOX, &
+                &FLEX_PHANTOM_SMPD, 'NU FINAL TEST', seeded)
+            call cl%kill
+            deallocate(cl)
+            call run_rec3D(.false., KEYS, [character(len=12) :: 'nu', 'euclid', int2str(STAGE_BOX), 'yes', &
+                &'nonuniform', 'yes', '3'])
+        end subroutine make_nu_iteration
+
+        !> the particle final at one thread from this directory's last iteration, the stage's automsk and envfsc
+        subroutine final_stage( automsk, envfsc )
+            character(len=*), intent(in) :: automsk, envfsc
+            call stage%kill
+            call stage%set('automsk',   automsk)
+            call stage%set('filt_mode', trim(merge('nonuniform', 'none      ', automsk /= 'no')))
+            call stage%set('ml_reg',    'yes')
+            call stage%set('objfun',    'euclid')
+            call stage%set('box_crop',  STAGE_BOX)
+            if( envfsc == 'yes' ) call stage%set('envfsc', 'yes')
+            !$ call omp_set_num_threads(1)
+            call calc_final_rec(params, project, string('phantom.simple'), stage, rec, .true., CORR_LP, particle_final=.true.)
+        end subroutine final_stage
+
+        !> both regularized halves of state s logged the digest of the curve written for the state
+        logical function prior_is_recorded_curve( state ) result( ok )
+            integer, intent(in) :: state
+            real, allocatable :: curve(:)
+            character(len=24) :: digest
+            curve = file2rarr(refine3D_fsc_fname(state))
+            write(digest,'(I0)') fsc_curve_digest(curve)
+            ok = diag_value(state,'even','ml_prior_fsc_digest') == trim(digest) .and. &
+                &diag_value(state,'odd','ml_prior_fsc_digest') == trim(digest)
+        end function prior_is_recorded_curve
+
+        !> a key of a regularized half's diagnostics, in dir (default here)
+        function diag_value( state, half, key, dir ) result( value )
+            use simple_fileio, only: fopen, fclose
+            integer,                 intent(in) :: state
+            character(len=*),        intent(in) :: half, key
+            class(string), optional, intent(in) :: dir
+            character(len=64)  :: value
+            character(len=256) :: line
+            type(string)       :: fname
+            integer            :: u, io
+            value = '<missing>'
+            fname = 'reconstruct3D_rec_state'//int2str_pad(state,2)//'_'//half//'_ml_diagnostics.txt'
+            if( present(dir) ) fname = dir//'/'//fname
+            call fopen(u, file=fname, status='old', action='read', iostat=io)
+            if( io /= 0 ) return
+            do
+                read(u,'(A)',iostat=io) line
+                if( io /= 0 ) exit
+                if( index(line, key//'=') == 1 ) value = adjustl(line(len(key)+2:))
+            enddo
+            call fclose(u)
+        end function diag_value
+    end subroutine test_nu_final
+
     !> A7: standalone postprocess, given the project and the state alone, rewrites a postprocess=yes
     !! final's displays byte for byte, with the fitted B and with the record's command-line B and sphere (a
     !! mskdiam= on the command line changes nothing); a record with another working map digest binds nothing
@@ -774,7 +1091,7 @@ contains
         envelope = 0.4 * mask%get_rmat()
         call mask%set_rmat(envelope, .false.)
         call meas%measure(params, 1, even, odd, mask, 'density_envelope')
-        call assert_false(meas%has_mask(), 'A8: the restaged envelope is no usable mask')
+        call assert_false(meas%has_support(), 'A8: the restaged envelope is no usable mask')
         call meas%display_inputs(e, o, mskdiam)
         call write_final_displays(string('rec_final_state01'), e, o, mskdiam, meas%get_corrected(), &
             &.true., record_bfac, .true., bfac, source, fit_from, fit_to)
@@ -863,10 +1180,10 @@ contains
         end subroutine add
     end function final_set_is
 
-    !> On the full-box pair and mask of the density final above: the ML prior's window check accepts M and
-    !! refuses a planted window (the master stops when c would go to it) and the sphere; an envelope without a
-    !! voxel above 0.5 (forced here: no fixture's automatic envelope comes out empty) gives none_no_mask, the
-    !! sphere for the working solve (so the base pair's own curve as prior) and the no-mask record
+    !> On the full-box pair and mask of the density final above: the window check accepts M as the support and
+    !! refuses a planted window (the master stops when a regularized pair is on it) and the sphere; an envelope
+    !! without a voxel above 0.5 (forced here: no fixture's automatic envelope comes out empty) gives none_no_mask,
+    !! the sphere for the working solve and the no-mask record
     subroutine test_final_decisions( params )
         use simple_parameters,     only: parameters
         use simple_final_halfmaps, only: final_measurement, final_window_on_mask
@@ -887,19 +1204,19 @@ contains
         call odd%read(string('rec_final_state01_odd.mrc'))
         call mask%read(string('rec_final_state01_mask.mrc'))
         call meas%measure(params, 1, even, odd, mask, 'density_envelope')
-        call assert_true(meas%has_mask(), 'decisions: the published mask is usable')
+        call assert_true(meas%has_support(), 'decisions: the published mask is usable')
         window = mask%get_rmat()
-        call assert_true(meas%window_is_mask(window), 'decisions: a window equal to M takes the corrected curve')
+        call assert_true(meas%window_is_support(window), 'decisions: a window equal to M is the support')
         window(box/2,box/2,box/2) = 0.5 * window(box/2,box/2,box/2)
-        call assert_false(meas%window_is_mask(window), 'decisions: a planted window that differs from M is refused')
-        call assert_false(meas%window_is_mask(nowindow), 'decisions: the sphere (no window) is not M')
+        call assert_false(meas%window_is_support(window), 'decisions: a planted window that differs from M is refused')
+        call assert_false(meas%window_is_support(nowindow), 'decisions: the sphere (no window) is not M')
         ! the no-mask fallback, forced by an envelope at most 0.4
         window = 0.4 * mask%get_rmat()
         call mask%set_rmat(window, .false.)
         call meas%measure(params, 1, even, odd, mask, 'density_envelope')
-        call assert_false(meas%has_mask(), 'no-mask fallback: an envelope without a voxel above 0.5 is no mask')
-        call assert_false(final_window_on_mask('density', 'none', meas%has_mask()), &
-            &'no-mask fallback: the working solve takes the sphere and the base pair''s own curve')
+        call assert_false(meas%has_support(), 'no-mask fallback: an envelope without a voxel above 0.5 is no mask')
+        call assert_false(final_window_on_mask('density', 'none', meas%has_support()), &
+            &'no-mask fallback: the working solve takes the sphere')
         call assert_true(maxval(abs(meas%get_corrected())) > 0., 'no-mask fallback: the unmasked curve is kept')
         call meas%stage(string('recvol_state01.mrc'), even)
         l_none = .false.

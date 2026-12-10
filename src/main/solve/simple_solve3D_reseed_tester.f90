@@ -146,7 +146,7 @@ contains
             &l_nonuniform, l_srch4symaxis, l_cavg_ini, l_state_continue_mode, &
             &l_refine3D_mode_override, l_refine3D_lp_override, l_refine3D_lpstop_override, &
             &l_refine3D_trs_override, l_prob_beta_end_override, update_frac, nptcls_eff, nstages_refine3D, &
-            &set_lplims_from_size, l_cavgs_mode
+            &set_lplims_from_size, l_cavgs_mode, strip_refine3D_planning_keys
         use simple_parameters,    only: parameters
         use simple_cmdline,       only: cmdline
         use simple_type_defs,     only: lp_crop_inf
@@ -156,7 +156,7 @@ contains
         use simple_defs,          only: logfhandle
         use simple_final_rec,     only: final_rec_mask_settings
         class(parameters), allocatable :: params
-        class(cmdline),    allocatable :: saved_cline
+        class(cmdline),    allocatable :: saved_cline, rec_child
         class(sp_project), allocatable :: proj
         type(lp_crop_inf), allocatable :: saved_lpinfo(:), base_lpinfo(:)
         type(solve3D_addon_ctx) :: addon
@@ -374,18 +374,38 @@ contains
         call assert_string_eq('no', cline_refine3D%get_carg('automsk'), 'automsk=no: stage 8 keeps spherical support')
         params%automsk = 'density'
         l_refine3D_lpstop_override = .false.
+        ! envfsc=yes goes only to a stage with a mask to correct its FSC in
+        params%envfsc   = 'yes'
+        params%l_envfsc = .true.
         do imode = 1, size(mask_modes)
             params%automsk = mask_modes(imode)
             do istage = 1, 8
                 call set_cline_refine3D(params, istage, 1, .false.)
                 if( istage < 7 .or. trim(mask_modes(imode)) == 'no' )then
                     call assert_string_eq('no', cline_refine3D%get_carg('automsk'), 'early or default stage has no mask')
+                    call assert_false(cline_refine3D%defined('envfsc'), 'a stage without a mask does not carry envfsc')
                 else
                     call assert_string_eq(trim(mask_modes(imode)), cline_refine3D%get_carg('automsk'), &
                         &'late stage forwards the requested mask')
+                    call assert_string_eq('yes', cline_refine3D%get_carg('envfsc'), 'a masked stage forwards envfsc=yes')
+                    params%l_envfsc = .false.
+                    call set_cline_refine3D(params, istage, 1, .false.)
+                    call assert_false(cline_refine3D%defined('envfsc'), 'envfsc=no is not forwarded')
+                    params%l_envfsc = .true.
                 endif
             enddo
         enddo
+        ! a reconstruction child loses envfsc with automsk: it solves no spherical pair of an iteration
+        allocate(rec_child)
+        call rec_child%set('automsk', 'density')
+        call rec_child%set('envfsc',  'yes')
+        call strip_refine3D_planning_keys(rec_child)
+        call assert_false(rec_child%defined('automsk'), 'a reconstruction child is stripped of automsk')
+        call assert_false(rec_child%defined('envfsc'), 'a reconstruction child is stripped of envfsc with automsk')
+        call rec_child%kill
+        deallocate(rec_child)
+        params%envfsc   = 'no'
+        params%l_envfsc = .false.
         params%automsk = 'nu'
         params%nu_stage = 8
         call set_cline_refine3D(params, 7, 1, .false.)
@@ -593,7 +613,7 @@ contains
                 curve(1:shell) = 1.
             endif
             call arr2file(curve,file)
-            call certify_spherical_fsc(file,1,params%box,params%smpd,params%mskdiam,1,16.)
+            call certify_spherical_fsc(file,1,params%box,params%smpd,params%mskdiam,1,16.,'none')
             call proj%add_fsc2os_out(file,1,params%box)
             call proj%os_ptcl3D%set_all2single('res05', 1.) ! stale scalar must not set the stage limit
             call proj%write(params%projfile)

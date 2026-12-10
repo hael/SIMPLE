@@ -39,6 +39,7 @@ type(ui_param) :: dir_movies
 type(ui_param) :: e1, e2, e3
 type(ui_param) :: eer_fraction
 type(ui_param) :: element
+type(ui_param) :: envfsc
 type(ui_param) :: envmsklp
 type(ui_param) :: eo
 type(ui_param) :: ewald
@@ -335,6 +336,11 @@ contains
         call element%set_param(        'element',         'str',    'Atom element or crystal selector', &
                                        'Atom element or compound crystal selector', &
                                        'e.g. Pt, CdSeW (wurtzite), CdSeZ (zincblende), CdSeR (rocksalt)', .true., '  ')
+
+        call envfsc%set_param(         'envfsc',          'binary', 'Mask-corrected iteration FSC', &
+                                       'Correct each refinement iteration''s FSC in the automsk mask by phase randomization '//&
+                                       &'and use that curve; requires automsk=density or nu(yes|no){no}', '', .false., 'no', &
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']))
 
         call envmsklp%set_param(       'envmsklp',        'num',    'Density envelope low-pass limit', &
                                        'Low-pass limit used to generate the density envelope used for automasking', &

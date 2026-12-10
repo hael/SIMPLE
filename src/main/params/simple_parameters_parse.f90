@@ -77,6 +77,7 @@ contains
         call reg%add_yesno('dynreslim', self%dynreslim)
         call reg%add_yesno('dw', self%dw)
         call reg%add_char('element', self%element)
+        call reg%add_yesno('envfsc', self%envfsc)
         call reg%add_yesno('atm_prior', self%atm_prior)
         call reg%add_yesno('eo_stage', self%eo_stage)
         call reg%add_yesno('eo_rebalance', self%eo_rebalance)

@@ -12,14 +12,15 @@ contains
     !! appends a third set (it adopts those sums and reads no frozen particle),
     !! checked against the simulation truth and the base run. The
     !! fixture directory (a few hundred MB) is removed on success and kept for
-    !! inspection on failure; metrics.tsv stays in the run directory.
+    !! inspection on failure; metrics.tsv stays in the run directory; suite=nu_final runs the automsk=nu final only.
     module subroutine exec_test_solve3D_addon( self, cline )
         class(commander_test_solve3D_addon), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
         class(parameters), allocatable :: params
-        type(string) :: cwd_saved, fixture_root
-        integer      :: status
-        logical      :: all_ok
+        type(string)      :: cwd_saved, fixture_root
+        character(len=16) :: suite
+        integer           :: status
+        logical           :: all_ok
         allocate(params)
         call simple_getcwd(cwd_saved)
         fixture_root = filepath(cwd_saved, 'test_solve3D_addon_'//int2str(get_process_id()))
@@ -28,8 +29,20 @@ contains
         call simple_chdir(fixture_root, status)
         if( status /= 0 ) THROW_HARD('TEST_SOLVE3D_ADDON FAILED: could not enter fixture directory')
         call params%new(cline)
+        select case(trim(params%suite))
+            case('', 'all')
+                suite = 'all'
+            case('nu_final')
+                suite = 'nu_final'
+            case default
+                THROW_HARD('solve3D_addon supports suite=all|nu_final')
+        end select
         all_ok = .true.
-        call run_solve3D_addon_gate(params%nthr, filepath(cwd_saved, 'metrics.tsv'), all_ok)
+        if( trim(suite) == 'nu_final' )then
+            call run_solve3D_addon_nu_final(params%nthr, filepath(cwd_saved, 'metrics.tsv'), all_ok)
+        else
+            call run_solve3D_addon_gate(params%nthr, filepath(cwd_saved, 'metrics.tsv'), all_ok)
+        endif
         call simple_chdir(cwd_saved, status)
         if( status /= 0 ) THROW_HARD('TEST_SOLVE3D_ADDON FAILED: could not restore original directory')
         if( all_ok )then
@@ -637,5 +650,244 @@ contains
         end subroutine shuffled_cohort_control
 
     end subroutine run_solve3D_addon_gate
+
+    !> The add-on's particle final under automsk=nu: solve3D on a first set, then solve3D_addon appending a second;
+    !! the bootstrap map writes its own envelope at the native box and a carry at the stage box removes it, yet the
+    !! final measures its FSC in its last refinement iteration's envelope. With a cropped last stage and without one.
+    subroutine run_solve3D_addon_nu_final( nthr, metrics_file, all_ok )
+        use simple_test_gate, only: test_gate
+        integer,       intent(in)    :: nthr
+        class(string), intent(in)    :: metrics_file
+        logical,       intent(inout) :: all_ok
+        character(len=*), parameter :: GATE_DIR = 'solve3D_addon_nu_final'
+        type(test_gate) :: gate
+        type(string)    :: root
+        integer         :: status
+        call simple_getcwd(root)
+        if( file_exists(GATE_DIR) )then
+            call simple_rmdir(GATE_DIR, status)
+            if( status /= 0 ) THROW_HARD('Could not reset '//GATE_DIR)
+        endif
+        call simple_mkdir(GATE_DIR)
+        call simple_chdir(GATE_DIR, status)
+        if( status /= 0 ) THROW_HARD('Could not enter '//GATE_DIR)
+        call gate%new(metrics_file)
+        ! the gate's sampling: lpstop 8 A crops the last stage below the native box
+        call run_case('crop',   112, 2.2)
+        ! 7.7 A Nyquist: the last stage is solved at the native box
+        call run_case('native',  64, 3.85)
+        all_ok = all_ok .and. gate%passed()
+        call gate%kill
+        call simple_chdir(root, status)
+
+    contains
+
+        subroutine run_case( tag, box, smpd )
+            use simple_atoms,                 only: atoms
+            use simple_molecule_data,         only: molecule_data
+            use simple_test_molecule_fixture, only: sars_cov2_spkgp_6vxx
+            use simple_ui,                    only: make_ui
+            use simple_commanders_solve3D,    only: commander_solve3D_addon
+            use simple_test_truth_metrics,    only: add_gaussian_blob, published_final_fsc_matches, final_record_field
+            use simple_final_halfmaps,        only: final_voxel_digest
+            use simple_defs_fsc,              only: FINAL_NU_ENVELOPE_FBODY
+            use simple_file_digest,           only: file_digest
+            use simple_fileio,                only: files_identical
+            use simple_image,                 only: image
+            use simple_class_frcs,            only: class_frcs
+            character(len=*), intent(in) :: tag
+            integer,          intent(in) :: box
+            real,             intent(in) :: smpd
+            character(len=*),  parameter   :: TRUTH_VOL  = 'truth_6VXX_blob.mrc'
+            character(len=*),  parameter   :: PTCL_STK   = 'simulated_particles.mrc'
+            character(len=*),  parameter   :: STK_BASE   = 'particles_base.mrc'
+            character(len=*),  parameter   :: STK_NEW    = 'particles_new.mrc'
+            character(len=*),  parameter   :: TRUTH_ORIS = 'simulated_oris.txt'
+            character(len=*),  parameter   :: PROJNAME   = 'addon_nu'
+            character(len=*),  parameter   :: BASE_DIR   = 'base'
+            character(len=*),  parameter   :: FRCS_2D    = 'frcs_2D_standin.bin'
+            real,              parameter   :: MSKDIAM    = 180.
+            integer,           parameter   :: NPTCLS     = 1500 ! both sets
+            integer,           parameter   :: NBASE      = 1000 ! the base run's set
+            integer,           parameter   :: NSAMPLE    = 500
+            integer,           parameter   :: NCLS2D     = 10
+            integer,           parameter   :: SEED       = 20261210
+            real,              parameter   :: SNR        = 0.2
+            real,              parameter   :: BLOB_AMP   = 1.5, BLOB_SIGMA = 11., BLOB_POS(3) = [45., 25., 30.]
+            class(cmdline),    allocatable :: cl
+            class(sp_project), allocatable :: spproj, base_proj
+            real,              allocatable :: frc(:), vals(:,:,:)
+            type(commander_solve3D)            :: xsolve3D
+            type(commander_solve3D_addon)      :: xaddon
+            type(commander_simulate_particles) :: xsim
+            type(commander_new_project)        :: xnew_project
+            type(atoms)                        :: molecule
+            type(molecule_data)                :: mol
+            type(oris)                         :: truth
+            type(ctfparams)                    :: ctfvars
+            type(image)                        :: img
+            type(class_frcs)                   :: clsfrcs
+            type(string)                       :: case_dir, stk_abs, stk_base_abs, stk_new_abs, full_proj, base_projfile
+            type(string)                       :: base_run, addon_run, kept, field
+            character(len=24)                  :: digest, file_dig
+            integer                            :: i, ldim(3), n
+            real                               :: r
+            allocate(cl, spproj, base_proj)
+            call make_ui
+            write(logfhandle,'(a)') '>>> TEST_SOLVE3D_ADDON NU FINAL: '//tag
+            call simple_mkdir(tag)
+            call simple_chdir(string(tag))
+            call simple_getcwd(case_dir)
+            ! ---- the truth and the particles ----
+            mol = sars_cov2_spkgp_6vxx()
+            call molecule%pdb2mrc(smpd=smpd, volfile=string(TRUTH_VOL), mol=mol, center_pdb=.true., vol_dim=[box,box,box])
+            call molecule%kill()
+            call add_gaussian_blob(string(TRUTH_VOL), BLOB_POS, BLOB_SIGMA, BLOB_AMP)
+            call cl%set('prg',     'simulate_particles')
+            call cl%set('vol1',    TRUTH_VOL)
+            call cl%set('smpd',    smpd)
+            call cl%set('mskdiam', MSKDIAM)
+            call cl%set('nthr',    nthr)
+            call cl%set('nptcls',  NPTCLS)
+            call cl%set('pgrp',    'c1')
+            call cl%set('snr',     SNR)
+            call cl%set('ctf',     'yes')
+            call cl%set('sherr',   0.0)
+            call xsim%execute(cl)
+            call cl%kill
+            stk_abs = simple_abspath(string(PTCL_STK))
+            call img%new([box,box,1], smpd)
+            do i = 1, NPTCLS
+                call img%read(stk_abs, i)
+                if( i <= NBASE )then
+                    call img%write(string(STK_BASE), i)
+                else
+                    call img%write(string(STK_NEW), i - NBASE)
+                endif
+            enddo
+            call img%kill
+            stk_base_abs = simple_abspath(string(STK_BASE))
+            stk_new_abs  = simple_abspath(string(STK_NEW))
+            call truth%new(NPTCLS, is_ptcl=.true.)
+            call truth%read(string(TRUTH_ORIS), [1,NPTCLS])
+            ! ---- the current project, both sets, with a 2D stand-in and its class FRCs ----
+            call cl%set('projname',  PROJNAME)
+            call cl%set('qsys_name', 'local')
+            call xnew_project%execute(cl) ! creates and enters PROJNAME/
+            call cl%kill
+            full_proj = simple_abspath(string(PROJNAME//'.simple'))
+            call spproj%read(full_proj)
+            ctfvars%smpd    = smpd
+            ctfvars%kv      = 300.
+            ctfvars%cs      = 2.7
+            ctfvars%fraca   = 0.1
+            ctfvars%ctfflag = CTFFLAG_YES
+            call spproj%add_stk(stk_base_abs, ctfvars)
+            call spproj%add_stk(stk_new_abs, ctfvars)
+            call set_fixed_seed(SEED)
+            call spproj%os_cls2D%new(NCLS2D, is_ptcl=.false.)
+            call spproj%os_cls2D%set_all2single('state', 1.)
+            do i = 1, NPTCLS
+                call spproj%os_ptcl3D%set(i, 'dfx',    truth%get(i, 'dfx'))
+                call spproj%os_ptcl3D%set(i, 'dfy',    truth%get(i, 'dfy'))
+                call spproj%os_ptcl3D%set(i, 'angast', truth%get(i, 'angast'))
+                call random_number(r)
+                call spproj%os_ptcl2D%set(i, 'class', 1 + int(r*real(NCLS2D)))
+                call spproj%os_ptcl2D%set(i, 'corr',  0.5)
+                call spproj%os_ptcl2D%set(i, 'dfx',    truth%get(i, 'dfx'))
+                call spproj%os_ptcl2D%set(i, 'dfy',    truth%get(i, 'dfy'))
+                call spproj%os_ptcl2D%set(i, 'angast', truth%get(i, 'angast'))
+                call spproj%os_ptcl2D%set_state(i, 1)
+                call spproj%os_ptcl3D%set_state(i, 1)
+            enddo
+            call clsfrcs%new(NCLS2D, box, smpd)
+            allocate(frc(clsfrcs%get_filtsz()))
+            do i = 1, size(frc)
+                frc(i) = 1. / (1. + (real(i) * 8. / (real(box) * smpd))**4)
+            enddo
+            do i = 1, NCLS2D
+                call clsfrcs%set_frc(i, frc)
+            enddo
+            call clsfrcs%write(string(FRCS_2D))
+            call clsfrcs%kill
+            call spproj%add_frcs2os_out(simple_abspath(string(FRCS_2D)), 'frc2D')
+            call spproj%write(full_proj)
+            ! ---- the base run on the first set, same basename, own directory ----
+            base_proj = spproj
+            base_proj%os_stk    = spproj%os_stk%extract_subset(1, 1)
+            base_proj%os_ptcl2D = spproj%os_ptcl2D%extract_subset(1, NBASE)
+            base_proj%os_ptcl3D = spproj%os_ptcl3D%extract_subset(1, NBASE)
+            call simple_mkdir(BASE_DIR)
+            base_projfile = simple_abspath(string(BASE_DIR//'/'//PROJNAME//'.simple'), check_exists=.false.)
+            call base_proj%write(base_projfile)
+            call base_proj%kill
+            call spproj%kill
+            call simple_chdir(string(BASE_DIR))
+            call cl%set('prg',            'solve3D')
+            call cl%set('projfile',       base_projfile)
+            call cl%set('mkdir',          'yes')
+            call cl%set('pgrp',           'c1')
+            call cl%set('mskdiam',        MSKDIAM)
+            call cl%set('nthr',           nthr)
+            call cl%set('nsample',        NSAMPLE)
+            call cl%set('balance',        'class')
+            call cl%set('force_lp_range', 'yes')
+            call cl%set('lpstart',        20.)
+            call cl%set('lpstop',         8.)
+            call cl%set('gold_std_stage', 9)
+            call cl%set('automsk',        'nu')
+            call xsolve3D%execute(cl)
+            call cl%kill
+            call simple_getcwd(base_run)
+            call gate%check('nu_final_'//tag//'_base_final_valid', published_final_fsc_matches(base_run,1,box,smpd))
+            field = final_record_field(base_run, 1, 'mask_origin')
+            call gate%check('nu_final_'//tag//'_base_final_in_nu_envelope', field == 'nu_envelope')
+            ! ---- the add-on on both sets ----
+            call simple_chdir(case_dir//'/'//PROJNAME)
+            call cl%set('prg',             'solve3D_addon')
+            call cl%set('projfile',        full_proj)
+            call cl%set('projfile_frozen', base_run//'/'//PROJNAME//'.simple')
+            call cl%set('nthr',            nthr)
+            call xaddon%execute(cl)
+            call cl%kill
+            call simple_getcwd(addon_run)
+            call gate%check('nu_final_'//tag//'_addon_final_valid', published_final_fsc_matches(addon_run,1,box,smpd))
+            field = final_record_field(addon_run, 1, 'mask_origin')
+            call gate%check('nu_final_'//tag//'_addon_final_in_nu_envelope', field == 'nu_envelope')
+            ! the kept envelope is a refinement iteration's at the stage box: the bootstrap map's is the native box's,
+            ! and an uncropped stage's differs from the bootstrap map's left beside it
+            kept = FINAL_NU_ENVELOPE_FBODY//'01'//MRC_EXT
+            call gate%check('nu_final_'//tag//'_envelope_kept', file_exists(kept))
+            if( .not. file_exists(kept) )then
+                call simple_chdir(case_dir//'/..')
+                return
+            endif
+            call find_ldim_nptcls(kept, ldim, n)
+            call gate%report('nu_final_'//tag//'_stage_box', real(ldim(1)))
+            if( trim(tag) == 'crop' )then
+                call gate%check('nu_final_'//tag//'_kept_at_the_cropped_stage_box', ldim(1) < box)
+            else
+                call gate%check('nu_final_'//tag//'_kept_at_the_native_stage_box', ldim(1) == box)
+                call gate%check('nu_final_'//tag//'_kept_is_not_the_bootstrap_envelope', file_exists(string( &
+                    &'nu_envmask3D_state01.mrc')) .and. .not. files_identical(kept, string('nu_envmask3D_state01.mrc')))
+            endif
+            write(file_dig,'(I0)') file_digest(kept)
+            field = final_record_field(addon_run, 1, 'mask_source')
+            call gate%check('nu_final_'//tag//'_record_names_the_kept_envelope', &
+                &index(field%to_char(), kept%to_char()) == 1 .and. index(field%to_char(), 'file digest '//trim(file_dig)) > 0)
+            call img%read_and_crop(kept, smpd, box, smpd)
+            vals = img%get_rmat()
+            vals = min(1., max(0., vals))
+            call img%set_rmat(vals, .false.)
+            write(digest,'(I0)') final_voxel_digest(img)
+            call img%kill
+            field = final_record_field(addon_run, 1, 'mask_digest')
+            call gate%check('nu_final_'//tag//'_mask_is_the_resampled_kept_envelope', field == trim(digest))
+            call truth%kill
+            deallocate(cl, spproj, base_proj)
+            call simple_chdir(case_dir//'/..')
+        end subroutine run_case
+
+    end subroutine run_solve3D_addon_nu_final
 
 end submodule simple_commanders_test_highlevel_addon

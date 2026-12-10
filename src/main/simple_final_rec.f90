@@ -7,7 +7,7 @@ use simple_solve3D_utils,    only: configure_final_rec_solve_budget, write_final
     &gen_ortho_reprojs4viz
 use simple_refine3D_fnames,  only: refine3D_fsc_fname, refine3D_state_vol_fname
 use simple_vol_pproc_policy, only: remove_display_products, state_envelope_fname, state_mask_is_compatible
-use simple_final_halfmaps,   only: publish_final_fsc, reset_final_halfmaps
+use simple_final_halfmaps,   only: publish_final_fsc, reset_final_halfmaps, retain_final_nu_envelopes
 use simple_state_weight_set, only: state_weight_set
 implicit none
 #include "simple_local_flags.inc"
@@ -40,7 +40,7 @@ contains
         integer, allocatable :: rec_rows(:)
         type(cmdline)          :: cline_final
         type(state_weight_set) :: wset
-        type(string)           :: vol_name, stkname, automsk
+        type(string)           :: vol_name, stkname, automsk, final_automsk
         integer(int64)         :: wset_generation, wset_digest
         real                   :: smpd, mass, ess
         integer                :: ldim(3), state, pop, stkind, ind_in_stk, nptcls, reg_box, iptcl
@@ -80,6 +80,9 @@ contains
         if( particle_final )then
             call reset_final_halfmaps(params%nstates)
             call cline_final%set('final_halfmaps', 'yes')
+            ! under automsk=nu the final measures its FSC in the last refinement's nu envelopes
+            call final_rec_mask_settings(cline_refine, final_automsk, shipped=.true.)
+            if( final_automsk == 'nu' ) call retain_final_nu_envelopes(params%nstates)
         endif
         write(logfhandle,'(A,I0)') '>>> FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_final%get_iarg('maxits_rec')
         call xrec3D%execute(cline_final)
@@ -155,7 +158,7 @@ contains
         type(sp_project), allocatable :: spproj !< read from projfile after every membership switch
         type(string),     allocatable :: seed_vols(:)
         type(cmdline) :: cline_rec, cline_sigma
-        type(string)  :: stkname
+        type(string)  :: stkname, final_automsk
         real          :: smpd
         integer       :: ldim(3), nptcls, stkind, ind_in_stk, iter, state, pop
         if( params%l_m_estimator_flex ) THROW_HARD('solve3D_addon carries hard-label sums only; no state weight set')
@@ -171,6 +174,9 @@ contains
         call find_ldim_nptcls(stkname, ldim, nptcls)
         smpd = spproj%os_stk%get(stkind, 'smpd')
         iter = final_rec_bootstrap_sigma_iter(cline_refine)
+        ! the last refinement's nu envelopes, before the bootstrap map replaces them and a stage-box carry removes them
+        call final_rec_mask_settings(cline_refine, final_automsk, shipped=.true.)
+        if( final_automsk == 'nu' ) call retain_final_nu_envelopes(params%nstates)
         ! the stage's sigmas with both means over the union
         call switch_membership(.true., .true.)
         call switch_membership(.false., .false.)
@@ -304,7 +310,7 @@ contains
         logical,           intent(in)    :: l_postprocess
         class(cmdline),    intent(inout) :: child_cline
         logical,           intent(in)    :: initial_map
-        logical,           intent(in)    :: particle_final !< a command of a particle final: the density route
+        logical,           intent(in)    :: particle_final !< a command of a particle final, the shipped one unless initial
         type(string) :: automsk, filt_mode
         integer      :: istate
         call child_cline%kill
@@ -330,7 +336,7 @@ contains
         filt_mode = 'none'
         if( initial_map .and. cline_refine%defined('filt_mode') ) filt_mode = cline_refine%get_carg('filt_mode')
         call child_cline%set('filt_mode', filt_mode)
-        call final_rec_mask_settings(cline_refine, automsk, filt_mode)
+        call final_rec_mask_settings(cline_refine, automsk, filt_mode, shipped=particle_final .and. .not. initial_map)
         if( cline_refine%defined('automsk') ) call child_cline%set('automsk', automsk)
         if( automsk == 'nu' )then
             if( cline_refine%defined('amsklp') ) call child_cline%set('amsklp', cline_refine%get_rarg('amsklp'))
@@ -362,13 +368,18 @@ contains
 
     !> The final reconstruction's automsk, from the command line of the refinement it continues
     !! from alone (under solve3D the last stage's), never from the caller's parameters: no when absent.
-    subroutine final_rec_mask_settings( cline_refine, automsk, filt_mode )
+    subroutine final_rec_mask_settings( cline_refine, automsk, filt_mode, shipped )
         class(cmdline),          intent(in)  :: cline_refine
         type(string),            intent(out) :: automsk
         class(string), optional, intent(in)  :: filt_mode
+        logical, optional,       intent(in)  :: shipped !< the shipped particle final
         automsk = 'no'
         if( cline_refine%defined('automsk') ) automsk = cline_refine%get_carg('automsk')
-        ! A filtered initial map carries the stage's cutoff taper. A shipped final needs only its PCG support.
+        ! The shipped particle final measures its FSC in the nu envelope on density support. A filtered initial
+        ! map carries the stage's cutoff taper. Any other final needs only its PCG support.
+        if( present(shipped) )then
+            if( shipped ) return
+        endif
         if( present(filt_mode) )then
             if( filt_mode /= 'none' ) return
         endif

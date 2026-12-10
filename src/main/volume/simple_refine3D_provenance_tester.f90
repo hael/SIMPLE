@@ -15,6 +15,7 @@ contains
         nfail0 = tests_failed
         call enter_fixture('refine3d_provenance', saved, root)
         call test_provenance()
+        call test_envfsc_settings()
         call test_support_provenance()
         call test_rebind_reference_set('density')
         call test_rebind_reference_set('nu')
@@ -202,6 +203,80 @@ contains
         call assert_char('', trim(kind), 'support: absent record clears the returned kind')
         call fname%kill
     end subroutine test_support_provenance
+
+    !> The iteration FSC convention belongs to the reference settings: derivatives made under one value of envfsc
+    !! are not staged under the other; the sigma and chain handoffs do not depend on it
+    subroutine test_envfsc_settings()
+        use simple_fileio, only: arr2file
+        class(sp_project), allocatable :: project
+        class(parameters), allocatable :: params
+        class(image),      allocatable :: volume
+        type(refine3D_provenance) :: record
+        type(string)              :: merged, halves(2), fsc, sigma
+        character(len=256)        :: message
+        real                      :: align_lp
+        integer                   :: i, producer_state
+        logical                   :: valid
+        write(*,'(A)') 'test_envfsc_settings'
+        allocate(project, params, volume)
+        call project%projinfo%new(1, is_ptcl=.false.)
+        call project%projinfo%set(1, 'projname', 'envfsc')
+        call project%os_stk%new(1, is_ptcl=.false.)
+        call project%os_stk%set(1, 'stk', 'particles.mrc')
+        call project%os_ptcl3D%new(4, is_ptcl=.true.)
+        do i = 1,4
+            call project%os_ptcl3D%set(i, 'stkind', 1)
+            call project%os_ptcl3D%set(i, 'indstk', i)
+            call project%os_ptcl3D%set_state(i, 1)
+            call project%os_ptcl3D%set(i, 'eo', mod(i,2))
+            call project%os_ptcl3D%set(i, 'updatecnt', 1)
+            call project%os_ptcl3D%set_euler(i, [real(i), 20., 30.])
+            call project%os_ptcl3D%set_shift(i, [0., 0.])
+        enddo
+        params%oritype      = 'ptcl3D'
+        params%projfile     = 'envfsc_producer.simple'
+        params%box_crop     = BOX
+        params%smpd_crop    = SMPD
+        params%mskdiam      = 12.
+        params%automsk      = 'density'
+        params%l_ml_reg     = .false.
+        params%l_nonuniform = .false.
+        merged    = 'envfsc_reference.mrc'
+        halves(1) = 'envfsc_reference_even.mrc'
+        halves(2) = 'envfsc_reference_odd.mrc'
+        fsc       = 'envfsc_fsc.bin'
+        call volume%new([BOX,BOX,BOX], SMPD)
+        call volume%write(merged)
+        call volume%write(halves(1))
+        call volume%write(halves(2))
+        call arr2file([1.,0.5], fsc)
+        params%envfsc = 'no'
+        call begin_reference_set(merged)
+        call publish_reference_set(params, project, project%os_ptcl3D, 1, merged, halves, fsc, 7.5)
+        call record%new(merged, 'reference', message)
+        valid = record%reference_derivatives_match(params, producer_state, align_lp, message)
+        call assert_true(valid, 'envfsc: derivatives made under envfsc=no are staged under envfsc=no')
+        params%envfsc = 'yes'
+        valid = record%reference_derivatives_match(params, producer_state, align_lp, message)
+        call assert_false(valid, 'envfsc: derivatives made under envfsc=no are not staged under envfsc=yes')
+        call begin_reference_set(merged)
+        call publish_reference_set(params, project, project%os_ptcl3D, 1, merged, halves, fsc, 7.5)
+        call record%new(merged, 'reference', message)
+        valid = record%reference_derivatives_match(params, producer_state, align_lp, message)
+        call assert_true(valid, 'envfsc: derivatives made under envfsc=yes are staged under envfsc=yes')
+        params%envfsc = 'no'
+        valid = record%reference_derivatives_match(params, producer_state, align_lp, message)
+        call assert_false(valid, 'envfsc: derivatives made under envfsc=yes are not staged under envfsc=no')
+        sigma = 'envfsc_sigma.bin'
+        call arr2file([1.,2.], sigma)
+        call publish_reuse_provenance(params, project, project%os_ptcl3D, 'sigma', sigma, [sigma])
+        params%envfsc = 'yes'
+        valid = reuse_provenance_matches(params, project, project%os_ptcl3D, 'sigma', sigma, [sigma], message)
+        call assert_true(valid, 'envfsc: the sigma handoff does not depend on the FSC convention')
+        call record%kill
+        call project%kill()
+        call volume%kill()
+    end subroutine test_envfsc_settings
 
     ! Small files exercise identity and interrupted publication without a refinement run.
     subroutine test_provenance()

@@ -27,6 +27,7 @@ candidate cutoff `c` from the static bank
 ```
 
 keeping only the members coarser than the raw pair's FSC 0.143 resolution
+(corrected in the iteration's mask under `envfsc=yes`)
 divided by 1.5, and never fewer than two. With ML regularization, the
 regularized half pair can join the bank as one more member; when it does and
 how it competes is described after the algorithm.
@@ -133,7 +134,9 @@ without a density window, its source is the current prior-free half-map average.
 
 With `automsk=nu`, PCG uses the same density support. The filter writes a second envelope, `nu_envmask3D_stateNN.mrc`, from the improvement
 in cross-half prediction over the coarsest candidate. The log identifies a
-density-envelope fallback if the evidence is insufficient.
+density-envelope fallback if the evidence is insufficient. The evidence envelope
+windows nothing, but it has two more readers: with `envfsc=yes` the next iteration
+corrects its FSC in it, and a particle final measures its FSC in the last one.
 
 In either mode, where the chosen envelope is zero, each half takes the coarsest filtered version
 of itself. Where it is one, each half keeps its winning candidate. The soft

@@ -45,7 +45,7 @@ A sweep's merged parent is a continuation source: the sweep rebinds each state's
 reference record to the merged project and the state, with the state's copies of
 the recorded density envelope. Local staging copies the recorded automask
 of the producer state to state 01 when the reference preparation
-settings match. With defaults they do not, because the final reconstruction
+settings match (they include `envfsc` when it is `yes`). With defaults they do not, because the final reconstruction
 records `filt_mode=none`, so a local run rebuilds its
 derived products from the half maps (the base-half fallback).
 
@@ -87,7 +87,7 @@ rows and its producer record, and delegates a missing or incompatible sigma stat
 bootstrap owner. It preserves the staged reference maps through startup.
 Under `sigma2_anneal=yes` (the default) the staged spectra, log-smoothed, are the
 scoring anchor (`refine3D_policy.md`, section 5.1).
-A saved iteration FSC is eligible for reuse when its spherical PCG provenance matches the state, grid, mask diameter and curve digest. When a curve is needed, a missing or incompatible certificate triggers a spherical particle solve on the working grid. This costs one particle read and fold. Measuring a windowed external map cannot establish which support its reconstruction used. The matcher prepares its
+A saved iteration FSC is eligible for reuse when its spherical PCG provenance matches the state, grid, mask diameter and curve digest, and its recorded mask convention (`none`, `density` or `nu`) is this run's: a curve corrected under `envfsc=yes` serves only a run with `envfsc=yes` and the same `automsk`, a direct curve only a run with `envfsc=no` (the log names both conventions when it declines one). When a curve is needed, a missing, incompatible or declined certificate triggers a spherical particle solve on the working grid. Under `envfsc=yes automsk=nu` local stages the NU envelope its source's reference set verifies (from any state's set, as state 1's file), whether or not the NU bundle is reused, so that the first iteration measures its FSC in it; an envelope no set verifies is removed. This costs one particle read and fold. Measuring a windowed external map cannot establish which support its reconstruction used. The matcher prepares its
 Cartesian references from those maps. A compatible recorded NU bundle carries
 its filtered maps, local-resolution map, recorded masks and matching LP into the
 run. Missing or incompatible derivatives use the existing logged FSC-filtered

@@ -539,6 +539,8 @@ contains
         call sigma2_state_digest_text(hash, params%filt_mode)
         call sigma2_state_digest_text(hash, params%ml_reg)
         call sigma2_state_digest_text(hash, params%automsk)
+        ! the iteration's FSC convention shapes the prior, the NU bank and the handoff; envfsc=no keeps its digest
+        if( params%envfsc == 'yes' ) call sigma2_state_digest_text(hash, 'mask-corrected iteration FSC')
         if( params%automsk == 'nu' )then
             ! An old amplitude-masked NU reference is incompatible even with identical envelope settings.
             call sigma2_state_digest_text(hash, 'soft NU cutoffs')

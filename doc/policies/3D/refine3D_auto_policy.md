@@ -29,7 +29,7 @@ the refinement iterations are delegated to `commander_refine3D`.
 - `incrreslim=no`
 
 NU volume filtering is independent of `incrreslim`. Since 2026-09-18 there
-is one NU competition for every workflow: the static ladder `[20,15,12,10,8,6,5,4]` A capped at `fsc/1.5` of the spherical diagnostic pair, with the ML-regularized pair as one more member beside the finest rung, competing with it at zero prior cost once its FSC=0.143 is at or beyond that rung (`ml_reg=yes`; 2026-09-19), and the finest member of the bank as the matching handoff -- the ed36eb4c solve3D machinery, the only NU mechanism since 2026-09-18 ([nonuniform filtering policy](../NU/nonuniform_filtering_policy.md) sections 8, 10, 12). The
+is one NU competition for every workflow: the static ladder `[20,15,12,10,8,6,5,4]` A capped at `fsc/1.5` of the spherical diagnostic pair (its FSC corrected in the iteration's mask under `envfsc=yes`), with the ML-regularized pair as one more member beside the finest rung, competing with it at zero prior cost once its FSC=0.143 is at or beyond that rung (`ml_reg=yes`; 2026-09-19), and the finest member of the bank as the matching handoff -- the ed36eb4c solve3D machinery, the only NU mechanism since 2026-09-18 ([nonuniform filtering policy](../NU/nonuniform_filtering_policy.md) sections 8, 10, 12). The
 `nu_refine=yes` shell walk that refine3D_auto used until 2026-09-16, and
 the generated dense ladder that replaced it until 2026-09-18, are gone.
 Bootstrap NU filtering never uses the generic parsed
@@ -61,7 +61,9 @@ With `automsk=density`, the lagged density envelope supports the
 base and regularized PCG solves. It is generated from low-passed density
 at `envmsklp` and dilated by at least `ENVMSKWIDTH_A_MIN` (7.5 A) by default.
 The bootstrap and subsequent iterations measure FSC from prior-free spherical PCG halves.
-The resolution report records `support=sphere`. `envmsklp` defaults to `ENVMSKLP_DEFAULT` (20 A).
+The resolution report records `support=sphere`. With `envfsc=yes` each refinement iteration corrects that
+curve by phase randomization in its mask and the report names the mask; the startup's curve stays direct
+(below; [automasking policy](automasking_policy.md), "FSC"). `envmsklp` defaults to `ENVMSKLP_DEFAULT` (20 A).
 
 With `automsk=density`, PCG uses the conservative density envelope as solve
 support. NU filtering also uses its soft edge to taper the cutoff field to rung 1.
@@ -87,7 +89,8 @@ half is normalized and soft-sphere masked on its input grid for a quality
 check. At least one FSC shell must reach 0.9 for the pair to be accepted.
 The bootstrap measures the operational FSC from particles on the working
 sphere. Both solves share one particle read and fold when the reference
-uses a density window. Startup reuses that certified FSC for registration.
+uses a density window. Startup reuses that certified FSC for registration. The spherical startup child runs
+with `envfsc=no` and keeps its own direct seed; a certified curve is reused only on the run's mask convention.
 
 With `sigma2_anneal=yes` (the default) refine3D_auto and refine3D_local score
 against the log-smoothed spectra the refinement starts from and reach

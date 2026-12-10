@@ -167,6 +167,9 @@ contains
             &'solve3D_addon on all of them, checked against the simulation truth (poses, map) and the base run',&
             &'simple_test_exec',& ! executable
             &.false., display_name='solve3D Add-On Validation') ! requires sp_project
+        call solve3D_addon%add_input(UI_PARM, 'suite', 'str', 'Run one integration case', &
+            &'all (default) runs the complete gate; nu_final runs only the add-on''s particle final under '//&
+            &'automsk=nu, with and without a cropped last stage', '', .false., '')
         ! add to ui_hash
         call add_ui_program('solve3D_addon', solve3D_addon, tsttab, UI_CATEGORY)
     end subroutine new_solve3D_addon
@@ -198,7 +201,9 @@ contains
             &'simple_test_exec',& ! executable
             &.false., display_name='Continuous Refinement Validation') ! requires sp_project
         call cont_refine3D_1jxy%add_input(UI_PARM, 'suite', 'str', 'Run one integration case', &
-            &'all (default) runs the complete gate; nu_handoff runs only verified NU-bundle continuation', '', .false., '')
+            &'all (default) runs the complete gate; nu_handoff runs only verified NU-bundle continuation; '//&
+            &'envfsc runs the mask-corrected iteration FSC cases. automsk= and envfsc= on the command line set the '//&
+            &'masked stages (e, g, h and the in-place continuation) of the gate', '', .false., '')
         ! add to ui_hash
         call add_ui_program('cont_refine3D_1jxy', cont_refine3D_1jxy, tsttab, UI_CATEGORY)
     end subroutine new_cont_refine3D_1jxy
@@ -292,7 +297,10 @@ contains
             &'simple_test_exec',& ! executable
             &.false., display_name='Continuous Refinement Benchmark') ! requires sp_project
         call cont_refine3D_bench%add_input(UI_PARM, 'suite', 'str', 'Regime', &
-            &'Run one regime: local or capture; list prints them. Default runs both', '', .false., '')
+            &'Run one regime: local or capture; final or final_planted (the particle final on 1JYX at its poses); '//&
+            &'calibration (the iteration FSC corrected in the density and the nu mask against the truth); '//&
+            &'nu_planted (an NU refinement of the planted stack under envfsc=yes); list prints them. '//&
+            &'Default runs both regimes', '', .false., '')
         call cont_refine3D_bench%add_input(UI_PARM, 'objfun', 'str', 'Objective', &
             &'Run one objective: euclid or cc. Default runs both', '', .false., '')
         call cont_refine3D_bench%add_input(UI_PARM, 'nptcls', 'num', 'Particles', &

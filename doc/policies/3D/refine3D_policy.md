@@ -98,8 +98,8 @@ Strategy selection is command-line shaped:
 counter unless supplied by a caller.
 
 Shared-memory `refine3D` currently rejects `continue=yes`. Distributed
-`continue=yes` resumes from project-carried output volumes, FSC files, the
-trailing chains and the sigma mode. It does not depend on the previous
+`continue=yes` resumes from project-carried output volumes, FSC files (a curve only on the run's own
+`envfsc` mask convention), the trailing chains and the sigma mode. It does not depend on the previous
 partitioning: the partial reconstructions of the previous run are transient
 (removed before every round) and are never read on continuation, so no
 partial-file count is checked; a state without particles in a part writes no
@@ -345,7 +345,9 @@ an empty directory. Since
   cropped ML refinement with `automsk=density`, it first reconstructs
   the native-box pair at the default refinement budget. That pair supplies the
   density support for the final solve. The shipped map uses the cold-solve
-  budget (at least five iterations) and its base pair supplies the FSC.
+  budget (at least five iterations) and its base pair supplies the FSC, which its regularized pair takes as
+  prior; under `automsk=nu` that FSC is measured in the last iteration's NU envelope
+  ([final delivery policy](final_delivery_policy.md), sections 2 and 3).
 - The residual pass is not an update (2026-09-27). Before this, the
   shared-memory run finalizer wrote the particle field with the pass's
   sampling bookkeeping: every active particle came back with `updatecnt` + 1,
@@ -387,7 +389,9 @@ Matching references are not masked, by the sphere or by an envelope
 (`automasking_policy.md`, "Reconstruction and reference use"; maintainer,
 2026-12-09): support is provided in the PCG reconstruction step and nowhere
 else. With NU filtering, `automsk=density` uses that envelope to taper the winning cutoff to rung 1.
-`automsk=density` uses density support for global reconstruction. Particle refinement measures FSC directly from the spherical PCG halves.
+`automsk=density` uses density support for global reconstruction. Particle refinement measures FSC directly from the spherical PCG halves;
+with `envfsc=yes` (`automsk=density` or `nu` only) it corrects that curve by phase randomization in the
+iteration's mask, and the corrected curve is the one every consumer below takes (automasking policy, "FSC").
 
 `automsk=density` is accepted with any `filt_mode`. With a nonuniform filter,
 `automsk=nu` adds an evidence envelope for the cutoff field. Assembly writes
@@ -410,7 +414,7 @@ Particle refinement takes its matching bandwidth from the following sources.
 - explicit LP-set `lp`
 - the NU-selected bandwidth recorded with the verified spherical FSC for each
   populated state, taking the finest of those bandwidths
-- the current spherical FSC
+- the current spherical FSC (corrected in the iteration's mask under `envfsc=yes`)
 
 `lpstop` caps the selected matching bandwidth. The crop Nyquist limit caps the
 final Fourier index after the matching policy has selected a candidate range.
@@ -871,7 +875,7 @@ that wide admitted most of the refined set and the first iterations of the
 stage inserted the top of the row's posterior rather than the hot draw,
 three of seven restarts ending the stage a shell behind, 2026-10-30): the
 search cannot leave poses undecided at a scale coarser than its own
-matching limit. Each part reads each state's FSC on disk before its batches
+matching limit. Each part reads each state's FSC on disk (corrected under `envfsc=yes`) before its batches
 (`insert_cone_from_fsc`; no FSC, no cone, the committed pose alone), the
 distributed master reports the cone from the same files after its sample draw
 (`INSERTION CONE`; the owner reports it in shared memory), and the table
@@ -1774,7 +1778,8 @@ continuation source: continuation is from the merged parent.
 with `state=X` or as a sweep. With default settings a local run rebuilds its
 derived products from the half maps rather than staging them. The final
 reconstruction records its map with `filt_mode=none`, so its
-settings digest differs from a nonuniform local refinement's. When the settings
+settings digest differs from a nonuniform local refinement's. The digest also takes `envfsc` when it is
+`yes`, so a set made under one value is not staged by a run under the other. When the settings
 match, local staging copies the recorded density envelope of the producer state.
 
 ### The fill's benchmark counters and particle-frame shifts
@@ -1854,8 +1859,8 @@ When `volrec=yes`, matcher workers publish raw PCG accumulators
   support; the support is recorded in the `<vol>_support.txt` sidecar so
   downstream consumers never mask again (2026-09-09)
 - calculates FSC curves, state resolutions, conical FSC and cFAR on the halves
-  from the prior-free base solve; no mask is applied in the FSC evaluation and no
-  phase-randomization correction
+  from the prior-free base solve; no mask is applied in the FSC evaluation; under `envfsc=yes` the curve is
+  then corrected by phase randomization in the iteration's mask (FSC ownership, below)
 - writes the density window it installed on the reference solve (the envelope at
   low-pass `envmsklp`, default `ENVMSKLP_DEFAULT`, 20 A) as
   `automask3D_stateNN.mrc`. A density-mode NU bootstrap on the sphere also
@@ -1944,9 +1949,19 @@ records only the refine3D-side integration contract:
   an interrupted NU pass, while matching references that require a completed NU handoff still
   require a positive bandwidth. The named fields record the resolved diameter and realized grid
   radius. An omitted or zero CLI `mskdiam` selects the box default before the solve.
+- **Mask-corrected FSC** (`envfsc=yes`, 2026-12-10). Before the spherical pair is released (or on the
+  spherical base pair itself) the master corrects its FSC by `phase_rand_fsc` in the iteration's mask:
+  the base solve's density window, at a bootstrap the density envelope of the pair (built before the FSC;
+  under ML the replay's window too), under `automsk=nu` the previous iteration's NU envelope verified
+  through the reference set of `vol<state>`. The corrected curve is written, certified (`sphere_pcg_v3`
+  names its `mask`), used as the ML prior and for `res0143s`, matching and the report; cFAR stays the
+  spherical pair's. The certificate's convention must match the run's at `refine3D_local` staging,
+  distributed continuation and the spherical startup (which also takes its own direct seed). The startup
+  child runs with `envfsc=no`. A particle final ignores `envfsc`.
 - **Solve support.** `automsk=density` uses the conservative density
   envelope for base and replay. With `automsk=no`, `mskfile` can replace
-  the sphere. The iteration resolution report records `support=sphere`. The diagnostic solve reuses the
+  the sphere. The iteration resolution report records `support=sphere` (and the correction's mask under
+  `envfsc=yes`). The diagnostic solve reuses the
   same kernel and projects the original RHS onto each solve domain. Before either mask source exists, the base
   bootstraps on the sphere and its current pair supplies replay density.
 - **Current exclusions** (hard-errored, not approximated): matrix-free
@@ -2115,8 +2130,8 @@ the map carries the one window of that solve and never a density mask (maintaine
 density or explicit window the average is kept as `recvol_stateSS_sphere.mrc` for standalone `postprocess`.
 
 After assembly, both strategies write one per-state
-`fsc_stateNN_iterNNN.pdf` plot of the ordinary FSC curve. No unmasked, masked
-or phase-randomized FSC files or plots are written.
+`fsc_stateNN_iterNNN.pdf` plot of the iteration's FSC curve (the corrected one under `envfsc=yes`). No
+unmasked, masked or phase-randomized FSC files or plots are written beside it.
 
 On finalization:
 
@@ -2135,7 +2150,7 @@ refinement iteration. Every `calc_final_rec` caller
 applies the shared minimum five-iteration budget to this cold solve. An explicit
 positive residual tolerance may still stop convergence earlier. The iterations'
 display recipe uses a single cutoff at
-the FSC=0.143 of the reconstruction's FSC (the spherical pair's curve), or of the `_even_unfil/_odd_unfil`
+the FSC=0.143 of the reconstruction's FSC (the spherical pair's curve, corrected under `envfsc=yes`), or of the `_even_unfil/_odd_unfil`
 pair beside a map without a reference set computed by postprocess when no file is given, one
 Guinier B-factor of the density-windowed prior-free average on the sphere
 (windowing restored 2026-10-16; see the PCG policy's final-sharpening

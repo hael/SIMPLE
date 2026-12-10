@@ -25,10 +25,21 @@ for the working pairs. `A = (E + O)/2`.
 [0, 1] by more than 1e-6 stops the run, and so does an explicit mask without a voxel above 0.5 (RELION's
 check). An automatic envelope without a voxel above 0.5 is no usable mask (`correction=none_no_mask`).
 
-`M` is the FSC mask and the working solve's support: the base and regularized working pairs
-are solved on `M`, and on the sphere only under `automsk=no` without a `mskfile` and without a usable mask.
+Under `automsk=nu` (without a `mskfile`) `M` is the last refinement's NU envelope instead (2026-12-10, run
+`envfsc`): the `nu_envmask3D_stateSS.mrc` that the reference set of the last refinement volume records, copied to
+`final_nu_envmask3D_stateSS.mrc` before any reconstruction of the final can replace it (the add-on's bootstrap map
+writes its own envelope, its stage-box carry removes it), brought to the final's grid with `read_and_crop` and
+clipped to [0, 1]. The record's `mask_origin` is then `nu_envelope` and `mask_source` names the copy, the envelope
+it copies and its file digest; the copy stays beside the final. A recorded set with a missing or changed
+constituent stops the run; without a recorded envelope `M` is the density envelope (logged).
+
+The working solve's support `W` is the density envelope of `A` (or the `mskfile`): `W = M` but under
+`automsk=nu`, where `M` is the NU envelope and `W` stays the density envelope. The base and regularized working pairs
+are solved on `W`, and on the sphere only under `automsk=no` without a `mskfile` and without a usable `W`.
 `M` never masks a display (maintainer, 2026-12-09): the display's mask is the sphere of `mskdiam` (section 4).
-The final runs no NU filter in its working solve (`filt_mode=none`). Under `automsk` other than `no`, `automask3D_stateSS.mrc` holds the voxels of `M`.
+The final runs no NU filter in its working solve (`filt_mode=none`); `automsk=nu` is accepted without NU filtering
+on the final's own request and on its worker parts. Under `automsk` other than `no`, `automask3D_stateSS.mrc` holds
+the voxels of `W`. `envfsc` plays no part in a final: it selects the iterations' convention only.
 
 ## 3. The four curves
 
@@ -44,10 +55,13 @@ The final runs no NU filter in its working solve (`filt_mode=none`). Under `auto
   above it further out does not move it. The global cutoff `d` is the crossing of `c` at 0.143.
 
 `c` goes to `fsc_stateSS.bin` and its out-segment entry, `res` and `res05`, the displays (weight, `d`, B fit),
-and the ML prior of the regularized working pair when the window on its operators is `M`
-voxel for voxel. On the sphere the prior is the base pair's own curve. The master checks the window against
-`M` before it sets the prior and stops if `c` would go to a pair on another window. The base pair's direct
-crossings and cisTEM's analytic crossing are logged as `FINAL FSC CHECK`, reported and never gated.
+and the ML prior of both regularized working halves, on whatever window they are solved (the sphere included;
+2026-12-10, run `envfsc`: until then the sphere's prior was the base pair's own curve). The master checks the
+window on their operators against the designated support (`W`, or the sphere without one) and stops when they
+differ; the check plays no part in choosing the prior, and its log names the window's, `W`'s and `M`'s digests
+(`FINAL ML PRIOR`). Each regularized half's diagnostics name the digest of the curve its prior took
+(`ml_prior_fsc_digest`). The base pair's direct crossings and cisTEM's analytic crossing are logged as
+`FINAL FSC CHECK`, reported and never gated.
 
 ## 4. The displays
 
@@ -78,7 +92,8 @@ nonzero; B is four times the slope. At 5 Å or coarser B is 0.
 
 Only the final fits B on the FSC-weighted map. The iterations keep their unweighted Guinier fit of the
 density-windowed average (`envelope_guinier_bfac`, `guinier_bfac`): their spherical FSC does not describe the map
-they sharpen, so weighting by it would mis-scale the fit.
+they sharpen, so weighting by it would mis-scale the fit. Under `envfsc=yes` the iteration curve is corrected in
+the iteration's mask, which is not the display's window either; the fit stays unweighted.
 
 ## 6. The output set
 
@@ -95,9 +110,11 @@ The mirrors follow `mirr` as before. A final pass removes every `rec_final_state
 exactly its own set. Nothing is copied from the working set.
 
 The working set keeps its names and readers: `recvol_stateSS.mrc`, `_even`, `_odd`, `_even_unfil`, `_odd_unfil`,
-`_support.txt`, `.provenance`, `fsc_stateSS.bin` (now `c`), `automask3D_stateSS.mrc` (now `M`, under `automsk` other than `no`), the reprojection
-JPEG. The final leaves no `_nu_filt` triplet or `_nu_locres` beside it, and no
-resolution document. `scripts/tools/clean_solve3D_dirs.sh` keeps this set; `scripts/simple_check.py final_rec_cleanup` (fast
+`_support.txt`, `.provenance`, `fsc_stateSS.bin` (now `c`), `automask3D_stateSS.mrc` (now `W`, under `automsk` other than `no`), the reprojection
+JPEG. Under `automsk=nu` the last iteration's `nu_envmask3D_stateSS.mrc` stays (a constituent of its reference set)
+beside the final's copy `final_nu_envmask3D_stateSS.mrc`. The final leaves no `_nu_filt` triplet or `_nu_locres`
+beside it, and no resolution document. `scripts/tools/clean_solve3D_dirs.sh` keeps this set and
+`nu_envmask3D_state??.mrc` (the copy goes with other scratch); `scripts/simple_check.py final_rec_cleanup` (fast
 gate) checks it.
 
 ## 7. The record
@@ -108,9 +125,12 @@ gate) checks it.
 `mask_warning`, `bfac_A2`, `bfac_source`, `bfac_fit_from_A`, `bfac_fit_to_A`, `FSC0.500`, `FSC0.143`) and the
 columns `frequency_A^-1`, `resolution_A`, `unmasked`, `masked`, `randomized`, `corrected`, one row per native
 shell. A field that does not apply holds `NA` (`mask` and `mask_origin` hold `none`); the B fields are `NA`
-without displays. The digests are FNV digests of the float32 voxels. `final_fsc_valid` checks the bound files,
-the average, the mask digest, the outcome's `NA` pattern and recomputes every column; an invalid record is not
-published.
+without displays. `mask_origin` is `density_envelope`, `explicit` or `nu_envelope`; the last adds `mask_source`
+(the kept envelope, the envelope it copies, its file digest) and writes `envmsklp_A=NA`. The digests are FNV
+digests of the float32 voxels. `final_fsc_valid` checks the bound files, the average, the mask digest, the
+outcome's `NA` pattern and recomputes every column, and accepts `nu_envelope` only with its source; an invalid
+record is not published. Postprocess, the record's readers and the state sweep's child check reach the origin
+through `final_fsc_valid`.
 
 ## 8. Standalone `postprocess`
 
@@ -144,7 +164,13 @@ maintainer.
 
 - `simple_test_exec test=lib_reconstruction suite=fractional_reconstruction`: the native fixtures (records
   against independent shell sums, planted faults, the window of the working solve, the no-mask fallback), the
-  replay of the displays and its refusals, the output set and its stale names.
+  replay of the displays and its refusals, the output set and its stale names; the `automsk=nu` final after an NU
+  iteration at half the native box (`nu_envelope`, the mask the resampled iteration envelope, the support the
+  density final's `M`, both regularized halves on the recorded curve, the same final under both `envfsc` values),
+  the ML final on the sphere and the `nu` final without a recorded envelope.
+- `test=cont_refine3D_1jxy suite=envfsc`: the `nu` final after `refine3D_local`, in shared memory and over two
+  parts. `test=solve3D_addon suite=nu_final`: an add-on's final measures in its last refinement's envelope, with
+  and without a cropped last stage.
 - `suite=postprocess`: RELION's B fit against a replica, the display recipe on constructed curves.
 - `unit_reconstruction suite=fsc_phase_repeatability`: the corrected FSC, its guards and its seed.
 - `test=cont_refine3D_bench suite=final|final_planted`: the truth and planted-cutoff measurements on the 1JYX
@@ -155,7 +181,9 @@ maintainer.
 | Step | Owner |
 | --- | --- |
 | The final command, one per particle final | `calc_final_rec`, `prep_final_rec_cline` (`src/main/simple_final_rec.f90`) |
+| The kept NU envelope (`automsk=nu`) | `retain_final_nu_envelopes`, `read_final_nu_envelope` (`src/main/volume/simple_final_halfmaps.f90`) |
 | Snapshot, full-box pair, window, working pairs | `rec3D_master_exec`, `solve_final_pairs` (`src/main/strategies/parallelization/simple_rec3D_exec.f90`) |
+| The ML prior's window against the support | `check_final_prior_window` (same file) |
 | Mask, curves, record, validation, set | `simple_final_halfmaps` (`src/main/volume/`) |
 | Corrected FSC | `phase_rand_fsc`, `correct_phase_rand_fsc` (`src/utils/filter/simple_fsc.f90`) |
 | Displays and B | `write_final_displays`, `final_bfac_fit` (`src/main/volume/simple_vol_pproc_policy.f90`) |

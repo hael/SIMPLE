@@ -41,6 +41,7 @@ contains
         call test_sigma2_anneal_defaults()
         call test_cont_view()
         call test_shift_only()
+        call test_envfsc_validation()
         call leave_fixture(saved, root, nfail0)
         ! The constructor must not leave directory globals pointing into the removed fixture.
         if( allocated(CWD_GLOB) ) deallocate(CWD_GLOB)
@@ -183,6 +184,70 @@ contains
         call child%destroy
         call cline%kill
     end subroutine test_shift_only
+
+    !> envfsc=yes needs a mask to correct the FSC in (automsk=density or nu) and, on reconstruct3D, the spherical
+    !! pair of a refinement iteration (sphere_fsc); a worker part only accumulates and takes it as its master does
+    subroutine test_envfsc_validation()
+        use simple_parameters, only: parameters
+        use simple_sp_project, only: sp_project
+        class(cmdline),    allocatable :: cline
+        class(parameters), allocatable :: params
+        class(sp_project), allocatable :: proj
+        type(parameters_child) :: child
+        write(*,'(A)') 'test_envfsc_validation'
+        allocate(cline, params, proj)
+        call base_cline(cline)
+        call params%new(cline, silent=.true.)
+        call assert_true(.not. params%l_envfsc, 'envfsc defaults to no')
+        call cline%set('envfsc', 'yes')
+        call envfsc_case('PARAMETERS_ENVFSC_NO_MASK', FORK_STATUS_FAILED, 'envfsc=yes is refused under automsk=no')
+        call cline%set('automsk', 'tight')
+        call envfsc_case('PARAMETERS_ENVFSC_TIGHT', FORK_STATUS_FAILED, 'envfsc=yes is refused under automsk=tight')
+        call cline%set('automsk', 'density')
+        call envfsc_case('PARAMETERS_ENVFSC_DENSITY', FORK_STATUS_STOPPED, 'envfsc=yes is accepted under automsk=density')
+        call params%new(cline, silent=.true.)
+        call assert_true(params%l_envfsc, 'envfsc=yes sets its flag')
+        call cline%set('automsk',   'nu')
+        call cline%set('filt_mode', 'nonuniform')
+        call envfsc_case('PARAMETERS_ENVFSC_NU', FORK_STATUS_STOPPED, 'envfsc=yes is accepted under automsk=nu')
+        call cline%set('envfsc', 'yess')
+        call envfsc_case('PARAMETERS_ENVFSC_YESS', FORK_STATUS_FAILED, 'envfsc refuses a value other than yes or no')
+        ! reconstruct3D: only the spherical pair a refinement asks for can be corrected
+        call proj%update_projinfo(string('envfsc.simple'))
+        call proj%write(string('envfsc.simple'))
+        call proj%kill
+        call cline%delete('filt_mode')
+        call cline%set('prg',      'reconstruct3D')
+        call cline%set('projfile', 'envfsc.simple')
+        call cline%set('automsk',  'density')
+        call cline%set('envfsc',   'yes')
+        call envfsc_case('PARAMETERS_ENVFSC_STANDALONE', FORK_STATUS_FAILED, &
+            &'a standalone reconstruct3D refuses envfsc=yes')
+        call cline%set('sphere_fsc', 'yes')
+        call envfsc_case('PARAMETERS_ENVFSC_SPHERE_PAIR', FORK_STATUS_STOPPED, &
+            &'a refinement''s reconstruction child takes envfsc=yes with its spherical pair')
+        call cline%delete('sphere_fsc')
+        call cline%set('part',   1)
+        call cline%set('nparts', 2)
+        call envfsc_case('PARAMETERS_ENVFSC_WORKER', FORK_STATUS_STOPPED, 'a reconstruct3D worker part takes envfsc=yes')
+        call cline%delete('part')
+        call cline%delete('nparts')
+        call cline%set('automsk', 'no')
+        call cline%set('envfsc',  'no')
+        call cline%set('sphere_fsc', 'startup')
+        call envfsc_case('PARAMETERS_ENVFSC_STARTUP', FORK_STATUS_STOPPED, &
+            &'the spherical startup child (automsk=no, envfsc=no) validates')
+        call cline%kill
+    contains
+        subroutine envfsc_case( name, expected, label )
+            character(len=*), intent(in) :: name, label
+            integer,          intent(in) :: expected
+            call child%start(name=string(name), cline=cline)
+            call child%await_final_status()
+            call assert_int(expected, child%status(), label)
+            call child%destroy
+        end subroutine envfsc_case
+    end subroutine test_envfsc_validation
 
     !> the command line every test here starts from
     subroutine base_cline( cline )

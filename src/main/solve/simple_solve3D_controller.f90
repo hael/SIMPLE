@@ -667,6 +667,12 @@ contains
             call cline_refine3D%delete('lpstop')
         endif
         call cline_refine3D%set('automsk',                cfg%automsk)
+        ! the mask-corrected FSC needs the stage's mask
+        if( params%l_envfsc .and. cfg%automsk /= 'no' )then
+            call cline_refine3D%set('envfsc',             'yes')
+        else
+            call cline_refine3D%delete('envfsc')
+        endif
         call cline_refine3D%set('envmsklp',               params%envmsklp)
         if( cfg%automsk == 'nu' )then
             call cline_refine3D%set('amsklp', params%amsklp)

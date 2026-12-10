@@ -96,6 +96,7 @@ use simple_volpair_metrics_tester,            only: run_all_volpair_metrics_test
 use simple_test_mask_metrics_fixture_tester,  only: run_all_mask_metrics_tests
 use simple_volpft_symsrch,                    only: run_all_volpft_symsrch_tests
 use simple_fsc_tester,                        only: run_all_fsc_tests
+use simple_halfmap_diagnostics_tester,        only: run_all_halfmap_diagnostics_tests
 use simple_nu_state_filter_tester,            only: test_nu_envelope_fallback, test_density_cutoff_taper
 use simple_nu_filter,                         only: run_all_nu_filter_tests
 use simple_halfmap_enhancer_tester,           only: run_all_halfmap_enhancer_tests
@@ -529,6 +530,7 @@ contains
         call add_suite(s, n, 'mask metrics',              run_all_mask_metrics_tests)
         call add_suite(s, n, 'symmetry axis candidates',  run_all_volpft_symsrch_tests)
         call add_suite(s, n, 'FSC phase repeatability',   run_all_fsc_tests)
+        call add_suite(s, n, 'iteration FSC correction',  run_all_halfmap_diagnostics_tests)
         call add_suite(s, n, 'nonuniform filtering',      run_all_nu_filter_tests)
         call add_suite(s, n, 'NU envelope fallback',      test_nu_envelope_fallback)
         call add_suite(s, n, 'density cutoff taper',      test_density_cutoff_taper)

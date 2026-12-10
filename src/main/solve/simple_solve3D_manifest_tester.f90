@@ -70,7 +70,7 @@ contains
 
     !> a completed eligible solve3D run of nstates over spproj, built the way
     !! exec_solve3D builds it; its artifacts are those spproj registers
-    subroutine make_manifest( man, spproj, nstates, vol1, bundle, nu_stage, gold_std_stage )
+    subroutine make_manifest( man, spproj, nstates, vol1, bundle, nu_stage, gold_std_stage, envfsc )
         type(solve3D_manifest),     intent(inout) :: man
         type(sp_project),           intent(inout) :: spproj
         integer,                    intent(in)    :: nstates
@@ -78,6 +78,7 @@ contains
         character(len=*), optional, intent(in)    :: bundle   !< an add-on's carried bundle manifest
         integer, optional,          intent(in)    :: nu_stage !< the nu_stage given on the run's command line
         integer, optional,          intent(in)    :: gold_std_stage
+        character(len=*), optional, intent(in)    :: envfsc   !< the envfsc given on the run's command line
         type(cmdline) :: cl
         call man%new(RUN_ID, 'solve3D', .true., spproj)
         call man%set_solution(nstates, 'c3', 128, 1.3, 180.)
@@ -96,6 +97,10 @@ contains
         endif
         if( present(nu_stage) ) call cl%set('nu_stage', nu_stage)
         if( present(gold_std_stage) ) call cl%set('gold_std_stage', gold_std_stage)
+        if( present(envfsc) )then
+            call cl%set('automsk', 'density')
+            call cl%set('envfsc',  envfsc)
+        endif
         call cl%set('nthr',        8) ! not a manifest input key
         call man%record_inputs(cl)
         if( present(bundle) )then
@@ -564,6 +569,7 @@ contains
         call assert_false(cl%defined('nthr'), 'a key outside the manifest inputs is not replayed')
         call assert_false(cl%defined('nu_stage'), 'a nu_stage the base run did not give is not replayed')
         call assert_false(cl%defined('gold_std_stage'), 'an ordinary run retains the default gold-standard start stage')
+        call assert_false(cl%defined('envfsc'), 'an envfsc the base run did not give is not replayed')
         call assert_true(manifest_records_input('sigma2_anneal'), 'scoring annealing is a recorded input')
         call assert_false(cl%defined('sigma2_anneal'), 'add-on matching uses the frozen model noise without startup annealing')
         call assert_false(manifest_records_input('inpl_posterior'), 'the in-plane insertion has no key (cone, 2026-11-16)')
@@ -584,6 +590,14 @@ contains
         call make_manifest(man, spproj, 1, gold_std_stage=9)
         call man%replay(cl_nu)
         call assert_int(9, cl_nu%get_iarg('gold_std_stage'), 'a switch deferred beyond the run is replayed')
+        call cl_nu%kill
+        call man%kill
+        call make_manifest(man, spproj, 1, envfsc='yes')
+        call man%replay(cl_nu)
+        call assert_true(manifest_records_input('envfsc'), 'envfsc is a recorded input')
+        call assert_false(manifest_overridable_input('envfsc'), 'envfsc follows the frozen solution')
+        call assert_string_eq('density', cl_nu%get_carg('automsk'), 'the replayed mask comes with the FSC convention')
+        call assert_string_eq('yes', cl_nu%get_carg('envfsc'), 'the iteration FSC convention of the base run is replayed')
         call cl_nu%kill
         call man%kill
         call spproj%kill

@@ -5,7 +5,8 @@ matching bandwidth handoff. The density envelope (`automsk=density`) or the evid
 (`automsk=nu`) softens the selected cutoff field before half-map composition. PCG
 supplies the reconstruction support. The same density window serves
 `automsk=density` and `automsk=nu`. The iteration FSC uses prior-free halves
-solved on the sphere. See the [automasking policy](../3D/automasking_policy.md).
+solved on the sphere; with `envfsc=yes` it is corrected by phase randomization in the iteration's mask, under
+`automsk=nu` the previous iteration's evidence envelope. See the [automasking policy](../3D/automasking_policy.md).
 
 This document records the current nonuniform-filtering contract. It focuses on
 active code paths and should stay aligned with what the implementation does
@@ -15,8 +16,8 @@ today.
 
 Nonuniform filtering is a volume-domain regularization feature. It selects a
 local low-pass limit inside spherical `mskdiam` support and writes NU-filtered
-derived references (`simple_nu_state_filter`, run by the PCG master). Given the spherical iteration pair's FSC=0.143 resolution its
-candidate bank is cut at `fsc/1.5` (section 8). The finest member of the bank,
+derived references (`simple_nu_state_filter`, run by the PCG master). Given the spherical iteration pair's FSC=0.143 resolution
+(corrected under `envfsc=yes`) its candidate bank is cut at `fsc/1.5` (section 8). The finest member of the bank,
 not the finest selected label, is the matching bandwidth handed to later
 iterations (section 12).
 
@@ -83,8 +84,8 @@ matcher otherwise; no reference is masked any more
 filtering and is not offered by the 3D refinement programs.
 
 Global reconstruction uses the density envelope under `automsk=density`.
-In particle refinement the FSC=0.143 resolution of the spherical PCG halves sets the NU
-bank cap and the auxiliary member's admission. The envelope smoothing scale
+In particle refinement the FSC=0.143 resolution of the spherical PCG halves (corrected in the iteration's
+mask under `envfsc=yes`) sets the NU bank cap and the auxiliary member's admission. The envelope smoothing scale
 is `envmsklp` (default 20 A).
 
 In either NU filter mode, `automsk=density` tapers the optimised field with
@@ -131,7 +132,8 @@ the state has been calculated.
 
 For each state, the PCG master then:
 
-1. calculates radial FSC and cFAR from the prior-free spherical halves for particle iterations
+1. calculates radial FSC and cFAR from the prior-free spherical halves for particle iterations and, under
+   `envfsc=yes`, corrects the FSC in the iteration's mask before the halves are released
 2. writes the merged/base state volumes
 3. writes the installed density window as `automask3D_stateNN.mrc` when present.
    A spherical bootstrap running NU with `automsk=density` derives the cutoff
@@ -196,8 +198,8 @@ The NU filter consumes:
 - optionally, an auxiliary even/odd pair (the regularized pair), the finest
   member of the bank
 - optionally, the auxiliary pair's effective resolution in Angstrom
-- optionally, the base pair's FSC=0.143 resolution, which caps the ladder
-  rungs (section 8)
+- optionally, the base pair's FSC=0.143 resolution (as reported: corrected under `envfsc=yes`), which caps
+  the ladder rungs (section 8)
 
 When `ml_reg=yes`, the PCG master uses the `_unfil` even/odd pair as the base NU
 input and passes the ML-regularized even/odd pair as the auxiliary member.
@@ -267,6 +269,11 @@ and merged state volume names. The local-resolution map appends
 
 The `_nu_locres` map stores the effective cutoff in Å. Outside the NU sphere
 it records the coarsest cutoff for tapered fields and zero for untapered fields.
+
+Under `automsk=nu` the step also writes the evidence envelope it tapered with, `nu_envmask3D_stateNN.mrc`
+(`refine3D_nu_envmask_fname`), recorded in the reference set of the state's volume. Beyond the taper it is,
+never as a window, the next iteration's FSC mask under `envfsc=yes` and, kept as
+`final_nu_envmask3D_stateNN.mrc`, a particle final's FSC mask; `clean_solve3D_dirs.sh` keeps it.
 
 Base even/odd and merged volumes remain the primary reconstruction outputs.
 NU-filtered products are derived references and diagnostics. A particle final
@@ -365,8 +372,8 @@ PCG solved on the sphere, so it carries one window and never a density mask
 ([automasking policy](../3D/automasking_policy.md), "Four roles, one window
 each"). Earlier iteration displays are read as written.
 
-A particle final solves on its own mask and runs no NU filter
-([final delivery policy](../3D/final_delivery_policy.md)). See the
+A particle final solves on its density support and runs no NU filter; under `automsk=nu` it measures its FSC
+in the last iteration's evidence envelope ([final delivery policy](../3D/final_delivery_policy.md)). See the
 [automasking policy](../3D/automasking_policy.md).
 
 The auxiliary pair, if supplied and at or beyond the ladder's finest rung,
@@ -484,9 +491,12 @@ by the density envelope: the references carry the support of their PCG solve
 
 ## 12. Half-Map FSC and Matching-Bandwidth Handoff
 
-During particle refinement, the radial FSC comes directly from the spherical cold solve before NU filtering.
+During particle refinement, the radial FSC comes directly from the spherical cold solve before NU filtering;
+under `envfsc=yes` it is corrected in the iteration's mask first, so the bank cap, the auxiliary admission
+and the handoff below follow the corrected curve.
 
-The iteration writes `fsc_stateNN.bin` with its `.sphere` provenance and a text resolution report.
+The iteration writes `fsc_stateNN.bin` with its `.sphere` provenance (`sphere_pcg_v3`, naming the mask the
+curve was corrected in, `none` under `envfsc=no`) and a text resolution report.
 
 FSC estimation and NU filtering have separate bandwidth roles. The FSC
 enters the bank as its cap (`fsc/1.5`, section 8) and as the auxiliary
@@ -595,7 +605,8 @@ fractional updates and trailing reconstruction are unchanged. No new planned
 stage ceiling is imposed; explicit user `lpstop` still applies.
 
 `solve3D` defaults to spherical support throughout. A requested automask takes
-effect from stage 7, and the final reconstruction inherits the last stage’s mode
+effect from stage 7, and the final reconstruction inherits the last stage’s mode (under `automsk=nu` its FSC
+mask is the last stage's evidence envelope)
 ([final delivery policy](../3D/final_delivery_policy.md)). Default multi-state runs stop at
 stage 5, their first NU stage; extending them preserves LP-set matching.
 The manifest records the gold-standard start-stage override for add-on replay.

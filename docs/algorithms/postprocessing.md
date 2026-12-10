@@ -84,7 +84,9 @@ The last all-particle reconstruction of `refine3D`, `refine3D_auto`, `refine3D_l
    `_odd.mrc`, unmasked, unsharpened and unfiltered.
 2. **One mask.** $M$ is the density envelope of $A$ (or the explicit `mskfile`),
    delivered as `_mask.mrc`. It is the FSC mask and the support of the shipped
-   reconstruction. It never masks the display.
+   reconstruction. Under `automsk=nu` $M$ is the last refinement iteration's NU
+   evidence envelope, kept before the final as `final_nu_envmask3D_stateSS.mrc`,
+   and the support stays the density envelope. It never masks the display.
 3. **The corrected FSC.** The FSC of $M E$ and $M O$ is corrected for the
    correlation the mask adds by randomizing the phases of both halves beyond the
    first shell where the unmasked FSC falls below 0.8, with RELION's formula
@@ -114,15 +116,17 @@ A final map follows the field's standard: the mask, the corrected curve, the
 weight and the B-factor fit are RELION's. The written display differs in its
 mask: the sphere, not $M$. Only the final
 fits B on the FSC-weighted map. The iterations keep the unweighted fit inside the
-density envelope: their FSC is measured on a sphere and does not describe the map
-they sharpen.
+density envelope: their FSC is measured on a sphere (and, with `envfsc=yes`,
+corrected in the iteration's mask, which is not the display's window either) and
+does not describe the map they sharpen.
 
 The density envelope of step 2 answers *where to estimate sharpening*. It is
 a window of the estimate, never a mask of the display: the display shows
 everything inside the sphere, so an envelope's boundary is not imprinted on
 the map you inspect. Under `automsk=density` the reference of an iteration is
 solved on the density envelope, and the same observations are also solved on the
-sphere: that spherical pair gives the iteration's FSC and its display, so the
+sphere: that spherical pair gives the iteration's FSC (corrected in the
+iteration's mask under `envfsc=yes`) and its display, so the
 display does not show the envelope. Every map is windowed exactly once: an
 iteration's display by the sphere of its reconstruction, a final map's display
 by the sphere applied to its full-box average. The envelope the reference was

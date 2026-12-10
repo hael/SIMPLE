@@ -126,7 +126,7 @@ independent enough for the FSC-derived signal prior to mean something. From
 stage 6 the reference bandwidth may become spatially varying
 ([nonuniform filtering](nonuniform_filtering.md)). From stage 7, requested automasking puts
 the global PCG solve on the density envelope (`automsk=density` or `automsk=nu`). During NU filtering, the local cutoff tapers across the density envelope for `density` and across the evidence envelope for `nu`. The FSC is measured on
-prior-free halves solved on the sphere. Matching references are never masked: their support is the solve's.
+prior-free halves solved on the sphere (with `envfsc=yes`, corrected in the stage's mask). Matching references are never masked: their support is the solve's.
 
 ## Symmetry
 
@@ -177,8 +177,9 @@ every active particle received a post-split update.
 
 The final reconstruction delivers, for state 1, `rec_final_state01.mrc` (the
 average of the prior-free full-box halves, unmasked, unsharpened and unfiltered),
-the halves `rec_final_state01_even.mrc` and `_odd.mrc`, the density mask
-`_mask.mrc` and `_fsc.tsv`, the phase-randomization-corrected FSC with its unmasked,
+the halves `rec_final_state01_even.mrc` and `_odd.mrc`, the FSC mask
+`_mask.mrc` (the density envelope, or under `automsk=nu` the last stage's NU
+evidence envelope) and `_fsc.tsv`, the phase-randomization-corrected FSC with its unmasked,
 masked and randomized curves. With postprocessing it adds the display
 `_pproc.mrc`, masked by the soft sphere of `mskdiam` and never by the density
 mask, and its requested `_mirr` copy. The shipped working

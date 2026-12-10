@@ -16,6 +16,7 @@ KEEP=(
   'fsc_state??.bin'
   'fsc_state??.bin.sphere'
   'automask3D_state??.mrc'
+  'nu_envmask3D_state??.mrc'
   'recvol_state??.mrc.provenance'
   'recvol_state??.mrc.provenance.pending'
   'recvol_state??.mrc'

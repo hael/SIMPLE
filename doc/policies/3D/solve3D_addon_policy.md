@@ -72,6 +72,8 @@ the solve support and in matching, on the union. The add-on's own manifest
 records the values it ran with, so a chained add-on inherits the override.
 `nu_stage` is a recorded and replayed input: the add-on starts NU filtering at
 the stage its base run did, so its last stage is filtered, or not, as in the base.
+`envfsc` is recorded and replayed too (2026-12-10): the add-on measures its iteration FSC in the convention
+of its base run and refuses the key on its own command line.
 Any other key the UI entry does not accept is refused as not an input.
 
 A superset project without a 2D solution (its `ptcl2D` never searched) runs
@@ -327,6 +329,12 @@ The union is then restored and its maps registered. The pass count is three
 when the stage box is the native box and four when it differs; `addon_diag=yes`
 adds the cohort-only map.
 
+Under `automsk=nu` the shipped map's FSC is measured in the last refinement iteration's NU envelope (final
+delivery policy, section 2). The bootstrap map, filtered, writes its own envelope at the native box and the
+stage-box carry, unfiltered on density support, removes it; so the add-on copies the envelope its last
+refinement's reference set records to `final_nu_envmask3D_stateNN.mrc` before the first pass, and the native
+final reads that copy (`test=solve3D_addon suite=nu_final`, with and without a cropped last stage).
+
 **The carried bundle.** The carried sets, the rows they contain
 (`solve3D_addon_carried_membership.bin`: the state of each row inside the sums,
 zero outside) and the bundle manifest (`solve3D_addon_carried_bundle.txt`) form
@@ -471,6 +479,11 @@ rules:
   union sigma2 state registered, the outputs valid as frozen inputs, both
   bundles, the report, cohort coverage, cohort poses against the truth and the
   union map against the truth and the base map.
+- `solve3D_addon suite=nu_final` (2026-12-10): a small base run and one add-on under `automsk=nu`, with the
+  last stage solved at the native box and cropped below it; the base's and the add-on's shipped finals are
+  valid and measured in the kept NU envelope (`mask_origin=nu_envelope`, the record naming the copy, the
+  final's mask the copy resampled), and the add-on's copy, at the last stage's box, is not the bootstrap map's
+  envelope.
 
 ## 14. Code Map
 

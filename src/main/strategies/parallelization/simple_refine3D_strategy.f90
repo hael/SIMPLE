@@ -17,7 +17,8 @@ use simple_strategy_sigma2,     only: prepare_canonical_sigma_update, prepare_ca
     &report_sigma2_anchor, read_sigma2_bench_counts, commit_sigma2_exec
 use simple_rec3D_exec,          only: rec3D_master_exec, rec3D_master_nthr, &
     &rec_assemble_bench, write_rec_assemble_bench, remove_rec_raw_files
-use simple_halfmap_diagnostics, only: rename_support_provenance, spherical_fsc_valid
+use simple_halfmap_diagnostics, only: rename_support_provenance, spherical_fsc_valid, iteration_fsc_convention, &
+    &fsc_conventions_match
 use simple_syslib,              only: get_peak_rss_bytes
 use simple_strategy3D_cont,     only: check_cont_seeds
 use simple_refine3D_startup,    only: refine3D_startup
@@ -302,7 +303,9 @@ contains
         type(string)          :: staged_fsc, stale, bases(3), source_sphere, staged_sphere
         real                  :: source_smpd, align_lp
         character(len=STDLEN) :: message
+        character(len=8)      :: recorded, requested
         integer               :: n, dims(3), i
+        logical               :: l_fsc
         source_vol = reference%get_anchor()
         source_even = add2fbody(source_vol, MRC_EXT, '_even')
         source_odd  = add2fbody(source_vol, MRC_EXT, '_odd')
@@ -353,7 +356,11 @@ contains
         source_smpd = find_img_smpd(source_vol)
         reused_derivatives = .false.
         staged_fsc = refine3D_fsc_fname(1)
-        if( spherical_fsc_valid(source_fsc_fname,1,dims(1),source_smpd,params%mskdiam) )then
+        requested  = iteration_fsc_convention(params%l_envfsc, params%automsk)
+        l_fsc = spherical_fsc_valid(source_fsc_fname,1,dims(1),source_smpd,params%mskdiam,fsc_mask=recorded)
+        ! a completed measurement serves only a run on its own mask convention
+        if( l_fsc ) l_fsc = fsc_conventions_match(recorded, requested, .false.)
+        if( l_fsc )then
             if( simple_abspath(source_fsc_fname) /= simple_abspath(staged_fsc,check_exists=.false.) )then
                 call simple_copy_file(source_fsc_fname,staged_fsc)
                 call simple_copy_file(source_fsc_fname//'.sphere',staged_fsc//'.sphere')
@@ -364,7 +371,11 @@ contains
             call del_file(staged_fsc//'.sphere')
             call project%remove_entry_from_osout('fsc',1)
             message = 'startup requires a spherical particle solve'
+            if( len_trim(recorded) > 0 ) message = 'the saved FSC convention ('//trim(recorded)// &
+                &') is not this run''s ('//trim(requested)//')'
         endif
+        ! the producer's verified nu envelope is the first iteration's FSC mask, with or without its NU bundle
+        if( params%l_envfsc .and. params%automsk == 'nu' .and. .not. reused_derivatives ) call stage_nu_envelope()
         if( reused_derivatives )then
             call project%os_ptcl3D%set_all2single('lp', align_lp)
             call project%os_ptcl3D%set_all2single('lp_est', align_lp)
@@ -400,6 +411,23 @@ contains
                 endif
             enddo
         end subroutine stage_pair_variant
+
+        !> the envelope the producer's verified reference set records, beside the staged volume; else none there
+        subroutine stage_nu_envelope()
+            type(string) :: dir, src, dst
+            integer      :: s
+            dst = refine3D_nu_envmask_fname(1)
+            dir = get_fpath(source_vol)
+            if( .not. dir%is_allocated() ) dir = './'
+            do s = 1,size(params%vols)
+                if( .not. reference%contains_file(refine3D_nu_envmask_fname(s)) ) cycle
+                src = dir//refine3D_nu_envmask_fname(s)
+                if( simple_abspath(src) /= simple_abspath(dst, check_exists=.false.) ) call simple_copy_file(src, dst)
+                write(logfhandle,'(A)') '>>> REFINE3D_LOCAL STAGED THE VERIFIED NU ENVELOPE '//src%to_char()
+                return
+            enddo
+            if( file_exists(dst) ) call del_file(dst)
+        end subroutine stage_nu_envelope
 
     end subroutine stage_refine3D_local_references
 
@@ -616,6 +644,7 @@ contains
         real                  :: radius
         logical               :: rebuild,rebuilt_sigma,need_curve
         type(string)          :: curve
+        character(len=8)      :: recorded, requested
         if( params%oritype /= 'ptcl3D' ) return
         need_curve = .not. cline%defined('lp') .or. params%continue == 'yes'
         if( present(require_curve) ) need_curve = need_curve .or. require_curve
@@ -624,9 +653,13 @@ contains
         if( box /= params%box_crop .and. .not. cline%defined('msk_crop') ) &
             &radius = cropped_mask_radius(params%msk,params%box,box)
         rebuild = .false.
+        requested = iteration_fsc_convention(params%l_envfsc, params%automsk)
         do s = 1,params%nstates
             curve = refine3D_fsc_fname(s)
-            if( spherical_fsc_valid(curve,s,box,smpd,params%mskdiam,radius) ) cycle
+            ! a curve on another mask convention is no seed; the run's own direct seed is
+            if( spherical_fsc_valid(curve,s,box,smpd,params%mskdiam,radius,fsc_mask=recorded) )then
+                if( fsc_conventions_match(recorded, requested, .true.) ) cycle
+            endif
             if( .not. need_curve .and. .not. file_exists(curve) ) cycle
             if( project%os_ptcl3D%get_pop(s,'state') == 0 .and. .not. params%l_m_estimator_flex ) cycle
             rebuild = .true.
@@ -639,6 +672,7 @@ contains
         call child%set('sphere_fsc','startup')
         call child%set('mkdir','no')
         call child%set('automsk','no')
+        call child%set('envfsc','no')
         call child%set('objfun',trim(params%objfun))
         call child%set('ml_reg','no')
         call child%set('atm_prior','no')
@@ -1510,6 +1544,7 @@ contains
         real                  :: smpd
         integer               :: state, box
         logical               :: fall_over, vol_defined
+        character(len=8)      :: recorded
         ! deal with #threads for the master process
         call set_master_num_threads(self%nthr_master, string('REFINE3D'))
         ! Local options / flags
@@ -1594,7 +1629,10 @@ contains
                     if( params%oritype == 'ptcl3D' )then
                         call del_file(fsc_file//'.sphere')
                         if( .not. spherical_fsc_valid(prev_refine_path//fsc_file,state,params%box_crop, &
-                            &params%smpd_crop,params%mskdiam,params%msk_crop) ) cycle
+                            &params%smpd_crop,params%mskdiam,params%msk_crop,fsc_mask=recorded) ) cycle
+                        ! a measurement on another mask convention is not continued
+                        if( .not. fsc_conventions_match(recorded, iteration_fsc_convention(params%l_envfsc, &
+                            &params%automsk), .false.) ) cycle
                         call simple_copy_file(prev_refine_path//fsc_file//'.sphere',fsc_file//'.sphere')
                     endif
                     call simple_copy_file(prev_refine_path//fsc_file, fsc_file)

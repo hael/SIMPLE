@@ -1,10 +1,17 @@
 !@descr: portable reference, FSC and accumulator staging checks for the refine3D startup strategy
 submodule (simple_refine3D_strategy) simple_refine3D_strategy_tester
-use simple_image,      only: image
-use simple_test_utils, only: assert_true, assert_false, assert_int, assert_char, enter_fixture, leave_fixture, tests_failed
+use simple_image,          only: image
+use simple_test_utils,     only: assert_true, assert_false, assert_int, assert_char, enter_fixture, leave_fixture, tests_failed
+use simple_forked_process, only: forked_process, FORK_STATUS_STOPPED
 implicit none
 integer, parameter :: BOX  = 16
 real,    parameter :: SMPD = 1.5
+
+!> a process that builds refine3D parameters from its command line and rebuilds the startup FSC from particles
+type, extends(forked_process) :: startup_run
+  contains
+    procedure :: execute => run_spherical_startup
+end type startup_run
 
 contains
 
@@ -17,8 +24,181 @@ contains
         call test_prior_child_scope()
         call test_startup_staging()
         call test_reference_transition()
+        call test_startup_child_envfsc()
+        call test_staging_conventions()
         call leave_fixture(saved, root, nfail0)
     end subroutine run_all_refine3D_staging_tests
+
+    !> A fresh refinement under envfsc=yes rebuilds its startup FSC on the sphere: the reconstruction child
+    !! runs automsk=no, which validation accepts only with envfsc=no
+    subroutine test_startup_child_envfsc()
+        use simple_test_flex_phantom_fixture, only: create_flex_pca_phantom_fixture, build_flex_pca_phantom_project, &
+            &FLEX_PHANTOM_BOX, FLEX_PHANTOM_SMPD, FLEX_PHANTOM_MSKDIAM
+        integer,        parameter   :: NPHANTOM = 40, CROP = 32
+        class(cmdline), allocatable :: cline
+        type(startup_run) :: child
+        type(string)      :: saved, root, truth_a, truth_b, truth_mean, truth_diff, oritab, stack, curve
+        integer           :: status
+        write(*,'(A)') 'test_startup_child_envfsc'
+        allocate(cline)
+        call simple_getcwd(saved)
+        call simple_mkdir(string('startup_envfsc'))
+        call simple_chdir(string('startup_envfsc'), status)
+        call simple_getcwd(root)
+        call create_flex_pca_phantom_fixture(root, 1, truth_a, truth_b, truth_mean, truth_diff, oritab, stack, &
+            &nptcls=NPHANTOM)
+        call build_flex_pca_phantom_project(root//'/phantom.simple', stack, oritab, nptcls=NPHANTOM)
+        call cline%set('prg',        'refine3D')
+        call cline%set('projfile',   'phantom.simple')
+        call cline%set('mkdir',      'no')
+        call cline%set('oritype',    'ptcl3D')
+        call cline%set('pgrp',       'c1')
+        call cline%set('nstates',    1)
+        call cline%set('nthr',       1)
+        call cline%set('mskdiam',    FLEX_PHANTOM_MSKDIAM)
+        call cline%set('box_crop',   CROP)
+        call cline%set('objfun',     'cc')
+        call cline%set('maxits_rec', 2)
+        call cline%set('automsk',    'density')
+        call cline%set('envfsc',     'yes')
+        call child%start(name=string('STARTUP_ENVFSC'), cline=cline)
+        call child%await_final_status()
+        call assert_int(FORK_STATUS_STOPPED, child%status(), 'envfsc=yes: the spherical startup child validates and runs')
+        call child%destroy
+        curve = refine3D_fsc_fname(1)
+        call assert_true(spherical_fsc_valid(curve, 1, CROP, FLEX_PHANTOM_SMPD*real(FLEX_PHANTOM_BOX)/real(CROP), &
+            &FLEX_PHANTOM_MSKDIAM), 'envfsc=yes: the startup FSC is the certified spherical curve')
+        call cline%kill
+        call simple_chdir(saved, status)
+    end subroutine test_startup_child_envfsc
+
+    !> Local staging reuses a saved FSC only on the run's own mask convention: a direct certificate (a legacy one
+    !! included) serves envfsc=no, a masked one (a guarded outcome records its mask too) only that mask; the producer's
+    !! verified nu envelope is staged even when its FSC is declined, and an unverified one is removed
+    subroutine test_staging_conventions()
+        use simple_halfmap_diagnostics, only: certify_spherical_fsc
+        use simple_refine3D_provenance, only: begin_reference_set, publish_reference_set, refine3D_provenance
+        use simple_sigma2_state_file,   only: sigma2_state_digest_file
+        use simple_file_digest,         only: file_digest
+        class(parameters), allocatable :: params
+        class(sp_project), allocatable :: project
+        class(image),      allocatable :: volume
+        type(refine3D_provenance) :: record
+        type(string)              :: merged, halves(2), fsc, target, staged_envelope, nu_products(5)
+        character(len=256)        :: message
+        integer                   :: i, unit
+        logical                   :: reused
+        write(*,'(A)') 'test_staging_conventions'
+        allocate(params, project, volume)
+        params%projfile     = 'conventions_not_written.simple'
+        params%oritype      = 'ptcl3D'
+        params%box_crop     = BOX
+        params%smpd_crop    = SMPD
+        params%mskdiam      = 16.
+        params%l_nonuniform = .false.
+        params%l_ml_reg     = .false.
+        merged    = 'conv_ref.mrc'
+        halves(1) = 'conv_ref_even.mrc'
+        halves(2) = 'conv_ref_odd.mrc'
+        fsc       = 'conv_fsc.bin'
+        call volume%new([BOX,BOX,BOX], SMPD)
+        call volume%set_rmat_at(2, 2, 2, 1.)
+        call volume%write(merged)
+        call volume%write(halves(1))
+        call volume%write(halves(2))
+        call arr2file([(1. - real(i)/real(BOX), i=1,BOX/2)], fsc)
+        call project%os_ptcl3D%new(1, is_ptcl=.true.)
+        call staging_case('none',    .false., 'density', .true.,  'a direct certificate serves a direct run')
+        call staging_case('none',    .true.,  'density', .false., 'direct to masked is declined')
+        call staging_case('density', .true.,  'density', .true.,  'a density-corrected FSC serves a density run')
+        call staging_case('density', .false., 'density', .false., 'a masked curve is declined by a direct run')
+        call staging_case('density', .true.,  'nu',      .false., 'density to nu is declined')
+        call staging_case('nu',      .true.,  'density', .false., 'nu to density is declined')
+        call staging_case('nu',      .true.,  'nu',      .true.,  'an nu-corrected FSC serves an nu run')
+        ! a legacy certificate records no mask: a direct measurement
+        call fopen(unit, file=fsc//'.sphere', status='replace', action='write')
+        write(unit,'(A)')    '&SPHERE_PCG_V2'
+        write(unit,'(A)')    ' STATE=1, BOX='//int2str(BOX)//', SMPD=1.5, DIAMETER=16., RADIUS=4., ITERATION=1, NU_HANDOFF=0.,'
+        write(unit,'(A,I0)') ' CURVE_DIGEST=', file_digest(fsc)
+        write(unit,'(A)')    ' /'
+        call fclose(unit)
+        call legacy_case(.false., .true.,  'a legacy direct certificate serves a direct run')
+        call legacy_case(.true.,  .false., 'a legacy direct certificate is declined by a masked run')
+        ! the producer's verified nu envelope (producer state 2) travels without its FSC
+        nu_products(1) = add2fbody(merged,    MRC_EXT, NUFILT_SUFFIX)
+        nu_products(2) = add2fbody(halves(1), MRC_EXT, NUFILT_SUFFIX)
+        nu_products(3) = add2fbody(halves(2), MRC_EXT, NUFILT_SUFFIX)
+        nu_products(4) = add2fbody(merged,    MRC_EXT, NULOCRES_SUFFIX)
+        nu_products(5) = refine3D_nu_envmask_fname(2)
+        do i = 1,size(nu_products)
+            call volume%set_rmat_at(3, 3, 3, real(i))
+            call del_file(nu_products(i))
+            call volume%write(nu_products(i))
+        enddo
+        params%l_nonuniform = .true.
+        params%automsk      = 'nu'
+        params%envfsc       = 'no'
+        params%l_envfsc     = .false.
+        call certify_spherical_fsc(fsc, 1, BOX, SMPD, 16., 1, 4., 'none')
+        call begin_reference_set(merged)
+        call publish_reference_set(params, project, project%os_ptcl3D, 2, merged, halves, fsc, 8.)
+        params%l_nonuniform = .false.
+        params%envfsc       = 'yes'
+        params%l_envfsc     = .true.
+        staged_envelope = refine3D_nu_envmask_fname(1)
+        call del_file(staged_envelope)
+        call record%new(merged, 'reference', message)
+        call stage_refine3D_local_references(params, project, record, fsc, .false., target, reused)
+        call assert_false(project%isthere_in_osout('fsc',1), 'the direct producer''s FSC is declined by an nu run')
+        call assert_true(file_exists(staged_envelope), 'the verified nu envelope is staged without its FSC')
+        if( file_exists(staged_envelope) ) call assert_true(sigma2_state_digest_file(staged_envelope) == &
+            &sigma2_state_digest_file(nu_products(5)), 'the staged envelope is the producer''s, byte for byte')
+        call begin_reference_set(merged)
+        call publish_reference_set(params, project, project%os_ptcl3D, 2, merged, halves, fsc, 8.)
+        call record%new(merged, 'reference', message)
+        call stage_refine3D_local_references(params, project, record, fsc, .false., target, reused)
+        call assert_false(file_exists(staged_envelope), 'an envelope the producer did not record is removed')
+        call record%kill
+        call project%kill()
+        call volume%kill()
+        deallocate(params, project, volume)
+    contains
+        subroutine staging_case( recorded, l_envfsc, automsk, l_expect, label )
+            character(len=*), intent(in) :: recorded, automsk, label
+            logical,          intent(in) :: l_envfsc, l_expect
+            call certify_spherical_fsc(fsc, 1, BOX, SMPD, 16., 1, 4., recorded)
+            call consumer_case(l_envfsc, automsk, l_expect, label)
+        end subroutine staging_case
+
+        subroutine legacy_case( l_envfsc, l_expect, label )
+            logical,          intent(in) :: l_envfsc, l_expect
+            character(len=*), intent(in) :: label
+            call consumer_case(l_envfsc, 'density', l_expect, label)
+        end subroutine legacy_case
+
+        subroutine consumer_case( l_envfsc, automsk, l_expect, label )
+            logical,          intent(in) :: l_envfsc, l_expect
+            character(len=*), intent(in) :: automsk, label
+            params%l_envfsc = l_envfsc
+            params%envfsc   = merge('yes', 'no ', l_envfsc)
+            params%automsk  = automsk
+            call record%new(merged, 'reference', message)
+            call stage_refine3D_local_references(params, project, record, fsc, .false., target, reused)
+            call assert_true(project%isthere_in_osout('fsc',1) .eqv. l_expect, label)
+        end subroutine consumer_case
+    end subroutine test_staging_conventions
+
+    subroutine run_spherical_startup( self, cline )
+        class(startup_run), intent(inout) :: self
+        class(cmdline),     intent(inout) :: cline
+        class(parameters), allocatable :: params
+        class(sp_project), allocatable :: project
+        allocate(params, project)
+        call params%new(cline, silent=.true.)
+        call project%read(params%projfile)
+        call ensure_spherical_startup(params, cline, project, params%box_crop, params%smpd_crop)
+        call project%kill
+    end subroutine run_spherical_startup
 
     !> Reconstruction children must not inherit pose regularization controls.
     subroutine test_prior_child_scope()
@@ -76,11 +256,11 @@ contains
         allocate(fsc(BOX/2),source=1.)
         call arr2file(fsc,fsc_file)
         call assert_false(spherical_fsc_valid(fsc_file,1,BOX,SMPD,16.), 'a legacy curve has no solve provenance')
-        call certify_spherical_fsc(fsc_file,1,BOX,SMPD,16.,1,4.)
+        call certify_spherical_fsc(fsc_file,1,BOX,SMPD,16.,1,4.,'none')
         call assert_true(spherical_fsc_valid(fsc_file,1,BOX,SMPD,16.), 'the certified spherical curve is reusable')
         call assert_false(spherical_fsc_valid(fsc_file,1,BOX,SMPD,16.,require_nu=.true.), &
             &'the published curve is usable before NU finishes and carries no NU handoff')
-        call certify_spherical_fsc(fsc_file,1,BOX,SMPD,16.,1,4.,8.)
+        call certify_spherical_fsc(fsc_file,1,BOX,SMPD,16.,1,4.,'none',8.)
         call assert_true(spherical_fsc_valid(fsc_file,1,BOX,SMPD,16.,4.,.true.,registered_smpd), &
             &'the completed NU handoff is bound to the curve')
         call assert_true(registered_smpd == 8.,'the certificate returns the selected NU bandwidth')
@@ -398,7 +578,7 @@ contains
             type(string) :: curve
             curve = refine3D_fsc_fname(1)
             call arr2file(build%fsc(1,:),curve)
-            call certify_spherical_fsc(curve,1,BOX,SMPD,params%mskdiam,1,params%msk_crop,params%lp)
+            call certify_spherical_fsc(curve,1,BOX,SMPD,params%mskdiam,1,params%msk_crop,'none',params%lp)
             even    = add2fbody(merged, MRC_EXT, '_even')
             odd     = add2fbody(merged, MRC_EXT, '_odd')
             nu_even = add2fbody(even, MRC_EXT, NUFILT_SUFFIX)
