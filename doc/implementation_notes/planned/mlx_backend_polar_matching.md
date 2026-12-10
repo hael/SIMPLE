@@ -1,5 +1,9 @@
 # The MLX backend, first class: the polar calculator's dense fill and shift screen on the GPU through mlx-fortran
 
+Status, 2026-12-10: the third run's work is on master (`5748397c7`). What follows it, the copies made on the
+device, their shared half and the device beside the team's searches, is planned in
+[`mlx_backend_tile_pipeline.md`](mlx_backend_tile_pipeline.md); Phase 6 here stays held.
+
 Names, 2026-12-10 (Hans: "joint_inpl_screen would be a more informative name", "candidate_pool would be better
 than just "pool" which is a term also used in the stream"): the code and the living documents now say *joint
 in-plane screen* for what this note calls the screen or the shift screen, and *candidate pool*, *candidates* and
