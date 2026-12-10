@@ -125,7 +125,7 @@ hold no sticky subset and start trailing at stage 8.
 independent enough for the FSC-derived signal prior to mean something. From
 stage 6 the reference bandwidth may become spatially varying
 ([nonuniform filtering](nonuniform_filtering.md)). From stage 7, requested automasking puts
-the global PCG solve on the density envelope (`automsk=density`). The FSC is measured on
+the global PCG solve on the density envelope (`automsk=density` or `automsk=nu`). During NU filtering, the local cutoff tapers across the density envelope for `density` and across the evidence envelope for `nu`. The FSC is measured on
 prior-free halves solved on the sphere. Matching references are never masked: their support is the solve's.
 
 ## Symmetry

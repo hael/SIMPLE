@@ -49,7 +49,7 @@ Silent ones first: nothing reports these.
   inconsistent (operator masked, RHS not) or unregularised (until `regularize_finalized`). The
   atomic prior needs `end_accum` (stops otherwise).
 - One window per map, installed by PCG (`set_window_sphere`/`set_window_volume`; the shipped map is
-  `window*u`). A density window supports the reference solve and nothing else. A display's source is the
+  `window*u`). With NU filtering, `automsk=density` also uses its weights to taper the local cutoff after optimisation. A display's source is the
   prior-free average PCG solved on the sphere (`sphere_avg` in the master; `<vol>_sphere.mrc` beside a
   reference on another window) and `write_classical_display` applies no mask: never add one, never display a
   map solved on a density window. The one window applied outside PCG is the final display's sphere

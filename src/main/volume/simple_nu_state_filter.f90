@@ -13,12 +13,14 @@ use simple_nu_filter,    only: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filt
     &get_nu_filter_bank_finest_lp, write_nu_local_resolution_map, get_nu_filter_timings
 implicit none
 
+public :: prepare_nu_reference_envelope
 public :: nonuniform_filter_state, nu_state_filter_timings, nu_aux_member
 private
 #include "simple_local_flags.inc"
 
 type nu_state_filter_timings
     real(timer_int_kind) :: filter     = 0.
+    real(timer_int_kind) :: envmask    = 0. !< evidence estimation, taper and writing the applied envelope
     ! the filter's own split (simple_nu_filter, get_nu_filter_timings)
     real(timer_int_kind) :: filtering  = 0.
     real(timer_int_kind) :: objective  = 0.
@@ -37,11 +39,80 @@ contains
         l_use_aux = params%l_ml_reg
     end function nu_aux_member
 
+    !> Taper the optimised cutoffs with the density window or the current pair's evidence envelope.
+    !! In density mode the caller supplies the published PCG window when available. In evidence mode
+    !! only the prior-free pair's actual window can calibrate the solvent null.
+    subroutine prepare_nu_reference_envelope( params, even, odd, fname, density_window )
+        use simple_defs_nu_filter, only: NU_ENV_MIN_COMPONENT_FRACTION, NU_ENV_GROW_A, NU_ENV_EDGE_A
+        use simple_image_msk,      only: image_msk
+        use simple_nu_filter,      only: segment_nu_evidence, taper_nu_cutoffs
+        class(parameters),      intent(in) :: params
+        class(image),           intent(in) :: even, odd
+        class(string),          intent(in) :: fname
+        class(image), optional, intent(in) :: density_window
+        logical, allocatable :: signal(:,:,:)
+        type(image_msk) :: density, envelope
+        type(image)     :: average, core, dilated
+        logical         :: valid
+        integer         :: components, kept
+        real            :: smpd
+        if( params%automsk == 'density' .and. present(density_window) )then
+            call taper_nu_cutoffs(density_window)
+            write(logfhandle,'(A)') log_item('NU CUTOFF ENVELOPE', fname%to_char()//' from density')
+            return
+        endif
+        smpd = even%get_smpd()
+        call average%copy(even)
+        call average%add(odd)
+        call average%mul(0.5)
+        if( present(density_window) )then
+            call density%automask3D(params, average, .false., lp_override=params%envmsklp, l_report=.false., &
+                &core=core, dilated=dilated)
+        else
+            call density%automask3D(params, average, .false., lp_override=params%envmsklp, l_report=.false.)
+        endif
+        call average%kill
+        if( params%automsk == 'density' )then
+            call apply_and_write(density, ' from spherical bootstrap density')
+            call density%kill_bimg
+            return
+        endif
+        call segment_nu_evidence(even, odd, params%nu_msk_sig, params%amsklp, density, core, dilated, signal, valid, density_window)
+        call core%kill
+        call dilated%kill
+        if( valid )then
+            call envelope%envmask3D_from_lmask(signal, smpd, max(1,nint(NU_ENV_GROW_A/smpd)), max(1,nint(NU_ENV_EDGE_A/smpd)), &
+                &NU_ENV_MIN_COMPONENT_FRACTION, .true., components, kept)
+            valid = kept > 0
+        endif
+        if( valid )then
+            call apply_and_write(envelope, ' from half-map evidence')
+        else
+            call apply_and_write(density, ' from density (insufficient NU evidence)')
+        endif
+        call density%kill_bimg
+        call envelope%kill_bimg
+
+    contains
+
+        subroutine apply_and_write( mask, source )
+            class(image),     intent(inout) :: mask
+            character(len=*), intent(in)    :: source
+            call taper_nu_cutoffs(mask)
+            call mask%write(fname, del_if_exists=.true.)
+            call wait_for_closure(fname)
+            write(logfhandle,'(A)') log_item('NU CUTOFF ENVELOPE', fname%to_char()//source)
+        end subroutine apply_and_write
+
+    end subroutine prepare_nu_reference_envelope
+
     !> NU competition for one state on the base pair; the base and ML pairs are both killed here, the ML pair
     !! offered to the bank only when l_use_aux. res0143 caps the bank and is the auxiliary's resolution;
     !! align_lp = finest bank member.
     subroutine nonuniform_filter_state( params, state, vol_base_even, vol_base_odd, &
-        &vol_aux_even, vol_aux_odd, l_use_aux, res0143, volname, eonames, align_lp, timings )
+        &vol_aux_even, vol_aux_odd, l_use_aux, res0143, volname, eonames, align_lp, timings, density_window )
+        use simple_refine3D_fnames,  only: refine3D_nu_envmask_fname
+        use simple_vol_pproc_policy, only: state_envelope_fname
         class(parameters),                       intent(in)    :: params
         integer,                                 intent(in)    :: state
         type(image),                             intent(inout) :: vol_base_even, vol_base_odd
@@ -51,9 +122,11 @@ contains
         class(string),                           intent(in)    :: volname, eonames(2)
         real,                                    intent(out)   :: align_lp
         type(nu_state_filter_timings), optional, intent(inout) :: timings
+        class(image), optional,                  intent(in)    :: density_window
         type(image), allocatable :: nu_aux_even(:), nu_aux_odd(:)
         type(image)             :: vol_even_nu, vol_odd_nu
-        integer(timer_int_kind) :: t_filter
+        type(string)            :: envelope_name
+        integer(timer_int_kind) :: t_filter, t_envmask
         align_lp = 0.
         if( L_BENCH_GLOB ) t_filter = tic()
         ! candidate bank from the base pair (the static ladder cut at
@@ -75,6 +148,16 @@ contains
         call vol_aux_even%kill
         call vol_aux_odd%kill
         call optimize_nu_cutoff_finds()
+        if( params%automsk == 'density' .or. params%automsk == 'nu' )then
+            if( L_BENCH_GLOB .and. present(timings) ) t_envmask = tic()
+            if( params%automsk == 'density' )then
+                envelope_name = state_envelope_fname(state)
+            else
+                envelope_name = refine3D_nu_envmask_fname(state)
+            endif
+            call prepare_nu_reference_envelope(params, vol_base_even, vol_base_odd, envelope_name, density_window)
+            if( L_BENCH_GLOB .and. present(timings) ) timings%envmask = timings%envmask + toc(t_envmask)
+        endif
         call nu_filter_vols(vol_even_nu, vol_odd_nu, vol_base_even, vol_base_odd)
         ! the base pair is filtered again by the composition: released only now
         call vol_base_even%kill

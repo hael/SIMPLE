@@ -162,7 +162,11 @@ contains
             pcts = pcts//cell//' '
         end do
         write(logfhandle,'(A)') log_item('NU LOW-PASS (A)', trim(lps(2:)))
-        write(logfhandle,'(A)') log_item('NU VOXELS (%)', trim(pcts(2:)))
+        if( allocated(soft_labels) )then
+            write(logfhandle,'(A)') log_item('NU WINNERS BEFORE TAPER (%)', trim(pcts(2:)))
+        else
+            write(logfhandle,'(A)') log_item('NU VOXELS (%)', trim(pcts(2:)))
+        endif
         deallocate(counts, percentages)
     end subroutine print_filtmap_lowpass_histogram
 
@@ -331,7 +335,7 @@ contains
     module subroutine get_nu_local_resolution_map( resmap )
         class(image), intent(inout) :: resmap
         real(kind=c_float), pointer :: rmat(:,:,:)
-        real    :: lp_angstrom
+        real    :: lp_angstrom, frac
         integer :: i, j, k, imask, ilabel
         if( .not.allocated(filtmap) ) &
             &THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before get_nu_local_resolution_map')
@@ -340,8 +344,10 @@ contains
         call require_valid_stats_mask(caller='get_nu_local_resolution_map')
         call resmap%new(ldim, smpd, wthreads=.false.)
         call resmap%get_rmat_ptr(rmat)
-        rmat(:ldim(1),:ldim(2),:ldim(3)) = 0.
-        !$omp parallel do schedule(static) default(shared) private(imask,i,j,k,ilabel,lp_angstrom) proc_bind(close)
+        lp_angstrom = 0.
+        if( allocated(soft_labels) ) lp_angstrom = nu_label_lowpass_limit(1)
+        rmat(:ldim(1),:ldim(2),:ldim(3)) = lp_angstrom
+        !$omp parallel do schedule(static) default(shared) private(imask,i,j,k,ilabel,lp_angstrom,frac) proc_bind(close)
         do imask = 1, n_nu_mask
             i = nu_mask_vox(1,imask)
             j = nu_mask_vox(2,imask)
@@ -349,6 +355,12 @@ contains
             ilabel = int(filtmap(i,j,k))
             if( ilabel < 1 .or. ilabel > size(cutoff_finds) ) cycle
             lp_angstrom = nu_label_lowpass_limit(ilabel)
+            if( allocated(soft_labels) )then
+                ilabel = int(soft_labels(imask))
+                frac   = soft_labels(imask) - real(ilabel)
+                lp_angstrom = nu_label_lowpass_limit(ilabel)
+                if( frac > 0. ) lp_angstrom = (1.-frac)*lp_angstrom + frac*nu_label_lowpass_limit(ilabel+1)
+            endif
             if( lp_angstrom <= TINY ) cycle
             rmat(i,j,k) = lp_angstrom
         end do

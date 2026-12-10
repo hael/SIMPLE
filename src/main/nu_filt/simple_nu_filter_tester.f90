@@ -31,6 +31,8 @@ contains
         call test_coarser_region()
         call test_composition_per_label()
         call test_aux_member()
+        call test_nu_evidence_nulls()
+        call test_soft_cutoffs()
         call test_tent_smooth_exact()
         call test_label_field_threads()
     end subroutine run_all_nu_filter_tests
@@ -600,6 +602,150 @@ contains
         end function count_label_diffs
 
     end subroutine test_composition_per_label
+
+    !> Three slabs have known improvements of 0, 4 and 12 over the coarsest candidate.
+    !! The middle slab occupies a majority of the sphere, while the full-weight dilation ring
+    !! contains only the zero slab. Interior probes are beyond the smoothing kernel's reach.
+    subroutine test_nu_evidence_nulls()
+        integer, parameter :: MID = BOX/2
+        type(image) :: even, odd, density, core, dilated, support
+        real(kind=c_float), pointer     :: vox(:,:,:)
+        logical,            allocatable :: signal(:,:,:)
+        logical :: valid
+        integer :: v, i
+        call even%new([BOX,BOX,BOX],SMPD)
+        even = 1.
+        call odd%copy(even)
+        call setup_nu_dmats(even, odd, MSKDIAM, [real ::])
+        raw_dmats_mask = 0.
+        do v = 1,n_nu_mask
+            i = nu_mask_vox(1,v)
+            if( i > MID-12 ) raw_dmats_mask(v,1) = 4.
+            if( i > MID+12 ) raw_dmats_mask(v,1) = 12.
+        enddo
+        call segment_nu_evidence(even, odd, 3., 1., density, core, dilated, signal, valid)
+        call assert_true(valid, 'the observed-sphere null resolves the high-improvement cap')
+        call assert_true(signal(MID+16,MID,MID), '12 exceeds the spherical null of 4')
+        call assert_false(signal(MID,MID,MID), 'the spherical median is background')
+        call assert_false(signal(MID-16,MID,MID), 'zero improvement is background')
+        call density%copy(even)
+        call core%copy(even)
+        call core%get_rmat_ptr(vox)
+        vox(:MID-13,:,:) = 0.
+        call dilated%copy(even)
+        call support%copy(even)
+        call density%get_rmat_ptr(vox)
+        vox(MID+16,MID,MID) = 0.
+        call segment_nu_evidence(even, odd, 3., 1., density, core, dilated, signal, valid, support)
+        call assert_true(valid, 'the full-weight dilation ring supplies a valid solvent null')
+        call assert_true(signal(MID,MID,MID), '4 exceeds the ring null of zero')
+        call assert_false(signal(MID-16,MID,MID), 'the solvent ring stays background')
+        call assert_false(signal(MID+16,MID,MID), 'the constrained domain excludes a high-gain exterior voxel')
+        support = 0.5
+        call segment_nu_evidence(even, odd, 3., 1., density, core, dilated, signal, valid, support)
+        call assert_false(valid, 'a partial-weight PCG window cannot supply the solvent null')
+        raw_dmats_mask = 1.
+        call segment_nu_evidence(even, odd, 3., 1., density, core, dilated, signal, valid)
+        call assert_false(valid, 'identical costs produce no evidence envelope')
+        call cleanup_nu_filter()
+        call even%kill
+        call odd%kill
+        call density%kill
+        call core%kill
+        call dilated%kill
+        call support%kill
+    end subroutine test_nu_evidence_nulls
+
+    !> Five probes through the skirt with a planted finest (ML) winner. The expected references
+    !! come from independent whole-half FFT filters at the two neighbouring bank rungs.
+    subroutine test_soft_cutoffs()
+        real,    parameter :: WEIGHTS(5) = [0., 0.0625, 0.5, 0.9375, 1.]
+        integer, parameter :: LO(5) = [1,1,5,8,9], HI(5) = [1,2,5,9,9]
+        integer, parameter :: MID = BOX/2
+        type(image) :: even, odd, aux_e(1), aux_o(1), envelope, locres, even_nu, odd_nu
+        real(kind=c_float), pointer :: w(:,:,:), field(:,:,:)
+        real    :: lp(9), f
+        integer :: i, nthr_prev, nthr_test, run
+        call make_pair(.true., even, odd)
+        call aux_e(1)%copy(even)
+        call aux_o(1)%copy(odd)
+        call aux_e(1)%mul(0.75)
+        call aux_o(1)%mul(0.5)
+        call setup_nu_dmats(even, odd, MSKDIAM, [4.], aux_e, aux_o)
+        call optimize_nu_cutoff_finds()
+        call assert_int(9, nu_aux_replacement_label, 'soft cutoff fixture admits the ML member')
+        where( nu_lmask ) filtmap = 9
+        call envelope%new([BOX,BOX,BOX], SMPD)
+        call envelope%get_rmat_ptr(w)
+        w = 0.
+        w(MID+1:MID+5,MID,MID) = WEIGHTS
+        do i = 1,8
+            lp(i) = calc_lowpass_lim(cutoff_finds(i), BOX, SMPD)
+        enddo
+        lp(9) = 4.
+        nthr_prev = 1
+        nthr_test = 1
+        !$ nthr_prev = omp_get_max_threads()
+        !$ nthr_test = min(4,omp_get_num_procs())
+        do run = 1,2
+            !$ call omp_set_num_threads(merge(1,nthr_test,run == 1))
+            call taper_nu_cutoffs(envelope)
+            call nu_filter_vols(even_nu, odd_nu, even, odd)
+            call get_nu_local_resolution_map(locres)
+            call locres%get_rmat_ptr(field)
+            call assert_real(lp(1), field(1,1,1), 0., 'the whole background has the coarsest cutoff')
+            do i = 1,size(WEIGHTS)
+                f = merge(0.5, 0., HI(i) /= LO(i))
+                call assert_real((1.-f)*lp(LO(i)) + f*lp(HI(i)), field(MID+i,MID,MID), 1.e-6, &
+                    &'local resolution follows the fractional bank coordinate')
+            enddo
+            call check_half(even, aux_e(1), even_nu)
+            call check_half(odd, aux_o(1), odd_nu)
+        enddo
+        !$ call omp_set_num_threads(nthr_prev)
+        call cleanup_nu_filter()
+        call envelope%kill
+        call locres%kill
+        call even_nu%kill
+        call odd_nu%kill
+        call aux_e(1)%kill
+        call aux_o(1)%kill
+        call even%kill
+        call odd%kill
+
+    contains
+
+        subroutine check_half( src, aux, result )
+            class(image), intent(in) :: src, aux, result
+            real(kind=c_float), pointer :: vox(:,:,:), actual(:,:,:)
+            type(image) :: cand
+            real        :: filters(BOX), edge_mean, values(5,9), expected, fraction
+            integer     :: label, probe
+            do label = 1,9
+                if( label == 9 )then
+                    call aux%get_rmat_ptr(vox)
+                else
+                    call cand%copy(src)
+                    call cand%set_wthreads(.true.)
+                    call cand%taper_edges_vol(nint(COSMSKHALFWIDTH), edge_mean)
+                    call cand%fft
+                    call butterworth_filter(cutoff_finds(label), filters)
+                    call cand%apply_filter(filters)
+                    call cand%ifft
+                    call cand%get_rmat_ptr(vox)
+                endif
+                values(:,label) = vox(MID+1:MID+5,MID,MID)
+            enddo
+            call cand%kill
+            call result%get_rmat_ptr(actual)
+            call assert_true(abs(values(1,1)) > 1.e-5, 'solvent probe has nonzero low-frequency density')
+            do probe = 1,5
+                fraction = merge(0.5, 0., HI(probe) /= LO(probe))
+                expected = (1.-fraction)*values(probe,LO(probe)) + fraction*values(probe,HI(probe))
+                call assert_real(expected, actual(MID+probe,MID,MID), 1.e-5, 'half retains the local filter response')
+            enddo
+        end subroutine check_half
+    end subroutine test_soft_cutoffs
 
     !> an offered ML pair joins the bank only at or beyond the finest rung; in the composed pair the auxiliary
     !! label holds the auxiliary member's voxels and the rungs keep their own filter

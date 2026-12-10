@@ -408,6 +408,7 @@ contains
         use simple_refine3D_provenance, only: refine3D_provenance
         use simple_parameters,          only: parameters
         use simple_string,              only: string
+        use simple_refine3D_fnames,     only: refine3D_nu_envmask_fname
         use simple_defs_fname,          only: MRC_EXT, NUFILT_SUFFIX, NULOCRES_SUFFIX, AUTOMASK_FBODY
         use simple_fileio,              only: add2fbody, get_fpath, simple_copy_file
         use simple_syslib,              only: file_exists, del_file, simple_abspath
@@ -416,7 +417,7 @@ contains
         class(string),              intent(in)  :: staged
         real,                       intent(out) :: align_lp
         character(len=*),           intent(out) :: message
-        type(string) :: volume, sources(5), destinations(5), bases(3), targets(3), name, dir
+        type(string) :: volume, sources(6), destinations(6), bases(3), targets(3), name, dir
         integer      :: producer_state, i, n
         logical      :: valid
         reused = .false.
@@ -446,6 +447,15 @@ contains
         dir = get_fpath(volume)
         if( .not. dir%is_allocated() ) dir = './'
         name = dir//AUTOMASK_FBODY//int2str_pad(producer_state,2)//MRC_EXT
+        if( params%automsk == 'density' .and. .not. reference%contains_file(name) ) return
+        if( params%automsk == 'nu' )then
+            n = n + 1
+            sources(n) = dir//refine3D_nu_envmask_fname(producer_state)
+            destinations(n) = refine3D_nu_envmask_fname(1)
+            if( .not. reference%contains_file(sources(n)) ) return
+        else
+            call del_file(refine3D_nu_envmask_fname(1))
+        endif
         if( reference%contains_file(name) )then
             n = n + 1
             sources(n) = name

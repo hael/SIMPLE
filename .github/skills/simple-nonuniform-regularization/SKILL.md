@@ -43,13 +43,13 @@ reference volumes.
   reintroduce caller-supplied automasks or arbitrary logical support.
 - Active automasking uses density support for iterative PCG. A particle final runs no NU filter in
   its working solve and solves on its own mask (`doc/policies/3D/final_delivery_policy.md`). Calculate FSC from
-  the prior-free base halves. Never mask a matching reference and never let a density envelope fix
-  its NU labels: support is provided in the PCG solve and nowhere else
+  the prior-free spherical halves. PCG supplies the matching reference's support.
+  During NU filtering, taper the cutoff field using the saved density window under `automsk=density` or the evidence envelope under `automsk=nu`
   (`doc/policies/3D/automasking_policy.md`). Check reused masks with `state_mask_is_compatible`.
 - Preserve parity across execution modes by changing the shared
   `nonuniform_filter_state`, not one caller.
 - For assembly of matching references, the filter sequence is
-  `setup_nu_dmats`, `optimize_nu_cutoff_finds`,
+  `setup_nu_dmats`, `optimize_nu_cutoff_finds`, then `prepare_nu_reference_envelope` for `density` or `nu`,
   `nu_filter_vols(vol_even_nu, vol_odd_nu, vol_src_even, vol_src_odd)`, and
   `cleanup_nu_filter`, which releases the module-level allocatables. There is
   no other sequence: no display goes through the filter (`postprocess` writes the
@@ -83,7 +83,7 @@ Describe it as local selection among candidate filtered even/odd pairs:
 - smooth each candidate objective inside spherical support
 - choose the label per voxel coarse to fine, like for like (both costs
   smoothed at the finer candidate's radius)
-- apply ordered-label Potts smoothing, which only coarsens
+- apply ordered-label Potts smoothing, then taper the cutoff field under `automsk=density` or `nu`
 - synthesize filtered even/odd outputs by filtering the source pair again per
   label, then the merged `_nu_filt` volume and the `_nu_locres` diagnostic map
 
@@ -102,7 +102,7 @@ an explicit policy change includes a statistically valid null estimator and a
 memory plan. For automask consumers, keep compatibility checks on dimensions
 and sampling distance and preserve state-specific naming:
 `automask3D_stateNN.mrc` (the density window of the PCG reference solve,
-written by the PCG master, not by the NU state filter).
+written by the PCG master) and `nu_envmask3D_stateNN.mrc` (the envelope applied to the matching cutoff field).
 
 ### Modify filter optimization or performance
 
@@ -155,6 +155,5 @@ Avoid:
 - describing nonuniform filtering as a particle-domain regularizer
 - conflating `filt_mode=nonuniform` with FSC or uniform low-pass filtering
 - implying density automasks define the NU objective domain
-- bringing back `automsk=nu`, `automsk=order` or an NU display: the NU-evidence envelope, the order
-  mask and `_pproc_nu` were removed from the library as not usable (2026-12-09)
+- multiplying a reference by the NU evidence envelope, or using it as PCG support
 - implying `_nu_filt` volumes replace the base reconstruction outputs

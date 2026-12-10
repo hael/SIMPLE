@@ -48,12 +48,13 @@ High-level order for each state in the PCG master:
    of the base pair; with `ml_reg=yes` solve the regularized pair (the
    auxiliary NU member).
 3. Write the shipped halves, the merged state volume and its support sidecar;
-   under `automsk=density` also the density window of the reference solve as
+   under `automsk=density` or `nu` also the density window of the reference solve as
    `automask3D_stateNN.mrc` (the PCG master, not the NU state filter).
 4. `nonuniform_filter_state`:
    - `setup_nu_dmats` on the base pair with `mskdiam` and `fsc_res=res0143`,
      the ML pair offered as the auxiliary member
-   - `optimize_nu_cutoff_finds` (no solvent clamp, no evidence envelope)
+   - `optimize_nu_cutoff_finds` over the sphere
+   - under `automsk=density`, taper the winning bank coordinates with the density window; under `nu`, use the saved evidence envelope
    - `nu_filter_vols` on the base pair, then kill the base
      pair
    - write `_nu_filt` even, odd, merged and `_nu_locres`, unmasked
@@ -80,7 +81,8 @@ support.
 
 Artifacts:
 
-- `automask3D_stateNN.mrc`: the density window of the PCG reference solve
+- `automask3D_stateNN.mrc` records the density window of the PCG reference solve.
+- `nu_envmask3D_stateNN.mrc` records the soft envelope used for the cutoff taper.
 
 ## Numerical Filter Module
 
@@ -95,6 +97,8 @@ Required lifecycle:
 ```fortran
 call setup_nu_dmats(vol_even, vol_odd, mskdiam, aux_resolutions, aux_even, aux_odd, fsc_res=res0143)
 call optimize_nu_cutoff_finds()
+if( params%automsk == 'density' .or. params%automsk == 'nu' ) &
+    call prepare_nu_reference_envelope(params, vol_even, vol_odd, mask_name, density_window)
 call nu_filter_vols(vol_even_nu, vol_odd_nu, vol_src_even, vol_src_odd)
 call cleanup_nu_filter()
 ```
@@ -145,9 +149,9 @@ jumps are penalized with a linear-quadratic hinge.
 `nu_filter_vols`:
 
 - releases the unary bank
-- filters each half of the source pair per label (the coarsest seeds the whole
-  grid) and scatters the voxels by `filtmap`
-- copies auxiliary voxels where the auxiliary label is selected
+- seeds each half with its coarsest filtered volume, then uses the winning label or, under
+  `automsk=density` or `nu`, interpolates neighbouring candidates at the tapered bank coordinate
+- uses each half's own stashed ML volume for the auxiliary member when admitted
 
 The selected labels stay available until `cleanup_nu_filter`.
 

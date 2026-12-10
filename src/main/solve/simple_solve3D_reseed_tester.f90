@@ -170,7 +170,7 @@ contains
         real,             parameter :: P3_LPS(6)      = [8.428571,  8.428571,  15.5,    16., 16.892857, 23.142857]
         real,             parameter :: P4_LPS(6)      = [7.642857,  7.642857,  13.5625, 14., 14.714286, 19.714286]
         real,             parameter :: P5_LPS(6)      = [6.857143,  6.857143,  11.625,  12., 12.535714, 16.285714]
-        character(len=7), parameter :: mask_modes(2)  = [character(len=7) :: 'no', 'density']
+        character(len=7), parameter :: mask_modes(3)  = [character(len=7) :: 'no', 'density', 'nu']
         integer :: saved_nptcls_eff, saved_nstages, nfail0, istage, imode, i
         integer :: saved_logfhandle, log_unit
         write(*,'(A)') 'test_gold_standard_stages'
@@ -386,6 +386,19 @@ contains
                 endif
             enddo
         enddo
+        params%automsk = 'nu'
+        params%nu_stage = 8
+        call set_cline_refine3D(params, 7, 1, .false.)
+        call assert_string_eq('density', cline_refine3D%get_carg('automsk'), 'delayed NU keeps density support at stage 7')
+        call set_cline_refine3D(params, 8, 1, .false.)
+        call assert_string_eq('nu', cline_refine3D%get_carg('automsk'), 'the cutoff envelope starts with the delayed bank')
+        call final_rec_mask_settings(cline_refine3D, final_automsk)
+        call assert_string_eq('density', final_automsk, 'the final inherits the NU stage PCG support')
+        call final_rec_mask_settings(cline_refine3D, final_automsk, cline_refine3D%get_carg('filt_mode'))
+        call assert_string_eq('nu', final_automsk, 'the filtered initial map retains the stage cutoff envelope')
+        call final_rec_mask_settings(cline_refine3D, final_automsk, string('none'))
+        call assert_string_eq('density', final_automsk, 'the unfiltered map retains only the stage PCG support')
+        params%nu_stage = 0
         ! the final reconstruction takes its mask settings from the last stage's command line only: a run
         ! that ends before stage 7 ships unmasked although automsk was requested, one that reaches it masked
         params%automsk   = 'density'

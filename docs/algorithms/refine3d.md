@@ -180,6 +180,8 @@ Support enters refinement in one place, the reconstruction. With
 the previous iteration when it is available; with `automsk=no`, a `mskfile` can
 replace the sphere. The matching references are the solved maps after
 filtering: no mask is applied to them afterwards.
+NU filtering tapers the local cutoff to the coarsest bank member using
+the density envelope under `automsk=density` or the evidence envelope under `automsk=nu`.
 The FSC is always measured on prior-free half-maps solved from the same
 observations on the `mskdiam` sphere.
 

@@ -153,7 +153,7 @@ shifts, state assignments, half assignments, CTF parameters, phase shifts and
 `ctfflag` are read from the project and are never optimized by reconstruction.
 Neither objective weights the shells by a noise spectrum (section 8).
 `mskdiam` supplies the spherical fallback support and `pgrp` is applied by
-coordinate replication. `automsk=density` selects the conservative
+coordinate replication. Both `automsk=density` and `automsk=nu` select the conservative
 density envelope during refinement. A particle final solves on its own mask
 ([final_delivery_policy.md](final_delivery_policy.md)).
 
@@ -380,7 +380,7 @@ sections 8 and 12).
 Solve support is an `automsk` feature (policy 2026-09-06). With `automsk=no`,
 the default in `solve3D`, every PCG solve, base and regularized replay, runs
 on the spherical `mskdiam` support and no density envelope is built. With
-`automsk=density` the conservative density envelope is the support of BOTH the
+`automsk=density` or `automsk=nu` the conservative density envelope is the support of BOTH the
 base solve and the regularized replay. The envelope is made
 from the previous iteration's prior-free average on the sphere (maintainer,
 2026-12-09): the `_sphere` average beside a reference solved on another
@@ -406,8 +406,10 @@ Before any reconstruction-derived density source exists, the base necessarily
 bootstraps on the sphere and its completed pair supplies the conservative
 replay support. No PCG map is multiplied by either mask after reconstruction.
 The PCG master writes the density window it installed on a state's reference
-solve as `automask3D_stateNN.mrc`, for inspection (maintainer, 2026-12-09); a
-reference solved on the sphere has none. With `automsk=no`, an
+solve as `automask3D_stateNN.mrc`. With `automsk=density` and NU filtering,
+assembly uses that envelope to taper the local cutoff. If the bootstrap
+solved only on the sphere, assembly saves the cutoff envelope derived from
+the current prior-free pair under the same name. With `automsk=no`, an
 explicit `mskfile` replaces the sphere for focused reconstruction. The volume support sidecar records `explicit`. Standalone reconstruction reports the
 FSC on that support, solves no pair on the sphere and so writes no display.
 Particle refinement measures its FSC on the sphere, from the spherical pair

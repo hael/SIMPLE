@@ -17,6 +17,8 @@ real,                        allocatable :: norms_mask(:,:)
 real,                        allocatable :: bwfilters(:,:)
 real,                        allocatable :: candidate_coords(:)
 integer(kind=NU_LABEL_KIND), allocatable :: filtmap(:,:,:)
+! Fractional bank coordinate after the evidence taper, in nu_mask_vox order.
+real,                        allocatable :: soft_labels(:)
 integer,                     allocatable :: cutoff_finds(:)
 logical,                     allocatable :: nu_lmask(:,:,:)
 integer,                     allocatable :: nu_mask_vox(:,:)

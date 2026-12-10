@@ -158,6 +158,8 @@ contains
         call refine3D%add_input(UI_MASK, mskdiam, group="mask", visibility=UI_VIS_STANDARD)
         call refine3D%add_input(UI_MASK, automsk_refine3D, group="mask", &
             &visibility=UI_VIS_ADVANCED)
+        call refine3D%add_input(UI_MASK, nu_evidence_lp, group='mask', visibility=UI_VIS_ADVANCED)
+        call refine3D%add_input(UI_MASK, nu_msk_sig, group='mask', visibility=UI_VIS_ADVANCED)
         ! computer controls
         call refine3D%add_input(UI_COMP, nparts, required_override=.false., group="compute", visibility=UI_VIS_STANDARD)
         call refine3D%add_input(UI_COMP, nthr,                              group="compute", visibility=UI_VIS_STANDARD)
@@ -341,6 +343,8 @@ contains
         call prg%add_input(UI_MASK, mskdiam, group="mask", visibility=UI_VIS_STANDARD)
         call prg%add_input(UI_MASK, automsk_refine3D, group="mask", &
             &visibility=UI_VIS_ADVANCED)
+        call prg%add_input(UI_MASK, nu_evidence_lp, group='mask', visibility=UI_VIS_ADVANCED)
+        call prg%add_input(UI_MASK, nu_msk_sig, group='mask', visibility=UI_VIS_ADVANCED)
         ! computer controls
         call prg%add_input(UI_COMP, nparts, group="compute", visibility=UI_VIS_STANDARD)
         call prg%add_input(UI_COMP, nthr, group="compute", visibility=UI_VIS_STANDARD)

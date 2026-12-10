@@ -124,6 +124,26 @@ written by [map postprocessing](postprocessing.md) with one global cutoff; the
 local-resolution map `_nu_locres` shows where the half-maps support finer or
 coarser detail than that cutoff.
 
+### Softening the cutoff outside the molecule
+
+With `filt_mode=nonuniform` or `nonuniform_lpset`, `automsk=density` uses
+the conservative PCG density envelope to taper the selected cutoffs. The
+applied envelope is `automask3D_stateNN.mrc`. On a spherical bootstrap
+without a density window, its source is the current prior-free half-map average.
+
+With `automsk=nu`, PCG uses the same density support. The filter writes a second envelope, `nu_envmask3D_stateNN.mrc`, from the improvement
+in cross-half prediction over the coarsest candidate. The log identifies a
+density-envelope fallback if the evidence is insufficient.
+
+In either mode, where the chosen envelope is zero, each half takes the coarsest filtered version
+of itself. Where it is one, each half keeps its winning candidate. The soft
+edge moves continuously between the corresponding rungs of the filter bank.
+Both halves use the same field, recorded in Å in `_nu_locres`. This keeps
+slowly varying detergent density in the reference while reducing its
+high-frequency contribution during alignment. Rung 1 is nominally 20 Å and snaps to the
+working grid. With the default 100 Å high-pass, detergent can still contribute in
+roughly the 100–20 Å band. The Butterworth response rolls off gradually.
+
 ## High-resolution extension (retired 2026-09-16)
 
 A sequential shell walk (`nu_refine=yes`) used to challenge the frontier of

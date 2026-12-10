@@ -254,7 +254,7 @@ contains
         call fo%kill
     end subroutine read_support_source
 
-    !> automsk=density constrains the global solve to the lag-one density envelope.
+    !> Both density and NU evidence modes constrain the global solve to the lag-one density envelope.
     logical function rec_density_support_enabled( params ) result( l_enabled )
         class(parameters), intent(in) :: params
         l_enabled = trim(params%automsk) .ne. 'no'
@@ -400,7 +400,6 @@ contains
             character(len=*), intent(in) :: provenance_here
             type(reconstructor) :: recop
             type(string)        :: fname
-
             if( L_BENCH_GLOB ) t_ph = tic()
             call recop%new(params%box_crop, params%smpd_crop, REC_LAMBDA)
             if( L_BENCH_GLOB ) rt_setup = rt_setup + toc(t_ph)
@@ -620,7 +619,7 @@ contains
         use simple_frozen_accum,         only: frozen_accum
         use simple_postprocess_strategy, only: write_state_display
         use simple_vol_pproc_policy,     only: remove_display_products, state_envelope_fname
-        use simple_refine3D_fnames,      only: SPHERE_AVG_SUFFIX
+        use simple_refine3D_fnames,      only: SPHERE_AVG_SUFFIX, refine3D_nu_envmask_fname
         type(parameters), target,           intent(inout) :: params
         type(builder),                      intent(inout) :: build
         class(cmdline),                     intent(inout) :: cline
@@ -656,12 +655,14 @@ contains
         integer                          :: state, part, eo, n_even, n_odd, iptcl, istate
         real                             :: n_active_state, n_sampled_state
         integer                          :: rec_master_nthreads, rec_half_nthreads
-        type(image_msk)                  :: state_support_msk, density_mask
-        logical                          :: iteration_fsc, startup_fsc, sphere_replay, certify_curve
-        logical                          :: l_final_snapshot, l_final_prior_c
-        logical                          :: l_state_support, l_base_support_constrained
-        logical                          :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
-        logical                          :: l_shipped_support_constrained, l_final_halfmaps
+        type(image_msk), target :: state_support_msk
+        type(image_msk) :: density_mask
+        class(image), pointer :: nu_density_window
+        logical :: iteration_fsc, startup_fsc, sphere_replay, certify_curve
+        logical :: l_final_snapshot, l_final_prior_c
+        logical :: l_state_support, l_base_support_constrained
+        logical :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
+        logical :: l_shipped_support_constrained, l_final_halfmaps
         ! atm_prior=yes: the prior shared by both half operators, its strength and the products of the current state
         type(rec_atomic_prior), target      :: atm_prior
         real(dp),               allocatable :: atm_c(:,:) !< (natoms,2) amplitudes fitted per half
@@ -1061,11 +1062,17 @@ contains
                 t_state_phase = tic()
                 eonames(1) = fname_even
                 eonames(2) = fname_odd
+                ! Density also uses a bootstrap replay window. Evidence calibration uses the base solve window.
+                nullify(nu_density_window)
+                if( l_base_support_constrained .or. (params%automsk == 'density' .and. l_state_support) ) &
+                    &nu_density_window => state_support_msk
                 call nonuniform_filter_state(params, state, prior_free_even, prior_free_odd, &
                     &regularized_even, regularized_odd, nu_aux_member(params), &
-                    &res0143s(state), fname_vol, eonames, align_lps(state), timings=bt%nu)
+                    &res0143s(state), fname_vol, eonames, align_lps(state), timings=bt%nu, density_window=nu_density_window)
                 time_nu_filter = real(toc(t_state_phase),dp)
             endif
+            ! A final keeps the last matching envelope for inspection at its refinement sampling.
+            if( .not. l_final_halfmaps .and. params%automsk /= 'nu' ) call del_file(refine3D_nu_envmask_fname(state))
             if( certify_curve .and. align_lps(state) > TINY ) &
                 &call certify_spherical_fsc(fname_fsc,state,params%box_crop,params%smpd_crop,params%mskdiam, &
                     &params%which_iter,params%msk_crop,align_lps(state))
@@ -1825,7 +1832,6 @@ contains
             integer(timer_int_kind) :: t_pair
             integer                 :: ikind
             ikind = merge(2, 1, present(fsc_prior))
-
             if( present(fsc_prior) )then
                 ! regularized pair: closed form of the base pair (warm_even/odd
                 ! are the base solutions it is derived from)
@@ -1867,7 +1873,6 @@ contains
             ! with a frozen term: the union's contributors
             n_even_here = even_job%nptcls + even_job%nfrozen
             n_odd_here  = odd_job%nptcls  + odd_job%nfrozen
-
             if( L_BENCH_GLOB ) t_pair = tic()
             if( solve_kind == 'base' .and. sphere_replay .and. even_job%ready .and. odd_job%ready )then
                 ! the same observations on the sphere first: the iteration's FSC and the display's source
@@ -1933,7 +1938,6 @@ contains
                     return
                 endif
             endif
-
             if( L_BENCH_GLOB )then
                 bt%rt_prior_resolve = bt%rt_prior_resolve + toc(t_pair)
                 t_pair = tic()
@@ -1961,7 +1965,6 @@ contains
             real, optional,             intent(in)    :: fsc_prior(:)
             type(image), optional,      intent(in)    :: warm_start
             integer(timer_int_kind) :: t_bench_half
-
             job%state = state_here
             job%eo = eo_here
             job%half = half
@@ -1990,7 +1993,6 @@ contains
             ! an operator kept by a state without a regularized pair is stale (new kills it)
             if( allocated(job%d_raw) ) deallocate(job%d_raw)
             job%l_keep_op = .false.
-
             if( L_BENCH_GLOB ) t_bench_half = tic()
             call job%recop%new(params%box_crop, params%smpd_crop, REC_LAMBDA, &
                 &fft_nthreads=rec_half_nthreads)
@@ -2667,6 +2669,7 @@ contains
         write(fnr,'(a,1x,f0.3)') 'rec_assemble nu filter objective        :', bench%nu%objective
         write(fnr,'(a,1x,f0.3)') 'rec_assemble nu filter optimisation     :', bench%nu%optimise
         write(fnr,'(a,1x,f0.3)') 'rec_assemble nu filter composition      :', bench%nu%compose
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble nu filter envelope         :', bench%nu%envmask
         call write_rec3D_assembly_common(fnr, bench%rt_read + bench%rt_sum, bench%rt_chain, &
             &bench%rt_support + bench%rt_op_setup + sum(bench%rt_finalize) + sum(bench%rt_solve) + &
             &bench%rt_prior_resolve + bench%rt_finish + bench%rt_fsc + bench%rt_map_output, &
@@ -2699,7 +2702,7 @@ contains
                 THROW_WARN('maxits_rec exceeds the production refinement budget (8); appropriate for offline converged solves only')
             endif
         endif
-        if( params%automsk == 'tight' ) THROW_HARD('PCG automsk must be no or density')
+        if( params%automsk == 'tight' ) THROW_HARD('PCG automsk must be no, density or nu')
         if( params%automsk /= 'no' .and. .not. params%mskfile%is_blank() ) &
             &THROW_HARD('An explicit PCG support (mskfile) requires automsk=no')
         if( abs(real(params%box)*params%smpd - real(params%box_crop)*params%smpd_crop) > &

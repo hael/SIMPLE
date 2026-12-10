@@ -9,9 +9,7 @@ Owns `simple_nu_filter` and its submodules: the candidate bank (a static low-pas
 the pair's FSC), mask-packed cross-half costs, coarse-to-fine label selection with ordered-label Potts
 smoothing, per-label filtering of a half pair and local-cutoff output.
 The PCG master uses `nonuniform_filter_state` in `volume/simple_nu_state_filter.f90`. For standalone
-half-map filtering, see `exec_nu_filt3D` in `simple_commanders_resolest.f90`. The filter makes matching
-references only: no display map, no solvent clamp, no evidence envelope and no order mask (removed
-2026-12-09). A state's display is the classical map of its prior-free average on the sphere
+half-map filtering, see `exec_nu_filt3D` in `simple_commanders_resolest.f90`. The filter makes matching references. It tapers their local cutoff using the saved density window under `automsk=density` or the current pair's evidence envelope under `automsk=nu`. A state's display is the classical map of its prior-free average on the sphere
 (`write_state_display`, `strategies/parallelization/simple_postprocess_strategy.f90`).
 
 ## Rules
@@ -19,7 +17,7 @@ references only: no display map, no solvent clamp, no evidence envelope and no o
 Silent ones first: nothing reports these.
 
 - Run one filter sequence per process at a time: `setup_nu_dmats`, `optimize_nu_cutoff_finds`,
-  `nu_filter_vols`, then the statistics, `_nu_locres` and handoff getters, then `cleanup_nu_filter`.
+  `prepare_nu_reference_envelope` under `automsk=density` or `nu`, `nu_filter_vols`, then the statistics, `_nu_locres` and handoff getters, then `cleanup_nu_filter`.
 - `cleanup_nu_filter` after every sequence, on every path: the bank, the label field and the stashed
   auxiliary pair are module state and stay allocated until it runs. The getters read them, so it comes last.
 - The source pair of `nu_filter_vols` stays alive and unchanged from setup to composition: it is
@@ -30,7 +28,7 @@ Silent ones first: nothing reports these.
   retained rung, at that rung's Potts coordinate. The level loop, the Potts cap (a voxel only moves
   coarser) and the handoff (`get_nu_filter_bank_finest_lp`, the last label) depend on that order.
 - The NU domain is the sphere `setup_nu_dmats` builds from `mskdiam`; callers never pass a density
-  mask as support and no density envelope fixes a label. Costs are mask-packed (`nu_mask_vox` order):
+  mask as objective support. The envelope acts after label optimisation. Costs are mask-packed (`nu_mask_vox` order):
   nothing outside the sphere enters the noise level, smoothing or selection; it is composed at the
   coarsest label. Exact zero/zero voxels (a PCG density support) are kept out of the noise level.
 - Units: `lowpass_limits`, `mskdiam`, `fsc_res` in Angstrom; `cutoff_finds`
@@ -48,14 +46,15 @@ Silent ones first: nothing reports these.
 ## Where to start
 
 - `simple_nu_filter.f90`: interfaces, tuning constants and their reasons. Bodies: `_bank` (setup,
-  selection), `_state` (init, cleanup, packing), `_potts`, `_apply`, `_stats`; module state in
+  selection), `_state` (init, cleanup, packing), `_potts`, `_envmask`, `_apply`, `_stats`; module state in
   `simple_nu_filter_vars.f90`. See the [algorithm reference](references/algorithm.md).
 
 ## Tests
 
 - `build/bin/simple_test_exec test=unit_reconstruction suite=nonuniform_filtering` (about 3 s): closed
   form and noise level, the label field of a two-resolution phantom, composition, the auxiliary
-  member's admission and voxels, the tent identity, the label field repeated at every processor.
+  member's admission and voxels, both evidence-null regimes, soft cutoffs, the tent identity and threaded repeats.
+  `suite=nu_envelope_fallback` checks the fallback and bootstrap masks; `suite=density_cutoff_taper` checks both composed halves against Fourier candidates.
 - `build/bin/simple_test_exec test=lib_reconstruction suite=postprocess` checks the display, which this
   folder no longer takes part in: FSC fallback, the half-pair density envelope for Guinier fitting, and a
   particle final's RELION B fit and display recipe.

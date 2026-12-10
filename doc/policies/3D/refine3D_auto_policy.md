@@ -63,18 +63,15 @@ at `envmsklp` and dilated by at least `ENVMSKWIDTH_A_MIN` (7.5 A) by default.
 The bootstrap and subsequent iterations measure FSC from prior-free spherical PCG halves.
 The resolution report records `support=sphere`. `envmsklp` defaults to `ENVMSKLP_DEFAULT` (20 A).
 
-With `automsk=density`, the conservative density envelope is the support of the
-PCG solve and of nothing else (2026-12-09): the NU filter field is not fixed
-outside it and the `_nu_filt` matching references are not multiplied by it.
-The NU-evidence envelope and its logged diagnostic are removed from the library
-(maintainer, 2026-12-09). There is no separate `envref` control.
+With `automsk=density`, PCG uses the conservative density envelope as solve
+support. NU filtering also uses its soft edge to taper the cutoff field to rung 1.
+With `automsk=nu`, PCG uses the same density support. Assembly additionally
+writes the evidence envelope and tapers the matching cutoff field before
+composing the NU references. See the [automasking policy](automasking_policy.md).
 
-`filt_mode` may be overridden to a non-NU mode with `automsk=density` kept
-(2026-09-14): the density envelope then reaches the references through the
-matcher instead of the `_nu_filt` products, and the matching low-pass comes
-from the FSC at `lplim_crit` instead of the NU handoff. Note that with
-`ml_reg=yes` and a non-NU mode the references are the shipped ML-regularized
-pair, unfiltered by the matcher.
+With a non-NU filter, `automsk=density` uses the same PCG support. The
+matching low-pass comes from the FSC at `lplim_crit`. With `ml_reg=yes`
+the matcher takes the shipped ML-regularized pair.
 
 ## 3. Starting Reference
 

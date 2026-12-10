@@ -993,12 +993,12 @@ contains
             if( .not. l_user_nstages ) call cline%set('nstages', solve3D_independent_nstages_default())
             if( .not. l_user_lpstop  ) call cline%set('lpstop',  solve3D_independent_lpstop_default())
         endif
-        ! spherical support, except a requested automsk=density from solve3D_automsk_stage()
+        ! spherical support, except a requested automsk=density or nu from solve3D_automsk_stage()
         if( cline%defined('automsk') )then
             automsk_req = cline%get_carg('automsk')
             select case(automsk_req%to_char())
                 case('no')
-                case('density')
+                case('density','nu')
                     automsk_last_stage = solve3D_nstages()
                     if( cline%defined('nstages') ) automsk_last_stage = min(automsk_last_stage, cline%get_iarg('nstages'))
                     if( automsk_last_stage < solve3D_automsk_stage() )then
@@ -1007,7 +1007,7 @@ contains
                         call cline_entry%set('automsk', 'no') ! the manifest records what the run did
                     endif
                 case DEFAULT
-                    THROW_HARD('solve3D takes automsk=no or density')
+                    THROW_HARD('solve3D takes automsk=no, density or nu')
             end select
             call automsk_req%kill
         endif

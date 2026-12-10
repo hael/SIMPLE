@@ -145,7 +145,7 @@ Stage policy includes:
 - staged NU filtering from `NU_FILTER_STAGE`
 - single-state gold-standard matching from stage 6 by default (`gold_std_stage` overrides the start)
 - spherical support (`automsk=no`), except that a user-given
-  `automsk=density` turns on the density support for PCG in the last two
+  `automsk=density` or `automsk=nu` turns on the density support for PCG in the last two
   stages, 7 and 8 (`AUTOMSK_START_STAGE`; spherical throughout until
   2026-11-20); matching references are never masked (2026-12-09)
 - PCG, the one reconstruction, in every stage; the class-average stages of `cavg_ini` and of
@@ -905,7 +905,7 @@ After symmetry handling, the selected maps are injected back into the staged
 Staged `solve3D` uses the same static-ladder NU competition as
 `refine3D_auto`. Its NU objective and reconstruction support remain spherical
 (`mskdiam`) by default: every stage runs `automsk=no`. A
-user-given `automsk=density` acts in stages 7 and 8. The PCG solve support is the density envelope of the previous
+user-given `automsk=density` or `automsk=nu` acts in stages 7 and 8. When NU filtering is active, `density` tapers the matching cutoff with the density envelope and `nu` uses the evidence envelope. The PCG solve support is the density envelope of the previous
 iteration's prior-free pair (`reconstruct3D_policy.md`, section 3); the
 matching references are not masked (`automasking_policy.md`).
 Add-on registration stays spherical. A run that ends before stage 7 warns and

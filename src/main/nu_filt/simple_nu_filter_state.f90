@@ -168,6 +168,7 @@ contains
     end subroutine load_nu_smooth_norm
 
     module subroutine cleanup_nu_filter
+        if( allocated(soft_labels) ) deallocate(soft_labels)
         call release_nu_filter_unary_storage
         if( allocated(bwfilters)          ) deallocate(bwfilters)
         if( allocated(candidate_coords)   ) deallocate(candidate_coords)

@@ -62,7 +62,7 @@ Names come from `src/defs/simple_refine3D_fnames.f90`; assembly decides when.
 | `<vol>_sphere.mrc` | PCG master, beside a reference on a density or explicit window: the prior-free average on the sphere; removed otherwise and by a final | the next iteration's density support (`read_support_source`; the prior-free pair when absent), `postprocess` (display replay), refine3D_local staging; named in the reference-set record |
 | `<vol>.provenance` (`.pending` while writing) | `begin_/publish_reference_set` | refine3D_local |
 | `_nu_filt`, `_nu_locres` | `nonuniform_filter_state`, diagnostics (a particle final deletes them, `remove_iteration_nu_products`) | matchers, refine3D_local |
-| `automask3D_stateNN` | PCG master: the density window it installed on the reference solve (lag-one envelope, the `ml_reg` bootstrap's, `M` at a final); none when that solve was on the sphere | reference-set record, refine3D_local staging, the final's `vol_msk` |
+| `automask3D_stateNN.mrc` | The PCG master writes the installed density window (lag-one envelope, ML bootstrap replay window, or `M` at a final). When a bootstrap solves only on the sphere, NU filtering with `automsk=density` writes the cutoff envelope derived from the prior-free half-map average. | reference-set record, refine3D_local staging, the final's `vol_msk` |
 | `rec_final_stateNN{,_even,_odd,_mask,_fsc.tsv,_pproc,_pproc_mirr}` | `final_measurement` (`measure`, `stage`), `write_final_displays`, `remove_stale_final_names` | `final_fsc_valid`, the sweep merge, `postprocess_final` |
 
 None of these is registered in the project here: `add_vol2os_out`/`add_fsc2os_out` are called by
@@ -75,8 +75,8 @@ None of these is registered in the project here: `add_vol2os_out`/`add_fsc2os_ou
   native sampling; its own parallel regions, stops inside another) and `simple_wave_multislice`
   (one thread's sweep). Contract: `doc/policies/3D/wave_model_policy.md`.
 - PCG atomicity prior: `simple_rec_atomic_prior` (`atm_prior=yes`, shared by both halves and owned by the caller).
-- `nonuniform_filter_state` writes the `_nu_filt` references unmasked and unclamped and builds no envelope
-  (the density window file is the PCG master's). No reference is masked after its solve.
+- `nonuniform_filter_state` writes the `_nu_filt` references. With `automsk=density` it tapers the cutoff using the density window. Under `automsk=nu` it writes the evidence
+  envelope and tapers the local cutoff before composition. PCG owns the density window and all reference support.
 - `simple_halfmap_enhancer` (local Wiener sharpening, `halfmap_enhance`), `simple_volpair_metrics`
   (two maps of one frame: FSC and band correlation), `simple_vol_pproc_policy` (the classical display,
   which applies no mask, the final's display and B fits, the mask artifact box and sampling check). The dose-series manifest of `fractionate_model` is in `motion/`.

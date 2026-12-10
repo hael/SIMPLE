@@ -159,7 +159,7 @@ contains
         istage = VOL_SUPPLIED_STAGE
     end function solve3D_vol_supplied_stage
 
-    !> first stage of a requested automsk=density
+    !> first stage of a requested automsk=density or nu
     module pure function solve3D_automsk_stage() result(istage)
         integer :: istage
         istage = AUTOMSK_START_STAGE
@@ -466,7 +466,7 @@ contains
         endif
     end subroutine set_refine3D_filtering_policy
 
-    !> spherical support, except a requested automsk=density from
+    !> spherical support, except a requested automsk=density or nu from
     !! AUTOMSK_START_STAGE; the class-average route stays spherical
     subroutine set_refine3D_mask_policy( cfg, params, istage, l_cavgs )
         type(refine3D_stage_cfg), intent(inout) :: cfg
@@ -475,7 +475,10 @@ contains
         logical,                  intent(in)    :: l_cavgs
         cfg%automsk = 'no'
         if( l_cavgs ) return
-        if( istage >= AUTOMSK_START_STAGE ) cfg%automsk = trim(params%automsk)
+        if( istage < AUTOMSK_START_STAGE ) return
+        cfg%automsk = trim(params%automsk)
+        ! A delayed NU bank still uses the requested density support in the preceding PCG solves.
+        if( cfg%automsk == 'nu' .and. cfg%filt_mode == 'none' ) cfg%automsk = 'density'
     end subroutine set_refine3D_mask_policy
 
     subroutine set_refine3D_gold_standard_policy( cfg, params, istage, l_cavgs )
@@ -665,6 +668,10 @@ contains
         endif
         call cline_refine3D%set('automsk',                cfg%automsk)
         call cline_refine3D%set('envmsklp',               params%envmsklp)
+        if( cfg%automsk == 'nu' )then
+            call cline_refine3D%set('amsklp', params%amsklp)
+            call cline_refine3D%set('nu_msk_sig', params%nu_msk_sig)
+        endif
         if( cfg%l_gold_standard )then
             call cline_refine3D%delete('lp')
         else

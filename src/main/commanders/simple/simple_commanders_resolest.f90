@@ -653,7 +653,8 @@ contains
     end subroutine exec_uniform_filter3D
 
     subroutine exec_nu_filt3D(self, cline)
-        use simple_nu_filter, only: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, cleanup_nu_filter, &
+        use simple_nu_state_filter, only: prepare_nu_reference_envelope
+        use simple_nu_filter,       only: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, cleanup_nu_filter, &
             &print_nu_filtmap_lowpass_stats, analyze_filtmap_neighbor_continuity, write_nu_local_resolution_map, NU_DEV_OUTPUT
         class(commander_nu_filt3D), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
@@ -661,6 +662,7 @@ contains
         type(image)      :: even, odd, even_nu, odd_nu
         type(string)     :: even_out, odd_out, avg_out, locres_out
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
+        if( .not. cline%defined('filt_mode') ) call cline%set('filt_mode', 'nonuniform')
         call params%new(cline)
         call odd%new([params%box,params%box,params%box], params%smpd)
         call even%new([params%box,params%box,params%box], params%smpd)
@@ -676,6 +678,8 @@ contains
             avg_out = 'vol_nufilt'//params%ext%to_char()
         endif
         locres_out = add2fbody(avg_out, params%ext, NULOCRES_SUFFIX)
+        if( params%automsk == 'nu' ) call prepare_nu_reference_envelope(params, even, odd, &
+            &add2fbody(avg_out, params%ext, '_nu_envmask'))
         call nu_filter_vols(even_nu, odd_nu, even, odd)
         call print_nu_filtmap_lowpass_stats()
         if( NU_DEV_OUTPUT ) call analyze_filtmap_neighbor_continuity()

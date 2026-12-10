@@ -46,6 +46,7 @@ type, extends(image_bin) :: image_msk
     integer :: binwidth  = 1  !< additional layers to grow
   contains
     procedure          :: automask3D
+    procedure          :: envmask3D_from_lmask
     procedure          :: apply_3Dmask
     procedure          :: estimate_spher_mask_diam
     procedure, private :: automask3D_binarize
@@ -57,7 +58,7 @@ contains
     !! Otsu (or explicit) binarization, largest connected component, spherical
     !! dilation by binwidth layers, outward cosine skirt of edge voxels.
     subroutine automask3D( self, params, vol, l_tight, pix_thres, vol_masked, lp_override, l_report, &
-        &binwidth_override, edge_override )
+        &binwidth_override, edge_override, core, dilated )
         class(image_msk),       intent(inout) :: self
         class(parameters),      intent(in)    :: params
         class(image),           intent(in)    :: vol
@@ -67,6 +68,7 @@ contains
         real, optional,         intent(in)    :: lp_override
         logical, optional,      intent(in)    :: l_report
         integer, optional,      intent(in)    :: binwidth_override, edge_override
+        class(image), optional, intent(inout) :: core, dilated
         logical :: l_rep
         if( vol%is_2d() )THROW_HARD('automask3D is intended for volumes only')
         l_rep = .true.
@@ -88,7 +90,9 @@ contains
         ! segmentation
         call self%automask3D_binarize(params, l_tight, pix_thres, l_report=l_rep)
         ! Morphological growth and soft edge
+        if( present(core) ) call core%copy(self)
         call self%grow_bins(self%binwidth)
+        if( present(dilated) ) call dilated%copy(self)
         call self%cos_edge(self%edge)
         ! optionally mask
         if( present(vol_masked) )then
@@ -131,6 +135,63 @@ contains
         ! destruct
         call vol_filt%kill
     end subroutine estimate_spher_mask_diam
+
+    !> Keep the substantial connected components of the segmentation, fill their holes and soften the boundary.
+    subroutine envmask3D_from_lmask( self, lmask, smpd, binwidth, edge, minvol_frac, l_fill_holes, n_ccs, n_ccs_kept )
+        class(image_msk), intent(inout) :: self
+        logical,          intent(in)    :: lmask(:,:,:)
+        real,             intent(in)    :: smpd
+        integer,          intent(in)    :: binwidth, edge
+        real,             intent(in)    :: minvol_frac
+        logical,          intent(in)    :: l_fill_holes
+        integer,          intent(out)   :: n_ccs, n_ccs_kept
+        integer, allocatable :: ccsizes(:), imat(:,:,:)
+        type(image_bin) :: ccimage
+        integer         :: ldim_l(3), minsz, icc, i, j, k
+        ldim_l = shape(lmask)
+        n_ccs      = 0
+        n_ccs_kept = 0
+        if( ldim_l(3) < 2 ) THROW_HARD('envmask3D_from_lmask is intended for volumes only')
+        if( .not.any(lmask) )then
+            THROW_WARN('empty binary field, no envelope produced; envmask3D_from_lmask')
+            return
+        endif
+        call self%new_bimg(ldim_l, smpd)
+        call self%set_imat(merge(1, 0, lmask))
+        call self%find_ccs(ccimage)
+        ccsizes = ccimage%size_ccs()
+        n_ccs   = size(ccsizes)
+        if( maxval(ccsizes) < 1 )then
+            THROW_WARN('no connected components found; envmask3D_from_lmask')
+            call ccimage%kill_bimg
+            return
+        endif
+        minsz = 1
+        if( minvol_frac > 0. ) minsz = max(1, nint(minvol_frac * real(maxval(ccsizes))))
+        n_ccs_kept = count(ccsizes >= minsz)
+        write(logfhandle,'(A,I7,A,I7,A,I10,A)') '>>> ENVELOPE COMPONENTS: ', n_ccs, ' FOUND, ', &
+            &n_ccs_kept, ' KEPT (min size ', minsz, ' voxels)'
+        call ccimage%get_imat(imat)
+        call ccimage%kill_bimg
+        !$omp parallel do collapse(3) schedule(static) default(shared) private(i,j,k,icc) proc_bind(close)
+        do k = 1, ldim_l(3)
+            do j = 1, ldim_l(2)
+                do i = 1, ldim_l(1)
+                    icc = imat(i,j,k)
+                    if( icc < 1 ) cycle
+                    imat(i,j,k) = merge(1, 0, ccsizes(icc) >= minsz)
+                end do
+            end do
+        end do
+        !$omp end parallel do
+        call self%set_imat(imat)
+        deallocate(ccsizes, imat)
+        ! Hole filling precedes dilation so interior voids are closed exactly rather
+        ! than partially bridged by the grown layers.
+        if( l_fill_holes ) call self%set_edgecc2background
+        if( binwidth > 0 ) call self%grow_bins(binwidth)
+        call self%cos_edge(edge)
+    end subroutine envmask3D_from_lmask
 
     subroutine automask3D_binarize( self, params, l_tight, pix_thres, l_report )
         class(image_msk),  intent(inout) :: self

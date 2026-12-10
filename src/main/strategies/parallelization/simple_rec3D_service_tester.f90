@@ -39,6 +39,13 @@ real,    parameter :: MASS_RELTOL = 1.e-5
 ! beside a weight of one, a weight outside the particle's 95% of energy: it makes no member
 real,    parameter :: W_OUTSIDE   = 0.2
 
+! Observe the filtered bootstrap before the second reconstruction replaces its working products.
+type, extends(commander_rec3D) :: initial_map_probe
+    integer :: calls = 0
+  contains
+    procedure :: execute => observe_initial_map
+end type initial_map_probe
+
 type(string) :: root, truth(NSTATES), oritab, stack
 
 contains
@@ -397,6 +404,26 @@ contains
         call diag%kill
     end subroutine test_final_shell_geometry
 
+    subroutine observe_initial_map( self, cline )
+        use simple_refine3D_fnames, only: refine3D_nu_envmask_fname
+        use simple_syslib,          only: file_exists
+        class(initial_map_probe), intent(inout) :: self
+        class(cmdline),           intent(inout) :: cline
+        self%calls = self%calls + 1
+        if( self%calls == 1 )then
+            call assert_true(cline%get_carg('automsk') == 'nu', 'the filtered bootstrap requests the NU envelope')
+            call assert_true(cline%get_carg('filt_mode') == 'nonuniform', 'the bootstrap inherits the last stage filter')
+            call assert_true(cline%defined('amsklp') .and. cline%defined('nu_msk_sig'), 'bootstrap forwards evidence settings')
+            if( cline%defined('amsklp') ) call assert_true(cline%get_rarg('amsklp') == 6.5, 'stage evidence smoothing survives')
+            if( cline%defined('nu_msk_sig') ) call assert_true(cline%get_rarg('nu_msk_sig') == 2.75, 'stage threshold survives')
+        else
+            call assert_true(cline%get_carg('automsk') == 'density', 'the shipped map keeps density support')
+            call assert_true(cline%get_carg('filt_mode') == 'none', 'the shipped map runs without NU filtering')
+        endif
+        call self%commander_rec3D%execute(cline)
+        if( self%calls == 1 ) call assert_true(file_exists(refine3D_nu_envmask_fname(1)), 'the initial map produced its NU envelope')
+    end subroutine observe_initial_map
+
     !> Native finals after a cropped stage: the sphere route publishes reproducible FSCs and each state's
     !! full-box halves equal an independent all-ones explicit-mask solve; an nu stage's final takes the density
     !! route and leaves none of the last iteration's NU products; the ML bootstrap solves its third pair on density.
@@ -410,12 +437,13 @@ contains
         class(sp_project), allocatable :: project
         class(cmdline),    allocatable :: stage
         class(image),      allocatable :: ones
-        type(commander_rec3D) :: rec
-        type(string)          :: half, stem, stale(4)
-        character(len=2)      :: state_id
-        character(len=16)     :: args(5), support_kind
-        logical               :: constrained, found
-        integer               :: i, state
+        type(initial_map_probe) :: probe
+        type(commander_rec3D)   :: rec
+        type(string)            :: half, stem, stale(4)
+        character(len=2)        :: state_id
+        character(len=16)       :: args(5), support_kind
+        logical                 :: constrained, found
+        integer                 :: i, state
         call make_project('native_final', [(conformer(i),i=1,FLEX_PHANTOM_NPTCLS)])
         allocate(params, project, stage)
         params%pgrp     = 'c1'
@@ -534,6 +562,15 @@ contains
         call assert_true(files_identical(state_map_fname(1,'_odd_unfil'),string('final_odd_unfil.mrc')), &
             &'density final: the base odd half equals the cold solve on the published mask')
         call test_final_decisions(params)
+        call make_project('filtered_initial_map', [(conformer(i),i=1,FLEX_PHANTOM_NPTCLS)])
+        params%box_crop = params%box / 2
+        call stage%set('box_crop', params%box_crop)
+        call stage%set('automsk','nu')
+        call stage%set('filt_mode','nonuniform')
+        call stage%set('amsklp',6.5)
+        call stage%set('nu_msk_sig',2.75)
+        call calc_final_rec(params, project, string('phantom.simple'), stage, probe, .false., CORR_LP, particle_final=.false.)
+        call assert_int(2, probe%calls, 'the cropped ML stage builds an initial map before the shipped map')
         call stage%kill
         call project%kill
     end subroutine test_native_final_support

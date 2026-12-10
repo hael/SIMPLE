@@ -18,7 +18,7 @@ That includes:
 - FSC, cFAR and resolution fields from the prior-free base halves (at a particle
   final the FSC is the corrected curve of the full-box pair, `final_measurement`)
 - merged-volume creation
-- the density window of the reference solve, written as `automask3D_stateNN.mrc`
+- the state's density envelope, written as `automask3D_stateNN.mrc` when used for PCG support or the density-mode NU cutoff taper
 - the state's display, in memory, from the prior-free average on the sphere
   (`write_state_display`)
 - nonuniform filtering (`simple_nu_state_filter`) and the NU matching
@@ -55,25 +55,25 @@ volumes it writes.
 
 - Four roles, never mixed (`automasking_policy.md`, "Four roles, one window
   each"): reconstruction support (the window PCG installs on the reference
-  solve; the only use of a density mask in an iteration), FSC measurement (the
+  solve), FSC measurement (the
   spherical pair in an iteration, `M` on the full-box pair at a final), the
   B-fit envelope (on a copy), the display window (PCG's sphere in an iteration,
   one sphere on the full-box average at a final). No map is tapered twice.
-- `automask3D_stateNN.mrc` is the density window PCG installed on the state's
-  reference solve, written by the PCG master for inspection; an iteration
-  solved on the sphere has none.
+- `automask3D_stateNN.mrc` records the density window installed by PCG when one is available.
+  If a bootstrap solves only on the sphere, NU filtering with `automsk=density` derives a cutoff
+  envelope from the prior-free half-map average and writes it to the same file. The support sidecar
+  records the spherical PCG window.
 - Compatibility is box plus sampling equality, not just dimensions.
 - Nonuniform filtering always uses spherical support from `mskdiam`, constructed
   internally by `setup_nu_dmats`.
-- Under `automsk=density` iterative PCG solves the shipped maps on the lag-one
+- Under `automsk=density` or `nu`, iterative PCG solves the shipped maps on the lag-one
   density envelope and the FSC pair on the sphere; that spherical pair's average
   is also the display's source and the source of the next iteration's envelope,
   kept as `recvol_stateNN_sphere.mrc` for both and for a `postprocess` replay. A standalone `reconstruct3D` on a density or explicit
   window solves no spherical pair: its FSC is its window's and it writes no
-  display. Matching references are never
-  masked, by the sphere or an envelope, and no envelope fixes their NU labels:
-  support is provided in the PCG solve and nowhere else. There is no other
-  automask mode (`nu` and `order` are removed from the library). A particle final solves on its mask `M` (the
+  display. PCG supplies reference support. With NU filtering and `automsk=density`, the density window tapers the matching cutoff. With `automsk=nu`, assembly saves the evidence
+  envelope and uses its soft edge to bring the matching cutoff to the coarsest bank rung.
+  A filtered add-on bootstrap keeps this taper for residual matching. A particle final solves on its mask `M` (the
   density envelope of the full-box average, or the `mskfile`; the sphere only under
   `automsk=no` without one). Focused PCG with an explicit `mskfile` requires `automsk=no`.
 - `automsk=tight` is a real policy value (Otsu tightness) and should not be

@@ -194,6 +194,11 @@ contains
         ! <empty>
         ! filter controls
         ! mask controls
+        call nu_filt3D%add_input(UI_MASK, 'automsk', 'multi', 'NU cutoff envelope', &
+            &'Coarsen the local cutoff outside the NU evidence envelope(nu|no){no}', '', .false., 'no', &
+            &choices=ui_choices([character(len=2) :: 'nu','no']), visibility=UI_VIS_ADVANCED)
+        call nu_filt3D%add_input(UI_MASK, nu_evidence_lp, visibility=UI_VIS_ADVANCED)
+        call nu_filt3D%add_input(UI_MASK, nu_msk_sig, visibility=UI_VIS_ADVANCED)
         call nu_filt3D%add_input(UI_MASK, mskdiam, &
             &visibility=UI_VIS_STANDARD)
         ! computer controls

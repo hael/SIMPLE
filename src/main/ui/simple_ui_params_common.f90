@@ -98,6 +98,8 @@ type(ui_param) :: mirr_proj
 type(ui_param) :: mlx
 type(ui_param) :: nstates
 type(ui_param) :: nthr
+type(ui_param) :: nu_evidence_lp
+type(ui_param) :: nu_msk_sig
 type(ui_param) :: numlen
 type(ui_param) :: nxpatch
 type(ui_param) :: nypatch
@@ -213,9 +215,9 @@ contains
             &choices=ui_choices([character(len=7) :: 'density', 'tight', 'no']))
 
         call automsk_refine3D%set_param('automsk',        'multi',  'Refinement envelope mode', &
-                                       'density solves the maps on the density envelope; the FSC stays spherical and the '//&
-                                       &'matching references are never masked. no = spherical support(density|no){no}', &
-                                       '', .false., 'no', choices=ui_choices([character(len=7) :: 'density', 'no']))
+                                       'density and nu use PCG density support. NU filtering tapers the cutoff with the density envelope '//&
+                                       &'(density) or the evidence envelope (nu). no uses spherical support(density|nu|no){no}', &
+                                       '', .false., 'no', choices=ui_choices([character(len=7) :: 'density', 'nu', 'no']))
 
         call backgr_subtr%set_param(   'backgr_subtr',    'binary', 'Perform micrograph background subtraction(new picker only)', &
                                        'Perform micrograph background subtraction before picking/extraction(yes|no){no}','', .false., 'no', &
@@ -547,6 +549,13 @@ contains
         call nthr%set_param(           'nthr',            'num',    'Number of threads per computing node, give 0 if unsure', &
                                        'Number of shared-memory OpenMP threads with close affinity per partition. Typically the same as the number of logical threads in a socket.', &
                                        '# shared-memory CPU threads', .true., 0.)
+
+        call nu_evidence_lp%set_param('amsklp', 'num', 'NU evidence smoothing limit', &
+            &'Smoothing scale for the NU evidence envelope in Angstroms{8}', 'in Angstroms', .false., 8.)
+
+        call nu_msk_sig%set_param(     'nu_msk_sig',      'num',    'NU envelope mask threshold', &
+                                       'Evidence threshold in MADs above the solvent null; higher gives a tighter mask{3.0}', &
+                                       'in MADs{3.0}', .false., 3.0)
 
         call numlen%set_param(         'numlen',          'num',    'Length of number string', &
                                        'Length of number string', &

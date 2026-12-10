@@ -22,6 +22,7 @@ public :: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, cleanup_nu_f
           get_nu_filter_bank_finest_lp, get_nu_filtmap_finest_selected_lp, get_nu_filter_timings,&
           get_nu_local_resolution_map, write_nu_local_resolution_map, NU_DEV_OUTPUT,&
           NU_ALIGN_LP_MIN_ASSIGNED_PCT, NU_ALIGN_LP_MIN_POPULATED_PCT
+public :: segment_nu_evidence, taper_nu_cutoffs
 public :: run_all_nu_filter_tests
 private
 #include "simple_local_flags.inc"
@@ -69,6 +70,19 @@ real,    parameter :: NU_ALIGN_LP_MIN_POPULATED_PCT    = 1.0
 logical :: NU_DEV_OUTPUT = .false.
 
 interface
+
+    ! In submodule: simple_nu_filter_envmask.f90
+    module subroutine segment_nu_evidence( even, odd, nsigma, lp, density, core, dilated, signal, valid, base_support )
+        class(image),           intent(in)  :: even, odd, density, core, dilated
+        real,                   intent(in)  :: nsigma, lp
+        logical, allocatable,   intent(out) :: signal(:,:,:)
+        logical,                intent(out) :: valid
+        class(image), optional, intent(in)  :: base_support
+    end subroutine segment_nu_evidence
+
+    module subroutine taper_nu_cutoffs( envelope )
+        class(image), intent(in) :: envelope
+    end subroutine taper_nu_cutoffs
 
     ! In submodule: simple_nu_filter_state.f90
     module real function cutoff_find_to_lowpass_limit( icut )
@@ -283,7 +297,7 @@ interface
         logical, optional, intent(in) :: mask(:,:,:)
     end subroutine analyze_filtmap_neighbor_continuity
 
-    !> the label field's low-pass limit per voxel (A) as a volume, zero outside the NU sphere
+    !> the label field's low-pass limit per voxel (A) as a volume. Outside the sphere a tapered field reports the coarsest cutoff
     module subroutine get_nu_local_resolution_map( resmap )
         class(image), intent(inout) :: resmap
     end subroutine get_nu_local_resolution_map

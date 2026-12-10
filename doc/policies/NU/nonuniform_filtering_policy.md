@@ -1,15 +1,11 @@
 # Nonuniform Filtering Policy
 
-The density envelope takes no part in refinement's NU competition and the
-composed matching references are not masked (maintainer, 2026-12-09): support
-is provided in the PCG solve and nowhere else. Under `automsk=density` iterative PCG uses
-density support; a particle final runs no NU filter in its working solve
-([final delivery policy](../3D/final_delivery_policy.md)). The FSC comes from
-prior-free halves solved on the sphere. The NU-evidence envelope, the
-ordered-density mask (`automsk=nu`, `automsk=order`) and the NU display
-(`_pproc_nu`) are removed from the library (maintainer, 2026-12-09): the filter
-produces the matching references, the local-resolution map and the bandwidth
-handoff, in refinement and in `nu_filt3D`. See `3D/automasking_policy.md`.
+The NU filter produces matching references, the local cutoff map and the
+matching bandwidth handoff. The density envelope (`automsk=density`) or the evidence envelope
+(`automsk=nu`) softens the selected cutoff field before half-map composition. PCG
+supplies the reconstruction support. The same density window serves
+`automsk=density` and `automsk=nu`. The iteration FSC uses prior-free halves
+solved on the sphere. See the [automasking policy](../3D/automasking_policy.md).
 
 This document records the current nonuniform-filtering contract. It focuses on
 active code paths and should stay aligned with what the implementation does
@@ -91,14 +87,15 @@ In particle refinement the FSC=0.143 resolution of the spherical PCG halves sets
 bank cap and the auxiliary member's admission. The envelope smoothing scale
 is `envmsklp` (default 20 A).
 
-From 2026-09-13 to 2026-12-09 the conservative density envelope of
-`automsk=density` was the support of the signal model: outside it the filter
-field took the coarsest bank candidate, and the `_nu_filt` references were
-multiplied by the envelope after filtering. Both are removed: under either
-`automsk` the entire spherical `mskdiam` support remains unconstrained, and the
-references carry the support of their PCG solve alone.
-The former `envref`
-parameter has been removed.
+In either NU filter mode, `automsk=density` tapers the optimised field with
+the saved density envelope and `automsk=nu` uses its separate evidence envelope. With an envelope weight $w$
+and winning rung $j$, the applied bank coordinate is $1+w(j-1)$. The two
+neighbouring bank members contribute in proportion to the fractional part.
+The ML candidate participates like the other bank members when admitted.
+`_nu_locres` records the corresponding interpolation in Å and gives the
+actual coarsest bank cutoff everywhere outside the soft boundary. Label
+population diagnostics describe the winners of the spherical competition.
+The global matching bandwidth remains the finest admitted bank member.
 
 ## 3. Ownership
 
@@ -136,12 +133,12 @@ For each state, the PCG master then:
 
 1. calculates radial FSC and cFAR from the prior-free spherical halves for particle iterations
 2. writes the merged/base state volumes
-3. with active automasking, writes the density window it installed on the
-   reference solve as `automask3D_stateNN.mrc` (the NU state filter builds no
-   envelope; maintainer, 2026-12-09)
+3. writes the installed density window as `automask3D_stateNN.mrc` when present.
+   A spherical bootstrap running NU with `automsk=density` derives the cutoff
+   window from the prior-free average if the solve supplied none
 4. configures spherical NU support from `mskdiam`
 5. configures the full static NU candidate bank
-6. optimizes the local filter map
+6. optimizes the local filter map and tapers the cutoffs using the density envelope under `automsk=density` or the saved evidence envelope under `automsk=nu`
 7. writes NU-filtered even, odd, merged, and local-resolution products, with
    no mask applied
 8. records the finest NU bank member as the matching low-pass handoff
@@ -228,8 +225,7 @@ dilated envelope must include temporal recovery guards and a measured memory
 justification. It must not silently weaken this API invariant.
 
 Envelope generation and compatibility remain separate from NU support.
-Standalone `nu_filt3D` therefore exposes `mskdiam`, not `automsk`, for NU
-support.
+Standalone `nu_filt3D` uses `mskdiam` for NU support. With `automsk=nu` it also writes the applied envelope beside the merged output as `*_nu_envmask.mrc`.
 
 The candidate cost is the plain squared cross-half prediction error,
 `C_c(v) = (r1^2 + r2^2) / 2`, with both residuals divided by ONE global noise
@@ -269,8 +265,8 @@ Actual names append `NUFILT_SUFFIX`, currently `_nu_filt`, to the even, odd,
 and merged state volume names. The local-resolution map appends
 `NULOCRES_SUFFIX`, currently `_nu_locres`, to the merged state volume name.
 
-The `_nu_locres` map stores the resolutions in Angstroms. Voxels outside the NU
-support mask, and values above Nyquist, are written as zero.
+The `_nu_locres` map stores the effective cutoff in Å. Outside the NU sphere
+it records the coarsest cutoff for tapered fields and zero for untapered fields.
 
 Base even/odd and merged volumes remain the primary reconstruction outputs.
 NU-filtered products are derived references and diagnostics. A particle final
@@ -295,7 +291,7 @@ The current filter performs these steps:
 8. synthesize filtered even/odd outputs from the selected labels: each half
    of the source pair is filtered again per label, with the same taper,
    transform and Butterworth filter as in step 3, so the composed voxels are
-   the candidates' exactly
+   the candidates' exactly at integer labels. A tapered fractional label blends adjacent candidates
 9. write the merged `_nu_filt` output as the even/odd average
 10. write the same-grid `_nu_locres` map
 

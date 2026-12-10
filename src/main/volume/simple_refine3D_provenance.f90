@@ -14,7 +14,7 @@ use simple_sp_project,             only: sp_project
 use simple_oris,                   only: oris
 use simple_ptcl_layout,            only: ptcl_layout_digest
 use simple_halfmap_diagnostics,    only: support_provenance_fname
-use simple_refine3D_fnames,        only: SPHERE_AVG_SUFFIX
+use simple_refine3D_fnames,        only: SPHERE_AVG_SUFFIX, refine3D_nu_envmask_fname
 use simple_sigma2_state_file,      only: sigma2_state_digest_begin, sigma2_state_digest_integer, &
     &sigma2_state_digest_text, sigma2_state_digest_file
 implicit none
@@ -209,11 +209,14 @@ contains
             enddo
         endif
         name = AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT
-        if( trim(params%automsk) /= 'no' .and. file_exists(name) ) call append(name)
+        if( trim(params%automsk) /= 'no' )then
+            if( file_exists(name) .or. (params%automsk == 'density' .and. params%l_nonuniform) ) call append(name)
+        endif
         ! beside a reference on a density or explicit window: the prior-free average on the sphere
         name = add2fbody(volume, MRC_EXT, SPHERE_AVG_SUFFIX)
         if( file_exists(name) ) call append(name)
         if( params%l_nonuniform )then
+            if( params%automsk == 'nu' ) call append(refine3D_nu_envmask_fname(state))
             name = add2fbody(volume, MRC_EXT, NUFILT_SUFFIX)
             call append(name)
             do i = 1,2
@@ -286,8 +289,13 @@ contains
         if( .not. dir%is_allocated() ) dir = './'
         if( state /= 1 )then
             do i = 1,n
-                if( names(i) /= AUTOMASK_FBODY//'01'//MRC_EXT ) cycle
-                renamed = AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT
+                if( names(i) == AUTOMASK_FBODY//'01'//MRC_EXT )then
+                    renamed = AUTOMASK_FBODY//int2str_pad(state,2)//MRC_EXT
+                else if( names(i) == refine3D_nu_envmask_fname(1) )then
+                    renamed = refine3D_nu_envmask_fname(state)
+                else
+                    cycle
+                endif
                 call simple_copy_file(dir//names(i), dir//renamed)
                 names(i) = renamed
             enddo
@@ -531,6 +539,14 @@ contains
         call sigma2_state_digest_text(hash, params%filt_mode)
         call sigma2_state_digest_text(hash, params%ml_reg)
         call sigma2_state_digest_text(hash, params%automsk)
+        if( params%automsk == 'nu' )then
+            ! An old amplitude-masked NU reference is incompatible even with identical envelope settings.
+            call sigma2_state_digest_text(hash, 'soft NU cutoffs')
+            call hash_reals(hash, [params%amsklp, params%nu_msk_sig])
+        else if( params%automsk == 'density' .and. &
+            &(params%filt_mode == 'nonuniform' .or. params%filt_mode == 'nonuniform_lpset') )then
+            call sigma2_state_digest_text(hash, 'density-tapered NU cutoffs')
+        endif
         call hash_reals(hash, [params%tau, params%envmsklp])
         call sigma2_state_digest_integer(hash, params%binwidth)
         call sigma2_state_digest_integer(hash, params%edge)

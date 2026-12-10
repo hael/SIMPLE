@@ -565,6 +565,7 @@ contains
         call reg%add_real('ndev', self%ndev)
         call reg%add_real('ndev2D', self%ndev2D)
         call reg%add_real('nsig', self%nsig)
+        call reg%add_real('nu_msk_sig', self%nu_msk_sig)
         call reg%add_real('osmpd', self%osmpd)
         call reg%add_real('overlap', self%overlap)
         call reg%add_real('phshift_max', self%phshift_max)

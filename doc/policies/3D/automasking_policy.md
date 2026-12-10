@@ -7,7 +7,8 @@ and the PCG master's volume assembly. The public refinement modes are:
 
 - `automsk=no`: spherical reconstruction support
 - `automsk=density`: the conservative density/Otsu envelope as reconstruction
-  support
+  support and, during NU filtering, as the envelope for the local cutoff
+- `automsk=nu` uses the same PCG density support and tapers the matching cutoff field with the current half-pair’s NU evidence envelope
 
 Support is provided in the PCG reconstruction step and nowhere else
 (maintainer, 2026-12-09): no code multiplies a matching reference by a mask,
@@ -16,13 +17,13 @@ support its solve gave it.
 
 ## Four roles, one window each
 
-A density mask has one role: the support of the PCG solve of the reference
-volume (maintainer, 2026-12-09). It never enters a display, and no map is
-tapered twice. The four roles a mask can have are kept apart:
+PCG applies the density window to the reference solve. NU filtering can reuse its
+weights to set the local bandwidth. The four roles below describe where an
+amplitude window acts.
 
 | Role | Iterations and reconstructions | Particle final |
 |---|---|---|
-| Reconstruction support: the window PCG installs on the reference solve | sphere of `mskdiam` (`automsk=no`), lag-one density envelope (`automsk=density`), or `mskfile` | `M` under `automsk=density` or `mskfile`, else the sphere |
+| Reconstruction support: the window PCG installs on the reference solve | sphere of `mskdiam` (`automsk=no`), lag-one density envelope (`automsk=density` or `nu`), or `mskfile` | `M` under `automsk=density`, `nu`, or `mskfile`, else the sphere |
 | FSC measurement | no mask is applied: the curve is that of the prior-free pair PCG solved on the sphere | `M` multiplies the full-box pair for the masked and phase-randomized curves |
 | B-fit envelope | density envelope of the display's source, applied to a copy for the Guinier fit; written into no map | none: the fit is on the unmasked, FSC-weighted average |
 | Display window | none is applied: the display is made from the prior-free average PCG solved on the sphere | the soft sphere of `mskdiam`, once, on the full-box average |
@@ -73,12 +74,37 @@ The same rule holds outside the PCG master (maintainer, 2026-12-09):
   was multiplied by the model envelope and then by a soft sphere. It refuses
   a map whose sidecar records a density or explicit window.
 
-`automsk=nu` (the NU-evidence envelope) and `automsk=order` (the density
-envelope times an ordered-density envelope) are removed from the library: they
-are not usable approaches (maintainer, 2026-12-09). Their estimators, the
-`nu_envmsk` and `nu_msk_sig` parameters, the `nu_filt3D` option and the
-per-iteration NU-evidence diagnostic went with them; `automsk` takes
-`density|tight|no` and parameter validation rejects any other value.
+### NU cutoff envelopes for matching
+
+With `automsk=density` and either NU filter mode, assembly uses the soft
+density envelope saved as `automask3D_stateNN.mrc` for the cutoff taper.
+It reuses the PCG window, including the window built for an ML bootstrap
+replay. When only a spherical base solve exists, assembly derives the
+cutoff envelope from that prior-free half-pair's average and saves it under
+the same name. The base solve retains its spherical support.
+
+With `automsk=nu`, the NU objective and ordered-label optimisation run over the
+usual `mskdiam` sphere. The raw improvement in cross-half prediction error
+over the coarsest candidate supplies a separate segmentation. It is smoothed
+at `amsklp` (default 8 Å) and thresholded at `nu_msk_sig` (default 3)
+Gaussian-scaled MADs above the solvent median. A spherical bootstrap uses
+the observed sphere for calibration. A density-constrained pair uses the
+dilation ring of its current density envelope where its PCG window has full
+weight. An invalid null or empty segmentation falls back to the conservative
+density envelope and the log identifies that choice.
+
+The NU evidence mode writes `nu_envmask3D_stateNN.mrc` at the working sampling.
+Both modes transform the
+optimised bank coordinate $j$ into $1+w(j-1)$, where $w$ is the envelope
+value. Every background voxel takes rung 1, including the region beyond the
+NU sphere. A unit-weight voxel keeps its winning candidate. In the skirt,
+both half-maps interpolate between the neighbouring candidate volumes with
+the same fractional coordinate. The saved `_nu_locres` interpolates their
+cutoffs in Å. The matcher reads the composed references. The final
+unfiltered reconstruction inherits density support. A filtered initial map, including the add-on
+bootstrap used for residual matching, keeps the stage's NU taper and evidence settings. The last matching envelope
+remains available at its refinement sampling.
+
 `automsk=tight` remains available to standalone density-mask utilities; the
 refinement programs do not offer it, and parameter validation rejects it
 together with NU filtering.
@@ -105,20 +131,14 @@ then supplies the density envelope for the regularized replay.
 Iteration FSC uses prior-free PCG halves solved on the soft sphere at
 `msk_crop`.
 
-The NU-evidence envelope excluded density that the particle images contain
-whenever that density is not reproducible between halves at the evidence
-candidates -- a detergent micelle is the standard case -- and a reference that
-no longer explains the micelle loses pose discrimination under the euclid
-objective (PfCRT collapse, 2026-09-02; `pcg_priors_history.md`). It was demoted
-to a diagnostic on 2026-09-13 and removed on 2026-12-09. The conservative
-density envelope, which retains every density present at `envmsklp`, was the
-reference mask of `automsk=density` until 2026-12-09; since then references are
-not masked at all.
+The earlier use of the NU evidence envelope as an amplitude window removed
+micelle density present in the particle images. Applying the envelope to
+bandwidth preserves the coarsest candidate’s contribution to matching there.
 
 ## Reconstruction and reference use
 
 During refinement, the conservative density envelope is installed as support for both
-the base and regularized solves under `automsk=density`. It
+the base and regularized solves under `automsk=density` or `nu`. It
 is made from the previous iteration's prior-free average on the sphere, never
 from a reference a prior shaped or an earlier support cut
 (`reconstruct3D_policy.md`, section 3).
@@ -126,7 +146,7 @@ The mask therefore constrains the estimator and is not applied again to the
 diagnostic half maps. With `automsk=no`,
 an explicit `mskfile` replaces the sphere for focused reconstruction and is
 reported as `explicit` support. Reconstruction rejects an explicit mask combined
-with `automsk=density`.
+with either active automask.
 
 Matching references receive no mask (maintainer, 2026-12-09). The matcher
 reads the assembled maps, filters them where assembly has not, and reprojects
@@ -138,14 +158,11 @@ them:
 - the matcher no longer multiplies non-NU references by the lagged
   `automask3D_stateNN.mrc`
 
-`automask3D_stateNN.mrc` is the density window PCG installed on the state's
-reference solve, written by the PCG master beside the maps for inspection
-(maintainer, 2026-12-09): the lag-one envelope in an iteration, the envelope of
-the pair just solved in an `ml_reg` bootstrap, `M` in a final. An iteration
-whose reference was solved on the sphere has none, and a stale one is removed.
-Before that date the file held the envelope of the current map, which the next
-iteration rebuilt, and under NU the NU state filter wrote it; the NU state
-filter no longer builds an envelope. The reference-set record, `refine3D_local`'s
+`automask3D_stateNN.mrc` records the lag-one density envelope in an iteration,
+the envelope of the prior-free pair in a bootstrap, or `M` in a final. A
+spherical bootstrap using `automsk=density` with NU filtering writes the
+cutoff envelope even when PCG used only a sphere. The support sidecar records
+the window PCG actually installed. The reference-set record, `refine3D_local`'s
 staging and the final reconstruction's `vol_msk` entry read the file.
 Postprocessing does not.
 
@@ -166,13 +183,9 @@ of the average inside its own density envelope: a window of the estimate, not a
 mask of the display. A particle final's display is windowed once by the sphere
 ([final_delivery_policy.md](final_delivery_policy.md), section 4).
 
-The density envelope also no longer sets a solvent region of the NU
-competition (maintainer, 2026-12-09): from 2026-11-21 the label field took the
-coarsest bank candidate outside the envelope built from the current base pair.
-The NU filter is now the same under `automsk=density` and `automsk=no`, in
-refinement and in `nu_filt3D`; no caller sets a solvent region and the clamp
-is removed from the library. The NU objective domain is the spherical `mskdiam`
-support.
+The NU objective uses the spherical `mskdiam` domain in every mode. The density and
+evidence envelopes act on the selected cutoff after that competition. Standalone
+`nu_filt3D` accepts `automsk=nu|no`.
 
 White-noise regularization of the references (`snr_noise_reg`, the early
 `solve3D` stages) adds its noise over the whole box; before 2026-12-09 the
@@ -200,8 +213,7 @@ A particle final's curve is the phase-randomization-corrected FSC of its full-bo
 
 ## Artifacts and compatibility
 
-- `automask3D_stateNN.mrc`: the density window PCG installed on the state's
-  reference solve (absent when that solve was on the sphere)
+- `automask3D_stateNN.mrc`: the density window used for PCG support or, in a spherical density-mode NU bootstrap, the cutoff taper
 - `*_support.txt` records the support kind installed by PCG (`sphere`,
   `density`, `explicit` or `none`).
 - `recvol_stateNN_sphere.mrc`: the prior-free average on the sphere, beside a
@@ -223,17 +235,18 @@ displays, is [final_delivery_policy.md](final_delivery_policy.md); for a state
 sweep, the parent state's record is `rec_final_state01_fsc.tsv` in the child
 directory named in `refine3D_state_sweep.txt`.
 
-## Validation criteria (`density` 2026-11-21; `nu`, `order` and reference masking removed 2026-12-09)
+## Validation criteria
 
-- UI and parameter parsing expose `no|density` for the 3D refinement
-  programs and their internal reconstruction/assembly commands;
-  `automsk=nu` and `automsk=order` are rejected by every program.
-- Iterative PCG uses density support under `automsk=density`; a particle
+- Refinement accepts `no|density|nu`. The `nu` mode requires
+  `filt_mode=nonuniform` or `nonuniform_lpset`.
+- At zero envelope weight each NU reference equals its independently
+  low-pass-filtered half at the coarsest cutoff. The skirt and core agree
+  with the same field recorded in `_nu_locres`.
+- Iterative PCG uses density support under `automsk=density` and `automsk=nu`. A particle
   final solves on its mask ([final_delivery_policy.md](final_delivery_policy.md)).
 - Resolution text and logs state the method actually used (`FSC MODE`).
-- No matching reference is multiplied by a mask and no density envelope
-  constrains its NU labels: the `_nu_filt` products and the matcher's
-  references carry the support of their solve only.
+- The `_nu_filt` references carry the support of the PCG solve. Across the
+  envelope skirt, each half interpolates its own filtered candidates.
 - No display carries a density mask and no map carries two windows: an
   iteration's display is the filtered spherical average, a final's the
   full-box average in one sphere.

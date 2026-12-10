@@ -5,63 +5,38 @@ implicit none
 
 contains
 
-    !> the filtered pair of the label field: each half of the source pair (the competition pair itself, or another
-    !! pair the field is applied to) Butterworth-filtered per label and scattered by the field, then the auxiliary label
+    !> Compose each half from its own candidates using the shared cutoff field.
     module subroutine nu_filter_vols( vol_even, vol_odd, vol_src_even, vol_src_odd )
         class(image), intent(out) :: vol_even, vol_odd
         class(image), intent(in)  :: vol_src_even, vol_src_odd
-        real(kind=c_float), pointer :: rmat_even_out(:,:,:),  rmat_odd_out(:,:,:)
-        real(kind=c_float), pointer :: rmat_aux_even(:,:,:), rmat_aux_odd(:,:,:)
         integer(timer_int_kind) :: t0
-        integer                 :: i, j, k, imask
         if( L_BENCH_GLOB ) t0 = tic()
         if( .not.allocated(cutoff_finds) ) THROW_HARD('cutoff_finds not allocated; run setup_nu_dmats before nu_filter_vols')
         if( .not.allocated(filtmap)      ) THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before nu_filter_vols')
         if( .not.allocated(nu_mask_vox)  ) THROW_HARD('nu_mask_vox not allocated; run setup_nu_dmats before nu_filter_vols')
+        if( nu_aux_replacement_label > 0 )then
+            if( .not.allocated(aux_even_bank) .or. .not.allocated(aux_odd_bank) ) &
+                &THROW_HARD('missing NU auxiliary replacement volumes; nu_filter_vols')
+        endif
         call release_nu_filter_unary_storage
-        call compose_nu_labels_from_volume(vol_src_even, vol_even)
-        call compose_nu_labels_from_volume(vol_src_odd,  vol_odd)
-        call vol_even%get_rmat_ptr(rmat_even_out)
-        call vol_odd%get_rmat_ptr(rmat_odd_out)
-        call overlay_aux_label
+        call compose_nu_labels_from_volume(vol_src_even, vol_even, aux_even_bank)
+        call compose_nu_labels_from_volume(vol_src_odd, vol_odd, aux_odd_bank)
         if( L_BENCH_GLOB ) nu_rt_compose = nu_rt_compose + toc(t0)
-
-    contains
-
-        subroutine overlay_aux_label
-            if( nu_aux_replacement_label > 0 ) then
-                if( .not.allocated(aux_even_bank) .or. .not.allocated(aux_odd_bank) ) &
-                    &THROW_HARD('missing NU auxiliary replacement volumes; nu_filter_vols')
-                call aux_even_bank(1)%get_rmat_ptr(rmat_aux_even)
-                call aux_odd_bank(1)%get_rmat_ptr(rmat_aux_odd)
-                !$omp parallel do schedule(static) default(shared) private(imask,i,j,k) proc_bind(close)
-                do imask = 1, n_nu_mask
-                    i = nu_mask_vox(1,imask)
-                    j = nu_mask_vox(2,imask)
-                    k = nu_mask_vox(3,imask)
-                    if( int(filtmap(i,j,k)) == nu_aux_replacement_label ) then
-                        rmat_even_out(i,j,k) = rmat_aux_even(i,j,k)
-                        rmat_odd_out(i,j,k)  = rmat_aux_odd(i,j,k)
-                    end if
-                end do
-                !$omp end parallel do
-            end if
-        end subroutine overlay_aux_label
-
     end subroutine nu_filter_vols
 
-    !> One volume filtered per label of the current field (no auxiliary
-    !! fill): the coarsest filter seeds the whole grid, the mask-packed voxels
+    !> One volume filtered per label of the current field:
+    !! the coarsest filter seeds the whole grid, the mask-packed voxels
     !! then take their own label's Butterworth. The same preparation and filter as
     !! the candidates of setup_nu_dmats (edge taper, FFT), so the voxels are theirs.
-    subroutine compose_nu_labels_from_volume( vol_in, vol_out )
-        class(image), intent(in)  :: vol_in
-        class(image), intent(out) :: vol_out
+    subroutine compose_nu_labels_from_volume( vol_in, vol_out, aux )
+        class(image),             intent(in)  :: vol_in
+        class(image),             intent(out) :: vol_out
+        type(image), allocatable, intent(in)  :: aux(:)
         real(kind=c_float), pointer     :: rmat_filt(:,:,:), rmat_out(:,:,:)
         real,               allocatable :: bwfilter(:)
         type(image) :: vol_in_ft, vol_filt
-        integer     :: i, j, k, icut, imask, winsz
-        real        :: edge_mean
+        integer     :: i, j, k, icut, imask, winsz, lower
+        real        :: edge_mean, fraction
         if( any(vol_in%get_ldim() /= ldim)       ) THROW_HARD('apply volume dimensions differ; compose_nu_labels_from_volume')
         if( abs(vol_in%get_smpd() - smpd) > TINY ) THROW_HARD('apply volume smpd differs; compose_nu_labels_from_volume')
         call vol_in_ft%copy(vol_in)
@@ -84,18 +59,29 @@ contains
         call vol_filt%get_rmat_ptr(rmat_filt)
         rmat_out(:ldim(1),:ldim(2),:ldim(3)) = rmat_filt(:ldim(1),:ldim(2),:ldim(3))
         do icut = 2, size(cutoff_finds)
-            if( nu_label_is_aux_replacement(icut) ) cycle
-            call butterworth_filter(cutoff_finds(icut), bwfilter)
-            call vol_filt%copy_fast(vol_in_ft)
-            call vol_filt%apply_filter(bwfilter)
-            call vol_filt%ifft
-            call vol_filt%get_rmat_ptr(rmat_filt)
-            !$omp parallel do schedule(static) default(shared) private(imask,i,j,k) proc_bind(close)
+            if( nu_label_is_aux_replacement(icut) )then
+                call aux(1)%get_rmat_ptr(rmat_filt)
+            else
+                call butterworth_filter(cutoff_finds(icut), bwfilter)
+                call vol_filt%copy_fast(vol_in_ft)
+                call vol_filt%apply_filter(bwfilter)
+                call vol_filt%ifft
+                call vol_filt%get_rmat_ptr(rmat_filt)
+            endif
+            !$omp parallel do schedule(static) default(shared) private(imask,i,j,k,lower,fraction) proc_bind(close)
             do imask = 1, n_nu_mask
                 i = nu_mask_vox(1,imask)
                 j = nu_mask_vox(2,imask)
                 k = nu_mask_vox(3,imask)
-                if( filtmap(i,j,k) == icut ) rmat_out(i,j,k) = rmat_filt(i,j,k)
+                if( allocated(soft_labels) )then
+                    lower = int(soft_labels(imask))
+                    fraction = soft_labels(imask) - real(lower)
+                    if( icut == lower ) rmat_out(i,j,k) = rmat_filt(i,j,k)
+                    if( icut == lower+1 .and. fraction > 0. ) &
+                        &rmat_out(i,j,k) = (1.-fraction)*rmat_out(i,j,k) + fraction*rmat_filt(i,j,k)
+                else if( filtmap(i,j,k) == icut )then
+                    rmat_out(i,j,k) = rmat_filt(i,j,k)
+                endif
             end do
             !$omp end parallel do
         end do

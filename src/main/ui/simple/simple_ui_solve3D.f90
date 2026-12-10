@@ -46,10 +46,12 @@ contains
             &weights from their mutual agreement, and the particle poses continue from the best start; single-state runs &
             &from a noise start only{1}', '# starts{1}', .false., 1., group="search", visibility=UI_VIS_ADVANCED)
         call solve3D%add_input(UI_MASK, 'automsk', 'multi', 'Solve envelope in the last two stages', &
-            &'From stage 7, density solves the maps on the density envelope. Earlier stages use spherical '//&
-            &'support(density|no){no}', '', .false., 'no', &
-            &group='mask', choices=ui_choices([character(len=7) :: 'density', 'no']), &
+            &'From stage 7, density and nu use PCG density support. NU filtering tapers the cutoff with the '//&
+            &'density envelope (density) or the evidence envelope (nu)(density|nu|no){no}', '', .false., 'no', &
+            &group='mask', choices=ui_choices([character(len=7) :: 'density', 'nu', 'no']), &
             &visibility=UI_VIS_ADVANCED)
+        call solve3D%add_input(UI_MASK, nu_evidence_lp, group='mask', visibility=UI_VIS_ADVANCED)
+        call solve3D%add_input(UI_MASK, nu_msk_sig, group='mask', visibility=UI_VIS_ADVANCED)
         call solve3D%add_input(UI_COMP, mlx, group="compute", visibility=UI_VIS_ADVANCED)
         ! add to ui_hash
         call add_ui_program('solve3D', solve3D, prgtab, UI_CATEGORY)

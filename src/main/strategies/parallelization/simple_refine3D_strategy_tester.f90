@@ -132,13 +132,14 @@ contains
 
     subroutine test_reference_derivatives( params, project )
         use simple_refine3D_provenance, only: begin_reference_set, publish_reference_set, refine3D_provenance
+        use simple_refine3D_fnames,     only: refine3D_nu_envmask_fname
         use simple_sigma2_state_file,   only: sigma2_state_digest_file
         class(parameters), intent(inout) :: params
         class(sp_project), intent(in)    :: project
         real, allocatable :: values(:)
         type(refine3D_provenance) :: reference_record
-        type(string)              :: merged, halves(2), fsc, source(5), staged(5), target, name
-        integer(int64)            :: digests(5)
+        type(string)              :: merged, halves(2), fsc, source(6), staged(6), target, name
+        integer(int64)            :: digests(6)
         real                      :: align_lp
         integer                   :: i
         logical                   :: reused
@@ -158,6 +159,7 @@ contains
         source(3) = add2fbody(halves(2), MRC_EXT, NUFILT_SUFFIX)
         source(4) = add2fbody(merged, MRC_EXT, NULOCRES_SUFFIX)
         source(5) = AUTOMASK_FBODY//'02'//MRC_EXT
+        source(6) = refine3D_nu_envmask_fname(2)
         staged(1) = add2fbody(target, MRC_EXT, NUFILT_SUFFIX)
         name = add2fbody(target, MRC_EXT, '_even')
         staged(2) = add2fbody(name, MRC_EXT, NUFILT_SUFFIX)
@@ -165,13 +167,14 @@ contains
         staged(3) = add2fbody(name, MRC_EXT, NUFILT_SUFFIX)
         staged(4) = add2fbody(target, MRC_EXT, NULOCRES_SUFFIX)
         staged(5) = AUTOMASK_FBODY//'01'//MRC_EXT
-        do i = 1,5
+        staged(6) = refine3D_nu_envmask_fname(1)
+        do i = 1,size(source)
             call arr2file([real(i),0.], source(i))
             digests(i) = sigma2_state_digest_file(source(i))
         enddo
         params%l_nonuniform = .true.
         params%filt_mode = 'nonuniform'
-        params%automsk = 'density'
+        params%automsk = 'nu'
         params%lp = 9.
         call begin_reference_set(merged)
         call publish_reference_set(params, project, project%os_ptcl3D, 2, merged, halves, fsc, 8.)
@@ -181,7 +184,7 @@ contains
         reused = stage_reference_derivatives(params, reference_record, target, align_lp, message)
         call assert_true(reused, 'NU bundle: verified derivatives are staged')
         call assert_true(abs(align_lp - 8.) < 1.e-6, 'NU bundle: recorded matching LP is restored')
-        do i = 1,5
+        do i = 1,size(source)
             call assert_true(file_exists(staged(i)), 'NU bundle: recorded derivative exists at destination')
             if( .not. file_exists(staged(i)) ) cycle
             values = file2rarr(staged(i))
@@ -192,17 +195,33 @@ contains
         call reference_record%new(merged, 'reference', message)
         reused = stage_reference_derivatives(params, reference_record, merged, align_lp, message)
         call assert_true(reused, 'NU bundle: in-place map copies are accepted')
-        do i = 1,5
+        do i = 1,size(source)
             call assert_true(sigma2_state_digest_file(source(i)) == digests(i), 'NU bundle: in-place copies preserve bytes')
         enddo
+        params%nu_msk_sig = params%nu_msk_sig + 1.
+        reused = stage_reference_derivatives(params, reference_record, target, align_lp, message)
+        call assert_false(reused, 'a change to the NU evidence threshold invalidates the prepared references')
+        params%nu_msk_sig = params%nu_msk_sig - 1.
+        params%automsk = 'no'
         call assert_true(file_exists(staged(5)), 'NU bundle: old destination mask exists before staging')
         call del_file(source(5))
         call begin_reference_set(merged)
         call publish_reference_set(params, project, project%os_ptcl3D, 2, merged, halves, fsc, 8.)
         call reference_record%new(merged, 'reference', message)
         reused = stage_reference_derivatives(params, reference_record, target, align_lp, message)
-        call assert_true(reused, 'NU bundle: missing recorded mask still stages verified constituents')
-        call assert_false(file_exists(staged(5)), 'NU bundle: unrecorded destination mask is removed')
+        call assert_true(reused, 'untapered NU stages its verified constituents without an envelope')
+        call assert_false(file_exists(staged(5)), 'untapered NU removes the stale density window')
+        call assert_false(file_exists(staged(6)), 'untapered NU removes the stale evidence envelope')
+        params%automsk = 'density'
+        call arr2file([21.,0.],source(5))
+        call begin_reference_set(merged)
+        call publish_reference_set(params, project, project%os_ptcl3D, 2, merged, halves, fsc, 8.)
+        call reference_record%new(merged, 'reference', message)
+        reused = stage_reference_derivatives(params, reference_record, target, align_lp, message)
+        call assert_true(reused, 'density-tapered NU stages its prepared references')
+        call assert_true(sigma2_state_digest_file(staged(5)) == sigma2_state_digest_file(source(5)), &
+            &'the staged density window matches the window of the tapered references')
+        call assert_false(file_exists(staged(6)), 'density taper needs only its density window')
         params%envmsklp = params%envmsklp + 1.
         call reference_record%new(merged, 'reference', message)
         reused = stage_reference_derivatives(params, reference_record, string('incompatible.mrc'), align_lp, message)

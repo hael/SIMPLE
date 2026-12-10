@@ -54,6 +54,8 @@ contains
             &visibility=UI_VIS_STANDARD)
         ! filter controls
         call reconstruct3D%add_input(UI_MASK, automsk_refine3D, visibility=UI_VIS_ADVANCED)
+        call reconstruct3D%add_input(UI_MASK, nu_evidence_lp, group='mask', visibility=UI_VIS_ADVANCED)
+        call reconstruct3D%add_input(UI_MASK, nu_msk_sig, group='mask', visibility=UI_VIS_ADVANCED)
         call reconstruct3D%add_input(UI_FILT, 'filt_mode', 'multi', 'Matching reference filtering', &
             &'Generate NU matching references(none|nonuniform|nonuniform_lpset){none}', '', .false., 'none', &
             &choices=ui_choices([character(len=16) :: 'none', 'nonuniform', 'nonuniform_lpset']), visibility=UI_VIS_ADVANCED)

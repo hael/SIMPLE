@@ -192,9 +192,9 @@ contains
         ! fine.
         n_candidates = size(dmats_mask, 2)
         if( .not.allocated(raw_dmats_mask) ) THROW_HARD('raw_dmats_mask not allocated; run setup_nu_dmats before optimize_nu_cutoff_finds')
-        if( .not.allocated(norms_mask) ) THROW_HARD('norms_mask not allocated; run setup_nu_dmats before optimize_nu_cutoff_finds')
-        if( allocated(filtmap) ) deallocate(filtmap)
-
+        if( .not.allocated(norms_mask)     ) THROW_HARD('norms_mask not allocated; run setup_nu_dmats before optimize_nu_cutoff_finds')
+        if( allocated(soft_labels) ) deallocate(soft_labels)
+        if( allocated(filtmap)     ) deallocate(filtmap)
         ! Coarse-to-fine like-for-like selection: label l replaces the incumbent only if strictly cheaper, both
         ! smoothed at l's radius from raw_dmats_mask; l itself at its own radius is the setup's dmats_mask column,
         ! which also feeds the Potts prior, and the setup's norm at that radius is loaded, not smoothed again.

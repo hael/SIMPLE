@@ -305,9 +305,8 @@ contains
         class(cmdline),    intent(inout) :: child_cline
         logical,           intent(in)    :: initial_map
         logical,           intent(in)    :: particle_final !< a command of a particle final: the density route
-        type(string) :: automsk
+        type(string) :: automsk, filt_mode
         integer      :: istate
-        call final_rec_mask_settings(cline_refine, automsk)
         call child_cline%kill
         call child_cline%set('prg',      'reconstruct3D')
         call child_cline%set('mkdir',    'no')
@@ -327,16 +326,19 @@ contains
         if( cline_refine%defined('m_estimator') ) &
             &call child_cline%set('m_estimator', cline_refine%get_carg('m_estimator'))
         if( cline_refine%defined('state') ) call child_cline%set('state', cline_refine%get_iarg('state'))
-        ! The final reconstruction inherits the last stage's choice of mask.
+        ! The add-on matches residuals against the initial map at the last stage's bandwidth.
+        filt_mode = 'none'
+        if( initial_map .and. cline_refine%defined('filt_mode') ) filt_mode = cline_refine%get_carg('filt_mode')
+        call child_cline%set('filt_mode', filt_mode)
+        call final_rec_mask_settings(cline_refine, automsk, filt_mode)
         if( cline_refine%defined('automsk') ) call child_cline%set('automsk', automsk)
-        if( initial_map )then
-            ! Start on spherical support. The add-on also uses this map for residual matching.
-            if( cline_refine%defined('filt_mode') ) &
-                &call child_cline%set('filt_mode', cline_refine%get_carg('filt_mode'))
-        else
+        if( automsk == 'nu' )then
+            if( cline_refine%defined('amsklp') ) call child_cline%set('amsklp', cline_refine%get_rarg('amsklp'))
+            if( cline_refine%defined('nu_msk_sig') ) call child_cline%set('nu_msk_sig', cline_refine%get_rarg('nu_msk_sig'))
+        endif
+        if( .not. initial_map )then
             ! The shipped map is the base reconstruction: the final runs no NU filter. The last
             ! refinement volume at this box is the lag-one reference the solve support derives from.
-            call child_cline%set('filt_mode', 'none')
             do istate = 1, params%nstates
                 if( file_exists(refine3D_state_vol_fname(istate)) ) &
                     &call child_cline%set('vol'//int2str(istate), refine3D_state_vol_fname(istate))
@@ -360,11 +362,17 @@ contains
 
     !> The final reconstruction's automsk, from the command line of the refinement it continues
     !! from alone (under solve3D the last stage's), never from the caller's parameters: no when absent.
-    subroutine final_rec_mask_settings( cline_refine, automsk )
-        class(cmdline), intent(in)  :: cline_refine
-        type(string),   intent(out) :: automsk
+    subroutine final_rec_mask_settings( cline_refine, automsk, filt_mode )
+        class(cmdline),          intent(in)  :: cline_refine
+        type(string),            intent(out) :: automsk
+        class(string), optional, intent(in)  :: filt_mode
         automsk = 'no'
         if( cline_refine%defined('automsk') ) automsk = cline_refine%get_carg('automsk')
+        ! A filtered initial map carries the stage's cutoff taper. A shipped final needs only its PCG support.
+        if( present(filt_mode) )then
+            if( filt_mode /= 'none' ) return
+        endif
+        if( automsk == 'nu' ) automsk = 'density'
     end subroutine final_rec_mask_settings
 
     logical function final_stage_uses_ml_reg( cline_refine ) result( l_ml_reg )

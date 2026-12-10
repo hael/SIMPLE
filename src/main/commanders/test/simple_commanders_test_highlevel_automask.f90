@@ -11,6 +11,7 @@ contains
     module subroutine exec_test_automask_modes( self, cline )
         use simple_halfmap_diagnostics,       only: halfmap_diagnostics_result, evaluate_halfmap_pair
         use simple_nu_state_filter,           only: nonuniform_filter_state
+        use simple_vol_pproc_policy,          only: state_envelope_fname
         use simple_image_msk,                 only: image_msk
         use simple_test_mask_metrics_fixture, only: mask_metrics, calc_mask_metrics
         use simple_fsc,                       only: phase_rand_fsc
@@ -61,8 +62,9 @@ contains
         write(logfhandle,'(A)') '>>> AUTOMASK MODES: AUTOMSK=density'
         call vol_even%copy(even)
         call vol_odd%copy(odd)
+        call mask%write(state_envelope_fname(1), del_if_exists=.true.)
         call nonuniform_filter_state(params, 1, vol_even, vol_odd, aux_even, aux_odd, .false., &
-            &res0143, volname, eonames, align_lp)
+            &res0143, volname, eonames, align_lp, density_window=mask)
         call calc_mask_metrics(even_lp, odd_lp, mask, params%msk_crop, metrics)
         call masked_raw_res(mask, raw05, raw0143, cfar)
         call report(logfhandle)

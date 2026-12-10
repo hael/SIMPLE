@@ -296,7 +296,8 @@ contains
         call gate%report('seed_median_shift_error_px',     seed_sh)
         call simple_chdir(gate_root, status)
         if( nu_handoff_only )then
-            call run_nu_handoff()
+            call run_nu_handoff('density')
+            call run_nu_handoff('nu')
             call finish_gate()
             return
         endif
@@ -485,7 +486,8 @@ contains
         inquire(file='fsc_state01.bin', size=fsc_bytes, iostat=status)
         call gate%check('local_inplace_nonempty_fsc', status == 0 .and. fsc_bytes > 0)
         call simple_chdir(gate_root, status)
-        call run_nu_handoff()
+        call run_nu_handoff('density')
+        call run_nu_handoff('nu')
         call finish_gate()
 
     contains
@@ -504,31 +506,44 @@ contains
         end subroutine finish_gate
 
         ! A base iteration keeps its assembly-owned NU products; a workflow ending replaces them.
-        subroutine run_nu_handoff()
+        subroutine run_nu_handoff( automsk )
             use, intrinsic :: iso_fortran_env, only: int64
             use simple_defs_fname,             only: NUFILT_SUFFIX, NULOCRES_SUFFIX, PPROC_SUFFIX
             use simple_postprocess_strategy,   only: run_postprocess
-            use simple_refine3D_fnames,        only: refine3D_startvol_fname, refine3D_iter_vol_fname, SPHERE_AVG_SUFFIX
+            use simple_vol_pproc_policy,       only: state_envelope_fname
+            use simple_refine3D_fnames,        only: refine3D_startvol_fname, refine3D_iter_vol_fname, SPHERE_AVG_SUFFIX, &
+                &refine3D_nu_envmask_fname
             use simple_refine3D_provenance,    only: refine3D_provenance, provenance_file, local_import_marker, REFSET_OK
             use simple_halfmap_diagnostics,    only: spherical_fsc_valid
             use simple_sigma2_state_file,      only: sigma2_state_digest_file
             use simple_fileio,                 only: file2rarr
             use simple_test_truth_metrics,     only: final_record_field
-            class(image), allocatable :: base_even, base_odd
-            real,         allocatable :: base_fsc(:), reported_fsc(:)
+            character(len=*), intent(in) :: automsk
+            character(len=:), allocatable :: prefix, producer, consumer
+            class(image),     allocatable :: base_even, base_odd
+            real,             allocatable :: base_fsc(:), reported_fsc(:)
             type(refine3D_provenance) :: source_reference
             type(cmdline)             :: replay
             type(string)              :: live_name, replay_name
-            type(string)              :: source_files(12), staged_files(4), staged_base, producer_dir
-            integer(int64)            :: digests(12)
+            type(string)              :: source_files(12+merge(1,0,automsk == 'nu')), staged_files(4), staged_base, producer_dir
+            integer(int64)            :: digests(size(source_files))
             integer                   :: j, ref_status, vol_box, halves(NPTCLS)
             real                      :: vol_smpd, saved_lp, used_lp, expected_lp
             logical                   :: support_verified, sigma_found, sphere_avg_recorded
             character(len=STDLEN)     :: message
             type(string)              :: final_bfac
-            write(logfhandle,'(A)') '>>> CONT_REFINE3D_1JXY STAGE nu_handoff'
-            call run_refine3D_cont('k_nu_producer', 'euclid', 0, run_proj, l_nu_producer=.true.)
-            producer_dir = filepath(gate_root, 'k_nu_producer')
+            call simple_chdir(gate_root)
+            prefix = ''
+            producer = 'k_nu_producer'
+            consumer = 'k_nu_local'
+            if( automsk == 'nu' )then
+                prefix = 'soft_'
+                producer = 'l_nu_producer'
+                consumer = 'l_nu_local'
+            endif
+            write(logfhandle,'(A)') '>>> CONT_REFINE3D_1JXY STAGE nu_handoff automsk='//automsk
+            call run_refine3D_cont(producer, 'euclid', 0, run_proj, producer_automsk=automsk)
+            producer_dir = filepath(gate_root, producer)
             call simple_chdir(producer_dir, status)
             if( status /= 0 ) THROW_HARD('Could not enter the NU producer fixture')
             source_files(1) = simple_abspath(string(PROJNAME//'.simple'))
@@ -540,10 +555,10 @@ contains
             ref_status = source_reference%validate_reference_set(source_files(5), support_verified, message)
             sphere_avg_recorded = source_reference%contains_file(add2fbody(source_files(2), MRC_EXT, SPHERE_AVG_SUFFIX))
             call source_reference%kill
-            call gate%check('nu_handoff_producer_reference_set', ref_status == REFSET_OK)
+            call gate%check(prefix//'nu_handoff_producer_reference_set', ref_status == REFSET_OK)
             if( ref_status /= REFSET_OK ) return
             ! the reference is solved on the density window: its display source is the recorded average on the sphere
-            call gate%check('nu_producer_sphere_average_recorded', sphere_avg_recorded)
+            call gate%check(prefix//'nu_producer_sphere_average_recorded', sphere_avg_recorded)
             allocate(base_even, base_odd)
             call base_even%new([vol_box,vol_box,vol_box], vol_smpd)
             call base_odd%new([vol_box,vol_box,vol_box], vol_smpd)
@@ -554,10 +569,10 @@ contains
             allocate(base_fsc(base_even%get_filtsz()))
             call base_even%fsc(base_odd, base_fsc)
             reported_fsc = file2rarr(source_files(5))
-            call gate%check('nu_handoff_base_fsc_shells', size(base_fsc) == size(reported_fsc))
+            call gate%check(prefix//'nu_handoff_base_fsc_shells', size(base_fsc) == size(reported_fsc))
             if( size(base_fsc) == size(reported_fsc) ) &
-                &call gate%check('nu_handoff_density_fsc_excluded', maxval(abs(base_fsc - reported_fsc)) > 1.e-5)
-            call gate%check('nu_handoff_spherical_fsc', spherical_fsc_valid(source_files(5),1,vol_box,vol_smpd,MSKDIAM))
+                &call gate%check(prefix//'nu_handoff_density_fsc_excluded', maxval(abs(base_fsc - reported_fsc)) > 1.e-5)
+            call gate%check(prefix//'nu_handoff_spherical_fsc', spherical_fsc_valid(source_files(5),1,vol_box,vol_smpd,MSKDIAM))
             call replay%set('prg','postprocess')
             call replay%set('projfile',source_files(1))
             call replay%set('vol1',source_files(2))
@@ -568,11 +583,21 @@ contains
             call replay%kill
             live_name   = add2fbody(refine3D_iter_vol_fname(1,1),MRC_EXT,PPROC_SUFFIX)
             replay_name = add2fbody(source_files(2),MRC_EXT,PPROC_SUFFIX)
-            call gate%check('nu_producer_display_present', file_exists(live_name) .and. file_exists(replay_name))
+            call gate%check(prefix//'nu_producer_display_present', file_exists(live_name) .and. file_exists(replay_name))
             if( file_exists(live_name) .and. file_exists(replay_name) )then
                 call base_even%read(live_name)
                 call base_odd%read(replay_name)
-                call gate%check('nu_producer_display_replay', all(base_even%get_rmat() == base_odd%get_rmat()))
+                call gate%check(prefix//'nu_producer_display_replay', all(base_even%get_rmat() == base_odd%get_rmat()))
+            endif
+            if( automsk == 'density' )then
+                call base_even%read(state_envelope_fname(1))
+                call base_odd%read(add2fbody(source_files(2), MRC_EXT, NULOCRES_SUFFIX))
+                expected_lp = calc_lowpass_lim(calc_fourier_index(20.,vol_box,vol_smpd),vol_box,vol_smpd)
+                call gate%check('density_cutoff_background_present', any(base_even%get_rmat() == 0.))
+                call gate%check('density_cutoff_background_at_rung_one', &
+                    &all(base_even%get_rmat() /= 0. .or. base_odd%get_rmat() == expected_lp))
+                call gate%check('density_cutoff_core_keeps_finer_rungs', &
+                    &any(base_even%get_rmat() == 1. .and. base_odd%get_rmat() < expected_lp))
             endif
             call base_even%kill()
             call base_odd%kill()
@@ -582,29 +607,33 @@ contains
             source_files(9) = add2fbody(source_files(4), MRC_EXT, NUFILT_SUFFIX)
             source_files(10) = add2fbody(source_files(2), MRC_EXT, NULOCRES_SUFFIX)
             call run_proj%get_sigma2_state_path(source_files(11), sigma_found)
-            call gate%check('nu_handoff_producer_committed_sigma', sigma_found)
+            call gate%check(prefix//'nu_handoff_producer_committed_sigma', sigma_found)
             if( .not. sigma_found ) return
             source_files(11) = simple_abspath(source_files(11))
             source_files(12) = provenance_file(source_files(11))
+            if( automsk == 'nu' ) source_files(13) = filepath(producer_dir, refine3D_nu_envmask_fname(1))
+            call gate%check(prefix//'nu_handoff_envelope_membership', &
+                &file_exists(filepath(producer_dir, refine3D_nu_envmask_fname(1))) .eqv. (automsk == 'nu'))
             do j = 1,size(source_files)
                 digests(j) = sigma2_state_digest_file(source_files(j))
             enddo
-            call gate%check('nu_handoff_complete_source_bundle', all(digests /= 0_int64))
+            call gate%check(prefix//'nu_handoff_complete_source_bundle', all(digests /= 0_int64))
             if( any(digests == 0_int64) ) return
             call stats%new(1, is_ptcl=.false.)
             call stats%read(string(STATS_FILE))
             saved_lp = stats%get(1, 'LP_NU_HANDOFF')
             call stats%kill
-            call gate%check('nu_handoff_positive_producer_lp', ieee_is_finite(saved_lp) .and. saved_lp > 0.)
+            call gate%check(prefix//'nu_handoff_positive_producer_lp', ieee_is_finite(saved_lp) .and. saved_lp > 0.)
             if( .not. ieee_is_finite(saved_lp) ) return
             if( saved_lp <= 0. ) return
             halves = run_proj%os_ptcl3D%get_all_asint('eo')
             call simple_chdir(gate_root, status)
-            call simple_mkdir('k_nu_local')
-            call simple_chdir(string('k_nu_local'), status)
+            call simple_mkdir(consumer)
+            call simple_chdir(string(consumer), status)
             if( status /= 0 ) THROW_HARD('Could not enter the NU consumer fixture')
             ! Pass the original project so preflight captures its stores before creating the run directory.
             call cl%set('prg',       'refine3D_local')
+            if( automsk == 'nu' ) call cl%set('automsk', automsk) ! density exercises the consumer default
             call cl%set('projfile',  source_files(1))
             call cl%set('mkdir',     'yes')
             call cl%set('pgrp',      'c1')
@@ -614,11 +643,11 @@ contains
             call cl%set('nthr',      nthr)
             call xlocal%execute(cl)
             call cl%kill
-            call gate%check('zero_B_consumer_iteration_display', file_exists(refine3D_iter_vol_fname(1,1,PPROC_SUFFIX)))
+            call gate%check(prefix//'zero_B_consumer_iteration_display', file_exists(refine3D_iter_vol_fname(1,1,PPROC_SUFFIX)))
             final_bfac = final_record_field(string('.'), 1, 'bfac_A2')
-            call gate%check('zero_B_consumer_final_record_B', final_bfac%to_real() == 0. .and. &
+            call gate%check(prefix//'zero_B_consumer_final_record_B', final_bfac%to_real() == 0. .and. &
                 &final_record_field(string('.'), 1, 'bfac_source') == 'command line')
-            call gate%check('zero_B_consumer_final_display', file_exists(string('rec_final_state01_pproc.mrc')))
+            call gate%check(prefix//'zero_B_consumer_final_display', file_exists(string('rec_final_state01_pproc.mrc')))
             staged_base = refine3D_startvol_fname(1)
             staged_files(1) = add2fbody(staged_base, MRC_EXT, NUFILT_SUFFIX)
             staged_base = add2fbody(refine3D_startvol_fname(1), MRC_EXT, '_even')
@@ -627,9 +656,9 @@ contains
             staged_files(3) = add2fbody(staged_base, MRC_EXT, NUFILT_SUFFIX)
             staged_base = refine3D_startvol_fname(1)
             staged_files(4) = add2fbody(staged_base, MRC_EXT, NULOCRES_SUFFIX)
-            call gate%check('nu_handoff_did_not_take_import_fallback', .not. file_exists(local_import_marker(staged_base)))
+            call gate%check(prefix//'nu_handoff_did_not_take_import_fallback', .not. file_exists(local_import_marker(staged_base)))
             do j = 1,size(staged_files)
-                call gate%check('nu_handoff_staged_constituent_'//int2str(j), &
+                call gate%check(prefix//'nu_handoff_staged_constituent_'//int2str(j), &
                     &sigma2_state_digest_file(staged_files(j)) == digests(j+6))
             enddo
             call stats%new(1, is_ptcl=.false.)
@@ -637,22 +666,22 @@ contains
             used_lp = stats%get(1, 'LP_MATCHING')
             expected_lp = calc_lowpass_lim(calc_fourier_index(saved_lp, BOX, SMPD), BOX, SMPD)
             ! 1.e-3: slack, not derived
-            call gate%check('nu_handoff_first_matching_band', ieee_is_finite(used_lp) .and. abs(used_lp-expected_lp) < 1.e-3)
-            call gate%check('nu_handoff_completed_one_local_iteration', nint(stats%get(1, 'ITERATION')) == 1)
-            call gate%check('nu_handoff_continuous_work', nint(stats%get(1, 'POSE_CONT_ATTEMPTS')) == NPTCLS)
-            call gate%report('nu_handoff_producer_lp', saved_lp)
-            call gate%report('nu_handoff_first_matching_lp', used_lp)
+            call gate%check(prefix//'nu_handoff_first_matching_band', ieee_is_finite(used_lp) .and. abs(used_lp-expected_lp) < 1.e-3)
+            call gate%check(prefix//'nu_handoff_completed_one_local_iteration', nint(stats%get(1, 'ITERATION')) == 1)
+            call gate%check(prefix//'nu_handoff_continuous_work', nint(stats%get(1, 'POSE_CONT_ATTEMPTS')) == NPTCLS)
+            call gate%report(prefix//'nu_handoff_producer_lp', saved_lp)
+            call gate%report(prefix//'nu_handoff_first_matching_lp', used_lp)
             call stats%kill
             call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
-            call check_no_polar('nu_handoff', run_proj)
-            call gate%check('nu_handoff_half_labels_preserved', all(run_proj%os_ptcl3D%get_all_asint('eo') == halves))
+            call check_no_polar(prefix//'nu_handoff', run_proj)
+            call gate%check(prefix//'nu_handoff_half_labels_preserved', all(run_proj%os_ptcl3D%get_all_asint('eo') == halves))
             do j = 1,size(source_files)
-                call gate%check('nu_handoff_source_preserved_'//int2str(j), &
+                call gate%check(prefix//'nu_handoff_source_preserved_'//int2str(j), &
                     &sigma2_state_digest_file(source_files(j)) == digests(j))
             enddo
             call source_reference%new(source_files(2), 'reference', message)
             ref_status = source_reference%validate_reference_set(source_files(5), support_verified, message)
-            call gate%check('nu_handoff_source_record_still_valid', ref_status == REFSET_OK)
+            call gate%check(prefix//'nu_handoff_source_record_still_valid', ref_status == REFSET_OK)
             call source_reference%kill
             call simple_chdir(gate_root, status)
         end subroutine run_nu_handoff
@@ -735,14 +764,14 @@ contains
 
         !> one refine3D refine=cont pass against the truth reference with the E25 bounds;
         !! nparts > 0 distributes it
-        subroutine run_refine3D_cont( dir, objfun, nparts, out, l_nu_producer )
+        subroutine run_refine3D_cont( dir, objfun, nparts, out, producer_automsk )
             use simple_defs_fname,      only: PPROC_SUFFIX
             use simple_refine3D_fnames, only: refine3D_state_vol_fname, refine3D_iter_vol_fname
             use simple_syslib,          only: simple_list_files
-            character(len=*),  intent(in)    :: dir, objfun
-            integer,           intent(in)    :: nparts
-            class(sp_project), intent(inout) :: out
-            logical, optional, intent(in)    :: l_nu_producer
+            character(len=*),           intent(in)    :: dir, objfun
+            integer,                    intent(in)    :: nparts
+            class(sp_project),          intent(inout) :: out
+            character(len=*), optional, intent(in)    :: producer_automsk
             type(string), allocatable :: bench_parts(:)
             call enter_stage(dir)
             call cl%set('prg',      'refine3D')
@@ -756,13 +785,11 @@ contains
             call cl%set('lp',       LP)
             call cl%set('trs',      TRS)
             call cl%set('athres_cont', ATHRES_CONT)
-            if( present(l_nu_producer) )then
-                if( l_nu_producer )then
-                    call cl%set('filt_mode', 'nonuniform')
-                    call cl%set('ml_reg',    'yes')
-                    call cl%set('automsk',   'density')
-                    call cl%set('postprocess','yes')
-                endif
+            if( present(producer_automsk) )then
+                call cl%set('filt_mode', 'nonuniform')
+                call cl%set('ml_reg',    'yes')
+                call cl%set('automsk',   producer_automsk)
+                call cl%set('postprocess','yes')
             endif
             call cl%set('maxits',   1)
             if( nparts > 0 )then

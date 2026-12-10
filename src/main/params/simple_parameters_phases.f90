@@ -806,8 +806,10 @@ contains
         if( cline%defined('msk') )then
             THROW_HARD('msk (mask radius in pixels) is deprecated! Use mskdiam (mask diameter in A)')
         endif
+        if( self%prg == 'nu_filt3D' .and. self%automsk /= 'no' .and. self%automsk /= 'nu' ) &
+            &THROW_HARD('nu_filt3D accepts automsk=no or nu')
         select case(trim(self%automsk))
-            case('density','tight','no')
+            case('density','nu','tight','no')
             case DEFAULT
                 THROW_HARD('Unsupported automsk mode: '//trim(self%automsk))
         end select
@@ -854,7 +856,7 @@ contains
             case DEFAULT
                 THROW_HARD('rec_states must be yes or no')
         end select
-        l_density_envelope = trim(self%automsk) == 'density'
+        l_density_envelope = self%automsk == 'density' .or. self%automsk == 'nu'
         ! The density envelope of the PCG support is dilated by at least ENVMSKWIDTH_A_MIN, converted to
         ! layers at the sampling the envelope is built at (smpd_crop) and
         ! rounded UP so the minimum is a lower bound, so the same physical
@@ -930,6 +932,12 @@ contains
             case DEFAULT
                 THROW_HARD('unsupported filt_mode flag')
         end select
+        if( self%automsk == 'nu' )then
+            if( .not. self%l_nonuniform ) THROW_HARD('automsk=nu requires filt_mode=nonuniform or nonuniform_lpset')
+            if( self%prg == 'mask' .or. self%prg == 'automask' ) THROW_HARD('standalone masking takes automsk=no, density or tight')
+            if( .not.(self%nu_msk_sig >= 0. .and. self%amsklp > 0.) ) &
+                &THROW_HARD('automsk=nu requires non-negative nu_msk_sig and positive amsklp')
+        endif
         if( l_density_envelope .and. self%envmsklp <= 0. ) &
             &THROW_HARD('envmsklp must be positive for a density envelope')
         ! automsk=tight only ever meant Otsu tightness in the standalone density

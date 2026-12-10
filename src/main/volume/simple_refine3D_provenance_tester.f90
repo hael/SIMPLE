@@ -16,16 +16,19 @@ contains
         call enter_fixture('refine3d_provenance', saved, root)
         call test_provenance()
         call test_support_provenance()
-        call test_rebind_reference_set()
+        call test_rebind_reference_set('density')
+        call test_rebind_reference_set('nu')
         call leave_fixture(saved, root, nfail0)
     end subroutine run_all_refine3D_provenance_tests
 
     !> A state sweep child's record (its work project's state 1) rebound to state 2 of the merged project: it
     !! validates against the merged project, names the state-02 copy of its density envelope (same bytes) and keeps the
     !! child's settings digest and matching LP; a pending record is refused and a missing one stays legacy
-    subroutine test_rebind_reference_set()
+    subroutine test_rebind_reference_set( automsk )
         use simple_fileio,            only: arr2file
         use simple_sigma2_state_file, only: sigma2_state_digest_file
+        character(len=*), intent(in) :: automsk
+        type(string) :: saved_dir, fixture_dir
         class(sp_project), allocatable :: child, merged
         class(parameters), allocatable :: params
         class(image),      allocatable :: volume
@@ -38,7 +41,10 @@ contains
         integer(int64)            :: digest
         integer                   :: status, producer_state
         logical                   :: valid, support_verified
-        write(*,'(A)') 'test_rebind_reference_set'
+        integer                   :: nfail0
+        write(*,'(A)') 'test_rebind_reference_set automsk='//automsk
+        nfail0 = tests_failed
+        call enter_fixture('rebind_'//automsk, saved_dir, fixture_dir)
         allocate(child, merged, params, volume)
         call make_rows(child,  'child',  [1, 1])
         call make_rows(merged, 'merged', [1, 2, 2, 1])
@@ -50,7 +56,7 @@ contains
         params%l_ml_reg = .false.
         params%l_nonuniform = .true.
         params%filt_mode = 'nonuniform'
-        params%automsk = 'density'
+        params%automsk = automsk
         map = 'rebind_reference.mrc'
         halves(1) = 'rebind_reference_even.mrc'
         halves(2) = 'rebind_reference_odd.mrc'
@@ -65,6 +71,7 @@ contains
         call arr2file([3.,0.], add2fbody(halves(2), MRC_EXT, NUFILT_SUFFIX))
         call arr2file([4.,0.], add2fbody(map, MRC_EXT, NULOCRES_SUFFIX))
         call arr2file([11.,0.], string(AUTOMASK_FBODY//'01'//MRC_EXT))
+        if( automsk == 'nu' ) call arr2file([19.,1.], refine3D_nu_envmask_fname(1))
         call begin_reference_set(map)
         call publish_reference_set(params, child, child%os_ptcl3D, 1, map, halves, fsc, 7.5)
         status = rebind_reference_set(map, merged, 2, message)
@@ -85,6 +92,11 @@ contains
         call assert_true(file_exists(copy), 'rebind: the state-02 mask is beside the map')
         if( file_exists(copy) ) call assert_true(sigma2_state_digest_file(copy) == sigma2_state_digest_file(name), &
             &'rebind: the state-02 mask has the state-01 bytes')
+        name = refine3D_nu_envmask_fname(1)
+        copy = refine3D_nu_envmask_fname(2)
+        call assert_true(record%contains_file(copy) .eqv. (automsk == 'nu'), 'only nu records a rebound cutoff envelope')
+        if( automsk == 'nu' ) call assert_true(sigma2_state_digest_file(copy) == sigma2_state_digest_file(name), &
+            &'rebind preserves cutoff envelope bytes')
         call record%display_sources(2,chosen_even,chosen_odd,generation)
         call assert_int(params%which_iter,generation,'display resolves the recorded generation')
         call assert_true(basename(chosen_even) == halves(1) .and. basename(chosen_odd) == halves(2), &
@@ -139,6 +151,7 @@ contains
         call merged%kill()
         call volume%kill()
         deallocate(child, merged, params, volume)
+        call leave_fixture(saved_dir, fixture_dir, nfail0)
 
     contains
 
