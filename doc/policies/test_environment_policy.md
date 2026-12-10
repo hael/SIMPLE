@@ -1404,8 +1404,9 @@ Mac yet; the Mac's values of 2026-10-17 are recorded in the plan's Phase 8 entry
 - Claim: the production stage types, chained in one process without the master and submitting
   their jobs to the local queue, take planted two-state data to two state maps that match the
   planted states. "sieve to 3D": simulated particles in completed reference-picking sets through
-  p05-p07. "movies to 3D": 40 simulated movies through p01-p07, with real picking and extraction in
-  initial analysis and fixture references for reference picking.
+  p05-p07, with p07 assigning and reconstructing the final pool publication from low-pass
+  fixture references. "movies to 3D": 40 simulated movies through p01-p07, with real picking and
+  extraction in initial analysis and fixture references for reference picking.
 - Checks: each stage's hand-over (the sieve accepts particles and its intake ends at the finished
   marker upstream, the pool takes the final set and publishes for 3D, the final publication holds
   enough particles for 3D, 3D reconstructs its first assignment within the 3 h limit); for the movie
@@ -1413,7 +1414,9 @@ Mac yet; the Mac's values of 2026-10-17 are recorded in the plan's Phase 8 entry
   reaching extraction at the input sampling, and reference picking extracting particles. The two
   maps dock in both hands onto both truths; under the better one-to-one assignment each truth's map
   correlates at least 0.10 (`TRUTH_CORR_MIN`, a signal floor).
-- Path: every stage's own folder and jobs; no restart (`doc/policies/stream/restart_policy.md`).
+- Path: every stage's own folder and jobs. In the sieve chain, p07 takes its fixture references
+  through the saved-reference record (`doc/policies/stream/restart_policy.md`). De novo discovery
+  is exercised by the `multistate_workflows` robustness program.
   Control: none yet; the one-to-one assignment is the only guard against one map matching both
   truths.
 - Profile: none. The 0.10 floor predates the floor rule (section 6.2); a 20-seed profile is owed.

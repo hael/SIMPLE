@@ -21,7 +21,8 @@
 !
 !   - sieve to 3D (stream_chains, "sieve to 3D"): simulated particle stacks in
 !     completed reference-picking sets, with the picking references' mask
-!     diameter and reference picking's finished marker; p05, p06, p07.
+!     diameter and reference picking's finished marker; p05, p06, p07
+!     assigns the final publication using saved fixture references.
 !   - movies to 3D (stream_chains, "movies to 3D"): simulated movies; p01 and
 !     p02, p03 through real picking and extraction, then p04-p07 with
 !     deterministic fixture references. Preprocessing is finalised once every
@@ -38,7 +39,7 @@ use simple_oris,                                     only: oris
 use simple_timer,                                    only: simple_gettime
 use simple_string,                                   only: string
 use simple_syslib,                                   only: file_exists, simple_abspath, simple_chdir, simple_mkdir, simple_rename
-use simple_fileio,                                   only: simple_copy_file, simple_touch
+use simple_fileio,                                   only: get_fpath, simple_copy_file, simple_touch
 use simple_cmdline,                                  only: cmdline
 use simple_sp_project,                               only: sp_project
 use simple_image,                                    only: image
@@ -53,6 +54,7 @@ use simple_stream_stage_refpick,                     only: stream_stage_refpick
 use simple_stream_stage_sieve,                       only: stream_stage_sieve
 use simple_stream_stage_pool2D,                      only: stream_stage_pool2D
 use simple_stream_stage_solve3D,                     only: stream_stage_solve3D
+use simple_state_assignment,                         only: REFS_DIR, REFS_RECORD
 use simple_commanders_stream_p01_preprocess,         only: set_preprocess_stream_cline
 use simple_commanders_stream_p03_initial_analysis,   only: set_initial_analysis_cline
 use simple_commanders_stream_p04_refpick_extract,    only: set_refpick_cline
@@ -100,7 +102,7 @@ contains
 
     !> simulated particle stacks, in completed reference-picking sets, through particle sieving,
     !! pool 2D and multistate 3D: the sieve accepts particles and hands on its final set, the pool
-    !! runs to its final iteration and publishes, and 3D completes its first run
+    !! runs to its final iteration and publishes, and 3D assigns that publication
     subroutine test_sieve_to_solve3D()
         integer,                     parameter   :: NMICS = 40, NPTCLS_MIC = 30, NMICS_SET = 5, NPOSES_STATE = 12
         class(stream_stage_sieve),   allocatable :: sieve
@@ -110,7 +112,7 @@ contains
         type(string) :: cwd_saved, root, dir_refpick, dir_sieve, dir_pool, dir_3D
         type(string) :: truth1, truth2, oritab, all_stk, stk1, stk2
         integer      :: nfail0, t0
-        logical      :: l_done, l_cannot_start_3D
+        logical      :: l_done, l_cannot_start_3D, l_have_refs
         allocate(cline)
         write(*,'(A)') 'test_sieve_to_solve3D'
         nfail0 = tests_failed
@@ -151,23 +153,30 @@ contains
         call pool%new(cline)
         pool%wait_s = 0
         call cline%kill
+        call write_sieve_state_refs(dir_3D)
         call enter(dir_3D)
         call solve3D_cline(cline, dir_pool)
         call s3D%new(cline)
+        l_have_refs = .false.
+        if( allocated(s3D%ref_vols) ) l_have_refs = size(s3D%ref_vols) == NSTATES3D
+        call assert_true(l_have_refs, 'chain: 3D restores both fixture references')
         s3D%wait_s = 0
         call cline%kill
         ! the passes
         t0                  = simple_gettime()
         l_done              = .false.
         l_cannot_start_3D   = .false.
-        do
+        do while( l_have_refs )
             call enter(dir_sieve)
             call sieve%iterate()
             call enter(dir_pool)
             call pool%iterate()
-            call enter(dir_3D)
-            call s3D%iterate()
-            l_done = s3D%result_projfile%strlen() > 0
+            if( pool%l_final_published )then
+                call enter(dir_3D)
+                call s3D%iterate()
+            endif
+            l_done = s3D%l_final_seen .and. s3D%result_projfile%strlen() > 0
+            if( l_done ) l_done = get_fpath(s3D%result_projfile) == s3D%assign_dir//'/'
             l_cannot_start_3D = .not. l_done .and. s3D%l_final_seen .and. s3D%nptcls_selected < MIN_PTCLS_3D
             if( l_done .or. l_cannot_start_3D ) exit
             if( simple_gettime() - t0 > TIME_LIMIT_S ) exit
@@ -178,9 +187,9 @@ contains
         if( allocated(sieve%sieve) ) call assert_true(sieve%sieve%get_n_accepted_ptcls() > 0, 'chain: the sieve accepts particles')
         call assert_true(sieve%l_final,          'chain: reference picking''s finished marker sets final ingestion')
         call assert_true(pool%l_sieve_final,     'chain: the pool takes the sieve''s final set')
-        call assert_true(pool%last_export_id > 1, 'chain: the pool publishes for 3D')
+        call assert_true(pool%l_final_published .and. pool%last_export_id > 1, 'chain: the pool publishes its final set for 3D')
         call assert_false(l_cannot_start_3D,      'chain: the final publication has enough selected particles for 3D')
-        call assert_true(l_done,                 'chain: 3D reconstructs its first assignment within the time limit')
+        call assert_true(l_done,                 'chain: 3D reconstructs the final publication within the time limit')
         if( allocated(s3D%state_res) ) call assert_true(any(s3D%state_res > 0.), 'chain: a state has a resolution')
         if( l_done ) call assert_multistate_truth(s3D%result_projfile, truth1, truth2, 'sieve chain')
         ! stop, cancelling what still runs
@@ -577,6 +586,25 @@ contains
 
     ! ---- fixtures -----------------------------------------------------------------------------
 
+    !> Seed p07 through its saved-reference record with low-pass versions of
+    !! the planted volumes. The worker assigns and reconstructs the particles.
+    subroutine write_sieve_state_refs( dir_3D )
+        class(string), intent(in) :: dir_3D
+        real, parameter :: SEED_REF_LP = 12.
+        type(string) :: refdir, name
+        integer      :: funit, state
+        refdir = stage_dir(dir_3D, REFS_DIR)
+        open(newunit=funit, file=refdir%to_char()//'/'//REFS_RECORD, status='new', action='write')
+        write(funit,*) NSTATES3D, BOX_DIRECT, SMPD
+        write(funit,*) -1., -1., -1. ! no measured even/odd or docking statistics for fixture references
+        do state = 1, NSTATES3D
+            name = 'ref_state'//int2str_pad(state, 2)//MRC_EXT
+            call write_truth_volume(refdir//'/'//name, state, BOX_DIRECT, lp=SEED_REF_LP)
+            write(funit,'(A)') name%to_char()
+        enddo
+        close(funit)
+    end subroutine write_sieve_state_refs
+
     ! @p root/@p name, made; its absolute path
     function stage_dir( root, name ) result( dir )
         class(string),    intent(in) :: root
@@ -594,9 +622,10 @@ contains
     end subroutine enter
 
     ! one of two distinct asymmetric multi-lobed objects in a @p box^3 volume
-    subroutine write_truth_volume( fname, state, box )
-        class(string), intent(in) :: fname
-        integer,       intent(in) :: state, box
+    subroutine write_truth_volume( fname, state, box, lp )
+        class(string),  intent(in) :: fname
+        integer,        intent(in) :: state, box
+        real, optional, intent(in) :: lp
         integer, parameter   :: NBLOBS = 9
         real,    allocatable :: rmat(:,:,:)
         type(image) :: vol
@@ -627,6 +656,7 @@ contains
         enddo
         call vol%new([box,box,box], SMPD, wthreads=.false.)
         call vol%set_rmat(rmat, .false.)
+        if( present(lp) ) call vol%bp(0., lp)
         call vol%write(fname)
         call vol%kill
     end subroutine write_truth_volume
