@@ -340,6 +340,7 @@ contains
         type(stats_struct)                                                   :: res_state, res05_state
         real                                                                 :: min_state_mi_joint, overlap_lim, fracsrch_lim, trail_rec_ufrac
         real                                                                 :: percen_sampled, percen_updated, percen_avg, sampled_lb
+        real                                                                 :: lpstop_band
         type(string)                                                         :: numstr
         character(len=KEYLEN)                                                :: res_key
         character(len=len('>>> RESOLUTION @ FSC=0.143   AVG/SDEV/MIN/MAX ')) :: res_state_label
@@ -460,6 +461,12 @@ contains
         write(logfhandle,601) '>>> MATCHING  LOW-PASS LIMIT (THIS ITERATION) ', params%lp
         if( params%l_nonuniform )then
             write(logfhandle,604) '>>> NU HANDOFF LP (NEXT)     AVG/SDEV/MIN/MAX ', self%lp%avg,        self%lp%sdev,        self%lp%minv,        self%lp%maxv
+            ! the next band is the finest handoff, no finer than lpstop's Fourier index (set_bp_range3D)
+            if( cline%defined('lpstop') )then
+                lpstop_band = calc_lowpass_lim(calc_fourier_index(params%lpstop, params%box, params%smpd), params%box, params%smpd)
+                if( self%lp%minv > TINY .and. self%lp%minv < lpstop_band ) &
+                    &write(logfhandle,601) '>>> NU HANDOFF CAPPED BY LPSTOP (NEXT)       ', lpstop_band
+            endif
         else if( self%lp_est%maxv > TINY )then
             write(logfhandle,604) '>>> ESTIMATED LOW-PASS LIMIT AVG/SDEV/MIN/MAX ', self%lp_est%avg,    self%lp_est%sdev,    self%lp_est%minv,    self%lp_est%maxv
         endif

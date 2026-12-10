@@ -1404,7 +1404,6 @@ contains
                 end do
             endif
         endif
-        if( l_write_partial_recs ) call refresh_matching_lp_from_project(params, build, cline, l_memory=.true.)
         if( l_write_partial_recs ) call refresh_resolution_fields_from_fsc(params, build)
         converged = .false.
         select case(trim(params%refine))
@@ -1414,6 +1413,8 @@ contains
                 converged = self%conv%check_conv3D(params, cline, build%spproj_field, params%msk)
                 if( L_BENCH_GLOB ) self%bench%frac_srch = self%conv%get('frac_srch')
         end select
+        ! after the report: under nonuniform_lpset the refresh replaces params%lp, the band this iteration matched
+        if( l_write_partial_recs ) call refresh_matching_lp_from_project(params, build, cline, l_memory=.true.)
         if( L_BENCH_GLOB ) self%bench%rt_assemble = toc(self%bench%t_assemble)
         if( self%l_sigma )then
             if( canonical_sigma_commit_deferred(params, converged) )then
@@ -1938,10 +1939,6 @@ contains
                     endif
             end select
         endif
-        if( trim(params%volrec).eq.'yes' )then
-            call refresh_matching_lp_from_project(params, build, cline, l_memory=.true.)
-            if( params%l_nonuniform_lpset .and. params%l_lpset ) call self%job_descr%set('lp', real2str(params%lp))
-        endif
         ! convergence
         ! For strict same-iteration metrics, evaluate convergence after assembly
         ! and refresh the FSC-derived resolution fields in the active table.
@@ -1959,6 +1956,11 @@ contains
                 if( L_BENCH_GLOB ) self%bench%frac_srch = self%conv%get('frac_srch')
                 converged = converged .and. (iter >= params%startit + 2)
         end select
+        ! after the report: under nonuniform_lpset the refresh replaces params%lp, the band this iteration matched
+        if( trim(params%volrec).eq.'yes' )then
+            call refresh_matching_lp_from_project(params, build, cline, l_memory=.true.)
+            if( params%l_nonuniform_lpset .and. params%l_lpset ) call self%job_descr%set('lp', real2str(params%lp))
+        endif
         ! Force termination at requested number of iterations (maxits is run-length)
         if( (iter - params%startit + 1) >= params%maxits ) converged = .true.
         if( L_BENCH_GLOB ) self%bench%rt_assemble = toc(self%bench%t_assemble)
