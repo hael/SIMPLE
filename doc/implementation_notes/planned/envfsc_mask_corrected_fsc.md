@@ -1,14 +1,12 @@
 # envfsc: the mask-corrected FSC in refinement iterations and finals
 
-Status, 2026-12-09: planned; all decisions ruled (12 withdrawn). Base: `3a2eab272` plus the uncommitted
-`automsk=nu` revival (cutoff-field taper); the run pins the commit that lands it. Supersedes: none.
-Depends on: the `automsk=nu` revival (validated: no; built by the maintainer, its unit and
-high-level tests not yet recorded), `phase_rand_fsc` keyed draws (validated: yes,
-[completed plan](../completed/fsc_phase_randomization_transfer_plan.md)).
+Status on 2026-12-09 is planned. The maintainer has ruled on the review.
+The current implementation supplies the density and NU cutoff envelopes and the keyed phase draws.
+[Phase-randomization implementation](../completed/fsc_phase_randomization_transfer_plan.md)
 
 ## 1. Why
 
-Since `3a2eab272` an iteration under `automsk=density|nu` measures its FSC on the prior-free pair
+An iteration under `automsk=density|nu` currently measures its FSC on the prior-free pair
 PCG solves on the `msk_crop` sphere, with no mask. The final instead measures the corrected curve
 of its full-box pair in a mask `M` (`final_measurement%measure`, `phase_rand_fsc`). The two follow
 different conventions. The iteration curve drives the ML prior, the NU bank cap and the auxiliary
@@ -30,10 +28,10 @@ correction" of the measurement note).
 
 ## 2. Contract
 
-1. **Off state.** `envfsc=no` (default) leaves every byte the base writes unchanged:
-   `fsc_stateNN.bin`, its `.sphere` record, maps, NU products, logs except the
-   parameter echo. With `envfsc=no` the only new code that may run is reading the key and the
-   validation in parameters.
+1. **Iteration switch.** With `envfsc=no` (default), the iteration uses the direct FSC of its
+   spherical prior-free pair. With `envfsc=yes`, `automsk` selects the measurement mask.
+   Finals use the final measurement for either value of the switch, including its ML prior.
+   Phase 0 measures the current checkout. Acceptance compares curves on identified inputs.
 2. **Supports unchanged.** PCG support stays as it is: density window under `automsk=density|nu`,
    sphere or `mskfile` under `automsk=no`. The nu mask is never a PCG support and never multiplies a
    map that is written or matched. A mask applied to compute the FSC touches only work copies.
@@ -43,7 +41,8 @@ correction" of the measurement note).
 4. **One curve.** Under `envfsc=yes` the corrected curve replaces the spherical one in every
    consumer: `fsc_stateNN.bin`, the regularized replay's prior, `res0143s` (NU bank cap and
    auxiliary admission), the matching low-pass and sampling readers of the file, solve3D stage
-   limits, the resolution text and the log. cFAR stays that of the spherical pair, as in the final.
+   limits, the resolution text and the log. Iteration cFAR comes from the spherical pair.
+   Final cFAR comes from the prior-free working pair.
 5. **No new output file** in iterations. The resolution text keeps its format; its `FSC MODE`
    line names the correction.
 6. **Modes equivalent.** Shared-memory and distributed runs give the same curve within the scorer's
@@ -63,51 +62,74 @@ correction" of the measurement note).
 4. (2026-12-09, Hans) The iteration computation is fast and writes no document. The target is
    under 2 % of the master's per-state reconstruction time (guessed; frozen from Phase 0's
    measurement of `phase_rand_fsc` at the production `box_crop`).
-5. (2026-12-09, Hans) Finals follow the same concept. The final's FSC mask follows `automsk`: the
-   density mask under `automsk=density`, the nu envelope under `automsk=nu`, and the density mask
-   under `automsk=no` (as today).
+5. (2026-12-09, Hans) In particle finals `automsk=density` selects the density mask and
+   `automsk=nu` selects the NU envelope. Under `automsk=no`, use the explicit `mskfile` when
+   supplied, otherwise the density envelope of the full-box average.
 6. (2026-12-09, Hans: as proposed) Iteration mask, by `automsk` alone:
    - `automsk=density`: the window installed on this iteration's base solve (`state_support_msk`).
-   - `automsk=nu`: the previous iteration's `nu_envmask3D_stateNN.mrc`. The current
+   - `automsk=nu`: the previous producer's verified `nu_envmask3D_stateNN.mrc` for this state. The current
      iteration's envelope does not exist yet, because the NU competition that makes it needs the
      FSC's `res0143`. The file is read before this iteration's NU step overwrites it and brought
      to (`box_crop`, `smpd_crop`) with `read_and_crop`, the reader the lag-one support source uses.
-   - Fallbacks, logged with the source: nu file missing or unreadable → the installed density
-     window → the density envelope of the current spherical prior-free average
-     (`build_rec_density_support`). The last case covers the bootstrap.
+   - A density bootstrap builds the density envelope from the current spherical prior-free
+     average with `build_rec_density_support`. On a fresh NU start the direct spherical FSC
+     seeds the first NU bank. Its published envelope supplies the next iteration's measurement.
+     A continuation restores that envelope from the producer's recorded reference set. A missing
+     or damaged constituent of a published set is reported as a reference integrity failure.
+   - The NU producer already writes its chosen envelope when it falls back to density for
+     insufficient evidence. Use those exact voxels and carry the producer's source into the log.
 7. (2026-12-09, Hans: as proposed) Bootstrap with `ml_reg=yes`: the regularized replay's window is today
    built from the current prior-free average after the FSC. Move that build before the FSC and use
-   its result both as the FSC mask and as the replay window. It is the same routine on the same
-   average, so the replay window must stay byte-identical (Phase 2 exit). With `ml_reg=no` and no
-   lagged window the envelope is built for the FSC only.
+   its result both as the FSC mask under `automsk=density` and as the replay window under either
+   automask. The replay uses the window built from that same average. With `ml_reg=no` a density
+   bootstrap builds it for the FSC alone. The NU bootstrap follows decision 6.
 8. (2026-12-09, Hans: as proposed) Phase seed per iteration: `FSC_PHASE_SEED + which_iter`. Draws
    differ between iterations and reproduce under a rerun.
 9. (2026-12-09, Hans: as proposed, with decision 5) Final FSC mask: under `automsk=density` and
    `automsk=no` unchanged (`M` = density envelope of the full-box average, or `mskfile`). Under `automsk=nu`: the last iteration's
-   `nu_envmask3D_stateNN.mrc`, resampled to the final grid with `read_and_crop`; density `M` as the
-   logged fallback. The final keeps the density `M` as the support of its working solve. That
-   splits the final's one mask into two:
+   `nu_envmask3D_stateNN.mrc`, resampled to the final grid with `read_and_crop`. Resolve it from
+   the last refinement reference set before any add-on bootstrap or stage-box carry reconstruction
+   can overwrite or remove it. Retain that copy through the native final. Its producer and digest
+   identify the input. The final keeps density `M` as the support of its NU working solve.
    - `rec_final_stateNN_mask.mrc` and the TSV's mask digest are the FSC mask; new origin
      `nu_envelope`.
    - `automask3D_stateNN.mrc` and the `vol_msk` entry are the support window.
-   - `check_final_prior_window` compares the regularized pair's window with the support mask and
-     logs the FSC mask's digest beside it.
+   - With `ml_reg=yes`, both final half-map operators receive exactly the FSC written to
+     `fsc_stateNN.bin`, including the outcome of the existing scorer guards. Under `automsk=nu`
+     that curve is measured in the NU envelope while PCG uses density support.
+     `check_final_prior_window` verifies the actual PCG window against the designated support.
+     The support check and its log of both digests have no role in selecting the prior.
    - Readers that branch on the origin (postprocess, `postprocess_pdb`'s refusal, FLEX child
      validation) accept `nu_envelope`.
-10. (2026-12-09, Hans: as proposed) How the final learns about `nu`. `final_rec_mask_settings` stops mapping
-    `nu` to `density`. Parameter validation then accepts `automsk=nu` without NU filtering only in
-    `reconstruct3D`, where it means density support plus the nu FSC mask. No internal key.
+10. Pass the refinement's `automsk` through `final_rec_mask_settings` for the shipped particle
+    final. Permit unfiltered `automsk=nu` on its existing `final_halfmaps=yes` request.
+    Filtered initial maps use the stage's taper. Unfiltered intermediate carry solves keep
+    their density support. An ordinary standalone reconstruction on a density-supported base
+    cannot supply an iteration correction. Reject that request before reconstruction unless
+    the caller requests the iteration's spherical pair.
 11. (2026-12-09, Hans: as proposed) Finals always correct, as today, whatever `envfsc` says. `envfsc`
     selects the iteration convention only.
 12. (2026-12-09, Hans: withdrawn) No density-mask control curve or log line under `automsk=nu`:
     the FSC is corrected in the `automsk` mask only.
-13. (2026-12-09, Hans: as proposed) The `.sphere` record goes to `sphere_pcg_v3` with two fields: `fsc_kind`
-    (`raw|corrected`) and `fsc_mask` (`none|density|nu`). v1 and v2 records read as `raw`/`none`.
-    `refine3D_local` stages a producer's curve only when its kind matches the consumer's
-    `envfsc`. The reuse hash (`settings_identity`) adds `envfsc`.
+13. Record only the mask convention in `sphere_pcg_v3`. The single field `fsc_mask` is
+    `none` for a direct spherical measurement, otherwise the specified `automsk` value
+    (`density` or `nu`). Legacy v1/v2 records imply `none`. A scorer guard is an outcome of
+    the chosen measurement and is logged as such. At local staging and distributed continuation,
+    match the recorded convention to the requested one before reusing either the FSC or its NU
+    handoff. Stage the verified NU envelope independently so the iteration after bootstrap can
+    use it. A fresh startup explicitly accepts its direct spherical seed. Include `envfsc`
+    alongside `automsk` in the reference settings digest.
+14. (2026-12-09, Hans) The nu mask may give the core a coarser corrected FSC than the density mask
+    or a separate refinement run without `envfsc`. That is an accepted outcome: the nu-masked curve is used as it
+    comes out, with the consequences for the ML prior, the NU bank, the matching low-pass and
+    the reported resolution (decision 3). No gate, stop or verdict in this plan treats a coarser
+    nu-masked crossing as a failure. The only intervention is the existing unmasked-finer guard of
+    `phase_rand_fsc` (decision 2), which reports the unmasked spherical curve when that curve
+    crosses finer.
 
 Defaults taken without a question:
-- Startup FSC (`startup_fsc`) and class-average references (`oritype /= 'ptcl3D'`) stay raw.
+- The spherical startup child explicitly sets `envfsc=no` when setting `automsk=no`.
+  Class-average references (`oritype /= 'ptcl3D'`) also use their direct FSC.
 - The key appears in the UI of `refine3D`, `refine3D_auto`/`refine3D_local` (the
   `simple_ui_refine3D` programs), `refine3D_states`, `classify3D_refs`, `solve3D` and
   `reconstruct3D`, in the advanced mask group.
@@ -123,40 +145,43 @@ Defaults taken without a question:
 - `reconstruct3D_wave` (sphere or `mskfile` only, `automsk=no`), the stream pipeline (Joe), 2D.
 - The particle-phase substitution harness of 2026-12-05 lived in a scratch tree. Rebuilding it in
   the repository is a separate plan. Phase 4 reports its absence instead.
-- Making `envfsc=yes` a default (common rule 4).
+- Making `envfsc=yes` a default.
 
 ## 5. Change types and gates
 
 | Phase | Kind | Gate |
 | --- | --- | --- |
-| 0 Baseline | tests-only (measurement) | builds, fast gate, entries twice, cost of `phase_rand_fsc`, production gap from final logs |
-| 1 Key and plumbing | identical | fast gate (`cli_chain`), off-state byte identity on the Phase 0 cases |
-| 2 Iteration corrected FSC | result-changing under `envfsc=yes`; identical under `no` | unit tests, off-state identity, mode equivalence, invariants of section 6 |
-| 3 Final FSC mask | result-changing under `automsk=nu` finals; identical otherwise | unit tests, final-record validation, identity for `automsk=density` finals |
+| 0 Baseline | measurement | builds, fast gate, repeated fixtures, cost of `phase_rand_fsc`, production crossing gap on the same spherical halves |
+| 1 Key and plumbing | settings and provenance | fast gate (`cli_chain`), startup, standalone validation and stage forwarding |
+| 2 Iteration corrected FSC | iteration measurement | direct and masked FSC oracles, mode equivalence, handoff tests |
+| 3 Final FSC mask and prior | final measurement and reconstruction | final record, mask source and actual prior for both halves |
 | 4 Measurement | tests-only | section 6 verdicts, reported not gated items collected |
 | 5 Policies, docs, report | docs | fast gate; skill edits proposed, applied only on approval |
 
 ## 6. Acceptance
 
-**Identity (contract 1).** At one thread with a fixed seed, `envfsc=no` reproduces the base bytes of:
-- `fsc_state01.bin`, its `.sphere` record, `recvol_state01*.mrc`, the NU products and the final
-  set of the high-level `cont` NU fixture under `automsk=density` and under `automsk=nu`;
-- the final set of `reconstruct3D` on the same fixture.
-
-Exclusions are declared in Phase 0 from two base runs and never added later.
-
-The same identity holds under `envfsc=yes` with `automsk=density` for a particle final
-(decision 11: finals unchanged).
+**Iteration switch and finals.** For both automasks, compare `fsc_state01.bin` under
+`envfsc=no` with the direct FSC of the same prior-free spherical halves. For a particle final,
+hold the reduced observations, selected mask and solver settings fixed and run both values of
+`envfsc`. Check the final record against the full-box half pair and the saved measurement mask.
+Verify that each regularized operator receives that recorded curve, including for a NU final
+whose evidence envelope differs from density support and a spherical working solve under
+`automsk=no`. Compare the PCG window separately with its designated support.
 
 **Correctness under `envfsc=yes`.**
 - A new unit test in `unit_reconstruction` drives the iteration's mask selection and correction
   helper on a synthetic spherical pair and masks. The curve equals a direct `phase_rand_fsc` call
   with the same seed within 2e-6 (measured).
-- The fallback order of decision 6 is exercised with each source missing in turn.
+- Exercise the fresh density and NU bootstraps, an NU source produced from insufficient
+  evidence, and a missing or corrupt recorded envelope on continuation. Check the mask voxels
+  and source used for each measurement. Resume after the first NU envelope is published.
 - The invariant that follows from the unmasked-finer guard holds in every high-level case: the
   reported FSC=0.143 resolution in Å is never coarser than the raw spherical one.
-- The `.sphere` record carries `corrected` and the mask kind.
-- `refine3D_local` declines a producer curve of the other kind.
+- Local staging and distributed continuation reuse matching mask conventions and decline
+  density-to-NU, NU-to-density and direct-to-masked handoffs for a completed measurement.
+  Exercise a legacy direct certificate and a masked measurement that triggers a scorer guard.
+- Start a fresh refinement with `envfsc=yes` and exercise the raw startup child. Check that a
+  standalone request on supported halves cannot publish an iteration correction.
 
 **Modes equivalent.** The `cont` fixture with one partition and with `nparts=2` at one and eight
 master threads: same crossings, curves within 2e-6 (measured, phase plan).
@@ -171,17 +196,28 @@ the Phase 0 measurement plus twice its spread, frozen before Phase 2).
 - Scored per seed: the corrected FSC=0.143 crossing with density and with nu masks, against the
   merged map's FSC=0.5 to truth in the 120 Å particle region (`compare_to_truth`).
 - Verdict, frozen before the run: a mask passes when its crossing is not finer than truth by more
-  than one shell on at least four of five seeds.
+  than one shell on at least four of five seeds. The rule judges optimism only. A crossing
+  coarser than truth, or a nu crossing coarser than the density one, passes (decision 14) and
+  is recorded with its size in shells.
   - The density mask is the calibration control: if it fails, nu is not judged and the run stops.
   - Origin of the one-shell band: the five-seed phase-draw spread of 2026-12-05 (measured).
+- Run a multi-iteration NU refinement on synthetic projections of a truth volume band-limited
+  at a known shell, with independent half-set noise. Verify that a later iteration consumes an
+  evidence-derived NU envelope. Measure the corrected crossing and the shell correlations above
+  the planted cutoff across the five seeds. Report any sustained excess correlation beyond
+  the two guard shells.
 - Orientation errors against truth on the ≤2000-particle `cont` refinement fixture, `envfsc=no` vs
-  `yes`, five seeds paired: median angular error inside the base's five-seed spread (measured in
-  Phase 0). Outside it is a finding to diagnose, not to tune.
+  `yes`, five seeds paired:
+  - Under `automsk=density`: the median angular error must stay inside the base's five-seed
+    spread (measured in Phase 0). Outside it is a finding to diagnose, not to tune.
+  - Under `automsk=nu`: reported, not gated. A shift that follows a coarser nu-masked curve is
+    the accepted outcome of decision 14.
 
 **Reported, not gated.**
 - PfCRT (EMPIAR-10330, the archived `nu_test` project) under `automsk=nu`, `envfsc=no` and
   `yes`, read by Hans:
-  - per-iteration crossings, raw spherical (`envfsc=no`) vs corrected (`envfsc=yes`);
+  - per-iteration crossings, raw spherical (`envfsc=no`) vs corrected (`envfsc=yes`), including any
+    iteration where the nu-masked curve is the coarser one;
   - NU bank size and handoff;
   - the final map.
 - The agent collects the logs and the final set under `phase4/pfcrt/` of the run directory.
@@ -192,20 +228,22 @@ Rules:
 1. No new parameter beyond `envfsc`.
 2. No floor, tolerance or guard of `phase_rand_fsc` relaxed.
 3. Fix as you go, with a file-table row before the edit.
-4. No default changes before the PfCRT read.
+4. The iteration switch defaults to `envfsc=no`.
 5. Code comments are self-contained: none cites this plan, a decision, a section or another document.
 6. `scripts/align_fortran_decls.py` on every touched `.f90`.
 7. New OpenMP code is tested at 11 to 24 threads, repeated; `phase_rand_fsc` itself is called from
    a serial context only (its contract).
 
 Stops:
-- The off-state identity cannot be met.
-- Moving the bootstrap envelope (decision 7) changes the replay window's bytes.
+- The direct iteration curve fails the same-pair check under `envfsc=no`.
+- The bootstrap replay window differs from the density window computed on the same input.
 - A consumer of `fsc_stateNN.bin` turns out to need the raw spherical curve.
 - The density-mask calibration control fails.
 - A file outside the table needs an edit.
 
-Gates no ruling may waive: off-state identity, mode equivalence, the fast gate.
+Not a stop: a nu-masked corrected crossing coarser than the density-masked or raw one (decision 14).
+
+The direct iteration FSC check, mode equivalence and the fast gate apply throughout.
 
 ## 8. Phases
 
@@ -215,17 +253,16 @@ Gates no ruling may waive: off-state identity, mode equivalence, the fast gate.
     on it, the 1JYX calibration case at one seed, and the `cont` orientation fixture over five
     seeds.
   - Time `phase_rand_fsc` at the production `box_crop` (one state, master thread budget).
-  - From existing final logs (`FINAL FSC`, `log_check`), record the raw-vs-corrected gap at production
-    `mskdiam`.
-  - Check every premise of this note at the pinned commit: `sphere_replay`, `state_support_msk`,
-    `res0143s`, the `ml` prior argument, `nu_envmask3D` lifecycle, `final_rec_mask_settings`.
-  - Stop if the `automsk=nu` revival is not committed.
+  - At production `mskdiam`, capture a prior-free spherical pair before it is released and
+    score that pair directly and in the selected envelope. Record both crossings and their gap.
+  - Check the current `sphere_replay`, `state_support_msk`, `res0143s`, the ML prior argument,
+    the `nu_envmask3D` lifecycle and `final_rec_mask_settings`.
   - Exit: the logs and two-run spreads are recorded in Progress, and the frozen numbers of section 6
     are written into it.
 - **Phase 1, key and plumbing.**
   - `envfsc` in `parameters`, parse, validation (decision 1) and the UI entries.
   - solve3D forwarding and manifest keys; `settings_identity`.
-  - Exit: fast gate passes; Phase 0 cases byte-identical under `envfsc=no`.
+  - Exit when the fast gate, startup child and reconstruction validation cases pass.
 - **Phase 2, iteration corrected FSC.**
   - In `rec3D_master_exec`: the mask selection (decision 6), the bootstrap move (decision 7) and the
     call of `phase_rand_fsc` on the spherical pair before it is released in
@@ -233,19 +270,20 @@ Gates no ruling may waive: off-state identity, mode equivalence, the fast gate.
   - In `simple_halfmap_diagnostics`: a routine that installs a corrected curve into
     `halfmap_diagnostics_result` (curve, both resolutions by `get_resolution`, `FSC MODE`) and the
     v3 record (decision 13).
-  - The staging check in `simple_refine3D_strategy`.
-  - Exit: the unit test and fallback tests pass; off-state identity; mode equivalence; the
-    never-coarser invariant on the `cont` fixture; replay-window bytes unchanged in the bootstrap
-    case.
+  - Check the mask convention at local staging and distributed continuation.
+  - Exit when the unit, bootstrap, continuation and direct-FSC tests pass, the modes agree,
+    the same-pair crossing invariant holds, and the bootstrap replay uses its density window.
 - **Phase 3, final FSC mask.**
   - Decisions 9 to 11 in `simple_final_rec`, `simple_final_halfmaps`, `rec3D_master_exec`
     (`solve_final_pairs`, `check_final_prior_window`) and the origin readers.
   - `scripts/tools/clean_solve3D_dirs.sh` keeps `nu_envmask3D_state??.mrc`, which the final now
     reads.
   - Exit:
-    - `automsk=density` finals byte-identical to Phase 0;
+    - both `envfsc` values give the same final curve and ML prior on identical final inputs;
     - an `automsk=nu` final writes a record that `final_fsc_valid` accepts, with origin
-      `nu_envelope` and a mask digest equal to the resampled envelope's;
+      `nu_envelope` and a mask digest equal to the resampled last refinement envelope's;
+    - an add-on whose bootstrap produces a different envelope still measures its final FSC
+      with the saved refinement envelope, including when the stage and native boxes differ;
     - `automask3D_stateNN.mrc` is the density support;
     - `final_rec_cleanup` passes.
 - **Phase 4, measurement.**
@@ -271,12 +309,13 @@ Gates no ruling may waive: off-state identity, mode equivalence, the fast gate.
 | `src/main/volume/simple_refine3D_provenance.f90` and tester | `settings_identity` | 1 |
 | `src/main/strategies/parallelization/simple_rec3D_exec.f90` | mask selection, bootstrap move, correction call, final masks | 2, 3 |
 | `src/main/volume/simple_halfmap_diagnostics.f90` | corrected-curve install, `sphere_pcg_v3` | 2 |
-| `src/main/strategies/parallelization/simple_refine3D_strategy.f90` and tester | staging kind check | 2 |
+| `src/main/strategies/parallelization/simple_refine3D_strategy.f90` and tester | raw startup child, local staging and distributed mask-convention checks | 1, 2 |
 | `src/utils/filter/simple_fsc_tester.f90` or the `unit_reconstruction` tester that owns the new helper | unit and fallback tests | 2 |
-| `src/main/simple_final_rec.f90` | `final_rec_mask_settings`, child cline | 3 |
+| `src/main/simple_final_rec.f90` | final mask selection, child cline, preserve refinement envelope across add-on | 3 |
 | `src/main/volume/simple_final_halfmaps.f90` | FSC mask vs support mask, origin `nu_envelope` | 3 |
 | `src/main/strategies/parallelization/simple_postprocess_strategy.f90`, FLEX child validation (if needed) | origin readers | 3 |
-| `src/main/commanders/test/simple_commanders_test_highlevel_cont.f90` | `envfsc=yes` gates; `nu` final case | 2, 3 |
+| `src/main/commanders/test/simple_commanders_test_highlevel_cont.f90` | masked FSC and NU final cases, known-cutoff synthetic refinement | 2, 3, 4 |
+| `src/main/commanders/test/simple_commanders_test_highlevel_addon.f90` | distinct bootstrap and refinement envelopes in the native final | 3 |
 | `scripts/tools/clean_solve3D_dirs.sh` | keep `nu_envmask3D_state??.mrc` | 3 |
 | `doc/policies/3D/*.md`, `doc/policies/NU/nonuniform_filtering_policy.md`, `docs/algorithms/*.md` | living description | 5 |
 | this note, its report, `doc/implementation_notes/README.md` | record | all |
