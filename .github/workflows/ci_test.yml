@@ -1,4 +1,4 @@
-name: Verify the test-only sieve-to-3D change
+name: Run the full stream_chains suite on Ubuntu
 
 on:
   workflow_dispatch:
@@ -7,9 +7,9 @@ permissions:
   contents: read
 
 jobs:
-  sieve:
+  stream-chains:
     runs-on: ubuntu-26.04
-    timeout-minutes: 90
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@v5
         with:
@@ -22,9 +22,9 @@ jobs:
             sqlite3 libcurl4-openssl-dev libgtk-3-dev pkg-config
       - name: Build Release with USE_ARCHOPT=ON
         run: |
-          mkdir sieve-evidence
-          git rev-parse HEAD > sieve-evidence/revision.txt
-          lscpu > sieve-evidence/cpu.txt
+          mkdir stream-chains-evidence
+          git rev-parse HEAD > stream-chains-evidence/revision.txt
+          lscpu > stream-chains-evidence/cpu.txt
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_ARCHOPT=ON \
             -DBUILD_TESTS=ON -DUSE_GTK=ON -DUSE_MLX=OFF -DFORTLS=OFF \
             -DCMAKE_C_COMPILER=gcc-15 -DCMAKE_CXX_COMPILER=g++-15 \
@@ -32,35 +32,21 @@ jobs:
           cmake --build build --parallel "$(nproc)"
           cmake --install build
           grep -E '^(USE_ARCHOPT|CMAKE_Fortran_FLAGS_RELEASE|CMAKE_Fortran_COMPILER):' \
-            build/CMakeCache.txt > sieve-evidence/build-flags.txt
-      - name: Check sieve_to_3d twice
+            build/CMakeCache.txt > stream-chains-evidence/build-flags.txt
+      - name: Run the registered stream_chains suite
+        shell: bash
         run: |
-          evidence="$PWD/sieve-evidence"
-          export SIMPLE_PATH="$PWD/build"
-          export SIMPLE_QSYS=local SIMPLE_EMAIL=test@localhost
-          export OMP_NUM_THREADS=1 GFORTRAN_UNBUFFERED_ALL=y
-          export PATH="$SIMPLE_PATH/scripts:$SIMPLE_PATH/bin:$PATH"
-          printf 'trial\texit_code\n' > "$evidence/results.tsv"
-          status=0
-          for trial in 1 2; do
-            run_dir="$RUNNER_TEMP/sieve-test-$trial"
-            mkdir "$run_dir" "$evidence/trial-$trial"
-            rc=0
-            (cd "$run_dir" && simple_test_exec test=stream_chains suite=sieve_to_3d) \
-              > "$evidence/trial-$trial/chain.log" 2>&1 || rc=$?
-            printf '%s\t%s\n' "$trial" "$rc" | tee -a "$evidence/results.tsv"
-            grep -E 'REFERENCE VOLUMES TAKEN|FINAL PUBLICATION|^RESULT:|^Assertions:|^FAIL:' \
-              "$evidence/trial-$trial/chain.log" || true
-            find "$run_dir" -name simple_test_stream_chains_report.txt \
-              -exec cp {} "$evidence/trial-$trial/" \;
-            if [[ "$rc" != 0 ]]; then status=$rc; fi
-          done
-          exit "$status"
-      - name: Upload the sieve test evidence
+          evidence="$PWD/stream-chains-evidence"
+          ctest --test-dir build --show-only=json-v1 -R '^stream_chains$' > "$evidence/ctest-plan.json"
+          ctest --test-dir build --no-tests=error -R '^stream_chains$' --verbose \
+            --output-junit "$evidence/ctest.xml" 2>&1 | tee "$evidence/ctest.log"
+      - name: Upload the stream_chains report and log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ubuntu-sieve-test-only
-          path: sieve-evidence/
+          name: ubuntu-full-stream-chains
+          path: |
+            stream-chains-evidence/
+            build/test_runs/stream_chains/**/simple_test_stream_chains_report.txt
           if-no-files-found: error
           retention-days: 14
