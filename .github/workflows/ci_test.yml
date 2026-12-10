@@ -43,6 +43,7 @@ jobs:
             build/CMakeCache.txt > recovery-evidence/build-flags.txt
       - name: Reproduce the empty state and verify stage 1 resumes
         timeout-minutes: 35
+        shell: bash
         run: |
           python3 scripts/check_sieve_cavgs_recovery.py \
             "$RUNNER_TEMP/sieve-capture/trial-2" "$RUNNER_TEMP/recovery" "$PWD/build" \
