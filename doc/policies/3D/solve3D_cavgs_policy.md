@@ -163,9 +163,15 @@ In a multi-state run, a state can empty out and never come back. Each
 iteration gives every class-average half the state it fits best, so a state
 with more members reconstructs better and draws more. The probabilistic search
 also drops a state of 5 halves or fewer (`eul_prob_tab`), and an empty state
-takes no members back. `reseed_states=yes` (added 9 October 2026) lets a state
-that has emptied start again, at each stage boundary before the last stage
-(`reseed_state_labels`, `simple_solve3D_utils`):
+takes no members back. With `reseed_states=yes`, the matcher returns control
+after the iteration that empties a state. The controller relabels class
+averages, reconstructs the starting maps, and resumes refinement at the same
+stage and low-pass limit once. This applies to the final stage too. The
+streaming multi-state initialization enables the option. A state that collapses
+again can still be rejected by the caller's reference checks.
+
+The controller also checks for weak states at each stage boundary before the
+last stage. Both paths use `reseed_state_labels` in `simple_solve3D_utils`:
 
 - **A state is weak** when it holds no more than 5 halves or less than 2% of
   the selected ones. Both constants are provisional (`RESEED_MIN_POP`,
@@ -178,14 +184,12 @@ that has emptied start again, at each stage boundary before the last stage
   poses.
 - **Nothing is relabelled** when a reseeded state would hold 5 halves or fewer,
   or a state would stay empty: there are too few classes.
-- **The next stage starts from rebuilt volumes.** They are reconstructed from
-  the new labels by the stage-boundary reconstruction (`calc_rec`), which
-  writes the incoming `startvol_stateSS_stageNN` maps. The relabelling and the
-  populations are logged.
+- **The search restarts from rebuilt volumes.** The boundary reconstruction
+  (`calc_rec`) writes the incoming `startvol_stateSS` maps with a stage suffix
+  after stage 1. The relabelling and populations are logged.
 - **The collapse check comes after the reseeding.** A reseeded run is not
   exited early (`exit_collapse`), and the restart driver (`nrestarts_collapse`)
-  sees the states it ends with. A state that empties in the last stage is not
-  reseeded.
+  sees the states it ends with.
 
 The worst-fitting classes are also the noisiest, so a reseeded state can
 start from weak signal. A small but genuine state that falls under 2% after a

@@ -173,6 +173,9 @@ contains
         call assert_real(LPSTART_CAVGS3D, cline%get_rarg('lpstart'), 1.e-4, 'the fixed ramp''s start')
         call assert_real(LPSTOP_CAVGS3D,  cline%get_rarg('lpstop'),  1.e-4, 'and stop')
         call assert_true(cline%get_carg('force_lp_range') == 'yes', 'forced')
+        call assert_true(cline%get_carg('reseed_states') == 'yes', 'recover an empty state from the current class averages')
+        call set_cavgs3D_cline(cline, 'c3D.simple', 1, 0.)
+        call assert_false(cline%defined('reseed_states'), 'single-state searches need no state recovery')
         vols(1) = 'state_refs/vol_state01.mrc'
         vols(2) = 'state_refs/vol_state02.mrc'
         call set_assign_cline(cline, 'match.simple', vols, 90.)
