@@ -1045,7 +1045,6 @@ contains
         call cline%set('lpstart',           LPSTART_CAVGS3D)
         call cline%set('lpstop',            LPSTOP_CAVGS3D)
         call cline%set('force_lp_range',    'yes')
-        if( nstates > 1 ) call cline%set('reseed_states', 'yes')
         if( mskdiam > 0. ) call cline%set('mskdiam', mskdiam)
     end subroutine set_cavgs3D_cline
 

@@ -2088,13 +2088,6 @@ contains
             endif
             call strategy%execute_iteration(params, build, cline, converged)
             call strategy%finalize_iteration(params, build)
-            ! Hand an empty state back to solve3D_cavgs: later iterations cannot match it.
-            if( params%reseed_states == 'yes' .and. params%nstates > 1 )then
-                if( .not. all(build%spproj_field%states_exist(params%nstates)) )then
-                    write(logfhandle,'(A,I0)') '>>> STATE COLLAPSE AT ITERATION ', params%which_iter
-                    exit
-                endif
-            endif
             if( converged .or. niters >= params%maxits ) exit
         end do
         call strategy%finalize_run(params, build, cline)

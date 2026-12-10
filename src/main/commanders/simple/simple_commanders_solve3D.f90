@@ -262,16 +262,6 @@ contains
             endif
             ! Probabilistic search
             call exec_refine3D(xrefine3D)
-            if( l_reseed )then
-                call reseed_weak_states(l_reseeded, empty_only=.true.)
-                if( l_reseeded )then
-                    write(logfhandle,'(A,I0)') '>>> RESUMING CLASS-AVERAGE REFINEMENT IN STAGE ', istage
-                    call set_cline_refine3D(params, istage, 1, l_cavgs=.true.)
-                    call calc_rec(params, work_projfile, xrec3D, istage)
-                    call exec_refine3D(xrefine3D)
-                    l_reseeded = .false.
-                endif
-            endif
             call save_stage_volumes(params, istage, cline_refine3D%get_iarg('endit'), initializer=self%initializer)
             ! Symmetrization
             if( istage == solve3D_symsrch_stage(l_srch4symaxis) )then
@@ -283,7 +273,7 @@ contains
             call gen_ortho_reprojs4viz(params, work_proj)
             call gui_comm%add_metadata(work_proj, oritype='cls3D', stage=istage)
             ! States the stage left (nearly) empty take members of the largest for the next stage
-            if( l_reseed .and. istage < nstages_ini3D ) call reseed_weak_states(l_reseeded, empty_only=.false.)
+            if( l_reseed .and. istage < nstages_ini3D ) call reseed_weak_states(l_reseeded)
             ! Early exit on state collapse
             if( nstates_target > 1 .and. params%exit_collapse .eq. 'yes' ) then
                 write(logfhandle,'(A,A)')'>>> CHECKING FOR STATE COLLAPSE...', work_projfile%to_char()
@@ -454,24 +444,22 @@ contains
             enddo
         end subroutine del_pproc_vols
 
-        ! Write the new labels for the caller to reconstruct before another search.
-        subroutine reseed_weak_states( l_moved, empty_only )
+        ! Relabels the states the stage left (nearly) empty with the worst-fitting class averages of
+        ! the most populated state (reseed_state_labels) and writes the labels; @p l_moved when
+        ! any moved, so the next stage starts from volumes rebuilt with them (calc_rec)
+        subroutine reseed_weak_states( l_moved )
             logical, intent(out) :: l_moved
-            logical, intent(in)  :: empty_only
             integer, allocatable :: labels(:), labels_prev(:)
             real,    allocatable :: scores(:)
             integer :: nmoved, s
             l_moved = .false.
             call work_proj%read_segment('ptcl3D', work_projfile)
-            if( empty_only )then
-                if( all(work_proj%os_ptcl3D%states_exist(nstates_target)) ) return
-            endif
             labels      = work_proj%os_ptcl3D%get_all_asint('state')
             labels_prev = labels
             scores      = work_proj%os_ptcl3D%get_all('corr')
             call reseed_state_labels(labels, scores, ncavgs, nstates_target, nmoved)
             if( nmoved == 0 ) return
-            write(logfhandle,'(A,I0,A,I0,A)') '>>> STATE RESEEDING IN STAGE ', istage, ': ', nmoved,&
+            write(logfhandle,'(A,I0,A,I0,A)') '>>> STATE RESEEDING AFTER STAGE ', istage, ': ', nmoved,&
                 &' CLASS-AVERAGE HALVES RELABELLED'
             do s = 1, nstates_target
                 write(logfhandle,'(A,I0,A,I0,A,I0)') '>>> POPULATION STATE ', s, ': ', count(labels_prev == s),&
