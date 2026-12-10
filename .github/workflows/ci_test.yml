@@ -1,4 +1,4 @@
-name: Replay captured Ubuntu sieve workers
+name: Verify solve3D_cavgs state recovery on Ubuntu
 
 on:
   workflow_dispatch:
@@ -8,17 +8,9 @@ permissions:
   actions: read
 
 jobs:
-  replay:
+  verify:
     runs-on: ubuntu-26.04
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - label: capture-revision
-            revision: 037f369bd2e0c872fbae498d66068a1a05089eb5
-          - label: current-baseline
-            revision: 3a2eab272
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v5
         with:
@@ -30,14 +22,13 @@ jobs:
           run-id: 48433851512
           name: ubuntu-sieve-to-3d-workers
           path: ${{ runner.temp }}/sieve-capture
-      - name: Stage the replay and check out the source revision
-        env:
-          REPLAY_SOURCE: ${{ matrix.revision }}
+      - name: Stage the replay and select the baseline
         run: |
           mkdir -p replay-evidence
           cp scripts/replay_sieve_cavgs.py "$RUNNER_TEMP/"
-          git checkout --detach "$REPLAY_SOURCE"
-          git rev-parse HEAD > replay-evidence/revision.txt
+          git rev-parse HEAD > "$RUNNER_TEMP/replay-head"
+          git checkout --detach 3a2eab272
+          git rev-parse HEAD > replay-evidence/baseline-revision.txt
           lscpu > replay-evidence/cpu.txt
       - name: Install dependencies
         run: |
@@ -45,7 +36,7 @@ jobs:
           sudo apt-get install -y gcc-15 g++-15 gfortran-15 cmake make liblzma-dev \
             libtiff-dev libwebp-dev libfftw3-dev libjpeg-dev gnuplot ghostscript \
             sqlite3 libcurl4-openssl-dev libgtk-3-dev pkg-config
-      - name: Build Release with USE_ARCHOPT=ON
+      - name: Build and replay the baseline with USE_ARCHOPT=ON
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_ARCHOPT=ON \
             -DBUILD_TESTS=ON -DUSE_GTK=ON -DUSE_MLX=OFF -DFORTLS=OFF \
@@ -55,28 +46,64 @@ jobs:
           cmake --install build
           grep -E '^(USE_ARCHOPT|CMAKE_Fortran_FLAGS_RELEASE|CMAKE_Fortran_COMPILER):' \
             build/CMakeCache.txt > replay-evidence/build-flags.txt
-      - name: Replay both captured inputs
-        run: |
           python3 "$RUNNER_TEMP/replay_sieve_cavgs.py" \
-            "$RUNNER_TEMP/sieve-capture/trial-2" "$RUNNER_TEMP/replay" "$PWD/build"
+            "$RUNNER_TEMP/sieve-capture/trial-2" "$RUNNER_TEMP/baseline" "$PWD/build"
+      - name: Build the fix on the same runner
+        id: build-fix
+        run: |
+          git checkout --detach "$(cat "$RUNNER_TEMP/replay-head")"
+          git rev-parse HEAD > replay-evidence/fix-revision.txt
+          cmake --build build --parallel "$(nproc)"
+          cmake --install build
+          sha256sum build/bin/simple_exec build/bin/simple_test_exec > replay-evidence/fix-binary.sha256
+      - name: Replay both inputs through the streaming worker's recovery path
+        run: |
+          python3 "$RUNNER_TEMP/replay_sieve_cavgs.py" --verify \
+            "$RUNNER_TEMP/sieve-capture/trial-2" "$RUNNER_TEMP/fixed" "$PWD/build" reseed_states=yes
+      - name: Run the reconstruction unit suite and the full sieve_to_3d chain
+        if: (success() || failure()) && steps.build-fix.outcome == 'success'
+        timeout-minutes: 35
+        run: |
+          evidence="$PWD/replay-evidence"
+          export SIMPLE_PATH="$PWD/build"
+          export SIMPLE_QSYS=local SIMPLE_EMAIL=test@localhost
+          export OMP_NUM_THREADS=1 GFORTRAN_UNBUFFERED_ALL=y
+          export PATH="$SIMPLE_PATH/scripts:$SIMPLE_PATH/bin:$PATH"
+          status=0
+          ctest --test-dir build --output-on-failure -R '^unit_reconstruction$' \
+            | tee "$evidence/unit-reconstruction.log" || status=$?
+          mkdir "$RUNNER_TEMP/sieve-chain"
+          (cd "$RUNNER_TEMP/sieve-chain" && simple_test_exec test=stream_chains suite=sieve_to_3d) \
+            > "$evidence/sieve-chain.log" 2>&1 || status=$?
+          grep -E '^RESULT:|^FAIL:|PLANTED|SOLVE3D_CAVGS, ATTEMPT' "$evidence/sieve-chain.log" || true
+          exit "$status"
       - name: Save per-attempt outputs and early-stage populations
         if: always()
         run: |
-          for attempt in attempt-01 attempt-02; do
-            source="$RUNNER_TEMP/replay/$attempt"
-            [[ -d "$source" ]] || continue
-            mkdir -p "replay-evidence/$attempt"
-            cp "$source"/*.tsv "$source"/exit-status "$source"/final-maps.txt "replay-evidence/$attempt/" || true
-            worker="$source/solve3D_multistate/solve3D_cavgs"
-            cp "$worker"/*.log "$worker"/final_oris.txt "$worker"/solve3D_cavgs.simple \
-              "replay-evidence/$attempt/" || true
-            [[ ! -f "$source/state-populations.tsv" ]] || awk -F '\t' 'NR==1 || ($1==1 && $2<=6)' "$source/state-populations.tsv"
+          for phase in baseline fixed; do
+            for attempt in attempt-01 attempt-02; do
+              source="$RUNNER_TEMP/$phase/$attempt"
+              [[ -d "$source" ]] || continue
+              evidence="replay-evidence/$phase/$attempt"
+              mkdir -p "$evidence"
+              cp "$source"/*.tsv "$source"/exit-status "$source"/final-maps.txt "$evidence/" || true
+              worker="$source/solve3D_multistate/solve3D_cavgs"
+              cp "$worker"/*.log "$worker"/final_oris.txt "$worker"/solve3D_cavgs.simple "$evidence/" || true
+              if [[ -f "$source/state-populations.tsv" ]]; then
+                echo "$phase $attempt"
+                awk -F '\t' 'NR==1 || ($1==1 && $2<=8)' "$source/state-populations.tsv"
+                cat "$source/planted-assignments.tsv" "$source/final-maps.txt"
+                grep -E 'STATE COLLAPSE|STATE RESEEDING|RESUMING CLASS-AVERAGE' "$worker/launcher.log" || true
+              fi
+            done
           done
-      - name: Upload the replay evidence
+          find "$RUNNER_TEMP/sieve-chain" -name simple_test_stream_chains_report.txt \
+            -exec cp {} replay-evidence/ \; 2>/dev/null || true
+      - name: Upload the baseline and fix evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ubuntu-sieve-replay-${{ matrix.label }}
+          name: ubuntu-sieve-replay-verified
           path: replay-evidence/
           if-no-files-found: error
           retention-days: 14
