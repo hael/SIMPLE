@@ -13,7 +13,8 @@ use simple_rnd,          only: seed_rnd_fixed, gasdev, rnd_key
 implicit none
 
 public :: pftc_device_host, pftc_tile_host, set_host_tile_capacity, host_tiles_opened, make_random_pftc, kill_random_pftc
-public :: device_rows_agreement, compare_device_rows
+public :: device_rows_agreement, compare_device_rows, device_joint_inpl_screen_agreement, compare_device_joint_inpl_screen, device_joint_inpl_screen
+public :: device_empty_joint_inpl_screen
 private
 
 !> how a device's dense rows agree with score_block_posterior's on the same pairs (compare_device_rows)
@@ -27,6 +28,15 @@ type :: device_rows_agreement
   contains
     procedure :: draws_within_rate
 end type device_rows_agreement
+
+!> how a device's joint in-plane screen agrees with the host's rows (shiftrows_joint_inpl_screen) on the same candidate pairs (compare_device_joint_inpl_screen)
+type :: device_joint_inpl_screen_agreement
+    integer  :: npairs   = 0     !< pairs compared
+    integer  :: nmode    = 0     !< pairs whose mode (rotation or shift) differs
+    real(dp) :: max_loss = 0._dp !< the largest difference of a mode's loss, same mode, over max(1, the host's loss)
+    real(dp) :: max_sdev = 0._dp !< the largest difference of a width (pixels), same mode
+    real(dp) :: max_xy   = 0._dp !< the largest difference of a mode's shift in the reference's frame (pixels), same rotation
+end type device_joint_inpl_screen_agreement
 
 ! the particles a stand-in tile holds: the test's to set, before the device is asked
 integer :: host_tile_capacity = 64
@@ -49,15 +59,20 @@ type, extends(pftc_device) :: pftc_device_host
     procedure :: kill
 end type pftc_device_host
 
-!> a tile on the host: the rows of its particles from score_block_posterior, kept from the submit to the collect
+!> a tile on the host: the rows of its particles from score_block_posterior and the joint in-plane screen of its candidate pairs from
+!! the host's rows, kept from a submit to its collect
 type, extends(pftc_tile) :: pftc_tile_host
     private
     class(polarft_calc), pointer     :: calc => null()
     real(sp),            allocatable :: dists(:,:), dmins(:,:)
     integer,             allocatable :: irots(:,:)
+    integer,             allocatable :: scr_irots(:)
+    real(sp),            allocatable :: scr_xys(:,:), scr_losses(:), scr_sdevs(:)
   contains
     procedure :: submit_rows
     procedure :: collect_rows
+    procedure :: submit_joint_inpl_screen
+    procedure :: collect_joint_inpl_screen
     procedure :: kill => kill_tile
 end type pftc_tile_host
 
@@ -157,10 +172,56 @@ contains
         dmins = self%dmins
     end subroutine collect_rows
 
+    !> each particle's pairs screened by the host's rows on its labels; the copies and the maps' geometry of the port
+    !! are not read: the calculator holds its own
+    subroutine submit_joint_inpl_screen( self, nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, pftsz, ncopies,&
+        &copy0, copies, nsh_max, nmaps, nshs, geo, nrots, xys )
+        class(pftc_tile_host), intent(inout) :: self
+        integer,               intent(in)    :: nptcls, npairs, nkb, pftsz, ncopies, nsh_max, nmaps, nrots
+        integer,               intent(in)    :: iptcls(nptcls), imaps(nptcls), copy0(nptcls), pair_ptcl(npairs), irefs(npairs)
+        integer,               intent(in)    :: nshs(nmaps)
+        real,                  intent(in)    :: rnorms(nptcls), geo(5,nsh_max,nmaps), xys(2,nrots,nsh_max,nmaps)
+        double precision,      intent(in)    :: temps(3,nptcls)
+        complex,               intent(in)    :: copies(2*nkb,pftsz+1,ncopies)
+        integer, allocatable :: q0(:), q1(:)
+        integer :: q, b
+        allocate(self%scr_irots(npairs), self%scr_xys(2,npairs), self%scr_losses(npairs), self%scr_sdevs(npairs))
+        ! each particle's pairs, then the particles on the team: a pair's values depend on its particle's rows only
+        allocate(q0(nptcls), q1(nptcls), source=0)
+        do q = npairs, 1, -1
+            q0(pair_ptcl(q)) = q
+        end do
+        do q = 1, npairs
+            q1(pair_ptcl(q)) = q
+        end do
+        !$omp parallel do default(shared) private(b) proc_bind(close) schedule(dynamic)
+        do b = 1, nptcls
+            if( q0(b) < 1 ) cycle
+            call self%calc%shiftrows_copies(imaps(b), iptcls(b))
+            call self%calc%shiftrows_joint_inpl_screen(imaps(b), iptcls(b), q1(b)-q0(b)+1, irefs(q0(b):q1(b)), temps(1,b), temps(2,b),&
+                &temps(3,b), self%scr_irots(q0(b):q1(b)), self%scr_xys(:,q0(b):q1(b)), self%scr_losses(q0(b):q1(b)),&
+                &self%scr_sdevs(q0(b):q1(b)))
+        end do
+        !$omp end parallel do
+        deallocate(q0, q1)
+    end subroutine submit_joint_inpl_screen
+
+    subroutine collect_joint_inpl_screen( self, npairs, irots, xys, losses, sdevs )
+        class(pftc_tile_host), intent(inout) :: self
+        integer,               intent(in)    :: npairs
+        integer,               intent(out)   :: irots(npairs)
+        real,                  intent(out)   :: xys(2,npairs), losses(npairs), sdevs(npairs)
+        irots  = self%scr_irots
+        xys    = self%scr_xys
+        losses = self%scr_losses
+        sdevs  = self%scr_sdevs
+    end subroutine collect_joint_inpl_screen
+
     subroutine kill_tile( self )
         class(pftc_tile_host), intent(inout) :: self
         self%calc => null()
-        if( allocated(self%dists) ) deallocate(self%dists, self%dmins, self%irots)
+        if( allocated(self%dists)     ) deallocate(self%dists, self%dmins, self%irots)
+        if( allocated(self%scr_irots) ) deallocate(self%scr_irots, self%scr_xys, self%scr_losses, self%scr_sdevs)
     end subroutine kill_tile
 
     function describe( self ) result( line )
@@ -279,6 +340,118 @@ contains
         deallocate(hd, hm, hi, temps)
 
     end subroutine compare_device_rows
+
+    !> The joint in-plane screen of particles iptcls (one half, l_even) on maps imaps at temps(:,b) (the mode's temperature, the map's
+    !! prior weight, the physical temperature), each against its npool candidate references candidate pools(:,b), through the
+    !! calculator's device in tiles of tile_size particles (each tile's rows first, as the fill orders them), beside
+    !! the host's rows on the same pairs. The maps' rows are set up. di, dxy, dl and ds return the device's modes
+    !! (rotation, shift, loss) and widths, secs the wall seconds of the device's tiles
+    subroutine compare_device_joint_inpl_screen( calc, l_even, n, iptcls, imaps, temps, ncandidates, candidate_pools, tile_size, agree, di, dxy, dl, ds,&
+        &secs )
+        class(polarft_calc),                      intent(inout) :: calc
+        logical,                                  intent(in)    :: l_even
+        integer,                                  intent(in)    :: n, ncandidates, tile_size
+        integer,                                  intent(in)    :: iptcls(n), imaps(n), candidate_pools(ncandidates,n)
+        real(dp),                                 intent(in)    :: temps(3,n)
+        type(device_joint_inpl_screen_agreement), intent(out)   :: agree
+        integer,                                  intent(out)   :: di(ncandidates,n)
+        real(sp),                                 intent(out)   :: dxy(2,ncandidates,n), dl(ncandidates,n), ds(ncandidates,n)
+        real(dp),                                 intent(out)   :: secs
+        integer,  allocatable :: hi(:,:)
+        real(sp), allocatable :: hxy(:,:,:), hl(:,:), hs(:,:)
+        integer :: b, k
+        allocate(hi(ncandidates,n), hxy(2,ncandidates,n), hl(ncandidates,n), hs(ncandidates,n))
+        do b = 1, n
+            call calc%shiftrows_copies(imaps(b), iptcls(b))
+            call calc%shiftrows_joint_inpl_screen(imaps(b), iptcls(b), ncandidates, candidate_pools(:,b), temps(1,b), temps(2,b), temps(3,b),&
+                &hi(:,b), hxy(:,:,b), hl(:,b), hs(:,b))
+        end do
+        call device_joint_inpl_screen(calc, l_even, n, iptcls, imaps, temps, ncandidates, candidate_pools, tile_size, di, dxy, dl, ds, secs)
+        agree = device_joint_inpl_screen_agreement()
+        agree%npairs = n * ncandidates
+        do b = 1, n
+            do k = 1, ncandidates
+                if( di(k,b) /= hi(k,b) )then
+                    agree%nmode = agree%nmode + 1
+                    cycle
+                endif
+                agree%max_xy = max(agree%max_xy, real(maxval(abs(dxy(:,k,b) - hxy(:,k,b))), dp))
+                if( any(abs(dxy(:,k,b) - hxy(:,k,b)) > 1.e-3) )then
+                    agree%nmode = agree%nmode + 1
+                    cycle
+                endif
+                agree%max_loss = max(agree%max_loss, abs(real(dl(k,b), dp) - real(hl(k,b), dp)) / max(1._dp, abs(real(hl(k,b), dp))))
+                agree%max_sdev = max(agree%max_sdev, abs(real(ds(k,b), dp) - real(hs(k,b), dp)))
+            end do
+        end do
+        deallocate(hi, hxy, hl, hs)
+    end subroutine compare_device_joint_inpl_screen
+
+    !> The joint in-plane screen of particles iptcls (one half, l_even) through the calculator's device alone, as compare_device_joint_inpl_screen
+    !! takes it: in tiles of tile_size particles, each tile's rows first. secs the wall seconds of the tiles
+    subroutine device_joint_inpl_screen( calc, l_even, n, iptcls, imaps, temps, ncandidates, candidate_pools, tile_size, di, dxy, dl, ds, secs )
+        use omp_lib,            only: omp_get_wtime
+        use simple_pftc_device, only: pftc_tile
+        class(polarft_calc), intent(inout) :: calc
+        logical,             intent(in)    :: l_even
+        integer,             intent(in)    :: n, ncandidates, tile_size
+        integer,             intent(in)    :: iptcls(n), imaps(n), candidate_pools(ncandidates,n)
+        real(dp),            intent(in)    :: temps(3,n)
+        integer,             intent(out)   :: di(ncandidates,n)
+        real(sp),            intent(out)   :: dxy(2,ncandidates,n), dl(ncandidates,n), ds(ncandidates,n)
+        real(dp),            intent(out)   :: secs
+        class(pftc_tile), allocatable :: tile
+        integer,          allocatable :: irefs(:), pair_ptcl(:), rows_i(:,:)
+        real(sp),         allocatable :: temps_r(:), rows_d(:,:), rows_m(:,:)
+        integer :: b, b0, b1, nb, ir, nrefs
+        nrefs = calc%get_nrefs()
+        irefs = [(ir, ir=1,nrefs)]
+        secs  = omp_get_wtime()
+        do b0 = 1, n, tile_size
+            b1 = min(n, b0 + tile_size - 1)
+            nb = b1 - b0 + 1
+            allocate(temps_r(nb), rows_d(nrefs,nb), rows_m(nrefs,nb), rows_i(nrefs,nb), pair_ptcl(nb*ncandidates))
+            do b = 1, nb
+                temps_r(b) = calc%ptcl_posterior_temp(iptcls(b0+b-1))
+                pair_ptcl((b-1)*ncandidates+1:b*ncandidates) = b
+            end do
+            call calc%open_tile(l_even, tile)
+            call calc%submit_tile_rows(tile, nb, iptcls(b0:b1), nrefs, irefs, temps_r)
+            call calc%collect_tile_rows(tile, nrefs, nb, rows_d, rows_i, rows_m)
+            call calc%submit_tile_joint_inpl_screen(tile, nb, iptcls(b0:b1), imaps(b0:b1), temps(:,b0:b1), nb*ncandidates, pair_ptcl,&
+                &reshape(candidate_pools(:,b0:b1), [nb*ncandidates]))
+            call calc%collect_tile_joint_inpl_screen(tile, nb*ncandidates, di(:,b0:b1), dxy(:,:,b0:b1), dl(:,b0:b1), ds(:,b0:b1))
+            call tile%kill
+            deallocate(tile, temps_r, rows_d, rows_m, rows_i, pair_ptcl)
+        end do
+        secs = omp_get_wtime() - secs
+        deallocate(irefs)
+    end subroutine device_joint_inpl_screen
+
+    !> A tile of particle iptcl (of half l_even) whose joint in-plane screen has no candidate pair, as the fill submits it when none of the
+    !! tile's particles has a valid distance: the rows first, then the empty joint in-plane screen submitted and collected. It returns
+    subroutine device_empty_joint_inpl_screen( calc, l_even, iptcl )
+        use simple_pftc_device, only: pftc_tile
+        class(polarft_calc), intent(inout) :: calc
+        logical,             intent(in)    :: l_even
+        integer,             intent(in)    :: iptcl
+        class(pftc_tile), allocatable :: tile
+        integer,          allocatable :: irefs(:), rows_i(:,:)
+        real(sp),         allocatable :: rows_d(:,:), rows_m(:,:)
+        integer  :: none_i(0), none_irot(0), ir, nrefs
+        real(sp) :: none_loss(0), none_sdev(0), none_xy(2,0)
+        real(dp) :: none_t(3,0)
+        nrefs = calc%get_nrefs()
+        irefs = [(ir, ir=1,nrefs)]
+        allocate(rows_d(nrefs,1), rows_m(nrefs,1), rows_i(nrefs,1))
+        call calc%open_tile(l_even, tile)
+        call calc%submit_tile_rows(tile, 1, [iptcl], nrefs, irefs, [calc%ptcl_posterior_temp(iptcl)])
+        call calc%collect_tile_rows(tile, nrefs, 1, rows_d, rows_i, rows_m)
+        call calc%submit_tile_joint_inpl_screen(tile, 0, none_i, none_i, none_t, 0, none_i, none_i)
+        call calc%collect_tile_joint_inpl_screen(tile, 0, none_irot, none_xy, none_loss, none_sdev)
+        call tile%kill
+        deallocate(tile, irefs, rows_d, rows_m, rows_i)
+    end subroutine device_empty_joint_inpl_screen
 
     !> the changed draws' rule: the device's changed draws against the block kernel at
     !! most twice the control's plus two, and at most 10 in 10,000 pairs; the control must have been counted

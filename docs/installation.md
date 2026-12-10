@@ -219,6 +219,31 @@ For binaries intended for a different CPU, review `USE_ARCHOPT`: setting it to
 `OFF` disables SIMPLE's native architecture flags. The compiler and external
 libraries must also be appropriate for the machines that will run the build.
 
+## The GPU route (MLX)
+
+With `USE_MLX=ON` (the default on Apple silicon and on Linux where the loader finds
+NVIDIA's driver) the build fetches [mlx-fortran](https://github.com/hael/mlx-fortran),
+builds it with SIMPLE's compilers into `.deps/mlx/` and links it. A build with MLX
+changes no result and no route by itself: every program runs on the CPU unless asked.
+`simple_exec prg=info_machine` reports whether this process can use the node's GPU,
+with the custom kernels the GPU route needs.
+
+The route is chosen at run time by `refine3D` and `solve3D`'s key `mlx`:
+
+| `mlx=` | What a part does |
+| --- | --- |
+| `no` (default) | the CPU route |
+| `yes` | the GPU route for the dense probability table of `refine=prob` (its rows and its joint in-plane screen); a part that cannot use the GPU stops with the reason; refused in a build without MLX |
+| `auto` | the GPU route where the part's node has a usable GPU with custom kernels, the CPU route otherwise, and says which in its log |
+
+The GPU route has been measured on Apple silicon only; it is not validated on
+NVIDIA cards, where `mlx=auto` is not recommended yet. To build without it, pass
+`--exclude-mlx` to the build helpers or `-DUSE_MLX=OFF` to CMake: nothing of the
+library is then fetched, compiled or linked. To build a local checkout of
+mlx-fortran as it is, set `-DSIMPLE_MLXF_SOURCE_DIR=<checkout>` once on the build
+tree. The contract, the tests and the measurements are in the
+[MLX backend policy](https://github.com/hael/SIMPLE/blob/master/doc/policies/mlx_backend_policy.md).
+
 ## GUI build with NICE (New Interface for CryoEM)
 
 NICE is the optional web interface; it is separate from the GTK desktop viewer.
@@ -326,7 +351,8 @@ debug build, configure `-DCMAKE_BUILD_TYPE=Debug` in the existing tree;
 The first configuration downloads SHA-256-pinned OpenBLAS and, with GTK enabled,
 gtk-fortran source archives into `.deps/downloads/`. Their installed libraries
 persist outside `build/` in `.deps/numerics/` and `.deps/gtk/`, keyed to the
-platform and toolchain. Clean build helpers reuse compatible cached libraries.
+platform and toolchain; with `USE_MLX=ON` mlx-fortran's clone, build and install are
+in `.deps/mlx/`. Clean build helpers reuse compatible cached libraries.
 
 For an offline core build, prepare the required system dependencies and matching
 source archives on a connected machine, then copy the archives into the same

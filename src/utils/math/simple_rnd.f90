@@ -84,7 +84,7 @@ real(dp),       parameter :: RND_TWO53         = 9007199254740992._dp !< 2^53
 ! the draw families
 integer,        parameter :: RND_FAM_SAMPLE    = 1 !< the sample (the project owner's draws: particle 0, the sampler's ordinal)
 integer,        parameter :: RND_FAM_INPL      = 2 !< the in-plane draw per scored reference (keyed on the reference)
-integer,        parameter :: RND_FAM_DISK      = 3 !< the polar shift map's disk draw (the screen's ordinal)
+integer,        parameter :: RND_FAM_DISK      = 3 !< the polar shift map's disk draw (the joint in-plane screen's ordinal)
 integer,        parameter :: RND_FAM_CAND      = 4 !< the sparse fills' candidate picks (the swap's ordinal of the keyed permutation)
 integer,        parameter :: RND_FAM_ASSIGN    = 5 !< the assignment draw (ordinal 0)
 integer,        parameter :: RND_FAM_DIAG      = 6 !< the diagnostics' draws (their own ordinals)

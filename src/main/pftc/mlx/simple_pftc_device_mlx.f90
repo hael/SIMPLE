@@ -2,17 +2,18 @@
 ! Made by the calculator's factory and held behind the port. It knows arrays and labels, never the calculator.
 ! One thread calls it, outside every parallel region.
 module simple_pftc_device_mlx
-use, intrinsic :: iso_fortran_env, only: int64, real64
-use omp_lib,                       only: omp_get_wtime
-use mlxf,                          only: mlx_array, mlx_set_default_device, mlx_default_device, mlx_set_cache_limit, &
+use, intrinsic :: iso_fortran_env,     only: int64, real64
+use omp_lib,                           only: omp_get_wtime
+use mlxf,                              only: mlx_array, mlx_set_default_device, mlx_default_device, mlx_set_cache_limit, &
     &mlx_active_memory, mlx_synchronize, mlx_last_error, MLX_DEVICES
-use simple_defs_pftc,              only: REF_EVEN
-use simple_pftc_device,            only: pftc_device, pftc_tile
-use simple_gpu_budget,             only: gpu_budget
-use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_REFS, GPU_START_DEVICE, GPU_START_REFS
-use simple_pftc_refs_mlx,          only: pftc_refs_mlx, REFS_TILE
-use simple_pftc_rows_mlx,          only: pftc_rows_mlx, ROWS_TILE
-use simple_pftc_tile_mlx,          only: pftc_tile_mlx
+use simple_defs_pftc,                  only: REF_EVEN
+use simple_pftc_device,                only: pftc_device, pftc_tile
+use simple_gpu_budget,                 only: gpu_budget
+use simple_gpu_traffic,                only: gpu_traffic, GPU_SENT_REFS, GPU_START_DEVICE, GPU_START_REFS
+use simple_pftc_refs_mlx,              only: pftc_refs_mlx, REFS_TILE
+use simple_pftc_rows_mlx,              only: pftc_rows_mlx, ROWS_TILE
+use simple_pftc_joint_inpl_screen_mlx, only: pftc_joint_inpl_screen_mlx
+use simple_pftc_tile_mlx,              only: pftc_tile_mlx
 implicit none
 
 public :: pftc_device_mlx
@@ -20,12 +21,13 @@ private
 
 type, extends(pftc_device) :: pftc_device_mlx
     private
-    type(pftc_refs_mlx), pointer :: refs            => null() !< the references on the device (tiles point at them)
-    type(pftc_rows_mlx), pointer :: rows            => null() !< the dense rows' engine, made with the references' sizes
-    type(gpu_budget),    pointer :: budget          => null() !< the pass's: this part's share of the device
-    type(gpu_traffic),   pointer :: traffic         => null() !< the pass's: what crosses is counted there
-    integer                      :: previous_device = -1      !< MLX's default device before this one took the GPU
-    logical                      :: exists          = .false.
+    type(pftc_refs_mlx),              pointer :: refs              => null() !< the references on the device (tiles point at them)
+    type(pftc_rows_mlx),              pointer :: rows              => null() !< the dense rows' engine, made with the references' sizes
+    type(pftc_joint_inpl_screen_mlx), pointer :: joint_inpl_screen => null() !< the joint in-plane screen's engine, made with them too
+    type(gpu_budget),                 pointer :: budget            => null() !< the pass's: this part's share of the device
+    type(gpu_traffic),                pointer :: traffic           => null() !< the pass's: what crosses is counted there
+    integer                                   :: previous_device   = -1      !< MLX's default device before this one took the GPU
+    logical                                   :: exists            = .false.
   contains
     procedure :: new
     procedure :: load_refs
@@ -54,7 +56,7 @@ contains
         message = ''
         self%budget  => budget
         self%traffic => traffic
-        allocate(self%refs, self%rows)
+        allocate(self%refs, self%rows, self%joint_inpl_screen)
         self%previous_device = mlx_default_device()
         call mlx_set_default_device(MLX_DEVICES%gpu, status=status)
         call traffic%called(2)
@@ -113,15 +115,21 @@ contains
         t0 = omp_get_wtime()
         call self%rows%new(pftsz, REFS_TILE, status, message, ncalls)
         call self%traffic%called(ncalls)
+        if( status == 0 )then
+            call self%joint_inpl_screen%new(pftsz, status, message, ncalls)
+            call self%traffic%called(ncalls)
+        endif
         call self%traffic%add_startup(GPU_START_DEVICE, omp_get_wtime() - t0)
         if( status /= 0 ) return
-        ! the budget's tile holds one engine tile in evaluation, or the device is not used: a tile is never smaller
-        one_tile = self%rows%transient_bytes(nk) + ptcl_bytes(pftsz, nk, (nrefs + REFS_TILE - 1) / REFS_TILE) * int(ROWS_TILE, int64)
+        ! the budget's tile holds one engine tile of the rows in evaluation and one pair of the joint in-plane screen of one copy on
+        ! the whole band, or the device is not used: neither is ever smaller
+        one_tile = max(self%rows%transient_bytes(nk) + ptcl_bytes(pftsz, nk, (nrefs + REFS_TILE - 1) / REFS_TILE) *&
+            &int(ROWS_TILE, int64), self%joint_inpl_screen%chunk_bytes(1, 1, 1, 1, nk))
         if( one_tile > self%budget%tile_bytes() )then
             write(need,'(I0)') one_tile
             write(room,'(I0)') self%budget%tile_bytes()
             status  = 1
-            message = 'one tile of the dense rows takes '//trim(need)//' bytes, the budget''s tile is '//trim(room)
+            message = 'one tile of the dense rows or the joint in-plane screen takes '//trim(need)//' bytes, the budget''s tile is '//trim(room)
             call self%drop_refs
             return
         endif
@@ -135,12 +143,18 @@ contains
         call self%hold(self%refs%nbytes())
         call self%traffic%add_sent(GPU_SENT_REFS, self%refs%nbytes())
         call self%traffic%add_startup(GPU_START_REFS, omp_get_wtime() - t0)
-        ! both kernels compiled and run once here, where a refusal is still a refused load
+        ! every kernel compiled and run once here, where a refusal is still a refused load
         t0 = omp_get_wtime()
         g  = self%refs%tile(REF_EVEN, 1)
         call self%rows%prove(nk, g, status, message, ncalls)
         call g%kill()
         call self%traffic%called(ncalls + 2)
+        if( status == 0 )then
+            g = self%refs%half(REF_EVEN)
+            call self%joint_inpl_screen%prove(g, status, message, ncalls)
+            call g%kill()
+            call self%traffic%called(ncalls + 1)
+        endif
         call self%traffic%add_startup(GPU_START_DEVICE, omp_get_wtime() - t0)
         if( status /= 0 )then
             call self%drop_refs
@@ -155,6 +169,7 @@ contains
         call self%hold(-self%refs%nbytes())
         call self%refs%kill
         call self%rows%kill
+        call self%joint_inpl_screen%kill
     end subroutine drop_refs
 
     !> the particles of one half a tile holds: what the budget's tile leaves beside one engine tile in evaluation,
@@ -185,7 +200,7 @@ contains
         allocate(pftc_tile_mlx :: tile)
         select type( t => tile )
             type is( pftc_tile_mlx )
-                call t%new(self%refs, self%rows, self%traffic, l_even)
+                call t%new(self%refs, self%rows, self%joint_inpl_screen, self%traffic, l_even, self%budget%tile_bytes())
         end select
     end subroutine open_tile
 
@@ -225,6 +240,10 @@ contains
         if( associated(self%rows) )then
             call self%rows%kill
             deallocate(self%rows)
+        endif
+        if( associated(self%joint_inpl_screen) )then
+            call self%joint_inpl_screen%kill
+            deallocate(self%joint_inpl_screen)
         endif
         ! what MLX still holds once the device's own is released
         if( self%exists ) call self%note_active

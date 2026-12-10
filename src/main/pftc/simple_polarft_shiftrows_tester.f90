@@ -98,11 +98,11 @@ contains
         allocate(p, pftc)
         call make_rows_calc(p, pftc, 1, 3, 2, sigma2, refs, ptcls, ctfs, kb)
         call pftc%new_shiftmap(SHIFTMAP_WINDOW, RHOS_W, 12, 6)
-        call pftc%new_shiftmap(SHIFTMAP_SCREEN, RHOS_D,  8, 6)
+        call pftc%new_shiftmap(SHIFTMAP_JOINT_INPL_SCREEN, RHOS_D,  8, 6)
         call pftc%setup_shiftrows(SHIFTMAP_WINDOW)
-        call pftc%setup_shiftrows(SHIFTMAP_SCREEN)
+        call pftc%setup_shiftrows(SHIFTMAP_JOINT_INPL_SCREEN)
         call assert_int(1 + 2 * 12, pftc%srgeom(SHIFTMAP_WINDOW)%nsh, 'the window''s distinct shifts')
-        call assert_int(1 + 4 * 8,  pftc%srgeom(SHIFTMAP_SCREEN)%nsh, 'the disk''s distinct shifts')
+        call assert_int(1 + 4 * 8,  pftc%srgeom(SHIFTMAP_JOINT_INPL_SCREEN)%nsh, 'the disk''s distinct shifts')
         worst = 0.d0
         ntot  = 0
         do ip = 1, 2
@@ -112,7 +112,7 @@ contains
                 call assert_int(12 * 3 * 12, ncells, 'every window cell at them compared')
                 worst = max(worst, maxdiff)
                 ntot  = ntot + ncells
-                call pftc%shiftrows_agreement(SHIFTMAP_SCREEN, ir, ip, maxdiff, ncells, ncoin)
+                call pftc%shiftrows_agreement(SHIFTMAP_JOINT_INPL_SCREEN, ir, ip, maxdiff, ncells, ncoin)
                 call assert_int(8, ncoin, 'the disk''s coinciding rotations')
                 worst = max(worst, maxdiff)
                 ntot  = ntot + ncells
@@ -124,7 +124,7 @@ contains
         deallocate(pftc, p)
     end subroutine test_rows_agree_with_map
 
-    !> The screen against every (copy, rotation) loss over the map's band in double precision from the polar data: the
+    !> The joint in-plane screen against every (copy, rotation) loss over the map's band in double precision from the polar data: the
     !! same mode (copy and rotation, the shift in the reference's frame), its loss within 1e-5 and the physical width
     !! within 1e-3 relative, with and without the prior, at a broad and a sharp temperature
     subroutine test_rows_oracle()
@@ -229,7 +229,7 @@ contains
                         enddo
                     enddo
                     sd = sqrt(max(0.d0, wr2 / wsum - (wx / wsum)**2 - (wy / wsum)**2))
-                    call pftc%shiftrows_screen(SHIFTMAP_WINDOW, ip, 1, [1], 0.3d0 * TPHYS(it), PRIORS(ipr), TPHYS(it),&
+                    call pftc%shiftrows_joint_inpl_screen(SHIFTMAP_WINDOW, ip, 1, [1], 0.3d0 * TPHYS(it), PRIORS(ipr), TPHYS(it),&
                         &irot, xy, loss, sdev)
                     xyo = shift_ptcl2ref(real(osh(:,mo),sp), pftc%get_rot(ro))
                     if( irot(1) == ro .and. all(abs(xy - xyo) < 1.e-5) ) nmode = nmode + 1
@@ -240,15 +240,15 @@ contains
         enddo
         write(*,'(A,I0,A,ES10.3,A,ES10.3)') '  modes found ', nmode, ' of 8; largest loss error ', maxloss,&
             &', largest relative width error ', maxwidth
-        call assert_int(8, nmode, 'the screen''s mode is the oracle''s (copy and rotation, the shift in the reference''s frame)')
+        call assert_int(8, nmode, 'the joint in-plane screen''s mode is the oracle''s (copy and rotation, the shift in the reference''s frame)')
         call assert_true(maxloss <= 1.d-5, 'the mode''s loss is the oracle''s')
         call assert_true(maxwidth <= 1.d-3, 'the physical width is the oracle''s')
         call pftc%kill
         deallocate(pftc, p)
     end subroutine test_rows_oracle
 
-    !> A pair's values do not depend on its neighbours: a pool of 45 references (a full and a short tile, copies short
-    !! of whole product rows) against the same pool with every other one replaced, bit for bit in its column; alone (in
+    !> A pair's values do not depend on its neighbours: a candidate pool of 45 references (a full and a short tile, copies short
+    !! of whole product rows) against the same candidate pool with every other one replaced, bit for bit in its column; alone (in
     !! another column, which the BLAS rounds otherwise) the same mode and the values within rounding
     subroutine test_rows_tiles()
         real(dp),            parameter           :: RHOS(3) = [0.d0, 1.5d0, 3.d0]
@@ -261,7 +261,7 @@ contains
         real(sp) :: xy(2,NREFS), loss(NREFS), sdev(NREFS), xy1(2), loss1(1), sdev1(1)
         real(sp) :: xy2(2,NREFS), loss2(NREFS), sdev2(NREFS)
         integer  :: kb(2), irot(NREFS), irot1(1), irot2(NREFS), ir, nsame, nkept, nclose
-        integer  :: pool(NREFS), pool2(NREFS)
+        integer  :: candidate_pool(NREFS), candidate_pool2(NREFS)
         write(*,'(A)') 'test_rows_tiles'
         allocate(p, pftc)
         call make_rows_calc(p, pftc, 1, NREFS, 1, sigma2, refs, ptcls, ctfs, kb)
@@ -269,13 +269,13 @@ contains
         call pftc%setup_shiftrows(SHIFTMAP_WINDOW)
         call assert_true(mod(pftc%srgeom(SHIFTMAP_WINDOW)%nsh, PFTC_BLOCK_NB) /= 0, 'the copies end in a partial product row')
         do ir = 1, NREFS
-            pool(ir)  = 1 + modulo(7 * ir, NREFS)
-            pool2(ir) = pool(ir)
-            if( mod(ir,2) == 0 ) pool2(ir) = 1 + modulo(11 * ir, NREFS)
+            candidate_pool(ir)  = 1 + modulo(7 * ir, NREFS)
+            candidate_pool2(ir) = candidate_pool(ir)
+            if( mod(ir,2) == 0 ) candidate_pool2(ir) = 1 + modulo(11 * ir, NREFS)
         enddo
         call pftc%shiftrows_copies(SHIFTMAP_WINDOW, 1)
-        call pftc%shiftrows_screen(SHIFTMAP_WINDOW, 1, NREFS, pool,  20.d0, 0.05d0, 50.d0, irot,  xy,  loss,  sdev)
-        call pftc%shiftrows_screen(SHIFTMAP_WINDOW, 1, NREFS, pool2, 20.d0, 0.05d0, 50.d0, irot2, xy2, loss2, sdev2)
+        call pftc%shiftrows_joint_inpl_screen(SHIFTMAP_WINDOW, 1, NREFS, candidate_pool,  20.d0, 0.05d0, 50.d0, irot,  xy,  loss,  sdev)
+        call pftc%shiftrows_joint_inpl_screen(SHIFTMAP_WINDOW, 1, NREFS, candidate_pool2, 20.d0, 0.05d0, 50.d0, irot2, xy2, loss2, sdev2)
         nkept = 0
         nsame = 0
         nclose = 0
@@ -285,7 +285,7 @@ contains
                 if( irot2(ir) == irot(ir) .and. all(xy2(:,ir) == xy(:,ir)) .and. loss2(ir) == loss(ir) .and.&
                     &sdev2(ir) == sdev(ir) ) nsame = nsame + 1
             endif
-            call pftc%shiftrows_screen(SHIFTMAP_WINDOW, 1, 1, pool(ir:ir), 20.d0, 0.05d0, 50.d0, irot1, xy1, loss1, sdev1)
+            call pftc%shiftrows_joint_inpl_screen(SHIFTMAP_WINDOW, 1, 1, candidate_pool(ir:ir), 20.d0, 0.05d0, 50.d0, irot1, xy1, loss1, sdev1)
             if( irot1(1) == irot(ir) .and. all(xy1 == xy(:,ir)) .and. abs(loss1(1) - loss(ir)) <= 1.e-6 * abs(loss(ir)) .and.&
                 &abs(sdev1(1) - sdev(ir)) <= 1.e-5 * max(sdev(ir), 1.e-2) ) nclose = nclose + 1
         enddo
@@ -295,7 +295,7 @@ contains
         deallocate(pftc, p)
     end subroutine test_rows_tiles
 
-    !> The screen of every particle's pool at one thread and on a forced team (four in the gate) is the same bit for bit
+    !> The joint in-plane screen of every particle's candidate pool at one thread and on a forced team (four in the gate) is the same bit for bit
     subroutine test_rows_threads()
         real(dp),            parameter           :: RHOS(4) = [0.d0, 1.5d0, 3.d0, 4.5d0]
         integer,             parameter           :: NREFS   = 40
@@ -306,17 +306,17 @@ contains
         real(sp),            allocatable         :: ctfs(:,:,:), xy_s(:,:,:), xy_p(:,:,:), l_s(:,:), l_p(:,:), w_s(:,:), w_p(:,:)
         integer,             allocatable         :: r_s(:,:), r_p(:,:)
         integer :: kb(2), nthr_test, nptcls, ip, nthr_prev, actual_team, expected_team, ir
-        integer :: pool(NREFS)
+        integer :: candidate_pool(NREFS)
         write(*,'(A)') 'test_rows_threads'
         allocate(p, pftc)
         nthr_test = 4
         !$ nthr_test = min(24, max(4, omp_get_num_procs()))
         nptcls = 2 * nthr_test
         call make_rows_calc(p, pftc, nthr_test, NREFS, nptcls, sigma2, refs, ptcls, ctfs, kb)
-        call pftc%new_shiftmap(SHIFTMAP_SCREEN, RHOS, 12, 6)
-        call pftc%setup_shiftrows(SHIFTMAP_SCREEN)
+        call pftc%new_shiftmap(SHIFTMAP_JOINT_INPL_SCREEN, RHOS, 12, 6)
+        call pftc%setup_shiftrows(SHIFTMAP_JOINT_INPL_SCREEN)
         do ir = 1, NREFS
-            pool(ir) = ir
+            candidate_pool(ir) = ir
         enddo
         allocate(xy_s(2,NREFS,nptcls), xy_p(2,NREFS,nptcls), l_s(NREFS,nptcls), l_p(NREFS,nptcls), w_s(NREFS,nptcls),&
             &w_p(NREFS,nptcls), r_s(NREFS,nptcls), r_p(NREFS,nptcls))
@@ -324,8 +324,8 @@ contains
         !$ nthr_prev = omp_get_max_threads()
         !$ call omp_set_num_threads(1)
         do ip = 1, nptcls
-            call pftc%shiftrows_copies(SHIFTMAP_SCREEN, ip)
-            call pftc%shiftrows_screen(SHIFTMAP_SCREEN, ip, NREFS, pool, 9.d0, 0.08d0, 30.d0, r_s(:,ip), xy_s(:,:,ip),&
+            call pftc%shiftrows_copies(SHIFTMAP_JOINT_INPL_SCREEN, ip)
+            call pftc%shiftrows_joint_inpl_screen(SHIFTMAP_JOINT_INPL_SCREEN, ip, NREFS, candidate_pool, 9.d0, 0.08d0, 30.d0, r_s(:,ip), xy_s(:,:,ip),&
                 &l_s(:,ip), w_s(:,ip))
         enddo
         !$ call omp_set_num_threads(nthr_test)
@@ -338,8 +338,8 @@ contains
         !$omp end single
         !$omp do schedule(dynamic)
         do ip = 1, nptcls
-            call pftc%shiftrows_copies(SHIFTMAP_SCREEN, ip)
-            call pftc%shiftrows_screen(SHIFTMAP_SCREEN, ip, NREFS, pool, 9.d0, 0.08d0, 30.d0, r_p(:,ip), xy_p(:,:,ip),&
+            call pftc%shiftrows_copies(SHIFTMAP_JOINT_INPL_SCREEN, ip)
+            call pftc%shiftrows_joint_inpl_screen(SHIFTMAP_JOINT_INPL_SCREEN, ip, NREFS, candidate_pool, 9.d0, 0.08d0, 30.d0, r_p(:,ip), xy_p(:,:,ip),&
                 &l_p(:,ip), w_p(:,ip))
         enddo
         !$omp end do
@@ -348,12 +348,12 @@ contains
         write(*,'(A,I0)') '  forced rows team: ', actual_team
         call assert_true(actual_team >= expected_team, 'the rows comparison actually ran a parallel team')
         call assert_true(all(r_p == r_s) .and. all(xy_p == xy_s) .and. all(l_p == l_s) .and. all(w_p == w_s),&
-            &'the forced team gives the serial screen bit for bit')
+            &'the forced team gives the serial joint in-plane screen bit for bit')
         call pftc%kill
         deallocate(pftc, p)
     end subroutine test_rows_threads
 
-    !> The rows are kept while no map is built anew (a second set-up of the same maps reuses them and the screen
+    !> The rows are kept while no map is built anew (a second set-up of the same maps reuses them and the joint in-plane screen
     !! gives the same values) and taken anew after a map is rebuilt with another lattice
     subroutine test_rows_setup_reuse()
         real(dp),            parameter           :: RHOS_A(3) = [0.d0, 1.5d0, 3.d0], RHOS_B(4) = [0.d0, 1.d0, 2.d0, 3.d0]
@@ -372,16 +372,16 @@ contains
         call pftc%setup_shiftrows(SHIFTMAP_WINDOW)
         builds = pftc%srgeom(SHIFTMAP_WINDOW)%map_builds
         call pftc%shiftrows_copies(SHIFTMAP_WINDOW, 1)
-        call pftc%shiftrows_screen(SHIFTMAP_WINDOW, 1, 3, [1,2,3], 10.d0, 0.d0, 30.d0, irot1, xy1, loss1, sdev1)
+        call pftc%shiftrows_joint_inpl_screen(SHIFTMAP_WINDOW, 1, 3, [1,2,3], 10.d0, 0.d0, 30.d0, irot1, xy1, loss1, sdev1)
         ! the same maps again (a fill's next batch): the map and its rows are kept, the thread's copies with them
         call pftc%new_shiftmap(SHIFTMAP_WINDOW, RHOS_A, 8, 6)
         call pftc%setup_shiftrows(SHIFTMAP_WINDOW)
         call assert_true(pftc%srgeom(SHIFTMAP_WINDOW)%map_builds == builds, 'the same map keeps its build')
         call assert_int(1, pftc%srwork(1,SHIFTMAP_WINDOW)%iptcl, 'and its rows, not taken anew')
         call pftc%shiftrows_copies(SHIFTMAP_WINDOW, 1)
-        call pftc%shiftrows_screen(SHIFTMAP_WINDOW, 1, 3, [1,2,3], 10.d0, 0.d0, 30.d0, irot2, xy2, loss2, sdev2)
+        call pftc%shiftrows_joint_inpl_screen(SHIFTMAP_WINDOW, 1, 3, [1,2,3], 10.d0, 0.d0, 30.d0, irot2, xy2, loss2, sdev2)
         call assert_true(all(irot1 == irot2) .and. all(xy1 == xy2) .and. all(loss1 == loss2) .and. all(sdev1 == sdev2),&
-            &'kept rows give the same screen')
+            &'kept rows give the same joint in-plane screen')
         ! another lattice: the rows are taken anew
         call pftc%new_shiftmap(SHIFTMAP_WINDOW, RHOS_B, 8, 6)
         call pftc%setup_shiftrows(SHIFTMAP_WINDOW)

@@ -10,40 +10,47 @@ use simple_defs,                   only: sp, dp, nthr_glob, SHC_INPL_TRSHWDTH
 use simple_defs_pftc,              only: PFTC_DIST_VALID_BELOW
 use simple_error,                  only: simple_exception
 use simple_eul_prob_tab,           only: eul_prob_tab, eul_prob_fill_base, seeded_window_refine
-use simple_eul_prob_tab_utils,     only: update_screen_best, eulprob_dist_switch, eulprob_corr_switch, prob_dense_entry,&
-    &prob_refined_entry, prob_posterior_stat, posterior_temperature, posterior_row_stats, screen_pool_size,&
+use simple_eul_prob_tab_utils,     only: update_joint_inpl_screen_best, eulprob_dist_switch, eulprob_corr_switch, prob_dense_entry,&
+    &prob_refined_entry, prob_posterior_stat, posterior_temperature, posterior_row_stats, candidate_pool_size,&
     &shift_needs_disk, disk_radius_px, insert_pose_loss, prob_rnd_scope
 use simple_ori,                    only: ori
 use simple_pftc_device,            only: pftc_tile
 use simple_ori_utils,              only: euler_about_cell
 use simple_pftc_shsrch_grad,       only: pftc_shsrch_grad
-use simple_polarft_calc,           only: SHERRSQ, SHIFTMAP_SCREEN, SHIFTMAP_WINDOW, NSHIFTMAPS, shift_ptcl2ref, shift_ref2ptcl,&
+use simple_polarft_calc,           only: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, NSHIFTMAPS, shift_ptcl2ref, shift_ref2ptcl,&
     &PFTC_BLOCK_NB
 use simple_srch_sort_loc,          only: minnloc
 use simple_type_defs,              only: OBJFUN_EUCLID
 implicit none
 
-public :: eul_prob_fill, eul_prob_slot
+public :: eul_prob_fill, eul_prob_slot, eul_prob_candidates
 private
 #include "simple_local_flags.inc"
 
-!> what the map path's stages pass on for one particle (its pool and its screen's records) and the work of the
-!! thread that runs them; a route keeps the slots
+!> what the map path's stages pass on for one particle across a device call: its candidate pool and its joint in-plane screen's records; a
+!! route keeps one a thread (the CPU's) or one a particle of a tile (the device's)
+type :: eul_prob_candidates
+    private
+    integer,  allocatable :: rw_ref(:), rw_ri(:), rw_irot(:)    !< the candidate pool's calculator and table references, the rows' modes' rotations
+    real(sp), allocatable :: rw_xy(:,:), rw_loss(:), rw_sdev(:) !< and their shifts, losses and widths, in the candidate pool's order
+    real(dp)              :: temp_s = 0.d0, prior_w_map = 0.d0
+    integer               :: imap = 0, ncandidates = 0, nblk = 0, nrw = 0
+    logical               :: l_live = .false.                   !< the particle's row has a valid distance
+  contains
+    procedure :: new  => new_candidates
+    procedure :: kill => kill_candidates
+end type eul_prob_candidates
+
+!> the work of the thread that runs a particle's map path stages
 type :: eul_prob_slot
     private
-    type(pftc_shsrch_grad), pointer     :: gso => null()                      !< the particle's search object: the window's or the disk's
-    integer,                allocatable :: pool(:)                            !< the row's references, best first
-    integer,                allocatable :: rw_ref(:), rw_ri(:), rw_irot(:)    !< the pool's calculator and table references, the rows' modes' rotations
-    real(sp),               allocatable :: rw_xy(:,:), rw_loss(:), rw_sdev(:) !< and their shifts, losses and widths, in the pool's order
-    real,                   allocatable :: scr_xy(:,:), scr_loss(:)           !< the screen's coarse optima and losses
-    real,                   allocatable :: scr_sdev(:)                        !< the screen's posterior widths
-    real,                   allocatable :: scr_dist(:), scr_pdist(:)          !< the origin row's distances, and in the pool's order
-    integer,                allocatable :: scr_irot(:)
-    real,                   allocatable :: width_best(:,:)                    !< each state's budget of best losses so far
-    integer,                allocatable :: locn(:)                            !< the references to refine
-    real(dp)                            :: temp_i = 0.d0, temp_s = 0.d0, prior_w_map = 0.d0
-    integer                             :: imap = 0, npool = 0, nblk = 0, nrw = 0
-    logical                             :: l_live = .false.                   !< the particle's row has a valid distance
+    integer, allocatable :: candidate_pool(:)         !< the row's references, best first
+    real,    allocatable :: scr_xy(:,:), scr_loss(:)  !< the joint in-plane screen's coarse optima and losses
+    real,    allocatable :: scr_sdev(:)               !< the joint in-plane screen's posterior widths
+    real,    allocatable :: scr_dist(:), scr_pdist(:) !< the origin row's distances, and in the candidate pool's order
+    integer, allocatable :: scr_irot(:)
+    real,    allocatable :: width_best(:,:)           !< each state's budget of best losses so far
+    integer, allocatable :: locn(:)                   !< the references to refine
   contains
     procedure :: new  => new_slot
     procedure :: kill => kill_slot
@@ -85,10 +92,10 @@ type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     integer(int64)                         :: seed_builds = 0_int64
     integer(int64),            allocatable :: rank_ithr(:,:)     !< per thread: the refined argmin's unrefined rank (bench, prob_fill_profile%rank_counts)
     real(dp),                  allocatable :: ts_seed(:), ts_score(:), ts_refine(:)
-    integer(int64),            allocatable :: ndisk_thr(:), nscreens_thr(:)
+    integer(int64),            allocatable :: ndisk_thr(:), n_joint_inpl_screens_thr(:)
     real(dp)                               :: prior_w = 0.d0, radius_disk = 0.d0
     real                                   :: step_map(NSHIFTMAPS) = 0.
-    integer                                :: kscreen              = 0
+    integer                                :: k_joint_inpl_screen  = 0
     logical                                :: l_map                = .false.
   contains
     procedure          :: new
@@ -97,13 +104,16 @@ type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     procedure          :: particle_at
     procedure          :: on_map_path
     procedure          :: new_slot => new_slot_of_fill
+    procedure          :: new_candidates => new_candidates_of_fill
     ! the stages
     procedure          :: seed
     procedure          :: score
     procedure          :: submit_tile
     procedure          :: collect_tile
-    procedure          :: pool
-    procedure          :: screen
+    procedure          :: candidate_pool
+    procedure          :: joint_inpl_screen
+    procedure          :: submit_joint_inpl_screen
+    procedure          :: collect_joint_inpl_screen
     procedure          :: keep
     procedure          :: refine
     procedure          :: refine_seeded
@@ -127,23 +137,35 @@ contains
 
     ! THE SLOT
 
+    subroutine new_candidates( self, nrefs )
+        class(eul_prob_candidates), intent(inout) :: self
+        integer,                    intent(in)    :: nrefs
+        call self%kill
+        allocate(self%rw_ref(nrefs), self%rw_ri(nrefs), self%rw_irot(nrefs), self%rw_xy(2,nrefs), self%rw_loss(nrefs),&
+            &self%rw_sdev(nrefs))
+    end subroutine new_candidates
+
+    subroutine kill_candidates( self )
+        class(eul_prob_candidates), intent(inout) :: self
+        if( allocated(self%rw_ref) ) deallocate(self%rw_ref, self%rw_ri, self%rw_irot, self%rw_xy, self%rw_loss, self%rw_sdev)
+        self%l_live = .false.
+        self%nrw    = 0
+    end subroutine kill_candidates
+
     subroutine new_slot( self, nrefs, ncap, nper, nstates )
         class(eul_prob_slot), intent(inout) :: self
         integer,              intent(in)    :: nrefs, ncap, nper, nstates
         call self%kill
-        allocate(self%rw_ref(nrefs), self%rw_ri(nrefs), self%rw_irot(nrefs), self%rw_xy(2,nrefs), self%rw_loss(nrefs),&
-            &self%rw_sdev(nrefs), self%scr_xy(2,nrefs), self%scr_loss(nrefs), self%scr_sdev(nrefs), self%scr_dist(nrefs),&
-            &self%scr_pdist(nrefs), self%scr_irot(nrefs), self%width_best(max(1,nper),nstates))
+        allocate(self%scr_xy(2,nrefs), self%scr_loss(nrefs), self%scr_sdev(nrefs), self%scr_dist(nrefs), self%scr_pdist(nrefs),&
+            &self%scr_irot(nrefs), self%width_best(max(1,nper),nstates))
         allocate(self%locn(ncap), source=0)
     end subroutine new_slot
 
     subroutine kill_slot( self )
         class(eul_prob_slot), intent(inout) :: self
-        self%gso => null()
-        if( allocated(self%pool)   ) deallocate(self%pool)
-        if( allocated(self%rw_ref) ) deallocate(self%rw_ref, self%rw_ri, self%rw_irot, self%rw_xy, self%rw_loss, self%rw_sdev,&
-            &self%scr_xy, self%scr_loss, self%scr_sdev, self%scr_dist, self%scr_pdist, self%scr_irot, self%width_best, self%locn)
-        self%l_live = .false.
+        if( allocated(self%candidate_pool)   ) deallocate(self%candidate_pool)
+        if( allocated(self%scr_xy) ) deallocate(self%scr_xy, self%scr_loss, self%scr_sdev, self%scr_dist, self%scr_pdist,&
+            &self%scr_irot, self%width_best, self%locn)
     end subroutine kill_slot
 
     ! THE SESSION
@@ -163,7 +185,7 @@ contains
         self%i_first = i_first
         self%i_last  = i_last
         allocate(self%ts_seed(nthr_glob), self%ts_score(nthr_glob), self%ts_refine(nthr_glob), source=0.d0)
-        allocate(self%rank_ithr(0:11,nthr_glob), self%ndisk_thr(nthr_glob), self%nscreens_thr(nthr_glob), source=0_int64)
+        allocate(self%rank_ithr(0:11,nthr_glob), self%ndisk_thr(nthr_glob), self%n_joint_inpl_screens_thr(nthr_glob), source=0_int64)
         self%sigma2_prior = 0.
         tab%seed_nrots  = tab%b_ptr%pftc%get_nrots()
         self%l_sh_first = tab%p_ptr%l_doshift .and. tab%p_ptr%nstates <= 1
@@ -173,7 +195,7 @@ contains
         self%seed_builds = 0_int64
         self%l_map       = tab%p_ptr%l_centring
         self%prior_w     = 0.d0
-        self%kscreen     = 0
+        self%k_joint_inpl_screen     = 0
         self%step_map    = 0.
         if( .not. tab%l_model_set ) THROW_HARD('the iteration model is set by the caller before the fill (set_iteration_model); eul_prob_tab%fill_tab_range')
         ! the keyed draws of this fill: the in-plane draw of every scored reference on the calculator
@@ -232,7 +254,7 @@ contains
                 kfromto_loc = tab%b_ptr%pftc%get_kfromto()
                 allocate(self%seed_bank(2*(kfromto_loc(2)-kfromto_loc(1)+1), tab%b_ptr%pftc%get_pftsz()+1, PFTC_BLOCK_NB, self%nteam))
             endif
-            ! the polar shift map (shift_sigma > 0): the screen over a particle's box (the coarse map's lattice, scored as
+            ! the polar shift map (shift_sigma > 0): the joint in-plane screen over a particle's box (the coarse map's lattice, scored as
             ! rows of the particle's shifted copies) at its likely references, the refinement at full resolution from its
             ! optimum. The box is the disk of three sigma under the prior for a
             ! particle not yet centred in this workflow or whose prior width exceeds a third of the window (the
@@ -242,13 +264,13 @@ contains
                 if( self%l_post ) THROW_HARD('prob_post_diag=yes is not implemented for the polar shift map (shift_sigma)')
                 sigma_px         = real(tab%p_ptr%shift_sigma, dp) / real(tab%p_ptr%smpd, dp)
                 self%radius_disk = real(disk_radius_px(tab%p_ptr%shift_sigma, tab%p_ptr%smpd, tab%p_ptr%box), dp)
-                call tab%b_ptr%pftc%setup_shiftmaps(sigma_px, self%radius_disk, real(tab%p_ptr%trs, dp), self%prior_w, self%kscreen)
-                ! the screen of both maps as rows of the particle's shifted copies
-                call tab%b_ptr%pftc%setup_shiftrows(SHIFTMAP_SCREEN)
+                call tab%b_ptr%pftc%setup_shiftmaps(sigma_px, self%radius_disk, real(tab%p_ptr%trs, dp), self%prior_w, self%k_joint_inpl_screen)
+                ! the joint in-plane screen of both maps as rows of the particle's shifted copies
+                call tab%b_ptr%pftc%setup_shiftrows(SHIFTMAP_JOINT_INPL_SCREEN)
                 call tab%b_ptr%pftc%setup_shiftrows(SHIFTMAP_WINDOW)
                 ! each map's radial step: the box the refinement starts in and stays in, about the coarse optimum
-                self%step_map(SHIFTMAP_SCREEN) = real(norm2(tab%b_ptr%pftc%shiftmap_shift(SHIFTMAP_SCREEN, 2, 1) -&
-                    &tab%b_ptr%pftc%shiftmap_shift(SHIFTMAP_SCREEN, 1, 1)))
+                self%step_map(SHIFTMAP_JOINT_INPL_SCREEN) = real(norm2(tab%b_ptr%pftc%shiftmap_shift(SHIFTMAP_JOINT_INPL_SCREEN, 2, 1) -&
+                    &tab%b_ptr%pftc%shiftmap_shift(SHIFTMAP_JOINT_INPL_SCREEN, 1, 1)))
                 self%step_map(SHIFTMAP_WINDOW) = real(norm2(tab%b_ptr%pftc%shiftmap_shift(SHIFTMAP_WINDOW, 2, 1) -&
                     &tab%b_ptr%pftc%shiftmap_shift(SHIFTMAP_WINDOW, 1, 1)))
                 ! the disk's own search object: the refinement box clamps to the object's limits
@@ -316,7 +338,7 @@ contains
         i = self%porder(j)
     end function particle_at
 
-    !> whether the fill takes the map path: the screen of the shift map's lattice, then the cell refinements
+    !> whether the fill takes the map path: the joint in-plane screen of the shift map's lattice, then the cell refinements
     pure logical function on_map_path( self )
         class(eul_prob_fill), intent(in) :: self
         on_map_path = self%l_map
@@ -329,6 +351,14 @@ contains
         type(eul_prob_slot),  intent(inout) :: slot
         call slot%new(tab%nrefs, self%ncap, self%nper, tab%nstates)
     end subroutine new_slot_of_fill
+
+    !> a particle's record of this fill's sizes
+    subroutine new_candidates_of_fill( self, tab, candidates )
+        class(eul_prob_fill),      intent(in)    :: self
+        class(eul_prob_tab),       intent(in)    :: tab
+        type(eul_prob_candidates), intent(inout) :: candidates
+        call candidates%new(tab%nrefs)
+    end subroutine new_candidates_of_fill
 
     ! THE STAGES
 
@@ -485,131 +515,203 @@ contains
         self%ts_score(1) = self%ts_score(1) + (omp_get_wtime() - t0)
     end subroutine collect_tile
 
-    !> Stage pool of the map's path, after the scores: the references holding SCREEN_QUANTILE of the posterior at the
+    !> Stage candidate pool of the map's path, after the scores: the references holding JOINT_INPL_SCREEN_QUANTILE of the posterior at the
     !! origin, at least twice the refined count, split over the active states; the disk (l_disk, under the map's
     !! prior when l_prior) or the window. A particle without a valid distance is not live: no later stage touches it
-    subroutine pool( self, tab, slot, i_loc, iptcl_loc, ithr_loc, l_disk, l_prior )
-        class(eul_prob_fill), intent(inout) :: self
-        class(eul_prob_tab),  intent(inout) :: tab
-        type(eul_prob_slot),  intent(inout) :: slot
-        integer,              intent(in)    :: i_loc, iptcl_loc, ithr_loc
-        logical,              intent(in)    :: l_disk, l_prior
-        real(dp) :: t0
+    subroutine candidate_pool( self, tab, slot, candidates, i_loc, iptcl_loc, ithr_loc, l_disk, l_prior )
+        class(eul_prob_fill),      intent(inout) :: self
+        class(eul_prob_tab),       intent(inout) :: tab
+        type(eul_prob_slot),       intent(inout) :: slot
+        type(eul_prob_candidates), intent(inout) :: candidates
+        integer,                   intent(in)    :: i_loc, iptcl_loc, ithr_loc
+        logical,                   intent(in)    :: l_disk, l_prior
+        real(dp) :: t0, temp_i
         integer  :: ri_loc, k_loc, si_loc
-        slot%l_live = any(ieee_is_finite(self%rows_batch(:,i_loc)%dist) .and. self%rows_batch(:,i_loc)%dist < PFTC_DIST_VALID_BELOW)
-        if( .not. slot%l_live ) return
-        slot%imap        = SHIFTMAP_WINDOW
-        slot%prior_w_map = 0.d0
-        slot%gso         => self%grad_shsrch_obj(ithr_loc)
+        candidates%nrw    = 0
+        candidates%l_live = any(ieee_is_finite(self%rows_batch(:,i_loc)%dist) .and. self%rows_batch(:,i_loc)%dist < PFTC_DIST_VALID_BELOW)
+        if( .not. candidates%l_live ) return
+        candidates%imap        = SHIFTMAP_WINDOW
+        candidates%prior_w_map = 0.d0
         if( l_disk )then
-            slot%imap        = SHIFTMAP_SCREEN
-            if( l_prior ) slot%prior_w_map = self%prior_w
-            slot%gso         => self%grad_shsrch_disk(ithr_loc)
+            candidates%imap        = SHIFTMAP_JOINT_INPL_SCREEN
+            if( l_prior ) candidates%prior_w_map = self%prior_w
             self%ndisk_thr(ithr_loc) = self%ndisk_thr(ithr_loc) + 1_int64
         endif
-        slot%temp_i = real(tab%p_ptr%prob_beta, dp) * real(tab%temps(i_loc), dp)
-        slot%temp_s = real(tab%p_ptr%prob_beta, dp) * real(posterior_temperature(&
-            &tab%b_ptr%pftc%wsqsum_ptcl_band(iptcl_loc, self%kscreen), tab%b_ptr%pftc%get_pftsz()), dp)
+        temp_i        = real(tab%p_ptr%prob_beta, dp) * real(tab%temps(i_loc), dp)
+        candidates%temp_s = real(tab%p_ptr%prob_beta, dp) * real(posterior_temperature(&
+            &tab%b_ptr%pftc%wsqsum_ptcl_band(iptcl_loc, self%k_joint_inpl_screen), tab%b_ptr%pftc%get_pftsz()), dp)
         t0 = omp_get_wtime()
-        ! the screen's pool: the origin's best references
+        ! the joint in-plane screen's candidate pool: the origin's best references
         slot%scr_dist(:) = self%rows_batch(:,i_loc)%dist
-        slot%pool = minnloc(slot%scr_dist(:), tab%nrefs)
+        slot%candidate_pool = minnloc(slot%scr_dist(:), tab%nrefs)
         do k_loc = 1, tab%nrefs
-            slot%scr_pdist(k_loc) = slot%scr_dist(slot%pool(k_loc))
+            slot%scr_pdist(k_loc) = slot%scr_dist(slot%candidate_pool(k_loc))
         enddo
-        slot%npool = min(tab%nrefs, max(2 * self%projs_ns, screen_pool_size(slot%scr_pdist(:), tab%nrefs, slot%temp_i)))
+        candidates%ncandidates = min(tab%nrefs, max(2 * self%projs_ns, candidate_pool_size(slot%scr_pdist(:), tab%nrefs, temp_i)))
         if( tab%nstates > 1 )then
-            ! the pool's size divided over the blocks, each block's best at the origin
-            slot%nblk = min(tab%p_ptr%nspace, (slot%npool + tab%nstates - 1) / tab%nstates)
-            deallocate(slot%pool)
-            allocate(slot%pool(slot%nblk * tab%nstates))
+            ! the candidate pool's size divided over the blocks, each block's best at the origin
+            candidates%nblk = min(tab%p_ptr%nspace, (candidates%ncandidates + tab%nstates - 1) / tab%nstates)
+            deallocate(slot%candidate_pool)
+            allocate(slot%candidate_pool(candidates%nblk * tab%nstates))
             do si_loc = 1, tab%nstates
-                slot%pool((si_loc-1)*slot%nblk+1:si_loc*slot%nblk) = minnloc(slot%scr_dist((si_loc-1)*tab%p_ptr%nspace+1:&
-                    &si_loc*tab%p_ptr%nspace), slot%nblk) + (si_loc - 1) * tab%p_ptr%nspace
+                slot%candidate_pool((si_loc-1)*candidates%nblk+1:si_loc*candidates%nblk) = minnloc(slot%scr_dist((si_loc-1)*tab%p_ptr%nspace+1:&
+                    &si_loc*tab%p_ptr%nspace), candidates%nblk) + (si_loc - 1) * tab%p_ptr%nspace
             enddo
-            slot%npool = slot%nblk * tab%nstates
+            candidates%ncandidates = candidates%nblk * tab%nstates
         endif
-        slot%scr_loss(:) = huge(1.0)
-        slot%width_best = huge(1.)
-        slot%nrw = 0
-        do k_loc = 1, slot%npool
-            ri_loc = slot%pool(k_loc)
+        do k_loc = 1, candidates%ncandidates
+            ri_loc = slot%candidate_pool(k_loc)
             if( ri_loc < 1 ) cycle
-            slot%nrw = slot%nrw + 1
-            slot%rw_ri(slot%nrw)  = ri_loc
-            slot%rw_ref(slot%nrw) = tab%ref_full(ri_loc)
+            candidates%nrw = candidates%nrw + 1
+            candidates%rw_ri(candidates%nrw)  = ri_loc
+            candidates%rw_ref(candidates%nrw) = tab%ref_full(ri_loc)
         enddo
+        deallocate(slot%candidate_pool)
         self%ts_refine(ithr_loc) = self%ts_refine(ithr_loc) + (omp_get_wtime() - t0)
-    end subroutine pool
+    end subroutine candidate_pool
 
-    !> stage screen: every pooled pair's mode and physical width from the rows of the particle's copies
-    subroutine screen( self, tab, slot, iptcl_loc, ithr_loc )
-        class(eul_prob_fill), intent(inout) :: self
-        class(eul_prob_tab),  intent(inout) :: tab
-        type(eul_prob_slot),  intent(inout) :: slot
-        integer,              intent(in)    :: iptcl_loc, ithr_loc
+    !> stage joint in-plane screen: every candidate pair's mode and physical width from the rows of the particle's copies
+    subroutine joint_inpl_screen( self, tab, candidates, iptcl_loc, ithr_loc )
+        class(eul_prob_fill),      intent(inout) :: self
+        class(eul_prob_tab),       intent(inout) :: tab
+        type(eul_prob_candidates), intent(inout) :: candidates
+        integer,                   intent(in)    :: iptcl_loc, ithr_loc
         real(dp) :: t0
-        if( .not. slot%l_live ) return
+        if( .not. candidates%l_live ) return
         t0 = omp_get_wtime()
-        if( slot%nrw > 0 )then
-            call tab%b_ptr%pftc%shiftrows_copies(slot%imap, iptcl_loc)
-            call tab%b_ptr%pftc%shiftrows_screen(slot%imap, iptcl_loc, slot%nrw, slot%rw_ref(1:slot%nrw), slot%temp_s, slot%prior_w_map,&
-                &slot%temp_s / real(tab%p_ptr%prob_beta, dp), slot%rw_irot(1:slot%nrw), slot%rw_xy(:,1:slot%nrw),&
-                &slot%rw_loss(1:slot%nrw), slot%rw_sdev(1:slot%nrw))
+        if( candidates%nrw > 0 )then
+            call tab%b_ptr%pftc%shiftrows_copies(candidates%imap, iptcl_loc)
+            call tab%b_ptr%pftc%shiftrows_joint_inpl_screen(candidates%imap, iptcl_loc, candidates%nrw, candidates%rw_ref(1:candidates%nrw), candidates%temp_s,&
+                &candidates%prior_w_map, candidates%temp_s / real(tab%p_ptr%prob_beta, dp), candidates%rw_irot(1:candidates%nrw),&
+                &candidates%rw_xy(:,1:candidates%nrw), candidates%rw_loss(1:candidates%nrw), candidates%rw_sdev(1:candidates%nrw))
         endif
         self%ts_refine(ithr_loc) = self%ts_refine(ithr_loc) + (omp_get_wtime() - t0)
-    end subroutine screen
+    end subroutine joint_inpl_screen
 
-    !> stage keep: the screen's records by table reference, a width kept only for a loss within its state's budget
-    !! of best losses so far, in the pool's order
-    subroutine keep( self, tab, slot, ithr_loc )
-        class(eul_prob_fill), intent(inout) :: self
-        class(eul_prob_tab),  intent(inout) :: tab
-        type(eul_prob_slot),  intent(inout) :: slot
-        integer,              intent(in)    :: ithr_loc
+    !> Stage joint in-plane screen of one tile on the calculator's device, porder(j0:j1) with their records pooled(1:j1-j0+1): every
+    !! live particle's candidate pairs, a particle after the other in the candidate pool's order. One thread, outside every
+    !! parallel region; the results stay on the device until collect_joint_inpl_screen
+    subroutine submit_joint_inpl_screen( self, tab, tile, candidates, j0, j1 )
+        class(eul_prob_fill),      intent(inout) :: self
+        class(eul_prob_tab),       intent(inout) :: tab
+        class(pftc_tile),          intent(inout) :: tile
+        type(eul_prob_candidates), intent(in)    :: candidates(:)
+        integer,                   intent(in)    :: j0, j1
+        integer,  allocatable :: iptcls(:), imaps(:), pair_ptcl(:), irefs(:)
+        real(dp), allocatable :: temps(:,:)
+        real(dp) :: t0
+        integer  :: b, n, np, k
+        t0 = omp_get_wtime()
+        n  = count(candidates(1:j1-j0+1)%l_live .and. candidates(1:j1-j0+1)%nrw > 0)
+        np = sum(candidates(1:j1-j0+1)%nrw, mask=candidates(1:j1-j0+1)%l_live)
+        allocate(iptcls(n), imaps(n), temps(3,n), pair_ptcl(np), irefs(np))
+        n  = 0
+        np = 0
+        do b = 1, j1 - j0 + 1
+            if( .not. candidates(b)%l_live .or. candidates(b)%nrw < 1 ) cycle
+            n = n + 1
+            iptcls(n)  = tab%pinds(self%porder(j0+b-1))
+            imaps(n)   = candidates(b)%imap
+            temps(:,n) = [candidates(b)%temp_s, candidates(b)%prior_w_map, candidates(b)%temp_s / real(tab%p_ptr%prob_beta, dp)]
+            do k = 1, candidates(b)%nrw
+                np = np + 1
+                pair_ptcl(np) = n
+                irefs(np)     = candidates(b)%rw_ref(k)
+            enddo
+        enddo
+        call tab%b_ptr%pftc%submit_tile_joint_inpl_screen(tile, n, iptcls, imaps, temps, np, pair_ptcl, irefs)
+        deallocate(iptcls, imaps, temps, pair_ptcl, irefs)
+        tab%fill_profile%tile_times(3) = tab%fill_profile%tile_times(3) + (omp_get_wtime() - t0)
+        self%ts_refine(1) = self%ts_refine(1) + (omp_get_wtime() - t0)
+    end subroutine submit_joint_inpl_screen
+
+    !> the tile's screened pairs fetched from the device into the records of its particles, in the order submitted
+    subroutine collect_joint_inpl_screen( self, tab, tile, candidates, j0, j1 )
+        class(eul_prob_fill),      intent(inout) :: self
+        class(eul_prob_tab),       intent(inout) :: tab
+        class(pftc_tile),          intent(inout) :: tile
+        type(eul_prob_candidates), intent(inout) :: candidates(:)
+        integer,                   intent(in)    :: j0, j1
+        integer,  allocatable :: irots(:)
+        real(sp), allocatable :: xys(:,:), losses(:), sdevs(:)
+        real(dp) :: t0
+        integer  :: b, np, q, nr
+        t0 = omp_get_wtime()
+        np = sum(candidates(1:j1-j0+1)%nrw, mask=candidates(1:j1-j0+1)%l_live)
+        allocate(irots(np), xys(2,np), losses(np), sdevs(np))
+        call tab%b_ptr%pftc%collect_tile_joint_inpl_screen(tile, np, irots, xys, losses, sdevs)
+        q = 0
+        do b = 1, j1 - j0 + 1
+            if( .not. candidates(b)%l_live .or. candidates(b)%nrw < 1 ) cycle
+            nr = candidates(b)%nrw
+            candidates(b)%rw_irot(1:nr) = irots(q+1:q+nr)
+            candidates(b)%rw_xy(:,1:nr) = xys(:,q+1:q+nr)
+            candidates(b)%rw_loss(1:nr) = losses(q+1:q+nr)
+            candidates(b)%rw_sdev(1:nr) = sdevs(q+1:q+nr)
+            q = q + nr
+        enddo
+        deallocate(irots, xys, losses, sdevs)
+        tab%fill_profile%tile_times(4) = tab%fill_profile%tile_times(4) + (omp_get_wtime() - t0)
+        self%ts_refine(1) = self%ts_refine(1) + (omp_get_wtime() - t0)
+    end subroutine collect_joint_inpl_screen
+
+    !> stage keep: the joint in-plane screen's records by table reference, a width kept only for a loss within its state's budget
+    !! of best losses so far, in the candidate pool's order
+    subroutine keep( self, tab, slot, candidates, ithr_loc )
+        class(eul_prob_fill),      intent(inout) :: self
+        class(eul_prob_tab),       intent(inout) :: tab
+        type(eul_prob_slot),       intent(inout) :: slot
+        type(eul_prob_candidates), intent(in)    :: candidates
+        integer,                   intent(in)    :: ithr_loc
         real(dp) :: t0
         real     :: loss_cell
         integer  :: ri_loc, k_loc, si_loc
-        if( .not. slot%l_live ) return
+        if( .not. candidates%l_live ) return
         t0 = omp_get_wtime()
-        do k_loc = 1, slot%nrw
-            ri_loc    = slot%rw_ri(k_loc)
+        slot%scr_loss(:) = huge(1.0)
+        slot%width_best  = huge(1.)
+        do k_loc = 1, candidates%nrw
+            ri_loc    = candidates%rw_ri(k_loc)
             si_loc    = (ri_loc - 1) / tab%p_ptr%nspace + 1
-            loss_cell = slot%rw_loss(k_loc)
-            slot%scr_sdev(ri_loc) = slot%rw_sdev(k_loc)
+            loss_cell = candidates%rw_loss(k_loc)
+            slot%scr_sdev(ri_loc) = candidates%rw_sdev(k_loc)
             if( loss_cell > maxval(slot%width_best(:,si_loc)) ) slot%scr_sdev(ri_loc) = -1.
-            call update_screen_best(loss_cell, slot%width_best(:,si_loc))
-            slot%scr_irot(ri_loc) = slot%rw_irot(k_loc)
-            slot%scr_xy(:,ri_loc) = slot%rw_xy(:,k_loc)
+            call update_joint_inpl_screen_best(loss_cell, slot%width_best(:,si_loc))
+            slot%scr_irot(ri_loc) = candidates%rw_irot(k_loc)
+            slot%scr_xy(:,ri_loc) = candidates%rw_xy(:,k_loc)
             slot%scr_loss(ri_loc) = loss_cell
-            self%nscreens_thr(ithr_loc) = self%nscreens_thr(ithr_loc) + 1_int64
+            self%n_joint_inpl_screens_thr(ithr_loc) = self%n_joint_inpl_screens_thr(ithr_loc) + 1_int64
         enddo
-        deallocate(slot%pool)
         self%ts_refine(ithr_loc) = self%ts_refine(ithr_loc) + (omp_get_wtime() - t0)
     end subroutine keep
 
-    !> Stage refine: the projs_ns best of the screen refined at full resolution about their coarse optima
+    !> Stage refine: the projs_ns best of the joint in-plane screen refined at full resolution about their coarse optima
     !! (minimize_in_cell), with several active states each block's nper best. Each refinement compares with the
     !! pair's best at the stored shift that the stage score kept, not with a scan of its own: the particle is the
     !! kwork-th of lane ilane of the route's row minima
-    subroutine refine( self, tab, slot, i_loc, iptcl_loc, ithr_loc, l_disk, kwork, ilane )
-        class(eul_prob_fill), intent(inout) :: self
-        class(eul_prob_tab),  intent(inout) :: tab
-        type(eul_prob_slot),  intent(inout) :: slot
-        integer,              intent(in)    :: i_loc, iptcl_loc, ithr_loc, kwork, ilane
-        logical,              intent(in)    :: l_disk
+    subroutine refine( self, tab, slot, candidates, i_loc, iptcl_loc, ithr_loc, l_disk, kwork, ilane )
+        class(eul_prob_fill),      intent(inout) :: self
+        class(eul_prob_tab),       intent(inout) :: tab
+        type(eul_prob_slot),       intent(inout) :: slot
+        type(eul_prob_candidates), intent(in)    :: candidates
+        integer,                   intent(in)    :: i_loc, iptcl_loc, ithr_loc, kwork, ilane
+        logical,                   intent(in)    :: l_disk
+        type(pftc_shsrch_grad), pointer :: gso
         real(dp) :: t0, xcell(2)
         real     :: loss_pose, dist_loc, cxy(3)
         integer  :: ri_loc, irot_loc, j_loc, nbest, si_loc, nb_loc
         logical  :: l_cont_refined
-        if( .not. slot%l_live ) return
+        if( .not. candidates%l_live ) return
         t0 = omp_get_wtime()
-        ! the refinement of the screen's best: the box's optimum if it beat the origin, minimize's baseline; else the
+        ! the thread's search object of the particle's box: the window's or the disk's
+        gso => self%grad_shsrch_obj(ithr_loc)
+        if( l_disk ) gso => self%grad_shsrch_disk(ithr_loc)
+        ! the refinement of the joint in-plane screen's best: the box's optimum if it beat the origin, minimize's baseline; else the
         ! coarse optimum, scored at full resolution, if it beats the origin's row; else that row stands
         slot%locn(:) = 0
         if( tab%nstates > 1 )then
-            ! each block's nper best of its screen
-            nb_loc = min(self%nper, slot%nblk)
+            ! each block's nper best of its joint in-plane screen
+            nb_loc = min(self%nper, candidates%nblk)
             nbest  = 0
             do si_loc = 1, tab%nstates
                 slot%locn(nbest+1:nbest+nb_loc) = minnloc(slot%scr_loss((si_loc-1)*tab%p_ptr%nspace+1:&
@@ -617,17 +719,17 @@ contains
                 nbest = nbest + nb_loc
             enddo
         else
-            nbest = min(self%projs_ns, slot%npool)
+            nbest = min(self%projs_ns, candidates%ncandidates)
             slot%locn(1:nbest) = minnloc(slot%scr_loss(:), nbest)
         endif
         do j_loc = 1, nbest
             ri_loc = slot%locn(j_loc)
             if( ri_loc < 1 ) cycle
             if( slot%scr_loss(ri_loc) >= huge(1.0)/2. ) cycle
-            call slot%gso%set_indices(tab%ref_full(ri_loc), iptcl_loc)
+            call gso%set_indices(tab%ref_full(ri_loc), iptcl_loc)
             irot_loc = slot%scr_irot(ri_loc)
             ! the origin's best from the block's row: exp(-loss) as the scan gives it, a negative loss being rounding
-            call slot%gso%minimize_in_cell(irot_loc, slot%scr_xy(:,ri_loc), self%step_map(slot%imap), cxy, l_cont_refined,&
+            call gso%minimize_in_cell(irot_loc, slot%scr_xy(:,ri_loc), self%step_map(candidates%imap), cxy, l_cont_refined,&
                 &disk_radius=merge(real(self%radius_disk), 0., l_disk),&
                 &origin_corr=eulprob_corr_switch(max(0., self%dmins_blk((kwork-1)*tab%nrefs+ri_loc,ilane)), OBJFUN_EUCLID))
             dist_loc = eulprob_dist_switch(cxy(1), tab%p_ptr%cc_objfun)
@@ -1024,9 +1126,9 @@ contains
                 if( associated(self%grad_shsrch_disk) ) call add_counters(self%grad_shsrch_disk(ithr))
             end do
             tab%fill_profile%bank_builds = tab%fill_profile%bank_builds + self%seed_builds
-            tab%fill_profile%screens     = tab%fill_profile%screens    + sum(self%nscreens_thr)
+            tab%fill_profile%joint_inpl_screens     = tab%fill_profile%joint_inpl_screens    + sum(self%n_joint_inpl_screens_thr)
             tab%fill_profile%disk_ptcls  = tab%fill_profile%disk_ptcls + sum(self%ndisk_thr)
-            deallocate(self%ts_seed, self%ts_score, self%ts_refine, self%rank_ithr, self%ndisk_thr, self%nscreens_thr)
+            deallocate(self%ts_seed, self%ts_score, self%ts_refine, self%rank_ithr, self%ndisk_thr, self%n_joint_inpl_screens_thr)
         endif
 
     contains
@@ -1060,7 +1162,7 @@ contains
         class(eul_prob_fill), intent(inout) :: self
         integer :: ithr
         if( allocated(self%ts_seed) )then
-            deallocate(self%ts_seed, self%ts_score, self%ts_refine, self%rank_ithr, self%ndisk_thr, self%nscreens_thr)
+            deallocate(self%ts_seed, self%ts_score, self%ts_refine, self%rank_ithr, self%ndisk_thr, self%n_joint_inpl_screens_thr)
         endif
         if( associated(self%grad_shsrch_obj) )then
             do ithr = 1,size(self%grad_shsrch_obj)

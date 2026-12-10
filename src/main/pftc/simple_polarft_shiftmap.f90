@@ -6,7 +6,7 @@
 ! by F[-m] = (-1)^m conj(F[m]). On the grid's directions C(irot, alpha_j, rho) = Re(a_0)/2 + sum_{n>=1} Re(exp(-i n alpha_j) a_n)
 ! is the real part of one 2D transform of G over (n, m) per magnitude, the orders folded modulo nalpha (exact on the
 ! sampled directions); the real part of a transform is the transform of the Hermitian-symmetrised input, so it is one
-! complex-to-real transform of half the size. Two maps: the full band's, and the screen's over a shorter band.
+! complex-to-real transform of half the size. Two maps: the full band's, and the joint in-plane screen's over a shorter band.
 ! The sums over the shells of one order are one real matrix product for every magnitude that keeps the order (BLAS):
 ! the shell products as interleaved reals (2 nrots x shells) times the Bessel-weighted shell weights (shells x
 ! magnitudes); a call's shape depends only on the map, so a pair's map depends on neither the team nor its neighbours.
@@ -121,25 +121,25 @@ contains
     end subroutine new_shiftmap
 
     !> The two maps of the probability tables for a prior of width sigma_px (pixels of the shift matrices): the
-    !! full band's and the screen's over the lower half of the band (kscreen, at least two shells), each with
+    !! full band's and the joint in-plane screen's over the lower half of the band (k_joint_inpl_screen, at least two shells), each with
     !! magnitudes a quarter of its band's wavelength apart out to the disk of three sigma and an FFT-friendly
     !! direction count resolving its ring at the outer magnitude; prior_w is the prior's weight 1 / (2 sigma^2)
-    !> The tables' coarse maps (shift_sigma > 0): the screen over the disk of radius_px (the centring stage's,
+    !> The tables' coarse maps (shift_sigma > 0): the joint in-plane screen over the disk of radius_px (the centring stage's,
     !! under the prior of width sigma_px) and the window map of radius_win (the box of the refinement everywhere else),
-    !! both on the coarse band ending at kscreen; prior_w the prior's weight on the squared displacement
-    module subroutine setup_shiftmaps( self, sigma_px, radius_px, radius_win, prior_w, kscreen )
+    !! both on the coarse band ending at k_joint_inpl_screen; prior_w the prior's weight on the squared displacement
+    module subroutine setup_shiftmaps( self, sigma_px, radius_px, radius_win, prior_w, k_joint_inpl_screen )
         use simple_polar_shiftmap, only: shiftmap_ndirections
         class(polarft_calc), intent(inout) :: self
         real(dp),            intent(in)    :: sigma_px, radius_px, radius_win
         real(dp),            intent(out)   :: prior_w
-        integer,             intent(out)   :: kscreen
+        integer,             intent(out)   :: k_joint_inpl_screen
         if( .not. (sigma_px   > 0.d0) ) THROW_HARD('the prior needs a positive width; setup_shiftmaps')
         if( .not. (radius_px  > 0.d0) ) THROW_HARD('the disk needs a positive radius; setup_shiftmaps')
         if( .not. (radius_win > 0.d0) ) THROW_HARD('the window needs a positive radius; setup_shiftmaps')
         prior_w = 1.d0 / (2.d0 * sigma_px**2)
-        kscreen = max(self%kfromto(1) + 1, self%kfromto(2) / 2)
-        call build_map(SHIFTMAP_SCREEN, kscreen, radius_px)
-        call build_map(SHIFTMAP_WINDOW, kscreen, radius_win)
+        k_joint_inpl_screen = max(self%kfromto(1) + 1, self%kfromto(2) / 2)
+        call build_map(SHIFTMAP_JOINT_INPL_SCREEN, k_joint_inpl_screen, radius_px)
+        call build_map(SHIFTMAP_WINDOW, k_joint_inpl_screen, radius_win)
 
     contains
 
@@ -241,7 +241,7 @@ contains
         shiftmap_cell_area = self%shiftmap(imap)%get_cell_area(irho)
     end function shiftmap_cell_area
 
-    !> the particle's weighted power over the shells kfromto(1)..kstop under the current sigma2 (the screen's band)
+    !> the particle's weighted power over the shells kfromto(1)..kstop under the current sigma2 (the joint in-plane screen's band)
     module function wsqsum_ptcl_band( self, iptcl, kstop ) result( wsq )
         class(polarft_calc), intent(in) :: self
         integer,             intent(in) :: iptcl, kstop
@@ -272,7 +272,7 @@ contains
         call gen_shiftmap_kernel(self, imap, iref, iptcl)
         self%sm_times(1,ithr) = self%sm_times(1,ithr) + omp_get_wtime() - t0
         select case(imap)
-            case(SHIFTMAP_SCREEN)
+            case(SHIFTMAP_JOINT_INPL_SCREEN)
                 self%sm_counts(1,ithr) = self%sm_counts(1,ithr) + 1_int64
             case(SHIFTMAP_WINDOW)
                 self%sm_counts(2,ithr) = self%sm_counts(2,ithr) + 1_int64
@@ -597,7 +597,7 @@ contains
         real(dp),            optional, intent(in)    :: temp_phys
         real(sp),            optional, intent(out)   :: sdev
         real(sp),            optional, intent(in)    :: width_cutoff
-        integer,             optional, intent(in)    :: ordinal !< the draw's ordinal for the pair (the screen's); 0 by default
+        integer,             optional, intent(in)    :: ordinal !< the draw's ordinal for the pair (the joint in-plane screen's); 0 by default
         type(shiftmap_work), pointer     :: wk
         real(sp),            allocatable :: row_weights(:), prefix(:), delta(:,:)
         real(dp) :: offs(self%nrots), scal(self%nrots), rho, lmax, s, tgt

@@ -5,11 +5,12 @@ module simple_pftc_device
 implicit none
 
 public :: pftc_device, pftc_tile
-public :: TILE_OPENED, TILE_ROWS_SUBMITTED, TILE_ROWS_COLLECTED
+public :: TILE_OPENED, TILE_ROWS_SUBMITTED, TILE_ROWS_COLLECTED, TILE_JOINT_INPL_SCREEN_SUBMITTED, TILE_JOINT_INPL_SCREEN_COLLECTED
 private
 
 ! the order of a tile's steps
 integer, parameter :: TILE_CLOSED = 0, TILE_OPENED = 1, TILE_ROWS_SUBMITTED = 2, TILE_ROWS_COLLECTED = 3
+integer, parameter :: TILE_JOINT_INPL_SCREEN_SUBMITTED = 4, TILE_JOINT_INPL_SCREEN_COLLECTED = 5
 
 !> the resident state: the calculator's references, for an iteration of a part
 type, abstract :: pftc_device
@@ -37,6 +38,8 @@ type, abstract :: pftc_tile
     procedure                           :: is_even
     procedure(submit_rows_port),  deferred :: submit_rows
     procedure(collect_rows_port), deferred :: collect_rows
+    procedure(submit_joint_inpl_screen_port),  deferred :: submit_joint_inpl_screen
+    procedure(collect_joint_inpl_screen_port), deferred :: collect_joint_inpl_screen
     procedure(kill_tile_port),    deferred :: kill
 end type pftc_tile
 
@@ -97,6 +100,35 @@ abstract interface
         real,             intent(out)   :: dists(nrefs,nptcls), dmins(nrefs,nptcls)
         integer,          intent(out)   :: irots(nrefs,nptcls)
     end subroutine collect_rows_port
+
+    !> Screens the tile's candidate pairs as rows of shifted particles: pair q is particle pair_ptcl(q) of the tile
+    !! (labels iptcls, pairs grouped by particle) against reference irefs(q). A particle's copies on its map imaps are
+    !! copies(:,:,copy0+1:copy0+nshs(map)), (2nkb, pftsz+1) each, the origin first; rnorms its rows' normalisation,
+    !! temps its mode's temperature, the map's prior weight and the physical temperature. A map's copies carry
+    !! geo (log measure, log multiplicity, squared radius, the shift in the particle's axes) and xys, each copy's
+    !! shift in the reference's frame at every rotation. At least one pair: the calculator submits no empty joint in-plane screen.
+    !! As for the rows, a caller plans no host work before collect
+    subroutine submit_joint_inpl_screen_port( self, nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, pftsz,&
+        &ncopies, copy0, copies, nsh_max, nmaps, nshs, geo, nrots, xys )
+        import :: pftc_tile
+        class(pftc_tile), intent(inout) :: self
+        integer,          intent(in)    :: nptcls, npairs, nkb, pftsz, ncopies, nsh_max, nmaps, nrots
+        integer,          intent(in)    :: iptcls(nptcls), imaps(nptcls), copy0(nptcls), pair_ptcl(npairs), irefs(npairs)
+        integer,          intent(in)    :: nshs(nmaps)
+        real,             intent(in)    :: rnorms(nptcls), geo(5,nsh_max,nmaps), xys(2,nrots,nsh_max,nmaps)
+        double precision, intent(in)    :: temps(3,nptcls)
+        complex,          intent(in)    :: copies(2*nkb,pftsz+1,ncopies)
+    end subroutine submit_joint_inpl_screen_port
+
+    !> every screened pair's mode (its rotation, its shift in the reference's frame and its loss) and its physical
+    !! width; a pair without a finite loss in any row comes back with rotation 0
+    subroutine collect_joint_inpl_screen_port( self, npairs, irots, xys, losses, sdevs )
+        import :: pftc_tile
+        class(pftc_tile), intent(inout) :: self
+        integer,          intent(in)    :: npairs
+        integer,          intent(out)   :: irots(npairs)
+        real,             intent(out)   :: xys(2,npairs), losses(npairs), sdevs(npairs)
+    end subroutine collect_joint_inpl_screen_port
 
     subroutine kill_tile_port( self )
         import :: pftc_tile

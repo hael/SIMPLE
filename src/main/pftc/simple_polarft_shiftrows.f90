@@ -1,17 +1,17 @@
-!@descr: polarft class submodule: a shift map's screen as rows of shifted particles, one copy of the particle a distinct shift of the map's lattice
+!@descr: polarft class submodule: a shift map's joint in-plane screen as rows of shifted particles, one copy of the particle a distinct shift of the map's lattice
 ! A row is the block kernel's product of a copy's terms with a reference's over the map's band (the memos' rows
 ! 1..nkb and nk+1..nk+nkb) and one inverse transform: the pair's normalised Euclidean loss over that band at every
-! rotation, the particle shifted in its own axes. A pooled pair's rows reduce to shiftmap_mode's answers: the mode of
+! rotation, the particle shifted in its own axes. A candidate pair's rows reduce to shiftmap_mode's answers: the mode of
 ! the tempered posterior over (shift, rotation) and the physical width of the shift. Where a rotation is a whole number
 ! of the lattice's direction steps a row's loss is a cell of the map; elsewhere the map's lattice turns, the rows' does not.
 submodule (simple_polarft_calc) simple_polarft_shiftrows
-use simple_linalg, only: cgemm
-use simple_math,   only: exp_neg_array
+use simple_linalg,    only: cgemm
+use simple_math,      only: exp_neg_array
+use simple_defs_pftc, only: SR_WCUT => PFTC_JOINT_INPL_SCREEN_CUT
 #include "simple_local_flags.inc"
 implicit none
 
 complex(sp), parameter :: SR_ONE   = cmplx(1.,0.,kind=sp), SR_ZERO = cmplx(0.,0.,kind=sp)
-real(sp),    parameter :: SR_WCUT = 40. !< a cell this many nats below the physical peak weighs nothing (the map's cut)
 
 contains
 
@@ -158,10 +158,10 @@ contains
         self%sr_counts(1,ithr) = self%sr_counts(1,ithr) + int(self%srgeom(imap)%nsh - 1, int64)
     end subroutine shiftrows_copies
 
-    !> The screen of nr references for the particle whose copies the thread holds: per pair the tempered mode over map
+    !> The joint in-plane screen of nr references for the particle whose copies the thread holds: per pair the tempered mode over map
     !! imap's (shift, rotation) cells under the prior prior_w (irot, xy in the reference's frame at irot as shiftmap_shift
     !! gives a cell's, loss) and the shift's width at temp_phys; a pair's values depend on its column, not its neighbours
-    module subroutine shiftrows_screen( self, imap, iptcl, nr, irefs, temp, prior_w, temp_phys, irot, xy, loss, sdev )
+    module subroutine shiftrows_joint_inpl_screen( self, imap, iptcl, nr, irefs, temp, prior_w, temp_phys, irot, xy, loss, sdev )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap, iptcl, nr
         integer,                     intent(in)    :: irefs(nr)
@@ -174,7 +174,7 @@ contains
         integer  :: ithr, ieo, r0, nt, ir, m, r
         call check_shiftrows(self, imap)
         ithr = omp_get_thread_num() + 1
-        if( ithr > size(self%bwork) ) THROW_HARD('the team exceeds the block kernel''s work; shiftrows_screen')
+        if( ithr > size(self%bwork) ) THROW_HARD('the team exceeds the block kernel''s work; shiftrows_joint_inpl_screen')
         wk => self%srwork(ithr,imap)
         if( wk%iptcl /= iptcl ) THROW_HARD('the thread holds another particle''s copies: shiftrows_copies first')
         call self%check_ptcl_memo
@@ -182,9 +182,9 @@ contains
         if( wk%ptcl_gen /= self%ptcl_gen_memo .or. wk%sigma2_gen /= self%sigma2_gen_memo )then
             THROW_HARD('the copies predate the particle or sigma2 memo: shiftrows_copies again')
         endif
-        if( .not. allocated(self%ft_ref_terms) ) THROW_HARD('the references are not memoized; shiftrows_screen')
+        if( .not. allocated(self%ft_ref_terms) ) THROW_HARD('the references are not memoized; shiftrows_joint_inpl_screen')
         if( nr < 1 ) return
-        if( minval(irefs) < 1 .or. maxval(irefs) > self%nrefs ) THROW_HARD('reference out of range; shiftrows_screen')
+        if( minval(irefs) < 1 .or. maxval(irefs) > self%nrefs ) THROW_HARD('reference out of range; shiftrows_joint_inpl_screen')
         ieo   = merge(REF_EVEN, REF_ODD, self%iseven(self%pinds(iptcl)))
         rnorm = band_rnorm(self, imap, iptcl)
         do r0 = 1, nr, PFTC_BLOCK_NR
@@ -193,7 +193,7 @@ contains
             do ir = 1, nt
                 r = r0 + ir - 1
                 m = nint(wk%acc(2,ir))
-                if( m < 1 ) THROW_HARD('no finite loss in a pair''s rows; shiftrows_screen')
+                if( m < 1 ) THROW_HARD('no finite loss in a pair''s rows; shiftrows_joint_inpl_screen')
                 irot(r)  = nint(wk%acc(3,ir))
                 loss(r)  = real(wk%acc(4,ir), sp)
                 xy(:,r)  = shift_ptcl2ref(self%srgeom(imap)%sh(:,m), self%get_rot(irot(r)))
@@ -208,7 +208,7 @@ contains
         enddo
         self%sr_counts(3,ithr)      = self%sr_counts(3,ithr)      + int(nr, int64)
         self%sr_counts(3+imap,ithr) = self%sr_counts(3+imap,ithr) + int(nr, int64)
-    end subroutine shiftrows_screen
+    end subroutine shiftrows_joint_inpl_screen
 
     !> The rows against the map at the rotations that are whole direction steps, for one pair on the calling thread:
     !! every cell of map imap at those rotations against its copy's row (maxdiff the largest difference of the losses,
@@ -236,7 +236,7 @@ contains
         call self%shiftrows_copies(imap, iptcl)
         ieo   = merge(REF_EVEN, REF_ODD, self%iseven(self%pinds(iptcl)))
         rnorm = band_rnorm(self, imap, iptcl)
-        ! every row of the pair, through the screen's product and transforms
+        ! every row of the pair, through the joint in-plane screen's product and transforms
         call gather_tile(self, imap, ithr, ieo, 1, [iref])
         do c0 = 1, self%srgeom(imap)%nsh, PFTC_BLOCK_NB
             nb = min(PFTC_BLOCK_NB, self%srgeom(imap)%nsh - c0 + 1)
@@ -368,7 +368,7 @@ contains
         end associate
     end subroutine tile_rows
 
-    !> one tile of nt pooled references: every row of the particle's copies reduced into each pair's accumulators
+    !> one tile of nt candidate references: every row of the particle's copies reduced into each pair's accumulators
     subroutine rows_tile( self, imap, ithr, ieo, nt, irefs, rnorm, temp, prior_w, temp_phys )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap, ithr, ieo, nt

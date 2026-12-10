@@ -3,7 +3,7 @@
 ! device needs of the calculator (the particles' terms, their normalisations, the keyed variates) and call the
 ! port, from one thread outside every parallel region. Without a device they stop.
 submodule (simple_polarft_calc) simple_polarft_tiles
-use simple_pftc_device, only: TILE_OPENED, TILE_ROWS_SUBMITTED, TILE_ROWS_COLLECTED
+use simple_pftc_device, only: TILE_OPENED, TILE_ROWS_SUBMITTED, TILE_ROWS_COLLECTED, TILE_JOINT_INPL_SCREEN_SUBMITTED, TILE_JOINT_INPL_SCREEN_COLLECTED
 use simple_rnd,         only: rnd_keyed, rnd_draw_key, RND_FAM_INPL
 #include "simple_local_flags.inc"
 implicit none
@@ -83,5 +83,122 @@ contains
         if( .not. tile%step(TILE_ROWS_SUBMITTED, TILE_ROWS_COLLECTED) ) THROW_HARD('the tile''s rows were not submitted; collect_tile_rows')
         call tile%collect_rows(nrefs, nptcls, dists, irots, dmins)
     end subroutine collect_tile_rows
+
+    !> Submits the joint in-plane screen of the tile's candidate pairs, the stage after its rows were collected: particle iptcls(b)
+    !! (of the tile's half) on map imaps(b) at temps(:,b) (the mode's temperature, the map's prior weight, the physical
+    !! temperature), pairs grouped by particle. The copies are the host's own, gathered on the team. A tile without a
+    !! candidate pair takes the step and asks nothing of the device
+    module subroutine submit_tile_joint_inpl_screen( self, tile, nptcls, iptcls, imaps, temps, npairs, pair_ptcl, irefs )
+        class(polarft_calc), target, intent(inout) :: self
+        class(pftc_tile),            intent(inout) :: tile
+        integer,                     intent(in)    :: nptcls, npairs
+        integer,                     intent(in)    :: iptcls(nptcls), imaps(nptcls), pair_ptcl(npairs), irefs(npairs)
+        real(dp),                    intent(in)    :: temps(3,nptcls)
+        complex(sp), allocatable :: copies(:,:,:)
+        real(sp),    allocatable :: rnorms(:), geo(:,:,:), xys(:,:,:,:)
+        integer,     allocatable :: copy0(:)
+        integer :: nkb, nsh_max, imap, b, m, p, q, ithr, ncopies, nshs(NSHIFTMAPS), kb(2), nbad
+        if( OMP_IN_PARALLEL() ) THROW_HARD('a tile is submitted outside every parallel region; submit_tile_joint_inpl_screen')
+        if( .not. allocated(self%device) ) THROW_HARD('a tile needs the calculator''s device; submit_tile_joint_inpl_screen')
+        if( .not. self%device%owns(tile) ) THROW_HARD('the tile is not of this calculator''s device; submit_tile_joint_inpl_screen')
+        if( tile%get_generation() /= int(self%ref_life) ) THROW_HARD('the tile was opened against older references; submit_tile_joint_inpl_screen')
+        call self%check_ptcl_memo
+        call self%check_euclid_weights
+        if( self%p_ptr%cc_objfun /= OBJFUN_EUCLID ) THROW_HARD('submit_tile_joint_inpl_screen requires objfun=euclid')
+        if( .not. allocated(self%srgeom) ) THROW_HARD('no rows; setup_shiftrows first; submit_tile_joint_inpl_screen')
+        if( nptcls < 0 .or. npairs < 0 ) THROW_HARD('a negative count; submit_tile_joint_inpl_screen')
+        if( npairs > 0 )then
+            if( minval(irefs) < 1 .or. maxval(irefs) > self%nrefs ) THROW_HARD('reference out of range; submit_tile_joint_inpl_screen')
+            if( minval(pair_ptcl) < 1 .or. maxval(pair_ptcl) > nptcls ) THROW_HARD('a pair of no particle of the tile; submit_tile_joint_inpl_screen')
+            do q = 2, npairs
+                if( pair_ptcl(q) < pair_ptcl(q-1) ) THROW_HARD('the pairs are grouped by particle; submit_tile_joint_inpl_screen')
+            enddo
+        endif
+        ! the maps' rows, as set up for the shift maps built now, and the band they share
+        nkb  = 0
+        nshs = 0
+        if( nptcls > 0 )then
+            if( minval(imaps) < 1 .or. maxval(imaps) > NSHIFTMAPS ) THROW_HARD('no such shift map; submit_tile_joint_inpl_screen')
+        endif
+        do imap = 1, NSHIFTMAPS
+            ! the maps the tile's particles take
+            if( .not. any(imaps == imap) ) cycle
+            if( self%srgeom(imap)%nsh < 1 ) cycle
+            if( self%srgeom(imap)%map_builds /= self%sm_builds .or. .not. self%has_shiftmap(imap) )then
+                THROW_HARD('a map was built after setup_shiftrows; submit_tile_joint_inpl_screen')
+            endif
+            if( nkb > 0 .and. self%srgeom(imap)%nkb /= nkb ) THROW_HARD('the maps'' rows do not share a band; submit_tile_joint_inpl_screen')
+            nkb        = self%srgeom(imap)%nkb
+            nshs(imap) = self%srgeom(imap)%nsh
+        enddo
+        if( nptcls > 0 )then
+            if( any(nshs(imaps) < 1) ) THROW_HARD('no rows of a particle''s map; submit_tile_joint_inpl_screen')
+        endif
+        if( .not. tile%step(TILE_ROWS_COLLECTED, TILE_JOINT_INPL_SCREEN_SUBMITTED) ) THROW_HARD('the tile''s rows were not collected; submit_tile_joint_inpl_screen')
+        if( npairs < 1 ) return
+        nsh_max = max(1, maxval(nshs))
+        allocate(copy0(nptcls), rnorms(nptcls))
+        ncopies = 0
+        do b = 1, nptcls
+            copy0(b) = ncopies
+            ncopies  = ncopies + nshs(imaps(b))
+        enddo
+        allocate(copies(2*nkb,self%pftsz+1,max(1,ncopies)))
+        nbad = 0
+        ! each particle's copies as the host's joint in-plane screen makes them, from the thread's rows work
+        !$omp parallel do default(shared) private(b,ithr,imap,m,p,kb) proc_bind(close) schedule(static) reduction(+:nbad)
+        do b = 1, nptcls
+            if( self%iseven(self%pinds(iptcls(b))) .neqv. tile%is_even() ) nbad = nbad + 1
+            ithr = omp_get_thread_num() + 1
+            imap = imaps(b)
+            call self%shiftrows_copies(imap, iptcls(b))
+            do m = 1, nshs(imap)
+                do p = 1, self%pftsz + 1
+                    copies(:,p,copy0(b)+m) = self%srwork(ithr,imap)%copies(:,m,p)
+                enddo
+            enddo
+            kb        = self%shiftmap(imap)%get_kfromto()
+            rnorms(b) = real(1.d0 / (self%wsqsum_ptcl_band(iptcls(b), kb(2)) * real(2 * self%nrots, dp)), sp)
+        enddo
+        !$omp end parallel do
+        if( nbad > 0 ) THROW_HARD('a tile holds particles of one half; submit_tile_joint_inpl_screen')
+        ! each map's copies: their measures and shifts, and each copy's shift in the reference's frame at every rotation
+        allocate(geo(5,nsh_max,NSHIFTMAPS), xys(2,self%nrots,nsh_max,NSHIFTMAPS), source=0._sp)
+        do imap = 1, NSHIFTMAPS
+            ! a map none of the tile's particles takes is not read
+            if( nptcls < 1 ) exit
+            if( .not. any(imaps == imap) ) cycle
+            do m = 1, nshs(imap)
+                geo(1,m,imap) = real(self%srgeom(imap)%logarea(m), sp)
+                geo(2,m,imap) = real(self%srgeom(imap)%logmult(m), sp)
+                geo(3,m,imap) = real(self%srgeom(imap)%rho2(m), sp)
+                geo(4:5,m,imap) = self%srgeom(imap)%sh(:,m)
+                do p = 1, self%nrots
+                    xys(:,p,m,imap) = shift_ptcl2ref(self%srgeom(imap)%sh(:,m), self%get_rot(p))
+                enddo
+            enddo
+        enddo
+        call tile%submit_joint_inpl_screen(nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, self%pftsz, max(1,ncopies),&
+            &copy0, copies, nsh_max, NSHIFTMAPS, nshs, geo, self%nrots, xys)
+        deallocate(copies, copy0, rnorms, geo, xys)
+    end subroutine submit_tile_joint_inpl_screen
+
+    !> fetches each screened pair's mode (rotation, shift in the reference's frame, loss) and physical width; a pair
+    !! without a finite loss stops, as the host's joint in-plane screen does
+    module subroutine collect_tile_joint_inpl_screen( self, tile, npairs, irots, xys, losses, sdevs )
+        class(polarft_calc), intent(inout) :: self
+        class(pftc_tile),    intent(inout) :: tile
+        integer,             intent(in)    :: npairs
+        integer,             intent(out)   :: irots(npairs)
+        real(sp),            intent(out)   :: xys(2,npairs), losses(npairs), sdevs(npairs)
+        if( OMP_IN_PARALLEL() ) THROW_HARD('a tile is collected outside every parallel region; collect_tile_joint_inpl_screen')
+        if( .not. allocated(self%device) ) THROW_HARD('a tile needs the calculator''s device; collect_tile_joint_inpl_screen')
+        if( .not. self%device%owns(tile) ) THROW_HARD('the tile is not of this calculator''s device; collect_tile_joint_inpl_screen')
+        if( tile%get_generation() /= int(self%ref_life) ) THROW_HARD('the tile was opened against older references; collect_tile_joint_inpl_screen')
+        if( .not. tile%step(TILE_JOINT_INPL_SCREEN_SUBMITTED, TILE_JOINT_INPL_SCREEN_COLLECTED) ) THROW_HARD('the tile''s joint in-plane screen was not submitted; collect_tile_joint_inpl_screen')
+        if( npairs < 1 ) return
+        call tile%collect_joint_inpl_screen(npairs, irots, xys, losses, sdevs)
+        if( minval(irots) < 1 ) THROW_HARD('no finite loss in a pair''s rows; collect_tile_joint_inpl_screen')
+    end subroutine collect_tile_joint_inpl_screen
 
 end submodule simple_polarft_tiles

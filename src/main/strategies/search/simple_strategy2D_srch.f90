@@ -63,7 +63,7 @@ type strategy2D_srch
     logical                          :: l_fresh_start            = .false. !< Whether previous alignment parameters are intentionally ignored
     logical                          :: l_map_run                = .false. !< the classic search centres with the polar shift map (shift_sigma)
     logical                          :: l_map                    = .false. !< ... and searches this particle's shifts this iteration
-    logical                          :: l_peaks_mapped           = .false. !< the peaks' screen refined the classes this search
+    logical                          :: l_peaks_mapped           = .false. !< the peaks' joint in-plane screen refined the classes this search
     logical                          :: continuous_active        = .false. !< selected candidates receive continuous refinement
     logical                          :: has_continuous_e3        = .false. !< whether continuous_e3 is valid
     real                             :: continuous_e3            = 0.      !< continuous e3 angle for the selected candidate
@@ -222,7 +222,7 @@ contains
         self%xy_first_rot =  0.
         ! init per-thread class-space arrays
         call prep_strategy2D_thread(self%ithr)
-        ! under the key the previous class competes in the screen at its stored-shift score
+        ! under the key the previous class competes in the joint in-plane screen at its stored-shift score
         if( self%l_map )then
             call self%store_solution(self%prev_class, self%prev_rot, self%prev_corr)
             call self%note_origin_best(self%prev_class, [0.,0.], corrs)
@@ -282,7 +282,7 @@ contains
         integer :: irot
         irot = 0
         if( self%l_map )then
-            ! the screen of the scored classes and the committed pose (the peaks' screen already ran when it did)
+            ! the joint in-plane screen of the scored classes and the committed pose (the peaks' joint in-plane screen already ran when it did)
             if( .not. self%l_peaks_mapped ) call self%map_srch(1, .false.)
             call commit_mapped_class
         else if( s2D%do_inplsrch(self%iptcl_batch) )then
@@ -313,7 +313,7 @@ contains
     contains
 
         !> the committed pose under the key: the class the peaks' sampling chose, else the best class entry after the
-        !! screen (the mode's choice or a screened class that beat it); its mapped pose when the refinement (or its cell)
+        !! joint in-plane screen (the mode's choice or a screened class that beat it); its mapped pose when the refinement (or its cell)
         !! beat its stored-shift score, else the stored shift
         subroutine commit_mapped_class
             real    :: corr, sh(2), sdev
@@ -340,7 +340,7 @@ contains
 
     end subroutine inpl_srch
 
-    !> The screen and the refinement of the polar shift map over the classes scored at the stored shift, the
+    !> The joint in-plane screen and the refinement of the polar shift map over the classes scored at the stored shift, the
     !! previous one included, as the tables screen their rows: one refined for the committed pose, npeaks for the
     !! peaks, whose entries then are the only valid ones, as in the legacy peaks. A refined pose that beat its
     !! class's stored-shift score replaces the class's entry

@@ -6,7 +6,7 @@ use omp_lib,                       only: omp_get_max_threads
 use simple_pftc_srch_api
 use simple_builder,            only: builder
 use simple_eul_prob_tab,       only: eul_prob_tab, seeded_window_refine
-use simple_eul_prob_tab_utils, only: update_screen_best, eulprob_dist_switch, eulprob_corr_switch, &
+use simple_eul_prob_tab_utils, only: update_joint_inpl_screen_best, eulprob_dist_switch, eulprob_corr_switch, &
     &record_seed_shift, prob_candidate, &
     &prob_candidate_buffer, prob_candidate_store, prob_dense_entry, prob_refined_entry, posterior_temperature, &
     &draw_posterior_row, prob_neff_readout, PROB_NEFF_ROWS, PROB_NEFF_NMIN, top_posterior_extras, &
@@ -15,10 +15,10 @@ use simple_eul_prob_tab_utils, only: update_screen_best, eulprob_dist_switch, eu
 use simple_rnd,                only: rnd_keyed, rnd_draw_key, RND_FAM_ASSIGN
 use simple_decay_funs,         only: extremal_decay
 use simple_pftc_shsrch_grad,   only: pftc_shsrch_grad
-use simple_eul_prob_tab_utils, only: shift_needs_disk, disk_radius_px, screen_pool_size, map_prior_weight, insert_pose_loss, &
+use simple_eul_prob_tab_utils, only: shift_needs_disk, disk_radius_px, candidate_pool_size, map_prior_weight, insert_pose_loss, &
     &shift_prior_sigma2, cone_view_dist, cone_cell_radii, cone_reachable_cells
 use simple_defs,               only: PROB_INSERT_WMIN
-use simple_polarft_calc,       only: SHERRSQ, SHIFTMAP_SCREEN, SHIFTMAP_WINDOW, shift_ptcl2ref, shift_ref2ptcl, PFTC_BLOCK_NB
+use simple_polarft_calc,       only: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, shift_ptcl2ref, shift_ref2ptcl, PFTC_BLOCK_NB
 use simple_ori,                only: ori
 use simple_ori_utils,          only: euler_mirror, euler_about_cell
 use simple_strategy3D_srch,    only: strategy3D_srch, strategy3D_spec, view_solve
@@ -265,7 +265,7 @@ contains
         real(dp)       :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region
         real(dp)       :: prior_w
         real           :: step_win, step_disk, lims_disk(2,2)
-        integer        :: kscreen
+        integer        :: k_joint_inpl_screen
         integer(int64) :: nscored(nthr_glob), nbank(nthr_glob)
         nrots = self%b_ptr%pftc%get_nrots()
         self%seed_nrots = nrots
@@ -275,7 +275,7 @@ contains
         l_map           = self%p_ptr%l_centring
         l_seed_sh_first = self%p_ptr%l_doshift .and. l_shc_neigh .and. .not. l_map
         prior_w         = 0.d0
-        kscreen         = 0
+        k_joint_inpl_screen         = 0
         step_win        = 0.
         step_disk       = 0.
         i_from = max(1, i_first)
@@ -311,7 +311,7 @@ contains
             ! the shift prior's width of the iteration (set per particle below)
             if( self%p_ptr%l_shift_prior ) sigma2_prior = self%sigma2_prior_model
             if( l_map )then
-                call setup_shiftmap_neigh(self, prior_w, kscreen, step_win, step_disk)
+                call setup_shiftmap_neigh(self, prior_w, k_joint_inpl_screen, step_win, step_disk)
                 ! the disk's own search objects: the refinement box clamps to the object's limits
                 lims_disk(:,1) = -disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box)
                 lims_disk(:,2) = -lims_disk(:,1)
@@ -390,7 +390,7 @@ contains
             if( l_with_shift )then
                 t0 = omp_get_wtime()
                 call refine_best_neighbors(self, eval_work, grad_shsrch_obj, l_seed_sh_first, max_refs_to_refine,&
-                    &i_loc, ithr_loc, iptcl_loc, shift_seed, neval_loc, l_map, kscreen, step_win, step_disk, l_disk,&
+                    &i_loc, ithr_loc, iptcl_loc, shift_seed, neval_loc, l_map, k_joint_inpl_screen, step_win, step_disk, l_disk,&
                     &l_prior, grad_shsrch_disk, prior_w)
                 ts_refine(ithr_loc) = ts_refine(ithr_loc) + (omp_get_wtime() - t0)
             endif
@@ -528,7 +528,7 @@ contains
         real(dp)               :: ts_seed(nthr_glob), ts_score(nthr_glob), ts_refine(nthr_glob), t_region
         real(dp)               :: prior_w
         real                   :: step_win, step_disk, lims_disk(2,2)
-        integer                :: kscreen
+        integer                :: k_joint_inpl_screen
         integer(int64)         :: nscored(nthr_glob), nbank(nthr_glob)
         nrots = self%b_ptr%pftc%get_nrots()
         self%seed_nrots = nrots
@@ -539,7 +539,7 @@ contains
         l_map           = self%p_ptr%l_centring
         l_seed_sh_first = self%p_ptr%l_doshift .and. self%p_ptr%nstates <= 1 .and. .not. l_map
         prior_w         = 0.d0
-        kscreen         = 0
+        k_joint_inpl_screen         = 0
         step_win        = 0.
         step_disk       = 0.
         i_from = max(1, i_first)
@@ -600,7 +600,7 @@ contains
             ! the shift prior's width of the iteration (set per particle below)
             if( self%p_ptr%l_shift_prior ) sigma2_prior = self%sigma2_prior_model
             if( l_map )then
-                call setup_shiftmap_neigh(self, prior_w, kscreen, step_win, step_disk)
+                call setup_shiftmap_neigh(self, prior_w, k_joint_inpl_screen, step_win, step_disk)
                 ! the disk's own search objects: the refinement box clamps to the object's limits
                 lims_disk(:,1) = -disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box)
                 lims_disk(:,2) = -lims_disk(:,1)
@@ -805,7 +805,7 @@ contains
                 if( self%p_ptr%l_shift_prior ) call grad_shsrch_obj(ithr_loc)%set_shift_prior(sigma2_prior,&
                     &posterior_temperature(self%b_ptr%pftc%wsqsum_ptcl_now(iptcl_loc), self%b_ptr%pftc%get_pftsz()))
                 call refine_best_neighbors(self, eval_work, grad_shsrch_obj, l_seed_sh_first, max_refs_to_refine,&
-                    &i_loc, ithr_loc, iptcl_loc, shift_seed_loc, neval, l_map, kscreen, step_win, step_disk, l_disk,&
+                    &i_loc, ithr_loc, iptcl_loc, shift_seed_loc, neval, l_map, k_joint_inpl_screen, step_win, step_disk, l_disk,&
                     &l_prior, grad_shsrch_disk, prior_w)
                 ts_refine(ithr_loc) = ts_refine(ithr_loc) + (omp_get_wtime() - t0)
             endif
@@ -853,7 +853,7 @@ contains
             if( l_with_shift )then
                 t0 = omp_get_wtime()
                 call refine_best_neighbors(self, eval_work, grad_shsrch_obj, l_seed_sh_first, max_refs_to_refine,&
-                    &i_loc, ithr_loc, iptcl_loc, shift_seed_loc, neval, l_map, kscreen, step_win, step_disk, l_disk,&
+                    &i_loc, ithr_loc, iptcl_loc, shift_seed_loc, neval, l_map, k_joint_inpl_screen, step_win, step_disk, l_disk,&
                     &l_prior, grad_shsrch_disk, prior_w)
                 ts_refine(ithr_loc) = ts_refine(ithr_loc) + (omp_get_wtime() - t0)
             endif
@@ -1690,20 +1690,20 @@ contains
     !! scored against (a seed below SHERRSQ scores against the plain particle memo)
     !> the coarse maps of a fill (shift_sigma > 0): the disk of three sigma (disk_radius_px) and the window of trs,
     !! with each map's radial step, the box of the refinement about a cell
-    subroutine setup_shiftmap_neigh( self, prior_w, kscreen, step_win, step_disk )
+    subroutine setup_shiftmap_neigh( self, prior_w, k_joint_inpl_screen, step_win, step_disk )
         class(eul_prob_tab_neigh), intent(inout) :: self
         real(dp),                  intent(out)   :: prior_w
-        integer,                   intent(out)   :: kscreen
+        integer,                   intent(out)   :: k_joint_inpl_screen
         real,                      intent(out)   :: step_win, step_disk
         real(dp) :: sigma_px
         if( .not. (self%p_ptr%prob_beta > 0.) ) THROW_HARD('the shift map draws at prob_beta x T: prob_beta must be positive')
         sigma_px = real(self%p_ptr%shift_sigma, dp) / real(self%p_ptr%smpd, dp)
         call self%b_ptr%pftc%setup_shiftmaps(sigma_px, real(disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd,&
-            &self%p_ptr%box), dp), real(self%p_ptr%trs, dp), prior_w, kscreen)
+            &self%p_ptr%box), dp), real(self%p_ptr%trs, dp), prior_w, k_joint_inpl_screen)
         step_win  = real(norm2(self%b_ptr%pftc%shiftmap_shift(SHIFTMAP_WINDOW, 2, 1) -&
             &self%b_ptr%pftc%shiftmap_shift(SHIFTMAP_WINDOW, 1, 1)))
-        step_disk = real(norm2(self%b_ptr%pftc%shiftmap_shift(SHIFTMAP_SCREEN, 2, 1) -&
-            &self%b_ptr%pftc%shiftmap_shift(SHIFTMAP_SCREEN, 1, 1)))
+        step_disk = real(norm2(self%b_ptr%pftc%shiftmap_shift(SHIFTMAP_JOINT_INPL_SCREEN, 2, 1) -&
+            &self%b_ptr%pftc%shiftmap_shift(SHIFTMAP_JOINT_INPL_SCREEN, 1, 1)))
     end subroutine setup_shiftmap_neigh
 
     subroutine alloc_seed_bank( self, seed_bank )
@@ -1755,11 +1755,11 @@ contains
     ! Optimizes shift & rotation on the top-npeaks_inpl references
     !> the shifts of the best candidates per state: the windowed refinement from the seed, or under the key (l_map)
     !! the refinement in a box about a coarse map's optimum (kept if it beat the origin, or the cell if it beats the
-    !! candidate's row): the window map at the best candidates; for a particle on the disk (l_disk) the screen of the
-    !! state's candidates holding SCREEN_QUANTILE of its posterior at the origin with the disk map under the prior,
-    !! the best of the screen refined in the disk's search object
+    !! candidate's row): the window map at the best candidates; for a particle on the disk (l_disk) the joint in-plane screen of the
+    !! state's candidates holding JOINT_INPL_SCREEN_QUANTILE of its posterior at the origin with the disk map under the prior,
+    !! the best of the joint in-plane screen refined in the disk's search object
     subroutine refine_best_neighbors( self, ew, grad_obj, l_seed_sh_first, max_refs_to_refine,&
-        &i, ithr, iptcl, shift_seed, neval, l_map, kscreen, step_win, step_disk, l_disk, l_prior, grad_disk, prior_w)
+        &i, ithr, iptcl, shift_seed, neval, l_map, k_joint_inpl_screen, step_win, step_disk, l_disk, l_prior, grad_disk, prior_w)
         class(eul_prob_tab_neigh),      intent(inout) :: self
         type(eval_ws),                  intent(inout) :: ew
         type(pftc_shsrch_grad), target, intent(inout) :: grad_obj(:), grad_disk(:)
@@ -1767,12 +1767,12 @@ contains
         integer,                        intent(in)    :: max_refs_to_refine, i, ithr, iptcl, neval
         real,                           intent(in)    :: shift_seed(3)
         logical,                        intent(in)    :: l_map, l_disk, l_prior
-        integer,                        intent(in)    :: kscreen
+        integer,                        intent(in)    :: k_joint_inpl_screen
         real,                           intent(in)    :: step_win, step_disk
         real(dp),                       intent(in)    :: prior_w
         type(pftc_shsrch_grad), pointer :: gso
-        integer  :: nrefs_to_refine, nstate_eval, j, k, eval_slot, ri, istate, iproj, irot, irho, ialpha, imap, npool
-        integer  :: si, state_eval, pool(neval), scr_irot(neval), loc(1)
+        integer  :: nrefs_to_refine, nstate_eval, j, k, eval_slot, ri, istate, iproj, irot, irho, ialpha, imap, ncandidates
+        integer  :: si, state_eval, candidate_pool(neval), scr_irot(neval), loc(1)
         real     :: refined_shift(3), xy_start(2), loss_cell, dist, sdev, step, dists_sorted(neval)
         real     :: scr_xy(2,neval), scr_loss(neval), scr_sdev(neval), width_best(max(1,max_refs_to_refine))
         real(dp) :: temp_s, temp_i, prior_w_map
@@ -1785,10 +1785,10 @@ contains
         step        = step_win
         if( l_map )then
             temp_s = real(self%p_ptr%prob_beta, dp) * real(posterior_temperature(&
-                &self%b_ptr%pftc%wsqsum_ptcl_band(iptcl, kscreen), self%b_ptr%pftc%get_pftsz()), dp)
+                &self%b_ptr%pftc%wsqsum_ptcl_band(iptcl, k_joint_inpl_screen), self%b_ptr%pftc%get_pftsz()), dp)
             temp_i = real(self%p_ptr%prob_beta, dp) * real(self%temps(i), dp)
             if( l_disk )then
-                imap        = SHIFTMAP_SCREEN
+                imap        = SHIFTMAP_JOINT_INPL_SCREEN
                 if( l_prior ) prior_w_map = prior_w
                 step        = step_disk
                 gso         => grad_disk(ithr)
@@ -1808,15 +1808,15 @@ contains
             nrefs_to_refine = min(max_refs_to_refine, nstate_eval)
             if( nrefs_to_refine < 1 ) cycle
             if( l_map .and. l_disk )then
-                ! the screen over the state's candidates (their slots), then the best of the screen
-                pool(1:nstate_eval)         = minnloc(ew%state_eval_dists(1:neval,ithr), nstate_eval)
-                dists_sorted(1:nstate_eval) = ew%state_eval_dists(pool(1:nstate_eval),ithr)
-                npool = min(nstate_eval, max(2 * nrefs_to_refine,&
-                    &screen_pool_size(dists_sorted(1:nstate_eval), nstate_eval, temp_i)))
+                ! the joint in-plane screen over the state's candidates (their slots), then the best of the joint in-plane screen
+                candidate_pool(1:nstate_eval)         = minnloc(ew%state_eval_dists(1:neval,ithr), nstate_eval)
+                dists_sorted(1:nstate_eval) = ew%state_eval_dists(candidate_pool(1:nstate_eval),ithr)
+                ncandidates = min(nstate_eval, max(2 * nrefs_to_refine,&
+                    &candidate_pool_size(dists_sorted(1:nstate_eval), nstate_eval, temp_i)))
                 scr_loss = huge(1.0)
                 width_best = huge(1.)
-                do k = 1, npool
-                    eval_slot = pool(k)
+                do k = 1, ncandidates
+                    eval_slot = candidate_pool(k)
                     if( eval_slot < 1 ) cycle
                     ri = ew%evaluated_ref_ids(eval_slot,ithr)
                     if( ri < 1 ) cycle
@@ -1825,7 +1825,7 @@ contains
                         &irot, irho, ialpha, loss_cell, &
                         &temp_phys=temp_s / real(self%p_ptr%prob_beta, dp), sdev=scr_sdev(eval_slot), &
                         &width_cutoff=maxval(width_best(1:nrefs_to_refine)))
-                    call update_screen_best(loss_cell, width_best(1:nrefs_to_refine))
+                    call update_joint_inpl_screen_best(loss_cell, width_best(1:nrefs_to_refine))
                     scr_irot(eval_slot) = irot
                     scr_xy(:,eval_slot) = real(self%b_ptr%pftc%shiftmap_shift(imap, irho, ialpha))
                     scr_loss(eval_slot) = loss_cell

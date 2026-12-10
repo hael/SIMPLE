@@ -564,7 +564,7 @@ histogram `refined argmin by decile of the cap`, item 11). With more than one
 active state the budget is split over the states' blocks (2026-11-05):
 `ceil(projs_ns / n_active)` refined entries per block, at most `n_active - 1`
 more in all. The window search refines each block's best. The polar shift map
-keeps its screen's pool size (up to rounding), takes each block's share of it at
+keeps its joint in-plane screen's candidate pool size (up to rounding), takes each block's share of it at
 the origin, tracks the screen's width cutoff per block and refines each block's
 share of its own screen. So every block gets the same number of screen and
 refinement attempts, and no block is left with stored-shift losses only because
@@ -613,8 +613,8 @@ dense (`process_particle_with_map`) and neighbourhood (`refine_best_neighbors`) 
   so an injected particle gets a direction as well as a shift; the geom mode keeps
   its geometric neighbourhood), screens the references holding 99 % of the
   particle's posterior at the origin (at least twice the refined count,
-  `screen_pool_size`) with the coarse map over the disk of 3 sigma
-  (`disk_radius_px`, bounded by the box; `SHIFTMAP_SCREEN`) under the prior on the
+  `candidate_pool_size`) with the coarse map over the disk of 3 sigma
+  (`disk_radius_px`, bounded by the box; `SHIFTMAP_JOINT_INPL_SCREEN`) under the prior on the
   increment from the stored shift (it moves with the particle, ruling 22: in 3D the
   2D shift is the origin, not the pick) at the particle's first centring and without
   it after (a re-centring is the data's alone; under the draw's tempering the
@@ -632,7 +632,7 @@ dense (`process_particle_with_map`) and neighbourhood (`refine_best_neighbors`) 
   found by mlx-fortran's toy as its form F0, 2026-12-05; the 5 x 5 lattice that ran in the box until
   2026-11-03 cost half to three quarters of the fill's refinement at the same
   accuracy). The rows are the refined losses, as the window path's;
-- the window: the same screen and refinement over the coarse window map
+- the window: the same joint in-plane screen and refinement over the coarse window map
   (`SHIFTMAP_WINDOW`, radius `trs`, no prior), the stage's search object, so the
   previous reference's seed, its shifted-particle bank and the 5 x 5 lattice at
   every rotation retire wherever the key runs (Phase 4); `shift_sigma=0` keeps them;
@@ -684,7 +684,7 @@ The classic modes (ruling 20, 2026-11-03) take the table's structure, not a seed
 under the key no shift search at the previous reference (`inpl_srch_first`) in any
 state count (a previous-reference seed is optimal for one state only; the states
 are not docked and nothing records each state's optimal projection), the
-references scored at the stored shift as the mode has it, then the screen and
+references scored at the stored shift as the mode has it, then the joint in-plane screen and
 refinement of the tables (`simple_shiftmap_srch`) over every scored reference across
 states and the previous one, which competes at its stored-shift score: one
 refined for the committed pose, the peaks for `neigh`, the best cells refined
@@ -1106,7 +1106,7 @@ runs dynamically over the blocks, and a block is processed whole by one
 thread: each particle's shift seed and seed bank (in the block's slot of the
 thread's banks), then the block's scores at once, then each particle's
 remaining steps in its path's order (dense: the shift refinement of the row's
-best references, or under the polar shift map its screen and refinement, then
+best references, or under the polar shift map its joint in-plane screen and refinement, then
 the temperature and the posterior diagnostic where the path has them; `state`:
 the representatives' entries and peaks, the pool, the members per pair, the
 shift refinement). A particle's shift prior

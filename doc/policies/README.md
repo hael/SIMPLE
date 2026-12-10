@@ -66,6 +66,7 @@ validation, says so in its first lines.
 | [segdiampick_mics_policy.md](segdiampick_mics_policy.md) | `segdiampick_mics`, the diameter estimate of the `mini_stream` validation program (the stream picks with `segdiam_bin_picker`, see [stream/reference_generation_policy.md](stream/reference_generation_policy.md)) |
 | [KB_Interpolation_Policy.md](KB_Interpolation_Policy.md) | Kaiser-Bessel interpolation on oversampled Fourier grids |
 | [fsc_area_score_policy.md](fsc_area_score_policy.md) | the `fsc_area_score` diagnostic |
+| [mlx_backend_policy.md](mlx_backend_policy.md) | the GPU route (`mlx=`, `USE_MLX`), device code under `src/main/<class>/mlx/`, the polar calculator's port, its budget and tests |
 
 ## Gaps
 

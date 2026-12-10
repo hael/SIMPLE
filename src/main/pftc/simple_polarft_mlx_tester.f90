@@ -3,39 +3,44 @@
 ! tester builds without MLX, where the GPU's tests report that they were skipped.
 module simple_polarft_mlx_tester
 use, intrinsic :: iso_fortran_env,        only: int64
-use, intrinsic :: ieee_arithmetic,        only: ieee_value, ieee_quiet_nan
+use, intrinsic :: ieee_arithmetic,        only: ieee_value, ieee_quiet_nan, ieee_is_finite
 use simple_defs,                          only: sp
 use simple_cmdline,                       only: cmdline
 use simple_compute_route,                 only: gpu_route_built
 use simple_forked_process,                only: forked_process, FORK_STATUS_FAILED, FORK_STATUS_STOPPED
 use simple_gpu_budget,                    only: gpu_budget
 use simple_gpu_device,                    only: gpu_device
-use simple_gpu_traffic,                   only: gpu_traffic, GPU_SENT_REFS, GPU_SENT_PTCLS, GPU_SENT_VARIATES, GPU_FETCHED_DENSE
+use simple_gpu_traffic,                   only: gpu_traffic, GPU_SENT_REFS, GPU_SENT_PTCLS, GPU_SENT_VARIATES, GPU_FETCHED_DENSE,&
+    &GPU_FETCHED_JOINT_INPL_SCREEN
 use simple_parameters,                    only: parameters
 use simple_pftc_device,                   only: pftc_device, pftc_tile
 use simple_pftc_device_factory,           only: make_pftc_device
 use simple_polarft_calc,                  only: polarft_calc
+use simple_polar_matching_bench,          only: polar_matching_bench, PMB_ROUTE_3D_DENSE, PMB_DEVICE_GPU
 use simple_rnd,                           only: rnd_key, rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
 use simple_string,                        only: string
 use simple_test_pftc_host_device_fixture, only: pftc_device_host, make_random_pftc, kill_random_pftc, &
-    &set_host_tile_capacity, device_rows_agreement, compare_device_rows
+    &set_host_tile_capacity, device_rows_agreement, compare_device_rows, device_joint_inpl_screen_agreement
 use simple_test_utils,                    only: assert_true, assert_false, assert_int, assert_char
 implicit none
 private
-public :: run_all_polarft_mlx_tests
+public :: run_all_polarft_mlx_tests, run_all_polarft_mlx_joint_inpl_screen_tests
 
 integer,        parameter :: NREFS = 6, NPTCLS = 4
 ! both halves of NREFS references in one tile of 250: 2 x 4 bytes x 4 nk x 500 x (pftsz + 1), nk 9, pftsz 16
 integer(int64), parameter :: REF_TILE_BYTES = 2448000_int64
 
 ! the scenarios of the device's contract a child runs
-integer, parameter :: SCENARIO_LIFECYCLE        = 1 !< adopts, loads and kills as the pass does: it ends normally
-integer, parameter :: SCENARIO_LATE_ADOPTION    = 2 !< adopts a stand-in device after the references are memoised: it stops
-integer, parameter :: SCENARIO_REQUIRED_REFUSAL = 3 !< its required stand-in device refuses the references: it stops
-integer, parameter :: SCENARIO_STALE_TILE       = 4 !< submits a tile opened before the references were memoised again: it stops
-integer, parameter :: SCENARIO_UNSUBMITTED_TILE = 5 !< collects a tile whose rows were never submitted: it stops
-integer, parameter :: SCENARIO_FOREIGN_TILE     = 6 !< submits a tile another calculator's device opened: it stops
-integer, parameter :: SCENARIO_TEARDOWN_TILE    = 7 !< submits a tile opened before the calculator was killed and made again: it stops
+integer,          parameter :: SCENARIO_LIFECYCLE        = 1 !< adopts, loads and kills as the pass does: it ends normally
+integer,          parameter :: SCENARIO_LATE_ADOPTION    = 2 !< adopts a stand-in device after the references are memoised: it stops
+integer,          parameter :: SCENARIO_REQUIRED_REFUSAL = 3 !< its required stand-in device refuses the references: it stops
+integer,          parameter :: SCENARIO_STALE_TILE       = 4 !< submits a tile opened before the references were memoised again: it stops
+integer,          parameter :: SCENARIO_UNSUBMITTED_TILE = 5 !< collects a tile whose rows were never submitted: it stops
+integer,          parameter :: SCENARIO_FOREIGN_TILE     = 6 !< submits a tile another calculator's device opened: it stops
+integer,          parameter :: SCENARIO_TEARDOWN_TILE    = 7 !< submits a tile opened before the calculator was killed and made again: it stops
+! the joint in-plane screen's harness on the GPU: its directions, particles, team and candidate pool, and the bounds of the joint in-plane screen's acceptance
+integer,          parameter :: JOINT_INPL_SCREEN_NSPACE = 40, JOINT_INPL_SCREEN_NPTCLS = 24, JOINT_INPL_SCREEN_NTHR = 4, JOINT_INPL_SCREEN_NCANDIDATES = 12
+double precision, parameter :: JOINT_INPL_SCREEN_LOSS_TOL = 2.d-6, JOINT_INPL_SCREEN_SDEV_TOL = 1.d-3
 
 !> one scenario of the device's contract in a process of its own: all but the first must stop, and a stop here
 !! would end the tester
@@ -279,6 +284,108 @@ contains
                 error stop 'pftc_contract_child: a scenario it does not know'
         end select
     end subroutine run_scenario
+
+    !> the joint in-plane screen on the GPU: test=gpu_route's suite, too long for the fast gate's entry
+    subroutine run_all_polarft_mlx_joint_inpl_screen_tests()
+        write(*,'(A)') '**** running all polar calculator device joint in-plane screen tests ****'
+        call test_gpu_joint_inpl_screen(1)
+        call test_gpu_joint_inpl_screen(2)
+        call test_gpu_joint_inpl_screen_kinds()
+    end subroutine run_all_polarft_mlx_joint_inpl_screen_tests
+
+    !> The joint in-plane screen on the GPU, nstates states: every particle's candidate pool of JOINT_INPL_SCREEN_NCANDIDATES references screened through the
+    !! calculator's device (odd particles on the disk, even ones on the window) against the host's rows on the same
+    !! pairs: a mode's loss within JOINT_INPL_SCREEN_LOSS_TOL of max(1, the loss) and its width within JOINT_INPL_SCREEN_SDEV_TOL pixels,
+    !! the same bytes again and in tiles of one particle, MLX's peak less the resident references within the budget's
+    !! tile; the changed modes are reported
+    subroutine test_gpu_joint_inpl_screen( nstates )
+        integer, intent(in) :: nstates
+        class(polar_matching_bench), allocatable, target :: bench
+        type(device_joint_inpl_screen_agreement) :: agree(2)
+        type(gpu_device)                         :: gpu
+        logical                                  :: l_repeat(2), l_tile(2)
+        double precision                         :: us_host, us_dev
+        integer(int64)                           :: over_refs, tile_b
+        integer                                  :: ih
+        if( .not. gpu_here(gpu, 'test_gpu_joint_inpl_screen') ) return
+        call gpu%kill
+        write(*,'(A,I0,A)') 'test_gpu_joint_inpl_screen, ', nstates, ' state(s)'
+        allocate(bench)
+        call bench%new(JOINT_INPL_SCREEN_NSPACE, nstates, JOINT_INPL_SCREEN_NPTCLS, JOINT_INPL_SCREEN_NTHR, .true., .false., .false., 0,&
+            &fills_route=PMB_ROUTE_3D_DENSE, device=PMB_DEVICE_GPU)
+        call bench%check_device_joint_inpl_screen(JOINT_INPL_SCREEN_NCANDIDATES, 1, agree, l_repeat, l_tile, us_host, us_dev, over_refs, tile_b)
+        do ih = 1, 2
+            write(*,'(A,I0,A,I0,A,ES10.3,A,ES10.3)') 'GPU joint in-plane screen, pairs ', agree(ih)%npairs, ', modes changed ',&
+                &agree(ih)%nmode, ', largest loss difference ', agree(ih)%max_loss, ', width ', agree(ih)%max_sdev
+            call assert_true(agree(ih)%npairs > 0, 'the GPU screened pairs of each half')
+            call assert_true(agree(ih)%max_loss <= JOINT_INPL_SCREEN_LOSS_TOL, 'the GPU''s modes'' losses are the host''s within 2e-6')
+            call assert_true(agree(ih)%max_sdev <= JOINT_INPL_SCREEN_SDEV_TOL, 'the GPU''s widths are the host''s within 1e-3 pixels')
+            call assert_true(l_repeat(ih) .and. l_tile(ih), 'the GPU''s joint in-plane screen repeats, in tiles of one particle too')
+        end do
+        call assert_true(over_refs >= 0_int64 .and. over_refs <= tile_b,&
+            &'MLX''s peak less the resident references stays within the budget''s tile')
+        call bench%kill
+        deallocate(bench)
+    end subroutine test_gpu_joint_inpl_screen
+
+    !> The kinds of a joint in-plane screen on the GPU, through the port: of one tile's three pairs, one of a particle with finite
+    !! copies against a reference of the second reference tile only, two of a particle whose copies are not finite,
+    !! the first comes back with a rotation and a finite loss and the other two without a rotation, which the
+    !! calculator turns into the host's stop; what is fetched is the pairs' results, whatever the reference tiles
+    subroutine test_gpu_joint_inpl_screen_kinds()
+        integer,             parameter           :: NR = 300, NP = 8, NKB = 2
+        class(parameters),   allocatable         :: p
+        class(polarft_calc), allocatable, target :: calc
+        class(pftc_device),  allocatable         :: device
+        class(pftc_tile),    allocatable         :: tile
+        type(gpu_device) :: gpu
+        type(gpu_budget),  target :: budget
+        type(gpu_traffic), target :: traffic
+        type(rnd_key) :: scope
+        character(len=:), allocatable :: message
+        complex(sp),      allocatable :: copies(:,:,:)
+        real(sp),         allocatable :: dists(:,:), dmins(:,:), geo(:,:,:), xys(:,:,:,:)
+        integer,          allocatable :: irots(:,:)
+        real(sp)       :: sxy(2,3), sloss(3), ssdev(3), temps_r(2)
+        integer        :: sirot(3), status, pftsz, i
+        integer(int64) :: fetched0
+        if( .not. gpu_here(gpu, 'test_gpu_joint_inpl_screen_kinds') ) return
+        write(*,'(A)') 'test_gpu_joint_inpl_screen_kinds'
+        allocate(p, calc)
+        call traffic%new
+        call make_random_pftc(p, calc, NR, NP, 1)
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call make_pftc_device(budget, traffic, device, status, message)
+        call assert_true(status == 0, 'the factory makes the GPU device')
+        if( status == 0 )then
+            call calc%adopt_device(device, .true.)
+            call ready_to_score(calc, scope)
+            pftsz = calc%get_pftsz()
+            allocate(dists(NR,2), dmins(NR,2), irots(NR,2), copies(2*NKB,pftsz+1,2), geo(5,1,1), xys(2,2*pftsz,1,1))
+            temps_r = [calc%ptcl_posterior_temp(1), calc%ptcl_posterior_temp(3)]
+            call calc%open_tile(.true., tile)
+            call calc%submit_tile_rows(tile, 2, [1,3], NR, [(i, i=1,NR)], temps_r)
+            call calc%collect_tile_rows(tile, NR, 2, dists, irots, dmins)
+            copies(:,:,1) = cmplx(1._sp, 0.5_sp, kind=sp)
+            copies(:,:,2) = cmplx(ieee_value(1._sp, ieee_quiet_nan), 0._sp, kind=sp)
+            geo = 0._sp
+            xys = 0._sp
+            fetched0 = traffic%bytes_fetched(GPU_FETCHED_JOINT_INPL_SCREEN)
+            call tile%submit_joint_inpl_screen(2, [1,3], [1,1], [1._sp,1._sp], reshape([1.d0,0.d0,1.d0,1.d0,0.d0,1.d0], [3,2]), 3,&
+                &[1,2,2], [260,260,1], NKB, pftsz, 2, [0,1], copies, 1, 1, [1], geo, 2*pftsz, xys)
+            call tile%collect_joint_inpl_screen(3, sirot, sxy, sloss, ssdev)
+            call assert_true(sirot(1) >= 1 .and. ieee_is_finite(sloss(1)), 'a pair with finite rows has a mode')
+            call assert_true(sirot(2) == 0 .and. sirot(3) == 0, 'a pair without a finite loss comes back without a rotation')
+            call assert_true(traffic%bytes_fetched(GPU_FETCHED_JOINT_INPL_SCREEN) - fetched0 == 48_int64,&
+                &'the joint in-plane screen fetches its pairs'' results and nothing of a reference tile')
+            call tile%kill
+            deallocate(tile, dists, dmins, irots, copies, geo, xys)
+        endif
+        call kill_random_pftc(calc)
+        call budget%kill
+        call gpu%kill
+        deallocate(p, calc)
+    end subroutine test_gpu_joint_inpl_screen_kinds
 
     !> a build without MLX: the factory makes no device and says why
     subroutine test_factory_without_gpu_build()

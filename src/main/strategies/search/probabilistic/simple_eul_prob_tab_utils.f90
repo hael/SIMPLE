@@ -41,9 +41,9 @@ public :: PROB_READOUT_3D_DENSE, PROB_READOUT_3D_NEIGH, PROB_READOUT_2D_DENSE, P
 public :: prob_insert_pose, prob_insert_table, prob_insert_poses, prob_insert_cone
 public :: prob_insert_inpl, inpl_quadrature
 public :: inpl_view_weights, marginal_dist
-public :: screen_pool_size, SCREEN_QUANTILE
+public :: candidate_pool_size, JOINT_INPL_SCREEN_QUANTILE
 public :: shift_needs_disk, disk_radius_px, shift_box_radius, next_shift_width, record_shift_state, start_shift_state
-public :: map_prior_weight, insert_pose_loss, update_screen_best, print_disk_set, insert_cone_from_fsc
+public :: map_prior_weight, insert_pose_loss, update_joint_inpl_screen_best, print_disk_set, insert_cone_from_fsc
 public :: merge_view_basins
 private
 #include "simple_local_flags.inc"
@@ -57,8 +57,8 @@ private
 real, parameter :: SHIFT_PRIOR_SIGMA_MIN = 1.0
 real, parameter :: SHIFT_PRIOR_LP_FRAC   = 0.25
 
-!> the screen pool (shift_sigma > 0): the quantile of a particle's origin posterior the coarse-mapped references hold
-real, parameter :: SCREEN_QUANTILE = 0.99
+!> the candidate pool (shift_sigma > 0): the quantile of a particle's origin posterior the coarse-mapped references hold
+real, parameter :: JOINT_INPL_SCREEN_QUANTILE = 0.99
 
 type :: prob_candidate
     integer :: iref   = 0
@@ -404,42 +404,42 @@ end type prob_posterior_stat
 ! Cost record of a partition's table fill for the bench file: wall time outside the parallel region,
 ! thread-seconds summed over threads.
 type :: prob_fill_profile
-    real(dp)       :: wall_region       = 0.d0    !< wall time of the parallel region, summed over batches
-    real(dp)       :: ts_seed           = 0.d0    !< thread-seconds in the shift-seed estimation
-    real(dp)       :: ts_score          = 0.d0    !< thread-seconds in the all-reference score loop
-    real(dp)       :: ts_refine         = 0.d0    !< thread-seconds in the refinement of the best references
-    integer        :: nthr              = 1       !< threads of the parallel region
-    integer        :: nrefs             = 0       !< references scored per particle
-    integer        :: projs_ns          = 0       !< references refined per particle (largest over batches)
-    integer(int64) :: nptcls            = 0_int64 !< particles filled
-    integer(int64) :: nrefined          = 0_int64 !< references handed to the shift search
-    integer(int64) :: objective_evals   = 0_int64 !< objective evaluations of the search objects (rotations count nrots)
-    integer(int64) :: gradient_evals    = 0_int64 !< L-BFGS-B gradient evaluations, E
-    integer(int64) :: alternations      = 0_int64 !< L-BFGS-B / in-plane alternations
-    integer(int64) :: grid_points       = 0_int64 !< coarse-grid points scored
-    integer(int64) :: minimize_calls    = 0_int64 !< shift searches started
-    integer        :: nrots             = 0       !< in-plane rotations of one scan
-    integer(int64) :: scans(2)          = 0_int64 !< all-rotation scans of the searches: all, those the optimiser's callback asked for
-    real(dp)       :: scan_times(3)     = 0.d0    !< thread-seconds: the scans, the callback's of them, the optimiser with its callback
-    integer(int64) :: bank_builds       = 0_int64 !< shifted particle memos built
-    integer(int64) :: nscored           = 0_int64 !< references scored, summed over particles (neighbourhood tables; 0 in the full table, which scores nrefs per particle)
-    integer(int64) :: screens           = 0_int64 !< coarse maps over either search domain
-    integer(int64) :: disk_ptcls        = 0_int64 !< particles that searched the disk (shift_sigma > 0, the centring stage)
-    real(dp)       :: map_times(6)      = 0.d0    !< construction, two reserved slots, selection, posterior reduction, setup wall time
-    integer(int64) :: map_counts(8)     = 0_int64
-    integer        :: map_geometry(3,3) = 0       !< radius/direction/order counts of full/disk/window maps
-    real(dp)       :: rows_times(4)     = 0.d0    !< the screen by rows: copies, products, transforms, reductions (thread-seconds)
-    integer(int64) :: rows_counts(3)    = 0_int64 !< and its copies made, rows reduced, pairs screened
-    integer(int64) :: rows_map_pairs(3) = 0_int64 !< the pairs screened on the full/disk/window map's lattice
-    integer(int64) :: fit_counts(0:5)   = 0_int64 !< quadratic grid step: (0) fits kept, (1:5) fallbacks per reason; all zero in a single-state table
-    integer(int64) :: tiles             = 0_int64 !< tiles scored on the calculator's device (the tile fill; 0: the block fill)
-    real(dp)       :: tile_times(2)     = 0.d0    !< the submitting thread's seconds: the tiles' submits, their collects
+    real(dp)       :: wall_region        = 0.d0    !< wall time of the parallel region, summed over batches
+    real(dp)       :: ts_seed            = 0.d0    !< thread-seconds in the shift-seed estimation
+    real(dp)       :: ts_score           = 0.d0    !< thread-seconds in the all-reference score loop
+    real(dp)       :: ts_refine          = 0.d0    !< thread-seconds in the refinement of the best references
+    integer        :: nthr               = 1       !< threads of the parallel region
+    integer        :: nrefs              = 0       !< references scored per particle
+    integer        :: projs_ns           = 0       !< references refined per particle (largest over batches)
+    integer(int64) :: nptcls             = 0_int64 !< particles filled
+    integer(int64) :: nrefined           = 0_int64 !< references handed to the shift search
+    integer(int64) :: objective_evals    = 0_int64 !< objective evaluations of the search objects (rotations count nrots)
+    integer(int64) :: gradient_evals     = 0_int64 !< L-BFGS-B gradient evaluations, E
+    integer(int64) :: alternations       = 0_int64 !< L-BFGS-B / in-plane alternations
+    integer(int64) :: grid_points        = 0_int64 !< coarse-grid points scored
+    integer(int64) :: minimize_calls     = 0_int64 !< shift searches started
+    integer        :: nrots              = 0       !< in-plane rotations of one scan
+    integer(int64) :: scans(2)           = 0_int64 !< all-rotation scans of the searches: all, those the optimiser's callback asked for
+    real(dp)       :: scan_times(3)      = 0.d0    !< thread-seconds: the scans, the callback's of them, the optimiser with its callback
+    integer(int64) :: bank_builds        = 0_int64 !< shifted particle memos built
+    integer(int64) :: nscored            = 0_int64 !< references scored, summed over particles (neighbourhood tables; 0 in the full table, which scores nrefs per particle)
+    integer(int64) :: joint_inpl_screens = 0_int64 !< coarse maps over either search domain
+    integer(int64) :: disk_ptcls         = 0_int64 !< particles that searched the disk (shift_sigma > 0, the centring stage)
+    real(dp)       :: map_times(6)       = 0.d0    !< construction, two reserved slots, selection, posterior reduction, setup wall time
+    integer(int64) :: map_counts(8)      = 0_int64
+    integer        :: map_geometry(3,3)  = 0       !< radius/direction/order counts of full/disk/window maps
+    real(dp)       :: rows_times(4)      = 0.d0    !< the joint in-plane screen by rows: copies, products, transforms, reductions (thread-seconds)
+    integer(int64) :: rows_counts(3)     = 0_int64 !< and its copies made, rows reduced, pairs screened
+    integer(int64) :: rows_map_pairs(3)  = 0_int64 !< the pairs screened on the full/disk/window map's lattice
+    integer(int64) :: fit_counts(0:5)    = 0_int64 !< quadratic grid step: (0) fits kept, (1:5) fallbacks per reason; all zero in a single-state table
+    integer(int64) :: tiles              = 0_int64 !< tiles scored on the calculator's device (the tile fill; 0: the block fill)
+    real(dp)       :: tile_times(4)      = 0.d0    !< the submitting thread's seconds: the tiles' rows submits and collects, their joint in-plane screens' submits and collects
     !> Is the refinement budget binding? Per particle of the dense fill, the rank in the unrefined row of the entry
     !! that is lowest after the shift refinement: (0) rank 1, the unrefined argmin kept; (1:10) the rank by decile
     !! of the refined count projs_ns (rank 1 is in decile 1); (11) an unrefined entry below every refined one. Mass
     !! in the top deciles says the truth lands near the cap and more refinements would help; mass at rank 1 says
     !! the cap is slack
-    integer(int64) :: rank_counts(0:11) = 0_int64
+    integer(int64) :: rank_counts(0:11)  = 0_int64
 end type prob_fill_profile
 
 ! Thread-owned append buffer used while candidate counts are not known in advance.
@@ -475,7 +475,7 @@ end interface
 contains
 
     !> The best losses bound width readout only; final candidate ordering is unchanged.
-    pure subroutine update_screen_best( loss, best_losses )
+    pure subroutine update_joint_inpl_screen_best( loss, best_losses )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         real, intent(in)    :: loss
         real, intent(inout) :: best_losses(:)
@@ -484,7 +484,7 @@ contains
         if( .not. ieee_is_finite(loss) ) return
         worst = maxloc(best_losses,dim=1)
         if( loss < best_losses(worst) ) best_losses(worst) = loss
-    end subroutine update_screen_best
+    end subroutine update_joint_inpl_screen_best
 
     subroutine append_candidate( self, particle_index, candidate )
         class(prob_candidate_buffer), intent(inout) :: self
@@ -1296,6 +1296,8 @@ contains
             write(fnr,'(a,i0)')      key('fill tiles'), fill%tiles
             write(fnr,'(a,1x,f0.4)') key('fill tile submits (s)'), fill%tile_times(1)
             write(fnr,'(a,1x,f0.4)') key('fill tile collects (s)'), fill%tile_times(2)
+            write(fnr,'(a,1x,f0.4)') key('fill joint screen submits (s)'), fill%tile_times(3)
+            write(fnr,'(a,1x,f0.4)') key('fill joint screen collects (s)'), fill%tile_times(4)
         else
             write(fnr,'(a,a)')       key('fill route'), 'blocks'
         endif
@@ -1315,7 +1317,7 @@ contains
             endif
         endif
         write(fnr,'(a,i0)') key('fill shift searches'), fill%minimize_calls
-        if( fill%screens > 0 )    write(fnr,'(a,i0)') key('fill coarse maps (all)'), fill%screens
+        if( fill%joint_inpl_screens > 0 )    write(fnr,'(a,i0)') key('fill coarse maps (all)'), fill%joint_inpl_screens
         if( fill%disk_ptcls > 0 ) write(fnr,'(a,i0)') key('fill particles on the disk'), fill%disk_ptcls
         if( sum(fill%map_counts(1:3)) > 0 )then
             write(fnr,'(a,i0)') key('fill disk maps'), fill%map_counts(1)
@@ -1326,7 +1328,7 @@ contains
             write(fnr,'(a,i0)') key('fill map particle expansions'), fill%map_counts(6)
         endif
         if( fill%rows_counts(3) > 0 )then
-            ! the screen by rows of shifted particles: the pairs of each map's lattice, the copies and rows it took
+            ! the joint in-plane screen by rows of shifted particles: the pairs of each map's lattice, the copies and rows it took
             write(fnr,'(a,i0)') key('fill rows disk pairs'),   fill%rows_map_pairs(2)
             write(fnr,'(a,i0)') key('fill rows window pairs'), fill%rows_map_pairs(3)
             write(fnr,'(a,i0)') key('fill rows copies'), fill%rows_counts(1)
@@ -2783,16 +2785,16 @@ contains
         enddo
     end subroutine maxheap_sift_down
 
-    !> the size of a particle's own screen pool (shift_sigma > 0): the smallest leading set of the ascending origin
-    !! distances holding SCREEN_QUANTILE of the posterior at temperature temp (weights exp(-temp (d - d_min))); the
+    !> the size of a particle's own candidate pool (shift_sigma > 0): the smallest leading set of the ascending origin
+    !! distances holding JOINT_INPL_SCREEN_QUANTILE of the posterior at temperature temp (weights exp(-temp (d - d_min))); the
     !! breadth the particle's own ambiguity at the origin asks for
-    pure integer function screen_pool_size( dists_sorted, n, temp )
+    pure integer function candidate_pool_size( dists_sorted, n, temp )
         real,     intent(in) :: dists_sorted(:)
         integer,  intent(in) :: n
         real(dp), intent(in) :: temp
         real(dp) :: w(n), tot, acc
         integer  :: k
-        screen_pool_size = n
+        candidate_pool_size = n
         if( n < 1 ) return
         do k = 1, n
             w(k) = exp(-max(0.d0, temp) * real(dists_sorted(k) - dists_sorted(1), dp))
@@ -2802,12 +2804,12 @@ contains
         acc = 0.d0
         do k = 1, n
             acc = acc + w(k)
-            if( acc >= real(SCREEN_QUANTILE, dp) * tot )then
-                screen_pool_size = k
+            if( acc >= real(JOINT_INPL_SCREEN_QUANTILE, dp) * tot )then
+                candidate_pool_size = k
                 return
             endif
         enddo
-    end function screen_pool_size
+    end function candidate_pool_size
 
     !> The dynamic centring's rule (shift_sigma > 0): a particle searches the disk when it has no history in this
     !! workflow (the sentinel) or when three of its prior widths exceed the stage's window

@@ -31,6 +31,7 @@ type :: pftc_refs_mlx
     procedure :: get_pftsz
     procedure :: get_nk
     procedure :: tile
+    procedure :: half
     procedure :: kill
 end type pftc_refs_mlx
 
@@ -155,6 +156,14 @@ contains
         g       = reshape(section, [4*self%nk, 2*REFS_TILE, self%pftsz+1])
         call section%kill()
     end function tile
+
+    !> every tile of half ih (1: even), (4nk, 2 rt, pftsz+1, tiles): the resident array
+    function half( self, ih ) result( g )
+        class(pftc_refs_mlx), intent(in) :: self
+        integer,              intent(in) :: ih
+        type(mlx_array) :: g
+        g = self%tiles(ih)
+    end function half
 
     subroutine kill( self )
         class(pftc_refs_mlx), intent(inout) :: self

@@ -231,8 +231,8 @@ a shift search), which the searches, the preparation and the consumers read.
 
 The classic modes (ruling 20) take the table's structure, not a seed: under the
 key no shift search at the previous class (`inpl_srch_first`) in any state count,
-the candidates scored at the stored shift as the mode has it, and the screen and
-refinement of the tables (`simple_shiftmap_srch`: a map per candidate of the pool,
+the candidates scored at the stored shift as the mode has it, and the joint in-plane screen and
+refinement of the tables (`simple_shiftmap_srch`: a map per candidate of the candidate pool,
 the disk or the window, the best cells refined with `minimize_in_cell`) over
 every scored class and the previous one, which competes at its stored-shift
 score: one refined for the committed pose, the peaks for `snhc_smpl`. The cell
@@ -266,7 +266,7 @@ prior width for its next search, in pixels. In every table fill from stage 2 on
   not yet centred in this workflow) or when three of its prior widths exceed
   the stage's window `trs` (`shift_needs_disk`), and the window otherwise;
 - the disk: the coarse map over the disk of 3 sigma (`disk_radius_px`, bounded
-  by the box; `SHIFTMAP_SCREEN`) under the prior at the particle's first
+  by the box; `SHIFTMAP_JOINT_INPL_SCREEN`) under the prior at the particle's first
   centring, and without it after (a re-centring is the data's alone: under the
   draw's tempering, `prob_beta` 0.3, the untempered prior weighs more than three
   times its physical weight, and when it sat at the pick it pulled correctly
@@ -275,7 +275,7 @@ prior width for its next search, in pixels. In every table fill from stage 2 on
   2026-11-03): it is on the cell's shift, the increment from the stored shift
   the particle is prepared at, which the class centring moves too, at the classes
   holding 99 % of the particle's posterior at the
-  origin (`screen_pool_size`, at least twice the refined count; in the sparse
+  origin (`candidate_pool_size`, at least twice the refined count; in the sparse
   `prob_neigh` fill a disk particle scores every class first), each keeping its
   coarse optimum, and the best classes refined at full resolution in a box of
   one map step about that optimum in the disk's own search object
@@ -286,7 +286,7 @@ prior width for its next search, in pixels. In every table fill from stage 2 on
   (`gen_posterior_val`'s `dmin`, passed as `origin_corr`), not a scan of the
   search's own: one all-rotation scan fewer a search, in the dense and the sparse
   fill, the 3D tables' form since 2026-12-05). The rows are refined losses;
-- the window: the same screen and refinement over the coarse window map
+- the window: the same joint in-plane screen and refinement over the coarse window map
   (`SHIFTMAP_WINDOW`, radius `trs`, no prior), the stage's search object;
 - a disk particle is prepared under the box's mask (`ptcl_on_disk`,
   `prepimg4align`: the box's noise mask and soft mask radius, `lmsk_box`,

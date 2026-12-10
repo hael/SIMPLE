@@ -302,7 +302,7 @@ contains
         self%prev_corr = corr
         if( self%l_map )then
             call self%smap%prep(self%iptcl)
-            ! the previous reference competes in the screen at its stored-shift score
+            ! the previous reference competes in the joint in-plane screen at its stored-shift score
             call self%store_solution(self%prev_ref, maxloc(corrs, dim=1), corr)
             call self%note_origin_best(self%prev_ref, [0.,0.], corrs)
         endif
@@ -347,7 +347,7 @@ contains
         irot = s3D%proj_space_inplinds(iref,self%ithr)
         if( present(irot_in) ) irot = irot_in
         if( self%l_map )then
-            ! the screen of the scored references (the given one alone) and the committed pose
+            ! the joint in-plane screen of the scored references (the given one alone) and the committed pose
             if( present(ref) )then
                 call self%map_srch(1, iref)
             else
@@ -395,7 +395,7 @@ contains
         enddo
     end subroutine inpl_srch_peaks
 
-    !> The screen and the refinement of the polar shift map over the references scored at the stored shift,
+    !> The joint in-plane screen and the refinement of the polar shift map over the references scored at the stored shift,
     !! across states: the reference ref alone when given, else every scored reference, npeaks refined. A refined
     !! pose that beat its reference's stored-shift score replaces the reference's entry
     subroutine map_srch( self, npeaks, ref )

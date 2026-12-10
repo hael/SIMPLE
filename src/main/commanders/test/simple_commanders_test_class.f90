@@ -112,7 +112,7 @@ use simple_wave_multislice_tester,            only: run_all_wave_multislice_test
 use simple_wave_projector,                    only: run_all_wave_projector_tests
 use simple_simulator_tester,                  only: run_all_simulator_tests
 use simple_pftc_inplane_tester,               only: run_all_pftc_inplane_tests
-use simple_polarft_mlx_tester,                only: run_all_polarft_mlx_tests
+use simple_polarft_mlx_tester,                only: run_all_polarft_mlx_tests, run_all_polarft_mlx_joint_inpl_screen_tests
 use simple_compute_route_tester,              only: run_all_compute_route_tests, run_all_gpu_node_tests, run_all_gpu_node_required_tests
 use simple_gpu_traffic_tester,                only: run_all_gpu_traffic_tests
 use simple_strategy3D_inplane_tester,         only: run_all_strategy3D_inplane_tests
@@ -1011,7 +1011,7 @@ contains
     subroutine exec_test_gpu_route( self, cline )
         class(commander_test_gpu_route), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
-        type(unit_suite) :: s(4)
+        type(unit_suite) :: s(5)
         type(string)     :: key
         integer          :: n
         procedure(no_arg_test), pointer :: node_tests
@@ -1021,6 +1021,7 @@ contains
         call add_suite(s, n, 'compute route', run_all_compute_route_tests)
         call add_suite(s, n, 'GPU traffic',   run_all_gpu_traffic_tests)
         call add_suite(s, n, 'polar device',  run_all_polarft_mlx_tests)
+        call add_suite(s, n, 'polar device joint inpl screen', run_all_polarft_mlx_joint_inpl_screen_tests)
         select case(key%to_char())
             case('auto')
                 node_tests => run_all_gpu_node_tests

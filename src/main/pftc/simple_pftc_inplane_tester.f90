@@ -1061,7 +1061,7 @@ contains
 
     !> The dense 3D table's map path (shift_sigma > 0, the disk) for a particle whose row has no valid distance: with
     !! its prepared image not a number every distance of its row is invalid, and the fill neither screens nor refines
-    !! it (no screen, no minimisation, no refined entry), where the shift screen would otherwise pool nearly the whole
+    !! it (no joint in-plane screen, no minimisation, no refined entry), where the joint in-plane screen would otherwise pool nearly the whole
     !! bank for an assignment that discards it; the same fill of the valid particle screens and refines, so the path
     !! is the one exercised
     subroutine test_map_path_invalid_row()
@@ -1089,8 +1089,8 @@ contains
         enddo
         call fill_one(l_invalid)
         call assert_false(l_invalid, 'map path: the valid particle''s row holds valid distances')
-        call assert_true(tab%fill_profile%screens > 0_int64, 'map path: the valid particle is screened')
-        call assert_true(tab%fill_profile%minimize_calls > 0_int64, 'map path: the valid particle''s screen is refined')
+        call assert_true(tab%fill_profile%joint_inpl_screens > 0_int64, 'map path: the valid particle is screened')
+        call assert_true(tab%fill_profile%minimize_calls > 0_int64, 'map path: the valid particle''s joint in-plane screen is refined')
         call tab%kill
         ! the particle's prepared image not a number
         pdim = b%pftc%get_pdim_interp()
@@ -1100,7 +1100,7 @@ contains
         call b%pftc%memoize_sqsum_ptcl(1)
         call fill_one(l_invalid)
         call assert_true(l_invalid, 'map path: the broken particle''s row holds no valid distance')
-        call assert_true(tab%fill_profile%screens == 0_int64, 'map path: the broken particle is not screened')
+        call assert_true(tab%fill_profile%joint_inpl_screens == 0_int64, 'map path: the broken particle is not screened')
         call assert_true(tab%fill_profile%minimize_calls == 0_int64, 'map path: the broken particle is not refined')
         call assert_int(0, tab%batch_nrefined(1), 'map path: the broken particle has no refined entry')
         call tab%kill

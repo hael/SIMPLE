@@ -4,59 +4,63 @@ use simple_polar_matching_bench, only: polar_matching_bench, PMB_PER_PAIR, PMB_R
     &PMB_MATRIX, PMB_MATRIX_T, PMB_PER_PAIR_CC, PMB_BLOCK_PROD, PMB_SHSRCH, PMB_NKINDS, pmb_fill_result, PMB_NROUTES, PMB_NDIFF,&
     &PMB_DIFF_NAMES,&
     &pmb_route_name, kill_fill_result, compare_fill_results, PMB_ROUTE_3D_DENSE, PMB_ROUTE_3D_SEEDED,&
-    &polar_neigh_bench, pnb_pass, PNB_PATH_REPS, PNB_PATH_MEMBERS, PNB_PATH_CONE, PNB_NPATHS, PMB_SCREEN_MAP,&
-    &PMB_SCREEN_ROWS
-use simple_polarft_calc,         only: SHIFTMAP_SCREEN, SHIFTMAP_WINDOW, PFTC_BLOCK_NB, PFTC_BLOCK_NR
+    &polar_neigh_bench, pnb_pass, PNB_PATH_REPS, PNB_PATH_MEMBERS, PNB_PATH_CONE, PNB_NPATHS, PMB_JOINT_INPL_SCREEN_MAP,&
+    &PMB_JOINT_INPL_SCREEN_ROWS
+use simple_polarft_calc,         only: SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, PFTC_BLOCK_NB, PFTC_BLOCK_NR
 use simple_bench_io,             only: load_average
 implicit none
 #include "simple_local_flags.inc"
 
-character(len=*), parameter :: MATCHBENCH_TSV    = 'polar_matching_bench.tsv'
-character(len=*), parameter :: MATCHCHECK_TSV    = 'polar_matching_check.tsv'
-character(len=*), parameter :: BLOCKCHECK_TSV    = 'polar_block_check.tsv'
-character(len=*), parameter :: IDENTITY_TSV      = 'polar_kernel_identity.tsv'
-character(len=*), parameter :: FILLS_TSV         = 'polar_fill_identity.tsv'
-character(len=*), parameter :: NEIGH_TSV         = 'polar_neigh_bench.tsv'
-character(len=*), parameter :: NEIGHCHECK_TSV    = 'polar_neigh_check.tsv'
-character(len=*), parameter :: SHIFTMAP_TSV      = 'polar_shiftmap_bench.tsv'
-character(len=*), parameter :: ROWS_TSV          = 'polar_rows_bench.tsv'
-character(len=*), parameter :: ROWSCHECK_TSV     = 'polar_rows_check.tsv'
-character(len=*), parameter :: DEVICECHECK_TSV   = 'polar_mlx_check.tsv'
-integer,          parameter :: NPTCLS_DEVICE     = 256          !< particles of suite mlx unless nptcls is given
-integer,          parameter :: NSPACE_FILLS      = 200          !< directions of suite fills unless nspace is given
-integer,          parameter :: NSTATES_FILLS(2)  = [1, 2]       !< its states unless nstates is given
-integer,          parameter :: NPTCLS_FILLS      = 64           !< its particles unless nptcls is given
-integer,          parameter :: NKEEP_IDENTITY    = 32           !< particles of suite identity unless nptcls is given
-integer,          parameter :: NREPS             = 3            !< timing: best of three after one warm-up
-integer,          parameter :: NREPS_CHECK       = 5            !< identity: repeats at the full team
-integer,          parameter :: NPTCLS_ONE_THREAD = 200
-integer,          parameter :: BLOCKED_BSZ(4)    = [4, 8, 16, 32]
-integer,          parameter :: BLOCKED_RSZ       = 8            !< 8 references of one half: 1.4 MB, within a performance core's share of L2
-integer,          parameter :: MATRIX_RSZ(3)     = [32, 64, 128]
-integer,          parameter :: MATRIX_BSZ(4)     = [4, 8, 16, 32]
-integer,          parameter :: BLOCK_BSZ(3)      = [4, 8, 16]   !< the block kernel's blocks (at most PFTC_BLOCK_NB)
-integer,          parameter :: BLOCK_RSZ         = 32           !< its tile (PFTC_BLOCK_NR, fixed in the kernel)
-real,             parameter :: BLOCK_FLIP_RATE   = 2.e-5        !< its drawn rotations may differ in max(1, this share) of pairs
-real,             parameter :: BLOCK_RTOL        = 1.e-6        !< its drawn losses within this relative difference
-real,             parameter :: BLOCK_TSCALES(2)  = [1.e25, 0.1] !< the draws' temperature scales of the sensitivity check
-integer,          parameter :: BLOCK_BSZ_SENS    = 16           !< the block of the sensitivity check
-integer,          parameter :: NSPACE_NEIGH      = 5000         !< suite neigh: the late stages' directions unless nspace is given
-integer,          parameter :: NSTATES_NEIGH(2)  = [1, 2]       !< its states unless nstates is given
-character(len=2), parameter :: NEIGH_PGRPS(2)    = ['c1', 'd2']
-integer,          parameter :: NEIGH_NREPS       = 2            !< timed repeats per team
-integer,          parameter :: NEIGH_TEAM_ID     = 4            !< the team of the identity pass
-integer,          parameter :: NSPACE_MAPS       = 2500         !< suite shiftmap: directions unless nspace is given (block_prod's largest case)
-integer,          parameter :: NSTATES_MAPS(1)   = [4]          !< its states unless nstates is given
-integer,          parameter :: NCAND_MAPS        = 16           !< its candidate references per particle (at most nrefs)
-integer,          parameter :: NCHECK_MAPS       = 64           !< its team identity: particles compared at one thread and the full team
-integer,          parameter :: NSTATES_ROWS(2)   = [1, 4]       !< suite rows: its states unless nstates is given
-integer,          parameter :: ROWS_POOLS(4)     = [16, 64, 80, 256] !< its pools
-integer,          parameter :: ROWS_POOL_VERDICT = 80                !< the pool of the verdict, the agreement's and the outcome's
-integer,          parameter :: ROWS_PAIRS_THREAD = 1100              !< pooled pairs a thread per timed screen
-integer,          parameter :: NCHECK_ROWS       = 32                !< particles of the agreement and of the team identity
-integer,          parameter :: NOUTCOME_ROWS     = 192               !< particles of the refinement's outcome
-real(dp),         parameter :: ROWS_AGREE_TOL    = 1.d-4             !< the agreement at whole direction steps (frozen)
-real(dp),         parameter :: ROWS_OUTCOME_LOGP = 0.01d0            !< the outcome's resolution in log-probability (frozen)
+character(len=*), parameter :: MATCHBENCH_TSV                       = 'polar_matching_bench.tsv'
+character(len=*), parameter :: MATCHCHECK_TSV                       = 'polar_matching_check.tsv'
+character(len=*), parameter :: BLOCKCHECK_TSV                       = 'polar_block_check.tsv'
+character(len=*), parameter :: IDENTITY_TSV                         = 'polar_kernel_identity.tsv'
+character(len=*), parameter :: FILLS_TSV                            = 'polar_fill_identity.tsv'
+character(len=*), parameter :: NEIGH_TSV                            = 'polar_neigh_bench.tsv'
+character(len=*), parameter :: NEIGHCHECK_TSV                       = 'polar_neigh_check.tsv'
+character(len=*), parameter :: SHIFTMAP_TSV                         = 'polar_shiftmap_bench.tsv'
+character(len=*), parameter :: ROWS_TSV                             = 'polar_rows_bench.tsv'
+character(len=*), parameter :: ROWSCHECK_TSV                        = 'polar_rows_check.tsv'
+character(len=*), parameter :: DEVICECHECK_TSV                      = 'polar_mlx_check.tsv'
+character(len=*), parameter :: JOINT_INPL_SCREENCHECK_TSV           = 'polar_mlx_joint_inpl_screen_check.tsv'
+integer,          parameter :: DEVICE_JOINT_INPL_SCREEN_NCANDIDATES = 110          !< the joint in-plane screen's candidate pool in suite mlx: the dense fill's least at the real data's refined count
+real(dp),         parameter :: JOINT_INPL_SCREEN_LOSS_TOL           = 2.d-6        !< a mode's loss, the device's against the host's rows (frozen)
+real(dp),         parameter :: JOINT_INPL_SCREEN_SDEV_TOL           = 1.d-3        !< a width in pixels, the same (frozen)
+integer,          parameter :: NPTCLS_DEVICE                        = 256          !< particles of suite mlx unless nptcls is given
+integer,          parameter :: NSPACE_FILLS                         = 200          !< directions of suite fills unless nspace is given
+integer,          parameter :: NSTATES_FILLS(2)                     = [1, 2]       !< its states unless nstates is given
+integer,          parameter :: NPTCLS_FILLS                         = 64           !< its particles unless nptcls is given
+integer,          parameter :: NKEEP_IDENTITY                       = 32           !< particles of suite identity unless nptcls is given
+integer,          parameter :: NREPS                                = 3            !< timing: best of three after one warm-up
+integer,          parameter :: NREPS_CHECK                          = 5            !< identity: repeats at the full team
+integer,          parameter :: NPTCLS_ONE_THREAD                    = 200
+integer,          parameter :: BLOCKED_BSZ(4)                       = [4, 8, 16, 32]
+integer,          parameter :: BLOCKED_RSZ                          = 8            !< 8 references of one half: 1.4 MB, within a performance core's share of L2
+integer,          parameter :: MATRIX_RSZ(3)                        = [32, 64, 128]
+integer,          parameter :: MATRIX_BSZ(4)                        = [4, 8, 16, 32]
+integer,          parameter :: BLOCK_BSZ(3)                         = [4, 8, 16]   !< the block kernel's blocks (at most PFTC_BLOCK_NB)
+integer,          parameter :: BLOCK_RSZ                            = 32           !< its tile (PFTC_BLOCK_NR, fixed in the kernel)
+real,             parameter :: BLOCK_FLIP_RATE                      = 2.e-5        !< its drawn rotations may differ in max(1, this share) of pairs
+real,             parameter :: BLOCK_RTOL                           = 1.e-6        !< its drawn losses within this relative difference
+real,             parameter :: BLOCK_TSCALES(2)                     = [1.e25, 0.1] !< the draws' temperature scales of the sensitivity check
+integer,          parameter :: BLOCK_BSZ_SENS                       = 16           !< the block of the sensitivity check
+integer,          parameter :: NSPACE_NEIGH                         = 5000         !< suite neigh: the late stages' directions unless nspace is given
+integer,          parameter :: NSTATES_NEIGH(2)                     = [1, 2]       !< its states unless nstates is given
+character(len=2), parameter :: NEIGH_PGRPS(2)                       = ['c1', 'd2']
+integer,          parameter :: NEIGH_NREPS                          = 2            !< timed repeats per team
+integer,          parameter :: NEIGH_TEAM_ID                        = 4            !< the team of the identity pass
+integer,          parameter :: NSPACE_MAPS                          = 2500         !< suite shiftmap: directions unless nspace is given (block_prod's largest case)
+integer,          parameter :: NSTATES_MAPS(1)                      = [4]          !< its states unless nstates is given
+integer,          parameter :: NCAND_MAPS                           = 16           !< its candidate references per particle (at most nrefs)
+integer,          parameter :: NCHECK_MAPS                          = 64           !< its team identity: particles compared at one thread and the full team
+integer,          parameter :: NSTATES_ROWS(2)                      = [1, 4]       !< suite rows: its states unless nstates is given
+integer,          parameter :: ROWS_CANDIDATE_POOLS(4)              = [16, 64, 80, 256] !< its candidate pools
+integer,          parameter :: ROWS_CANDIDATE_POOL_VERDICT          = 80                !< the candidate pool of the verdict, the agreement's and the outcome's
+integer,          parameter :: ROWS_PAIRS_THREAD                    = 1100              !< candidate pairs a thread per timed joint in-plane screen
+integer,          parameter :: NCHECK_ROWS                          = 32                !< particles of the agreement and of the team identity
+integer,          parameter :: NOUTCOME_ROWS                        = 192               !< particles of the refinement's outcome
+real(dp),         parameter :: ROWS_AGREE_TOL                       = 1.d-4             !< the agreement at whole direction steps (frozen)
+real(dp),         parameter :: ROWS_OUTCOME_LOGP                    = 0.01d0            !< the outcome's resolution in log-probability (frozen)
 
 contains
 
@@ -131,13 +135,13 @@ contains
                 if( .not. cline%defined('nstates') ) nstates_list = NSTATES_NEIGH
                 if( .not. cline%defined('nptcls')  ) nptcls       = nthr_max * BATCHTHRSZ
             case('shiftmap')
-                ! the dense fill's screen and window maps, by default on block_prod's largest case, so that both
+                ! the dense fill's joint in-plane screen and window maps, by default on block_prod's largest case, so that both
                 ! suites run on the same data and reference memo
                 l_maps = .true.
                 if( .not. cline%defined('nspace')  ) nspaces      = [NSPACE_MAPS]
                 if( .not. cline%defined('nstates') ) nstates_list = NSTATES_MAPS
             case('rows')
-                ! the maps' screen against the rows of shifted particles on the maps' case
+                ! the maps' joint in-plane screen against the rows of shifted particles on the maps' case
                 l_rows = .true.
                 if( .not. cline%defined('nspace')  ) nspaces      = [NSPACE_MAPS]
                 if( .not. cline%defined('nstates') ) nstates_list = NSTATES_ROWS
@@ -190,7 +194,7 @@ contains
                 else if( l_device )then
                     call device_case(nspaces(ispace), nstates_list(istate), nptcls, nthr_max, device_failures)
                     if( ispace == size(nspaces) .and. istate == size(nstates_list) .and. device_failures > 0 )&
-                        &THROW_HARD('the device''s dense rows fail their acceptance; see '//DEVICECHECK_TSV)
+                        &THROW_HARD('the device fails its acceptance; see '//DEVICECHECK_TSV//' and '//JOINT_INPL_SCREENCHECK_TSV)
                 else if( l_identity )then
                     if( cline%defined('nptcls') )then
                         call identity_case(nspaces(ispace), nstates_list(istate), nptcls, nthr_max)
@@ -343,15 +347,15 @@ contains
         endif
     end function time_one
 
-    !> The shift maps of one case: the window and the screen map, per team, best of NREPS after a warm-up; then each
+    !> The shift maps of one case: the window and the joint in-plane screen map, per team, best of NREPS after a warm-up; then each
     !! map's results on NCHECK_MAPS particles at one thread, held to the full team's and, under estimated plans, written
     !! for comparing builds
     subroutine shiftmap_case( nspace, nstates, nptcls, nthrs, l_measure )
         integer, intent(in) :: nspace, nstates, nptcls, nthrs(:)
         logical, intent(in) :: l_measure
         class(polar_matching_bench), allocatable, target :: bench
-        integer,                     parameter           :: MAPS(2)     = [SHIFTMAP_WINDOW, SHIFTMAP_SCREEN]
-        character(len=6),            parameter           :: MAPNAMES(2) = ['window', 'screen']
+        integer,                     parameter           :: MAPS(2)     = [SHIFTMAP_WINDOW, SHIFTMAP_JOINT_INPL_SCREEN]
+        character(len=*),            parameter           :: MAPNAMES(2) = [character(len=17) :: 'window', 'joint_inpl_screen']
         real(dp),                    allocatable         :: res_one(:,:,:), res_team(:,:,:)
         real(dp) :: wall
         integer  :: imap, it, pftsz, nrots, kfromto(2), nrefs, ncand, nchk, ndiff, funit
@@ -370,10 +374,10 @@ contains
             wall = bench%score_maps(MAPS(imap), 1, nchk, ncand)
             call bench%get_map_results(res_one)
             if( l_measure )then
-                write(logfhandle,'(4x,a,a,a)') 'shiftmap ', MAPNAMES(imap),&
+                write(logfhandle,'(4x,a,a,a)') 'shiftmap ', trim(MAPNAMES(imap)),&
                     &' identity file not written under measured plans; fftw_plans=estimate writes it'
             else
-                open(newunit=funit, file='polar_shiftmap_identity_'//MAPNAMES(imap)//'.bin', access='stream',&
+                open(newunit=funit, file='polar_shiftmap_identity_'//trim(MAPNAMES(imap))//'.bin', access='stream',&
                     &form='unformatted', status='replace', action='write')
                 write(funit) res_one
                 close(funit)
@@ -382,7 +386,7 @@ contains
                 wall = bench%score_maps(MAPS(imap), maxval(nthrs), nchk, ncand)
                 call bench%get_map_results(res_team)
                 ndiff = count(any(abs(res_one - res_team) > 0._dp, dim=1))
-                write(logfhandle,'(4x,a,a,a,i0,a,i0,a,i0,a,i0,a)') 'shiftmap ', MAPNAMES(imap), ' team identity: ', nchk,&
+                write(logfhandle,'(4x,a,a,a,i0,a,i0,a,i0,a,i0,a)') 'shiftmap ', trim(MAPNAMES(imap)), ' team identity: ', nchk,&
                     &' particles x ', ncand, ' candidates, 1 against ', maxval(nthrs), ' threads: ', ndiff, ' maps differ'
             endif
         enddo
@@ -404,7 +408,7 @@ contains
         logical  :: l_new
         call bench%get_sizes(pftsz, nrots, kfromto, nrefs)
         mapname = 'window'
-        if( imap == SHIFTMAP_SCREEN ) mapname = 'screen'
+        if( imap == SHIFTMAP_JOINT_INPL_SCREEN ) mapname = 'joint_inpl_screen'
         ! report the planner used for this run
         plans = 'measure'
         if( has_global_seed() .and. .not. l_measure ) plans = 'estimate'
@@ -428,7 +432,7 @@ contains
         open(newunit=funit, file=SHIFTMAP_TSV, position='append', action='write', status='unknown')
         if( l_new ) write(funit,'(a)') 'map'//achar(9)//'nspace'//achar(9)//'nstates'//achar(9)//'nrefs'//achar(9)//&
             &'nptcls'//achar(9)//'ncand'//achar(9)//'nthr'//achar(9)//'pftsz'//achar(9)//'nrots'//achar(9)//&
-            &'kfrom'//achar(9)//'kscreen'//achar(9)//'nrho'//achar(9)//'nalpha'//achar(9)//'norder'//achar(9)//&
+            &'kfrom'//achar(9)//'k_joint_inpl_screen'//achar(9)//'nrho'//achar(9)//'nalpha'//achar(9)//'norder'//achar(9)//&
             &'rho_max_px'//achar(9)//'prior_w'//achar(9)//'load1'//achar(9)//'wall_s'//achar(9)//&
             &'wall_rep1'//achar(9)//'wall_rep2'//achar(9)//'wall_rep3'//achar(9)//'us_map_thread'//achar(9)//&
             &'maps_per_s'//achar(9)//'us_construct'//achar(9)//'us_select'//achar(9)//'us_reduce'//achar(9)//'fftw_plans'
@@ -445,16 +449,16 @@ contains
             &' us/map/thread, ', maps_per_s, ' maps/s'
     end subroutine time_maps
 
-    !> The maps' screen against the rows of shifted particles on one case: per
-    !! map and pool both forms on the same particles and pools, interleaved per team (best of NREPS); at the verdict's pool
-    !! the agreement at whole direction steps, the rows' team identity and the refinement's outcome under either screen
+    !> The maps' joint in-plane screen against the rows of shifted particles on one case: per
+    !! map and candidate pool both forms on the same particles and candidate pools, interleaved per team (best of NREPS); at the verdict's candidate pool
+    !! the agreement at whole direction steps, the rows' team identity and the refinement's outcome under either joint in-plane screen
     subroutine rows_case( nspace, nstates, nptcls, nthrs, l_measure )
         use simple_rnd, only: has_global_seed
         integer, intent(in) :: nspace, nstates, nptcls, nthrs(:)
         logical, intent(in) :: l_measure
         class(polar_matching_bench), allocatable, target :: bench
-        integer,                     parameter           :: MAPS(2)     = [SHIFTMAP_WINDOW, SHIFTMAP_SCREEN]
-        character(len=6),            parameter           :: MAPNAMES(2) = ['window', 'screen']
+        integer,                     parameter           :: MAPS(2)     = [SHIFTMAP_WINDOW, SHIFTMAP_JOINT_INPL_SCREEN]
+        character(len=*),            parameter           :: MAPNAMES(2) = [character(len=17) :: 'window', 'joint_inpl_screen']
         real(dp),                    allocatable         :: res_one(:,:,:), res_team(:,:,:), tph(:)
         real(sp),                    allocatable         :: e_map(:,:), e_rows(:,:), e_rows1(:,:)
         logical,                     allocatable         :: f_map(:,:), f_rows(:,:), f_rows1(:,:)
@@ -462,7 +466,7 @@ contains
         real(dp) :: wall, wmap(NREPS), wrows(NREPS), pmap(4), prows(4), maxdiff, us_map, us_rows
         real(dp) :: dlogp, bound
         real     :: load1
-        integer  :: imap, ip, it, nt, npool, nuse, irep, funit, pftsz, nrots, kfromto(2)
+        integer  :: imap, ip, it, nt, ncandidates, nuse, irep, funit, pftsz, nrots, kfromto(2)
         integer  :: nrefs, ncells, ncoin, ndiff, nworse, nbetter, nchk, i, k, nrefined
         logical  :: l_new
         plans = 'measure'
@@ -472,70 +476,70 @@ contains
             &fftw_measure=l_measure)
         call report_case(bench, nspace, nstates)
         call bench%get_sizes(pftsz, nrots, kfromto, nrefs)
-        ! the table's rows at the stored shift, the pools' source
+        ! the table's rows at the stored shift, the candidate pools' source
         wall = bench%score(PMB_BLOCK_PROD, maxval(nthrs), nptcls, PFTC_BLOCK_NB, PFTC_BLOCK_NR)
         call bench%setup_rows
         do imap = 1,size(MAPS)
-            do ip = 1,size(ROWS_POOLS)
-                npool = ROWS_POOLS(ip)
-                call bench%make_pools(npool)
+            do ip = 1,size(ROWS_CANDIDATE_POOLS)
+                ncandidates = ROWS_CANDIDATE_POOLS(ip)
+                call bench%make_candidate_pools(ncandidates)
                 do it = 1,size(nthrs)
                     nt   = nthrs(it)
-                    nuse = min(nptcls, nt * ((ROWS_PAIRS_THREAD + npool - 1) / npool))
+                    nuse = min(nptcls, nt * ((ROWS_PAIRS_THREAD + ncandidates - 1) / ncandidates))
                     load1 = load_average()
-                    wall = bench%score_screen(MAPS(imap), PMB_SCREEN_MAP,  nt, min(nuse, 2*nt))
-                    wall = bench%score_screen(MAPS(imap), PMB_SCREEN_ROWS, nt, min(nuse, 2*nt))
+                    wall = bench%score_joint_inpl_screen(MAPS(imap), PMB_JOINT_INPL_SCREEN_MAP,  nt, min(nuse, 2*nt))
+                    wall = bench%score_joint_inpl_screen(MAPS(imap), PMB_JOINT_INPL_SCREEN_ROWS, nt, min(nuse, 2*nt))
                     do irep = 1,NREPS
-                        wmap(irep)  = bench%score_screen(MAPS(imap), PMB_SCREEN_MAP,  nt, nuse)
-                        pmap        = bench%get_screen_parts()
-                        wrows(irep) = bench%score_screen(MAPS(imap), PMB_SCREEN_ROWS, nt, nuse)
-                        prows       = bench%get_screen_parts()
+                        wmap(irep)  = bench%score_joint_inpl_screen(MAPS(imap), PMB_JOINT_INPL_SCREEN_MAP,  nt, nuse)
+                        pmap        = bench%get_joint_inpl_screen_parts()
+                        wrows(irep) = bench%score_joint_inpl_screen(MAPS(imap), PMB_JOINT_INPL_SCREEN_ROWS, nt, nuse)
+                        prows       = bench%get_joint_inpl_screen_parts()
                     enddo
-                    us_map  = minval(wmap)  * real(nt,dp) * 1.e6_dp / (real(nuse,dp) * real(npool,dp))
-                    us_rows = minval(wrows) * real(nt,dp) * 1.e6_dp / (real(nuse,dp) * real(npool,dp))
-                    pmap  = pmap  * 1.e6_dp / (real(nuse,dp) * real(npool,dp))
-                    prows = prows * 1.e6_dp / (real(nuse,dp) * real(npool,dp))
+                    us_map  = minval(wmap)  * real(nt,dp) * 1.e6_dp / (real(nuse,dp) * real(ncandidates,dp))
+                    us_rows = minval(wrows) * real(nt,dp) * 1.e6_dp / (real(nuse,dp) * real(ncandidates,dp))
+                    pmap  = pmap  * 1.e6_dp / (real(nuse,dp) * real(ncandidates,dp))
+                    prows = prows * 1.e6_dp / (real(nuse,dp) * real(ncandidates,dp))
                     inquire(file=ROWS_TSV, exist=l_new)
                     l_new = .not. l_new
                     open(newunit=funit, file=ROWS_TSV, position='append', action='write', status='unknown')
                     if( l_new ) write(funit,'(a)') 'map'//achar(9)//'nspace'//achar(9)//'nstates'//achar(9)//'nrefs'//achar(9)//&
-                        &'npool'//achar(9)//'nptcls'//achar(9)//'nthr'//achar(9)//'nrots'//achar(9)//'kfrom'//achar(9)//'kto'//&
+                        &'ncandidates'//achar(9)//'nptcls'//achar(9)//'nthr'//achar(9)//'nrots'//achar(9)//'kfrom'//achar(9)//'kto'//&
                         &achar(9)//'load1'//achar(9)//'us_map'//achar(9)//'us_rows'//achar(9)//'gain'//achar(9)//&
                         &'map_rep1'//achar(9)//'map_rep2'//achar(9)//'map_rep3'//achar(9)//'rows_rep1'//achar(9)//&
                         &'rows_rep2'//achar(9)//'rows_rep3'//achar(9)//'us_construct'//achar(9)//'us_select'//achar(9)//&
                         &'us_reduce'//achar(9)//'us_copies'//achar(9)//'us_products'//achar(9)//'us_transforms'//achar(9)//&
                         &'us_reductions'//achar(9)//'fftw_plans'
-                    write(funit,'(a,9(a,i0),a,f6.2,3(a,f10.3),6(a,f9.4),7(a,f10.3),a,a)') MAPNAMES(imap), achar(9), nspace,&
-                        &achar(9), nstates, achar(9), nrefs, achar(9), bench%get_screen_npool(), achar(9), nuse, achar(9), nt,&
+                    write(funit,'(a,9(a,i0),a,f6.2,3(a,f10.3),6(a,f9.4),7(a,f10.3),a,a)') trim(MAPNAMES(imap)), achar(9), nspace,&
+                        &achar(9), nstates, achar(9), nrefs, achar(9), bench%get_joint_inpl_screen_ncandidates(), achar(9), nuse, achar(9), nt,&
                         &achar(9), nrots, achar(9), kfromto(1), achar(9), kfromto(2), achar(9), load1, achar(9), us_map,&
                         &achar(9), us_rows, achar(9), us_map / us_rows, achar(9), wmap(1), achar(9), wmap(2), achar(9), wmap(3),&
                         &achar(9), wrows(1), achar(9), wrows(2), achar(9), wrows(3), achar(9), pmap(1), achar(9), pmap(2),&
                         &achar(9), pmap(3), achar(9), prows(1), achar(9), prows(2), achar(9), prows(3), achar(9), prows(4),&
                         &achar(9), plans
                     close(funit)
-                    write(logfhandle,'(4x,a,a,a,i0,a,i0,a,i0,a,f6.2,a,f10.2,a,f10.2,a,f7.3)') 'rows ', MAPNAMES(imap), ' pool=',&
-                        &bench%get_screen_npool(), ' nthr=', nt, ' nptcls=', nuse, ' load=', load1, ' us/pair: map ', us_map,&
+                    write(logfhandle,'(4x,a,a,a,i0,a,i0,a,i0,a,f6.2,a,f10.2,a,f10.2,a,f7.3)') 'rows ', trim(MAPNAMES(imap)), ' candidate pool=',&
+                        &bench%get_joint_inpl_screen_ncandidates(), ' nthr=', nt, ' nptcls=', nuse, ' load=', load1, ' us/pair: map ', us_map,&
                         &' rows ', us_rows, ' gain ', us_map / us_rows
                 enddo
-                if( npool /= ROWS_POOL_VERDICT ) cycle
-                ! the agreement at whole direction steps and the rows' team identity, at the verdict's pool
+                if( ncandidates /= ROWS_CANDIDATE_POOL_VERDICT ) cycle
+                ! the agreement at whole direction steps and the rows' team identity, at the verdict's candidate pool
                 call bench%rows_agreement(MAPS(imap), NCHECK_ROWS, maxdiff, ncells, ncoin)
-                call write_rows_check(MAPNAMES(imap), nspace, nstates, npool, 'agreement', ncells, maxdiff, ROWS_AGREE_TOL,&
+                call write_rows_check(trim(MAPNAMES(imap)), nspace, nstates, ncandidates, 'agreement', ncells, maxdiff, ROWS_AGREE_TOL,&
                     &maxdiff <= ROWS_AGREE_TOL)
                 nchk = min(NCHECK_ROWS, nptcls)
                 if( maxval(nthrs) > 1 )then
-                    wall = bench%score_screen(MAPS(imap), PMB_SCREEN_ROWS, 1, nchk)
-                    call bench%get_screen_results(res_one)
-                    wall = bench%score_screen(MAPS(imap), PMB_SCREEN_ROWS, maxval(nthrs), nchk)
-                    call bench%get_screen_results(res_team)
+                    wall = bench%score_joint_inpl_screen(MAPS(imap), PMB_JOINT_INPL_SCREEN_ROWS, 1, nchk)
+                    call bench%get_joint_inpl_screen_results(res_one)
+                    wall = bench%score_joint_inpl_screen(MAPS(imap), PMB_JOINT_INPL_SCREEN_ROWS, maxval(nthrs), nchk)
+                    call bench%get_joint_inpl_screen_results(res_team)
                     ndiff = count(any(abs(res_one - res_team) > 0._dp, dim=1))
-                    call write_rows_check(MAPNAMES(imap), nspace, nstates, npool, 'rows_team_identity', nchk*npool,&
+                    call write_rows_check(trim(MAPNAMES(imap)), nspace, nstates, ncandidates, 'rows_team_identity', nchk*ncandidates,&
                         &real(ndiff,dp), 0._dp, ndiff == 0)
                 endif
-                ! the refinement's outcome under either screen (the sign rule) and its team identity
+                ! the refinement's outcome under either joint in-plane screen (the sign rule) and its team identity
                 nuse = min(NOUTCOME_ROWS, nptcls)
-                call bench%screen_outcome(MAPS(imap), PMB_SCREEN_MAP,  maxval(nthrs), nuse, npool, e_map,  f_map,  tph)
-                call bench%screen_outcome(MAPS(imap), PMB_SCREEN_ROWS, maxval(nthrs), nuse, npool, e_rows, f_rows, tph)
+                call bench%joint_inpl_screen_outcome(MAPS(imap), PMB_JOINT_INPL_SCREEN_MAP,  maxval(nthrs), nuse, ncandidates, e_map,  f_map,  tph)
+                call bench%joint_inpl_screen_outcome(MAPS(imap), PMB_JOINT_INPL_SCREEN_ROWS, maxval(nthrs), nuse, ncandidates, e_rows, f_rows, tph)
                 nworse   = 0
                 nbetter  = 0
                 nrefined = 0
@@ -548,14 +552,14 @@ contains
                     enddo
                 enddo
                 bound = 2._dp * sqrt(real(nworse + nbetter, dp)) + 1._dp
-                write(logfhandle,'(4x,a,a,a,i0,a,i0,a,i0,a,i0,a,f8.2)') 'rows ', MAPNAMES(imap), ' outcome: pairs refined ',&
+                write(logfhandle,'(4x,a,a,a,i0,a,i0,a,i0,a,i0,a,f8.2)') 'rows ', trim(MAPNAMES(imap)), ' outcome: pairs refined ',&
                     &nrefined, ', worse under the rows ', nworse, ', better ', nbetter, ' of ', nuse*size(e_map,1), ', bound ', bound
-                call write_rows_check(MAPNAMES(imap), nspace, nstates, npool, 'outcome_worse_less_better', nrefined,&
+                call write_rows_check(trim(MAPNAMES(imap)), nspace, nstates, ncandidates, 'outcome_worse_less_better', nrefined,&
                     &real(nworse - nbetter,dp), bound, real(nworse - nbetter,dp) <= bound)
                 if( maxval(nthrs) > 1 )then
-                    call bench%screen_outcome(MAPS(imap), PMB_SCREEN_ROWS, 1, nuse, npool, e_rows1, f_rows1, tph)
+                    call bench%joint_inpl_screen_outcome(MAPS(imap), PMB_JOINT_INPL_SCREEN_ROWS, 1, nuse, ncandidates, e_rows1, f_rows1, tph)
                     ndiff = count(e_rows1 /= e_rows .or. (f_rows1 .neqv. f_rows))
-                    call write_rows_check(MAPNAMES(imap), nspace, nstates, npool, 'outcome_team_identity', size(e_rows),&
+                    call write_rows_check(trim(MAPNAMES(imap)), nspace, nstates, ncandidates, 'outcome_team_identity', size(e_rows),&
                         &real(ndiff,dp), 0._dp, ndiff == 0)
                 endif
             enddo
@@ -565,9 +569,9 @@ contains
     end subroutine rows_case
 
     !> one row of the rows suite's checks: the check, its count, its value, the bound and whether it passed
-    subroutine write_rows_check( mapname, nspace, nstates, npool, check, n, val, bound, l_pass )
+    subroutine write_rows_check( mapname, nspace, nstates, ncandidates, check, n, val, bound, l_pass )
         character(len=*), intent(in) :: mapname, check
-        integer,          intent(in) :: nspace, nstates, npool, n
+        integer,          intent(in) :: nspace, nstates, ncandidates, n
         real(dp),         intent(in) :: val, bound
         logical,          intent(in) :: l_pass
         integer :: funit
@@ -575,9 +579,9 @@ contains
         inquire(file=ROWSCHECK_TSV, exist=l_new)
         l_new = .not. l_new
         open(newunit=funit, file=ROWSCHECK_TSV, position='append', action='write', status='unknown')
-        if( l_new ) write(funit,'(a)') 'map'//achar(9)//'nspace'//achar(9)//'nstates'//achar(9)//'npool'//achar(9)//'check'//&
+        if( l_new ) write(funit,'(a)') 'map'//achar(9)//'nspace'//achar(9)//'nstates'//achar(9)//'ncandidates'//achar(9)//'check'//&
             &achar(9)//'n'//achar(9)//'value'//achar(9)//'bound'//achar(9)//'pass'
-        write(funit,'(a,3(a,i0),a,a,a,i0,2(a,es12.5),a,a)') mapname, achar(9), nspace, achar(9), nstates, achar(9), npool,&
+        write(funit,'(a,3(a,i0),a,a,a,i0,2(a,es12.5),a,a)') mapname, achar(9), nspace, achar(9), nstates, achar(9), ncandidates,&
             &achar(9), check, achar(9), n, achar(9), val, achar(9), bound, achar(9), merge('yes', 'no ', l_pass)
         close(funit)
         write(logfhandle,'(4x,a,a,a,a,a,i0,a,es12.5,a,es12.5,a,a)') 'rows ', mapname, ' check ', check, ': n ', n, ', value ',&
@@ -887,7 +891,7 @@ contains
         logical                     :: l_repeat(2), l_tile(2), l_new, l_pass
         real(dp)                    :: us_host, us_dev
         integer(int64)              :: over_refs, tile
-        integer                     :: capacity, ih, funit, nfail
+        integer                     :: capacity, ih, funit, nfail, nfail_joint_inpl_screen
         logical                     :: l_mem
         allocate(bench)
         call bench%new(nspace, nstates, nptcls, nthr_max, .true., .false., .false., 0, fills_route=PMB_ROUTE_3D_DENSE,&
@@ -895,6 +899,7 @@ contains
         call report_case(bench, nspace, nstates)
         call bench%check_device_rows(TILE_OTHER, agree, l_repeat, l_tile, us_host, us_dev, capacity, over_refs, tile)
         l_mem = over_refs <= tile
+        call joint_inpl_screen_check(bench, nspace, nstates, nptcls, nthr_max, TILE_OTHER, nfail_joint_inpl_screen)
         nfail = 0
         inquire(file=DEVICECHECK_TSV, exist=l_new)
         l_new = .not. l_new
@@ -930,8 +935,97 @@ contains
         call bench%kill
         deallocate(bench)
         ! every case is run and written before the suite fails
-        nfailed = nfailed + nfail
+        nfailed = nfailed + nfail + nfail_joint_inpl_screen
     end subroutine device_case
+
+    !> The joint in-plane screen on the GPU (the calculator's device through its port) against the host's rows on the same candidate
+    !! pairs (check_device_joint_inpl_screen), both halves, odd particles on the disk and even ones on the window: a mode's loss
+    !! within JOINT_INPL_SCREEN_LOSS_TOL of max(1, the loss) and its width within JOINT_INPL_SCREEN_SDEV_TOL pixels where the mode is the
+    !! same, the changed modes counted, the same bytes from a second run and from tiles of another size, MLX's peak
+    !! less the resident references within the budget's tile; then what the refinement ends with after either joint in-plane screen
+    !! on each map: the pairs worse under the device's joint in-plane screen less those better, beyond ROWS_OUTCOME_LOGP, within
+    !! twice the root of their sum plus one. Rows of polar_mlx_joint_inpl_screen_check.tsv; nfail counts the failed checks
+    subroutine joint_inpl_screen_check( bench, nspace, nstates, nptcls, nthr_max, tile_other, nfail )
+        use, intrinsic :: iso_fortran_env,        only: int64
+        use simple_polar_matching_bench,          only: PMB_JOINT_INPL_SCREEN_DEVICE, PMB_JOINT_INPL_SCREEN_ROWS
+        use simple_test_pftc_host_device_fixture, only: device_joint_inpl_screen_agreement
+        class(polar_matching_bench), intent(inout) :: bench
+        integer,                     intent(in)    :: nspace, nstates, nptcls, nthr_max, tile_other
+        integer,                     intent(out)   :: nfail
+        integer,          parameter :: MAPS(2)     = [SHIFTMAP_WINDOW, SHIFTMAP_JOINT_INPL_SCREEN]
+        character(len=*), parameter :: MAPNAMES(2) = [character(len=17) :: 'window', 'joint_inpl_screen']
+        type(device_joint_inpl_screen_agreement) :: sagree(2)
+        real(sp), allocatable :: e_rows(:,:), e_dev(:,:)
+        logical,  allocatable :: f_rows(:,:), f_dev(:,:)
+        real(dp), allocatable :: tph(:)
+        logical        :: l_repeat(2), l_tile(2), l_pass, l_mem
+        real(dp)       :: us_host, us_dev, dlogp, bound
+        integer(int64) :: over_refs, tile
+        integer        :: ih, imap, nuse, i, k, nworse, nbetter, nrefined
+        nfail = 0
+        call bench%check_device_joint_inpl_screen(DEVICE_JOINT_INPL_SCREEN_NCANDIDATES, tile_other, sagree, l_repeat, l_tile, us_host, us_dev, over_refs, tile)
+        l_mem = over_refs <= tile
+        do ih = 1, 2
+            l_pass = sagree(ih)%max_loss <= JOINT_INPL_SCREEN_LOSS_TOL .and. sagree(ih)%max_sdev <= JOINT_INPL_SCREEN_SDEV_TOL .and. l_repeat(ih) .and.&
+                &l_tile(ih) .and. l_mem
+            if( .not. l_pass ) nfail = nfail + 1
+            call write_joint_inpl_screen_row(merge('even', 'odd ', ih == 1), sagree(ih)%npairs, sagree(ih)%nmode, sagree(ih)%max_loss,&
+                &sagree(ih)%max_sdev, sagree(ih)%max_xy, l_repeat(ih) .and. l_tile(ih), over_refs, tile, us_host, us_dev, l_pass)
+        end do
+        nuse = min(NOUTCOME_ROWS, nptcls)
+        do imap = 1, 2
+            call bench%joint_inpl_screen_outcome(MAPS(imap), PMB_JOINT_INPL_SCREEN_ROWS,   nthr_max, nuse, DEVICE_JOINT_INPL_SCREEN_NCANDIDATES, e_rows, f_rows, tph)
+            call bench%joint_inpl_screen_outcome(MAPS(imap), PMB_JOINT_INPL_SCREEN_DEVICE, nthr_max, nuse, DEVICE_JOINT_INPL_SCREEN_NCANDIDATES, e_dev,  f_dev,  tph)
+            nworse   = 0
+            nbetter  = 0
+            nrefined = 0
+            do i = 1, nuse
+                do k = 1, size(e_rows,1)
+                    if( f_rows(k,i) .or. f_dev(k,i) ) nrefined = nrefined + 1
+                    dlogp = tph(i) * (real(e_dev(k,i),dp) - real(e_rows(k,i),dp))
+                    if( dlogp >  ROWS_OUTCOME_LOGP ) nworse  = nworse  + 1
+                    if( dlogp < -ROWS_OUTCOME_LOGP ) nbetter = nbetter + 1
+                end do
+            end do
+            bound  = 2._dp * sqrt(real(nworse + nbetter, dp)) + 1._dp
+            l_pass = real(nworse - nbetter, dp) <= bound
+            if( .not. l_pass ) nfail = nfail + 1
+            write(logfhandle,'(4x,a,a,a,i0,a,i0,a,i0,a,i0,a,f8.2,a,l1)') 'joint in-plane screen ', trim(MAPNAMES(imap)), ' outcome: pairs refined ',&
+                &nrefined, ', worse under the device ', nworse, ', better ', nbetter, ' of ', nuse*size(e_rows,1), ', bound ', bound,&
+                &', pass ', l_pass
+            call write_joint_inpl_screen_row('outcome_'//trim(MAPNAMES(imap)), nrefined, nworse - nbetter, 0._dp, bound, 0._dp, .true., -1_int64,&
+                &-1_int64, 0._dp, 0._dp, l_pass)
+        end do
+
+    contains
+
+        subroutine write_joint_inpl_screen_row( what, n, nmode, max_loss, max_sdev, max_xy, l_same, over, tile_b, ush, usd, l_ok )
+            character(len=*), intent(in) :: what
+            integer,          intent(in) :: n, nmode
+            real(dp),         intent(in) :: max_loss, max_sdev, max_xy, ush, usd
+            logical,          intent(in) :: l_same, l_ok
+            integer(int64),   intent(in) :: over, tile_b
+            integer :: funit
+            logical :: l_new
+            inquire(file=JOINT_INPL_SCREENCHECK_TSV, exist=l_new)
+            l_new = .not. l_new
+            open(newunit=funit, file=JOINT_INPL_SCREENCHECK_TSV, position='append', action='write', status='unknown')
+            if( l_new ) write(funit,'(a)') 'nspace'//achar(9)//'nstates'//achar(9)//'what'//achar(9)//'n'//achar(9)//&
+                &'modes_changed_or_worse_less_better'//achar(9)//'max_loss'//achar(9)//'max_sdev_or_bound'//achar(9)//'max_xy'//&
+                &achar(9)//'repeat_and_tile_same'//achar(9)//'peak_less_refs'//achar(9)//'tile_bytes'//achar(9)//&
+                &'us_pair_host'//achar(9)//'us_pair_device'//achar(9)//'nthr'//achar(9)//'pass'
+            write(funit,'(i0,a,i0,a,a,a,i0,a,i0,3(a,es11.4),a,l1,2(a,i0),2(a,f0.4),a,i0,a,l1)') nspace, achar(9), nstates,&
+                &achar(9), what, achar(9), n, achar(9), nmode, achar(9), max_loss, achar(9), max_sdev, achar(9), max_xy,&
+                &achar(9), l_same, achar(9), over, achar(9), tile_b, achar(9), ush, achar(9), usd, achar(9), nthr_max,&
+                &achar(9), l_ok
+            close(funit)
+            write(logfhandle,'(4x,a,a,a,i0,a,i0,a,es10.3,a,es10.3,a,es10.3,a,l1,a,i0,a,i0,a,f0.4,a,f0.4,a,l1)') 'joint in-plane screen ', what,&
+                &': n ', n, ', modes changed (or worse less better) ', nmode, ', largest loss difference ', max_loss,&
+                &', width (or bound) ', max_sdev, ', shift ', max_xy, ', repeatable and tile-independent ', l_same,&
+                &', peak less references ', over, ' of the tile ', tile_b, ', us a pair host ', ush, ' device ', usd, ', pass ', l_ok
+        end subroutine write_joint_inpl_screen_row
+
+    end subroutine joint_inpl_screen_check
 
     !> The frozen-input harness of the probabilistic routes: each
     !! route's batch pipeline (the fill, the selection and the extras the matchers run, in parts as the distributed
@@ -1072,7 +1166,7 @@ contains
         call bench%get_neigh_sizes(pftsz, nrots, kfromto, nsubs, ncap, maxcell, cone)
         write(logfhandle,'(a,a,a,i0,a,i0,a,i0,a,i0,a,i0,a,i0,a,i0,a,i0,a,i0,a,f5.1,a,3(1x,f7.1))') '>>> POLAR_NEIGH_BENCH case pgrp=',&
             &trim(pgrp), ' nspace=', nspace, ' nstates=', nstates, ' nsubs=', nsubs, ' nptcls=', nptcls, ' pftsz=', pftsz,&
-            &' k=', kfromto(1), '..', kfromto(2), ' pool<=', ncap, ' cell<=', maxcell, ' cone=', cone,&
+            &' k=', kfromto(1), '..', kfromto(2), ' candidate pool<=', ncap, ' cell<=', maxcell, ' cone=', cone,&
             &' pairs/particle (reps, members, cone):', real(bench%npairs(PNB_PATH_REPS)) / real(nptcls),&
             &real(bench%npairs(PNB_PATH_MEMBERS)) / real(nptcls), real(bench%npairs(PNB_PATH_CONE)) / real(nptcls)
         teams = [nthr_max]

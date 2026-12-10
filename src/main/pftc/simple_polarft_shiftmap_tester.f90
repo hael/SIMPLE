@@ -2,8 +2,8 @@
 ! The kernel must equal the mechanics (simple_polar_shiftmap) and the calculator's objective for cc and euclid at
 ! random poses, keep orders beyond the ring and the angular Nyquist, give the same grids on four threads as on one,
 ! sum the shells per magnitude for unsorted magnitudes and in row blocks past the BLAS's calling-thread bound (a
-! serial caller with a wide pool gets the team's grids), draw from the tempered posterior with the physical width,
-! round a zero prior width, keep its map cache through the lifecycle, match the screen's width and the disk, and its
+! serial caller with a wide candidate pool gets the team's grids), draw from the tempered posterior with the physical width,
+! round a zero prior width, keep its map cache through the lifecycle, match the joint in-plane screen's width and the disk, and its
 ! cost is tabled against the coarse grid.
 submodule (simple_polarft_calc) simple_polarft_shiftmap_tester
 use simple_rnd,                    only: rnd_scope_key, RND_PROG_REFINE3D, RND_PASS_ALIGN
@@ -29,7 +29,7 @@ contains
         call test_physical_width()
         call test_zero_prior_width_rounding()
         call test_map_cache_lifecycle()
-        call test_screen_width_identity()
+        call test_joint_inpl_screen_width_identity()
         call test_disk_within_radius()
         call test_kernel_timing()
         call test_dists_single_precision()
@@ -571,7 +571,7 @@ contains
     subroutine test_kernel_identity( objfun )
         use simple_eul_prob_tab_utils, only: posterior_temperature
         character(len=*), intent(in) :: objfun
-        integer,             parameter           :: NALPHA     = 20, NRHO = 5, NTRIALS = 60, NALPHA_FOLD = 7, KSCREEN = 6
+        integer,             parameter           :: NALPHA     = 20, NRHO = 5, NTRIALS = 60, NALPHA_FOLD = 7, K_JOINT_INPL_SCREEN = 6
         real(dp),            parameter           :: RHOS(NRHO) = [0.d0, 1.5d0, 4.d0, 9.d0, 15.d0]
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: pftc
@@ -690,27 +690,27 @@ contains
             enddo
             write(*,'(A,I2,A,ES10.2)') '  ', NALPHA_FOLD, ' directions, orders folded: max |grid - gen_corr_for_rot_8| ', err_fold
             call assert_true(err_fold <= 1.d-6, 'a grid with fewer directions than orders is exact on its directions')
-            ! the screen: a second map over the lower half of the band is the mechanics over that band
-            call pftc%new_shiftmap(SHIFTMAP_SCREEN, RHOS, NALPHA, KSCREEN)
+            ! the joint in-plane screen: a second map over the lower half of the band is the mechanics over that band
+            call pftc%new_shiftmap(SHIFTMAP_JOINT_INPL_SCREEN, RHOS, NALPHA, K_JOINT_INPL_SCREEN)
             call sm%kill
-            call sm%new(pftsz, [kfromto(1), KSCREEN], 64, RHOS, NALPHA)
+            call sm%new(pftsz, [kfromto(1), K_JOINT_INPL_SCREEN], 64, RHOS, NALPHA)
             nmax = sm%get_nharm_max()
             deallocate(A, Q)
-            allocate(A(-nmax:nmax,NRHO), Q(pftsz,kfromto(1):KSCREEN))
-            call pftc%gen_shiftmap(SHIFTMAP_SCREEN, 2, 1)
+            allocate(A(-nmax:nmax,NRHO), Q(pftsz,kfromto(1):K_JOINT_INPL_SCREEN))
+            call pftc%gen_shiftmap(SHIFTMAP_JOINT_INPL_SCREEN, 2, 1)
             err_fold = 0.d0
             do itrial = 1, 24
                 irot  = min(nrots, 1 + int(ran3() * real(nrots)))
                 ir    = min(NRHO,  1 + int(ran3() * real(NRHO)))
                 alpha = real(ran3(),dp) * DTWOPI
-                call sm%cross_spectrum(refs(:,kfromto(1):KSCREEN,2,2), ptcls(:,kfromto(1):KSCREEN,1),&
-                    &ctfs(:,kfromto(1):KSCREEN,1), irot, Q)
-                call sm%coeffs(Q, w(kfromto(1):KSCREEN), A)
-                err_fold = max(err_fold, abs(pftc%shiftmap_cross(SHIFTMAP_SCREEN, irot, ir, alpha) - sm%eval(A, ir, alpha)))
+                call sm%cross_spectrum(refs(:,kfromto(1):K_JOINT_INPL_SCREEN,2,2), ptcls(:,kfromto(1):K_JOINT_INPL_SCREEN,1),&
+                    &ctfs(:,kfromto(1):K_JOINT_INPL_SCREEN,1), irot, Q)
+                call sm%coeffs(Q, w(kfromto(1):K_JOINT_INPL_SCREEN), A)
+                err_fold = max(err_fold, abs(pftc%shiftmap_cross(SHIFTMAP_JOINT_INPL_SCREEN, irot, ir, alpha) - sm%eval(A, ir, alpha)))
             enddo
-            write(*,'(A,I2,A,ES10.2)') '  the screen over shells 2-', KSCREEN, ': max |kernel - mechanics| ', err_fold
-            call assert_true(err_fold <= 1.d-6 * scale, 'the screen''s map is the mechanics over its band')
-            call assert_true(pftc%has_shiftmap(SHIFTMAP_FULL) .and. pftc%has_shiftmap(SHIFTMAP_SCREEN), 'both maps exist')
+            write(*,'(A,I2,A,ES10.2)') '  the joint in-plane screen over shells 2-', K_JOINT_INPL_SCREEN, ': max |kernel - mechanics| ', err_fold
+            call assert_true(err_fold <= 1.d-6 * scale, 'the joint in-plane screen''s map is the mechanics over its band')
+            call assert_true(pftc%has_shiftmap(SHIFTMAP_FULL) .and. pftc%has_shiftmap(SHIFTMAP_JOINT_INPL_SCREEN), 'both maps exist')
         endif
         call sm%kill
         call pftc%kill
@@ -971,7 +971,7 @@ contains
         allocate(vals_serial(NALPHA,nrots,NRHO,nptcls), vals_par(NALPHA,nrots,NRHO,nptcls))
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()
-        ! serial, with the whole pool open to a threaded BLAS
+        ! serial, with the whole candidate pool open to a threaded BLAS
         !$ call omp_set_num_threads(nthr_test)
         do ip = 1, nptcls
             call pftc%gen_shiftmap(SHIFTMAP_FULL, 1, ip)
@@ -1009,11 +1009,11 @@ contains
         complex(sp),         allocatable :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable :: ctfs(:,:,:)
         real(dp) :: step, prior_w, radius, x(2), rmax
-        integer  :: kfromto(2), nrho, nalpha, kscreen, icase, ir
+        integer  :: kfromto(2), nrho, nalpha, k_joint_inpl_screen, icase, ir
         write(*,'(A)') 'test_disk_within_radius'
         allocate(p, pftc)
         call make_pftc_kernel(p, pftc, 'euclid', 1, 64, 1.0, 48.0, 6.0, 48, 1, 1, sigma2, refs, ptcls, ctfs, kfromto)
-        ! the fills' disk map lives on the coarse band (kscreen = max(k1 + 1, k2 / 2)); its radial step
+        ! the fills' disk map lives on the coarse band (k_joint_inpl_screen = max(k1 + 1, k2 / 2)); its radial step
         step = 64.d0 / real(max(kfromto(1) + 1, kfromto(2) / 2),dp) / 4.d0
         do icase = 1, 3
             select case(icase)
@@ -1021,11 +1021,11 @@ contains
                 case(2); radius = step
                 case(3); radius = 1.5d0 * step
             end select
-            call pftc%setup_shiftmaps(10.d0, radius, radius, prior_w, kscreen)
-            call pftc%shiftmap_dims(SHIFTMAP_SCREEN, nrho, nalpha)
+            call pftc%setup_shiftmaps(10.d0, radius, radius, prior_w, k_joint_inpl_screen)
+            call pftc%shiftmap_dims(SHIFTMAP_JOINT_INPL_SCREEN, nrho, nalpha)
             rmax = 0.d0
             do ir = 1, nrho
-                x    = pftc%shiftmap_shift(SHIFTMAP_SCREEN, ir, 1)
+                x    = pftc%shiftmap_shift(SHIFTMAP_JOINT_INPL_SCREEN, ir, 1)
                 rmax = max(rmax, sqrt(sum(x**2)))
             enddo
             call assert_true(rmax <= radius + 1.d-9, 'the outermost magnitude is within the requested radius')
@@ -1379,8 +1379,8 @@ contains
         call assert_true(error <= 1.d-6, 'cached map equals the independent shifted/rotated objective')
     end subroutine check_map_objective
 
-    subroutine test_screen_width_identity()
-        use simple_eul_prob_tab_utils, only: update_screen_best
+    subroutine test_joint_inpl_screen_width_identity()
+        use simple_eul_prob_tab_utils, only: update_joint_inpl_screen_best
         integer,             parameter           :: NREF    = 8, KEEP = 2
         real(dp),            parameter           :: RHOS(3) = [0.d0, 1.d0, 2.d0]
         class(parameters),   allocatable, target :: p
@@ -1392,7 +1392,7 @@ contains
         real(dp)       :: times(6), times0(6), full_time, selective_time
         integer(int64) :: counts0(8), counts1(8)
         integer        :: kb(2), r, j, ro, ir, a, selected, ip, ieo
-        write(*,'(A)') 'test_screen_width_identity'
+        write(*,'(A)') 'test_joint_inpl_screen_width_identity'
         call set_fixed_seed(20261103)
         allocate(p, pftc)
         call make_pftc_kernel(p, pftc, 'euclid', 1, 64, 1.0, 48.0, 6.0, 48, NREF, 2, sigma2, refs, ptcls, ctfs, kb)
@@ -1423,7 +1423,7 @@ contains
                 call pftc%shiftmap_mode(SHIFTMAP_FULL, 6.d0, 0.d0, ro, ir, a, loss, &
                     &temp_phys=20.d0, sdev=selected_widths(r), width_cutoff=maxval(best))
                 call assert_true(loss == losses(r), 'width cutoff leaves each candidate loss identical')
-                call update_screen_best(loss, best)
+                call update_joint_inpl_screen_best(loss, best)
             enddo
             call pftc%get_shiftmap_profile(times, counts1)
             selective_time = sum(times(4:5) - times0(4:5))
@@ -1441,7 +1441,7 @@ contains
         enddo
         call pftc%kill
         deallocate(p, pftc, sigma2, refs, ptcls, ctfs)
-    end subroutine test_screen_width_identity
+    end subroutine test_joint_inpl_screen_width_identity
 
     !> The cost of the map against the present coarse grid, per pair, at the in-plane tester's fixture sizes (box 64,
     !! 1.3 A/px, mask 60 A), objfun=euclid with CTF, at lp 8 and lp 2.7 A: the 5 x 5 lattice of

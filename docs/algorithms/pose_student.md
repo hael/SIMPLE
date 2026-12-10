@@ -413,7 +413,7 @@ their 2D shifts (the centring policy above) and aligned after the prediction.
 They are judged against **the reference, the physical posterior's best
 pose**: the dense table at the physical temperature against the teacher's map,
 at the student's grid and band, over the 30 Å disk, started from the 2D
-solution's shifts (from the raw picks the table's screen misses off-centre
+solution's shifts (from the raw picks the table's joint in-plane screen misses off-centre
 modes), each particle's mode with its in-plane angle and refined shift
 (`run_pose_posterior_mode`); it is the full search the student's route
 replaces. A frozen teacher's directory may hold it as `pose_reference.txt`

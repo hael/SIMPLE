@@ -33,17 +33,17 @@ labels.
 | `fast` | 15 area suites `unit_<area>` | every `compile_*.sh` build (unless `--exclude-tests`), before installation | unit tests of the library: hermetic, in-process, one thread, seconds |
 | `library` | 6 library suites `lib_<area>` and the PCG entries `rec3D_solve` and `rec3D_frac_update` | nightly | longer numerical tests on generated data: realistic sizes, minutes |
 | `highlevel` | 23 high-level gates | explicit CTest command only | long simulated pipelines and commander integrations, including independent molecular and nanoparticle suites |
-| `platform` | `forked_process` (with the test dispatcher's own tests), plus `gtk` (a GTK window, skipped without a display; registered with `USE_GTK`, the default), `mlx` (the GPU route on this node, `test=gpu_route`; registered with `USE_MLX`), `coarrays` when CMake finds the capability | by hand, nightly where the machine has the capability, and `coarrays` during `compile_coarrays.sh` | tests that need child processes, a launcher or a display; `coarrays` is the capability-gated two-image synchronization suite |
+| `platform` | `forked_process` (with the test dispatcher's own tests), plus `gtk` (a GTK window, skipped without a display; registered with `USE_GTK`, the default), `mlx` (the GPU route on this node, `test=gpu_route`: the route's table, the traffic, the polar calculator's device with its rows and, in suite `polar device joint inpl screen`, its joint in-plane screen's acceptance, the node's look; registered with `USE_MLX`), `coarrays` when CMake finds the capability | by hand, nightly where the machine has the capability, and `coarrays` during `compile_coarrays.sh` | tests that need child processes, a launcher or a display; `coarrays` is the capability-gated two-image synchronization suite |
 
 The fast tier is the build-time gate. Library and supported platform tests may
 run overnight; high-level tests run only when explicitly selected with CTest.
 
 **The fast gate is part of the build.** Every `compile_*.sh` build
 runs `scripts/run_fast_gate.sh` between `make` and `make install`. It first
-runs `scripts/simple_check.py test_registry`, `scripts/simple_check.py descr`,
-`scripts/simple_check.py flex_dag`, `scripts/simple_check.py guide_imports`,
-`scripts/simple_check.py omp_allocatable`, `scripts/simple_check.py cli_chain`,
-`scripts/simple_check.py submodule_linkage` and `scripts/simple_check.py comment_refs` (section 4.5), then
+runs `scripts/simple_check.py all`: the checks `test_registry`, `descr`, `flex_dag`, `guide_imports`,
+`omp_allocatable`, `final_rec_cleanup`, `cli_chain`, `submodule_linkage`, `mlx_seam`, `decl_layout` and
+`comment_refs` (section 4.5); in a build with MLX it runs mlx-fortran's checker of handle lifetimes
+(`share/mlxf/check_consumer.py` of the library's install) on the device code (`src/main/**/mlx/`); then
 `ctest -L fast` with half the cores rounded up, then
 `scripts/simple_check.py ctest_budget`, which
 fails the build when an entry fails and only warns when the gate takes more
@@ -128,7 +128,7 @@ convenience and deliberately not a CTest entry.
 | --- | --- | --- |
 | `lib_reconstruction` | library | half-set: independent half-set PCG solves against the truth; sparse sampling: an atomic phantom from a tilt series, a preferred orientation and a dense control, PCG at two iterations keeping the power beyond Nyquist small; addon report docking: the solve3D_addon report docks a map rotated by 90 degrees and recovers the rotation; truth map docking: a map docked in both hands onto a truth made from its mirror, and every particle's pose and shift carried into the truth's frame; postprocess checks the half-pair FSC fallback, per-state density-windowed Guinier fits, single-map low-pass processing, the ordinary display taking no mask, the mirror, and a particle final's RELION B fit and display recipe; postprocess_pdb (B fitted inside a docked-model envelope, no mask on the display): identical and opposite half-maps give FSC +1 and -1 and retain or suppress the output accordingly, and density off the model and outside the mask sphere stays in the display; fractional reconstruction; symmetry trailing handoff: a turned C2 map forces a pose-frame change, the full symmetric reconstruction replaces the old chain, and the next fractional map matches a clean restart in the transformed frame, while the surviving old-frame chain (the negative control) gives another map; a next stage that does not trail leaves no chain; fraction dose export: reconstructions of motion-model frame fractions written to a dose-series manifest, refused for a missing dose or changed state membership; dose filter3D: `dose_filter3D` on a reconstructed fraction dose series; wave reconstruction: a phantom imaged by multislice at 100 kV and reconstructed by `reconstruct3D_wave` with Rytov, which must beat its flat start and the opposite curvature sign against the truth beyond the curvature limit (about five minutes); volume programs: `symaxis_search` aligns a turned D2 phantom to a map invariant under D2, `dock_volpair` docks a turned and shifted copy back, `centervol` brings a displaced phantom's centre of mass back within a voxel (each with the unmoved input as its control) |
 | `lib_cart_align3D` | library | pose 1JYX recovery: 1 000 simulated 1JYX particles perturbed by 10 degrees and 2 pixels (inside the 15° rotation bound), refined by the Cartesian 3D strategy (`strategy3D_cont`) under `objfun=cc` and `euclid` at 8 and 4 A, gated on the ground-truth orientations |
-| `lib_polar_matching` | library | fill tiles matrix: the dense table's tile fill with the stand-in device (the polar calculator's port implemented on the host) against its block fill, byte for byte, at one, two and four states, tile capacities 1, 7 and a whole half, one thread and a team of four; with a usable GPU the tile fill on it, repeatable and identical at one thread and the team. The fast gate keeps one case (`fill tiles` in `unit_pftc_align2D3D`) |
+| `lib_polar_matching` | library | fill tiles matrix: the dense table's tile fill with the stand-in device (the polar calculator's port implemented on the host, its dense rows and its joint in-plane screen) against its block fill, byte for byte, at one, two and four states, tile capacities 1, 7 and a whole half, one thread and a team of four; the joint in-plane screen through the port against the host's rows, bit for bit, at one, two and four states; with a usable GPU the tile fill on it, repeatable and identical at one thread and the team, its widths within 1e-3 pixels of the CPU fill's. The fast gate keeps one case (`fill tiles` in `unit_pftc_align2D3D`) |
 | `lib_heterogeneity` | library | flex PCA two-state phantom, flex PCA deconvolution 20k (20 000 particles), flex coupled operator 64 (the coupled operator and the model gather at box 64), flex coupled solve sweep |
 | `lib_single` | library | pdb2mrc coverage of the built-in molecular models; density particles (the full fit of rendered nanoparticles with known and measured transfer, uniform and varying widths, noise, profile recovery and repeat/thread identity); prep4tracking (batched tracking images, metadata and original-input preservation) |
 | `lib_stream` | library | optics assignment, picking references, pick and extract, and solve 3D reference docking |
@@ -163,13 +163,16 @@ timings, work counts and pose errors, no thresholds; owner decision
 `doc/implementation_notes/planned/envfsc_mask_corrected_fsc.md`),
 `polar_matching_bench` (on synthetic polar data at production sizes: the
 layouts of the dense probability table's euclid scoring, production's cc
-scoring, and with `suite=shiftmap` the dense fill's screen and window shift
-maps; with `suite=rows` the screen as rows of shifted particles against the maps on
-the same pools of 16, 64, 80 and 256 references (thread-seconds of both forms
+scoring, and with `suite=shiftmap` the dense fill's joint in-plane screen and window shift
+maps; with `suite=rows` the joint in-plane screen as rows of shifted particles against the maps on
+the same candidate pools of 16, 64, 80 and 256 references (thread-seconds of both forms
 interleaved; the agreement at whole direction steps, the team identity and the
 refinement's outcome under either screen, each written with its bound from the plan
 and whether it passed to `polar_rows_check.tsv`, without failing the run;
-`doc/implementation_notes/planned/polar_shift_rows_and_patch.md`); timings and
+`doc/implementation_notes/planned/polar_shift_rows_and_patch.md`); with `suite=mlx`
+the polar calculator's device against the host on the dense rows (`polar_mlx_check.tsv`) and
+on the joint in-plane screen with the refinement's outcome under either form of it (`polar_mlx_joint_inpl_screen_check.tsv`),
+failing the run on any rule of `doc/policies/mlx_backend_policy.md`, section 6; timings and
 identity checks, including a dump of the production kernels'
 distance vectors for comparing builds, no thresholds; for `suite=block_prod`,
 `suite=shiftmap` and `suite=rows`, `fftw_plans=measure|estimate` selects the fixed-seed FFTW
@@ -774,6 +777,12 @@ Before asking for a build:
   every thread a copy of such a variable, so what the construct writes to it is lost without a message;
   `class(T), allocatable` is shared (section 4.6). The fast gate runs it on every build, after checking that
   it still finds its own planted cases.
+- `python3 scripts/simple_check.py mlx_seam` — the seam between host code and MLX code
+  (`doc/policies/mlx_backend_policy.md`, section 4): `USE_MLX` tested only in factories and in the look at the
+  node, `use mlxf` only in device folders and the look, a device folder imported only inside it and by its
+  class's factory, a device file importing no host class and no matrix product of the library, a port importing
+  kinds only, no `_mlx` name in host code. The fast gate runs it on every build, after checking that it still
+  finds its own planted cases.
 - `python3 scripts/simple_check.py comment_refs` — no comment of a Fortran source refers to another document
   (a `doc/` path, a `.md` name, a numbered decision, ruling, section or phase, a plan, a named policy or note,
   a review); strings and code are not read. The fast gate runs it on every build, after checking that it

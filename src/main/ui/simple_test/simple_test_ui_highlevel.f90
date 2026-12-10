@@ -341,13 +341,13 @@ contains
             &'the state and geom candidates at 5000 directions, C1 and D2, 1 and 2 states unless given, nthr x 50 '//&
             &'particles unless given, scored per pair and by the block kernel''s paths at nthr and one thread; rows to '//&
             &'./polar_neigh_bench.tsv and ./polar_neigh_check.tsv), or the shift maps (shiftmap: the dense fill''s '//&
-            &'window and screen maps, 16 candidates per particle, each map''s mode and physical width, at 2500 '//&
+            &'window and joint in-plane screen maps, 16 candidates per particle, each map''s mode and physical width, at 2500 '//&
             &'directions and 4 states unless given; rows to ./polar_shiftmap_bench.tsv, one-thread results of 64 '//&
             &'particles to ./polar_shiftmap_identity_*.bin for comparing builds under fftw_plans=estimate), or the '//&
-            &'rows of shifted particles against the maps (rows: both screens on the same pools of 16, 64, 80 and 256 '//&
+            &'rows of shifted particles against the maps (rows: both screens on the same candidate pools of 16, 64, 80 and 256 '//&
             &'references, both maps, interleaved per team, at 2500 directions and 1 and 4 states unless given; the '//&
             &'agreement at whole direction steps, the team identity and the refinement''s outcome under either '//&
-            &'screen at the pool of 80; rows to ./polar_rows_bench.tsv and ./polar_rows_check.tsv), or the dense '//&
+            &'joint in-plane screen at the candidate pool of 80; rows to ./polar_rows_bench.tsv and ./polar_rows_check.tsv), or the dense '//&
             &'rows on the GPU (mlx: the calculator''s device against the block kernel on the same pairs, 256 particles '//&
             &'unless given; the agreement, the changed draws, repeatability and independence of the tile; rows to '//&
             &'./polar_mlx_check.tsv; needs a build with MLX and a usable GPU); list '//&

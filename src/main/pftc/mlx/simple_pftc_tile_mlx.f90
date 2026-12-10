@@ -3,18 +3,21 @@
 ! last one padded with zero particles), uploads them and evaluates every engine tile against every reference tile
 ! that holds a reference asked for, one product at a time, which is what the tile's capacity counted
 ! (pftc_device_mlx's tile_capacity); a collect copies each pair's drawn distance, drawn rotation and row minimum out. A pair's value depends on its place in
-! its engine tile only. A submit resets MLX's peak memory and the collect records it in the pass's traffic, so
-! that the pass's peak is the largest of any one tile.
+! its engine tile only. The joint in-plane screen's submit cuts the candidate pairs into chunks of one map that fit the budget's tile
+! and evaluates them one at a time; its collect copies each pair's mode and width out. A submit resets MLX's peak
+! memory and its collect records it in the pass's traffic, so that the pass's peak is the largest of any one step.
 module simple_pftc_tile_mlx
-use, intrinsic :: iso_fortran_env, only: int32, int64, real32, real64
-use mlxf,                          only: mlx_array, mlx_from, mlx_to, mlx_slice, mlx_eval, mlx_peak_memory, mlx_active_memory, &
+use, intrinsic :: iso_fortran_env,     only: int32, int64, real32, real64
+use mlxf,                              only: mlx_array, mlx_from, mlx_to, mlx_slice, mlx_eval, mlx_peak_memory, mlx_active_memory, &
     &mlx_reset_peak_memory, mlx_last_error, reshape
-use simple_defs_pftc,              only: REF_EVEN, REF_ODD
-use simple_error,                  only: simple_exception
-use simple_pftc_device,            only: pftc_tile
-use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_PTCLS, GPU_SENT_VARIATES, GPU_FETCHED_DENSE
-use simple_pftc_refs_mlx,          only: pftc_refs_mlx, REFS_TILE
-use simple_pftc_rows_mlx,          only: pftc_rows_mlx, ROWS_TILE
+use simple_defs_pftc,                  only: REF_EVEN, REF_ODD
+use simple_error,                      only: simple_exception
+use simple_pftc_device,                only: pftc_tile
+use simple_gpu_traffic,                only: gpu_traffic, GPU_SENT_PTCLS, GPU_SENT_PAIRS, GPU_SENT_VARIATES, GPU_FETCHED_DENSE,&
+    &GPU_FETCHED_JOINT_INPL_SCREEN
+use simple_pftc_refs_mlx,              only: pftc_refs_mlx, REFS_TILE
+use simple_pftc_rows_mlx,              only: pftc_rows_mlx, ROWS_TILE
+use simple_pftc_joint_inpl_screen_mlx, only: pftc_joint_inpl_screen_mlx
 implicit none
 
 public :: pftc_tile_mlx
@@ -23,39 +26,54 @@ private
 
 type, extends(pftc_tile) :: pftc_tile_mlx
     private
-    type(pftc_refs_mlx), pointer     :: refs    => null() !< the device's resident references
-    type(pftc_rows_mlx), pointer     :: rows    => null() !< the device's engine of the dense rows
-    type(gpu_traffic),   pointer     :: traffic => null() !< the pass's counters
-    type(mlx_array),     allocatable :: dists(:,:), irots(:,:), dmins(:,:) !< the results of each reference tile by engine tile (REFS_TILE, ROWS_TILE)
-    integer,             allocatable :: irefs(:)          !< the references asked for
-    logical,             allocatable :: needed(:)         !< the reference tiles that hold one of them: the others are not scored
-    integer                          :: ihalf  = 1
-    integer                          :: nptcls = 0
-    integer                          :: rpad   = 0, bpad = 0
+    type(pftc_refs_mlx),              pointer     :: refs              => null()            !< the device's resident references
+    type(pftc_rows_mlx),              pointer     :: rows              => null()            !< the device's engine of the dense rows
+    type(pftc_joint_inpl_screen_mlx), pointer     :: joint_inpl_screen => null()            !< and of the joint in-plane screen
+    type(gpu_traffic),                pointer     :: traffic           => null()            !< the pass's counters
+    type(mlx_array),                  allocatable :: dists(:,:), irots(:,:), dmins(:,:)     !< the results of each reference tile by engine tile (REFS_TILE, ROWS_TILE)
+    integer,                          allocatable :: irefs(:)                               !< the references asked for
+    logical,                          allocatable :: needed(:)                              !< the reference tiles that hold one of them: the others are not scored
+    type(mlx_array),                  allocatable :: smode(:), sirot(:), sloss(:), ssdev(:) !< the joint in-plane screen's results by chunk
+    integer,                          allocatable :: sorder(:)                              !< the screened pairs by chunk: each chunk's pairs of one map in turn
+    integer,                          allocatable :: sfirst(:), snp(:), smap(:)             !< a chunk's first place in sorder, its pairs and its map
+    real(real32),                     allocatable :: sxys(:,:,:,:)                          !< each map's copy shifts in the reference's frame at every rotation
+    integer(int64)                                :: room   = 0_int64                       !< the budget's tile: a joint in-plane screen chunk is cut to it
+    integer                                       :: ihalf  = 1
+    integer                                       :: nptcls = 0
+    integer                                       :: npairs = -1                            !< the screened pairs (-1: none submitted)
+    integer                                       :: rpad   = 0, bpad = 0
   contains
     procedure :: new
     procedure :: scores_against
     procedure :: submit_rows
     procedure :: collect_rows
+    procedure :: submit_joint_inpl_screen
+    procedure :: collect_joint_inpl_screen
     procedure :: kill
     procedure, private :: release_results
+    procedure, private :: release_joint_inpl_screen
     procedure, private :: assign_tile
     generic            :: assignment(=) => assign_tile
 end type pftc_tile_mlx
 
 contains
 
-    subroutine new( self, refs, rows, traffic, l_even )
-        class(pftc_tile_mlx),         intent(inout) :: self
-        type(pftc_refs_mlx), pointer, intent(in)    :: refs
-        type(pftc_rows_mlx), pointer, intent(in)    :: rows
-        type(gpu_traffic),   pointer, intent(in)    :: traffic
-        logical,                      intent(in)    :: l_even
+    !> a tile of one half against the device's references and engines; room is the budget's tile in bytes
+    subroutine new( self, refs, rows, joint_inpl_screen, traffic, l_even, room )
+        class(pftc_tile_mlx),                      intent(inout) :: self
+        type(pftc_refs_mlx),              pointer, intent(in)    :: refs
+        type(pftc_rows_mlx),              pointer, intent(in)    :: rows
+        type(pftc_joint_inpl_screen_mlx), pointer, intent(in)    :: joint_inpl_screen
+        type(gpu_traffic),                pointer, intent(in)    :: traffic
+        logical,                                   intent(in)    :: l_even
+        integer(int64),                            intent(in)    :: room
         call self%kill
         self%refs    => refs
         self%rows    => rows
+        self%joint_inpl_screen  => joint_inpl_screen
         self%traffic => traffic
         self%ihalf   = merge(REF_EVEN, REF_ODD, l_even)
+        self%room    = room
     end subroutine new
 
     !> whether the tile was opened against these resident references
@@ -208,6 +226,210 @@ contains
         call self%release_results
     end subroutine collect_rows
 
+    !> The candidate pairs, a map at a time, in chunks that fit the budget's tile: a chunk's particles' copies, each
+    !! pair's labels and parameters uploaded, its rows summed, transformed and reduced, and the chunk evaluated before
+    !! the next one is made, which is what chunk_bytes counted
+    subroutine submit_joint_inpl_screen( self, nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, pftsz, ncopies,&
+        &copy0, copies, nsh_max, nmaps, nshs, geo, nrots, xys )
+        class(pftc_tile_mlx), intent(inout) :: self
+        integer,              intent(in)    :: nptcls, npairs, nkb, pftsz, ncopies, nsh_max, nmaps, nrots
+        integer,              intent(in)    :: iptcls(nptcls), imaps(nptcls), copy0(nptcls), pair_ptcl(npairs), irefs(npairs)
+        integer,              intent(in)    :: nshs(nmaps)
+        real,                 intent(in)    :: rnorms(nptcls), geo(5,nsh_max,nmaps), xys(2,nrots,nsh_max,nmaps)
+        double precision,     intent(in)    :: temps(3,nptcls)
+        complex,              intent(in)    :: copies(2*nkb,pftsz+1,ncopies)
+        real(real32),   allocatable :: cp(:,:,:,:), pw(:), pt(:), pp(:), ph(:)
+        integer(int32), allocatable :: gq0(:), gnp(:), gc0(:), pref(:)
+        integer,        allocatable :: firstc(:), mapc(:), npc(:)
+        type(mlx_array) :: g, acp, agq0, agnp, agc0, apref, apw, apt, app, aph, agm
+        character(len=:), allocatable :: failure
+        integer :: imap, q, j, nc, c, np, ncp, nsh, b, bprev, m, p, k, st, ncalls, jfirst, ng
+        if( .not. associated(self%refs) ) THROW_HARD('the tile was not opened; pftc_tile_mlx%submit_joint_inpl_screen')
+        if( pftsz /= self%refs%get_pftsz() ) THROW_HARD('the copies do not match the references on the device; pftc_tile_mlx%submit_joint_inpl_screen')
+        if( nkb > self%refs%get_nk() .or. nkb < 1 ) THROW_HARD('the copies'' band is not the references''; pftc_tile_mlx%submit_joint_inpl_screen')
+        if( nrots /= 2 * pftsz ) THROW_HARD('the rotations are not the references''; pftc_tile_mlx%submit_joint_inpl_screen')
+        if( npairs > 0 )then
+            if( minval(irefs) < 1 .or. maxval(irefs) > self%refs%get_nrefs() ) THROW_HARD('a reference the device does not hold; pftc_tile_mlx%submit_joint_inpl_screen')
+        endif
+        call self%release_joint_inpl_screen
+        self%npairs = npairs
+        self%sxys   = xys
+        ! the pairs a map at a time, in submitted order, and the chunks they are cut into
+        allocate(self%sorder(npairs), firstc(npairs+nmaps), mapc(npairs+nmaps), npc(npairs+nmaps))
+        j  = 0
+        nc = 0
+        do imap = 1, nmaps
+            jfirst = j + 1
+            do q = 1, npairs
+                if( imaps(pair_ptcl(q)) == imap )then
+                    j = j + 1
+                    self%sorder(j) = q
+                endif
+            end do
+            if( j < jfirst ) cycle
+            nsh   = nshs(imap)
+            np    = 0
+            ncp   = 0
+            bprev = 0
+            do q = jfirst, j
+                b = pair_ptcl(self%sorder(q))
+                ! the results of the chunks before stay on the device until the collect
+                if( np > 0 )then
+                    if( self%joint_inpl_screen%chunk_bytes(np+1, nsh, (ncp+merge(0, nsh, b == bprev))/nsh,&
+                        &ncp+merge(0, nsh, b == bprev), nkb) + 16_int64 * int(q-1, int64) > self%room )then
+                        npc(nc) = np
+                        np      = 0
+                        ncp     = 0
+                        bprev   = 0
+                    endif
+                endif
+                if( np == 0 )then
+                    if( self%joint_inpl_screen%chunk_bytes(1, nsh, 1, nsh, nkb) + 16_int64 * int(q-1, int64) > self%room )then
+                        THROW_HARD('one pair of the joint in-plane screen does not fit the budget''s tile; pftc_tile_mlx%submit_joint_inpl_screen')
+                    endif
+                    nc         = nc + 1
+                    firstc(nc) = q
+                    mapc(nc)   = imap
+                endif
+                if( b /= bprev ) ncp = ncp + nsh
+                np    = np + 1
+                bprev = b
+            end do
+            npc(nc) = np
+        end do
+        if( j /= npairs ) THROW_HARD('a pair of a particle on no map of the tile; pftc_tile_mlx%submit_joint_inpl_screen')
+        self%sfirst = firstc(1:nc)
+        self%snp    = npc(1:nc)
+        self%smap   = mapc(1:nc)
+        allocate(self%smode(nc), self%sirot(nc), self%sloss(nc), self%ssdev(nc))
+        ! MLX's peak from here to the collect is the joint in-plane screen's
+        call mlx_reset_peak_memory()
+        g      = self%refs%half(self%ihalf)
+        ncalls = 2
+        do c = 1, nc
+            imap = self%smap(c)
+            nsh  = nshs(imap)
+            np   = self%snp(c)
+            ! the chunk's particles' copies, each once, and its pairs grouped by particle
+            ncp = 0
+            ng  = 0
+            bprev = 0
+            do q = self%sfirst(c), self%sfirst(c) + np - 1
+                b = pair_ptcl(self%sorder(q))
+                if( b /= bprev )then
+                    ncp = ncp + nsh
+                    ng  = ng + 1
+                endif
+                bprev = b
+            end do
+            allocate(cp(2,2*nkb,ncp,pftsz+1), gq0(ng), gnp(ng), gc0(ng), pref(np), pw(np), pt(np), pp(np), ph(np))
+            ng    = 0
+            bprev = 0
+            do j = 1, np
+                q = self%sorder(self%sfirst(c) + j - 1)
+                b = pair_ptcl(q)
+                if( b /= bprev )then
+                    ng      = ng + 1
+                    gq0(ng) = int(j - 1, int32)
+                    gnp(ng) = 0_int32
+                    gc0(ng) = int((ng - 1) * nsh, int32)
+                    !$omp parallel do default(shared) private(m,p,k) proc_bind(close) schedule(static)
+                    do p = 1, pftsz + 1
+                        do m = 1, nsh
+                            do k = 1, 2*nkb
+                                cp(1,k,(ng-1)*nsh+m,p) = real(copies(k,p,copy0(b)+m), real32)
+                                cp(2,k,(ng-1)*nsh+m,p) = aimag(copies(k,p,copy0(b)+m))
+                            end do
+                        end do
+                    end do
+                    !$omp end parallel do
+                endif
+                bprev   = b
+                gnp(ng) = gnp(ng) + 1_int32
+                pref(j) = int(irefs(q) - 1, int32)
+                ! the transform on the device is normalised by the rotations: the host's normalisation times them
+                pw(j)   = rnorms(b) * real(nrots, real32)
+                pt(j)   = real(temps(1,b), real32)
+                pp(j)   = real(temps(2,b), real32)
+                ph(j)   = real(temps(3,b), real32)
+            end do
+            acp   = mlx_from(cp)
+            agq0  = mlx_from(gq0)
+            agnp  = mlx_from(gnp)
+            agc0  = mlx_from(gc0)
+            apref = mlx_from(pref)
+            apw   = mlx_from(pw)
+            apt   = mlx_from(pt)
+            app   = mlx_from(pp)
+            aph   = mlx_from(ph)
+            agm   = mlx_from(geo(:,1:nsh,imap))
+            call self%traffic%add_sent(GPU_SENT_PTCLS, 4_int64 * size(cp, kind=int64))
+            call self%traffic%add_sent(GPU_SENT_PAIRS, 20_int64 * int(np, int64) + 12_int64 * int(ng, int64) +&
+                &20_int64 * int(nsh, int64))
+            call self%joint_inpl_screen%joint_inpl_screen(np, nsh, ng, int(maxval(gnp)), acp, agq0, agnp, agc0, apref, g, apw, apt, app, aph, agm,&
+                &self%smode(c), self%sirot(c), self%sloss(c), self%ssdev(c), st)
+            deallocate(cp, gq0, gnp, gc0, pref, pw, pt, pp, ph)
+            ! one chunk in evaluation at a time: what chunk_bytes counted
+            if( st == 0 ) call mlx_eval([self%smode(c), self%sirot(c), self%sloss(c), self%ssdev(c)], status=st)
+            if( st /= 0 )then
+                ! the route is taken: a joint in-plane screen that fails after the load's trial stops the pass, with the library's reason
+                failure = 'the joint in-plane screen failed on a submitted tile: '//mlx_last_error()
+                THROW_HARD(failure)
+            endif
+            call acp%kill()
+            call agq0%kill()
+            call agnp%kill()
+            call agc0%kill()
+            call apref%kill()
+            call apw%kill()
+            call apt%kill()
+            call app%kill()
+            call aph%kill()
+            call agm%kill()
+            ncalls = ncalls + 30
+        end do
+        call g%kill()
+        call self%traffic%called(ncalls)
+        deallocate(firstc, mapc, npc)
+    end subroutine submit_joint_inpl_screen
+
+    subroutine collect_joint_inpl_screen( self, npairs, irots, xys, losses, sdevs )
+        class(pftc_tile_mlx), intent(inout) :: self
+        integer,              intent(in)    :: npairs
+        integer,              intent(out)   :: irots(npairs)
+        real,                 intent(out)   :: xys(2,npairs), losses(npairs), sdevs(npairs)
+        integer(int32), allocatable :: mo(:), ir(:)
+        real(real32),   allocatable :: lo(:), sd(:)
+        integer :: c, j, q, np
+        if( npairs /= self%npairs ) THROW_HARD('not the pairs that were screened; pftc_tile_mlx%collect_joint_inpl_screen')
+        do c = 1, size(self%snp)
+            np = self%snp(c)
+            allocate(mo(np), ir(np), lo(np), sd(np))
+            call mlx_to(mo, self%smode(c))
+            call mlx_to(ir, self%sirot(c))
+            call mlx_to(lo, self%sloss(c))
+            call mlx_to(sd, self%ssdev(c))
+            do j = 1, np
+                q = self%sorder(self%sfirst(c) + j - 1)
+                irots(q)  = 0
+                xys(:,q)  = 0.
+                losses(q) = lo(j)
+                sdevs(q)  = sd(j)
+                ! a pair without a finite loss comes back without a rotation
+                if( mo(j) < 1 .or. ir(j) < 1 ) cycle
+                irots(q) = ir(j)
+                xys(:,q) = self%sxys(:,ir(j),mo(j),self%smap(c))
+            end do
+            call self%traffic%add_fetched(GPU_FETCHED_JOINT_INPL_SCREEN, 16_int64 * int(np, int64))
+            deallocate(mo, ir, lo, sd)
+        end do
+        call self%traffic%called(4 * size(self%snp))
+        ! the joint in-plane screen's peak (the pass keeps the largest) and what MLX holds with its results still on the device
+        call self%traffic%note_memory(mlx_peak_memory(), mlx_active_memory())
+        call self%traffic%called(2)
+        call self%release_joint_inpl_screen
+    end subroutine collect_joint_inpl_screen
+
     !> A tile is the device's state of one submit and is never copied: the defined assignment the library's binding
     !! contract asks of a type with allocatable handle components refuses (the port's state of the tile, its
     !! generation and step, could not be copied with it)
@@ -232,14 +454,36 @@ contains
         deallocate(self%dists, self%irots, self%dmins)
     end subroutine release_results
 
+    !> the joint in-plane screen's results on the device and its bookkeeping
+    subroutine release_joint_inpl_screen( self )
+        class(pftc_tile_mlx), intent(inout) :: self
+        integer :: c
+        if( allocated(self%smode) )then
+            do c = 1, size(self%smode)
+                call self%smode(c)%kill()
+                call self%sirot(c)%kill()
+                call self%sloss(c)%kill()
+                call self%ssdev(c)%kill()
+            end do
+            deallocate(self%smode, self%sirot, self%sloss, self%ssdev)
+        endif
+        if( allocated(self%sorder) ) deallocate(self%sorder)
+        if( allocated(self%sfirst) ) deallocate(self%sfirst, self%snp, self%smap)
+        if( allocated(self%sxys)   ) deallocate(self%sxys)
+        self%npairs = -1
+    end subroutine release_joint_inpl_screen
+
     subroutine kill( self )
         class(pftc_tile_mlx), intent(inout) :: self
         call self%release_results
+        call self%release_joint_inpl_screen
         if( allocated(self%irefs)  ) deallocate(self%irefs)
         if( allocated(self%needed) ) deallocate(self%needed)
         self%refs    => null()
         self%rows    => null()
+        self%joint_inpl_screen  => null()
         self%traffic => null()
+        self%room    = 0_int64
         self%nptcls  = 0
         self%rpad    = 0
         self%bpad    = 0

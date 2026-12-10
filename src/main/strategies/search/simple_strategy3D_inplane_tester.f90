@@ -956,7 +956,7 @@ contains
         type(pftc_shsrch_grad) :: grad_lattice, grad_map
         real                   :: lims(2,2), cxy_l(3), cxy_m(3), xy_cell(2), step, loss
         real(dp)               :: prior_w
-        integer                :: irot_l, irot_m, nrots, inpl, nchecked, pdim(3), kfromto(2), pftsz, k, pp, kscreen, irho, ialpha
+        integer                :: irot_l, irot_m, nrots, inpl, nchecked, pdim(3), kfromto(2), pftsz, k, pp, k_joint_inpl_screen, irho, ialpha
         logical                :: l_cont_refined
         write(*,'(A)') 'test_map_initialised_refinement'
         call set_fixed_seed(20261101)
@@ -981,7 +981,7 @@ contains
         call b%pftc%assign_sigma2_noise(sigma2)
         call grad_lattice%new_alternating(b, lims, lims_init=lims, maxits=100, coarse_init=.true.)
         call grad_map%new_alternating(b, lims, lims_init=lims, maxits=100, coarse_init=.true.)
-        call b%pftc%setup_shiftmaps(3.d0, real(TRS, dp), real(TRS, dp), prior_w, kscreen)
+        call b%pftc%setup_shiftmaps(3.d0, real(TRS, dp), real(TRS, dp), prior_w, k_joint_inpl_screen)
         step = real(norm2(b%pftc%shiftmap_shift(SHIFTMAP_WINDOW, 2, 1) - b%pftc%shiftmap_shift(SHIFTMAP_WINDOW, 1, 1)))
         nchecked = 0
         do inpl = 1, nrots, max(1, nrots / 5)

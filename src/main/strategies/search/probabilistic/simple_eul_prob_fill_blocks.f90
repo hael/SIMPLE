@@ -1,8 +1,8 @@
-!@descr: the dense 3D table's fill on the CPU route: the loop over blocks of one half, a slot a thread
+!@descr: the dense 3D table's fill on the CPU route: the loop over blocks of one half, a slot and a particle's record a thread
 module simple_eul_prob_fill_blocks
 use omp_lib,              only: omp_get_max_threads, omp_get_thread_num, omp_get_wtime
 use simple_defs,          only: dp, nthr_glob
-use simple_eul_prob_fill, only: eul_prob_fill, eul_prob_slot
+use simple_eul_prob_fill, only: eul_prob_fill, eul_prob_slot, eul_prob_candidates
 use simple_eul_prob_tab,  only: eul_prob_tab
 use simple_polarft_calc,  only: PFTC_BLOCK_NB
 implicit none
@@ -13,9 +13,10 @@ private
 !> the CPU route: the fill's stages over blocks of one half, a block processed whole by one thread
 type, extends(eul_prob_fill) :: eul_prob_fill_blocks
     private
-    type(eul_prob_slot), allocatable :: slots(:)    !< a thread's slot
-    integer,             allocatable :: blocks(:,:) !< the batch's blocks: first and last position in the fill's order
-    integer                          :: nblocks = 0
+    type(eul_prob_slot),       allocatable :: slots(:)      !< a thread's slot
+    type(eul_prob_candidates), allocatable :: candidates(:) !< and the record of its particle
+    integer,                   allocatable :: blocks(:,:)   !< the batch's blocks: first and last position in the fill's order
+    integer                                :: nblocks = 0
   contains
     procedure          :: run
     procedure          :: route_name
@@ -44,10 +45,11 @@ contains
         l_doshift = tab%p_ptr%l_doshift
         l_map     = tab%p_ptr%l_centring
         call self%cut_blocks(i_first, i_last)
-        allocate(self%slots(nthr_glob))
+        allocate(self%slots(nthr_glob), self%candidates(nthr_glob))
         if( l_doshift .and. l_map )then
             do ithr = 1,nthr_glob
                 call self%new_slot(tab, self%slots(ithr))
+                call self%new_candidates(tab, self%candidates(ithr))
             enddo
         endif
         t_region = omp_get_wtime()
@@ -73,10 +75,11 @@ contains
             do b = 1,nb_loc
                 if( l_doshift )then
                     if( l_map )then
-                        call self%pool(tab, self%slots(ithr), i_b(b), iptcls_b(b), ithr, l_disk_b(b), l_prior_b(b))
-                        call self%screen(tab, self%slots(ithr), iptcls_b(b), ithr)
-                        call self%keep(tab, self%slots(ithr), ithr)
-                        call self%refine(tab, self%slots(ithr), i_b(b), iptcls_b(b), ithr, l_disk_b(b), b, ithr)
+                        call self%candidate_pool(tab, self%slots(ithr), self%candidates(ithr), i_b(b), iptcls_b(b), ithr, l_disk_b(b),&
+                            &l_prior_b(b))
+                        call self%joint_inpl_screen(tab, self%candidates(ithr), iptcls_b(b), ithr)
+                        call self%keep(tab, self%slots(ithr), self%candidates(ithr), ithr)
+                        call self%refine(tab, self%slots(ithr), self%candidates(ithr), i_b(b), iptcls_b(b), ithr, l_disk_b(b), b, ithr)
                     else
                         call self%refine_seeded(tab, i_b(b), iptcls_b(b), ithr, shift_seed_b(:,b))
                         call self%diagnose(tab, b, i_b(b), iptcls_b(b), ithr, shift_seed_b(2:3,b), l_bank_b(b))
@@ -127,6 +130,12 @@ contains
                 call self%slots(ithr)%kill
             enddo
             deallocate(self%slots)
+        endif
+        if( allocated(self%candidates) )then
+            do ithr = 1,size(self%candidates)
+                call self%candidates(ithr)%kill
+            enddo
+            deallocate(self%candidates)
         endif
         if( allocated(self%blocks) ) deallocate(self%blocks)
         self%nblocks = 0

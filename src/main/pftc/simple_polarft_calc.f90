@@ -10,18 +10,18 @@ implicit none
 public :: polarft_calc
 public :: vol_pad2ref_pfts_opt
 public :: shift_ptcl2ref, shift_ref2ptcl
-public :: SHERRSQ, SHIFTMAP_SCREEN, SHIFTMAP_WINDOW, NSHIFTMAPS
+public :: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, NSHIFTMAPS
 public :: PFTC_BLOCK_NB, PFTC_BLOCK_NR
 public :: run_all_polarft_shiftmap_tests, run_all_polarft_mirr_tests, run_all_polarft_shiftrows_tests
 private
 #include "simple_local_flags.inc"
 
 real,    parameter :: SHERRSQ = 0.00001 !< squared shift below which the memoised unshifted terms are used
-! the calculator's shift maps: the full band's, and the screen's over a coarser band and grid (the candidates' choice)
-integer, parameter :: SHIFTMAP_FULL = 1, SHIFTMAP_SCREEN = 2, SHIFTMAP_WINDOW = 3, NSHIFTMAPS = 3
+! the calculator's shift maps: the full band's, and the joint in-plane screen's over a coarser band and grid (the candidates' choice)
+integer, parameter :: SHIFTMAP_FULL = 1, SHIFTMAP_JOINT_INPL_SCREEN = 2, SHIFTMAP_WINDOW = 3, NSHIFTMAPS = 3
 ! the block kernel's product shape (score_block_posterior): at most NB particles of a block, NR references per tile
 integer, parameter :: PFTC_BLOCK_NB = 16, PFTC_BLOCK_NR = 32
-! a pooled pair's reduction over its rows: the tempered mode (log mass, copy, rotation, loss) and the physical
+! a candidate pair's reduction over its rows: the tempered mode (log mass, copy, rotation, loss) and the physical
 ! moments (the peak's log mass, the mass, its first moments and its second moment about the stored shift)
 integer, parameter :: SHIFTROWS_NACC = 9
 
@@ -204,7 +204,7 @@ type :: polarft_calc
     real(dp)                                   :: sm_setup_time = 0.d0
     integer(int64)                             :: sm_builds                 = 0, sm_reuses = 0
     type(c_ptr)                                :: plan_shiftmap(NSHIFTMAPS) = c_null_ptr !< the batched 2D transforms
-    ! the maps' screen as rows of shifted particles (simple_polarft_shiftrows.f90)
+    ! the maps' joint in-plane screen as rows of shifted particles (simple_polarft_shiftrows.f90)
     type(shiftrows_geom),          allocatable :: srgeom(:)             !< (NSHIFTMAPS), built by setup_shiftrows
     type(shiftrows_work),          allocatable :: srwork(:,:)           !< (team at new, NSHIFTMAPS)
     real(dp),                      allocatable :: sr_times(:,:)         !< copies, products, transforms, reductions
@@ -248,6 +248,8 @@ type :: polarft_calc
     procedure          :: open_tile
     procedure          :: submit_tile_rows
     procedure          :: collect_tile_rows
+    procedure          :: submit_tile_joint_inpl_screen
+    procedure          :: collect_tile_joint_inpl_screen
     procedure          :: reallocate_ptcls
     procedure          :: set_ref_pft
     procedure          :: set_ptcl_pft
@@ -378,7 +380,7 @@ type :: polarft_calc
     procedure          :: setup_shiftrows
     procedure, private :: kill_shiftrows
     procedure          :: shiftrows_copies
-    procedure          :: shiftrows_screen
+    procedure          :: shiftrows_joint_inpl_screen
     procedure          :: shiftrows_agreement
     procedure          :: get_shiftrows_profile
     ! ===== I/O: simple_polarft_ops_io.f90
@@ -447,6 +449,22 @@ interface
         real(sp),            intent(out)   :: dists(nrefs,nptcls), dmins(nrefs,nptcls)
         integer,             intent(out)   :: irots(nrefs,nptcls)
     end subroutine collect_tile_rows
+
+    module subroutine submit_tile_joint_inpl_screen( self, tile, nptcls, iptcls, imaps, temps, npairs, pair_ptcl, irefs )
+        class(polarft_calc), target, intent(inout) :: self
+        class(pftc_tile),            intent(inout) :: tile
+        integer,                     intent(in)    :: nptcls, npairs
+        integer,                     intent(in)    :: iptcls(nptcls), imaps(nptcls), pair_ptcl(npairs), irefs(npairs)
+        real(dp),                    intent(in)    :: temps(3,nptcls)
+    end subroutine submit_tile_joint_inpl_screen
+
+    module subroutine collect_tile_joint_inpl_screen( self, tile, npairs, irots, xys, losses, sdevs )
+        class(polarft_calc), intent(inout) :: self
+        class(pftc_tile),    intent(inout) :: tile
+        integer,             intent(in)    :: npairs
+        integer,             intent(out)   :: irots(npairs)
+        real(sp),            intent(out)   :: xys(2,npairs), losses(npairs), sdevs(npairs)
+    end subroutine collect_tile_joint_inpl_screen
 
     module subroutine reallocate_ptcls(self, nptcls, pinds)
         class(polarft_calc), intent(inout) :: self
@@ -1235,11 +1253,11 @@ interface
         integer,             intent(in)    :: nalpha, kstop
     end subroutine new_shiftmap
 
-    module subroutine setup_shiftmaps( self, sigma_px, radius_px, radius_win, prior_w, kscreen )
+    module subroutine setup_shiftmaps( self, sigma_px, radius_px, radius_win, prior_w, k_joint_inpl_screen )
         class(polarft_calc), intent(inout) :: self
         real(dp),            intent(in)    :: sigma_px, radius_px, radius_win
         real(dp),            intent(out)   :: prior_w
-        integer,             intent(out)   :: kscreen
+        integer,             intent(out)   :: k_joint_inpl_screen
     end subroutine setup_shiftmaps
 
     module subroutine kill_shiftmap( self )
@@ -1352,14 +1370,14 @@ interface
         integer,                     intent(in)    :: imap, iptcl
     end subroutine shiftrows_copies
 
-    module subroutine shiftrows_screen( self, imap, iptcl, nr, irefs, temp, prior_w, temp_phys, irot, xy, loss, sdev )
+    module subroutine shiftrows_joint_inpl_screen( self, imap, iptcl, nr, irefs, temp, prior_w, temp_phys, irot, xy, loss, sdev )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap, iptcl, nr
         integer,                     intent(in)    :: irefs(nr)
         real(dp),                    intent(in)    :: temp, prior_w, temp_phys
         integer,                     intent(out)   :: irot(nr)
         real(sp),                    intent(out)   :: xy(2,nr), loss(nr), sdev(nr)
-    end subroutine shiftrows_screen
+    end subroutine shiftrows_joint_inpl_screen
 
     module subroutine shiftrows_agreement( self, imap, iref, iptcl, maxdiff, ncells, nrots_coin )
         class(polarft_calc), target, intent(inout) :: self

@@ -1,5 +1,20 @@
 # The MLX backend, first class: the polar calculator's dense fill and shift screen on the GPU through mlx-fortran
 
+Names, 2026-12-10 (Hans: "joint_inpl_screen would be a more informative name", "candidate_pool would be better
+than just "pool" which is a term also used in the stream"): the code and the living documents now say *joint
+in-plane screen* for what this note calls the screen or the shift screen, and *candidate pool*, *candidates* and
+*candidate pairs* for its pool, its pooled references and its pooled pairs. This note keeps the words of its day.
+
+| In this note | In the code now |
+| --- | --- |
+| `submit_screen`, `collect_screen`, `submit_tile_screen`, `collect_tile_screen` | `submit_joint_inpl_screen`, `collect_joint_inpl_screen`, `submit_tile_joint_inpl_screen`, `collect_tile_joint_inpl_screen` |
+| `shiftrows_screen`, `SHIFTMAP_SCREEN`, `PFTC_SCREEN_CUT`, `SCREEN_QUANTILE`, `kscreen` | `shiftrows_joint_inpl_screen`, `SHIFTMAP_JOINT_INPL_SCREEN`, `PFTC_JOINT_INPL_SCREEN_CUT`, `JOINT_INPL_SCREEN_QUANTILE`, `k_joint_inpl_screen` |
+| `simple_pftc_screen_mlx.f90`, `pftc_screen_mlx`, kernels `simple_pftc_screen_sums` and `_reduce` | `simple_pftc_joint_inpl_screen_mlx.f90`, `pftc_joint_inpl_screen_mlx`, `simple_pftc_joint_inpl_screen_sums` and `_reduce` |
+| `TILE_SCREEN_SUBMITTED`, `TILE_SCREEN_COLLECTED`, `GPU_FETCHED_SCREEN` | `TILE_JOINT_INPL_SCREEN_SUBMITTED`, `TILE_JOINT_INPL_SCREEN_COLLECTED`, `GPU_FETCHED_JOINT_INPL_SCREEN` |
+| `eul_prob_pooled`, `screen_pool_size`, `npool`, `pool` | `eul_prob_candidates`, `candidate_pool_size`, `ncandidates`, `candidate_pool` |
+| suite `polar device screen`, `polar_mlx_screen_check.tsv`, map name `screen` in the bench's tables | suite `polar device joint inpl screen`, `polar_mlx_joint_inpl_screen_check.tsv`, map name `joint_inpl_screen` |
+| BENCH keys `fill screen submits (s)`, `GPU bytes fetched, screen results`, `GPU bytes sent, pooled pairs` | `fill joint screen submits (s)`, `GPU bytes fetched, joint screen results`, `GPU bytes sent, candidate pairs` |
+
 Status, 2026-12-08: the first unattended run (`mlx_backend_a`, on the M5, from SIMPLE `b7533c070` and
 mlx-fortran `c7f3058`) did Phases 0, 7 and 2 and stopped in Phase 3 at a tolerance of section 6, with the phase's
 code written. The maintainer read its diff the same day and ruled (decisions 44 to 50; Hans: "I rule as
@@ -2741,12 +2756,609 @@ The Linux tree was an export of master's head built under `~/agent_runs/mlx_linu
 (decision 56). This closes the gate "an OFF build with its fast gate on x86 Linux before a commit" for
 `8a9cb7f03`. Not run: any NVIDIA host (the next section), real data at this commit (Phase 10).
 
+### 2026-12-09, Phase 10, the base and the GPU route as it stands: done
+
+The third unattended run (`mlx_backend_c`), on the M5 Ultra. Paths below are under the run's directory
+`~/agent_runs/mlx_backend_c/`; `keep/` is its `scratch/keep/`, and `B/` the second run's directory
+`~/agent_runs/mlx_backend_b/` (read only). The phase measured and changed no code: the only file it edited is this
+note. Words used below: a *part* is one of the worker processes a distributed `solve3D` iteration starts (here 3
+parts of 10 threads unless said); the *dense table* is the probability table of `refine=prob`, whose *fill* scores
+every particle against every reference direction (the *score*, the stage the GPU route moves to the GPU) and then
+screens and refines the best few (the *screen* and the *searches*, still on the host's threads); *thread-seconds*
+add the time of every thread; the fill's *region* is the wall time of its parallel region; *bgal* is
+beta-galactosidase, *strep* streptavidin; *FSC 0.143* is the resolution, in Ångström, where the Fourier shell
+correlation of the two half maps falls to 0.143 (smaller is better).
+
+*In short:* master's head builds, passes its gates and repeats the second run's base; the GPU route as it stands
+passes the dense rows' verdict on both sets (bgal median 4.03 Å, strep 3.12 Å, no run outside the widened
+range); and the wall account answers the question of decision 54: on the dense iterations of bgal seed 1 the GPU
+route took 18.7 s off about 140 s of the iterations' wall time (13 %). The 52 to 55 s the fill's region loses is
+a sum over three parts that run at the same time, so at most a third of it can leave the wall; the slowest part
+loses 21.8 s of fill, gives back 4.0 s to the GPU's start-up, and the iteration's wall follows it. On a whole run
+that gain is smaller than the run-to-run spread of the stages the GPU route does not touch, which is why one run
+showed nothing.
+
+*Rulings applied here for the first time* (`spec/rulings.md`): R1 (the maintainer's checkout was only read, its
+`.deps/` copied without `mlx/`; the load recorded with every timing); R2 (every timed step waited for a one-minute
+load of at most 2.0, recorded in `run_info.txt` of each run and in the logs); R3 (the heads are the ones the
+entry "the base closed for the third run" names, so there was no log between them to read); R6 (`~/data`,
+`~/data2`, `~/src/mlx-fortran` and `B/` only read; mlx-fortran through `git archive`); R7 (this note's Progress is
+the only edit; its file table was compared with `spec/file_table.md`: the same rows); R8 (every run started with
+`env -u MLX_ENABLE_TF32`); R9 (the before-profile below is this run's reference, B's its control); R10 (the
+twenty `mlx=yes` runs were run once each, in seed order, interleaved with nothing; none failed).
+
+*The commits and the machine.* SIMPLE `8a9cb7f031435f46d3c85176290ba096773033ae`; the launch difference is this
+note only (the maintainer's update of decisions 54 to 58), so the base's code is the commit's. mlx-fortran
+`c7f3058bc7f3f06939d660983eff64b207eec831`, its checkout clean, exported to `keep/src_mlxf` and given to every
+build with MLX as `SIMPLE_MLXF_SOURCE_DIR`. Homebrew's MLX 0.32.4 and mlx-c 0.8.0; gfortran 16.2.0 (Homebrew
+GCC), CMake 4.5.1, Python 3.15.2, findent on the path; macOS 27.2.1 on the Apple M5 Ultra (30 cores, 96 GB).
+Load at the start 2.53; the maintainer's own processes were light throughout (the run's parts were the load).
+
+*The base builds and gates* (`keep/build_base*.logs/`, `keep/logs/quiet_gates_p10.log`), from one export of HEAD
+(`keep/src_base`): Release with MLX (`keep/build_base`), Release without MLX (`keep/build_base_off`) and Debug with
+MLX (`keep/build_base_debug`). No compiler warning in any; the linker's two lines about Homebrew's harfbuzz (GTK)
+in each, as at the earlier bases. The tree without MLX links no `libmlx`; the trees with it link Homebrew's
+`libmlxc`. The configure names no commit of the exported library (an export has no `.git`), as before.
+
+| Tree | Fast gate | `unit_pftc_align2D3D` in the gates (bound) | `gpu_route mlx=auto` | `gpu_route mlx=yes` | `lib_polar_matching` |
+| --- | --- | --- | --- | --- | --- |
+| Release with MLX | 15 of 15, four times | 11.29 and 11.29 s on a quiet machine; 11.97 and 11.57 s under the builds' load (12 s) | 134 assertions pass | 134 pass | 58 pass, 15.2 s |
+| Release without MLX | 15 of 15, four times | 11.10 and 11.02 s quiet; 11.75 and 11.34 s under load (12 s) | 89 pass, the CPU route | fails one of 88, the node test, as written | 42 pass, 11.3 s, the GPU fill skipped |
+| Debug with MLX | 15 of 15, twice | 34.29 s quiet; 36.06 s under load (40 s) | 134 pass | 134 pass | 58 pass, 49.4 s |
+
+The counts are the maintainer's of the same commit. `scripts/simple_check.py all` in the repository (the gates ran
+from the export, which has no `.git`): every check passes, `comment_refs` among them. `simple_exec
+prg=info_machine` of the base build (`keep/logs/info/info_machine_base.log`): Metal, `applegpu_g17d`, 96.0 GiB,
+largest buffer 58.3 GiB, working set 77.8 GiB, "usable: yes, custom kernels included", matrix products "reduced
+precision (the device's engines sum on their own)".
+
+*On the base build* (`keep/logs/chain_p10_checks.log`). `unit_pftc_align2D3D`: 18 groups, 8,237 assertions pass
+(`keep/bench/p10_unit_base`). `suite=fills` at one thread from the instrumented copy (`keep/src_base_dump`, B's
+15-line `keep/patches/fill_identity_dump.patch`, built as `keep/build_base_dump`): sixteen identity files in
+`keep/identity/base/fills_t1/`, each byte for byte the second run's base file (the commits between changed no
+result of the CPU fill); at 30 threads all 96 configurations give the one-thread entries (`keep/bench/p10_fills_t30`).
+`simulated_workflow suite=6vxx` at one thread, base against base: 183 files the same, none differing
+(`keep/identity/6vxx/cmp_base_a_b`); its 85 part records say "GPU library calls (look and pass): 0". Run
+`keep/identity/6vxx/base_a` is the base Phase 4 compares with.
+
+*The dense acceptance, read again* (section 6; suite `mlx` at 30 threads on the base build, the variable unset,
+started at a load of 1.27; `keep/bench/p10_mlx/polar_mlx_check.tsv`), beside the second run's final tree
+(`B/scratch/keep/bench/p9final_mlx`):
+
+| Rule of section 6 | Bound | This base | Second run |
+| --- | --- | --- | --- |
+| largest difference of a particle's row, relative to its largest distance | 2e-6 | 1.59e-7 to 1.60e-7 | the same values |
+| cells outside `1e-6 + 1e-6*abs(host)` (reported) | | 0 | 0 |
+| changed draws, at most twice the control's plus two | | 33 to 414 against 36 to 414 | the same counts |
+| changed draws, at most 10 in 10,000 pairs | 10 | 2.5 to 4.1 | the same |
+| invalid rows and entries agree in kind | 0 | 0 | 0 |
+| repeatability; a pair's row in tiles of two sizes | same bytes | same bytes | same bytes |
+| memory: MLX's peak less the resident references, at most the budget's tile | 1.07 GB | 0.235 to 0.254 GB | the same, 4 bytes less |
+
+All twelve half-cases pass. The block kernel 0.82 to 0.85 µs a pair at 30 threads, the device 0.13 to 0.19 µs;
+tile capacities 2,624 to 4,096 particles.
+
+*The before-profile* (section 6, ruling R9): `solve3D` on the base build on the CPU route, 3 parts of 10
+threads, the frozen set's commands on remapped copies of its inputs, one run at a time; all 21 runs exit 0
+(`keep/logs/chain_p10_real.log`, 11:47 to 15:25). Tools: B's, copied to `keep/tools/` with this run's paths
+(`run_real.sh` now takes the layout and an observer of the processes, `p10_tables.py` writes the tables below);
+each run's logs, `BENCH/`, `fill_by_iteration.tsv`, readout and final maps in
+`keep/real/build_base/<set>_s<seed>[_<tag>]/`; rows in `keep/real/runs.tsv` and `fills.tsv`; the tables in
+`keep/notes_p10_tables.md`. Columns as in Phase 8's table (the FSC columns the final half maps' direct FSC,
+the corrected one in brackets; thread-seconds the fill's seed, score and refinement over parts and iterations).
+
+| Set, seed | Wall s | FSC 0.143 Å (corrected) | FSC 0.5 Å | Iterations (dense) | Fill thread-s, run | Fill region s, run | Thread-s, dense | Region s, dense | Disk maps | Window maps | Second run: FSC 0.143, wall s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| bgal 1 | 322.3 | 4.03 (3.75) | 5.10 | 108 (41) | 2108.10 | 242.33 | 1666.70 | 186.76 | 800 | 409,730 | 4.03, 331.6 |
+| bgal 1 rep | 285.2 | 4.03 (3.75) | 5.10 | 100 (40) | 1945.81 | 223.56 | 1604.64 | 180.24 | 340 | 303,630 | 4.03, 301.7 |
+| bgal 2 | 278.8 | 4.03 (3.75) | 5.10 | 96 (37) | 1939.03 | 223.07 | 1612.49 | 181.55 | 200 | 288,510 | 4.03, 294.0 |
+| bgal 3 | 312.8 | 4.03 (3.75) | 5.02 | 103 (36) | 2005.71 | 231.17 | 1557.09 | 174.99 | 360 | 409,950 | 4.03, 301.1 |
+| bgal 4 | 283.6 | 4.03 (3.75) | 4.95 | 98 (35) | 1818.04 | 209.36 | 1434.25 | 161.37 | 540 | 349,100 | 4.03, 285.2 |
+| bgal 5 | 290.0 | 4.03 (3.75) | 4.73 | 98 (35) | 1923.50 | 221.22 | 1539.06 | 173.14 | 180 | 349,280 | 4.03, 290.7 |
+| bgal 6 | 318.0 | 4.53 (4.29) | 7.77 | 103 (39) | 2120.02 | 244.43 | 1713.94 | 192.49 | 443 | 364,340 | 4.47, 328.7 |
+| bgal 7 | 257.7 | 4.03 (3.75) | 5.10 | 91 (32) | 1728.67 | 198.75 | 1397.56 | 157.07 | 700 | 288,260 | 4.03, 279.0 |
+| bgal 8 | 281.4 | 3.93 (3.75) | 5.10 | 98 (38) | 1919.23 | 219.77 | 1578.38 | 177.14 | 300 | 303,650 | 4.03, 300.1 |
+| bgal 9 | 281.4 | 4.03 (3.71) | 4.95 | 97 (35) | 1877.16 | 215.75 | 1518.95 | 170.64 | 180 | 334,090 | 4.03, 276.9 |
+| bgal 10 | 278.4 | 4.03 (3.75) | 6.40 | 95 (36) | 1878.35 | 215.93 | 1532.95 | 172.43 | 140 | 288,540 | 4.03, 274.1 |
+| strep 1 | 479.8 | 3.12 (2.74) | 3.52 | 91 (31) | 7939.17 | 920.29 | 7155.92 | 812.63 | 6508 | 997,660 | 3.12, 475.6 |
+| strep 2 | 433.2 | 3.12 (2.86) | 3.52 | 86 (30) | 7114.36 | 825.48 | 6477.56 | 737.96 | 5081 | 798,250 | 3.12, 446.3 |
+| strep 3 | 461.9 | 3.12 (2.74) | 3.52 | 90 (31) | 7582.33 | 879.57 | 6839.97 | 779.14 | 4641 | 948,540 | 3.12, 437.3 |
+| strep 4 | 447.9 | 3.12 (2.8) | 3.61 | 88 (31) | 7348.07 | 850.67 | 6678.12 | 759.86 | 3348 | 849,020 | 3.12, 455.2 |
+| strep 5 | 453.2 | 3.61 (3.19) | 4.04 | 88 (31) | 7653.24 | 883.09 | 7033.07 | 797.55 | 5163 | 848,400 | 3.12, 478.7 |
+| strep 6 | 558.1 | 3.12 (2.8) | 3.52 | 109 (43) | 9006.46 | 1045.40 | 7990.51 | 908.79 | 6597 | 1,297,880 | 3.12, 512.9 |
+| strep 7 | 434.9 | 3.12 (2.8) | 3.52 | 86 (31) | 7249.08 | 834.26 | 6652.34 | 752.59 | 3135 | 749,100 | 3.12, 439.5 |
+| strep 8 | 448.8 | 3.12 (2.8) | 3.61 | 88 (31) | 7347.66 | 848.72 | 6676.74 | 756.34 | 4687 | 848,370 | 3.05, 442.3 |
+| strep 9 | 467.9 | 3.52 (3.27) | 3.92 | 89 (31) | 7932.12 | 916.26 | 7274.05 | 827.01 | 4423 | 898,650 | 3.52, 486.1 |
+| strep 10 | 505.7 | 3.12 (2.8) | 3.52 | 100 (41) | 8277.40 | 959.95 | 7533.22 | 858.31 | 4437 | 948,740 | 3.12, 503.5 |
+
+The data stop is not met: every run counts disk and window maps (the `prob_neigh` stages make them) and screens
+by rows in its dense stages. The profile's ranges, which this phase's verdict and Phase 4's read: bgal 3.93 to
+4.53 Å (median 4.03; eight at 4.03, seed 8 at 3.93, seed 6 at 4.53), strep 3.12 to 3.61 Å (median 3.12; eight at
+3.12, seed 9 at 3.52, seed 5 at 3.61).
+
+*Against the second run's profile* (R9: listed, not judged). The medians are the same (4.03 and 3.12 Å). Seed by
+seed the resolutions are the same but for four: bgal 6 (4.53 here, 4.47 there) and 8 (3.93, 4.03); strep 5 (3.61,
+3.12) and 8 (3.12, 3.05). The poor seeds move: bgal 6 is poor in both; strep 9 is poor in both, strep 5 here only.
+Wall time: bgal median 282.5 s here (257.7 to 322.3), 292.4 there (274.1 to 331.6); strep 457.6 s here (433.2 to
+558.1), 465.4 there (437.3 to 512.9). As between the first two runs, two CPU profiles share their medians and
+differ in which seed is poor.
+
+*Does the CPU route repeat at a fixed seed in this layout? No, as before*: bgal seed 1 and its repeat end at the
+same FSC 0.143 (4.03 Å) after 108 and 100 iterations (41 and 40 dense).
+
+*The timing rule's two numbers at this base* (section 6, for Phase 4's key-off timing; written before any build
+of Phase 4 exists): from bgal seed 1 and its repeat the fill's thread-seconds over the run are 2,108.10 and
+1,945.81, its region's wall time 242.33 and 223.56 s. The bounds, the larger plus the difference: **2,270.39
+thread-seconds and 261.10 s**.
+
+*The GPU route as it stands* (`mlx=yes`, the same build, bgal then strep, seeds 1 to 10 in order, one at a time,
+nothing else of the run's on the machine, each started at a load of at most 2.0; 15:25 to 18:57). All twenty exit
+0. In every run every dense part record names the GPU route (`compute route: GPU (mlx=yes)`) and the tile fill,
+and the records are three a dense iteration: no part fell back to the CPU route. The memory rule (decision 48)
+passes in all twenty (each run's `gpu_summary.txt`).
+
+| Set, seed | Wall s | FSC 0.143 Å | FSC 0.5 Å | Iterations (dense) | Dense records, all GPU | Fill thread-s, run | Fill region s, run | Thread-s, dense | Region s, dense | MLX's peak less the references, largest GB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| bgal 1 | 300.8 | 4.03 | 4.73 | 107 (41) | 123 | 1548.77 | 184.69 | 1137.16 | 133.19 | 0.207 |
+| bgal 2 | 258.2 | 4.03 | 5.02 | 93 (37) | 111 | 1436.04 | 170.29 | 1137.63 | 132.13 | 0.188 |
+| bgal 3 | 279.3 | 4.03 | 5.10 | 98 (35) | 105 | 1439.60 | 171.34 | 1049.83 | 122.47 | 0.191 |
+| bgal 4 | 289.9 | 4.03 | 5.10 | 103 (40) | 120 | 1486.53 | 177.37 | 1096.04 | 128.40 | 0.270 |
+| bgal 5 | 272.5 | 4.03 | 5.02 | 98 (35) | 105 | 1425.59 | 170.34 | 1058.21 | 124.32 | 0.280 |
+| bgal 6 | 330.4 | 4.41 | 7.77 | 108 (39) | 117 | 1765.46 | 207.99 | 1293.67 | 148.80 | 0.263 |
+| bgal 7 | 290.0 | 4.03 | 5.10 | 103 (40) | 120 | 1498.89 | 178.31 | 1113.63 | 130.19 | 0.267 |
+| bgal 8 | 329.9 | 4.03 | 4.95 | 108 (38) | 114 | 1633.13 | 195.57 | 1123.46 | 130.74 | 0.203 |
+| bgal 9 | 305.0 | 4.03 | 5.10 | 105 (38) | 114 | 1517.20 | 181.47 | 1067.20 | 125.33 | 0.186 |
+| bgal 10 | 269.8 | 4.03 | 5.10 | 97 (34) | 102 | 1378.39 | 163.82 | 1002.95 | 116.84 | 0.194 |
+| strep 1 | 437.6 | 3.12 | 3.61 | 87 (31) | 93 | 7389.12 | 821.58 | 6751.42 | 734.94 | 0.228 |
+| strep 2 | 467.3 | 3.05 | 3.52 | 101 (44) | 132 | 7550.56 | 844.30 | 6869.83 | 751.45 | 0.230 |
+| strep 3 | 475.0 | 3.12 | 3.61 | 102 (44) | 132 | 7699.61 | 861.57 | 6986.32 | 764.31 | 0.230 |
+| strep 4 | 414.3 | 3.12 | 3.61 | 88 (30) | 90 | 6577.67 | 736.70 | 5867.15 | 638.85 | 0.229 |
+| strep 5 | 452.6 | 3.12 | 3.61 | 89 (31) | 93 | 7548.34 | 843.82 | 6834.89 | 747.25 | 0.229 |
+| strep 6 | 431.3 | 3.52 | 3.92 | 88 (31) | 93 | 7188.61 | 800.51 | 6568.23 | 715.12 | 0.229 |
+| strep 7 | 454.8 | 3.12 | 3.52 | 100 (43) | 129 | 7329.52 | 820.09 | 6659.42 | 729.43 | 0.229 |
+| strep 8 | 410.5 | 3.12 | 3.61 | 87 (31) | 93 | 6620.67 | 740.09 | 5984.65 | 653.27 | 0.229 |
+| strep 9 | 435.1 | 3.52 | 3.92 | 90 (31) | 93 | 7099.30 | 795.08 | 6401.10 | 699.51 | 0.228 |
+| strep 10 | 477.6 | 3.12 | 3.52 | 103 (44) | 132 | 7614.21 | 855.94 | 6865.42 | 753.54 | 0.229 |
+
+**The dense rows' verdict** (section 6, pre-registered; read once): one Fourier shell is the box's length in
+Ångström over the shell's index, the length taken from the runs' final FSC line (shell times resolution: 326.4 Å
+for bgal, 137.3 Å for strep).
+
+| Set | Before-profile range (shells) | Widened by one shell | GPU runs' FSC 0.143, seeds 1 to 10 | Median, inside the range? | Outside the widened range (at most one) | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| bgal | 3.93 to 4.53 Å (83 to 72) | 3.89 to 4.60 Å | 4.03, 4.03, 4.03, 4.03, 4.03, 4.41, 4.03, 4.03, 4.03, 4.03 | 4.03, yes | none | passes |
+| strep | 3.12 to 3.61 Å (44 to 38) | 3.05 to 3.71 Å | 3.12, 3.05, 3.12, 3.12, 3.12, 3.52, 3.12, 3.12, 3.52, 3.12 | 3.12, yes | none (seed 2 at 3.05 lies outside the range, inside the widened one) | passes |
+
+Decision 4's count is not read in this phase (the widths are the host's until Phase 4). The fill by dense stage,
+seed 1, CPU / its repeat / GPU (thread-seconds; region in seconds; `fill_by_iteration.tsv` of each run): bgal
+stage 3 (14 iterations) score 58.8 / 59.5 / 2.4, refinement 197.9 / 197.9 / 198.6, region 28.8 / 28.9 / 22.8;
+stage 4 (15) score 67.4 / 67.7 / 3.0, refinement 162.8 / 163.3 / 167.4, region 26.1 / 26.2 / 20.3; stage 5 (12, 11
+in the repeat) score 393.4 / 358.3 / 10.4, refinement 786.3 / 757.9 / 755.4, region 131.9 / 125.2 / 90.0. strep
+seed 1, CPU / GPU: stage 3 (4) score 45.6 / 2.0, refinement 1,087.7 / 1,099.5, region 128.9 / 116.1; stage 4 (15)
+177.0 / 6.8, 986.5 / 985.4, 134.4 / 111.5; stage 5 (12) 477.0 / 16.5, 4,382.1 / 4,641.2, 549.3 / 507.4. The score
+leaves the host on both sets; on strep the refinement (the screen and the searches) is 90 % of the CPU fill, so
+the GPU route's fill thread-seconds there are 7,300 against 7,600 on the CPU route.
+
+*The wall account* (section 6, its last paragraph). Four runs of bgal seed 1 at 3 parts of 10 threads, CPU, GPU,
+CPU, GPU, each in a fresh folder after the load had fallen to 2.0 (tags `acct_cpu1`, `acct_gpu1`, `acct_cpu2`,
+`acct_gpu2`; 18:57 to 19:35). Every number is taken from what a run leaves, nothing was instrumented: the whole
+wall from `time.txt`; the stages, the final reconstruction and the rest from `BENCH/SOLVE3D_BENCH.txt`; an
+iteration's wall and the master's own steps from `BENCH/REFINE3D_STRATEGY_BENCH.txt` (its total, and its
+`matcher/scheduler`, which is the time from the master's go to its seeing the last part's exit); inside the parts
+from `BENCH/REFINE3D_BENCH_PART*.txt` (the slowest part of each iteration, by its own total). The three GPU
+start-up items are the part record's own lines and lie inside its "reference preparation". A process observer
+(`keep/tools/proc_watch.py`, a `ps` of the machine every 0.1 s) gave the parts' process spans in three of the four
+runs (the first missed them; below): they agree with the parts' own records within the observer's 0.1 to 0.2 s, so
+the part's start-up before its record and its exit are below that resolution, and the item "outside the part's
+record" below (submission, process start and exit, the scheduler's 0.1 s poll) is measured as the difference of
+the master's wait and the slowest record. Tables: `keep/notes_p10_account.md` (`keep/tools/acct_tables.py`, on
+`keep/tools/wall_account.py`), the layouts' `keep/notes_p10_layouts.md`.
+
+The dense iterations (`refine=prob`; 41, 41, 40 and 41 of them), summed over the run, seconds:
+
+| Item | CPU 1 | CPU 2 | GPU 1 | GPU 2 | GPU less CPU, means |
+| --- | --- | --- | --- | --- | --- |
+| the iterations' wall (the master's total) | 139.87 | 139.69 | 118.63 | 123.63 | -18.65 |
+| the master's own steps (set-up and reprojection, sigma2 commit, assembly) | 39.14 | 39.11 | 37.50 | 39.03 | -0.86 |
+| the master waiting for the parts | 100.73 | 100.58 | 81.13 | 84.60 | -17.79 |
+| of it, outside the slowest part's record (submission, start, exit, poll) | 8.71 | 8.95 | 9.28 | 9.00 | +0.31 |
+| of it, the slowest part's record | 92.02 | 91.63 | 71.85 | 75.60 | -18.10 |
+| in that part: the particles' read and preparation | 3.86 | 3.70 | 3.55 | 3.66 | -0.17 |
+| in that part: the references' preparation | 1.62 | 1.54 | 5.39 | 5.73 | +3.98 |
+| of which the GPU's start-up: the look, the device, the references | 0 | 0 | 1.07, 0.37, 2.59 | 1.09, 0.42, 2.76 | +4.15 |
+| in that part: the fill (the table) | 70.89 | 70.62 | 47.80 | 50.09 | -21.81 |
+| in that part: assignment and search | 4.72 | 4.73 | 4.48 | 4.74 | -0.11 |
+| in that part: the partial reconstruction | 10.83 | 10.89 | 10.36 | 11.14 | -0.11 |
+| in that part: the rest of its record | 0.10 | 0.15 | 0.27 | 0.24 | +0.13 |
+| the fill's region, summed over the three parts | 188.38 | 187.84 | 130.53 | 136.63 | -54.53 |
+| the fill's thread-seconds, summed over the parts | 1,683.39 | 1,674.75 | 1,124.01 | 1,170.71 | -531.71 |
+| the parts' waiting for the slowest, summed over the parts | 24.86 | 24.85 | 13.99 | 14.91 | -10.41 |
+
+The whole run, seconds:
+
+| Item | CPU 1 | CPU 2 | GPU 1 | GPU 2 | GPU less CPU, means |
+| --- | --- | --- | --- | --- | --- |
+| the whole wall (`time.txt`) | 322.28 | 336.90 | 279.13 | 300.49 | -39.78 |
+| the dense iterations (above) | 139.87 | 139.69 | 118.63 | 123.63 | -18.65 |
+| the `prob_neigh` iterations (64, 65, 60, 64; no GPU route there) | 152.77 | 167.20 | 130.98 | 147.02 | -20.99 |
+| the stages' starts between iterations | 12.20 | 12.19 | 12.02 | 12.45 | +0.04 |
+| the final reconstruction | 16.79 | 17.18 | 16.85 | 16.75 | -0.18 |
+| the rest of `solve3D` | 0.55 | 0.55 | 0.55 | 0.55 | 0 |
+| final FSC 0.143 Å | 4.03 | 4.03 | 3.98 | 4.03 | |
+
+The items sum to the wall: an iteration's wall is the master's own steps plus its wait, the wait is the slowest
+part's record plus what lies outside it, and the record's items are the record's own (they cover 99.6 to 99.9 %
+of its total); the whole run's rows add to `time.txt` within 0.1 s. Nothing is left unaccounted beyond the 5 %
+the plan allows; the one item had by difference (outside the record, 0.21 to 0.23 s an iteration) is bounded by
+the observer as said above.
+
+The answer. Of the 54.5 s the fill's region lost on the GPU route on the dense iterations here (52 s in the second
+run's one pair), **18.7 s left the iterations' wall** (139.8 to 121.1 s, 13 %). The rest is held by
+arithmetic: the region's seconds are a sum over three parts that run at the same time, so a part's own loss is
+about 18 s, and the iteration waits for the slowest part, whose fill lost 21.8 s; the GPU's start-up, paid by
+every part in every dense iteration (the look at the node 0.03 s, the device 0.01 s, the references' upload 0.06
+to 0.07 s), gives back 4.2 s of it; the master's own steps, the particles' read and the reconstruction do not
+change (within 1 s); and the other two parts' fill savings shorten only their waiting for the slowest part (10.4 s
+less waiting, summed). On the whole run the GPU route was 39.8 s faster here, but 21.0 s of that fell in the
+`prob_neigh` iterations, which run on the CPU route under either key and differ by trajectory (60 to 65 of them)
+and run to run (the two CPU runs differ by 14.4 s there): the route's own gain, about 18.7 s a run, is smaller
+than the spread of a whole run's wall (bgal's ten CPU runs 258 to 322 s), which is why the second run's single
+pair showed nothing. The share left to the screen and the searches: in the GPU runs' slowest part the fill is 48
+to 50 s of a 72 to 76 s record, and its score is gone from it.
+
+*The reported timings at the three layouts* (section 6, numbers and not gates; bgal seed 1, one run a route at 1
+part of 10 threads and 6 of 5, the account's four runs at 3 of 10; `keep/notes_p10_layouts.md`). Start-up is the
+three GPU start-up lines summed over the dense part records, and its share is of those records' total time;
+bytes are means a part and dense iteration; the resident sets are the parts' peaks from their records.
+
+| Layout, route | Wall s | FSC 0.143 Å | Dense: fill thread-s | Dense: region s, summed over parts | GPU start-up s (share) | Sent a part-iteration: references, particles, variates MB | Fetched MB | MLX's peak, largest GB | A part's resident set, largest GB; summed over the parts | Budget a part, tile, cache cap |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 of 10, CPU | 454.6 | 4.03 | 1,220.8 | 138.6 | | | | | 4.22; 4.22 | |
+| 1 of 10, GPU | 382.9 | 4.03 | 838.1 | 95.9 | 2.71 (2.0 %) | 422, 97, 10.2 | 30.6 | 1.34 | 4.31; 4.31 | 73.8 GiB, 1.0 GiB, 72.8 GiB |
+| 3 of 10, CPU (two) | 322.3, 336.9 | 4.03, 4.03 | 1,683.4, 1,674.8 | 188.4, 187.8 | | | | | 3.91; 11.54 | |
+| 3 of 10, GPU (two) | 279.1, 300.5 | 3.98, 4.03 | 1,124.0, 1,170.7 | 130.5, 136.6 | 12.27, 12.94 (6.1 %) | 394 to 412, 32 to 33, 3.4 to 3.5 | 10.2 to 10.4 | 1.34 to 1.36 | 3.95; 11.74 | 21.9 GiB, 1.0 GiB, 20.9 GiB |
+| 6 of 5, CPU | 328.9 | 4.03 | 1,640.9 | 356.9 | | | | | 3.51; 20.87 | |
+| 6 of 5, GPU | 300.2 | 4.03 | 1,114.7 | 248.6 | 30.29 (7.8 %) | 428, 20, 2.1 | 6.2 | 1.42 | 3.51; 20.84 | 9.0 GiB, 1.0 GiB, 8.0 GiB |
+
+The bytes fetched for the screen and the pooled pairs sent are 0 on this route (the screen is on the host until
+Phase 4). MLX's cache at each stage's end is not in the records: they give the cap and MLX's active memory after
+the device's release (0 in every record). The memory rule passes at every layout. Every run here is one run, and
+a whole run's wall spreads by 20 % between seeds and by 5 % at one seed: the layouts' wall times are not a ranking.
+
+*Decisions taken under delegation.*
+1. **The base measured from an export.** The builds and runs are of `keep/src_base` (`git archive HEAD` plus the
+   maintainer's `.deps/` without `mlx/`), so nothing of the repository's working tree reached a base build; the
+   gates ran from the export, and the gate's static checks were run once more in the repository, which has the
+   `.git` some of them read.
+2. **The observer of the processes, and no fifth account run.** The parts of an iteration run detached from the
+   master (their parent is the system's), so the observer first watched only the master's descendants and saw no
+   part in `acct_cpu1`. It was corrected (it also takes a process whose command names the run's folder) before
+   `acct_gpu1` started. Since its spans agree with the part records within its resolution, nothing the account
+   uses depends on it, and `acct_cpu1` was not repeated.
+3. **The 3-of-10 timings are the account's four runs**, not two more runs.
+
+*Found, not fixed* (for the maintainer and Phase 4). The fast gate's entry `unit_pftc_align2D3D` is at 11.3 s
+of its 12 s bound on a quiet machine and near 12 s while builds run: Phase 4 adds a screen case only if it stays
+inside (decision 55). A part record's "startup/setup" reads 0.00 at this base: the GPU's start-up is timed inside
+"reference preparation". The exported library's commit is named nowhere (the configure and `info_machine` say
+"no commit recorded"), as at the earlier bases.
+
+*Exit.* Both commits, MLX's and mlx-c's versions and the compilers: above. The three trees build without a warning
+beyond the linker's two harfbuzz lines and pass their fast gates, `gpu_route` under both keys and
+`lib_polar_matching` with the maintainer's counts. The identity files (`keep/identity/base/fills_t1/`), the 6vxx
+base run (`keep/identity/6vxx/base_a`), the before-profile (`keep/real/`) and the timing rule's numbers (above) are
+kept under `keep/`. The dense rows' verdict is written with its twenty resolutions and passes on both sets. The
+wall account's tables and its paragraph: above. The rows of this note's file table and of `spec/file_table.md`:
+the same. File changed: this note (Progress) only. No job of the run is left running.
+
+### 2026-12-10, Phase 4, the screen as rows on the device: done
+
+The third run (`mlx_backend_c`), on the M5 Ultra, from Phase 10's base (SIMPLE `8a9cb7f03`, mlx-fortran `c7f3058`).
+Paths below are under `~/agent_runs/mlx_backend_c/`, `keep/` its `scratch/keep/`. The *screen* is the dense fill's
+stage that, for each pooled pair (a particle and one of the references its row at the stored shift ranks best),
+scores the particle's copies shifted to every point of the shift map's lattice against the reference at every
+in-plane rotation, and reduces those rows to the pair's mode (rotation, shift, loss) and the physical width of its
+shift; the stages after it (*keep*, the width budget in the pool's order, and *refine*, the searches in the cells)
+read those records. Until now the GPU route ran the screen on the host's threads; it now runs on the GPU.
+
+*In short:* the screen runs on the device behind the port's two new calls, with the host's rows as its definition;
+the key off is byte for byte Phase 10's base; the stand-in gives the block fill's table bit for bit with the screen
+through the port; the device's screen meets section 6's screen acceptance in every case; both real-data verdicts
+pass (bgal median 4.03 Å, strep 3.12 Å). On bgal the screen leaves the host's threads (the dense fill's
+thread-seconds fall from about 1,100 to about 820 a run) but the wall time does not move further than the dense rows
+moved it; on streptavidin, whose particles take the disk ten times as often, the dense fill's region falls by 16 to 27 %
+a seed and the runs' median wall by 10 % (400 against 445 s) against Phase 10's GPU route.
+
+*Rulings applied here for the first time:* none beyond Phase 10's; R10 is read below (the verdict's set was run
+once on the final tree; an earlier set on a tree with a memory-count defect was stopped at its third run, kept and
+not judged); R11 did not arise (the device's screen reproduces the host's rows inside the acceptance).
+
+*Read before the first edit* (written in the journal before the first edit; it enters Progress with this entry).
+- The host's screen, the definition (`simple_polarft_shiftrows.f90`). The copies: the origin's memoised terms, then
+  each radius past it in every direction of the map's lattice (nsh = 1 + (nrho-1) nalpha, in the particle's axes),
+  kept on the band's memo rows 1..nkb and nk+1..nk+nkb (kscreen = max(kfrom+1, kto/2)). A row: the conjugated sums
+  over the band of a copy with a reference (cgemm per bin), FFTW's inverse real transform, the loss 1 + out rnorm,
+  rnorm = 1/(the particle's weighted power over the band x 2 nrots), all single precision. A pair's reduction: the
+  mode is the largest of a copy's log measure less the prior times its squared radius less the temperature times its
+  row's least loss, the first copy and the first rotation of it; the physical mass with a running peak (a row 40 nats
+  below it adds nothing, a point 40 nats below its row's best weighs nothing; weights in single precision, sums in
+  double, the origin's row counted nalpha times); the width the spread of the copies' shifts, moments about the
+  origin in double. A pair returns its rotation, its shift in the reference's frame (the copy's shift turned by the
+  rotation), the mode's loss and the width; a pair with no finite loss in any row stops the run.
+- The toy's screen (mlx-fortran's `mlxf_toy_polarft_workspace_shiftrows.f90` and its glue) against the host's; the
+  host's form is the definition in each, and each is listed for the report's "For mlx-fortran": (1) copies made on
+  the device from the memo's bins by a float32 phase and an FFT round trip; (2) a lattice whose first radius may be
+  above zero; (3) the shells' weights on the references' side; (4) the loss as 1 - d/power with MLX's normalised
+  transform; (5) the mode in float32; (6) ties broken by radius, then rotation, then direction (host: radius,
+  direction, rotation); (7) one cut 40 nats below the pair's physical peak (host: a running peak per row and a cut
+  per point); (8) no dependence on the order of the rows; (9) the origin's weight as a multiplicity (the same);
+  (10) moments about the physical mode in float32 (the same variance); (11) widths for candidate pairs only, under a
+  cutoff computed beforehand; (12) no guard for a zero mass; (13) the frame turn in closed form in double; (14) a
+  temperature a pair; (15) no check of a pair without a finite loss; (16) outputs radius and direction; (17) one
+  parity a block. And the toy's rows use the library's matrix product, which SIMPLE's device code may not.
+- The rows' paths the screen follows: the calculator's tile calls with the ownership check (`pftc_device%owns`) and
+  the references' stamp; the trial at the load (`pftc_rows_mlx%prove`); the load's one-tile check and the capacity
+  counted from the budget; MLX's peak reset at a submit and recorded at its collect.
+- What `keep` replays after the device returns: each pooled pair's loss, rotation, shift and width in the pool's
+  order, with each state's budget of best losses.
+
+*What was built*, in the order of the phase's notes, each step gated before the next.
+1. *The port, the stand-in and the calculator.* `pftc_tile` gains `submit_screen` and `collect_screen` and two steps
+   after its rows (`simple_pftc_device.f90`). In host terms: the tile's particles (labels, maps, normalisations, the
+   mode's temperature, the map's prior weight, the physical temperature), the pooled pairs grouped by particle, the
+   host's own copies of each particle and the maps' geometry (each copy's log measure, log multiplicity, squared
+   radius and shift, and its shift in the reference's frame at every rotation); returned per pair: the rotation (0
+   for a pair without a finite loss), the shift, the loss, the width: what `shiftrows_screen` returns. The
+   calculator's `submit_tile_screen` and `collect_tile_screen` (`simple_polarft_tiles.f90`) check the device, the
+   tile's owner, its stamp, its step and the maps' set-up, gather the copies on the team with the host's own
+   `shiftrows_copies`, and turn a returned rotation of 0 into the host's stop. The stand-in's tile screens each
+   particle's pairs with the host's rows on the team. Gate: the stand-in's screen through the port equals the host's
+   rows bit for bit at one, two and four states, again and in tiles of one particle (`lib_polar_matching`, 18 new
+   assertions); the fast gate in the three trees.
+2. *The device's engine* `simple_pftc_screen_mlx.f90` (imported by the device and its tile only): a custom kernel
+   of the sums (a thread a block of 4 copies by 4 pairs of one particle and one bin, each sum over the band in a fixed
+   order with fused multiply-adds, the half spectrum's bins weighted 1, 2, ..., 2, 1), MLX's complex inverse transform
+   of the padded half spectrum, and a reduction kernel with a threadgroup of 64 threads a pair (the copies shared out,
+   then combined in a fixed order: the larger value, the first copy on a tie; compensated sums; the width's moments
+   about the physical peak's copy). Metal and CUDA sources of one text; no library matrix product. The tile cuts the
+   pairs a map at a time into chunks that fit the budget's tile and evaluates one chunk at a time; the device makes
+   the engine with the rows', counts the larger of a rows tile and the screen's least chunk in the load's check, and
+   proves both engines' kernels at the load. Gate: section 6's screen acceptance in `gpu_route` (a new suite `polar
+   device screen`, run by `test=gpu_route` only) and in suite `mlx`.
+3. *The fill.* The slot is split: `eul_prob_slot` is a thread's work (the pool's order, the screen's records by
+   reference, the width budget, the references to refine) and `eul_prob_pooled` what crosses a device call for one
+   particle (its pool's labels and its screen's records). The block route keeps one of each a thread and runs the
+   stages as before; the tile route keeps a record a particle of its largest tile and runs: seeds on the team, rows
+   submitted and collected, pools on the team, the screen submitted and collected (`eul_prob_fill%submit_screen`,
+   `collect_screen`, one thread), keep and refine on the team. Lines moved, not rewritten: the resets of the screen's
+   losses and the width budget moved from `pool` to `keep`, the pool's order is released at the end of `pool`, and
+   the search object is chosen in `refine` by the same flag `pool` used. The fill's profile gains the screen's
+   submits and collects (`simple_eul_prob_tab_utils.f90`).
+4. *The host's cut shared:* `SR_WCUT` (40) moved to `simple_defs_pftc.f90` as `PFTC_SCREEN_CUT`; the host's rows import
+   it under its old name (the formatter realigned the two imports beside it); no line of arithmetic changed.
+
+*Decisions taken under delegation.*
+1. **The copies are the host's, uploaded.** The calculator gathers each particle's copies with the host's own
+   `shiftrows_copies` on the team and the device does the sums, the transforms and the reduction. Reason: the copies
+   are the definition bit for bit, without the toy's float32 phases and FFT round trip; they were a small share of
+   the host's screen. Cost: the bytes (below) and the host's memory of a tile's copies.
+2. **The device's width takes its moments about the physical peak's copy and cuts once below the final peak**, the
+   permitted differences of decision 18 (the better conditioned form in float32; below e^-40 of the peak).
+3. **A record a particle is sized for every reference** (a pool is at most every reference), allocated before the
+   tile loop, never in it.
+4. **The GPU fill's test judges an assignment's shift width by section 6's width bound** (1e-3 px): the width is now
+   the device's; the distance and the shift keep 2e-6 (`fill_results_closeness` gains `width`).
+5. **The fast gate gains no screen case** (decision 55: it would leave its bound); the stand-in's screen is screened
+   in parallel over a tile's particles, which keeps the gate's fill case at 1.04 s (0.89 s at the base).
+6. **The non-finite case is tested at the port**, not in a child process: a process forked after the parent used
+   Metal hangs on the GPU. `test_gpu_screen_kinds` screens three pairs through the tile: the finite one has a mode, the
+   two of a particle whose copies are not finite come back without a rotation, which the calculator turns into the
+   host's stop; the fetched bytes are the pairs' results whatever the reference tiles.
+7. **The load counts the screen at its least size** (one pair of one copy on the whole band), as decision 55 says.
+8. **The screen's chunk counts the transform's own buffers.** The first final tree counted the padded input and the
+   output of MLX's transform only; on bgal (240 rotations, no power of two) its own buffers took a fifth more, and run
+   bgal seed 2 went over the budget's tile (1.281 of 1.074 GB, one pass of 1,000 directions). The set was stopped at
+   its third run, its runs kept under `keep/real/p4final_a` (not judged), the count corrected (32 bytes a rotation and
+   copy for the transform), the exit's builds, identity checks and gates run again, and the whole real-data set run
+   once on the corrected tree.
+9. **Decision 4's count is had per iteration as counts, not identities**: no run keeps a particle's width per
+   iteration. The count is, per dense iteration, the particles each run's fill put on the disk, and their difference
+   (a lower bound on the particles whose choice differs), against the CPU route's run of the same seed (Phase 10's;
+   the key-off route is byte-identical).
+
+*Evidence* (logs `keep/logs/chain_p4_s1.log`, `chain_p4_s2.log`, `chain_p4_s3.log`, `chain_p4_stress.log`,
+`chain_p4_final.log`, `quiet_gates_p4final.log`, `chain_p4_real.log`; tables `keep/notes_p4_tables.md`,
+`notes_p4_account.md`, `notes_p4_layouts.md`).
+- *Key off, against Phase 10's base:* the sixteen `suite=fills` identity files of the instrumented final tree are
+  Phase 10's byte for byte (`keep/logs/fills_identity_p4final.log`, as after steps 3 and the review's fixes);
+  `simulated_workflow suite=6vxx` at one thread on the frozen final install: 183 files the same, none differing, its 85
+  part records "GPU library calls (look and pass): 0" (`keep/identity/6vxx/cmp_base_p4final`); `suite=fills` at 30
+  threads: no configuration differs. The timing rule (bgal seed 1, key off, two runs on the final install): fill
+  thread-seconds 1,985.89 and 2,063.48, region 227.57 and 237.14 s, against Phase 10's bounds 2,270.39 and 261.10 s:
+  passes; all 306 and 324 part records of the two runs: zero library calls.
+- *The stand-in's identity with the screen through the port:* `lib_polar_matching` 78 assertions in the trees with
+  MLX (29.8 s; 101.3 s Debug) and 60 without (26.4 s): the tile fill on the stand-in gives the block fill's table, its
+  selections and extras bit for bit at capacities 1, 7 and a half, at one, two and four states, at one thread and a
+  team; the port's screen on the stand-in is the host's rows bit for bit. Stress: the fill's fast-gate case and
+  `lib_polar_matching` at 30 threads ten times each, the same results every time; the GPU fill at one thread and at a
+  team the same bytes.
+- *The screen acceptance* (section 6; suite `mlx` on the final install at 30 threads, started at a load of 1.49;
+  `keep/bench/p4final_mlx/polar_mlx_screen_check.tsv`; 1,000 and 2,500 directions, one, two and four states, both
+  halves, a pool of 110, the odd particles on the disk and the even on the window): a mode's loss within 1.68e-7 to
+  1.72e-7 of the host's rows' (bound 2e-6), widths within 7.5e-5 to 3.3e-4 px (bound 1e-3), modes changed 0 to 2 of
+  14,080 to 14,336 pairs, the same bytes again and in tiles of 7 particles, MLX's peak within the budget's tile; what
+  the refinement ends with after either screen, on each map: no pair worse and none better beyond 0.01 of a
+  log-probability (bound 1). Against the maps: the host's rows agree with the maps within 4.8e-7 (Phase 8's suite
+  `rows`) and the device's modes with the rows within 1.7e-7, so within 1e-4 of the maps at the rotations they share.
+  In `gpu_route` (156 assertions, 22 new): at one and two states the same rules hold (losses within 1.7e-7, widths
+  within 1.4e-4 px, no mode changed), and the kinds' test above passes. The device 40 to 51 µs a pair, the host's rows
+  29 to 30 µs at 30 threads (reported, not judged).
+- *Memory* (decision 48's rule for both engines): every dense record of the twenty-four GPU runs on the final install
+  holds MLX's peak less the resident references within the budget's tile: largest 0.737 to 0.911 GB against 1.074 GB.
+- *The real-data verdict* (ruling R10: twenty `mlx=yes` runs on the final install, seed order, one at a time, each
+  after the load fell to 2.0; all exit 0; every dense record on the GPU route and the tile fill):
+
+| Set | Before-profile range (Phase 10) | Widened by one shell | GPU runs' FSC 0.143, seeds 1 to 10 | Median, inside? | Outside the widened range | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| bgal | 3.93 to 4.53 Å | 3.89 to 4.60 Å | 4.03, 4.03, 4.03, 4.03, 4.03, 4.47, 4.03, 4.03, 4.03, 3.98 | 4.03, yes | none | passes |
+| strep | 3.12 to 3.61 Å | 3.05 to 3.71 Å | 3.05, 3.12, 3.12, 3.12, 3.12, 3.52, 3.12, 3.12, 3.52, 3.12 | 3.12, yes | none | passes |
+
+  Runs a seed (wall s; FSC 0.5 Å; iterations, dense; dense fill thread-seconds and region s, this phase against
+  Phase 10's GPU route): bgal 295.0, 280.0, 306.5, 292.6, 274.9, 349.3, 279.8, 277.3, 290.6, 262.1 s; dense thread-s
+  714 to 1,036 (Phase 10: 1,003 to 1,294), dense region 111 to 150 s (117 to 149). Strep 405.0, 408.2, 395.8, 363.7,
+  425.7, 386.7, 413.5, 383.1, 389.9, 413.1 s (Phase 10's GPU route 411 to 478, the CPU profile 433 to 558); dense
+  thread-s 2,821 to 3,499 (5,867 to 6,986), dense region 513 to 627 s (639 to 764).
+- *Decision 4's count* (`keep/tools/dec4_count.py`): where both runs have the same dense iterations, the particles put on
+  the disk differ by 91 to 226 particle-iterations of 50,127 to 62,279 on bgal (seeds 1, 2, 3, 5, 6, 8, 10) and by 217
+  to 716 of 155,124 to 195,156 on strep (seeds 1, 3, 4, 5, 7, 8, 9, 10); the null, the CPU route's seed 1 and its
+  repeat, 45 of 60,760; Phase 10's GPU route (host widths) against the CPU, 186 of 62,279. Where a stage's length
+  differs the iterations misalign and the count (3,007 to 6,504) says nothing (bgal 4, 7, 9; strep 2, 6).
+- *The wall account again* (bgal seed 1, 3 parts of 10 threads, CPU, GPU, CPU, GPU on the final install; the dense
+  iterations, seconds, the means): the iterations' wall 140.25 on the CPU route and 123.29 on the GPU route (-16.97;
+  Phase 10's dense rows alone: -18.65); the slowest part's fill 71.24 and 49.44 (-21.80, the same as Phase 10); the
+  slowest part's references' preparation +4.32 (the GPU's start-up); the fill's thread-seconds summed over the parts
+  1,697.8 and 863.3 (-834.5; Phase 10: -531.7); the region summed over the parts 190.1 and 134.1 (-56.0). Whole runs:
+  339.7 and 312.3 s (CPU), 312.3 and 304.8 s (GPU). The screen's device time sits on the submitting thread, which the
+  team waits for: on bgal it about equals what the host's team spent on the screen, so the wall is where the dense
+  rows put it. Bytes a part and dense iteration (mean): reference terms 412 MB, particle terms 623 MB (the host's copies;
+  32 MB before), pooled pairs 1.2 MB, variates 3.5 MB; fetched: dense results 10.4 MB, screen results 0.9 MB.
+- *The reported timings* (bgal seed 1; CPU from Phase 10, whose key-off route is byte-identical; GPU this phase,
+  Phase 10's GPU in brackets; wall s): 1 part of 10 threads, CPU 454.6, GPU 419.4 (382.9); 3 of 10, CPU 339.7 and 312.3
+  (this phase), GPU 312.3 and 304.8 (279.1, 300.5); 6 of 5, CPU 328.9, GPU 297.8 (300.2). GPU start-up 2.2 %, 6.2 % and
+  8.0 % of the parts' dense time. A part's resident set: 10.96 GB at 1 of 10 (4.31 before), 7.27 GB at 3 of 10 (3.94),
+  5.88 GB at 6 of 5 (3.51): the host's copies of a tile. MLX's peak a part 1.89 GB at most.
+- *Gates:* the three trees build with no warning beyond the linker's two harfbuzz lines; the fast gate 15 of 15 in
+  each; `unit_pftc_align2D3D` on a quiet machine 11.51 and 11.79 s with MLX, 11.23 and 11.71 s without (bound 12 s),
+  34.71 s in Debug (bound 40 s); `gpu_route` 156 assertions under both keys with MLX (6.3 s; Debug 18.1 s), 89 without
+  under `mlx=auto` and its one written failure of 88 under `mlx=yes`. `align_fortran_decls.py --indent --check` on the
+  20 Fortran files the phase added or edited: no difference; `simple_check.py all`: passes; `git diff` of
+  `simple_polarft_block.f90` and `simple_polarft_corr.f90` against Phase 10's base: empty; of
+  `simple_polarft_shiftrows.f90`: the constant's import and its two neighbours' alignment, one line removed.
+- *The probe* (skill `simple-dead-code`, `keep/logs/probe_p4.log`, `probe_p4_host.log`): each entity the phase made
+  public has a production user: `PFTC_SCREEN_CUT` (the engine), `pftc_screen_mlx%chunk_bytes` and `%prove` (the tile,
+  the device), `pftc_refs_mlx%half` (the tile, the device), `polarft_calc%submit_tile_screen` and
+  `%collect_tile_screen` (the fill), `eul_prob_fill%submit_screen`, `%collect_screen` (the tile route) and
+  `%new_pooled` (both routes). None is public for a test alone.
+- *A review of the diff* (a separate reader): no correctness defect; the block route's arithmetic and order
+  unchanged. Applied from it: the chunk's count of the small arrays and of earlier chunks' results, the tile's own
+  checks of its pairs, the calculator checking only the maps its particles take.
+
+*For the maintainer* (found, not fixed here). The host's copies of a whole tile are gathered at once and are not
+counted by any budget: on bgal a disk particle's copies take about 8.5 MB and a part's resident set rose to 7.3 GB at 3
+parts and 11 GB at 1 part. The load counts the screen at its least size, so a pair whose copies alone exceed the
+budget's tile would stop after the route is taken (on bgal one pair takes at most a few MB of the 1 GiB tile). At one
+part of ten threads the GPU route with the screen is slower than without it (419 against 383 s): the team waits for
+the submitting thread. These are inputs to the read and to Phase 6, not stops.
+
+*Exit.* The stand-in's identity with the screen through the port: passes. Section 6's screen acceptance: passes. The
+ten `mlx=yes` runs a set: both verdicts pass against Phase 10's before-profile. Decision 4's count: above. The timings,
+start-up, bytes and memory, and the wall account with the screen on the device: above. Key off: the `suite=fills` files
+and the 6vxx identity are Phase 10's byte for byte, every part record says zero library calls, and the fill is within
+the timing rule's two numbers. `git diff` of the CPU kernels' submodules against Phase 10's base: only the constant
+that left `simple_polarft_shiftrows.f90`. The three trees build without a new warning and pass the fast gate,
+`gpu_route` and `lib_polar_matching`. The rows of this note's file table and of `spec/file_table.md`: the same.
+
+Files changed in Phase 4 (19 and one new): the port `simple_pftc_device.f90`; the calculator
+`simple_polarft_calc.f90`, `simple_polarft_tiles.f90`; the device `src/main/pftc/mlx/simple_pftc_device_mlx.f90`,
+`simple_pftc_refs_mlx.f90`, `simple_pftc_tile_mlx.f90`, new `simple_pftc_screen_mlx.f90`; the constants
+`src/defs/simple_defs_pftc.f90` and their import in `simple_polarft_shiftrows.f90`; the fill
+`simple_eul_prob_fill.f90`, `simple_eul_prob_fill_blocks.f90`, `simple_eul_prob_fill_tiles.f90`,
+`simple_eul_prob_tab_utils.f90`; the tests `simple_eul_prob_fill_tester.f90`, `simple_polarft_mlx_tester.f90`,
+`simple_test_pftc_host_device_fixture.f90`, `simple_polar_matching_bench.f90`,
+`simple_commanders_test_highlevel_matchbench.f90`, `simple_commanders_test_class.f90`, `simple_test_ui_class.f90`;
+and this note. No job of the run is left running; `keep/` holds the frozen final installs (`frozen/p4final`,
+`p4final_off`), the real-data runs (`real/p4final`, the stopped set `real/p4final_a`, the diagnostic run
+`real/build/bgal_s2_diag`), the suites' tables, the tools and the logs.
+
+### 2026-12-10, Phase 5, the record for the read: done
+
+The third run (`mlx_backend_c`), on the M5 Ultra, on Phase 4's tree. Documents only; no code changed.
+
+- *The policy page* `doc/policies/mlx_backend_policy.md` (new): what the route is and is not (only the map path of
+  the dense 3D table has a device form), the build, the key's three values and what each does without a usable GPU
+  or its custom kernels, the seam's rules as `simple_check.py mlx_seam` and the handle-lifetime checker hold them,
+  the budget's arithmetic as the code does it and what a part logs, the tests and where each runs, what was measured
+  on the M5 (by reference to the report), the known limits, and what is not validated: NVIDIA by the Blackwell
+  visit's step numbers, none of them run, with no recommendation of `mlx=auto` there before its steps 1 to 5 pass;
+  the x86 Linux gate without MLX; Phase 6. Its row in `doc/policies/README.md`.
+- *The test policy*: the fast gate's static checks (with `mlx_seam`) and the handle-lifetime checker; `mlx_seam` in
+  section 4.5; `gpu_route` with its suite `polar device screen`; `lib_polar_matching` with the screen through the
+  port; suite `mlx` with its two tables.
+- *The installation page* `docs/installation.md`: a section on the optional build (`USE_MLX`, `.deps/mlx`,
+  `info_machine`, the key, `--exclude-mlx`, `SIMPLE_MLXF_SOURCE_DIR`), links to `doc/` as absolute URLs;
+  `check_docs_site.py`: 0 problems.
+- *The index row* in `doc/implementation_notes/README.md`, with the plan, the report and the policy page.
+- *The report* `mlx_backend_polar_matching_report.md`, rewritten from the second run's: the wall account's answer
+  first; the changes by phase; the decisions under delegation and the deviations; the evidence against Phase 10's
+  base; the two before-profiles side by side; the architecture as built against section 2a; "For mlx-fortran" with
+  the ledger (this run transferred no file); what is left, with decision 26's list and the Blackwell visit's steps
+  4 and 6 this run's code added to; the proposed skill lines; `git status` and `git diff --stat`; a commit message.
+  Its figures were checked against `keep/notes_*` and the runs' summaries before the exit.
+- *Gates* on the three final trees (`keep/logs/gates_p5.log`): the fast gate 15 of 15 in each;
+  `unit_pftc_align2D3D` 11.74 s with MLX, 11.24 s without (bound 12 s), 34.63 s in Debug (bound 40 s). `simple_check.py all`: passes. The rows of this note's file table and of
+  `spec/file_table.md`: the same.
+
+*Exit.* The report written; the index row updated. The run ends here; the read is the maintainer's.
+
+Files changed in Phase 5 (5 and one new): `doc/policies/mlx_backend_policy.md` (new), `doc/policies/README.md`,
+`doc/policies/test_environment_policy.md`, `docs/installation.md`, `doc/implementation_notes/README.md`, the report
+and this note. No job of the run is left running.
+
+### 2026-12-10, the read of the third run, and its work brought onto master's working tree
+
+Not a phase: the maintainer's read of `mlx_backend_c`, done with Claude in the maintainer's session. Nothing
+committed.
+
+- *Read.* The port, the calculator's tile calls, the screen's engine, the MLX tile and device, the fill and its two
+  routes, the stand-in, the testers and the policy page, in full. Not read: the bench and matchbench diffs, the
+  report past its head and its list of what is left, the Progress entries above.
+- *What holds.* The split of the fill's slot into a thread's work and a particle's record changes no arithmetic and
+  no order on the CPU route. The device's screen is the host's definition: the same sums, the first copy and the
+  first rotation on a tie, the shift from the host's own table. Two differences, both far inside the bounds: the cut
+  is taken against the final physical peak (the host's against the running one: at most e^-40 of the mass), and the
+  moments are float32, compensated, about the peak's copy.
+- *Findings.*
+  1. A tile none of whose particles has a valid distance submitted a screen of no pair, and the MLX tile stopped the
+     part ("the copies' band is not the references'"); one such particle alone in a half's last tile was enough.
+     Fixed: the calculator's `submit_tile_screen` and `collect_tile_screen` take the tile's step and ask nothing of
+     the device for no pair. The fixture's `device_empty_screen` submits one in each half of `check_device_screen`
+     (so in `test=gpu_route` on the GPU and in `test=lib_polar_matching` on the stand-in); with the two lines taken
+     out, `test=gpu_route` stops with that message.
+  2. On bgal the screen on the device takes about 290 thread-seconds off the fill and nothing off the wall; on strep
+     the median run is 10 % shorter. The report's "slower at one part" (419 against 383 s) compares runs of 96 and
+     89 iterations: the dense regions are 94.9 and 95.9 s.
+  3. The host's copies of a whole tile cross the port at once: the particle bytes sent a part-iteration rise from 32
+     to 624 MB at 3 parts (97 to 2,162 MB at one), a part's resident set from 4 to 7 GB (11 GB at one), and no
+     budget counts them.
+  4. Half of every copy does not depend on its shift: `memoize_shifted_ptcl` copies the memo's first `nk` rows
+     unchanged into each copy. Sent once a particle, the upload, the host's copies and the sums' work halve; the
+     host's own screen forms the same product once a copy as well.
+  5. The load proves the screen at its least size (decision 55): a pair whose copies exceed the budget's tile stops
+     the part after the route is taken (a lattice about sixty times bgal's).
+  6. The fast gate's entry `unit_pftc_align2D3D` is at 11.6 to 12.0 s of its 12 s on the merged tree.
+  7. The screen's CUDA text has never been compiled; the Blackwell visit's step 4 is its first compile.
+  Findings 2 to 5 are for the next plan, with the overlap of the device's work and the host's searches (decision
+  37), which is what can move the wall; 6 is the maintainer's.
+- *Master.* Master was twelve commits past the run's base (`50e4d9f9c`), with a declaration-layout commit over 388
+  files. The run's diff applied but for four files: the plan (the run's copy is master's with its Progress added,
+  taken whole), the test policy (merged without a conflict), `simple_polar_matching_bench.f90` and
+  `simple_pftc_tile_mlx.f90` (conflicts of layout only; the run's side taken and the formatter run). The Blackwell
+  visit's steps 4 to 6 below say what the screen adds.
+- *Built and run on the merged tree* (`50e4d9f9c` with this work, mlx-fortran as the build tree holds it, the M5):
+  the three trees build without a warning (Release with MLX, Release without, Debug with MLX); the fast gate 15 of
+  15 in each (`unit_pftc_align2D3D` 11.61 and 11.96 s, 11.69 s, 35.61 s); `test=gpu_route` 156 of 156 under both
+  keys with MLX (89, and 87 of 88 as written, without); `test=lib_polar_matching` 78 with MLX, 60 without;
+  `simple_check.py all` exit 0. On dell (x86 Linux, GCC 15.2, Release without MLX, a clean build from an export of
+  the working tree): no warning, the fast gate 15 of 15 (decision 56). Not run again here: the identity files with
+  the key off, suite `mlx`, the real-data runs; those are the run's, on its own tree.
+
 ### The Blackwell visit (the maintainer's; not run)
 
 Decision 57, and decision 26's list with SIMPLE as the parent. It answers what the Mac cannot: whether SIMPLE
-builds with a CUDA MLX, whether the device's two kernels compile and agree there, what a card's memory reads
-as, and whether one binary serves nodes with and without the driver. From a checkout of SIMPLE at
-`origin/master` (`8a9cb7f03` or later), in the shell mlx-fortran's sessions use on that host (the toolkit and
+builds with a CUDA MLX, whether the device's kernels (the rows' two and, since the third run, the joint in-plane screen's two)
+compile and agree there, what a card's memory reads as, and whether one binary serves nodes with and without the
+driver. From a checkout of SIMPLE at `origin/master`, at the commit that holds the third run's work or later (the
+counts below are that code's; at `8a9cb7f03` they are 134 and 58 and there is no screen), in the shell mlx-fortran's sessions use on that host (the toolkit and
 cuDNN on its paths, `TMPDIR` outside `/tmp`). Every step's output goes to one folder to bring back:
 
 ```sh
@@ -2778,16 +3390,23 @@ What each should show, and what to do when it does not (in every case: stop ther
    (it is read from `total_memory` there, untested until now); usable yes; custom kernels yes; and whether the
    library's products are full float32. Metal's two keys (`max_buffer_length`,
    `max_recommended_working_set_size`) may read unknown.
-4. *The device.* 134 assertions pass under both keys. Under them: both kernels compiled from their CUDA sources
-   and run at the load; the load, the kill and the memory back at its start; a refused load on the CPU route
-   under `auto`; the least budget; a row that is not finite; a tile of another device stopped. A kernel that
-   does not compile shows here as "the dense rows' kernels do not compile or run:" with the driver's message.
-5. *The fill.* 58 assertions pass; the three lines "GPU against CPU" (on the M5: 124 and 252 distances differing
-   in the last bits, at most one in-plane index, largest difference 8.2e-8).
+4. *The device.* 156 assertions pass under both keys. Under them: the rows' and the joint in-plane screen's kernels compiled from
+   their CUDA sources and run at the load; the load, the kill and the memory back at its start; a refused load on
+   the CPU route under `auto`; the least budget; a row that is not finite; a tile of another device stopped; the
+   suite `polar device joint inpl screen` (four lines "GPU joint in-plane screen, pairs 144, modes changed 0", on the M5 losses within
+   1.7e-7 and widths within 1.7e-4 px; a tile without a candidate pair returns). A kernel that does not compile shows
+   here as "the dense rows' kernels do not compile or run:" or "the joint in-plane screen's kernels do not compile or run:" with
+   the driver's message. The screen's reduction shares memory among a threadgroup's threads; its CUDA text has
+   never been compiled.
+5. *The fill.* 78 assertions pass; the lines "GPU against CPU" (on the M5: 113 to 261 distances differing in the
+   last bits, at most one in-plane index, largest difference 8.2e-8, widths within 1.8e-5 px).
 6. *The rows at size.* For each of twelve half-cases the line with the largest relative difference (M5:
    1.6e-7; the bound is 2e-6), the changed draws against the control, "kind mismatches 0", "repeatable T",
-   "independent of the tile T", and the memory line "within T"; the microseconds a pair. `nthr=8` is the host
-   threads of one part; use the site's.
+   "independent of the tile T", and the memory line "within T"; the microseconds a pair. Then the joint in-plane screen's table
+   (`polar_mlx_joint_inpl_screen_check.tsv` beside the rows'): per half-case the modes changed (M5: 0 to 2 of about 14,000),
+   the largest loss difference (1.7e-7; bound 2e-6) and width difference (3.3e-4 px; bound 1e-3), repeat and tile
+   T, and the device's microseconds a pair beside the host's. `nthr=8` is the host threads of one part; use the
+   site's.
 7. *A node without the driver* (decision 15), with the same install: `simple_exec prg=info_machine` starts and
    says the GPU is not usable; `simple_test_exec test=gpu_route` passes on the CPU route. If the binary does not
    start there, keep the loader's message: that is the finding.
