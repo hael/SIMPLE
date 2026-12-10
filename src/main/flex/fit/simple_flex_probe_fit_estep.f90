@@ -93,6 +93,8 @@ contains
             allocate(rmatp_es(3,3,fit%spec%npp), nrmp_es(3,fit%spec%npp), fit%estep%dir_es(fit%spec%npp), fit%estep%cae(fit%spec%npp), fit%estep%sae(fit%spec%npp))
             do i = 1, fit%spec%npp
                 call build%spproj_field%get_ori(fit%spec%ppinds(i), o_es)
+                ! The bank covers the asymmetric unit; map the full pose so its in-plane frame follows.
+                call build%pgrpsyms%rot_to_asym(o_es)
                 rmatp_es(:,:,i) = o_es%get_mat()
                 nrmp_es(:,i)    = rmatp_es(3,:,i)
             end do
