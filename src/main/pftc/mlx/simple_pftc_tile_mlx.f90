@@ -49,7 +49,7 @@ contains
         class(pftc_tile_mlx),         intent(inout) :: self
         type(pftc_refs_mlx), pointer, intent(in)    :: refs
         type(pftc_rows_mlx), pointer, intent(in)    :: rows
-        type(gpu_traffic), pointer,   intent(in)    :: traffic
+        type(gpu_traffic),   pointer, intent(in)    :: traffic
         logical,                      intent(in)    :: l_even
         call self%kill
         self%refs    => refs

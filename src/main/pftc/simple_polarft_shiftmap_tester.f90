@@ -495,16 +495,16 @@ contains
     !! reseeds, so a seed set before the call does not reach the data)
     subroutine make_pftc_kernel( p, pftc, objfun, nthr, box, smpd, mskdiam, lp, pftsz_in, nrefs, nptcls, sigma2, refs,&
         &ptcls, ctfs, kfromto, seed )
-        class(parameters), target, intent(inout) :: p
-        class(polarft_calc),       intent(inout) :: pftc
-        character(len=*),          intent(in)    :: objfun
-        integer,                   intent(in)    :: nthr, box, pftsz_in, nrefs, nptcls
-        real,                      intent(in)    :: smpd, mskdiam, lp
-        real, allocatable, target, intent(inout) :: sigma2(:,:)
-        complex(sp), allocatable,  intent(out)   :: refs(:,:,:,:), ptcls(:,:,:)
-        real(sp), allocatable,     intent(out)   :: ctfs(:,:,:)
-        integer,                   intent(out)   :: kfromto(2)
-        integer, optional,         intent(in)    :: seed
+        class(parameters), target,              intent(inout) :: p
+        class(polarft_calc),                    intent(inout) :: pftc
+        character(len=*),                       intent(in)    :: objfun
+        integer,                                intent(in)    :: nthr, box, pftsz_in, nrefs, nptcls
+        real,                                   intent(in)    :: smpd, mskdiam, lp
+        real,              allocatable, target, intent(inout) :: sigma2(:,:)
+        complex(sp),       allocatable,         intent(out)   :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),          allocatable,         intent(out)   :: ctfs(:,:,:)
+        integer,                                intent(out)   :: kfromto(2)
+        integer,           optional,            intent(in)    :: seed
         type(cmdline) :: cline
         real          :: theta
         integer       :: k, pp, pdim(3), iref, iptcl, pftsz, ieo

@@ -22,34 +22,33 @@ public :: remove_stale_final_names, retain_final_nu_envelopes, read_final_nu_env
 public :: fsc_curve_digest
 #include "simple_local_flags.inc"
 
-character, parameter :: TAB = achar(9)
+character,        parameter :: TAB = achar(9)
 character(len=*), parameter :: FINAL_FSC_COLUMNS = 'frequency_A^-1'//TAB//'resolution_A'//TAB//'unmasked'//TAB// &
     &'masked'//TAB//'randomized'//TAB//'corrected'
 character(len=*), parameter :: EVEN_SUFFIX = '_even.mrc', ODD_SUFFIX = '_odd.mrc'
 ! the final's displays, written only with postprocess=yes
 character(len=*), parameter :: DISPLAY_SUFFIXES(2) = [character(len=24) :: PPROC_SUFFIX//MRC_EXT, &
     &PPROC_SUFFIX//MIRR_SUFFIX//MRC_EXT]
-real, parameter :: FINAL_FSC_TOL = 2.e-6 !< the scorer's same-seed tolerance (A2)
+real,             parameter :: FINAL_FSC_TOL = 2.e-6 !< the scorer's same-seed tolerance (A2)
 
 !> One state's measurement at a particle final: made by measure, read by the master, staged last by stage
 type :: final_measurement
     private
-    type(image)       :: mask
-    real, allocatable :: u(:), t(:), n(:), c(:)
-    character(len=16) :: origin = 'none'
-    integer           :: state = 0, box = 0, onset = 0, status = -1, shell_read = 0
-    real              :: smpd = 0., envmsklp = 0., mskdiam = 0.
-    logical           :: l_mask = .false., l_warning = .false.
-    integer(int64)    :: average_digest = 0_int64, mask_digest = 0_int64
-    real              :: bfac = 0., bfac_from = 0., bfac_to = 0. !< the displays' B and its fit range (A)
-    character(len=32) :: bfac_source = ''                        !< empty: no display (B fields NA)
-
+    type(image)        :: mask
+    real, allocatable  :: u(:), t(:), n(:), c(:)
+    character(len=16)  :: origin = 'none'
+    integer            :: state = 0, box = 0, onset = 0, status = -1, shell_read = 0
+    real               :: smpd = 0., envmsklp = 0., mskdiam = 0.
+    logical            :: l_mask = .false., l_warning = .false.
+    integer(int64)     :: average_digest = 0_int64, mask_digest = 0_int64
+    real               :: bfac = 0., bfac_from = 0., bfac_to = 0. !< the displays' B and its fit range (A)
+    character(len=32)  :: bfac_source = ''                        !< empty: no display (B fields NA)
     ! the working solve's support: M, or the density support beside an nu envelope M
     type(image)        :: support
     character(len=16)  :: support_origin = 'none'
     logical            :: l_support      = .false.
     integer(int64)     :: support_digest = 0_int64
-    character(len=256) :: mask_source    = 'NA' !< the refinement envelope an nu envelope M was resampled from
+    character(len=256) :: mask_source    = 'NA'                   !< the refinement envelope an nu envelope M was resampled from
   contains
     procedure :: measure
     procedure :: has_support
@@ -141,7 +140,7 @@ contains
         class(image),               intent(inout) :: even, odd
         class(image),               intent(in)    :: mask
         character(len=*),           intent(in)    :: origin
-        class(image), optional,     intent(in)    :: support
+        class(image),     optional, intent(in)    :: support
         character(len=*), optional, intent(in)    :: support_origin, mask_source
         type(image)  :: avg
         type(string) :: stem
@@ -493,9 +492,9 @@ contains
         use simple_syslib, only: simple_list_files
         integer, intent(in) :: state
         logical, intent(in) :: l_written
-        character(len=*), parameter :: SET_SUFFIXES(6) = [character(len=24) :: MRC_EXT, EVEN_SUFFIX, ODD_SUFFIX, &
+        character(len=*), parameter   :: SET_SUFFIXES(6) = [character(len=24) :: MRC_EXT, EVEN_SUFFIX, ODD_SUFFIX, &
             &FINAL_MASK_SUFFIX, FINAL_FSC_SUFFIX, FINAL_FSC_SUFFIX//'.pending']
-        type(string), allocatable :: names(:)
+        type(string),     allocatable :: names(:)
         type(string) :: stem, name
         integer      :: i, k
         logical      :: l_keep

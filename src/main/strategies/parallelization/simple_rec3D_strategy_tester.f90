@@ -108,7 +108,7 @@ contains
 
         subroutine accumulate_plain( bp, dp_ )
             complex, allocatable, intent(out) :: bp(:,:,:)
-            real, allocatable,    intent(out) :: dp_(:,:,:)
+            real,    allocatable, intent(out) :: dp_(:,:,:)
             call op%new(BOX, SMPD, REC_LAMBDA)
             call op%prep_particles(sel, use_ctf=.true.)
             call op%begin_accum
@@ -121,7 +121,7 @@ contains
         subroutine accumulate_entries( bsz, be, de )
             integer,              intent(in)  :: bsz(2)
             complex, allocatable, intent(out) :: be(:,:,:)
-            real, allocatable,    intent(out) :: de(:,:,:)
+            real,    allocatable, intent(out) :: de(:,:,:)
             integer :: ib, ie
             call op%new(BOX, SMPD, REC_LAMBDA)
             call op%prep_particles(entries, use_ctf=.true., weights=wts)

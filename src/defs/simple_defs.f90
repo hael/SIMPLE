@@ -88,88 +88,88 @@ real,             parameter   :: ENVMSKWIDTH_A_MIN           = 7.5
 real,             parameter   :: KBWINSZ                     = 1.5  !< interpolation window size
 integer,          parameter   :: OSMPL_PAD_FAC               = 2    !< factor by which to pad for oversampled gridding
 real,             parameter   :: KBALPHA                     = real(OSMPL_PAD_FAC) !< interpolation alpha (oversampling constant)
-real, parameter :: KB_BETA_KB15_A2           = PI * sqrt(((2.0 * KBWINSZ)**2.0 / KBALPHA**2.0) * &
-                                                            &(KBALPHA - 0.5)**2.0 - 0.8)
+real,             parameter   :: KB_BETA_KB15_A2           = PI * sqrt(((2.0 * KBWINSZ)**2.0 / KBALPHA**2.0) * &
+                                                                          &(KBALPHA - 0.5)**2.0 - 0.8)
 ! real constants that control search and convergence
-real,            parameter :: FRAC_SH_LIM                  = 75.0   !< at what frac to turn on the shift search
-real,            parameter :: NEIGH_MINFRAC                = 0.3    !< minimum fraction of search space scanned in refine=neigh
-real,            parameter :: FRAC_GREEDY_LIM              = 99.0   !< at what frac to turn to greedy search
-real,            parameter :: EXTRINITHRES                 = 0.5    !< initial randomization threshold for extremal search
-real,            parameter :: EXTRTHRESH_CONST             = 0.2    !< threshold for factorial decay in extremal search
-real,            parameter :: SNHC2D_INITFRAC              = 0.5    !< initial neighbourhood fraction for 2D SNHC
-real,            parameter :: SNHC2D_DECAY                 = 0.2    !< factorial decay in 2D SNHC
-real,            parameter :: GREEDY_FREQ                  = 0.1    !< frequency of greedy search in refine3D
-real,            parameter :: GLOB_FREQ                    = 0.2    !< frequency of global stoachastic search in  with refine=neigh
-real,            parameter :: LP2SMPDFAC                   = 0.4125 !< low-pass limit scaling constant
-real,            parameter :: LP2SMPDFAC2D                 = 0.4    !< low-pass limit scaling constant
-real,            parameter :: SHC_INPL_TRSHWDTH            = 2.0    !< shift search halfwidht (pixels)ch
-integer,         parameter :: PROB_BETA_TAIL               = 5      !< annealing tail of the probability tables' draws: once the resolution (3D) or the class overlap (2D) stops gaining, the draws ramp geometrically from prob_beta to prob_beta_end over this many iterations and the run ends
-real,            parameter :: PROB_BETA                    = 0.3    !< the probability tables' tempering factor, one for every posterior draw (in-plane, direction, class, neighbourhood): T_eff = PROB_BETA x T, below one hotter; the workflows carry it as prob_beta and the last stage's tail ramps it to 1 (0.3: hotter draws re-derive the poses at every band entry, which the physical posterior is too sharp to do)
-real,            parameter :: PROB_INSERT_WMIN             = 0.01   !< weighted insertion (topk > 1): an extra pose with less than this share of its particle's weight is not inserted: below it the pose adds a gridding insertion for no measurable signal
-integer,         parameter :: INPL_POSTERIOR_BUDGET        = 64     !< quadrature points for posterior-weighted in-plane insertion in probabilistic 2D passes
-real,            parameter :: MC_PATCHSZ                   = 200.   !< recommended patch size (in Angstroms) for motion correction
-real,            parameter :: ENVMSK_FSC_THRESH            = 0.8    !< FSC value after which phase-randomization and FSC correction is applied in enveloppe masking
-real,            parameter :: MAX_SMPD                     = 2.67   !< maximum sampling distance in scaling
-real,            parameter :: TAU_DEFAULT                  = 1.0    !< TAU fudge factor to control strength or regularization [0.5,5] more -> less low-pass effect
-real,            parameter :: CENTHRESH                    = 0.5    ! threshold for performing volume/cavg centering in pixels
-real,            parameter :: MAXCENTHRESH2D               = 3.0    ! max threshold for performing cavg centering in pixels
-real,            parameter :: EXTR_POWER                   = 2.0    ! Exponent of the sampling function during extremal stochastic phase of 2D analysis
-real,            parameter :: POST_EXTR_POWER              = 4.0    ! Exponent of the sampling function after the extremal stochastic phase
+real,             parameter   :: FRAC_SH_LIM                  = 75.0   !< at what frac to turn on the shift search
+real,             parameter   :: NEIGH_MINFRAC                = 0.3    !< minimum fraction of search space scanned in refine=neigh
+real,             parameter   :: FRAC_GREEDY_LIM              = 99.0   !< at what frac to turn to greedy search
+real,             parameter   :: EXTRINITHRES                 = 0.5    !< initial randomization threshold for extremal search
+real,             parameter   :: EXTRTHRESH_CONST             = 0.2    !< threshold for factorial decay in extremal search
+real,             parameter   :: SNHC2D_INITFRAC              = 0.5    !< initial neighbourhood fraction for 2D SNHC
+real,             parameter   :: SNHC2D_DECAY                 = 0.2    !< factorial decay in 2D SNHC
+real,             parameter   :: GREEDY_FREQ                  = 0.1    !< frequency of greedy search in refine3D
+real,             parameter   :: GLOB_FREQ                    = 0.2    !< frequency of global stoachastic search in  with refine=neigh
+real,             parameter   :: LP2SMPDFAC                   = 0.4125 !< low-pass limit scaling constant
+real,             parameter   :: LP2SMPDFAC2D                 = 0.4    !< low-pass limit scaling constant
+real,             parameter   :: SHC_INPL_TRSHWDTH            = 2.0    !< shift search halfwidht (pixels)ch
+integer,          parameter   :: PROB_BETA_TAIL               = 5      !< annealing tail of the probability tables' draws: once the resolution (3D) or the class overlap (2D) stops gaining, the draws ramp geometrically from prob_beta to prob_beta_end over this many iterations and the run ends
+real,             parameter   :: PROB_BETA                    = 0.3    !< the probability tables' tempering factor, one for every posterior draw (in-plane, direction, class, neighbourhood): T_eff = PROB_BETA x T, below one hotter; the workflows carry it as prob_beta and the last stage's tail ramps it to 1 (0.3: hotter draws re-derive the poses at every band entry, which the physical posterior is too sharp to do)
+real,             parameter   :: PROB_INSERT_WMIN             = 0.01   !< weighted insertion (topk > 1): an extra pose with less than this share of its particle's weight is not inserted: below it the pose adds a gridding insertion for no measurable signal
+integer,          parameter   :: INPL_POSTERIOR_BUDGET        = 64     !< quadrature points for posterior-weighted in-plane insertion in probabilistic 2D passes
+real,             parameter   :: MC_PATCHSZ                   = 200.   !< recommended patch size (in Angstroms) for motion correction
+real,             parameter   :: ENVMSK_FSC_THRESH            = 0.8    !< FSC value after which phase-randomization and FSC correction is applied in enveloppe masking
+real,             parameter   :: MAX_SMPD                     = 2.67   !< maximum sampling distance in scaling
+real,             parameter   :: TAU_DEFAULT                  = 1.0    !< TAU fudge factor to control strength or regularization [0.5,5] more -> less low-pass effect
+real,             parameter   :: CENTHRESH                    = 0.5    ! threshold for performing volume/cavg centering in pixels
+real,             parameter   :: MAXCENTHRESH2D               = 3.0    ! max threshold for performing cavg centering in pixels
+real,             parameter   :: EXTR_POWER                   = 2.0    ! Exponent of the sampling function during extremal stochastic phase of 2D analysis
+real,             parameter   :: POST_EXTR_POWER              = 4.0    ! Exponent of the sampling function after the extremal stochastic phase
 ! preprocessing constants
-real,            parameter :: FRACTION_DOSE_TARGET_DEFAULT = 1.0    !< EER target fraction dose in e/A2
-real,            parameter :: DFMAX_DEFAULT                = 5.0    !< Default maximum bound for defocus search (microns)
-real,            parameter :: DFMIN_DEFAULT                = 0.2    !< Default minimum bound for defocus search (microns)
-real,            parameter :: LP_CTF_ESTIMATE              = 5.0    !< Default low-pass limit for defocus search (Angstroms)
-real,            parameter :: HP_CTF_ESTIMATE              = 30.0   !< Default high-pass limit for defocus search (Angstroms)
-real,            parameter :: HP_BACKGR_SUBTR              = 400.0  !< High-pass frequency for micrograph background subtraction (Angstroms)
-real,            parameter :: CTFRES_THRESHOLD             = 50.0   !< Ctfres rejection threshold (Angstroms)
-real,            parameter :: ICEFRAC_THRESHOLD            = 1.0    !< Icefrac rejection threshold
-real,            parameter :: ASTIG_THRESHOLD              = 10.0   !< Astigmatism rejection threshold
-real,            parameter :: PICK_LP_DEFAULT              = 20.    !< Picking resolution limit
-real,            parameter :: BOX_EXP_FAC                  = 1.0    !< Multiplication factor box = (moldiam + moldiam * BOXFAC)/smpd
-real,            parameter :: MSK_EXP_FAC                  = 1.2    !< Multiplication factor mskdiam  = smpd * box_for_pick * MSK_EXP_FAC
+real,             parameter   :: FRACTION_DOSE_TARGET_DEFAULT = 1.0    !< EER target fraction dose in e/A2
+real,             parameter   :: DFMAX_DEFAULT                = 5.0    !< Default maximum bound for defocus search (microns)
+real,             parameter   :: DFMIN_DEFAULT                = 0.2    !< Default minimum bound for defocus search (microns)
+real,             parameter   :: LP_CTF_ESTIMATE              = 5.0    !< Default low-pass limit for defocus search (Angstroms)
+real,             parameter   :: HP_CTF_ESTIMATE              = 30.0   !< Default high-pass limit for defocus search (Angstroms)
+real,             parameter   :: HP_BACKGR_SUBTR              = 400.0  !< High-pass frequency for micrograph background subtraction (Angstroms)
+real,             parameter   :: CTFRES_THRESHOLD             = 50.0   !< Ctfres rejection threshold (Angstroms)
+real,             parameter   :: ICEFRAC_THRESHOLD            = 1.0    !< Icefrac rejection threshold
+real,             parameter   :: ASTIG_THRESHOLD              = 10.0   !< Astigmatism rejection threshold
+real,             parameter   :: PICK_LP_DEFAULT              = 20.    !< Picking resolution limit
+real,             parameter   :: BOX_EXP_FAC                  = 1.0    !< Multiplication factor box = (moldiam + moldiam * BOXFAC)/smpd
+real,             parameter   :: MSK_EXP_FAC                  = 1.2    !< Multiplication factor mskdiam  = smpd * box_for_pick * MSK_EXP_FAC
 ! integer #/threshold constants
-integer,         parameter :: LPLIM1ITERBOUND              = 5      !< # iteration bound lplim stage 1 (PRIME2D)
-integer,         parameter :: LPLIM3ITERBOUND              = 7      !< # iteration bound lplim stage 2 (PRIME2D)
-integer,         parameter :: MINCLSPOPLIM                 = 5      !< limit for adaptive cluster splitting/spreading (PRIME2D)
-integer,         parameter :: MAXIMGBATCHSZ                = 500    !< max # images in batch
-integer,         parameter :: MAX_EXTRLIM2D                = 15     !< maximum # of iterations for which 2D extremal opt is performed
-integer,         parameter :: NPEAKS_DEFAULT               = 3      !< # of greedy subspace peaks to construct multi-neighborhood search spaces from
-integer,         parameter :: NPEAKS_INPL_DEFAULT          = 10     !< # neighborhood search peaks to refine with L-BFGS
-integer,         parameter :: NSAMPLE_MINMAX_DEFAULT(2)    = [10000,25000] !< default minimum and maximum particle sampling size
-integer,         parameter :: MC_NPATCH                    = 5             !< number of patches in x/y-direction for motion correction
-integer,         parameter :: MC_MINPATCHSZ                = 200           !< Minimum patch size in pixels for motion correction
-integer,         parameter :: MIN_ITERS_SHC                = 5             !< minimum number of iterations of stochastic search
-integer,         parameter :: BATCHTHRSZ                   = 50            !< # of images per thread
+integer,          parameter   :: LPLIM1ITERBOUND              = 5      !< # iteration bound lplim stage 1 (PRIME2D)
+integer,          parameter   :: LPLIM3ITERBOUND              = 7      !< # iteration bound lplim stage 2 (PRIME2D)
+integer,          parameter   :: MINCLSPOPLIM                 = 5      !< limit for adaptive cluster splitting/spreading (PRIME2D)
+integer,          parameter   :: MAXIMGBATCHSZ                = 500    !< max # images in batch
+integer,          parameter   :: MAX_EXTRLIM2D                = 15     !< maximum # of iterations for which 2D extremal opt is performed
+integer,          parameter   :: NPEAKS_DEFAULT               = 3      !< # of greedy subspace peaks to construct multi-neighborhood search spaces from
+integer,          parameter   :: NPEAKS_INPL_DEFAULT          = 10     !< # neighborhood search peaks to refine with L-BFGS
+integer,          parameter   :: NSAMPLE_MINMAX_DEFAULT(2)    = [10000,25000] !< default minimum and maximum particle sampling size
+integer,          parameter   :: MC_NPATCH                    = 5             !< number of patches in x/y-direction for motion correction
+integer,          parameter   :: MC_MINPATCHSZ                = 200           !< Minimum patch size in pixels for motion correction
+integer,          parameter   :: MIN_ITERS_SHC                = 5             !< minimum number of iterations of stochastic search
+integer,          parameter   :: BATCHTHRSZ                   = 50            !< # of images per thread
 ! HAC
-integer,         parameter :: LINK_SINGLE                  = 1
-integer,         parameter :: LINK_COMPLETE                = 2
-integer,         parameter :: LINK_AVERAGE                 = 3
+integer,          parameter   :: LINK_SINGLE                  = 1
+integer,          parameter   :: LINK_COMPLETE                = 2
+integer,          parameter   :: LINK_AVERAGE                 = 3
 ! nanoparticles
-real,            parameter :: AMSKLP_NANO                  = 5.
+real,             parameter   :: AMSKLP_NANO                  = 5.
 ! Graphene
-real,            parameter :: GRAPHENE_BAND1               = 2.14          !< graphene band 1 for omission in score function
-real,            parameter :: GRAPHENE_BAND2               = 1.23          !< graphene band 2 for omission in score function
-real,            parameter :: GRAPHENE_BAND3               = 1.06          !< graphene band 3 (SINGLE graphene subtraction)
+real,             parameter   :: GRAPHENE_BAND1               = 2.14          !< graphene band 1 for omission in score function
+real,             parameter   :: GRAPHENE_BAND2               = 1.23          !< graphene band 2 for omission in score function
+real,             parameter   :: GRAPHENE_BAND3               = 1.06          !< graphene band 3 (SINGLE graphene subtraction)
 ! Ice
-real,            parameter :: ICE_BAND1                    = 3.7
-real,            parameter :: ICE_BAND2                    = 1.23
+real,             parameter   :: ICE_BAND1                    = 3.7
+real,             parameter   :: ICE_BAND2                    = 1.23
 ! criterion for even/odd averaging in gold-FSC
-real,            parameter :: FREQ4EOAVG3D                 = 20.           !< Frequencry criterion for eo-averaging in 3D
-real,            parameter :: FSC4EOAVG3D                  = 0.95          !< corr criterion for eo-averaging in 3D
-real,            parameter :: FSC4EOAVG2D                  = 0.7           !< corr criterion for eo-averaging in 2D
-integer,         parameter :: K4EOAVGLB                    = 4             !< Fourier index lower-bound
+real,             parameter   :: FREQ4EOAVG3D                 = 20.           !< Frequencry criterion for eo-averaging in 3D
+real,             parameter   :: FSC4EOAVG3D                  = 0.95          !< corr criterion for eo-averaging in 3D
+real,             parameter   :: FSC4EOAVG2D                  = 0.7           !< corr criterion for eo-averaging in 2D
+integer,          parameter   :: K4EOAVGLB                    = 4             !< Fourier index lower-bound
 ! qsys related
-integer,         parameter :: QSYS_SUBMISSION_RETRY_LIMIT  = 5
-integer,         parameter :: QSYS_SUBMISSION_RETRY_SLEEP  = 5
-integer,         parameter :: QSYS_SUBMISSION_RETRY_MULTI  = 3
+integer,          parameter   :: QSYS_SUBMISSION_RETRY_LIMIT  = 5
+integer,          parameter   :: QSYS_SUBMISSION_RETRY_SLEEP  = 5
+integer,          parameter   :: QSYS_SUBMISSION_RETRY_MULTI  = 3
 ! computer related
-integer,         parameter :: JOB_MEMORY_PER_TASK_DEFAULT  = 16000
-integer,         parameter :: TIME_PER_IMAGE_DEFAULT       = 100           !< seconds
-integer,         parameter :: WALLTIME_DEFAULT             = 172740        !< seconds, 47h59mins
+integer,          parameter   :: JOB_MEMORY_PER_TASK_DEFAULT  = 16000
+integer,          parameter   :: TIME_PER_IMAGE_DEFAULT       = 100           !< seconds
+integer,          parameter   :: WALLTIME_DEFAULT             = 172740        !< seconds, 47h59mins
 ! C-compatible boolean constants
-logical(c_bool), parameter :: C_FALSE                      = logical(.false.,kind=c_bool)
-logical(c_bool), parameter :: C_TRUE                       = logical(.true. ,kind=c_bool)
+logical(c_bool),  parameter   :: C_FALSE                      = logical(.false.,kind=c_bool)
+logical(c_bool),  parameter   :: C_TRUE                       = logical(.true. ,kind=c_bool)
 ! append SIMPLE_VERSION and SIMPLE_GIT_VERSION strings to simple_defs
 #include "SimpleGitVersion.h"
 end module simple_defs

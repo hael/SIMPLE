@@ -98,7 +98,7 @@ contains
         real,                     intent(out)   :: dist
         integer,                  intent(out)   :: irot
         complex(sp), optional,    intent(in)    :: bank(:,:)
-        real, optional,           intent(out)   :: dmin
+        real,        optional,    intent(out)   :: dmin
         real(dp) :: u
         if( present(bank) )then
             call pftc%gen_euclid_dists_bank(iref, iptcl, bank, self%wrow(:,ithr))

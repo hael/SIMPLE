@@ -16,15 +16,15 @@ contains
 
     subroutine build_mic_support(project, mode, score_key, state, nspace, pgrp, support, populations, &
         eligible, particle_mic, status, message, bin_eulers)
-        class(sp_project),           intent(inout) :: project
-        character(len=*),            intent(in)    :: mode, score_key, pgrp
-        integer,                     intent(in)    :: state, nspace
-        real(dp), allocatable,       intent(out)   :: support(:,:)
-        integer, allocatable,        intent(out)   :: populations(:), particle_mic(:)
-        logical, allocatable,        intent(out)   :: eligible(:)
-        integer,                     intent(out)   :: status
-        character(len=*),            intent(out)   :: message
-        real, allocatable, optional, intent(out)   :: bin_eulers(:,:)
+        class(sp_project),               intent(inout) :: project
+        character(len=*),                intent(in)    :: mode, score_key, pgrp
+        integer,                         intent(in)    :: state, nspace
+        real(dp), allocatable,           intent(out)   :: support(:,:)
+        integer,  allocatable,           intent(out)   :: populations(:), particle_mic(:)
+        logical,  allocatable,           intent(out)   :: eligible(:)
+        integer,                         intent(out)   :: status
+        character(len=*),                intent(out)   :: message
+        real,     allocatable, optional, intent(out)   :: bin_eulers(:,:)
         integer, allocatable :: mic2stk(:), stk2mic(:)
         type(oris)         :: directions
         type(sym)          :: symmetry

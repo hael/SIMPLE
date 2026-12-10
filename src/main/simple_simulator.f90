@@ -14,7 +14,7 @@ contains
         class(ctf),        intent(inout) :: tfun
         character(len=*),  intent(in)    :: ctfflag
         real,              intent(in)    :: snr
-        real, optional,    intent(in)    :: bfac
+        real,    optional, intent(in)    :: bfac
         logical, optional, intent(in)    :: apply_ctf
         type(ctfparams) :: ctfparms
         logical         :: aapply_ctf

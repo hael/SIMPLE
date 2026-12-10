@@ -707,7 +707,7 @@ contains
 
         subroutine execute_refine2D( bench_phase, bench_stage )
             character(len=*), optional, intent(in) :: bench_phase
-            integer, optional,          intent(in) :: bench_stage
+            integer,          optional, intent(in) :: bench_stage
             character(len=:), allocatable :: phase_label
             integer :: stage_label
             if( L_BENCH_GLOB )then

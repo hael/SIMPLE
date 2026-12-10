@@ -74,7 +74,7 @@ contains
         integer,            intent(in)    :: maxits      !< EM iteration cap
         real(dp), optional, intent(in)    :: pi_floor    !< mixing-proportion floor (default none)
         real(dp), optional, intent(in)    :: resp_floor  !< responsibility floor of get_resp (default none)
-        logical, optional,  intent(in)    :: respawn     !< respawn redundant components (default yes)
+        logical,  optional, intent(in)    :: respawn     !< respawn redundant components (default yes)
         call self%kill
         self%n = size(X,1)
         self%d = size(X,2)

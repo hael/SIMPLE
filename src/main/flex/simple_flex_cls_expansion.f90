@@ -85,7 +85,7 @@ contains
         real(sp),              intent(in)    :: wq(:)      !< (ncoeff) half-plane quadrature weight
         logical,               intent(in)    :: fitmask(:) !< (ncoeff) coefficient enters the fit
         integer,               intent(in)    :: ncomp
-        logical, optional,     intent(in)    :: verbose
+        logical,     optional, intent(in)    :: verbose
         complex(sp), optional, intent(in)    :: nuis(:,:)  !< (ncoeff,nnuis) nuisance columns, fitted jointly, never placed on
         complex(sp), allocatable :: yf(:,:)
         real(sp),    allocatable :: cf(:,:), wf(:,:), wqf(:)
@@ -483,7 +483,7 @@ contains
         integer,              intent(in)  :: shell(:)       !< (ncoeff)
         complex(dp),          intent(out) :: uext(:,:)      !< (ncoeff,ncomp)
         real(dp), optional,   intent(out) :: frc_basis(:)   !< (nsh) even/odd FRC of the columns on every shell
-        logical, optional,    intent(in)  :: even(:)        !< (nptcls) the even half
+        logical,  optional,   intent(in)  :: even(:)        !< (nptcls) the even half
         integer,     allocatable :: half(:)
         integer,     parameter   :: CHUNK = 512
         real(dp),    allocatable :: cov(:,:), wsh(:), num(:), dee(:), doo(:)

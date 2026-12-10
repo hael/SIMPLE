@@ -41,7 +41,7 @@ contains
         real(dp),           intent(in)    :: X(:,:)  !< (n,d) points
         integer,            intent(in)    :: k       !< nr of clusters
         real(dp), optional, intent(in)    :: wdim(:) !< (d) per-dimension weights (default 1)
-        integer, optional,  intent(in)    :: maxits  !< Lloyd iteration cap (default KMEANS_MAXITS)
+        integer,  optional, intent(in)    :: maxits  !< Lloyd iteration cap (default KMEANS_MAXITS)
         call self%kill
         self%n = size(X,1)
         self%d = size(X,2)

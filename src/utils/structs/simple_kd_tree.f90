@@ -184,7 +184,7 @@ contains
         real,                 intent(in)  :: features(:,:),query(:)
         integer,              intent(in)  :: k
         integer, allocatable, intent(out) :: neighbors(:)
-        real, allocatable,    intent(out) :: distances2(:)
+        real,    allocatable, intent(out) :: distances2(:)
         integer, optional,    intent(in)  :: exclude
         integer,  allocatable :: heap_ids(:)
         real(dp), allocatable :: heap_d2(:)

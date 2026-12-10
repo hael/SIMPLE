@@ -131,7 +131,7 @@ contains
         class(strategy3D_srch),    intent(inout) :: self
         class(parameters), target, intent(in)    :: params
         class(strategy3D_spec),    intent(in)    :: spec
-        class(builder), target,    intent(in)    :: build
+        class(builder),    target, intent(in)    :: build
         real :: lims(2,2), lims_init(2,2), joint_lims(3,2), view_lims(5,2)
         ! set pointers
         self%p_ptr         => params

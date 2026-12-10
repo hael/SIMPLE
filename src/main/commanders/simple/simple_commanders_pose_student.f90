@@ -112,16 +112,16 @@ contains
         use simple_commanders_rec,          only: commander_rec3D
         class(commander_validate_pose_student), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
-        integer, parameter :: NPHASES = 8 !< the validation's timed phases
-        integer, parameter :: NRECS   = 2 !< the unseen particles' maps
-        character(len=*), parameter :: PHASE_NAMES(NPHASES) = [character(len=48) :: &
+        integer,            parameter   :: NPHASES = 8 !< the validation's timed phases
+        integer,            parameter   :: NRECS   = 2 !< the unseen particles' maps
+        character(len=*),   parameter   :: PHASE_NAMES(NPHASES) = [character(len=48) :: &
             &'class-balanced training sample', 'solve3D on the training set (teacher)', &
             &'student training (learn_pose_student)', 'reference and dense search (the dense table)', &
             &'prediction and alignment (predict_poses)', 'statistics', 'reconstructions from the poses', &
             &'project copies and bookkeeping']
-        character(len=*), parameter :: REC_NAMES(NRECS) = [character(len=32) :: 'unseen_aligned_cone', &
+        character(len=*),   parameter   :: REC_NAMES(NRECS) = [character(len=32) :: 'unseen_aligned_cone', &
             &'unseen_reference']
-        character(len=*), parameter :: REC_HELP(NRECS) = [character(len=80) :: &
+        character(len=*),   parameter   :: REC_HELP(NRECS) = [character(len=80) :: &
             &'the unseen particles at the alignment over the cone''s poses and shifts (SK)', &
             &'the unseen particles at the reference''s poses and shifts']
         type(class_sample), allocatable :: clssmp(:)

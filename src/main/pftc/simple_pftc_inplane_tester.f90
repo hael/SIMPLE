@@ -36,24 +36,24 @@ real,             parameter :: LP_FULL      = 2.7
 real,             parameter :: TRS          = 5.
 character(len=*), parameter :: PHANTOM_FILE = 'pftc_inplane_phantom.mrc'
 integer,          parameter :: NBLOBS       = 4
-real, parameter :: CTRS(3,NBLOBS) = reshape([&
+real,             parameter :: CTRS(3,NBLOBS) = reshape([&
     &-9.0, -5.0,  3.0, &
     & 7.0,  8.0, -5.0, &
     & 0.0,-10.0, -8.0, &
     & 5.0, -3.0, 10.0], [3,NBLOBS])
-real,     parameter :: SIGMAS(NBLOBS)    = [3.5, 4.0, 3.0, 3.8]
-real,     parameter :: AMPS(NBLOBS)      = [1.0, 0.8, 0.6, 0.5]
+real,             parameter :: SIGMAS(NBLOBS)    = [3.5, 4.0, 3.0, 3.8]
+real,             parameter :: AMPS(NBLOBS)      = [1.0, 0.8, 0.6, 0.5]
 ! the truth pose of the particle relative to the reference
-real,     parameter :: TRUTH_ANGLE       = 37.
-real,     parameter :: TRUTH_SHIFT(2)    = [2., -1.5]
+real,             parameter :: TRUTH_ANGLE       = 37.
+real,             parameter :: TRUTH_SHIFT(2)    = [2., -1.5]
 ! FD noise floor: single-precision coefficient series differentiated with h=1e-3
 ! leave ~1e-3 absolute noise; a broken gradient errs at O(|grad|)
-real(dp), parameter :: FD_STEP           = 1.d-3
-real(dp), parameter :: GRAD_FD_RTOL      = 1.d-2
-real(dp), parameter :: GRAD_FD_AFLOOR    = 3.d-3
-real(dp), parameter :: IDENTITY_ATOL     = 1.d-4
-real(dp), parameter :: PROBE_SHIFTS(2,3) = reshape([0.d0,0.d0, 1.7d0,-2.3d0, -0.6d0,0.4d0], [2,3])
-real(dp), parameter :: PROBE_ROTOFFS(4)  = [0.37d0, -1.42d0, 0.5d0, 1.93d0]
+real(dp),         parameter :: FD_STEP           = 1.d-3
+real(dp),         parameter :: GRAD_FD_RTOL      = 1.d-2
+real(dp),         parameter :: GRAD_FD_AFLOOR    = 3.d-3
+real(dp),         parameter :: IDENTITY_ATOL     = 1.d-4
+real(dp),         parameter :: PROBE_SHIFTS(2,3) = reshape([0.d0,0.d0, 1.7d0,-2.3d0, -0.6d0,0.4d0], [2,3])
+real(dp),         parameter :: PROBE_ROTOFFS(4)  = [0.37d0, -1.42d0, 0.5d0, 1.93d0]
 
 integer, parameter :: OBJ_EUCLID = 1, OBJ_CC = 2
 
@@ -364,12 +364,12 @@ contains
     !! are the phantom's projections along the other directions of the spiral
     subroutine build_fixture( b, p, objfun, lp, truth_angle, shift, hard_edge, nrefs, nthr )
         use simple_projector_pft_batch, only: fproject_polar_batch_opt
-        type(builder), target,    intent(inout) :: b
-        type(parameters), target, intent(inout) :: p
-        integer,                  intent(in)    :: objfun
-        real,                     intent(in)    :: lp, truth_angle, shift(2)
-        logical,                  intent(in)    :: hard_edge
-        integer, optional,        intent(in)    :: nrefs, nthr
+        type(builder),    target,   intent(inout) :: b
+        type(parameters), target,   intent(inout) :: p
+        integer,                    intent(in)    :: objfun
+        real,                       intent(in)    :: lp, truth_angle, shift(2)
+        logical,                    intent(in)    :: hard_edge
+        integer,          optional, intent(in)    :: nrefs, nthr
         complex(sp), allocatable :: sections(:,:,:), pft(:,:)
         type(cmdline) :: cline
         type(ori)     :: o_ref, o_particle

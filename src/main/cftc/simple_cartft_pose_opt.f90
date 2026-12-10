@@ -35,14 +35,14 @@ integer, parameter :: CARTFT_INVALID_NUMERICS    = LM_INVALID_NUMERICS   !< non-
 integer, parameter :: CARTFT_ITERATION_LIMIT     = LM_ITERATION_LIMIT    !< iteration cap reached without a decision
 integer, parameter :: CARTFT_STAGE_SHIFT         = 1, CARTFT_STAGE_JOINT = 2
 
-real(dp), parameter :: SHIFT_RESIDUAL_FLOOR      = real(epsilon(1.), dp)**2
-real(dp), parameter :: NEGLIGIBLE_STEP           = 1.e-8_dp !< radians or cropped pixels: an accepted step this small ends a solve
+real(dp),         parameter :: SHIFT_RESIDUAL_FLOOR      = real(epsilon(1.), dp)**2
+real(dp),         parameter :: NEGLIGIBLE_STEP           = 1.e-8_dp !< radians or cropped pixels: an accepted step this small ends a solve
 ! default policy
-integer,  parameter :: DEFAULT_MAXITS            = 40
-real(dp), parameter :: DEFAULT_ROTATION_SCALE    = 0.1_dp
-real(dp), parameter :: DEFAULT_SHIFT_STEP_NATIVE = 1._dp    !< native pixels per proposal
+integer,          parameter :: DEFAULT_MAXITS            = 40
+real(dp),         parameter :: DEFAULT_ROTATION_SCALE    = 0.1_dp
+real(dp),         parameter :: DEFAULT_SHIFT_STEP_NATIVE = 1._dp    !< native pixels per proposal
 ! bench histogram of actual over predicted reduction at accepted steps (>= 0.25 by the acceptance rule)
-integer,  parameter :: NRATIO_BINS               = 5        ! bin edges: RATIO_EDGES in the _system submodule
+integer,          parameter :: NRATIO_BINS               = 5        ! bin edges: RATIO_EDGES in the _system submodule
 character(len=*), parameter :: RATIO_LABELS(NRATIO_BINS) = [character(len=9) :: '0.25-0.75', '0.75-1.25', &
     &'1.25-1.75', '1.75-2.5', '>= 2.5']
 
@@ -125,9 +125,9 @@ end type cartft_pose_work
 type, extends(lm_problem) :: cartft_pose_problem
     class(cartft_calc), pointer     :: calc => null()
     integer                         :: state               = 0, iptcl = 0
-    logical                         :: iseven = .true.
+    logical                         :: iseven              = .true.
     real(dp)                        :: rotmat(3,3)         = 0._dp, shift(2) = 0._dp, trial_rotmat(3,3) = 0._dp, trial_shift(2) = 0._dp
-    logical                         :: cumulative_guard = .false.
+    logical                         :: cumulative_guard    = .false.
     real(dp)                        :: anchor_rotmat(3,3)  = 0._dp, anchor_shift(2) = 0._dp
     real(dp)                        :: shift_prior_weight  = 0._dp, rotation_prior_weight = 0._dp
     real(dp)                        :: rotation_scale      = 0._dp, shift_step_bound = 0._dp
@@ -150,7 +150,7 @@ end type cartft_pose_problem
 type, extends(lm_problem) :: cartft_shift_problem
     class(cartft_calc), pointer :: calc => null()
     integer                     :: state               = 0, iptcl = 0
-    logical                     :: iseven = .true.
+    logical                     :: iseven              = .true.
     real(dp)                    :: rotmat(3,3)         = 0._dp, shift(2) = 0._dp, trial_shift(2) = 0._dp, anchor_shift(2) = 0._dp
     real(dp)                    :: shift_step_bound    = 0._dp, max_total_shift = 0._dp
     integer                     :: npasses             = 0
@@ -273,7 +273,7 @@ contains
         class(cartft_pose_opt), intent(inout) :: self
         integer,                intent(in)    :: box, box_crop
         real,                   intent(in)    :: trs, rotation_bound
-        integer, optional,      intent(in)    :: maxits
+        integer,  optional,     intent(in)    :: maxits
         real(dp), optional,     intent(in)    :: rotation_scale, shift_step_bound
         real(dp) :: crop_scale
         call self%kill
@@ -554,17 +554,17 @@ contains
     !! active parameter, one anchor without the other, a non-finite anchor or a partial seed.
     subroutine refine_joint( self, calc, state, iseven, iptcl, rotmat, shift, active, anchor_rotmat, anchor_shift, &
         &seed_objective, seed_gradient, seed_hessian, objective_out, seed_residual, residual_out )
-        class(cartft_pose_opt),     intent(inout) :: self
-        class(cartft_calc), target, intent(in)    :: calc
-        integer,                    intent(in)    :: state, iptcl
-        logical,                    intent(in)    :: iseven
-        real(dp),                   intent(inout) :: rotmat(3,3), shift(2)
-        logical, optional,          intent(in)    :: active(5)
-        real(dp), optional,         intent(in)    :: anchor_rotmat(3,3), anchor_shift(2)
-        real(dp), optional,         intent(in)    :: seed_objective, seed_gradient(5), seed_hessian(5,5)
-        real(dp), optional,         intent(out)   :: objective_out
-        real(dp), optional,         intent(in)    :: seed_residual(:)
-        real(dp), optional,         intent(out)   :: residual_out(:)
+        class(cartft_pose_opt),       intent(inout) :: self
+        class(cartft_calc), target,   intent(in)    :: calc
+        integer,                      intent(in)    :: state, iptcl
+        logical,                      intent(in)    :: iseven
+        real(dp),                     intent(inout) :: rotmat(3,3), shift(2)
+        logical,            optional, intent(in)    :: active(5)
+        real(dp),           optional, intent(in)    :: anchor_rotmat(3,3), anchor_shift(2)
+        real(dp),           optional, intent(in)    :: seed_objective, seed_gradient(5), seed_hessian(5,5)
+        real(dp),           optional, intent(out)   :: objective_out
+        real(dp),           optional, intent(in)    :: seed_residual(:)
+        real(dp),           optional, intent(out)   :: residual_out(:)
         type(cartft_pose_problem) :: problem
         type(lm_options)          :: options
         type(lm_outcome)          :: outcome

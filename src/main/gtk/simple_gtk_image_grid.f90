@@ -129,7 +129,7 @@ contains
 
     ! the widgets; the grid object must stay at its address while they live (its GTK handlers keep it)
     subroutine new( self, dlg )
-        class(gtkui_image_grid), target,    intent(inout) :: self
+        class(gtkui_image_grid),    target, intent(inout) :: self
         class(gtkui_grid_delegate), target, intent(inout) :: dlg
         type(c_ptr) :: data, sbar
         call self%kill

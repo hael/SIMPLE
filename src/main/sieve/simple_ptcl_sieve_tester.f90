@@ -821,8 +821,8 @@ contains
         nsample_coarse, nsample_fine, ncls_coarse, ncls_fine)
         type(parameters),           intent(inout) :: params
         character(len=*), optional, intent(in)    :: single_pass
-        real, optional,             intent(in)    :: lpstart, lpstop_coarse, lpstop_fine
-        integer, optional,          intent(in)    :: box_coarse, box_fine, nsample_coarse, nsample_fine, ncls_coarse, ncls_fine
+        real,             optional, intent(in)    :: lpstart, lpstop_coarse, lpstop_fine
+        integer,          optional, intent(in)    :: box_coarse, box_fine, nsample_coarse, nsample_fine, ncls_coarse, ncls_fine
         class(cmdline), allocatable :: cline
 
         allocate(cline)

@@ -21,9 +21,9 @@ contains
         class(string),           intent(in)    :: folder          ! output folder
         class(sp_project),       intent(inout) :: merged_proj     ! output project, assumed to have compuational env info
         class(string), optional, intent(in)    :: projname_out    ! name for output project file
-        logical, optional,       intent(in)    :: write_proj      ! write project file
-        logical, optional,       intent(in)    :: cavgs_replace   ! replace cavgs
-        logical, optional,       intent(in)    :: update_classno  ! update the ptcl class numbers
+        logical,       optional, intent(in)    :: write_proj      ! write project file
+        logical,       optional, intent(in)    :: cavgs_replace   ! replace cavgs
+        logical,       optional, intent(in)    :: update_classno  ! update the ptcl class numbers
         class(string), optional, intent(in)    :: cavgs_out       ! name for output cls2D stack
         type(sp_project), allocatable :: chunks(:)
         type(string),     allocatable :: chunks_sigma2_state(:)
@@ -1629,7 +1629,7 @@ contains
         class(string),              intent(in)    :: old_root, new_root
         integer,                    intent(out)   :: nremapped
         character(len=*), optional, intent(in)    :: scope
-        logical, optional,          intent(in)    :: require_match
+        logical,          optional, intent(in)    :: require_match
         character(len=:), allocatable :: old_root_norm, new_root_norm
         character(len=5) :: scope_here
         integer          :: nmatched, nmissing
@@ -1740,7 +1740,7 @@ contains
             character(len=*),           intent(in)    :: segment, key
             logical,                    intent(in)    :: apply_changes
             integer,                    intent(inout) :: nfound, nbad
-            logical, optional,          intent(in)    :: path_is_dir
+            logical,          optional, intent(in)    :: path_is_dir
             character(len=*), optional, intent(in)    :: required_imgkind
             type(string) :: path_old, path_new
             logical      :: matched, is_directory

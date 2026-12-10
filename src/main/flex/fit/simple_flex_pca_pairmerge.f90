@@ -397,9 +397,9 @@ contains
         real(dp),             intent(in)    :: eigvals_m(:)
         real(dp),             intent(in)    :: sig2_m
         real(dp), optional,   intent(in)    :: Rm(:,:), Mba(:,:), sv_ab(:)
-        integer, optional,    intent(in)    :: pstar(:), psign(:)
-        real, optional,       intent(in)    :: fscq(:,:)
-        integer, optional,    intent(in)    :: khi_m
+        integer,  optional,   intent(in)    :: pstar(:), psign(:)
+        real,     optional,   intent(in)    :: fscq(:,:)
+        integer,  optional,   intent(in)    :: khi_m
         integer,  allocatable :: ma(:), mb(:)
         real(dp), allocatable :: mcos_a(:), mcos_b(:)
         integer :: q, p, u
@@ -463,7 +463,7 @@ contains
     subroutine matched_abs_cos( ximgs, nx, yimgs, ny, my, mcos )
         integer,               intent(in)    :: nx, ny
         type(image),           intent(inout) :: ximgs(:), yimgs(:)
-        integer, allocatable,  intent(out)   :: my(:)
+        integer,  allocatable, intent(out)   :: my(:)
         real(dp), allocatable, intent(out)   :: mcos(:)
         real,     pointer     :: prx(:,:,:), pry(:,:,:)
         real(dp), allocatable :: cosm(:,:)

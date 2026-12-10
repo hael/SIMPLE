@@ -339,7 +339,7 @@ contains
     !! their name (10 after 2), with the final set last, whatever order the folder lists them in
     subroutine test_sets_taken_in_order()
         class(stream_stage_pool2D), allocatable :: stage
-        character(len=*), parameter :: EXPECTED(4) = [character(len=24) :: '00002.simple', '00003.simple',&
+        character(len=*),           parameter   :: EXPECTED(4) = [character(len=24) :: '00002.simple', '00003.simple',&
             &'00010.simple', 'sieve_final_c3_f3.simple']
         type(cmdline)      :: cline
         type(string)       :: cwd_saved, root, cwd, set_any, names(4)

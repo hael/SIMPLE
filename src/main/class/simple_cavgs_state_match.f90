@@ -51,7 +51,7 @@ contains
         integer,              intent(in)    :: nspace, nthr
         real,                 intent(in)    :: lp, trs, mskdiam
         integer, allocatable, intent(inout) :: states(:)
-        real, allocatable,    intent(inout) :: eulers(:,:), shifts(:,:), corrs(:), margins(:)
+        real,    allocatable, intent(inout) :: eulers(:,:), shifts(:,:), corrs(:), margins(:)
         type(image),       allocatable :: cavgs_crop(:), vols_crop(:), refs(:), projs(:)
         type(inpl_struct), allocatable :: algninfo(:,:)
         real,              allocatable :: corrmat(:,:)

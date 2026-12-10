@@ -55,7 +55,7 @@ contains
     ! the widgets live (their handlers keep it)
     subroutine new( self, disp, notify )
         class(gtkui_display_panel), target, intent(inout) :: self
-        type(stack_display), target,        intent(inout) :: disp
+        type(stack_display),        target, intent(inout) :: disp
         type(c_ptr),                        intent(in)    :: notify
         type(c_ptr) :: data, label, scale, spin, unit, button, adj
         integer     :: k

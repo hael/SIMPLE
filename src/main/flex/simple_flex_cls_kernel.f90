@@ -492,13 +492,13 @@ contains
     !> every member's ML latent under a model (no latent prior, the nuisance profiled out), its covariance and the
     !! nuisance-latent block of the inverse; info is false where the joint system is not positive definite
     subroutine ml_latents( model, y, c, w, wq, z, cov, info, snz )
-        type(flex_cls_model), intent(in)  :: model
-        complex(sp),          intent(in)  :: y(:,:)
-        real(sp),             intent(in)  :: c(:,:), w(:,:), wq(:)
-        real(dp),             intent(out) :: z(:,:)     !< (nptcls,ncomp)
-        real(dp),             intent(out) :: cov(:,:,:) !< (ncomp,ncomp,nptcls)
-        logical, allocatable, intent(out) :: info(:)    !< (nptcls)
-        real(dp), optional,   intent(out) :: snz(:,:,:) !< (nnuis,ncomp,nptcls)
+        type(flex_cls_model),  intent(in)  :: model
+        complex(sp),           intent(in)  :: y(:,:)
+        real(sp),              intent(in)  :: c(:,:), w(:,:), wq(:)
+        real(dp),              intent(out) :: z(:,:)     !< (nptcls,ncomp)
+        real(dp),              intent(out) :: cov(:,:,:) !< (ncomp,ncomp,nptcls)
+        logical,  allocatable, intent(out) :: info(:)    !< (nptcls)
+        real(dp), optional,    intent(out) :: snz(:,:,:) !< (nnuis,ncomp,nptcls)
         real(dp),    allocatable :: A(:,:), S(:,:), b(:)
         complex(dp), allocatable :: col(:)
         complex(dp) :: res

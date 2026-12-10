@@ -1378,13 +1378,13 @@ contains
     !> preconditioned CG on B x = b from the initial guess x, true-residual bookkeeping, periodic residual
     !! replacement, dx/x diminishing-returns stop, one cold restart on indefiniteness
     subroutine cg_core( self, b, x, maxits, rtol, outcome, tag )
-        class(flex_coupled_op), target, intent(inout) :: self
-        real, contiguous, target,       intent(in)    :: b(:,:,:,:)
-        real, contiguous, target,       intent(inout) :: x(:,:,:,:)
-        integer,                        intent(in)    :: maxits
-        real,                           intent(in)    :: rtol
-        type(flex_mstep_outcome_t),     intent(inout) :: outcome
-        character(len=*),               intent(in)    :: tag
+        class(flex_coupled_op), target,             intent(inout) :: self
+        real,                   contiguous, target, intent(in)    :: b(:,:,:,:)
+        real,                   contiguous, target, intent(inout) :: x(:,:,:,:)
+        integer,                                    intent(in)    :: maxits
+        real,                                       intent(in)    :: rtol
+        type(flex_mstep_outcome_t),                 intent(inout) :: outcome
+        character(len=*),                           intent(in)    :: tag
         real, pointer :: b_flat(:), x_flat(:)
         type(flex_coupled_adapter) :: op
         type(pcg_solver_options)   :: options

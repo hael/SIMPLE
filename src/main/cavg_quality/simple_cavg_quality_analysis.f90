@@ -35,7 +35,7 @@ contains
         real,                       intent(in)    :: mskdiam
         type(cavg_quality_result),  intent(inout) :: quality
         character(len=*), optional, intent(in)    :: quality_context
-        logical, optional,          intent(in)    :: threshold_pop
+        logical,          optional, intent(in)    :: threshold_pop
         character(len=32) :: context
         call quality%kill()
         context = 'chunk'
@@ -50,9 +50,9 @@ contains
         real,                                           intent(in)    :: mskdiam
         type(cavg_quality_result),                      intent(inout) :: quality
         type(cavg_quality_model),                       intent(in)    :: model
-        type(parameters), optional,                     intent(in)    :: relation_params
+        type(parameters),                     optional, intent(in)    :: relation_params
         type(cavg_quality_relation_analysis), optional, intent(inout) :: relation_result
-        logical, optional,                              intent(in)    :: threshold_pop
+        logical,                              optional, intent(in)    :: threshold_pop
         call evaluate_cavg_quality_in_context(imgs, cls_oris, mskdiam, quality, model, model%context, &
             relation_params, relation_result, threshold_pop)
     end subroutine evaluate_cavg_quality
@@ -65,7 +65,7 @@ contains
         type(cavg_quality_result),                      intent(inout) :: quality
         type(cavg_quality_model),                       intent(in)    :: model
         character(len=*),                               intent(in)    :: quality_context
-        type(parameters), optional,                     intent(in)    :: relation_params
+        type(parameters),                     optional, intent(in)    :: relation_params
         type(cavg_quality_relation_analysis), optional, intent(inout) :: relation_result
         call evaluate_cavg_quality_in_context(imgs, cls_oris, mskdiam, quality, model, quality_context, &
             relation_params, relation_result)
@@ -79,9 +79,9 @@ contains
         type(cavg_quality_result),                      intent(inout) :: quality
         type(cavg_quality_model),                       intent(in)    :: model
         character(len=*),                               intent(in)    :: quality_context
-        type(parameters), optional,                     intent(in)    :: relation_params
+        type(parameters),                     optional, intent(in)    :: relation_params
         type(cavg_quality_relation_analysis), optional, intent(inout) :: relation_result
-        logical, optional,                              intent(in)    :: threshold_pop
+        logical,                              optional, intent(in)    :: threshold_pop
         type(cavg_quality_relation_analysis) :: local_relation
         call prepare_cavg_quality(imgs, cls_oris, mskdiam, quality, trim(quality_context), threshold_pop)
         if( model%supports_relational() )then

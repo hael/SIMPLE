@@ -83,10 +83,10 @@ contains
     ! CONSTRUCTORS
 
     subroutine new( self, params, npatch, trs )
-        class(motion_patched),     intent(inout) :: self
-        class(parameters), target, intent(in)    :: params
-        integer,                   intent(in)    :: npatch(2)
-        real, optional,            intent(in)    :: trs
+        class(motion_patched),       intent(inout) :: self
+        class(parameters), target,   intent(in)    :: params
+        integer,                     intent(in)    :: npatch(2)
+        real,              optional, intent(in)    :: trs
         call self%kill()
         self%npatch = npatch
         self%trs    = TRS_DEFAULT
@@ -140,11 +140,11 @@ contains
     ! DRIVERS
 
     subroutine correct( self, hp, frames, shift_fname, global_shifts )
-        class(motion_patched),       intent(inout) :: self
-        real,                        intent(in)    :: hp
-        type(image), allocatable,    intent(inout) :: frames(:)
-        class(string),               intent(inout) :: shift_fname
-        real, optional, allocatable, intent(in)    :: global_shifts(:,:)
+        class(motion_patched),              intent(inout) :: self
+        real,                               intent(in)    :: hp
+        type(image), allocatable,           intent(inout) :: frames(:)
+        class(string),                      intent(inout) :: shift_fname
+        real,        optional, allocatable, intent(in)    :: global_shifts(:,:)
         integer :: ldim_frames(3)
         integer :: iframe
         ! prep
@@ -197,8 +197,8 @@ contains
     ! SPECIFIC METHODS
 
     subroutine det_shifts( self, frames )
-        class(motion_patched), target, intent(inout) :: self
-        type(image), allocatable,      intent(inout) :: frames(:)
+        class(motion_patched), target,      intent(inout) :: self
+        type(image),           allocatable, intent(inout) :: frames(:)
         type(motion_align_hybrid), allocatable :: align_hybrid(:,:)
         real,                      allocatable :: opt_shifts(:,:), res(:)
         real    :: corr_avg

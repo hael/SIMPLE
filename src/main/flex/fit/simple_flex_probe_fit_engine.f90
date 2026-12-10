@@ -136,7 +136,7 @@ contains
     !! length travels in the shape and is checked.
     subroutine write_probe_part_kernels( funit, kpk_e, kpk_o, rpk_e, rpk_o, who )
         integer,              intent(in) :: funit
-        real, allocatable,    intent(in) :: kpk_e(:,:), kpk_o(:,:)
+        real,    allocatable, intent(in) :: kpk_e(:,:), kpk_o(:,:)
         complex, allocatable, intent(in) :: rpk_e(:,:), rpk_o(:,:)
         character(len=*),     intent(in) :: who
         integer :: io_stat, nkp, nrp
@@ -164,7 +164,7 @@ contains
     !! non-PCG fit carries a zero count; a PCG part folded into a non-PCG reduce is a mismatch)
     subroutine fold_probe_part_kernels( funit, kpk_e, kpk_o, rpk_e, rpk_o, who )
         integer,              intent(in)    :: funit
-        real, allocatable,    intent(inout) :: kpk_e(:,:), kpk_o(:,:)
+        real,    allocatable, intent(inout) :: kpk_e(:,:), kpk_o(:,:)
         complex, allocatable, intent(inout) :: rpk_e(:,:), rpk_o(:,:)
         character(len=*),     intent(in)    :: who
         real,    allocatable :: gke(:,:), gko(:,:)

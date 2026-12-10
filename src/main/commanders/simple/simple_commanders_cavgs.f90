@@ -359,9 +359,9 @@ contains
 
         subroutine prep_stack4clust(cavg_imgs_out, clspops_out, clsinds_out, l_non_junk_out, mm_out, resvals_out)
             type(image), allocatable, intent(inout) :: cavg_imgs_out(:)
-            integer, allocatable,     intent(inout) :: clspops_out(:), clsinds_out(:)
-            logical, allocatable,     intent(inout) :: l_non_junk_out(:)
-            real, allocatable,        intent(inout) :: mm_out(:,:), resvals_out(:)
+            integer,     allocatable, intent(inout) :: clspops_out(:), clsinds_out(:)
+            logical,     allocatable, intent(inout) :: l_non_junk_out(:)
+            real,        allocatable, intent(inout) :: mm_out(:,:), resvals_out(:)
             integer :: nimgs, j, ldim_here(3), box
             real    :: smpd_here, mskrad
             call dealloc_imgarr(cavg_imgs_out)

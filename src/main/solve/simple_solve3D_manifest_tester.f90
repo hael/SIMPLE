@@ -76,8 +76,8 @@ contains
         integer,                    intent(in)    :: nstates
         character(len=*), optional, intent(in)    :: vol1     !< the starting-volume input (a path)
         character(len=*), optional, intent(in)    :: bundle   !< an add-on's carried bundle manifest
-        integer, optional,          intent(in)    :: nu_stage !< the nu_stage given on the run's command line
-        integer, optional,          intent(in)    :: gold_std_stage
+        integer,          optional, intent(in)    :: nu_stage !< the nu_stage given on the run's command line
+        integer,          optional, intent(in)    :: gold_std_stage
         character(len=*), optional, intent(in)    :: envfsc   !< the envfsc given on the run's command line
         type(cmdline) :: cl
         call man%new(RUN_ID, 'solve3D', .true., spproj)

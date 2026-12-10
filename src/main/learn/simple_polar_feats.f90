@@ -22,8 +22,8 @@ private
 !> the cache's contract: one integer(int64) per slot, record 1 of the cache file
 integer,        parameter :: POLAR_FEATS_NHEAD   = 16
 integer(int64), parameter :: FEATS_CACHE_MAGIC   = 6180339887_int64
-integer(int64), parameter :: FEATS_CACHE_VERSION = 2_int64 !< 2: the tensors on the network's capped half ring
-integer, parameter :: IH_MAGIC = 1, IH_VERSION = 2, IH_PATH = 3, IH_MTIME = 4, IH_ROWS = 5, IH_BOX = 6, IH_BOXCROP = 7, &
+integer(int64), parameter :: FEATS_CACHE_VERSION = 2_int64    !< 2: the tensors on the network's capped half ring
+integer,        parameter :: IH_MAGIC = 1, IH_VERSION = 2, IH_PATH = 3, IH_MTIME = 4, IH_ROWS = 5, IH_BOX = 6, IH_BOXCROP = 7, &
     &IH_SMPD = 8, IH_NSEL = 9, IH_SELHASH = 10, IH_HIGHROW = 11, IH_PFTSZ = 12, IH_KFROM = 13, IH_KTO = 14, IH_WHASH = 15, &
     &IH_CTF = 16
 integer(int64), parameter :: FREE_SPACE_DENOM       = 4_int64 !< the cache takes at most a quarter of the free space

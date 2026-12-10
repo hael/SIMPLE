@@ -76,7 +76,7 @@ contains
         type(rec_list),            intent(inout) :: project_list
         type(string), allocatable, intent(inout) :: projects(:)
         integer,                   intent(inout) :: n_mics_imported, n_ptcls_imported
-        logical, optional,         intent(in)    :: ignore_ptcls, check_state
+        logical,      optional,    intent(in)    :: ignore_ptcls, check_state
         type(project_rec) :: prec
         type(sp_project)  :: spproj
         type(string)      :: projabspath

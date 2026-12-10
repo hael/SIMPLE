@@ -344,7 +344,7 @@ contains
         real,              intent(in)  :: smpd, lpstart, lpstop
         type(lp_crop_inf), intent(out) :: lpinfo(nstages)
         logical, optional, intent(in)  :: force_lpstart, verbose
-        real, optional,    intent(in)  :: trslim_override
+        real,    optional, intent(in)  :: trslim_override
         real, parameter :: LP2SMPD_TARGET  = 0.4
         real, parameter :: SMPD_TARGET_MIN = 2.5
         integer :: i
@@ -385,7 +385,7 @@ contains
         type(lp_crop_inf), intent(out) :: lpinfo(nstages)
         logical, optional, intent(in)  :: verbose
         integer, optional, intent(in)  :: first_stage
-        real, optional,    intent(in)  :: trslim_override
+        real,    optional, intent(in)  :: trslim_override
         real, parameter :: LP2SMPD_TARGET  = 1./3.
         real, parameter :: SMPD_TARGET_MIN = 2.0
         integer :: i, box_trial, ifirst

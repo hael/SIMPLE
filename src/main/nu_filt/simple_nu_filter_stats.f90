@@ -91,7 +91,7 @@ contains
     !! reaches min_assigned_pct (default NU_ALIGN_LP_MIN_ASSIGNED_PCT) of the assigned voxels.
     module real function get_nu_filtmap_finest_selected_lp( mask, min_assigned_pct )
         logical, optional, intent(in) :: mask(:,:,:)
-        real, optional,    intent(in) :: min_assigned_pct
+        real,    optional, intent(in) :: min_assigned_pct
         integer, allocatable :: counts(:)
         real,    allocatable :: percentages(:), label_lps(:)
         logical, allocatable :: visited(:)

@@ -140,7 +140,7 @@ contains
     subroutine pop_front(self, x, had_value)
         class(linked_list),    intent(inout) :: self
         class(*), allocatable, intent(inout) :: x
-        logical, optional,     intent(out)   :: had_value
+        logical,  optional,    intent(out)   :: had_value
         type(node), pointer :: p
         if (.not. associated(self%head)) then
             if (present(had_value)) had_value = .false.

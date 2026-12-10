@@ -2,12 +2,14 @@
 """Format SIMPLE Fortran declarations and imports in source order (skill simple-fortran-style).
 
 Neighboring declarations with the same layout share columns for the type,
-attributes or intent, and ::. Components of a derived type share one :: column.
-Single-entity initializers align within the run. Components align their type,
+attributes, intent and ::. Components of a derived type share one :: column.
+Single-entity initializers align within the run; one alone between declarations of
+several entities takes the column their first = share. Components align their type,
 attributes and ::, also across a group comment. Trailing comments of neighbouring
 declarations share a column when their code lengths lie within COMMENT_SPREAD;
 any other inline comment follows its code after one space. A continued
-declaration is a run of its own. An OpenMP-guarded import joins the imports.
+declaration shares its neighbours' columns up to ::. An OpenMP-guarded import
+joins the imports.
 
 Usage: align_fortran_decls.py [--indent] [--check] [--quiet] [file ...]
   no file: every tracked .f90 outside src/extlibs
@@ -140,6 +142,7 @@ class Decl(object):
     def __init__(self, first, last, indent, typ, alist, entity, comment, component):
         self.first, self.last, self.indent = first, last, indent
         self.entity, self.comment = entity, comment
+        self.before = None
         intent = [k for k, a in enumerate(alist) if a.lower().startswith('intent(')]
         if component:
             self.kind = 'component'
@@ -150,7 +153,9 @@ class Decl(object):
         elif intent:
             self.kind = 'D'
             k = intent[0]
-            self.cell1 = ', '.join([typ] + alist[:k]) + ','
+            # the attributes before intent take a column of their own in format_table
+            self.cell1 = typ + ','
+            self.before = ', '.join(alist[:k]) + ',' if k else None
             self.cell2 = ', '.join(alist[k:])
         elif not alist and typ.lower().startswith('procedure'):
             self.kind = 'D'
@@ -198,28 +203,47 @@ def split_init(entity):
     return name, op, value
 
 
+def first_init_width(entity):
+    """the width a declaration of several entities gives its first name before = or =>, as typed; 0 without one."""
+    comma = depth0(entity, ',')
+    if comma < 0:
+        return 0
+    pos = depth0(entity[:comma], '=')
+    if pos <= 0:
+        return 0
+    return pos - 1 if entity[pos - 1] == ' ' else pos
+
+
 def format_table(table):
     """new text of the first physical line of each declaration of one table."""
-    with2 = [d for d in table if d.cell2 is not None]
-    tw = max([len(d.cell1) for d in with2] or [0])
-    aw = max([len(d.cell2) for d in with2] or [0])
-    col = max([tw + 1 + aw if with2 else 0] + [len(d.cell1) for d in table if d.cell2 is None])
-    inits = [split_init(d.entity) if d.first == d.last else None for d in table]
-    widths = init_widths(inits)
+    # dummies: the types of the rows with attributes before intent share a column, then those attributes
+    before = [d for d in table if d.before]
+    bw = max([len(d.cell1) for d in before] or [0])
+    cell1 = [d.cell1.ljust(bw) + ' ' + d.before if d.before else d.cell1 for d in table]
+    with2 = [c for d, c in zip(table, cell1) if d.cell2 is not None]
+    tw = max([len(c) for c in with2] or [0])
+    aw = max([len(d.cell2) for d in table if d.cell2 is not None] or [0])
+    col = max([tw + 1 + aw if with2 else 0] + [len(c) for d, c in zip(table, cell1) if d.cell2 is None])
+    single = [d.first == d.last for d in table]
+    inits = [split_init(d.entity) if one else None for d, one in zip(table, single)]
+    several = [first_init_width(d.entity) if one else 0 for d, one in zip(table, single)]
+    widths = init_widths(inits, several)
     code = []
-    for d, ini, nw in zip(table, inits, widths):
+    for d, c1, ini, nw in zip(table, cell1, inits, widths):
         if d.cell2 is not None:
-            lead = d.cell1.ljust(tw) + ' ' + d.cell2.ljust(col - tw - 1)
+            lead = c1.ljust(tw) + ' ' + d.cell2.ljust(col - tw - 1)
         else:
-            lead = d.cell1.ljust(col)
+            lead = c1.ljust(col)
         body = ini[0].ljust(nw) + ' ' + ini[1] + ' ' + ini[2] if ini else d.entity
         code.append(d.indent + lead + ' :: ' + body)
     return code
 
 
-def init_widths(inits):
+def init_widths(inits, several):
     """the width each row's name is padded to before its = or =>: adjacent single-entity initializers share one;
-    a declaration of several entities keeps its text and ends the group."""
+    a declaration of several entities keeps its text and ends the group. A single-entity initializer alone
+    between two declarations of several entities takes the column their first = share (several: the width each
+    row gives its first name, as typed) when its name fits there."""
     out = [0] * len(inits)
     k = 0
     while k < len(inits):
@@ -227,6 +251,8 @@ def init_widths(inits):
         while j < len(inits) and inits[j]:
             j += 1
         nw = max([len(x[0]) for x in inits[k:j]] or [0])
+        if j - k == 1 and 0 < k < len(inits) - 1 and several[k - 1] == several[k + 1]:
+            nw = max(nw, several[k - 1])
         out[k:j] = [nw] * (j - k)
         k = j + 1
     return out
@@ -318,6 +344,25 @@ def single_blank_lines(lines):
     return out + pending
 
 
+def shift_hanging_lines(lines, d, delta):
+    """Move the continuation lines of declaration d that hang under its entities by delta columns, the distance
+    its :: moved. A line at the plain continuation indent stays, and so does one inside a character literal."""
+    if not delta:
+        return
+    plain = len(d.indent) + 4
+    _, quote = comment_start(lines[d.first])
+    for i in range(d.first + 1, d.last + 1):
+        line = lines[i]
+        body = line.lstrip(' ')
+        literal = quote is not None
+        if body.strip() and not body.startswith('!') and not body.startswith('#'):
+            _, quote = comment_start(body, quote)
+        margin = len(line) - len(body)
+        if literal or not body.strip() or body.startswith('#') or margin <= plain:
+            continue
+        lines[i] = ' ' * max(plain, margin + delta) + body
+
+
 def reformat(text):
     lines = single_blank_lines(text.split('\n'))
     protected = preprocessor_lines(lines)
@@ -327,12 +372,14 @@ def reformat(text):
     stack, cur, skipped = [], [], set()
 
     def close():
-        for _, group in groupby(cur, key=lambda d: (d.kind, d.first if d.last > d.first else -1)):
+        for _, group in groupby(cur, key=lambda d: d.kind):
             table = list(group)
             code = format_table(table)
             pad = comment_columns([(len(c), bool(d.comment) and d.first == d.last) for d, c in zip(table, code)])
             for d, line, col in zip(table, code, pad):
                 old = lines[d.first]
+                if d.last > d.first:
+                    shift_hanging_lines(lines, d, line.index(' :: ') - depth0(split_comment(old)[0], '::') + 1)
                 if d.comment:
                     line = line.ljust(col) + ' ' + d.comment
                 lines[d.first] = line + ('\r' if old.endswith('\r') else '')

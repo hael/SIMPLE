@@ -404,7 +404,7 @@ contains
         type(starfile_table_type),     intent(inout) :: this
         integer(C_int),                intent(in)    :: EMDL_id
         character(len=:), allocatable, intent(out)   :: str
-        integer(C_long), optional,     intent(in)    :: object_id
+        integer(C_long),  optional,    intent(in)    :: object_id
         character(len=1,kind=C_char), dimension(:), pointer :: f_str
         logical         :: aresult
         type(C_ptr)     :: c_str
@@ -465,7 +465,7 @@ contains
         type(starfile_table_type),     intent(inout) :: this
         character(len=:), allocatable, intent(inout) :: str
         integer,                       intent(inout) :: length
-        logical, optional,             intent(in)    :: ignoreheader
+        logical,          optional,    intent(in)    :: ignoreheader
         character(len=1,kind=C_char), dimension(:), pointer :: f_str
         type(C_ptr)     :: c_str
         integer(C_long) :: partlength

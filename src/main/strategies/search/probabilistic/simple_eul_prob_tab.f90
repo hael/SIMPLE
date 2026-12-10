@@ -151,7 +151,7 @@ contains
     subroutine new_common( self, params, build, pinds )
         class(eul_prob_tab),       intent(inout) :: self
         class(parameters), target, intent(in)    :: params
-        class(builder), target,    intent(in)    :: build
+        class(builder),    target, intent(in)    :: build
         integer,                   intent(in)    :: pinds(:)
         integer, parameter :: MIN_POP = 5 ! ignoring cavgs with less than 5 particles
         integer :: istate, si
@@ -218,7 +218,7 @@ contains
     subroutine new_pipeline( self, params, build, pinds )
         class(eul_prob_tab),       intent(inout) :: self
         class(parameters), target, intent(in)    :: params
-        class(builder), target,    intent(in)    :: build
+        class(builder),    target, intent(in)    :: build
         integer,                   intent(in)    :: pinds(:)
         call self%new_common(params,build,pinds)
         allocate(self%assgn_map(self%nptcls))
@@ -347,9 +347,9 @@ contains
     !> the batch's rows and refined entries, kept for assign_batch; the fill's arrays move in
     subroutine keep_batch_rows( self, rows, refined, nrefined )
         class(eul_prob_tab),                   intent(inout) :: self
-        type(prob_dense_entry), allocatable,   intent(inout) :: rows(:,:)
+        type(prob_dense_entry),   allocatable, intent(inout) :: rows(:,:)
         type(prob_refined_entry), allocatable, intent(inout) :: refined(:,:)
-        integer, allocatable,                  intent(inout) :: nrefined(:)
+        integer,                  allocatable, intent(inout) :: nrefined(:)
         if( allocated(self%batch_rows) ) THROW_HARD('the previous batch is not assigned yet; eul_prob_tab%keep_batch_rows')
         call move_alloc(rows,     self%batch_rows)
         call move_alloc(refined,  self%batch_refined)

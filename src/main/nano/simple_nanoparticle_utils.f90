@@ -34,7 +34,7 @@ contains
         real,              intent(in)    :: atoms2(:,:)
         real,              intent(inout) :: reg_atom(:,:)
         integer, optional, intent(in)    :: maxits
-        real, optional,    intent(out)   :: out_mat(3,3), out_trans(3), out_scale
+        real,    optional, intent(out)   :: out_mat(3,3), out_trans(3), out_scale
         integer, allocatable :: perm(:,:), inds(:)
         real,    allocatable :: costs(:), large_pos(:,:), small_pos(:,:)
         logical, allocatable :: taken(:,:)

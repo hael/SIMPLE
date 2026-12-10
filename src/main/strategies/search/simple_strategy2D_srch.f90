@@ -91,7 +91,7 @@ contains
         class(strategy2D_srch),    intent(inout) :: self
         class(parameters), target, intent(in)    :: params
         class(strategy2D_spec),    intent(in)    :: spec
-        class(builder), target,    intent(in)    :: build
+        class(builder),    target, intent(in)    :: build
         real    :: lims(2,2), lims_init(2,2), joint_lims(3,2)
         logical :: continuous_eligible
         call self%kill

@@ -1119,9 +1119,9 @@ contains
     end function ori2str
 
     subroutine ori2json( self, json_ori, boxes )
-        class(ori),                intent(in)    :: self
-        logical, optional,         intent(in)    :: boxes
-        type(json_value), pointer, intent(inout) :: json_ori
+        class(ori),                 intent(in)    :: self
+        logical,          optional, intent(in)    :: boxes
+        type(json_value), pointer,  intent(inout) :: json_ori
         type(json_value), pointer     :: box, boxes_array
         type(string),     allocatable :: keys(:), hkeys(:)
         real,             allocatable :: boxdata(:,:)

@@ -256,8 +256,8 @@ contains
         class(gui_assembler),                       intent(inout) :: self
         type(gui_metadata_stream_preprocess),       intent(in)    :: meta_preprocess
         type(gui_metadata_micrograph), allocatable, intent(in)    :: meta_micrographs(:)
-        type(gui_metadata_histogram), allocatable,  intent(in)    :: meta_histograms(:)
-        type(gui_metadata_timeplot), allocatable,   intent(in)    :: meta_timeplots(:)
+        type(gui_metadata_histogram),  allocatable, intent(in)    :: meta_histograms(:)
+        type(gui_metadata_timeplot),   allocatable, intent(in)    :: meta_timeplots(:)
         type(json_value), pointer :: json_ptr
         if( .not. self%open_section(json_ptr, 'preprocessing', meta_preprocess) ) return
         if( allocated(meta_micrographs) ) call self%add_assigned(json_ptr, 'latest_micrographs', meta_micrographs, l_object=.false.)
@@ -293,7 +293,7 @@ contains
         class(gui_assembler),                       intent(inout) :: self
         type(gui_metadata_stream_picking),          intent(in)    :: meta_reference_picking
         type(gui_metadata_micrograph), allocatable, intent(in)    :: meta_micrographs(:)
-        type(gui_metadata_cavg2D), allocatable,     intent(in)    :: meta_cavgs2D(:)
+        type(gui_metadata_cavg2D),     allocatable, intent(in)    :: meta_cavgs2D(:)
         type(json_value), pointer :: json_ptr
         if( .not. self%open_section(json_ptr, 'reference_picking', meta_reference_picking) ) return
         if( allocated(meta_micrographs) ) call self%add_assigned(json_ptr, 'latest_micrographs', meta_micrographs, l_object=.false.)
@@ -309,7 +309,7 @@ contains
         class(gui_assembler),                       intent(inout) :: self
         type(gui_metadata_stream_initial_analysis), intent(in)    :: meta_initial_analysis
         type(gui_metadata_cavg2D), allocatable,     intent(in)    :: meta_latest_cavgs2D(:), meta_selected_pickrefs(:)
-        type(gui_metadata_vol3D), optional,         intent(in)    :: meta_vol3D
+        type(gui_metadata_vol3D),  optional,        intent(in)    :: meta_vol3D
         type(json_value), pointer :: json_ptr, json_vol3D_ptr
         if( .not. self%open_section(json_ptr, 'opening2D', meta_initial_analysis) ) return
         if( present(meta_vol3D) ) then
@@ -379,7 +379,7 @@ contains
         class(gui_assembler),                             intent(inout) :: self
         type(gui_metadata_stream_solve3D_multistate),     intent(in)    :: meta_solve3D_multistate
         type(gui_metadata_stream_snapshot),               intent(in)    :: meta_snapshot
-        type(gui_metadata_vol3D), allocatable, optional,  intent(in)    :: meta_states_vol3D(:)
+        type(gui_metadata_vol3D),  allocatable, optional, intent(in)    :: meta_states_vol3D(:)
         type(gui_metadata_cavg2D), allocatable, optional, intent(in)    :: meta_reprojtiles(:)
         type(json_value), pointer :: json_ptr, json_states_ptr, json_state_vol_ptr
         type(json_value), pointer :: json_snapshot_ptr

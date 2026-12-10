@@ -77,10 +77,10 @@ contains
     !! reads the particle field; writes what refine2D's setup writes (the halves, the sigma2 bootstrap). With mode, the
     !! physical posterior's best class of every particle written to the particle field instead (run_class_posterior_mode)
     subroutine learn_class_student_exec( params, build, cline, mode )
-        type(parameters), target, intent(inout) :: params
-        type(builder), target,    intent(inout) :: build
-        class(cmdline),           intent(inout) :: cline
-        logical, optional,        intent(in)    :: mode
+        type(parameters), target,   intent(inout) :: params
+        type(builder),    target,   intent(inout) :: build
+        class(cmdline),             intent(inout) :: cline
+        logical,          optional, intent(in)    :: mode
         type(image),      allocatable :: ptcl_match_imgs(:), ptcl_match_imgs_pad(:), ptcl_imgs(:)
         real,             allocatable :: dists(:), wk(:,:), x_all(:,:,:,:), ctf2_all(:,:), side_all(:), dists_all(:,:)
         real,             allocatable :: temps_all(:), e3_all(:), xcavgs(:,:,:,:), ctf_one(:,:), prob(:,:)
@@ -731,7 +731,7 @@ contains
     !! <fname>_times.txt, the records (class, e3, shift, pconf, route) and the class_candidates artifact
     subroutine predict_classes_exec( params, build, cline )
         type(parameters), target, intent(inout) :: params
-        type(builder), target,    intent(inout) :: build
+        type(builder),    target, intent(inout) :: build
         class(cmdline),           intent(inout) :: cline
         type(image),               allocatable :: ptcl_match_imgs(:), ptcl_match_imgs_pad(:), ptcl_imgs(:)
         type(class_pred),          allocatable :: preds(:)

@@ -31,10 +31,10 @@ contains
     end subroutine set_ui_program
 
     subroutine get_ui_program( self, key, pobj, found )
-        class(ui_hash),            intent(in)  :: self
-        type(string),              intent(in)  :: key
-        type(ui_program), pointer, intent(out) :: pobj
-        logical, optional,         intent(out) :: found
+        class(ui_hash),             intent(in)  :: self
+        type(string),               intent(in)  :: key
+        type(ui_program), pointer,  intent(out) :: pobj
+        logical,          optional, intent(out) :: found
         class(*),     pointer     :: ptmp
         character(:), allocatable :: k
         logical :: lfound

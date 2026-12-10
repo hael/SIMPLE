@@ -136,7 +136,7 @@ end type ptcl_ref
 
 type lp_crop_inf
     real    :: lp          = 0., smpd_crop=0., scale=1., trslim=0., frc_crit=0.
-    integer :: box_crop = 0
+    integer :: box_crop    = 0
     logical :: l_autoscale = .false., l_lpset=.false.
 end type lp_crop_inf
 

@@ -805,15 +805,15 @@ contains
     subroutine one_particle_fixture( phantom, stored_shift, b, p, cline, srch, spec, trs, objfun, box_crop, mskdiam )
         character(len=*),           intent(in)    :: phantom
         real,                       intent(in)    :: stored_shift(2)
-        type(builder), target,      intent(inout) :: b
+        type(builder),    target,   intent(inout) :: b
         type(parameters), target,   intent(inout) :: p
         type(cmdline),              intent(inout) :: cline
         type(strategy3D_srch),      intent(inout) :: srch
         type(strategy3D_spec),      intent(inout) :: spec
-        real, optional,             intent(in)    :: trs
+        real,             optional, intent(in)    :: trs
         character(len=*), optional, intent(in)    :: objfun
-        integer, optional,          intent(in)    :: box_crop
-        real, optional,             intent(in)    :: mskdiam
+        integer,          optional, intent(in)    :: box_crop
+        real,             optional, intent(in)    :: mskdiam
         integer, parameter   :: BOX = 32
         real,    allocatable :: rmat(:,:,:)
         type(image) :: vol

@@ -59,7 +59,7 @@ type :: eul_prob_tab2D
     integer                                  :: nactive       = 0
     logical                                  :: l_assign_open = .false.
     integer                                  :: nassigned     = 0, nmode = 0, ntemp_missing = 0
-    integer                                  :: nkept = 0                    !< particles without a valid distance, nothing committed (class kept)
+    integer                                  :: nkept         = 0            !< particles without a valid distance, nothing committed (class kept)
     ! the in-plane insertion's counts of the pass, set by the matcher before close_assignment
     integer                                  :: inpl_kmax     = 1, inpl_mmax = 0
     integer(int64)                           :: inpl_nptcls   = 0_int64, inpl_npose = 0_int64, inpl_nsingle = 0_int64
@@ -120,7 +120,7 @@ contains
     subroutine new_common( self, params, build, pinds )
         class(eul_prob_tab2D),     intent(inout) :: self
         class(parameters), target, intent(in)    :: params
-        class(builder), target,    intent(in)    :: build
+        class(builder),    target, intent(in)    :: build
         integer,                   intent(in)    :: pinds(:)
         integer :: nactive
         call self%kill
@@ -194,7 +194,7 @@ contains
     subroutine new_pipeline( self, params, build, pinds )
         class(eul_prob_tab2D),     intent(inout) :: self
         class(parameters), target, intent(in)    :: params
-        class(builder), target,    intent(in)    :: build
+        class(builder),    target, intent(in)    :: build
         integer,                   intent(in)    :: pinds(:)
         call self%new_common(params,build,pinds)
         allocate(self%assgn_map(self%nptcls))

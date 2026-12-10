@@ -53,8 +53,8 @@ contains
     function constructor( report_time, dir, spproj, nretries, suffix_filter )result( self )
         integer,                 intent(in) :: report_time ! in seconds
         class(string),           intent(in) :: dir
-        logical, optional,       intent(in) :: spproj
-        integer, optional,       intent(in) :: nretries
+        logical,       optional, intent(in) :: spproj
+        integer,       optional, intent(in) :: nretries
         class(string), optional, intent(in) :: suffix_filter
         type(stream_watcher) :: self
         integer              :: i
@@ -109,7 +109,7 @@ contains
         class(stream_watcher),     intent(inout) :: self
         integer,                   intent(out)   :: n_movies
         type(string), allocatable, intent(out)   :: movies(:)
-        integer, optional,         intent(in)    :: max_nmovies
+        integer,      optional,    intent(in)    :: max_nmovies
         type(string), allocatable :: farray(:)
         integer,      allocatable :: fileinfo(:)
         logical,      allocatable :: is_new_movie(:)

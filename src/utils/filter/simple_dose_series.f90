@@ -32,7 +32,7 @@ real(dp), parameter :: C_DETECT        = 5.0_dp    !< errors a window's scale mu
 type :: dose_series
     private
     integer               :: nwin          = 0, nsh = 0, klo = 0, khi = 0
-    real(dp)              :: kv = 300._dp
+    real(dp)              :: kv            = 300._dp
     real(dp)              :: rscale        = 1._dp, mask_frac = 1._dp
     real(dp)              :: shell_corr = 1._dp    !< variance inflation of a fit across shells, from their correlation
     logical               :: l_line     = .true.

@@ -51,7 +51,7 @@ contains
         class(gui_metadata_micrograph), intent(inout) :: self
         type(string),                   intent(in)    :: path
         integer,                        intent(in)    :: i, i_max
-        real, optional,                 intent(in)    :: dfx, dfy, ctfres
+        real,         optional,         intent(in)    :: dfx, dfy, ctfres
         type(string), optional,         intent(in)    :: ctfimg
         if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
         self%l_assigned = .true.

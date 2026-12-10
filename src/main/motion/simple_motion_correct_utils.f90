@@ -80,12 +80,12 @@ contains
 
     ! gain correction, calculate image sum and identify outliers
     subroutine correct_gain( frames_here, gainref_fname, gainimg, eerdecoder, frames_range, flipgain )
-        type(image), allocatable,     intent(inout) :: frames_here(:)
-        class(string),                intent(in)    :: gainref_fname
-        class(image),                 intent(inout) :: gainimg
-        class(eer_decoder), optional, intent(in)    :: eerdecoder
-        integer, optional,            intent(in)    :: frames_range(2)
-        character(len=*), optional,   intent(in)    :: flipgain
+        type(image),        allocatable, intent(inout) :: frames_here(:)
+        class(string),                   intent(in)    :: gainref_fname
+        class(image),                    intent(inout) :: gainimg
+        class(eer_decoder), optional,    intent(in)    :: eerdecoder
+        integer,            optional,    intent(in)    :: frames_range(2)
+        character(len=*),   optional,    intent(in)    :: flipgain
         integer :: ldim_here(3), ldim_gain(3), iframe, ifoo, nframes_here, from, to
         write(logfhandle,'(a)') '>>> PERFORMING GAIN CORRECTION'
         nframes_here = size(frames_here)

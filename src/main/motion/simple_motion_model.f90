@@ -82,18 +82,18 @@ contains
     subroutine new( self, params, movie, ldim_movie, smpd_movie, scaled_frames,&
         &total_nframes, fixed_frame, voltage, dose_per_frame, eer_fraction, gain )
         use simple_motion_correct_utils, only: eer_scale_movie_convention
-        class(motion_model),       intent(inout) :: self
-        class(parameters), target, intent(in)    :: params
-        class(string),             intent(in)    :: movie
-        integer,                   intent(in)    :: ldim_movie(2)
-        real,                      intent(in)    :: smpd_movie
-        class(image), pointer,     intent(in)    :: scaled_frames(:)
-        integer,                   intent(in)    :: total_nframes
-        integer,                   intent(in)    :: fixed_frame
-        real,                      intent(in)    :: voltage
-        real,                      intent(in)    :: dose_per_frame
-        integer,                   intent(in)    :: eer_fraction
-        class(string), optional,   intent(in)    :: gain
+        class(motion_model),         intent(inout) :: self
+        class(parameters), target,   intent(in)    :: params
+        class(string),               intent(in)    :: movie
+        integer,                     intent(in)    :: ldim_movie(2)
+        real,                        intent(in)    :: smpd_movie
+        class(image),      pointer,  intent(in)    :: scaled_frames(:)
+        integer,                     intent(in)    :: total_nframes
+        integer,                     intent(in)    :: fixed_frame
+        real,                        intent(in)    :: voltage
+        real,                        intent(in)    :: dose_per_frame
+        integer,                     intent(in)    :: eer_fraction
+        class(string),     optional, intent(in)    :: gain
         integer :: ldim(3)
         call self%kill
         self%p_ptr => params

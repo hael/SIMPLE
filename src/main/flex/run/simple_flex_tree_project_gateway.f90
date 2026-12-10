@@ -122,7 +122,7 @@ contains
         type(flex_tree_node),      intent(in)  :: node
         type(string),              intent(in)  :: destination
         type(string), allocatable, intent(out) :: volumes(:)
-        logical, optional,         intent(in)  :: l_write
+        logical,      optional,    intent(in)  :: l_write
         type(sp_project), allocatable :: project
         logical,          allocatable :: selected(:)
         integer,          allocatable :: states(:), boxes(:)
@@ -265,7 +265,7 @@ contains
         use simple_fileio, only: fopen, fclose, fileiochk
         character(len=*),     intent(in)  :: fname
         integer, allocatable, intent(out) :: pinds(:)
-        real, allocatable,    intent(out) :: z(:,:)
+        real,    allocatable, intent(out) :: z(:,:)
         character(len=8192) :: line
         real                :: u(2)
         integer             :: funit, ios, n, q, k, ieo, ilab

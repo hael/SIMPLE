@@ -37,7 +37,7 @@ contains
     subroutine init_tracker( params, boxcoord, intg_fnames, frame_fnames, dir_in, fbody_in )
         class(parameters), target, intent(in) :: params
         integer,                   intent(in) :: boxcoord(2)
-        class(string), target,     intent(in) :: intg_fnames(:), frame_fnames(:)
+        class(string),     target, intent(in) :: intg_fnames(:), frame_fnames(:)
         class(string),             intent(in) :: dir_in, fbody_in
         type(string) :: fname
         integer      :: n, i

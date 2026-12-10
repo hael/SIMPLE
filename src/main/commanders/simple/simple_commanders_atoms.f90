@@ -299,10 +299,10 @@ contains
 
         ! compute the distribution of the dists around the reference distance points
         subroutine compute_stats(pos_mat, ref_dists, out_stats, msk)
-            real, allocatable, intent(in)    :: pos_mat(:,:)
-            real,              intent(in)    :: ref_dists(:)
-            real, allocatable, intent(inout) :: out_stats(:)
-            logical, optional, intent(in)    :: msk(:)
+            real,    allocatable, intent(in)    :: pos_mat(:,:)
+            real,                 intent(in)    :: ref_dists(:)
+            real,    allocatable, intent(inout) :: out_stats(:)
+            logical, optional,    intent(in)    :: msk(:)
             integer :: Na, Nr, i, j, k
             real    :: eps_g, eps_l
             Na        = size(pos_mat,2)
@@ -338,9 +338,9 @@ contains
         subroutine sort_cluster( points_in, cur_clusN, out_points, out_cnts, out_vars, delta )
             real,                 intent(in)    :: points_in(:)
             integer,              intent(inout) :: cur_clusN
-            real, allocatable,    intent(inout) :: out_points(:)
+            real,    allocatable, intent(inout) :: out_points(:)
             integer, allocatable, intent(inout) :: out_cnts(:)
-            real, allocatable,    intent(inout) :: out_vars(:)
+            real,    allocatable, intent(inout) :: out_vars(:)
             real,                 intent(in)    :: delta
             real,    allocatable :: points(:), avg_points(:), vars(:)
             integer, allocatable :: cnts(:)

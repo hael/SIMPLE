@@ -61,7 +61,7 @@ contains
     !> the solve, with spec and fun_self as targets of the problem's pointers
     subroutine minimize_targets( spec, fun_self, lowest_cost )
         class(opt_spec), target, intent(inout) :: spec
-        class(*), target,        intent(inout) :: fun_self
+        class(*),        target, intent(inout) :: fun_self
         real,                    intent(out)   :: lowest_cost
         type(spec_problem) :: problem
         type(lm_options)   :: options

@@ -42,7 +42,7 @@ contains
         class(builder),            intent(inout) :: build
         logical,                   intent(in)    :: l_form
         type(compute_route),       intent(inout) :: route
-        type(gpu_budget), target,  intent(inout) :: budget
+        type(gpu_budget),  target, intent(inout) :: budget
         type(gpu_traffic), target, intent(inout) :: traffic
         class(pftc_device), allocatable :: device
         type(gpu_device) :: gpu
@@ -175,8 +175,8 @@ contains
         type(image), allocatable, intent(inout) :: ptcl_imgs(:)
         type(image), allocatable, intent(inout) :: ptcl_imgs_pad(:)
         integer,                  intent(in)    :: batchsz
-        integer, optional,        intent(in)    :: imgbatch_box
-        real, optional,           intent(in)    :: imgbatch_smpd
+        integer,     optional,    intent(in)    :: imgbatch_box
+        real,        optional,    intent(in)    :: imgbatch_smpd
         integer :: ithr, nteam
         if( present(imgbatch_box) )then
             if( present(imgbatch_smpd) )then
@@ -410,7 +410,7 @@ contains
         class(image), optional,   intent(inout) :: ptcl_imgs(nptcls_here)
         class(image),             intent(inout) :: ptcl_match_imgs(:)
         class(image),             intent(inout) :: ptcl_match_imgs_pad(:)
-        logical, optional,        intent(in)    :: crop_sums !< cropped particles, made in memory (crop_particles2D)
+        logical,      optional,   intent(in)    :: crop_sums !< cropped particles, made in memory (crop_particles2D)
         type(image), allocatable :: crop_work(:)
         integer :: iptcl_batch, iptcl, ithr, pdim_interp(3), nthr_team, ihalf
         logical :: l_keep_raw, l_crop_mem

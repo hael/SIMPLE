@@ -17,11 +17,11 @@ contains
     !! status 0: device is allocated; otherwise it is not and message says why (a build without MLX, or the
     !! library's refusal)
     subroutine make_pftc_device( budget, traffic, device, status, message )
-        type(gpu_budget), target,        intent(inout) :: budget
-        type(gpu_traffic), target,       intent(inout) :: traffic
+        type(gpu_budget),   target,      intent(inout) :: budget
+        type(gpu_traffic),  target,      intent(inout) :: traffic
         class(pftc_device), allocatable, intent(out)   :: device
         integer,                         intent(out)   :: status
-        character(len=:), allocatable,   intent(out)   :: message
+        character(len=:),   allocatable, intent(out)   :: message
 #ifdef USE_MLX
         type(pftc_device_mlx), allocatable :: made
         allocate(made)

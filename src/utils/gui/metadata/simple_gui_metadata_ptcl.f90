@@ -51,7 +51,7 @@ contains
         integer,                  intent(in)    :: idx
         type(sprite_sheet_pos),   intent(in)    :: sprite
         integer,                  intent(in)    :: i, i_max
-        real, optional,           intent(in)    :: df
+        real,    optional,        intent(in)    :: df
         integer, optional,        intent(in)    :: box
         if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
         self%l_assigned = .true.
@@ -76,7 +76,7 @@ contains
         type(string),             intent(out) :: path, pathlp
         integer,                  intent(out) :: idx
         type(sprite_sheet_pos),   intent(out) :: sprite
-        real, optional,           intent(out) :: df
+        real,    optional,        intent(out) :: df
         integer, optional,        intent(out) :: box
         logical :: l_assigned
         if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')

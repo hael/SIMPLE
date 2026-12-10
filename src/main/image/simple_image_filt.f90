@@ -796,9 +796,9 @@ contains
     ! don't touch default parameters here. This routine is being actively used
     module subroutine NLmean2D( self, msk, sdev_noise, patch_size, search_radius, gaussian_patch )
         class(image),      intent(inout) :: self
-        real, optional,    intent(in)    :: msk
+        real,    optional, intent(in)    :: msk
         integer, optional, intent(in)    :: patch_size, search_radius
-        real, optional,    intent(in)    :: sdev_noise
+        real,    optional, intent(in)    :: sdev_noise
         logical, optional, intent(in)    :: gaussian_patch
         real,    allocatable :: rmat_pad(:,:), rmat_filt(:,:), patch_means(:,:), patch_weights(:,:)
         integer, parameter   :: DEFAULT_PATCH_SIZE    = 3  ! current default

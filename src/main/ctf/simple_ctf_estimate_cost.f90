@@ -93,9 +93,9 @@ contains
         class(ctf_estimate_cost1D), intent(inout) :: self
         class(image),               intent(in)    :: spec_img
         integer,                    intent(in)    :: lims(2), reslims(2)
-        real, target,               intent(inout) :: spec(lims(1):lims(2))
+        real,             target,   intent(inout) :: spec(lims(1):lims(2))
         class(ctfparams), target,   intent(inout) :: parms
-        logical, target,            intent(inout) :: resmsk(lims(1):lims(2))
+        logical,          target,   intent(inout) :: resmsk(lims(1):lims(2))
         call self%kill
         self%spec1d => spec
         self%parms  => parms
@@ -106,9 +106,9 @@ contains
 
     subroutine init2D( self, pspec, parms, inds, ndim, limits, astigtol, tol )
         class(ctf_estimate_cost2D), intent(inout) :: self
-        class(image), target,       intent(inout) :: pspec
+        class(image),     target,   intent(inout) :: pspec
         class(ctfparams), target,   intent(inout) :: parms
-        integer, target,            intent(inout) :: inds(:,:)
+        integer,          target,   intent(inout) :: inds(:,:)
         integer,                    intent(in)    :: ndim
         real,                       intent(in)    :: limits(2,ndim)
         real,                       intent(in)    :: astigtol, tol
@@ -130,9 +130,9 @@ contains
     subroutine init4Dcont( self, pspec, parms, inds, ndim, limits, astigtol, solver )
         use simple_opt_factory, only: opt_factory
         class(ctf_estimate_cost4Dcont), intent(inout) :: self
-        class(image), target,           intent(inout) :: pspec
+        class(image),     target,       intent(inout) :: pspec
         class(ctfparams), target,       intent(inout) :: parms
-        integer, target,                intent(inout) :: inds(:,:)
+        integer,          target,       intent(inout) :: inds(:,:)
         integer,                        intent(in)    :: ndim
         real,                           intent(in)    :: limits(2,ndim)
         real,                           intent(in)    :: astigtol

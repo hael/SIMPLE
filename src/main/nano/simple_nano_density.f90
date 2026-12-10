@@ -629,7 +629,7 @@ contains
         real,                 intent(in)  :: y(:), v(:)
         real,                 intent(out) :: slope, icept, tau_all
         integer, allocatable, intent(out) :: bin_lo(:)
-        real, allocatable,    intent(out) :: tau_bin(:)
+        real,    allocatable, intent(out) :: tau_bin(:)
         real(dp), allocatable :: w(:), x(:), res(:), tau2(:)
         integer,  allocatable :: ibin(:)
         logical,  allocatable :: finite(:)
@@ -1468,7 +1468,7 @@ contains
     subroutine get_transfer( self, ds, t_meas, t_smooth, pow_s, reliable, t_report, n_held, t_change )
         class(nano_density),  intent(in)  :: self
         real,                 intent(out) :: ds
-        real, allocatable,    intent(out) :: t_meas(:), t_smooth(:), pow_s(:), t_report(:)
+        real,    allocatable, intent(out) :: t_meas(:), t_smooth(:), pow_s(:), t_report(:)
         logical, allocatable, intent(out) :: reliable(:)
         integer,              intent(out) :: n_held
         real,                 intent(out) :: t_change
@@ -1516,7 +1516,7 @@ contains
         class(nano_density),  intent(in)  :: self
         real,                 intent(out) :: ln_s, beta
         integer, allocatable, intent(out) :: bin_lo(:)
-        real, allocatable,    intent(out) :: tau_i(:)
+        real,    allocatable, intent(out) :: tau_i(:)
         if( .not. self%l_profiles ) THROW_HARD('no profile fitted yet; get_intensity_profile')
         ln_s   = self%ln_s
         beta   = self%beta
@@ -1743,10 +1743,10 @@ contains
     ! the residual map - background - model within FIT_NN_FRAC d_NN of c (voxels), with the squared distances (A**2);
     ! for atom iown corrected by residual_correction (its own atom and halo added back, the changes of upd applied)
     subroutine gather( self, c, y, r2, iown, upd )
-        class(nano_density), intent(in)  :: self
-        real,                intent(in)  :: c(3)
-        real, allocatable,   intent(out) :: y(:), r2(:)
-        integer, optional,   intent(in)  :: iown, upd(:)
+        class(nano_density),  intent(in)  :: self
+        real,                 intent(in)  :: c(3)
+        real,    allocatable, intent(out) :: y(:), r2(:)
+        integer, optional,    intent(in)  :: iown, upd(:)
         real    :: rad, rv, dd
         real    :: ybuf((2 * (ceiling(FIT_NN_FRAC * self%d_nn / self%smpd) + 1) + 1)**3), rbuf(size(ybuf))
         integer :: lo(3), hi(3), ii, jj, kk, m

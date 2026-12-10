@@ -79,9 +79,9 @@ contains
     ! parent, record timestamps.
     subroutine start( self, name, logfile, cline, new_session )
         class(forked_process),   intent(inout) :: self
-        type(string), optional,  intent(in)    :: name, logfile
+        type(string),  optional, intent(in)    :: name, logfile
         type(cmdline), optional, intent(in)    :: cline
-        logical, optional,       intent(in)    :: new_session
+        logical,       optional, intent(in)    :: new_session
         integer(kind=c_int) :: ios
         type(c_funptr)      :: prev_handler
         if( present(logfile) ) self%logfile = logfile

@@ -1299,7 +1299,7 @@ contains
         use simple_ui, only: make_ui
         class(commander_test_cont_refine3D_bench), intent(inout) :: self
         class(cmdline),                            intent(inout) :: cline
-        character(len=12), parameter :: STAGE_KEYS(6) = [character(len=12) :: 'automsk', 'mskfile', 'ml_reg', &
+        character(len=12), parameter   :: STAGE_KEYS(6) = [character(len=12) :: 'automsk', 'mskfile', 'ml_reg', &
             &'filt_mode', 'box_crop', 'postprocess']
         class(parameters), allocatable :: params
         class(cmdline),    allocatable :: stage

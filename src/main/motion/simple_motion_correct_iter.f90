@@ -41,7 +41,7 @@ contains
         class(ori),                 intent(inout) :: orientation
         integer,                    intent(inout) :: frame_counter
         class(string),              intent(in)    :: moviename, fbody, dir_out
-        class(string), optional,    intent(in)    :: gainref_fname
+        class(string),    optional, intent(in)    :: gainref_fname
         character(len=*), optional, intent(in)    :: tseries
         type(string) :: fbody_here, ext, star_fname, model_fname
         real         :: goodnessoffit(2), scale, bfac_here, bid

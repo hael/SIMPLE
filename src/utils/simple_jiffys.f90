@@ -69,7 +69,7 @@ contains
         use simple_string
         character(len=*),       intent(in) :: str
         type(string), optional, intent(in) :: verbose_exit_fname
-        logical, optional,      intent(in) :: print_simple, verbose_exit
+        logical,      optional, intent(in) :: print_simple, verbose_exit
         type(string) :: exit_fname
         logical      :: pprint_simple
         ! pretty ending
@@ -208,7 +208,7 @@ contains
     end subroutine masked_swap_rs
 
     subroutine masked_swap_rv(a,b,mask)
-        real, dimension(:),         intent(inout) :: a,b
+        real,         dimension(:), intent(inout) :: a,b
         logical(lgt), dimension(:), intent(in)    :: mask
         real, dimension(size(a)) :: swp
         where (mask)
@@ -219,7 +219,7 @@ contains
     end subroutine masked_swap_rv
 
     subroutine masked_swap_rm(a,b,mask)
-        real, dimension(:,:),         intent(inout) :: a,b
+        real,         dimension(:,:), intent(inout) :: a,b
         logical(lgt), dimension(:,:), intent(in)    :: mask
         real, dimension(size(a,1),size(a,2)) :: swp
         where (mask)

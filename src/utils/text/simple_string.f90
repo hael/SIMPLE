@@ -381,7 +381,7 @@ contains
         pure subroutine rpl_substr( str, s1, s2, one, back )
             character(len=:), allocatable, intent(inout) :: str
             character(len=*),              intent(in)    :: s1, s2
-            logical, optional,             intent(in)    :: one, back
+            logical,          optional,    intent(in)    :: one, back
             character(len=:), allocatable :: tmp
             integer :: i, n, ilen, ilen1
             logical :: l_one, l_back

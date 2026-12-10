@@ -51,7 +51,7 @@ end type stage_params
 type refine2D_stage_cfg
     type(string) :: refine, center, objfun, refs, gauref, ml_reg
     integer      :: iphase               = 0, iter=0, imaxits=0, minits=0, extr_iter=0
-    integer      :: gold_std_stage = 0
+    integer      :: gold_std_stage       = 0
     real         :: trs                  = 0., gaufreq=0., mskdiam=0., shift_sigma=0.
     logical      :: l_prob_beta_end_user = .false. !< the user set prob_beta_end: the stages keep it
     logical      :: l_anneal_tail        = .false. !< the last probabilistic stage anneals its draws to the physical posterior

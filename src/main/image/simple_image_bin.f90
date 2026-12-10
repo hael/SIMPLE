@@ -543,9 +543,9 @@ contains
         class(image),               intent(in)    :: vol
         real,                       intent(in)    :: lp, msk
         integer,                    intent(out)   :: nccs
-        real, optional,             intent(in)    :: min_frac
+        real,             optional, intent(in)    :: min_frac
         character(len=*), optional, intent(in)    :: tag
-        real, optional,             intent(out)   :: dominant_frac
+        real,             optional, intent(out)   :: dominant_frac
         integer,          allocatable :: cc_sz(:)
         real,             allocatable :: vals(:)
         logical,          allocatable :: l_in(:,:,:)

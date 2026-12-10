@@ -476,8 +476,8 @@ contains
         subroutine master_as_shared_memory( l_table, l_records, l_clean )
             use simple_fileio, only: files_identical
             logical, intent(out) :: l_table, l_records, l_clean
-            character(len=*), parameter :: RUN_DIRS(2) = [character(len=5) :: 'shm', 'distr']
-            character(len=*), parameter :: PART_FILES(4) = [character(len=24) :: 'student_part1_pred.txt', &
+            character(len=*),  parameter   :: RUN_DIRS(2) = [character(len=5) :: 'shm', 'distr']
+            character(len=*),  parameter   :: PART_FILES(4) = [character(len=24) :: 'student_part1_pred.txt', &
                 &'algndoc_2.simple', 'JOB_FINISHED_1', 'distr_simple_script_2']
             class(sp_project), allocatable :: runs(:)
             type(string) :: here

@@ -257,7 +257,7 @@ contains
         class(class_frcs), intent(in) :: self
         integer,           intent(in) :: cls
         integer, optional, intent(in) :: state
-        real, optional,    intent(in) :: frc4eoavg
+        real,    optional, intent(in) :: frc4eoavg
         real    :: frcval
         integer :: sstate, find
         sstate = 1

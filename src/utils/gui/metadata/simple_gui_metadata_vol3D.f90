@@ -113,8 +113,8 @@ contains
         integer,                   intent(in)    :: state, box
         real,                      intent(in)    :: smpd
         integer,                   intent(in)    :: i, i_max
-        real, optional,            intent(in)    :: res0143, res05, cfar
-        integer, optional,         intent(in)    :: pop
+        real,         optional,    intent(in)    :: res0143, res05, cfar
+        integer,      optional,    intent(in)    :: pop
         type(string), optional,    intent(in)    :: oridistpath
         if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')
         self%l_assigned    = .true.
@@ -209,8 +209,8 @@ contains
         type(string),              intent(out) :: reprojpath, volpath, pprocpath, lppath, pprocmirrpath
         integer,                   intent(out) :: state, box
         real,                      intent(out) :: smpd
-        real, optional,            intent(out) :: res0143, res05, cfar
-        integer, optional,         intent(out) :: pop
+        real,         optional,    intent(out) :: res0143, res05, cfar
+        integer,      optional,    intent(out) :: pop
         type(string), optional,    intent(out) :: oridistpath
         logical :: l_assigned
         if( .not.self%l_initialized ) THROW_HARD('gui metadata object is uninitialised')

@@ -80,7 +80,7 @@ contains
     subroutine new( self, thread_funloc, thread_args_ptr )
         class(ipc_tcp_socket_server), intent(inout) :: self
         type(c_funptr), value,        intent(in)    :: thread_funloc
-        type(c_ptr), value,           intent(in)    :: thread_args_ptr
+        type(c_ptr),    value,        intent(in)    :: thread_args_ptr
         call self%kill()
         call self%find_server_ips()
         call self%start_listener(thread_funloc, thread_args_ptr)
@@ -132,7 +132,7 @@ contains
     subroutine start_listener( self, thread_funloc, thread_args_ptr )
         class(ipc_tcp_socket_server), intent(inout) :: self
         type(c_funptr), value,        intent(in)    :: thread_funloc
-        type(c_ptr), value,           intent(in)    :: thread_args_ptr
+        type(c_ptr),    value,        intent(in)    :: thread_args_ptr
         type(listener_args),   pointer :: args
         type(tcp_sockaddr_in), target  :: addr
         integer(kind=c_int),   target  :: optval

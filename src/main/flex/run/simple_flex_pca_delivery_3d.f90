@@ -31,7 +31,7 @@ contains
         type(flex_latent_readout),  intent(inout) :: readout
         logical,                    intent(in)    :: l_umap
         character(len=*), optional, intent(in)    :: tag       !< suffix on the output names (e.g. '_deconv')
-        integer, optional,          intent(in)    :: labels(:) !< per-row labels (e.g. the deconvolution's mixture component) for the figure
+        integer,          optional, intent(in)    :: labels(:) !< per-row labels (e.g. the deconvolution's mixture component) for the figure
         real,             allocatable :: pz1(:), pz2(:)
         integer,          allocatable :: plab(:)
         character(len=:), allocatable :: sfx

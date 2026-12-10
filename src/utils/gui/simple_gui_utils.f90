@@ -48,7 +48,7 @@ contains
     !! frame around each tile of a coded image
     subroutine mrc2jpeg_tiled(mrcfile, outfile, scale, ntiles, msk, n_xtiles, n_ytiles, mskdiam_px, frames)
         class(string),                  intent(in)  :: mrcfile, outfile
-        real, optional,                 intent(out) :: scale
+        real,    optional,              intent(out) :: scale
         integer, optional,              intent(out) :: ntiles, n_xtiles, n_ytiles
         logical, optional, allocatable, intent(in)  :: msk(:)
         integer, optional,              intent(in)  :: mskdiam_px

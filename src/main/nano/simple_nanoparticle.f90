@@ -644,7 +644,7 @@ contains
         real,                    intent(inout) :: a(3)         ! lattice parameters
         logical,                 intent(in)    :: l_atom_thres ! do atomic thresholding or not
         class(string), optional, intent(in)    :: split_fname
-        logical, optional,       intent(in)    :: l_print
+        logical,       optional, intent(in)    :: l_print
         type(image)  :: simatms, img_cos
         type(string) :: errmsg
         logical      :: ll_print
@@ -842,10 +842,10 @@ contains
     end subroutine binarize_and_find_centers
 
     subroutine find_centers( self, img_cc, coords, imat )
-        class(nanoparticle),         intent(inout) :: self
-        type(image_bin), optional,   intent(inout) :: img_cc
-        integer, optional,           intent(in)    :: imat(:,:,:)
-        real, allocatable, optional, intent(out)   :: coords(:,:)
+        class(nanoparticle),                    intent(inout) :: self
+        type(image_bin), optional,              intent(inout) :: img_cc
+        integer,         optional,              intent(in)    :: imat(:,:,:)
+        real,            allocatable, optional, intent(out)   :: coords(:,:)
         integer, allocatable :: imat_cc_in(:,:,:)
         integer  :: i, ii, jj, kk
         real(dp) :: m(3,self%n_cc), sum_mass(self%n_cc), val
@@ -1985,7 +1985,7 @@ contains
 
     subroutine fillin_atominfo( self, a0, imat )
         class(nanoparticle), intent(inout) :: self
-        real, optional,      intent(in)    :: a0(3) ! lattice parameters
+        real,    optional,   intent(in)    :: a0(3) ! lattice parameters
         integer, optional,   intent(in)    :: imat(:,:,:)
         logical,          allocatable :: mask(:,:,:)
         real,             allocatable :: centers_A(:,:), tmpcens(:,:), strain_array(:,:)
@@ -2575,10 +2575,10 @@ contains
     subroutine simulate_atoms( self, simatms, betas, mask, atoms_obj, l_pseudo )
         class(nanoparticle),           intent(inout) :: self
         class(image),                  intent(out)   :: simatms
-        real, optional,                intent(in)    :: betas(self%n_cc) ! in pdb file b-factor
-        logical, optional,             intent(in)    :: mask(self%n_cc)
+        real,        optional,         intent(in)    :: betas(self%n_cc) ! in pdb file b-factor
+        logical,     optional,         intent(in)    :: mask(self%n_cc)
         type(atoms), optional, target, intent(inout) :: atoms_obj
-        logical, optional,             intent(in)    :: l_pseudo         ! detection: pseudo-atoms at the template width
+        logical,     optional,         intent(in)    :: l_pseudo         ! detection: pseudo-atoms at the template width
         type(atoms), target  :: atms_here
         type(atoms), pointer :: atms_ptr => null()
         logical :: betas_present, mask_present, atoms_obj_present, l_pseudo_here
@@ -2645,7 +2645,7 @@ contains
     subroutine write_centers_1( self, fname, coords )
         class(nanoparticle),     intent(inout) :: self
         class(string), optional, intent(in)    :: fname
-        real, optional,          intent(in)    :: coords(:,:)
+        real,          optional, intent(in)    :: coords(:,:)
         type(atoms) :: centers_pdb
         integer     :: cc
         if( present(coords) )then

@@ -942,7 +942,7 @@ contains
     function corrs2weights( corrs, crit, p, norm_sigm ) result( weights )
         real,                           intent(in) :: corrs(:) !< correlation input
         integer(kind=kind(ENUM_WCRIT)), intent(in) :: crit
-        real, optional,                 intent(in) :: p
+        real,    optional,              intent(in) :: p
         logical, optional,              intent(in) :: norm_sigm
         real, allocatable :: weights(:), corrs_copy(:)
         real, parameter   :: THRESHOLD = 1.5

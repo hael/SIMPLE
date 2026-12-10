@@ -124,7 +124,7 @@ contains
         real,              intent(in)    :: smpd_shrink
         class(image),      intent(inout) :: imgs(:)
         integer, optional, intent(in)    :: offset
-        real, optional,    intent(in)    :: thres !< distance threshold in A for peak separation
+        real,    optional, intent(in)    :: thres !< distance threshold in A for peak separation
         logical, optional, intent(in)    :: roi
         integer, optional, intent(in)    :: nboxes_max
         real    :: scale, threshold
@@ -481,7 +481,7 @@ contains
     subroutine get_positions( self, pos, smpd_new )
         class(pickref),       intent(in)    :: self
         integer, allocatable, intent(inout) :: pos(:,:)
-        real, optional,       intent(in)    :: smpd_new
+        real,    optional,    intent(in)    :: smpd_new
         integer, allocatable :: pos_inds(:)
         real    :: scale
         integer :: nbox, ibox

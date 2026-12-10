@@ -359,7 +359,7 @@ interface
     module subroutine get_mirror_pairs(self, partners, frame_angles)
         class(oris),          intent(in)  :: self
         integer, allocatable, intent(out) :: partners(:)
-        real, allocatable,    intent(out) :: frame_angles(:)
+        real,    allocatable, intent(out) :: frame_angles(:)
     end subroutine get_mirror_pairs
 
     module subroutine get_ori( self, i, o )
@@ -444,7 +444,7 @@ interface
         class(oris),       intent(in) :: self
         character(len=*),  intent(in) :: key
         integer, optional, intent(in) :: state
-        real, optional,    intent(in) :: lowerbound
+        real,    optional, intent(in) :: lowerbound
         real, allocatable :: arr(:)
     end function get_all_sampled
 
@@ -732,10 +732,10 @@ interface
     end function ori2str
 
     module subroutine ori2json( self, i, json_ori, boxes)
-        class(oris),               intent(in)    :: self
-        integer,                   intent(in)    :: i
-        logical, optional,         intent(in)    :: boxes
-        type(json_value), pointer, intent(inout) :: json_ori
+        class(oris),                intent(in)    :: self
+        integer,                    intent(in)    :: i
+        logical,          optional, intent(in)    :: boxes
+        type(json_value), pointer,  intent(inout) :: json_ori
     end subroutine ori2json
 
     module subroutine ori2prec( self, i, prec )
@@ -799,7 +799,7 @@ interface
         class(oris),                     intent(inout) :: self
         integer,                         intent(in)    :: clsinds(:)
         type(class_sample), allocatable, intent(inout) :: clssmp(:)
-        character(len=*), optional,      intent(in)    :: label, score_key
+        character(len=*),   optional,    intent(in)    :: label, score_key
     end subroutine get_class_sample_stats
 
     module subroutine rank_class_samples( self, clssmp, score_key )
@@ -1161,8 +1161,8 @@ interface
         class(oris),          intent(inout) :: self
         integer,              intent(in)    :: nsample
         class(ori), optional, intent(inout) :: o_prev
-        real, optional,       intent(inout) :: eullims(3,2)
-        real, optional,       intent(in)    :: thres
+        real,       optional, intent(inout) :: eullims(3,2)
+        real,       optional, intent(in)    :: thres
     end subroutine rnd_proj_space
 
     module subroutine rnd_cls( self, ncls )
@@ -1248,40 +1248,40 @@ interface
     end subroutine sample4update_all
 
     module subroutine sample4update_rnd( self, fromto, update_frac, nsamples, inds, incr_sampled, key )
-        class(oris),             intent(inout) :: self
-        integer,                 intent(in)    :: fromto(2)
-        real,                    intent(in)    :: update_frac
-        integer,                 intent(inout) :: nsamples
-        integer, allocatable,    intent(inout) :: inds(:)
-        logical,                 intent(in)    :: incr_sampled
-        type(rnd_key), optional, intent(in)    :: key
+        class(oris),                intent(inout) :: self
+        integer,                    intent(in)    :: fromto(2)
+        real,                       intent(in)    :: update_frac
+        integer,                    intent(inout) :: nsamples
+        integer,       allocatable, intent(inout) :: inds(:)
+        logical,                    intent(in)    :: incr_sampled
+        type(rnd_key), optional,    intent(in)    :: key
     end subroutine sample4update_rnd
 
     module subroutine sample4update_cnt( self, fromto, update_frac, nsamples, inds, incr_sampled, allow_empty, key, &
         scores )
-        class(oris),             intent(inout) :: self
-        integer,                 intent(in)    :: fromto(2)
-        real,                    intent(in)    :: update_frac
-        integer,                 intent(inout) :: nsamples
-        integer, allocatable,    intent(inout) :: inds(:)
-        logical,                 intent(in)    :: incr_sampled
-        logical, optional,       intent(in)    :: allow_empty
-        type(rnd_key), optional, intent(in)    :: key
-        real, optional,          intent(in)    :: scores(:)
+        class(oris),                intent(inout) :: self
+        integer,                    intent(in)    :: fromto(2)
+        real,                       intent(in)    :: update_frac
+        integer,                    intent(inout) :: nsamples
+        integer,       allocatable, intent(inout) :: inds(:)
+        logical,                    intent(in)    :: incr_sampled
+        logical,       optional,    intent(in)    :: allow_empty
+        type(rnd_key), optional,    intent(in)    :: key
+        real,          optional,    intent(in)    :: scores(:)
     end subroutine sample4update_cnt
 
     module subroutine sample4update_class( self, clssmp, fromto, update_frac, nsamples, inds, &
         incr_sampled, allow_empty, key, scores )
-        class(oris),             intent(inout) :: self
-        type(class_sample),      intent(inout) :: clssmp(:)
-        integer,                 intent(in)    :: fromto(2)
-        real,                    intent(in)    :: update_frac
-        integer,                 intent(inout) :: nsamples
-        integer, allocatable,    intent(inout) :: inds(:)
-        logical,                 intent(in)    :: incr_sampled
-        logical, optional,       intent(in)    :: allow_empty
-        type(rnd_key), optional, intent(in)    :: key
-        real, optional,          intent(in)    :: scores(:)
+        class(oris),                intent(inout) :: self
+        type(class_sample),         intent(inout) :: clssmp(:)
+        integer,                    intent(in)    :: fromto(2)
+        real,                       intent(in)    :: update_frac
+        integer,                    intent(inout) :: nsamples
+        integer,       allocatable, intent(inout) :: inds(:)
+        logical,                    intent(in)    :: incr_sampled
+        logical,       optional,    intent(in)    :: allow_empty
+        type(rnd_key), optional,    intent(in)    :: key
+        real,          optional,    intent(in)    :: scores(:)
     end subroutine sample4update_class
 
     module subroutine sample4update_reprod( self, fromto, nsamples, inds, allow_empty )

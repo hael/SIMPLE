@@ -67,7 +67,7 @@ contains
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         class(oris),          intent(in)  :: self
         integer, allocatable, intent(out) :: partners(:)
-        real, allocatable,    intent(out) :: frame_angles(:)
+        real,    allocatable, intent(out) :: frame_angles(:)
         integer :: nhalf, i, m
         if( self%n < 2 ) THROW_HARD('mirror orientations require a positive even count')
         if( mod(self%n,2) /= 0 ) THROW_HARD('mirror orientations require an even count')
@@ -220,7 +220,7 @@ contains
         class(oris),       intent(in) :: self
         character(len=*),  intent(in) :: key
         integer, optional, intent(in) :: state
-        real, optional,    intent(in) :: lowerbound
+        real,    optional, intent(in) :: lowerbound
         real,    allocatable :: arr(:), sampled(:)
         integer, allocatable :: states(:)
         integer :: i
@@ -867,10 +867,10 @@ contains
     end function ori2str
 
     module subroutine ori2json( self, i, json_ori, boxes)
-        class(oris),               intent(in)    :: self
-        integer,                   intent(in)    :: i
-        logical, optional,         intent(in)    :: boxes
-        type(json_value), pointer, intent(inout) :: json_ori
+        class(oris),                intent(in)    :: self
+        integer,                    intent(in)    :: i
+        logical,          optional, intent(in)    :: boxes
+        type(json_value), pointer,  intent(inout) :: json_ori
         type(json_core) :: json
         logical         :: l_boxes = .false.
         if(present(boxes)) l_boxes = boxes
@@ -1034,7 +1034,7 @@ contains
         class(oris),                     intent(inout) :: self
         integer,                         intent(in)    :: clsinds(:)
         type(class_sample), allocatable, intent(inout) :: clssmp(:)
-        character(len=*), optional,      intent(in)    :: label, score_key
+        character(len=*),   optional,    intent(in)    :: label, score_key
         character(len=:), allocatable :: flag
         integer :: n, i, nc
         if( present(label) )then

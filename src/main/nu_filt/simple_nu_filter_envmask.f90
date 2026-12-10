@@ -7,11 +7,11 @@ contains
 
     module subroutine segment_nu_evidence( even, odd, nsigma, lp, density, core, dilated, signal, valid, base_support )
         use simple_defs_nu_filter, only: NU_ENV_MIN_NULL_VOXELS, NU_ENV_MIN_NULL_FRACTION
-        class(image),           intent(in)  :: even, odd, density, core, dilated
-        real,                   intent(in)  :: nsigma, lp
-        logical, allocatable,   intent(out) :: signal(:,:,:)
-        logical,                intent(out) :: valid
-        class(image), optional, intent(in)  :: base_support
+        class(image),              intent(in)  :: even, odd, density, core, dilated
+        real,                      intent(in)  :: nsigma, lp
+        logical,      allocatable, intent(out) :: signal(:,:,:)
+        logical,                   intent(out) :: valid
+        class(image), optional,    intent(in)  :: base_support
         real(kind=c_float), pointer     :: e(:,:,:), o(:,:,:), env(:,:,:), c(:,:,:), dil(:,:,:), support(:,:,:)
         real,               allocatable :: full(:,:,:), tmp(:,:,:), margin(:), solvent(:)
         logical,            allocatable :: domain(:), null_voxels(:)

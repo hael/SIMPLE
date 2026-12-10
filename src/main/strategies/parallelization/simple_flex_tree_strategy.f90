@@ -502,8 +502,8 @@ contains
         integer,                   intent(in)    :: inode
         type(flex_tree_node),      intent(inout) :: node
         logical,                   intent(out)   :: ready
-        type(cmdline), allocatable :: rec_cline
-        character(len=24), parameter :: keys(*) = [character(len=24) :: &
+        type(cmdline),     allocatable :: rec_cline
+        character(len=24), parameter   :: keys(*) = [character(len=24) :: &
             'neigs', 'npreimages', 'preimage_auto', 'n_probe_iters', 'nkern', 'state_axis', &
             'state_placement', 'min_neff', 'min_state_frac', 'column_separation', &
             'maxits_rec', 'rtol', 'lp', 'box_crop', 'smpd_target', 'umap']
@@ -675,12 +675,12 @@ contains
         character(len=*),           intent(in)    :: stage
         real,                       intent(in)    :: lp
         logical,                    intent(out)   :: l_done
-        integer, optional,          intent(in)    :: npeaks
+        integer,          optional, intent(in)    :: npeaks
         character(len=*), optional, intent(in)    :: volrec
-        character(len=24), parameter :: keys(*) = [character(len=24) :: &
+        character(len=24), parameter   :: keys(*) = [character(len=24) :: &
             'nspace_sub', 'trs', 'ml_reg', 'automsk', 'filt_mode', 'athres_cont']
-        type(cmdline), allocatable :: refine_cline
-        type(string),  allocatable :: volumes(:)
+        type(cmdline),     allocatable :: refine_cline
+        type(string),      allocatable :: volumes(:)
         type(string) :: directory, project
         integer      :: i
         logical      :: l_sdone

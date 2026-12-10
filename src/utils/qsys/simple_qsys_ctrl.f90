@@ -133,7 +133,7 @@ contains
     function constructor( exec_binary, qsys_obj, parts, fromto_part, ncomputing_units, stream ) result( self )
         class(string),            intent(in) :: exec_binary      !< executable launched by generated scripts
         class(qsys_base), target, intent(in) :: qsys_obj         !< scheduler backend (not owned)
-        integer, target,          intent(in) :: parts(:,:)       !< fromp/top particle ranges (not owned)
+        integer,          target, intent(in) :: parts(:,:)       !< fromp/top particle ranges (not owned)
         integer,                  intent(in) :: fromto_part(2)   !< [first, last] partition index for this instance
         integer,                  intent(in) :: ncomputing_units !< total computing slots (<= partitions controlled)
         logical,                  intent(in) :: stream           !< .true. for streaming / continuous mode
@@ -144,16 +144,16 @@ contains
     !> Initialise (or reinitialise) the controller: wire scheduler pointers, allocate
     !! tracking arrays, and pre-compute script and sentinel file names.
     subroutine new( self, exec_binary, qsys_obj, parts, fromto_part, ncomputing_units, stream, numlen, nthr_worker, worker_priority, warmup_callback )
-        class(qsys_ctrl),         intent(inout) :: self             !< this instance
-        class(string),            intent(in)    :: exec_binary      !< executable launched by generated scripts
-        class(qsys_base), target, intent(in)    :: qsys_obj         !< scheduler backend (not owned)
-        integer, target,          intent(in)    :: parts(:,:)       !< fromp/top particle ranges (not owned)
-        integer,                  intent(in)    :: fromto_part(2)   !< [first, last] partition index for this instance
-        integer,                  intent(in)    :: ncomputing_units !< total computing slots (<= partitions controlled)
-        logical,                  intent(in)    :: stream           !< .true. for streaming / continuous mode
-        integer, optional,        intent(in)    :: numlen           !< explicit zero-padding width; derived from nparts_tot when absent
-        integer, optional,        intent(in)    :: nthr_worker      !< thread slots per job for persistent worker backend (default 1)
-        logical, optional,        intent(in)    :: worker_priority  !< .true. for high priority workers (default .false.)
+        class(qsys_ctrl),           intent(inout) :: self             !< this instance
+        class(string),              intent(in)    :: exec_binary      !< executable launched by generated scripts
+        class(qsys_base), target,   intent(in)    :: qsys_obj         !< scheduler backend (not owned)
+        integer,          target,   intent(in)    :: parts(:,:)       !< fromp/top particle ranges (not owned)
+        integer,                    intent(in)    :: fromto_part(2)   !< [first, last] partition index for this instance
+        integer,                    intent(in)    :: ncomputing_units !< total computing slots (<= partitions controlled)
+        logical,                    intent(in)    :: stream           !< .true. for streaming / continuous mode
+        integer,          optional, intent(in)    :: numlen           !< explicit zero-padding width; derived from nparts_tot when absent
+        integer,          optional, intent(in)    :: nthr_worker      !< thread slots per job for persistent worker backend (default 1)
+        logical,          optional, intent(in)    :: worker_priority  !< .true. for high priority workers (default .false.)
         procedure(worker_warmup_callback), optional :: warmup_callback !< callback invoked when server requests worker warm-up
         integer :: ipart
         call self%kill
@@ -327,8 +327,8 @@ contains
         class(chash),               intent(inout) :: job_descr      !< base job description (modified in-place, restored on return)
         class(string),              intent(in)    :: ext            !< output file extension written into outfile keys
         class(chash),               intent(inout) :: q_descr        !< queue-system metadata
-        class(string), optional,    intent(in)    :: outfile_body   !< base name for per-partition output files
-        class(chash), optional,     intent(in)    :: part_params(:) !< per-partition extra key/value pairs
+        class(string),    optional, intent(in)    :: outfile_body   !< base name for per-partition output files
+        class(chash),     optional, intent(in)    :: part_params(:) !< per-partition extra key/value pairs
         type(parameters), optional, intent(in)    :: extra_params   !< extra parameters passed to memory estimator
         type(string) :: outfile_body_local
         integer      :: ipart
@@ -356,8 +356,8 @@ contains
         class(qsys_ctrl),           intent(inout) :: self
         class(chash),               intent(inout) :: job_descr
         class(chash),               intent(inout) :: q_descr
-        class(string), optional,    intent(in)    :: outfile_body
-        class(chash), optional,     intent(in)    :: part_params(:)
+        class(string),    optional, intent(in)    :: outfile_body
+        class(chash),     optional, intent(in)    :: part_params(:)
         type(parameters), optional, intent(in)    :: extra_params
         type(string) :: outfile_body_local, job_str
         integer      :: ipart
@@ -384,7 +384,7 @@ contains
         class(string),           intent(in)    :: ext            !< output file extension
         class(chash),            intent(in)    :: q_descr        !< queue-system metadata
         class(string), optional, intent(in)    :: outfile_body   !< base name for per-partition output files
-        class(chash), optional,  intent(in)    :: part_params(:) !< per-partition extra key/value pairs
+        class(chash),  optional, intent(in)    :: part_params(:) !< per-partition extra key/value pairs
         type(string)       :: outfile_body_local, job_str
         integer            :: ipart, ios, funit
         character(len=512) :: io_msg
@@ -572,14 +572,14 @@ contains
     !! that fails ends the script, and the status of the failed or last job is
     !! written there.
     subroutine generate_script_jobs( self, jobs_descr, q_descr, exec_bin, script_name, outfile, exec_bins, exit_code_fname )
-        class(qsys_ctrl),         intent(in) :: self
-        type(chash), allocatable, intent(in) :: jobs_descr(:)   !< one job description per sequential task
-        class(chash),             intent(in) :: q_descr         !< queue-system metadata
-        class(string),            intent(in) :: exec_bin        !< default executable
-        class(string),            intent(in) :: script_name     !< path of the script to write
-        class(string),            intent(in) :: outfile         !< shared stdout/stderr log path
-        class(string), optional,  intent(in) :: exec_bins(:)    !< per-job executable overrides
-        class(string), optional,  intent(in) :: exit_code_fname !< write the status of the failed or last job here
+        class(qsys_ctrl),           intent(in) :: self
+        type(chash),   allocatable, intent(in) :: jobs_descr(:)   !< one job description per sequential task
+        class(chash),               intent(in) :: q_descr         !< queue-system metadata
+        class(string),              intent(in) :: exec_bin        !< default executable
+        class(string),              intent(in) :: script_name     !< path of the script to write
+        class(string),              intent(in) :: outfile         !< shared stdout/stderr log path
+        class(string), optional,    intent(in) :: exec_bins(:)    !< per-job executable overrides
+        class(string), optional,    intent(in) :: exit_code_fname !< write the status of the failed or last job here
         type(string)       :: execution_binary, job_str
         character(len=512) :: io_msg
         integer            :: ios, funit, i, njobs

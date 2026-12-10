@@ -879,7 +879,7 @@ contains
         class(reconstructor), intent(inout) :: op
         type(oris),           intent(inout) :: os
         complex, allocatable, intent(out)   :: y(:,:,:)
-        real, allocatable,    intent(out)   :: w(:), isig2(:)
+        real,    allocatable, intent(out)   :: w(:), isig2(:)
         real, allocatable :: re(:,:), im(:,:)
         type(ori)       :: o
         type(ctfparams) :: cp
@@ -970,7 +970,7 @@ contains
         complex,              intent(in)    :: y(:,:,:)
         integer,              intent(in)    :: nb, ifrom
         complex, allocatable, intent(out)   :: bfull(:,:,:)
-        real, allocatable,    intent(out)   :: dfull(:,:,:)
+        real,    allocatable, intent(out)   :: dfull(:,:,:)
         logical, optional,    intent(in)    :: l_base_order, l_drop_low_mate
         real, allocatable :: pv(:,:,:)
         real    :: loc(3), w(op%wdim,op%wdim,op%wdim), rot(3,3)

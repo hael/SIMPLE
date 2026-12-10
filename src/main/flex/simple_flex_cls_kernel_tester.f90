@@ -27,7 +27,7 @@ contains
 
     !> the half-plane lattice of the box: shells 1..nyq, the h = 0 column for k >= 0 only
     subroutine lattice( hidx, kidx, shell, wq )
-        integer, allocatable,  intent(out) :: hidx(:), kidx(:), shell(:)
+        integer,  allocatable, intent(out) :: hidx(:), kidx(:), shell(:)
         real(sp), allocatable, intent(out) :: wq(:)
         integer :: h, k, sh, n, pass
         do pass = 1, 2
@@ -57,8 +57,8 @@ contains
         integer,                  intent(in)  :: n, seed
         real(dp),                 intent(in)  :: ztrue(:), ainfo
         complex(sp), allocatable, intent(out) :: y(:,:), mu(:), v(:)
-        real(sp), allocatable,    intent(out) :: c(:,:), w(:,:)
-        logical, allocatable,     intent(out) :: fitmask(:)
+        real(sp),    allocatable, intent(out) :: c(:,:), w(:,:)
+        logical,     allocatable, intent(out) :: fitmask(:)
         integer,  allocatable :: hidx(:), kidx(:), shell(:)
         real(sp), allocatable :: wq(:)
         real(sp) :: defoc

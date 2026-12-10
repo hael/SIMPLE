@@ -499,7 +499,7 @@ contains
             integer,                  intent(in)    :: pinds(:), labels(:)
             type(image), allocatable, intent(inout) :: cavgs(:)
             real,                     intent(in)    :: separation
-            real, allocatable,        intent(in)    :: repro(:)
+            real,        allocatable, intent(in)    :: repro(:)
             type(image), allocatable, intent(inout) :: cavgs_even(:), cavgs_odd(:)
             real,                     intent(in)    :: neffs(:)
             integer :: j, k
@@ -681,10 +681,10 @@ contains
         type(sp_project),         intent(inout) :: spproj
         integer,                  intent(in)    :: cls_id, kfit
         logical,                  intent(in)    :: l_sigma
-        integer, allocatable,     intent(out)   :: pinds(:), hidx(:), kidx(:), shell(:)
+        integer,     allocatable, intent(out)   :: pinds(:), hidx(:), kidx(:), shell(:)
         complex(sp), allocatable, intent(out)   :: y(:,:)
-        real(sp), allocatable,    intent(out)   :: c(:,:), w(:,:), wq(:)
-        logical, allocatable,     intent(out)   :: fitmask(:)
+        real(sp),    allocatable, intent(out)   :: c(:,:), w(:,:), wq(:)
+        logical,     allocatable, intent(out)   :: fitmask(:)
         type(image),              intent(inout) :: gridcorr_img
         integer,                  intent(out)   :: ldim(3), ncoeff, nptcls
         type(image), allocatable :: imgs(:)
@@ -838,8 +838,8 @@ contains
         integer,                  intent(in)    :: shell(:), hidx(:), kidx(:)
         type(image),              intent(inout) :: gridcorr_img
         type(image), allocatable, intent(inout) :: cavgs(:), cavgs_even(:), cavgs_odd(:)
-        real, allocatable,        intent(inout) :: frcs(:,:)
-        real, allocatable,        intent(out)   :: repro(:)
+        real,        allocatable, intent(inout) :: frcs(:,:)
+        real,        allocatable, intent(out)   :: repro(:)
         complex(sp), allocatable :: planes(:,:), yh(:,:)
         real(sp),    allocatable :: ch(:,:), wh(:,:)
         integer,     allocatable :: idx(:)
@@ -945,15 +945,15 @@ contains
         type(sp_project),         intent(inout) :: spproj
         integer,                  intent(in)    :: cls_id, nsub, ncomp, kfit
         logical,                  intent(in)    :: l_sigma
-        integer, allocatable,     intent(out)   :: pinds(:), labels(:)
+        integer,     allocatable, intent(out)   :: pinds(:), labels(:)
         type(image), allocatable, intent(inout) :: cavgs(:)
         real,                     intent(out)   :: separation
-        real, allocatable,        intent(out)   :: repro(:)
+        real,        allocatable, intent(out)   :: repro(:)
         type(image), allocatable, intent(inout) :: cavgs_even(:), cavgs_odd(:)
-        real, allocatable,        intent(inout) :: frcs(:,:)
-        integer, allocatable,     intent(out)   :: half_pops(:,:) !< (2,nsplit) members of each subclass in the even, odd half
+        real,        allocatable, intent(inout) :: frcs(:,:)
+        integer,     allocatable, intent(out)   :: half_pops(:,:) !< (2,nsplit) members of each subclass in the even, odd half
         integer,                  intent(out)   :: nsplit         !< subclasses delivered (the budget; 1 when the class is kept whole)
-        real, allocatable,        intent(out)   :: neffs(:)       !< (nsplit) effective population of every delivered subclass
+        real,        allocatable, intent(out)   :: neffs(:)       !< (nsplit) effective population of every delivered subclass
         complex(sp), allocatable :: y(:,:), nuis(:,:)
         real(sp),    allocatable :: c(:,:), w(:,:), wq(:)
         integer,     allocatable :: hidx(:), kidx(:), shell(:)

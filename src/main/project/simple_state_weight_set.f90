@@ -97,7 +97,7 @@ contains
         class(state_weight_set),    intent(inout) :: self
         class(sp_project),          intent(in)    :: project
         class(oris),                intent(in)    :: particles
-        integer, optional,          intent(out)   :: status
+        integer,          optional, intent(out)   :: status
         character(len=*), optional, intent(out)   :: message
         type(string)       :: path
         character(len=512) :: msg
@@ -133,9 +133,9 @@ contains
         integer,                  intent(in)    :: pinds(:), labels_sel(:)
         real,                     intent(in)    :: weights_sel(:,:)
         character(len=*),         intent(in)    :: producer
-        integer, optional,        intent(in)    :: kind
+        integer,        optional, intent(in)    :: kind
         integer(int64), optional, intent(in)    :: parent_generation, parent_layout_digest
-        integer, optional,        intent(in)    :: parent_state
+        integer,        optional, intent(in)    :: parent_state
         real(real32),  allocatable :: column(:)
         integer(int8), allocatable :: flags(:)
         real(real64),  allocatable :: rowsum(:)
@@ -464,7 +464,7 @@ contains
         integer,                 intent(in)    :: state
         integer,                 intent(in)    :: rows(:)
         integer, allocatable,    intent(out)   :: members(:)
-        real, allocatable,       intent(out)   :: weights(:)
+        real,    allocatable,    intent(out)   :: weights(:)
         logical, allocatable :: l_member(:)
         integer :: i
         call self%load_state(state)

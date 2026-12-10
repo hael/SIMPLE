@@ -110,7 +110,7 @@ contains
         integer,               intent(in)    :: box, model, kappa
         real,                  intent(in)    :: smpd, gain
         integer, optional,     intent(in)    :: osf, fft_nthreads
-        real, optional,        intent(in)    :: bfac, winsz
+        real,    optional,     intent(in)    :: bfac, winsz
         real, allocatable :: inv1d(:)
         integer :: i, j, k
         call self%kill
@@ -337,12 +337,12 @@ contains
 
     !> C_i of the current volume (l_dir = .false.) or of the direction (.true.): the rotated cube's spectrum
     subroutine spectrum_cube( self, i, l_dir, cube, phh, phk )
-        class(wave_projector), intent(in) :: self
-        integer,               intent(in) :: i
-        logical,               intent(in) :: l_dir
-        complex, intent(out) :: cube(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),&
-                                                  &-(self%Rnat-1):self%Rnat-1)
-        complex, intent(in) :: phh(self%lims2(1,1):self%lims2(1,2)), phk(self%lims2(2,1):self%lims2(2,2))
+        class(wave_projector), intent(in)  :: self
+        integer,               intent(in)  :: i
+        logical,               intent(in)  :: l_dir
+        complex,               intent(out) :: cube(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),&
+                                                                &-(self%Rnat-1):self%Rnat-1)
+        complex,               intent(in)  :: phh(self%lims2(1,1):self%lims2(1,2)), phk(self%lims2(2,1):self%lims2(2,2))
         complex, allocatable :: part(:,:,:)
         complex :: ph
         real    :: rot(3,3), scale
@@ -646,8 +646,8 @@ contains
         integer,               intent(in)    :: mode, nb, ifrom
         real(dp),              intent(out)   :: vals(nb)
         real(dp), optional,    intent(out)   :: vals2(nb)
-        complex, optional,     intent(in)    :: yin(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
-        complex, optional,     intent(out)   :: pout(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
+        complex,  optional,    intent(in)    :: yin(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
+        complex,  optional,    intent(out)   :: pout(self%lims2(1,1):self%lims2(1,2),self%lims2(2,1):self%lims2(2,2),nb)
         complex, allocatable :: gplanes(:,:,:), gcubes(:,:,:,:)
         real    :: rots(3,3,self%nsym), pscale, scale
         integer :: ib, ib0, ib1, i, ithr, h, k, g, nchunk, rl

@@ -42,7 +42,7 @@ contains
         real,                       intent(in) :: smpd
         integer,                    intent(in) :: nspecies_in
         character(len=2), optional, intent(in) :: names(:)
-        class(string), optional,    intent(in) :: vol_even, vol_odd
+        class(string),    optional, intent(in) :: vol_even, vol_odd
         real,    allocatable :: xyz(:,:), ints(:), bfacs(:), sd_lnint(:), valid(:), aper(:), x(:), s2(:), v(:), tau(:)
         real,    allocatable :: cov(:), post(:,:), mu(:), var(:), w(:), bic(:), sd_post(:), rad(:), tau_bins(:), tau_new(:)
         real,    allocatable :: ae(:), ao(:)
@@ -506,7 +506,7 @@ contains
     subroutine read_atoms_table( fname, n, xyz, ints, bfacs, coord, sd_lnint, valid, aper, strong )
         class(string),        intent(in)  :: fname
         integer,              intent(in)  :: n
-        real, allocatable,    intent(out) :: xyz(:,:), ints(:), bfacs(:), sd_lnint(:), valid(:), aper(:)
+        real,    allocatable, intent(out) :: xyz(:,:), ints(:), bfacs(:), sd_lnint(:), valid(:), aper(:)
         integer, allocatable, intent(out) :: coord(:)
         logical, allocatable, intent(out) :: strong(:)
         character(len=1024) :: line
@@ -562,7 +562,7 @@ contains
         class(string),        intent(in)  :: fname
         real,                 intent(out) :: d_nn, prune_rad
         integer, allocatable, intent(out) :: bin_lo(:)
-        real, allocatable,    intent(out) :: tau_bins(:)
+        real,    allocatable, intent(out) :: tau_bins(:)
         character(len=256) :: line, key
         integer            :: funit, ios, ieq, nb, kb
         real               :: val

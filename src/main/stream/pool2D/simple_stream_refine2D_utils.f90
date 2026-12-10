@@ -80,7 +80,7 @@ contains
         type(string),         intent(out) :: jpeg_path, mrc_path
         integer,              intent(out) :: ntilesx, ntilesy
         integer, allocatable, intent(out) :: cls_idx(:), cls_pop(:)
-        real, allocatable,    intent(out) :: cls_res(:)
+        real,    allocatable, intent(out) :: cls_res(:)
         integer :: iori, noris, n_selected, thumbidx
         jpeg_path = ''
         mrc_path  = ''

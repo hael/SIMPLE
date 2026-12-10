@@ -82,10 +82,10 @@ contains
     ! HIGH-LEVEL BUILDERS
 
     subroutine init_params_spproj_tbox2D( self, cline, params, ptclrange )
-        class(builder), target, intent(inout) :: self
-        class(cmdline),         intent(inout) :: cline
-        class(parameters),      intent(inout) :: params
-        logical, optional,      intent(in)    :: ptclrange
+        class(builder), target,   intent(inout) :: self
+        class(cmdline),           intent(inout) :: cline
+        class(parameters),        intent(inout) :: params
+        logical,        optional, intent(in)    :: ptclrange
         type(string) :: projdir
         logical      :: read_spproj, ptclrange_here
         call params%new(cline)
@@ -136,20 +136,20 @@ contains
     end subroutine init_params_and_build_spproj
 
     subroutine init_params_and_build_general_tbox( self, cline, params, do3d )
-        class(builder), target, intent(inout) :: self
-        class(cmdline),         intent(inout) :: cline
-        class(parameters),      intent(inout) :: params
-        logical, optional,      intent(in)    :: do3d
+        class(builder), target,   intent(inout) :: self
+        class(cmdline),           intent(inout) :: cline
+        class(parameters),        intent(inout) :: params
+        logical,        optional, intent(in)    :: do3d
         call params%new(cline)
         call self%build_spproj(params, cline)
         call self%build_general_tbox(params, cline, do3d=do3d)
     end subroutine init_params_and_build_general_tbox
 
     subroutine init_params_and_build_strategy2D_tbox( self, cline, params, wthreads )
-        class(builder), target, intent(inout) :: self
-        class(cmdline),         intent(inout) :: cline
-        class(parameters),      intent(inout) :: params
-        logical, optional,      intent(in)    :: wthreads
+        class(builder), target,   intent(inout) :: self
+        class(cmdline),           intent(inout) :: cline
+        class(parameters),        intent(inout) :: params
+        logical,        optional, intent(in)    :: wthreads
         call params%new(cline)
         call self%build_spproj(params, cline, wthreads=wthreads)
         call self%build_general_tbox(params, cline, do3d=.false.)
@@ -170,10 +170,10 @@ contains
 
     subroutine build_spproj( self, params, cline, wthreads )
         use simple_ui, only: get_prg_ptr
-        class(builder), target, intent(inout) :: self
-        class(parameters),      intent(inout) :: params
-        class(cmdline),         intent(inout) :: cline
-        logical, optional,      intent(in)    :: wthreads
+        class(builder), target,   intent(inout) :: self
+        class(parameters),        intent(inout) :: params
+        class(cmdline),           intent(inout) :: cline
+        logical,        optional, intent(in)    :: wthreads
         type(string) :: projdir
         logical      :: read_spproj
         ! create object for orientations
@@ -240,10 +240,10 @@ contains
     end subroutine build_spproj
 
     subroutine build_general_tbox( self, params, cline, do3d)
-        class(builder), target, intent(inout) :: self
-        class(parameters),      intent(inout) :: params
-        class(cmdline),         intent(inout) :: cline
-        logical, optional,      intent(in)    :: do3d
+        class(builder), target,   intent(inout) :: self
+        class(parameters),        intent(inout) :: params
+        class(cmdline),           intent(inout) :: cline
+        logical,        optional, intent(in)    :: do3d
         real, allocatable :: sub_distmat(:,:)
         type(srchspace_map) :: sub_mapper
         type(oris)          :: eulspace_sub !< discrete projection direction search space, reduced

@@ -159,7 +159,7 @@ contains
     subroutine estimate_lplims2D( odd, even, mskrad_px, lpstart, lpstop, lpsopt, odd_filt_out )
         class(image),                       intent(inout) :: odd(:), even(:)
         real,                               intent(in)    :: mskrad_px, lpstart, lpstop
-        real, allocatable,                  intent(inout) :: lpsopt(:)
+        real,        allocatable,           intent(inout) :: lpsopt(:)
         type(image), optional, allocatable, intent(inout) :: odd_filt_out(:)
         type(image), allocatable :: masks(:)
         real    :: smpd

@@ -722,7 +722,7 @@ contains
     end function next_z
 
     subroutine shell_grid( shell, kfreq )
-        integer, allocatable,  intent(inout) :: shell(:)
+        integer,  allocatable, intent(inout) :: shell(:)
         real(dp), allocatable, intent(inout) :: kfreq(:)
         integer :: s, i, j
         if( allocated(shell) ) deallocate(shell)
@@ -1255,7 +1255,7 @@ contains
         complex(sp),              intent(in)    :: em(:,:), om(:,:)
         integer,                  intent(in)    :: shell(:)
         real(dp),                 intent(in)    :: kfreq(:)
-        real(dp), allocatable,    intent(inout) :: w(:,:), cv(:,:), delta(:)
+        real(dp),    allocatable, intent(inout) :: w(:,:), cv(:,:), delta(:)
         complex(sp), allocatable, intent(inout) :: ae(:), ao(:), s0(:)
         type(dose_series) :: ds
         integer           :: iw

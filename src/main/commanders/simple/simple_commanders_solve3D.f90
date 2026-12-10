@@ -1800,7 +1800,7 @@ contains
         !! ladder the add-on runs, then the native box, each with its sampling
         subroutine addon_boxes( boxes, smpds )
             integer, allocatable, intent(out) :: boxes(:)
-            real, allocatable,    intent(out) :: smpds(:)
+            real,    allocatable, intent(out) :: smpds(:)
             integer :: istage_here
             allocate(boxes(0), smpds(0))
             do istage_here = start_stage, nstages_refine3D

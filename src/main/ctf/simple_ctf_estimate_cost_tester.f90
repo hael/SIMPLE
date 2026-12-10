@@ -197,14 +197,14 @@ contains
     !! reported, not gated)
     subroutine test_cont_solver_comparison()
         use simple_stat, only: median
-        integer,          parameter :: NTIME      = 5
-        character(len=6), parameter :: SOLVERS(2) = ['lbfgsb', 'lm    ']
-        real, parameter :: DSTART(2,8) = reshape([0.02,0.01, -0.015,0.02, 0.01,-0.02, -0.02,-0.01, 0.015,0.015, &
+        integer,          parameter           :: NTIME      = 5
+        character(len=6), parameter           :: SOLVERS(2) = ['lbfgsb', 'lm    ']
+        real,             parameter           :: DSTART(2,8) = reshape([0.02,0.01, -0.015,0.02, 0.01,-0.02, -0.02,-0.01, 0.015,0.015, &
             &-0.01,0.015, 0.015,-0.005, -0.02,0.005], [2,8])
-        real,            parameter           :: ASTART(8) = [4., -5., 2., -3., 5., -4., 1., 3.]
-        class(image),    allocatable, target :: pspec
-        type(ctfparams), target              :: parms
-        integer,         allocatable, target :: inds(:,:)
+        real,             parameter           :: ASTART(8) = [4., -5., 2., -3., 5., -4., 1., 3.]
+        class(image),     allocatable, target :: pspec
+        type(ctfparams),  target              :: parms
+        integer,          allocatable, target :: inds(:,:)
         type(ctf_estimate_cost4Dcont) :: cost
         real                          :: limits(2,3), cc, err_df, err_ang, sum_df, max_df, sum_ang
         integer                       :: isolver, istart, nevals, niter, irep, ntimed

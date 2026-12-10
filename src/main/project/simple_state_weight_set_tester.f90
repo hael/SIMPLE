@@ -30,7 +30,7 @@ contains
     !> rows 1..NP-2 selected; PARTITION responsibilities, label the argmax
     subroutine partition_table( pinds, weights, labels )
         integer, allocatable, intent(out) :: pinds(:), labels(:)
-        real, allocatable,    intent(out) :: weights(:,:)
+        real,    allocatable, intent(out) :: weights(:,:)
         integer :: i, nsel
         nsel = NP - 2
         allocate(pinds(nsel), weights(nsel,NSTATES), labels(nsel))
@@ -285,7 +285,7 @@ contains
     subroutine test_membership()
         integer, parameter :: NROWS = 8, NST = 3
         ! one row per case: weights of the three states, then whether each state is a member
-        real, parameter :: W(NST,NROWS) = reshape([ &
+        real,              parameter   :: W(NST,NROWS) = reshape([ &
             &1.00,  0.20,  0.00,  & ! the second weight is outside 95% of the energy
             &0.60,  0.40,  0.00,  & ! both are needed
             &0.97,  0.17,  0.17,  & ! one more is needed: the tied one is a member too
@@ -295,7 +295,7 @@ contains
             &0.90,  0.30,  0.008, & ! the first two; the third is below the floor as well
             &0.012, 0.009, 0.00], & ! both are needed for the energy, the second is at or below the floor
             &[NST,NROWS])
-        logical, parameter :: MEMBER(NST,NROWS) = reshape([ &
+        logical,           parameter   :: MEMBER(NST,NROWS) = reshape([ &
             &.true.,  .false., .false., &
             &.true.,  .true.,  .false., &
             &.true.,  .true.,  .true.,  &

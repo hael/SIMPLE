@@ -262,8 +262,8 @@ contains
         use simple_projfile_utils, only: remap_project_paths
         class(commander_update_project), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
-        integer, parameter :: NREMAP_SCOPES = 4
-        character(len=5), parameter :: REMAP_SCOPES(NREMAP_SCOPES) = &
+        integer,           parameter :: NREMAP_SCOPES = 4
+        character(len=5),  parameter :: REMAP_SCOPES(NREMAP_SCOPES) = &
             [character(len=5) :: 'mic', 'ptcl', 'cavg', 'vol']
         character(len=20), parameter :: REMAP_OLD_KEYS(NREMAP_SCOPES) = &
             [character(len=20) :: 'mic_old_root', 'ptcl_old_root', 'cavg_old_root', 'vol_old_root']

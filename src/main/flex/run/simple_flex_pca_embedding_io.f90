@@ -135,7 +135,7 @@ contains
         character(len=*),   intent(in) :: fname
         integer,            intent(in) :: nptcls, ncomp
         real(dp),           intent(in) :: z(:,:), precision(:,:,:)
-        integer, optional,  intent(in) :: labels(:)
+        integer,  optional, intent(in) :: labels(:)
         real(dp), optional, intent(in) :: noise_scale
         integer, allocatable :: lab(:)
         real(dp) :: ns
@@ -155,7 +155,7 @@ contains
         integer,            intent(in) :: nptcls, ncomp
         real(dp),           intent(in) :: noise_scale
         real(dp), optional, intent(in) :: z(:,:), precision(:,:,:)
-        integer, optional,  intent(in) :: labels(:)
+        integer,  optional, intent(in) :: labels(:)
         character(len=:), allocatable :: tmp
         integer :: u, io, l_deconv
         if( .not. file_exists(fname) ) THROW_HARD('no flex_pca embedding artifact to extend: '//trim(fname))
@@ -234,7 +234,7 @@ contains
         character(len=*),      intent(in)  :: fname
         integer,               intent(in)  :: nptcls, ncomp
         real(dp), allocatable, intent(out) :: z(:,:), precision(:,:,:)
-        integer, allocatable,  intent(out) :: labels(:)
+        integer,  allocatable, intent(out) :: labels(:)
         real(dp),              intent(out) :: noise_scale
         logical,               intent(out) :: found
         integer :: u, io, l_deconv, n_b, k_b

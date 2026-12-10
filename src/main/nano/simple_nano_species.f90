@@ -58,12 +58,12 @@ contains
         integer,                        intent(in)  :: nspecies_in
         integer,                        intent(out) :: K
         integer,                        intent(out) :: labels(size(x))
-        real, allocatable,              intent(out) :: post(:,:), mu(:), var(:)
-        real, optional, allocatable,    intent(out) :: bic(:)
+        real,    allocatable,           intent(out) :: post(:,:), mu(:), var(:)
+        real,    optional, allocatable, intent(out) :: bic(:)
         logical, optional, allocatable, intent(out) :: admissible(:)
-        real, optional,                 intent(in)  :: cov(:)
-        real, optional,                 intent(out) :: slope
-        real, optional, allocatable,    intent(out) :: w(:)
+        real,    optional,              intent(in)  :: cov(:)
+        real,    optional,              intent(out) :: slope
+        real,    optional, allocatable, intent(out) :: w(:)
         real(dp), allocatable :: mus(:,:), vars(:,:), ws(:,:), posts(:,:,:), bics(:), slopes(:)
         logical,  allocatable :: adm(:)
         real(dp) :: X1(size(x),1), R(1,1,size(x)), Nz(1,1,size(x)), lnl
@@ -299,7 +299,7 @@ contains
         real,                 intent(in)  :: thres
         integer,              intent(in)  :: nmin_above
         integer, allocatable, intent(out) :: ijk(:,:)
-        real, allocatable,    intent(out) :: vals(:)
+        real,    allocatable, intent(out) :: vals(:)
         integer, allocatable :: tmp_ijk(:,:), order(:)
         real,    allocatable :: tmp_vals(:)
         integer :: n(3), i, j, k, cnt, nabove, nmax

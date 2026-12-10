@@ -235,7 +235,7 @@ contains
 
     subroutine report_summary( filename, failed )
         character(len=*), optional, intent(in)  :: filename
-        logical, optional,          intent(out) :: failed
+        logical,          optional, intent(out) :: failed
         integer :: report_unit, io_stat
         logical :: report_is_open
         if( active_suite > 0 ) call end_test_suite

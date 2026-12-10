@@ -393,7 +393,7 @@ contains
     subroutine resample_coeffs( insize, outsize, l_lanczos, x0, n, w )
         integer,               intent(in)  :: insize, outsize
         logical,               intent(in)  :: l_lanczos
-        integer, allocatable,  intent(out) :: x0(:), n(:)
+        integer,  allocatable, intent(out) :: x0(:), n(:)
         real(dp), allocatable, intent(out) :: w(:,:)
         real(dp) :: scale, filterscale, support, center, ss, ww
         integer  :: ksize, i, k, xmin, xmax

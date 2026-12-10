@@ -534,17 +534,17 @@ contains
         use simple_refine3D_fnames,    only: refine3D_state_sweep_fname
         use simple_test_truth_metrics, only: published_final_fsc_matches, final_record_field
         use simple_final_halfmaps,     only: final_fsc_valid
-        class(string),              intent(in)    :: run_dir, projfile, truth_a, truth_b
-        character(len=*),           intent(in)    :: mode
-        integer,                    intent(in)    :: nthr
-        type(flex_gate_result),     intent(in)    :: shared
-        real,                       intent(in)    :: direct(2)
-        type(test_gate),            intent(inout) :: gate
-        type(string),               intent(out)   :: merged_projfile
-        integer, allocatable,       intent(out)   :: states(:)
-        type(string), allocatable,  intent(out)   :: child_dirs(:)
-        real, allocatable,          intent(out)   :: corr_auto(:)
-        character(len=*), optional, intent(in)    :: mskfile
+        class(string),                 intent(in)    :: run_dir, projfile, truth_a, truth_b
+        character(len=*),              intent(in)    :: mode
+        integer,                       intent(in)    :: nthr
+        type(flex_gate_result),        intent(in)    :: shared
+        real,                          intent(in)    :: direct(2)
+        type(test_gate),               intent(inout) :: gate
+        type(string),                  intent(out)   :: merged_projfile
+        integer,          allocatable, intent(out)   :: states(:)
+        type(string),     allocatable, intent(out)   :: child_dirs(:)
+        real,             allocatable, intent(out)   :: corr_auto(:)
+        character(len=*), optional,    intent(in)    :: mskfile
         class(commander_refine3D_auto), allocatable :: xrefine
         class(cmdline),                 allocatable :: cline
         class(sp_project),              allocatable :: input, merged, work
@@ -1015,7 +1015,7 @@ contains
     !> the sweep table: per line, a state, its child's directory and its work project
     subroutine read_sweep_table( fname, states, dirs, projfiles )
         class(string),             intent(in)  :: fname
-        integer, allocatable,      intent(out) :: states(:)
+        integer,      allocatable, intent(out) :: states(:)
         type(string), allocatable, intent(out) :: dirs(:), projfiles(:)
         character(len=LONGSTRLEN) :: line, rest
         integer                   :: funit, ios, n, ipass, k, i1, i2

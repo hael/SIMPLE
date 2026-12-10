@@ -939,7 +939,7 @@ contains
         class(atoms),      intent(in)    :: self
         class(image),      intent(inout) :: vol
         real,              intent(in)    :: cutoff
-        real, optional,    intent(in)    :: lp
+        real,    optional, intent(in)    :: lp
         logical, optional, intent(in)    :: bfac_pdb
         real,    parameter   :: C        = 2132.79 ! eq B.6, conversion to eV
         real,    parameter   :: fourpisq = 4.*PI*PI
@@ -1356,11 +1356,11 @@ contains
     subroutine pdb2mrc( self, pdbfile, volfile, smpd, center_pdb, pdb_out, vol_dim, mol )
         use simple_image, only: image
         class(atoms),                  intent(inout) :: self
-        type(string), optional,        intent(in)    :: pdbfile, volfile
+        type(string),        optional, intent(in)    :: pdbfile, volfile
         real,                          intent(in)    :: smpd
-        class(string), optional,       intent(in)    :: pdb_out
-        logical, optional,             intent(in)    :: center_pdb
-        integer, optional,             intent(in)    :: vol_dim(3)
+        class(string),       optional, intent(in)    :: pdb_out
+        logical,             optional, intent(in)    :: center_pdb
+        integer,             optional, intent(in)    :: vol_dim(3)
         type(molecule_data), optional, intent(in)    :: mol
         type(string) :: pdb_file, vol_file
         type(string) :: pdbfile_centered
@@ -1452,7 +1452,7 @@ contains
         class(atoms),            intent(inout) :: self
         type(image),             intent(in)    :: vol1, vol2
         class(string), optional, intent(in)    :: filename
-        real, optional,          intent(in)    :: smpd_target
+        real,          optional, intent(in)    :: smpd_target
         logical, allocatable :: mask_byres(:)
         type(image) :: vol_at1, vol_at2
         type(atoms) :: atom
@@ -1553,7 +1553,7 @@ contains
         class(atoms),            intent(inout) :: self
         type(image),             intent(in)    :: vol
         class(string), optional, intent(in)    :: filename
-        real, optional,          intent(in)    :: smpd_target
+        real,          optional, intent(in)    :: smpd_target
         logical, allocatable :: mask_byres(:)
         type(image) :: vol_atom, vol_at
         type(atoms) :: atom
@@ -1633,9 +1633,9 @@ contains
         logical,     intent(out)   :: outside
         integer, parameter :: HALO = 8
         type(image) :: vol_native, vol_fine
-        real :: anchor_coord(3), fine_coord(3), frac(3), grid(3), point(3), &
+        real        :: anchor_coord(3), fine_coord(3), frac(3), grid(3), point(3), &
             &scale, smpd_fine, smpd_in, val, wx, wy, wz
-        integer :: atom_vox(3), box_core, box_fine, box_native, center, corner_native(3), &
+        integer     :: atom_vox(3), box_core, box_fine, box_native, center, corner_native(3), &
             &edge, halo_here, hi(3), i, ii, j, jj, k, kk, ldim(3), lo(3), max_box, os_factor
         ldim    = vol%get_ldim()
         smpd_in = vol%get_smpd()

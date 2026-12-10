@@ -241,11 +241,11 @@ contains
     ! end subroutine send_recv_msg
 
     subroutine send_recv_msg( self, snd_buffer, rcv_buffer, sent, nread )
-        class(ipc_tcp_socket_client),          intent(inout) :: self
-        character(kind=c_char), target,        intent(inout) :: rcv_buffer(TCP_MAX_MSG)
-        character(len=:), allocatable, target, intent(in)    :: snd_buffer
-        logical,                               intent(out)   :: sent
-        integer,                               intent(out)   :: nread
+        class(ipc_tcp_socket_client),                intent(inout) :: self
+        character(kind=c_char), target,              intent(inout) :: rcv_buffer(TCP_MAX_MSG)
+        character(len=:),       allocatable, target, intent(in)    :: snd_buffer
+        logical,                                     intent(out)   :: sent
+        integer,                                     intent(out)   :: nread
         integer(kind=c_int)    :: rc
         integer(kind=c_size_t) :: nr
         integer                :: itry

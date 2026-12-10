@@ -225,9 +225,9 @@ contains
 
     !>  \brief  create an imghead object
     subroutine new( self, ldim, length )
-        class(ImgHead), target, intent(inout) :: self    !< instance
-        integer, optional,      intent(in)    :: ldim(3) !< logical dims of image
-        integer, optional,      intent(in)    :: length  !< length of the header record.
+        class(ImgHead), target,   intent(inout) :: self    !< instance
+        integer,        optional, intent(in)    :: ldim(3) !< logical dims of image
+        integer,        optional, intent(in)    :: length  !< length of the header record.
         integer :: llength
         call self%kill
         select type( self )
@@ -1440,7 +1440,7 @@ contains
         class(string),              intent(in)  :: fname      !< filename
         integer,                    intent(out) :: ldim(3)    !< logical dimension
         integer,                    intent(out) :: nptcls     !< number of particles
-        logical, optional,          intent(in)  :: doprint    !< do print or not
+        logical,          optional, intent(in)  :: doprint    !< do print or not
         character(len=1), optional, intent(in)  :: formatchar !< input format
         real             :: smpd_ignore
         integer          :: iform

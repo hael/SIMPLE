@@ -274,7 +274,7 @@ class DeclarationLayoutTests(unittest.TestCase):
             end module defs
             """)
 
-    def test_guarded_import_joins_the_imports_and_a_continued_declaration_stands_alone(self):
+    def test_guarded_import_joins_the_imports_and_a_continued_declaration_shares_its_neighbours_columns(self):
         self.assert_layout("""\
             module sample
             use a, only: x
@@ -291,12 +291,106 @@ class DeclarationLayoutTests(unittest.TestCase):
             use a,           only: x
             !$ use omp_lib,  only: omp_get_wtime
             use longer_name, only: z
-            integer, parameter :: N   = 3     !< entries
-            real,    parameter :: TOL = 1.e-6 !< tolerance
+            integer,          parameter :: N   = 3     !< entries
+            real,             parameter :: TOL = 1.e-6 !< tolerance
             character(len=*), parameter :: NAMES(2) = [character(len=5) :: 'first',&
                 &'other']
-            integer, parameter :: M = 4
+            integer,          parameter :: M = 4
             end module
+            """)
+
+    def test_hanging_lines_of_a_continued_declaration_follow_its_entities(self):
+        self.assert_layout("""\
+            module tables
+            real, parameter :: TOL = 1.e-6
+            integer, parameter :: SIZES(4) = [1, 2, &
+                                             &3, 4]
+            character(len=*), parameter :: TEXT = 'first &
+                                  &second'
+            character(len=*), parameter :: NAMES(2) = [character(len=5) :: 'first', &
+                &'other']
+            end module
+            """, """\
+            module tables
+            real,             parameter :: TOL = 1.e-6
+            integer,          parameter :: SIZES(4) = [1, 2, &
+                                                      &3, 4]
+            character(len=*), parameter :: TEXT = 'first &
+                                  &second'
+            character(len=*), parameter :: NAMES(2) = [character(len=5) :: 'first', &
+                &'other']
+            end module
+            """)
+
+    def test_attributes_before_intent_take_a_column_of_their_own(self):
+        self.assert_layout("""\
+            subroutine report( state, mode, map_time, nu_time, mask, res, weights, keep )
+                integer, intent(in) :: state
+                character(len=*), intent(in) :: mode
+                real(dp), intent(in) :: map_time
+                real(dp), optional, intent(in) :: nu_time
+                character(len=*), optional, intent(in) :: mask
+                real, optional, intent(in) :: res
+                real, allocatable, target, intent(inout) :: weights(:)
+                logical, intent(in), optional :: keep
+            end subroutine report
+            """, """\
+            subroutine report( state, mode, map_time, nu_time, mask, res, weights, keep )
+                integer,                               intent(in)           :: state
+                character(len=*),                      intent(in)           :: mode
+                real(dp),                              intent(in)           :: map_time
+                real(dp),         optional,            intent(in)           :: nu_time
+                character(len=*), optional,            intent(in)           :: mask
+                real,             optional,            intent(in)           :: res
+                real,             allocatable, target, intent(inout)        :: weights(:)
+                logical,                               intent(in), optional :: keep
+            end subroutine report
+            """)
+
+    def test_one_attribute_row_among_dummies_keeps_its_type_unpadded(self):
+        self.assert_layout("""\
+            subroutine f( cline, iter, carry )
+                class(cmdline), intent(inout) :: cline
+                integer, intent(in) :: iter
+                logical, optional, intent(in) :: carry
+            end subroutine f
+            """, """\
+            subroutine f( cline, iter, carry )
+                class(cmdline),    intent(inout) :: cline
+                integer,           intent(in)    :: iter
+                logical, optional, intent(in)    :: carry
+            end subroutine f
+            """)
+
+    def test_a_lone_initializer_between_declarations_of_several_entities_takes_their_column(self):
+        self.assert_layout("""\
+            type :: job
+                real :: prior_min         = 0.0, prior_max = 0.0
+                real :: prior_l1          = 0.0, prior_rms = 0.0
+                integer(int64) :: digest = 0_int64 !< the curve the prior took
+                logical :: l_solve           = .false., ready = .false.
+                logical :: l_nonzero = .false. !< nonzero initial guess
+                logical :: l_atm = .false. !< the re-solve
+                integer :: nraw = 0, niters = 0
+                real :: power = 0.
+                integer :: iref    = 0, iptcl = 0
+                logical :: a_longer_name = .false.
+                integer :: n      = 0, m = 0
+            end type
+            """, """\
+            type :: job
+                real           :: prior_min         = 0.0, prior_max = 0.0
+                real           :: prior_l1          = 0.0, prior_rms = 0.0
+                integer(int64) :: digest            = 0_int64 !< the curve the prior took
+                logical        :: l_solve           = .false., ready = .false.
+                logical        :: l_nonzero = .false.         !< nonzero initial guess
+                logical        :: l_atm     = .false.         !< the re-solve
+                integer        :: nraw = 0, niters = 0
+                real           :: power = 0.
+                integer        :: iref    = 0, iptcl = 0
+                logical        :: a_longer_name = .false.
+                integer        :: n      = 0, m = 0
+            end type
             """)
 
     def test_a_comment_far_from_its_neighbours_keeps_one_space(self):

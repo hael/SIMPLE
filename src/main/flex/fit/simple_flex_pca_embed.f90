@@ -533,7 +533,7 @@ contains
         class(parameters),      intent(in)  :: params
         class(flex_pca_rounds), intent(in)  :: rounds
         integer,                intent(in)  :: ipart, gpinds(:), nptcls, ncomp
-        integer, allocatable,   intent(out) :: rows(:)
+        integer,  allocatable,  intent(out) :: rows(:)
         real(dp), allocatable,  intent(out) :: Gpart(:,:,:), bpart(:,:), cpart(:,:)
         integer,                intent(out) :: pn
         integer,  allocatable :: ppinds(:)

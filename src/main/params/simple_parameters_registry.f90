@@ -151,7 +151,7 @@ contains
     subroutine add_file(self, key, var, allowed1, allowed2, allowed3, notAllowed)
         class(param_registry),      intent(inout) :: self
         character(len=*),           intent(in)    :: key
-        type(string), target,       intent(inout) :: var
+        type(string),     target,   intent(inout) :: var
         character(len=1), optional, intent(in)    :: allowed1, allowed2, allowed3, notAllowed
         self%nfiles = self%nfiles + 1
         call self%ensure_file_capacity(self%nfiles)
@@ -290,7 +290,7 @@ contains
     subroutine apply_cmdline(self, cline, cntfile, checkupfile)
         class(param_registry),      intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
-        integer, optional,          intent(inout) :: cntfile
+        integer,          optional, intent(inout) :: cntfile
         character(len=1), optional, intent(inout) :: checkupfile(:)
         type(string)     :: str, abspath_name, errmsg
         character(len=1) :: file_descr

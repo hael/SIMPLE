@@ -47,13 +47,13 @@ contains
     !! project. Without it they take the parameters default pixel size; that is harmless only
     !! with @p mskdiam = 0, where the radius falls back to the box default (the sieve).
     subroutine score_project_cavgs( spproj, model, mskdiam, cavg_imgs, quality, hard_gate_context, smpd )
-        class(sp_project),          intent(inout) :: spproj
-        type(cavg_quality_model),   intent(in)    :: model
-        real,                       intent(in)    :: mskdiam
-        type(image), allocatable,   intent(inout) :: cavg_imgs(:)
-        type(cavg_quality_result),  intent(inout) :: quality
-        character(len=*), optional, intent(in)    :: hard_gate_context
-        real, optional,             intent(in)    :: smpd
+        class(sp_project),             intent(inout) :: spproj
+        type(cavg_quality_model),      intent(in)    :: model
+        real,                          intent(in)    :: mskdiam
+        type(image),      allocatable, intent(inout) :: cavg_imgs(:)
+        type(cavg_quality_result),     intent(inout) :: quality
+        character(len=*), optional,    intent(in)    :: hard_gate_context
+        real,             optional,    intent(in)    :: smpd
         integer,          allocatable :: seed_saved(:)
         character(len=:), allocatable :: cwd_saved, worker_projfile_saved
         type(parameters) :: relation_params

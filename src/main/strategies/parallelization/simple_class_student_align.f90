@@ -36,7 +36,7 @@ contains
     subroutine new( self, params, build, nmax )
         class(class_student_align), intent(inout) :: self
         class(parameters), target,  intent(in)    :: params
-        class(builder), target,     intent(in)    :: build
+        class(builder),    target,  intent(in)    :: build
         integer,                    intent(in)    :: nmax
         call self%kill
         if( nmax < 1 ) THROW_HARD('a list holds one class or more; class_student_align%new')

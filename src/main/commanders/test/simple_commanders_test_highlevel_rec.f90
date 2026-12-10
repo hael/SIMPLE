@@ -23,7 +23,7 @@ contains
         class(commander_test_rec3D_solve), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
         integer, parameter :: BOX             = 32, CROP_BOX = 16, NPROJS = 40, NBLOBS = 4, NCTF = 5
-        integer, parameter :: BATCHSZ = 7 ! deliberately not a divisor of NPROJS
+        integer, parameter :: BATCHSZ         = 7 ! deliberately not a divisor of NPROJS
         real,    parameter :: SMPD            = 1.5, LAMBDA = 1.0e-3
         real,    parameter :: CROP_SMPD       = SMPD * real(BOX) / real(CROP_BOX)
         real,    parameter :: MASS_LAMBDA_REL = 1.0e-3
@@ -59,7 +59,7 @@ contains
         ! operator reach a near-null mode of P(H+lambda I)P (PCG_STOP_INDEFINITE).
         real,    parameter :: SUPPORT_MSKRAD = real(BOX)/2.0 - 2.0
         integer, parameter :: SUPPORT_ITS     = 5, SUPPORT_NREP = 6
-        real,    parameter :: SUPPORT_RTOL = 1.0e-4
+        real,    parameter :: SUPPORT_RTOL    = 1.0e-4
         real,    parameter :: SUPPORT_BAND_LO = 0.15, SUPPORT_BAND_HI = 0.85
         ! not derived
         real, parameter :: SUPPORT_STABILITY_FRAC = 0.9
@@ -67,10 +67,10 @@ contains
         integer, parameter :: MRES_ITS(2) = [2, 5]
         ! stage 14: the line-partial inner product at a production-size box; DOT_RELTOL is twice the largest
         ! relative error of a calibration over 40 seeds (ceiling 1e-6), judged on three seeds outside it
-        integer, parameter :: DOT_BOX = 128, DOT_TEAM = 4
-        integer, parameter :: DOT_SEEDS(3) = [45, 46, 47]
-        real,    parameter :: DOT_RELTOL   = 2.2e-9
-        real, parameter :: CTRS(3,NBLOBS) = reshape([&
+        integer, parameter   :: DOT_BOX = 128, DOT_TEAM = 4
+        integer, parameter   :: DOT_SEEDS(3) = [45, 46, 47]
+        real,    parameter   :: DOT_RELTOL   = 2.2e-9
+        real,    parameter   :: CTRS(3,NBLOBS) = reshape([&
             &-5.0,-3.0, 2.0,&
             &4.0, 5.0,-3.0,&
             &0.0,-6.0,-5.0,&

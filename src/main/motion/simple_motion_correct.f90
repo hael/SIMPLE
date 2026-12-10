@@ -83,11 +83,11 @@ contains
 
     subroutine motion_correct_init( params, movie_stack_fname, ctfvars, movie_sum, gainref )
         use simple_motion_correct_utils, only: eer_scale_movie_convention
-        class(parameters), target, intent(in)    :: params
-        class(string),             intent(in)    :: movie_stack_fname !< input filename of stack
-        type(ctfparams),           intent(in)    :: ctfvars           !< CTF parameters
-        type(image),               intent(inout) :: movie_sum
-        class(string), optional,   intent(in)    :: gainref           !< gain reference filename
+        class(parameters), target,   intent(in)    :: params
+        class(string),               intent(in)    :: movie_stack_fname !< input filename of stack
+        type(ctfparams),             intent(in)    :: ctfvars           !< CTF parameters
+        type(image),                 intent(inout) :: movie_sum
+        class(string),     optional, intent(in)    :: gainref           !< gain reference filename
         type(image), allocatable :: movie_frames(:)
         real    :: dimo4
         integer :: shp(3), iframe, n_eer_frames, ldim_input(2)

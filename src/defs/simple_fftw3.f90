@@ -51,7 +51,7 @@ interface
     type(C_PTR) function fftw_plan_dft(rank,n,in,out,sign,flags) bind(C, name='fftw_plan_dft')
         import
         integer(C_INT), value :: rank
-        integer(C_INT), dimension(*),            intent(in)  :: n
+        integer(C_INT),            dimension(*), intent(in)  :: n
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: sign
@@ -95,11 +95,11 @@ interface
         integer(C_INT), dimension(*), intent(in) :: n
         integer(C_INT), value :: howmany
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
-        integer(C_INT), dimension(*),            intent(in)  :: inembed
+        integer(C_INT),            dimension(*), intent(in)  :: inembed
         integer(C_INT), value :: istride
         integer(C_INT), value :: idist
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-        integer(C_INT), dimension(*),            intent(in)  :: onembed
+        integer(C_INT),            dimension(*), intent(in)  :: onembed
         integer(C_INT), value :: ostride
         integer(C_INT), value :: odist
         integer(C_INT), value :: sign
@@ -112,7 +112,7 @@ interface
         integer(C_INT), value :: rank
         type(fftw_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftw_iodim), dimension(*),          intent(in)  :: howmany_dims
+        type(fftw_iodim),          dimension(*), intent(in)  :: howmany_dims
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: sign
@@ -126,10 +126,10 @@ interface
         type(fftw_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
         type(fftw_iodim), dimension(*), intent(in)  :: howmany_dims
-        real(C_DOUBLE), dimension(*),   intent(out) :: ri
-        real(C_DOUBLE), dimension(*),   intent(out) :: ii
-        real(C_DOUBLE), dimension(*),   intent(out) :: ro
-        real(C_DOUBLE), dimension(*),   intent(out) :: io
+        real(C_DOUBLE),   dimension(*), intent(out) :: ri
+        real(C_DOUBLE),   dimension(*), intent(out) :: ii
+        real(C_DOUBLE),   dimension(*), intent(out) :: ro
+        real(C_DOUBLE),   dimension(*), intent(out) :: io
         integer(C_INT), value :: flags
     end function fftw_plan_guru_split_dft
 
@@ -139,7 +139,7 @@ interface
         integer(C_INT), value :: rank
         type(fftw_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftw_iodim64), dimension(*),        intent(in)  :: howmany_dims
+        type(fftw_iodim64),        dimension(*), intent(in)  :: howmany_dims
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: sign
@@ -153,10 +153,10 @@ interface
         type(fftw_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
         type(fftw_iodim64), dimension(*), intent(in)  :: howmany_dims
-        real(C_DOUBLE), dimension(*),     intent(out) :: ri
-        real(C_DOUBLE), dimension(*),     intent(out) :: ii
-        real(C_DOUBLE), dimension(*),     intent(out) :: ro
-        real(C_DOUBLE), dimension(*),     intent(out) :: io
+        real(C_DOUBLE),     dimension(*), intent(out) :: ri
+        real(C_DOUBLE),     dimension(*), intent(out) :: ii
+        real(C_DOUBLE),     dimension(*), intent(out) :: ro
+        real(C_DOUBLE),     dimension(*), intent(out) :: io
         integer(C_INT), value :: flags
     end function fftw_plan_guru64_split_dft
 
@@ -187,7 +187,7 @@ interface
         integer(C_INT), value :: istride
         integer(C_INT), value :: idist
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
-        integer(C_INT), dimension(*),            intent(in)  :: onembed
+        integer(C_INT),            dimension(*), intent(in)  :: onembed
         integer(C_INT), value :: ostride
         integer(C_INT), value :: odist
         integer(C_INT), value :: flags
@@ -196,8 +196,8 @@ interface
     type(C_PTR) function fftw_plan_dft_r2c(rank,n,in,out,flags) bind(C, name='fftw_plan_dft_r2c')
         import
         integer(C_INT), value :: rank
-        integer(C_INT), dimension(*),            intent(in)  :: n
-        real(C_DOUBLE), dimension(*),            intent(out) :: in
+        integer(C_INT),            dimension(*), intent(in)  :: n
+        real(C_DOUBLE),            dimension(*), intent(out) :: in
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_dft_r2c
@@ -205,7 +205,7 @@ interface
     type(C_PTR) function fftw_plan_dft_r2c_1d(n,in,out,flags) bind(C, name='fftw_plan_dft_r2c_1d')
         import
         integer(C_INT), value :: n
-        real(C_DOUBLE), dimension(*),            intent(out) :: in
+        real(C_DOUBLE),            dimension(*), intent(out) :: in
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_dft_r2c_1d
@@ -214,7 +214,7 @@ interface
         import
         integer(C_INT), value :: n0
         integer(C_INT), value :: n1
-        real(C_DOUBLE), dimension(*),            intent(out) :: in
+        real(C_DOUBLE),            dimension(*), intent(out) :: in
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_dft_r2c_2d
@@ -224,7 +224,7 @@ interface
         integer(C_INT), value :: n0
         integer(C_INT), value :: n1
         integer(C_INT), value :: n2
-        real(C_DOUBLE), dimension(*),            intent(out) :: in
+        real(C_DOUBLE),            dimension(*), intent(out) :: in
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_dft_r2c_3d
@@ -236,7 +236,7 @@ interface
         integer(C_INT), dimension(*), intent(in) :: n
         integer(C_INT), value :: howmany
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
-        integer(C_INT), dimension(*),            intent(in)  :: inembed
+        integer(C_INT),            dimension(*), intent(in)  :: inembed
         integer(C_INT), value :: istride
         integer(C_INT), value :: idist
         real(C_DOUBLE), dimension(*), intent(out) :: out
@@ -249,9 +249,9 @@ interface
     type(C_PTR) function fftw_plan_dft_c2r(rank,n,in,out,flags) bind(C, name='fftw_plan_dft_c2r')
         import
         integer(C_INT), value :: rank
-        integer(C_INT), dimension(*),            intent(in)  :: n
+        integer(C_INT),            dimension(*), intent(in)  :: n
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
-        real(C_DOUBLE), dimension(*),            intent(out) :: out
+        real(C_DOUBLE),            dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_dft_c2r
 
@@ -259,7 +259,7 @@ interface
         import
         integer(C_INT), value :: n
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
-        real(C_DOUBLE), dimension(*),            intent(out) :: out
+        real(C_DOUBLE),            dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_dft_c2r_1d
 
@@ -268,7 +268,7 @@ interface
         integer(C_INT), value :: n0
         integer(C_INT), value :: n1
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
-        real(C_DOUBLE), dimension(*),            intent(out) :: out
+        real(C_DOUBLE),            dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_dft_c2r_2d
 
@@ -278,7 +278,7 @@ interface
         integer(C_INT), value :: n1
         integer(C_INT), value :: n2
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
-        real(C_DOUBLE), dimension(*),            intent(out) :: out
+        real(C_DOUBLE),            dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_dft_c2r_3d
 
@@ -288,8 +288,8 @@ interface
         integer(C_INT), value :: rank
         type(fftw_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftw_iodim), dimension(*),          intent(in)  :: howmany_dims
-        real(C_DOUBLE), dimension(*),            intent(out) :: in
+        type(fftw_iodim),          dimension(*), intent(in)  :: howmany_dims
+        real(C_DOUBLE),            dimension(*), intent(out) :: in
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_guru_dft_r2c
@@ -300,9 +300,9 @@ interface
         integer(C_INT), value :: rank
         type(fftw_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftw_iodim), dimension(*),          intent(in)  :: howmany_dims
+        type(fftw_iodim),          dimension(*), intent(in)  :: howmany_dims
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
-        real(C_DOUBLE), dimension(*),            intent(out) :: out
+        real(C_DOUBLE),            dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_guru_dft_c2r
 
@@ -313,9 +313,9 @@ interface
         type(fftw_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
         type(fftw_iodim), dimension(*), intent(in)  :: howmany_dims
-        real(C_DOUBLE), dimension(*),   intent(out) :: in
-        real(C_DOUBLE), dimension(*),   intent(out) :: ro
-        real(C_DOUBLE), dimension(*),   intent(out) :: io
+        real(C_DOUBLE),   dimension(*), intent(out) :: in
+        real(C_DOUBLE),   dimension(*), intent(out) :: ro
+        real(C_DOUBLE),   dimension(*), intent(out) :: io
         integer(C_INT), value :: flags
     end function fftw_plan_guru_split_dft_r2c
 
@@ -326,9 +326,9 @@ interface
         type(fftw_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
         type(fftw_iodim), dimension(*), intent(in)  :: howmany_dims
-        real(C_DOUBLE), dimension(*),   intent(out) :: ri
-        real(C_DOUBLE), dimension(*),   intent(out) :: ii
-        real(C_DOUBLE), dimension(*),   intent(out) :: out
+        real(C_DOUBLE),   dimension(*), intent(out) :: ri
+        real(C_DOUBLE),   dimension(*), intent(out) :: ii
+        real(C_DOUBLE),   dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_guru_split_dft_c2r
 
@@ -338,8 +338,8 @@ interface
         integer(C_INT), value :: rank
         type(fftw_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftw_iodim64), dimension(*),        intent(in)  :: howmany_dims
-        real(C_DOUBLE), dimension(*),            intent(out) :: in
+        type(fftw_iodim64),        dimension(*), intent(in)  :: howmany_dims
+        real(C_DOUBLE),            dimension(*), intent(out) :: in
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_guru64_dft_r2c
@@ -350,9 +350,9 @@ interface
         integer(C_INT), value :: rank
         type(fftw_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftw_iodim64), dimension(*),        intent(in)  :: howmany_dims
+        type(fftw_iodim64),        dimension(*), intent(in)  :: howmany_dims
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out) :: in
-        real(C_DOUBLE), dimension(*),            intent(out) :: out
+        real(C_DOUBLE),            dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_guru64_dft_c2r
 
@@ -363,9 +363,9 @@ interface
         type(fftw_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
         type(fftw_iodim64), dimension(*), intent(in)  :: howmany_dims
-        real(C_DOUBLE), dimension(*),     intent(out) :: in
-        real(C_DOUBLE), dimension(*),     intent(out) :: ro
-        real(C_DOUBLE), dimension(*),     intent(out) :: io
+        real(C_DOUBLE),     dimension(*), intent(out) :: in
+        real(C_DOUBLE),     dimension(*), intent(out) :: ro
+        real(C_DOUBLE),     dimension(*), intent(out) :: io
         integer(C_INT), value :: flags
     end function fftw_plan_guru64_split_dft_r2c
 
@@ -376,16 +376,16 @@ interface
         type(fftw_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
         type(fftw_iodim64), dimension(*), intent(in)  :: howmany_dims
-        real(C_DOUBLE), dimension(*),     intent(out) :: ri
-        real(C_DOUBLE), dimension(*),     intent(out) :: ii
-        real(C_DOUBLE), dimension(*),     intent(out) :: out
+        real(C_DOUBLE),     dimension(*), intent(out) :: ri
+        real(C_DOUBLE),     dimension(*), intent(out) :: ii
+        real(C_DOUBLE),     dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftw_plan_guru64_split_dft_c2r
 
     subroutine fftw_execute_dft_r2c(p,in,out) bind(C, name='fftw_execute_dft_r2c')
         import
         type(C_PTR), value :: p
-        real(C_DOUBLE), dimension(*),            intent(inout) :: in
+        real(C_DOUBLE),            dimension(*), intent(inout) :: in
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(out)   :: out
     end subroutine fftw_execute_dft_r2c
 
@@ -393,7 +393,7 @@ interface
         import
         type(C_PTR), value :: p
         complex(C_DOUBLE_COMPLEX), dimension(*), intent(inout) :: in
-        real(C_DOUBLE), dimension(*),            intent(out)   :: out
+        real(C_DOUBLE),            dimension(*), intent(out)   :: out
     end subroutine fftw_execute_dft_c2r
 
     subroutine fftw_execute_split_dft_r2c(p,in,ro,io) bind(C, name='fftw_execute_split_dft_r2c')
@@ -433,9 +433,9 @@ interface
     type(C_PTR) function fftw_plan_r2r(rank,n,in,out,kind,flags) bind(C, name='fftw_plan_r2r')
         import
         integer(C_INT), value :: rank
-        integer(C_INT), dimension(*),           intent(in)  :: n
-        real(C_DOUBLE), dimension(*),           intent(out) :: in
-        real(C_DOUBLE), dimension(*),           intent(out) :: out
+        integer(C_INT),           dimension(*), intent(in)  :: n
+        real(C_DOUBLE),           dimension(*), intent(out) :: in
+        real(C_DOUBLE),           dimension(*), intent(out) :: out
         integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
         integer(C_INT), value :: flags
     end function fftw_plan_r2r
@@ -479,9 +479,9 @@ interface
         integer(C_INT), value :: rank
         type(fftw_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftw_iodim), dimension(*),         intent(in)  :: howmany_dims
-        real(C_DOUBLE), dimension(*),           intent(out) :: in
-        real(C_DOUBLE), dimension(*),           intent(out) :: out
+        type(fftw_iodim),         dimension(*), intent(in)  :: howmany_dims
+        real(C_DOUBLE),           dimension(*), intent(out) :: in
+        real(C_DOUBLE),           dimension(*), intent(out) :: out
         integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
         integer(C_INT), value :: flags
     end function fftw_plan_guru_r2r
@@ -492,9 +492,9 @@ interface
         integer(C_INT), value :: rank
         type(fftw_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftw_iodim64), dimension(*),       intent(in)  :: howmany_dims
-        real(C_DOUBLE), dimension(*),           intent(out) :: in
-        real(C_DOUBLE), dimension(*),           intent(out) :: out
+        type(fftw_iodim64),       dimension(*), intent(in)  :: howmany_dims
+        real(C_DOUBLE),           dimension(*), intent(out) :: in
+        real(C_DOUBLE),           dimension(*), intent(out) :: out
         integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
         integer(C_INT), value :: flags
     end function fftw_plan_guru64_r2r
@@ -654,7 +654,7 @@ interface
     type(C_PTR) function fftwf_plan_dft(rank,n,in,out,sign,flags) bind(C, name='fftwf_plan_dft')
         import
         integer(C_INT), value :: rank
-        integer(C_INT), dimension(*),           intent(in)  :: n
+        integer(C_INT),           dimension(*), intent(in)  :: n
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: sign
@@ -698,11 +698,11 @@ interface
         integer(C_INT), dimension(*), intent(in) :: n
         integer(C_INT), value :: howmany
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
-        integer(C_INT), dimension(*),           intent(in)  :: inembed
+        integer(C_INT),           dimension(*), intent(in)  :: inembed
         integer(C_INT), value :: istride
         integer(C_INT), value :: idist
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-        integer(C_INT), dimension(*),           intent(in)  :: onembed
+        integer(C_INT),           dimension(*), intent(in)  :: onembed
         integer(C_INT), value :: ostride
         integer(C_INT), value :: odist
         integer(C_INT), value :: sign
@@ -715,7 +715,7 @@ interface
         integer(C_INT), value :: rank
         type(fftwf_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftwf_iodim), dimension(*),        intent(in)  :: howmany_dims
+        type(fftwf_iodim),        dimension(*), intent(in)  :: howmany_dims
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: sign
@@ -729,10 +729,10 @@ interface
         type(fftwf_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
         type(fftwf_iodim), dimension(*), intent(in)  :: howmany_dims
-        real(C_FLOAT), dimension(*),     intent(out) :: ri
-        real(C_FLOAT), dimension(*),     intent(out) :: ii
-        real(C_FLOAT), dimension(*),     intent(out) :: ro
-        real(C_FLOAT), dimension(*),     intent(out) :: io
+        real(C_FLOAT),     dimension(*), intent(out) :: ri
+        real(C_FLOAT),     dimension(*), intent(out) :: ii
+        real(C_FLOAT),     dimension(*), intent(out) :: ro
+        real(C_FLOAT),     dimension(*), intent(out) :: io
         integer(C_INT), value :: flags
     end function fftwf_plan_guru_split_dft
 
@@ -742,7 +742,7 @@ interface
         integer(C_INT), value :: rank
         type(fftwf_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftwf_iodim64), dimension(*),      intent(in)  :: howmany_dims
+        type(fftwf_iodim64),      dimension(*), intent(in)  :: howmany_dims
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: sign
@@ -756,10 +756,10 @@ interface
         type(fftwf_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
         type(fftwf_iodim64), dimension(*), intent(in)  :: howmany_dims
-        real(C_FLOAT), dimension(*),       intent(out) :: ri
-        real(C_FLOAT), dimension(*),       intent(out) :: ii
-        real(C_FLOAT), dimension(*),       intent(out) :: ro
-        real(C_FLOAT), dimension(*),       intent(out) :: io
+        real(C_FLOAT),       dimension(*), intent(out) :: ri
+        real(C_FLOAT),       dimension(*), intent(out) :: ii
+        real(C_FLOAT),       dimension(*), intent(out) :: ro
+        real(C_FLOAT),       dimension(*), intent(out) :: io
         integer(C_INT), value :: flags
     end function fftwf_plan_guru64_split_dft
 
@@ -785,12 +785,12 @@ interface
         integer(C_INT), value :: rank
         integer(C_INT), dimension(*), intent(in) :: n
         integer(C_INT), value :: howmany
-        real(C_FLOAT), dimension(*),  intent(out) :: in
+        real(C_FLOAT),  dimension(*), intent(out) :: in
         integer(C_INT), dimension(*), intent(in)  :: inembed
         integer(C_INT), value :: istride
         integer(C_INT), value :: idist
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
-        integer(C_INT), dimension(*),           intent(in)  :: onembed
+        integer(C_INT),           dimension(*), intent(in)  :: onembed
         integer(C_INT), value :: ostride
         integer(C_INT), value :: odist
         integer(C_INT), value :: flags
@@ -799,8 +799,8 @@ interface
     type(C_PTR) function fftwf_plan_dft_r2c(rank,n,in,out,flags) bind(C, name='fftwf_plan_dft_r2c')
         import
         integer(C_INT), value :: rank
-        integer(C_INT), dimension(*),           intent(in)  :: n
-        real(C_FLOAT), dimension(*),            intent(out) :: in
+        integer(C_INT),           dimension(*), intent(in)  :: n
+        real(C_FLOAT),            dimension(*), intent(out) :: in
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_dft_r2c
@@ -808,7 +808,7 @@ interface
     type(C_PTR) function fftwf_plan_dft_r2c_1d(n,in,out,flags) bind(C, name='fftwf_plan_dft_r2c_1d')
         import
         integer(C_INT), value :: n
-        real(C_FLOAT), dimension(*),            intent(out) :: in
+        real(C_FLOAT),            dimension(*), intent(out) :: in
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_dft_r2c_1d
@@ -817,7 +817,7 @@ interface
         import
         integer(C_INT), value :: n0
         integer(C_INT), value :: n1
-        real(C_FLOAT), dimension(*),            intent(out) :: in
+        real(C_FLOAT),            dimension(*), intent(out) :: in
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_dft_r2c_2d
@@ -827,7 +827,7 @@ interface
         integer(C_INT), value :: n0
         integer(C_INT), value :: n1
         integer(C_INT), value :: n2
-        real(C_FLOAT), dimension(*),            intent(out) :: in
+        real(C_FLOAT),            dimension(*), intent(out) :: in
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_dft_r2c_3d
@@ -839,10 +839,10 @@ interface
         integer(C_INT), dimension(*), intent(in) :: n
         integer(C_INT), value :: howmany
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
-        integer(C_INT), dimension(*),           intent(in)  :: inembed
+        integer(C_INT),           dimension(*), intent(in)  :: inembed
         integer(C_INT), value :: istride
         integer(C_INT), value :: idist
-        real(C_FLOAT), dimension(*),  intent(out) :: out
+        real(C_FLOAT),  dimension(*), intent(out) :: out
         integer(C_INT), dimension(*), intent(in)  :: onembed
         integer(C_INT), value :: ostride
         integer(C_INT), value :: odist
@@ -852,9 +852,9 @@ interface
     type(C_PTR) function fftwf_plan_dft_c2r(rank,n,in,out,flags) bind(C, name='fftwf_plan_dft_c2r')
         import
         integer(C_INT), value :: rank
-        integer(C_INT), dimension(*),           intent(in)  :: n
+        integer(C_INT),           dimension(*), intent(in)  :: n
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
-        real(C_FLOAT), dimension(*),            intent(out) :: out
+        real(C_FLOAT),            dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_dft_c2r
 
@@ -862,7 +862,7 @@ interface
         import
         integer(C_INT), value :: n
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
-        real(C_FLOAT), dimension(*),            intent(out) :: out
+        real(C_FLOAT),            dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_dft_c2r_1d
 
@@ -871,7 +871,7 @@ interface
         integer(C_INT), value :: n0
         integer(C_INT), value :: n1
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
-        real(C_FLOAT), dimension(*),            intent(out) :: out
+        real(C_FLOAT),            dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_dft_c2r_2d
 
@@ -881,7 +881,7 @@ interface
         integer(C_INT), value :: n1
         integer(C_INT), value :: n2
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
-        real(C_FLOAT), dimension(*),            intent(out) :: out
+        real(C_FLOAT),            dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_dft_c2r_3d
 
@@ -891,8 +891,8 @@ interface
         integer(C_INT), value :: rank
         type(fftwf_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftwf_iodim), dimension(*),        intent(in)  :: howmany_dims
-        real(C_FLOAT), dimension(*),            intent(out) :: in
+        type(fftwf_iodim),        dimension(*), intent(in)  :: howmany_dims
+        real(C_FLOAT),            dimension(*), intent(out) :: in
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_guru_dft_r2c
@@ -903,9 +903,9 @@ interface
         integer(C_INT), value :: rank
         type(fftwf_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftwf_iodim), dimension(*),        intent(in)  :: howmany_dims
+        type(fftwf_iodim),        dimension(*), intent(in)  :: howmany_dims
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
-        real(C_FLOAT), dimension(*),            intent(out) :: out
+        real(C_FLOAT),            dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_guru_dft_c2r
 
@@ -916,9 +916,9 @@ interface
         type(fftwf_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
         type(fftwf_iodim), dimension(*), intent(in)  :: howmany_dims
-        real(C_FLOAT), dimension(*),     intent(out) :: in
-        real(C_FLOAT), dimension(*),     intent(out) :: ro
-        real(C_FLOAT), dimension(*),     intent(out) :: io
+        real(C_FLOAT),     dimension(*), intent(out) :: in
+        real(C_FLOAT),     dimension(*), intent(out) :: ro
+        real(C_FLOAT),     dimension(*), intent(out) :: io
         integer(C_INT), value :: flags
     end function fftwf_plan_guru_split_dft_r2c
 
@@ -929,9 +929,9 @@ interface
         type(fftwf_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
         type(fftwf_iodim), dimension(*), intent(in)  :: howmany_dims
-        real(C_FLOAT), dimension(*),     intent(out) :: ri
-        real(C_FLOAT), dimension(*),     intent(out) :: ii
-        real(C_FLOAT), dimension(*),     intent(out) :: out
+        real(C_FLOAT),     dimension(*), intent(out) :: ri
+        real(C_FLOAT),     dimension(*), intent(out) :: ii
+        real(C_FLOAT),     dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_guru_split_dft_c2r
 
@@ -941,8 +941,8 @@ interface
         integer(C_INT), value :: rank
         type(fftwf_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftwf_iodim64), dimension(*),      intent(in)  :: howmany_dims
-        real(C_FLOAT), dimension(*),            intent(out) :: in
+        type(fftwf_iodim64),      dimension(*), intent(in)  :: howmany_dims
+        real(C_FLOAT),            dimension(*), intent(out) :: in
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_guru64_dft_r2c
@@ -953,9 +953,9 @@ interface
         integer(C_INT), value :: rank
         type(fftwf_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftwf_iodim64), dimension(*),      intent(in)  :: howmany_dims
+        type(fftwf_iodim64),      dimension(*), intent(in)  :: howmany_dims
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out) :: in
-        real(C_FLOAT), dimension(*),            intent(out) :: out
+        real(C_FLOAT),            dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_guru64_dft_c2r
 
@@ -966,9 +966,9 @@ interface
         type(fftwf_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
         type(fftwf_iodim64), dimension(*), intent(in)  :: howmany_dims
-        real(C_FLOAT), dimension(*),       intent(out) :: in
-        real(C_FLOAT), dimension(*),       intent(out) :: ro
-        real(C_FLOAT), dimension(*),       intent(out) :: io
+        real(C_FLOAT),       dimension(*), intent(out) :: in
+        real(C_FLOAT),       dimension(*), intent(out) :: ro
+        real(C_FLOAT),       dimension(*), intent(out) :: io
         integer(C_INT), value :: flags
     end function fftwf_plan_guru64_split_dft_r2c
 
@@ -979,16 +979,16 @@ interface
         type(fftwf_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
         type(fftwf_iodim64), dimension(*), intent(in)  :: howmany_dims
-        real(C_FLOAT), dimension(*),       intent(out) :: ri
-        real(C_FLOAT), dimension(*),       intent(out) :: ii
-        real(C_FLOAT), dimension(*),       intent(out) :: out
+        real(C_FLOAT),       dimension(*), intent(out) :: ri
+        real(C_FLOAT),       dimension(*), intent(out) :: ii
+        real(C_FLOAT),       dimension(*), intent(out) :: out
         integer(C_INT), value :: flags
     end function fftwf_plan_guru64_split_dft_c2r
 
     subroutine fftwf_execute_dft_r2c(p,in,out) bind(C, name='fftwf_execute_dft_r2c')
         import
         type(C_PTR), value :: p
-        real(C_FLOAT), dimension(*),            intent(inout) :: in
+        real(C_FLOAT),            dimension(*), intent(inout) :: in
         complex(C_FLOAT_COMPLEX), dimension(*), intent(out)   :: out
     end subroutine fftwf_execute_dft_r2c
 
@@ -996,7 +996,7 @@ interface
         import
         type(C_PTR), value :: p
         complex(C_FLOAT_COMPLEX), dimension(*), intent(inout) :: in
-        real(C_FLOAT), dimension(*),            intent(out)   :: out
+        real(C_FLOAT),            dimension(*), intent(out)   :: out
     end subroutine fftwf_execute_dft_c2r
 
     subroutine fftwf_execute_split_dft_r2c(p,in,ro,io) bind(C, name='fftwf_execute_split_dft_r2c')
@@ -1021,11 +1021,11 @@ interface
         integer(C_INT), value :: rank
         integer(C_INT), dimension(*), intent(in) :: n
         integer(C_INT), value :: howmany
-        real(C_FLOAT), dimension(*),  intent(out) :: in
+        real(C_FLOAT),  dimension(*), intent(out) :: in
         integer(C_INT), dimension(*), intent(in)  :: inembed
         integer(C_INT), value :: istride
         integer(C_INT), value :: idist
-        real(C_FLOAT), dimension(*),  intent(out) :: out
+        real(C_FLOAT),  dimension(*), intent(out) :: out
         integer(C_INT), dimension(*), intent(in)  :: onembed
         integer(C_INT), value :: ostride
         integer(C_INT), value :: odist
@@ -1036,9 +1036,9 @@ interface
     type(C_PTR) function fftwf_plan_r2r(rank,n,in,out,kind,flags) bind(C, name='fftwf_plan_r2r')
         import
         integer(C_INT), value :: rank
-        integer(C_INT), dimension(*),           intent(in)  :: n
-        real(C_FLOAT), dimension(*),            intent(out) :: in
-        real(C_FLOAT), dimension(*),            intent(out) :: out
+        integer(C_INT),           dimension(*), intent(in)  :: n
+        real(C_FLOAT),            dimension(*), intent(out) :: in
+        real(C_FLOAT),            dimension(*), intent(out) :: out
         integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
         integer(C_INT), value :: flags
     end function fftwf_plan_r2r
@@ -1082,9 +1082,9 @@ interface
         integer(C_INT), value :: rank
         type(fftwf_iodim), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftwf_iodim), dimension(*),        intent(in)  :: howmany_dims
-        real(C_FLOAT), dimension(*),            intent(out) :: in
-        real(C_FLOAT), dimension(*),            intent(out) :: out
+        type(fftwf_iodim),        dimension(*), intent(in)  :: howmany_dims
+        real(C_FLOAT),            dimension(*), intent(out) :: in
+        real(C_FLOAT),            dimension(*), intent(out) :: out
         integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
         integer(C_INT), value :: flags
     end function fftwf_plan_guru_r2r
@@ -1095,9 +1095,9 @@ interface
         integer(C_INT), value :: rank
         type(fftwf_iodim64), dimension(*), intent(in) :: dims
         integer(C_INT), value :: howmany_rank
-        type(fftwf_iodim64), dimension(*),      intent(in)  :: howmany_dims
-        real(C_FLOAT), dimension(*),            intent(out) :: in
-        real(C_FLOAT), dimension(*),            intent(out) :: out
+        type(fftwf_iodim64),      dimension(*), intent(in)  :: howmany_dims
+        real(C_FLOAT),            dimension(*), intent(out) :: in
+        real(C_FLOAT),            dimension(*), intent(out) :: out
         integer(C_FFTW_R2R_KIND), dimension(*), intent(in)  :: kind
         integer(C_INT), value :: flags
     end function fftwf_plan_guru64_r2r

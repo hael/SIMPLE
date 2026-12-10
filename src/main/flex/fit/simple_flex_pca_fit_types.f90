@@ -36,7 +36,7 @@ type :: flex_fit_spec
     real(dp)             :: conv_thresh = 0.d0
     logical              :: l_mix_req   = .false.
     integer              :: kmix           = 0, n_mix_warm = 3
-    integer              :: kfr_ann(2) = 0
+    integer              :: kfr_ann(2)     = 0
     real                 :: dstep_ann      = 0., lp_it = 0.
     logical              :: l_deflate_mean = .false.
     integer              :: vdfl           = 0

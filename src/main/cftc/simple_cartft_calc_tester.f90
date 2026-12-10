@@ -147,12 +147,12 @@ contains
         ! are four (objective, Gauss-Newton: at float32's floor) and two times its largest errors. The gradient is
         ! judged as the step it moves, H^-1 dg in radians and pixels (near the optimum the gradient itself vanishes),
         ! against a ceiling of 1e-7
-        integer,  parameter :: SP_SEEDS(3) = [20261129, 20261130, 20261131]
-        real(dp), parameter :: SP_TOLS(4)  = [1.42e-7_dp, 1.e-7_dp, 2.13e-7_dp, 4.39e-6_dp]
-        character(len=*), parameter :: MEASURES(4) = [character(len=14) :: 'objective', 'gradient step', 'Gauss-Newton',&
+        integer,          parameter   :: SP_SEEDS(3) = [20261129, 20261130, 20261131]
+        real(dp),         parameter   :: SP_TOLS(4)  = [1.42e-7_dp, 1.e-7_dp, 2.13e-7_dp, 4.39e-6_dp]
+        character(len=*), parameter   :: MEASURES(4) = [character(len=14) :: 'objective', 'gradient step', 'Gauss-Newton',&
             &'shell residual']
-        integer, allocatable :: seed(:)
-        complex, allocatable :: prediction(:,:), observed(:,:)
+        integer,          allocatable :: seed(:)
+        complex,          allocatable :: prediction(:,:), observed(:,:)
         type(cartft_calc) :: calc
         type(ctfparams)   :: ctfparms
         real              :: sigma2(0:SPK_BOX/2), rms
@@ -726,8 +726,8 @@ contains
     !> Four Gaussian blobs in a TEST_BOX cube (the refiner tester's volume), or in a cube of
     !! box when given.
     subroutine build_test_volume( volume, box )
-        real, allocatable, intent(out) :: volume(:,:,:)
-        integer, optional, intent(in)  :: box
+        real,    allocatable, intent(out) :: volume(:,:,:)
+        integer, optional,    intent(in)  :: box
         real, parameter :: centres(3,4)  = reshape([-5., -3., 2., 4., 5., -3., 0., -6., -5., 3., -2., 6.], [3,4])
         real, parameter :: sigmas(4)     = [2., 2.5, 1.8, 2.2]
         real, parameter :: amplitudes(4) = [1., 0.8, 0.6, 0.5]
@@ -2233,11 +2233,11 @@ contains
     !! particles' halves.
     subroutine build_batch_fixture( nb, raws, crop_shifts, ctfs, sigma2, halves, noise_mask )
         integer,                      intent(in)  :: nb
-        type(image), allocatable,     intent(out) :: raws(:)
-        real, allocatable,            intent(out) :: crop_shifts(:,:), sigma2(:,:)
-        integer, allocatable,         intent(out) :: halves(:)
+        type(image),     allocatable, intent(out) :: raws(:)
+        real,            allocatable, intent(out) :: crop_shifts(:,:), sigma2(:,:)
+        integer,         allocatable, intent(out) :: halves(:)
         type(ctfparams), allocatable, intent(out) :: ctfs(:)
-        logical, allocatable,         intent(out) :: noise_mask(:,:,:)
+        logical,         allocatable, intent(out) :: noise_mask(:,:,:)
         type(image) :: masker
         integer     :: i, shell
         allocate(raws(nb), crop_shifts(2,nb), ctfs(nb), sigma2(0:SMALL_BOX/2,2), halves(nb))

@@ -641,8 +641,8 @@ contains
         class(oris),          intent(inout) :: self
         integer,              intent(in)    :: nsample
         class(ori), optional, intent(inout) :: o_prev
-        real, optional,       intent(inout) :: eullims(3,2)
-        real, optional,       intent(in)    :: thres
+        real,       optional, intent(inout) :: eullims(3,2)
+        real,       optional, intent(in)    :: thres
         type(ori) :: o_stoch
         integer   :: i
         logical   :: within_lims, found

@@ -311,7 +311,7 @@ contains
     subroutine test_cube()
         integer,            parameter   :: NTHR(4) = [1, 11, 16, 24]
         class(rec_lattice), allocatable :: lat
-        complex, allocatable :: cmat(:,:,:), cube(:,:,:), q(:,:,:), cube_ref(:,:,:), plane(:,:), accum(:,:,:), &
+        complex,            allocatable :: cmat(:,:,:), cube(:,:,:), q(:,:,:), cube_ref(:,:,:), plane(:,:), accum(:,:,:), &
             &accum_ref(:,:,:)
         real     :: rots(3,3,2), re
         real(dp) :: lhs, rhs

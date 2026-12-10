@@ -94,9 +94,9 @@ contains
         class(string),              intent(in)    :: fname         !< Filename
         integer,                    intent(in)    :: ldim(3)       !< logical dimension of image/stack
         real,                       intent(in)    :: smpd          !< Pixel size of image data (in Angstroms)
-        logical, optional,          intent(in)    :: del_if_exists !< If the file already exists on disk, replace it
+        logical,          optional, intent(in)    :: del_if_exists !< If the file already exists on disk, replace it
         character(len=1), optional, intent(in)    :: formatchar    !< file format character flag
-        logical, optional,          intent(in)    :: readhead      !< header read indicator
+        logical,          optional, intent(in)    :: readhead      !< header read indicator
         character(len=*), optional, intent(in)    :: rwaction      !< action flag
         character(len=1) :: format_descriptor
         logical          :: rreadhead, write_enabled, l_exists
@@ -169,7 +169,7 @@ contains
     !>  \brief open the file(s) for the imgfile
     subroutine open_local( self, del_if_exists, rwaction )
         class(imgfile),             intent(inout) :: self          !< Imagefile object
-        logical, optional,          intent(in)    :: del_if_exists !< overwrite flag
+        logical,          optional, intent(in)    :: del_if_exists !< overwrite flag
         character(len=*), optional, intent(in)    :: rwaction      !< read/write flag
         character(len=9) :: rw_str
         character(len=7) :: stat_str
@@ -671,7 +671,7 @@ contains
         class(imgfile), target, intent(inout) :: self        !< instance  Imagefile object
         integer,                intent(in)    :: first_slice !< First slice (the first slice in the file is numbered 1)
         integer,                intent(in)    :: last_slice  !< Last slice
-        real, target,           intent(inout) :: rarr(:,:,:) !< Array of reals. Will be (re)allocated if needed
+        real,           target, intent(inout) :: rarr(:,:,:) !< Array of reals. Will be (re)allocated if needed
         integer,                intent(in)    :: ldim(3)     !< Logical size of the array
         logical,                intent(in)    :: is_ft       !< to indicate FT status of image
         integer         :: io_stat,dims(3),mode,nslices
@@ -903,7 +903,7 @@ contains
 
     subroutine real16_array_to_real32( i16, r32 )
         integer(c_int16_t), contiguous, target, intent(in)  :: i16(:,:,:)
-        real(c_float), target,                  intent(out) :: r32(:,:,:)
+        real(c_float),      target,             intent(out) :: r32(:,:,:)
         integer(c_size_t) :: ncols
         integer           :: irow, islice
         ncols = int(size(i16,1),c_size_t)

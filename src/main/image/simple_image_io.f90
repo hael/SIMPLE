@@ -14,7 +14,7 @@ contains
         class(string),              intent(in)    :: fname
         class(imgfile),             intent(inout) :: ioimg
         character(len=1), optional, intent(in)    :: formatchar
-        logical, optional,          intent(in)    :: readhead
+        logical,          optional, intent(in)    :: readhead
         character(len=*), optional, intent(in)    :: rwaction
         character(len=1) :: form
         integer          :: mode

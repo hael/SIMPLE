@@ -28,7 +28,7 @@ contains
         integer,                 intent(out)   :: nptcls
         class(image),            intent(inout) :: pickrefs(:)
         class(string), optional, intent(in)    :: dir_out
-        integer, optional,       intent(in)    :: nboxes_max
+        integer,       optional, intent(in)    :: nboxes_max
         type(pickref) :: refp, refp_refine
         type(string)  :: boxfile, fbody_here, ext, fname_thumb_den
         real          :: maxdiam
@@ -108,7 +108,7 @@ contains
         real,                    intent(in)    :: smpd !< sampling distance in A
         integer,                 intent(out)   :: nptcls
         class(string), optional, intent(in)    :: dir_out
-        integer, optional,       intent(in)    :: nboxes_max
+        integer,       optional, intent(in)    :: nboxes_max
         type(image),      allocatable :: pickrefs(:)
         type(pickref),    allocatable :: comprefp_refine(:)
         real,             allocatable :: moldiams(:)

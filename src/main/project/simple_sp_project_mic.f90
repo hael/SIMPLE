@@ -56,11 +56,11 @@ contains
 
     !> Add/append movies or micrographs without ctf parameters
     module subroutine add_movies( self, movies_array, ctfvars, singleframe, verbose )
-        class(sp_project), target, intent(inout) :: self
-        type(string),              intent(in)    :: movies_array(:)
-        type(ctfparams),           intent(in)    :: ctfvars
-        logical, optional,         intent(in)    :: singleframe
-        logical, optional,         intent(in)    :: verbose
+        class(sp_project), target,   intent(inout) :: self
+        type(string),                intent(in)    :: movies_array(:)
+        type(ctfparams),             intent(in)    :: ctfvars
+        logical,           optional, intent(in)    :: singleframe
+        logical,           optional, intent(in)    :: verbose
         class(oris), pointer :: os_ptr
         type(ctfparams) :: prev_ctfvars
         type(string)    :: name, abs_moviename
@@ -325,7 +325,7 @@ contains
     module subroutine get_mics_table( self, micstab, orimap)
         class(sp_project),         intent(inout) :: self
         type(string), allocatable, intent(out)   :: micstab(:)
-        integer, allocatable,      intent(out)   :: orimap(:)
+        integer,      allocatable, intent(out)   :: orimap(:)
         integer :: i,n,cnt
         if(allocated(micstab)) deallocate(micstab)
         if(allocated(orimap))  deallocate(orimap)

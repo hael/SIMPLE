@@ -442,7 +442,7 @@ contains
         real(sp),           intent(in)    :: x(T_PFTSZ, T_NK, 2), g(T_NK), side, t(T_NCLS)
         real(dp),           intent(out)   :: loss
         real(sp), optional, intent(in)    :: tq(:,:)
-        integer, optional,  intent(in)    :: tqc(:)
+        integer,  optional, intent(in)    :: tqc(:)
         integer :: k, side_k, j, jc
         call net%forward_sample(net%work(1), x, g, side)
         call net%sample_loss(T_NCLS, net%work(1)%prob, t, loss)
@@ -473,7 +473,7 @@ contains
         integer,            intent(inout) :: nbad, nchk
         character(len=*),   intent(in)    :: label
         real(sp), optional, intent(in)    :: tq(:,:)
-        integer, optional,  intent(in)    :: tqc(:)
+        integer,  optional, intent(in)    :: tqc(:)
         real(sp), parameter :: TOL_REL = 1.e-2, TOL_ABS = 2.e-4, STEP = 1.e-2
         real(dp) :: num, num_prev, num_rich
         real(sp) :: step_here
@@ -514,7 +514,7 @@ contains
         real(sp),           intent(in)    :: x(T_PFTSZ, T_NK, 2), g(T_NK), side, t(T_NCLS), h
         real(sp),           intent(inout) :: w
         real(sp), optional, intent(in)    :: tq(:,:)
-        integer, optional,  intent(in)    :: tqc(:)
+        integer,  optional, intent(in)    :: tqc(:)
         real(dp) :: lp, lm
         real(sp) :: w0
         w0 = w

@@ -176,9 +176,9 @@ contains
         real,              intent(in)    :: smpd
         class(parameters), intent(inout) :: params
         class(cmdline),    intent(in)    :: cline
-        character(len=*), parameter :: NO_SPHERE_PAIR = 'no display: the map is solved on a density or explicit '// &
+        character(len=*), parameter   :: NO_SPHERE_PAIR = 'no display: the map is solved on a density or explicit '// &
             &'window and its set records no average on the sphere'
-        real, allocatable :: fsc(:)
+        real,             allocatable :: fsc(:)
         type(refine3D_provenance) :: record
         type(string)              :: stem, fe, fo, curve_file, recorded_fsc, name, iter_prefix, anchor, canonical
         type(image)               :: source, even, odd

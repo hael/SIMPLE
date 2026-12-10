@@ -557,13 +557,13 @@ contains
     end subroutine test_class_average_lowpass
 
     subroutine run_map( project, name, values, bfac, state_here, prefix, mirror, edge, mskdiam )
-        class(sp_project),          intent(inout) :: project
-        character(len=*),           intent(in)    :: name
-        real, allocatable,          intent(out)   :: values(:,:,:)
-        real, optional,             intent(in)    :: bfac, mskdiam
-        integer, optional,          intent(in)    :: state_here, edge
-        character(len=*), optional, intent(in)    :: prefix
-        logical, optional,          intent(in)    :: mirror
+        class(sp_project),             intent(inout) :: project
+        character(len=*),              intent(in)    :: name
+        real,             allocatable, intent(out)   :: values(:,:,:)
+        real,             optional,    intent(in)    :: bfac, mskdiam
+        integer,          optional,    intent(in)    :: state_here, edge
+        character(len=*), optional,    intent(in)    :: prefix
+        logical,          optional,    intent(in)    :: mirror
         class(cmdline), allocatable :: cline
         type(string) :: stem
         logical      :: silent, executed

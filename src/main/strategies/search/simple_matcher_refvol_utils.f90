@@ -207,7 +207,7 @@ contains
     subroutine read_cart_refvols_view( params, build, cftc_view )
         use simple_cartft_calc, only: cartft_calc
         class(parameters),          intent(inout) :: params
-        class(builder), target,     intent(inout) :: build
+        class(builder),     target, intent(inout) :: build
         class(cartft_calc), target, intent(inout) :: cftc_view
         type(string) :: refs_even, refs_odd
         integer      :: kfromto(2)

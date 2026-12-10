@@ -21,9 +21,9 @@ contains
         character(len=*),     intent(in)    :: algorithm
         integer,              intent(inout) :: nclust
         integer, allocatable, intent(inout) :: i_medoids(:), labels(:)
-        real, optional,       intent(in)    :: ap_pref
+        real,    optional,    intent(in)    :: ap_pref
         integer, optional,    intent(in)    :: nclust_max
-        real, optional,       intent(in)    :: weights(:), min_weight
+        real,    optional,    intent(in)    :: weights(:), min_weight
         real, allocatable :: smat(:,:)
         type(kmedoids) :: kmed
         type(aff_prop) :: aprop

@@ -178,7 +178,7 @@ contains
         real,                 intent(in)    :: corrs(:)
         logical,              intent(in)    :: l_cand(:)
         logical, allocatable, intent(inout) :: l_rej(:)
-        real, optional,       intent(out)   :: med_out, mad_out, thres_out
+        real,    optional,    intent(out)   :: med_out, mad_out, thres_out
         integer, optional,    intent(out)   :: nmax_out
         real, allocatable :: vals(:)
         real    :: med, mad, thres, worst

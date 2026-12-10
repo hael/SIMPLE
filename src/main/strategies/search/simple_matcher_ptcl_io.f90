@@ -136,7 +136,7 @@ contains
         class(builder),    intent(inout) :: build
         integer,           intent(in)    :: batchsz
         integer, optional, intent(in)    :: box
-        real, optional,    intent(in)    :: smpd
+        real,    optional, intent(in)    :: smpd
         integer :: currsz, ibatch, box_here, ldim_curr(3)
         real    :: smpd_here
         logical :: doprep

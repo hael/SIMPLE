@@ -70,7 +70,7 @@ private
 character(len=*), parameter :: PICKREFS_3D_KEYS(7) = [character(len=18) :: 'nstates_pickrefs', 'nstages_pickrefs',&
     &'lpstop_pickrefs', 'nspace_pickrefs', 'nrestarts_collapse', 'lpstart_ini3D', 'lpstop_ini3D']
 ! the large stages, stopped one after another (downstream first), each when the one before has stopped
-integer, parameter :: STOP_ONE_BY_ONE(3) = [STAGE_SOLVE3D, STAGE_POOL2D, STAGE_REFERENCE_PICKING]
+integer,          parameter :: STOP_ONE_BY_ONE(3) = [STAGE_SOLVE3D, STAGE_POOL2D, STAGE_REFERENCE_PICKING]
 
 ! What the listener thread shares with the main loop; it gets the address.
 type :: master_shared

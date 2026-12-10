@@ -11,8 +11,8 @@ private
 public :: cmdline, cmdline_err
 #include "simple_local_flags.inc"
 
-integer, parameter :: MAX_CMDARGS = 100
-logical, parameter :: DEBUG_HERE  = .false.
+integer,          parameter :: MAX_CMDARGS = 100
+logical,          parameter :: DEBUG_HERE  = .false.
 ! In-process handshakes set by one commander on the command line of another
 ! (never by a user): they are outside the generated argument vocabulary, so a
 ! worker that parsed them would stop, and they are not provenance. Job

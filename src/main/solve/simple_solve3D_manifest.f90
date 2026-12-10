@@ -64,7 +64,7 @@ character(len=KLEN), parameter :: MANIFEST_OVERRIDABLE_KEYS(3) = [character(len=
 type :: solve3D_stage_record
     real    :: lp_planned  = 0., lp_emitted = 0., lpstop_emitted = 0.
     real    :: smpd_crop   = 0., scale = 1., trslim = 0., frc_crit = 0.
-    integer :: box_crop = 0
+    integer :: box_crop    = 0
     logical :: l_autoscale = .false., l_lpset = .false.
 end type solve3D_stage_record
 

@@ -803,7 +803,7 @@ interface
     end subroutine div_cmat_at_cmplx
 
     module subroutine add_cmats_to_cmat( self1 , self2 , self3, self4, cmat_sums )
-        class(image), intent(in) :: self1, self2,self3,self4
+        class(image),                  intent(in)    :: self1, self2,self3,self4
         complex(kind=c_float_complex), intent(inout) :: cmat_sums(self1%array_shape(1),&
                                             &self1%array_shape(2),self1%array_shape(3),4)
     end subroutine add_cmats_to_cmat
@@ -921,7 +921,7 @@ interface
         class(string),              intent(in)    :: fname
         class(imgfile),             intent(inout) :: ioimg
         character(len=1), optional, intent(in)    :: formatchar
-        logical, optional,          intent(in)    :: readhead
+        logical,          optional, intent(in)    :: readhead
         character(len=*), optional, intent(in)    :: rwaction
     end subroutine open
 
@@ -1022,12 +1022,12 @@ interface
     end function get_rmat
 
     module subroutine get_rmat_ptr( self, rmat_ptr )
-        class(image), target,        intent(in)  :: self
+        class(image),       target,  intent(in)  :: self
         real(kind=c_float), pointer, intent(out) :: rmat_ptr(:,:,:)
     end subroutine get_rmat_ptr
 
     module subroutine get_rmat_ptr_padded( self, rmat_ptr )
-        class(image), target,        intent(in)  :: self
+        class(image),       target,  intent(in)  :: self
         real(kind=c_float), pointer, intent(out) :: rmat_ptr(:,:,:)
     end subroutine get_rmat_ptr_padded
 
@@ -1048,7 +1048,7 @@ interface
     end function get_cmat
 
     module subroutine get_cmat_ptr( self, cmat_ptr )
-        class(image), target,                   intent(in)  :: self
+        class(image),                  target,  intent(in)  :: self
         complex(kind=c_float_complex), pointer, intent(out) :: cmat_ptr(:,:,:)
     end subroutine get_cmat_ptr
 
@@ -1357,8 +1357,8 @@ interface
 
     module subroutine NLmean2D( self, msk, sdev_noise, patch_size, search_radius, gaussian_patch )
         class(image),      intent(inout) :: self
-        real, optional,    intent(in)    :: msk
-        real, optional,    intent(in)    :: sdev_noise
+        real,    optional, intent(in)    :: msk
+        real,    optional, intent(in)    :: sdev_noise
         integer, optional, intent(in)    :: patch_size, search_radius
         logical, optional, intent(in)    :: gaussian_patch
     end subroutine NLmean2D
@@ -1416,10 +1416,10 @@ interface
     end subroutine ccf_into
 
     module subroutine spectrum( self, which, spec, norm )
-        class(image),      intent(inout) :: self
-        character(len=*),  intent(in)    :: which
-        real, allocatable, intent(inout) :: spec(:)
-        logical, optional, intent(in)    :: norm
+        class(image),         intent(inout) :: self
+        character(len=*),     intent(in)    :: which
+        real,    allocatable, intent(inout) :: spec(:)
+        logical, optional,    intent(in)    :: norm
     end subroutine spectrum
 
     module subroutine power_spectrum( self, spec )
@@ -1556,8 +1556,8 @@ interface
         class(image),      intent(inout) :: self
         character(len=*),  intent(in)    :: which
         real,              intent(out)   :: ave, sdev, maxv, minv
-        real, optional,    intent(in)    :: msk
-        real, optional,    intent(out)   :: med
+        real,    optional, intent(in)    :: msk
+        real,    optional, intent(out)   :: med
         logical, optional, intent(out)   :: errout
     end subroutine stats_region
 
@@ -1565,8 +1565,8 @@ interface
         class(image),           intent(inout) :: self
         real,                   intent(out)   :: ave, sdev, maxv, minv
         class(image), optional, intent(in)    :: mskimg
-        real, optional,         intent(out)   :: med
-        logical, optional,      intent(out)   :: errout
+        real,         optional, intent(out)   :: med
+        logical,      optional, intent(out)   :: errout
     end subroutine stats_mskimg
 
     module function variance( self ) result( var )
@@ -2412,14 +2412,14 @@ interface
 
     module subroutine pad( self_in, self_out, backgr, antialiasing )
         class(image),      intent(inout) :: self_in, self_out
-        real, optional,    intent(in)    :: backgr
+        real,    optional, intent(in)    :: backgr
         logical, optional, intent(in)    :: antialiasing
     end subroutine pad
 
     module subroutine pad_inplace( self, ldim, backgr, antialiasing )
         class(image),      intent(inout) :: self
         integer,           intent(in)    :: ldim(3)
-        real, optional,    intent(in)    :: backgr
+        real,    optional, intent(in)    :: backgr
         logical, optional, intent(in)    :: antialiasing
     end subroutine pad_inplace
 
@@ -2562,7 +2562,7 @@ interface
 
     module subroutine norm4viz( self, brightness, maxmin)
         class(image),      intent(inout) :: self
-        real, optional,    intent(in)    :: brightness
+        real,    optional, intent(in)    :: brightness
         logical, optional, intent(in)    :: maxmin
     end subroutine norm4viz
 

@@ -301,7 +301,7 @@ contains
     !! Cartesian calculator with every particle's slot: particle i in slot NPTCLS+1-i, holding
     !! the truth prediction centred on the stored shift. Particle 2 has state zero.
     subroutine build_fixture( b, p, objfun )
-        class(builder), target,    intent(inout) :: b
+        class(builder),    target, intent(inout) :: b
         class(parameters), target, intent(inout) :: p
         integer,                   intent(in)    :: objfun
         real,    allocatable :: volume(:,:,:)
@@ -372,7 +372,7 @@ contains
 
     !> One particle through a class(strategy3D) pointer, as the matcher runs it.
     subroutine run_particle( b, p, iptcl )
-        class(builder), target,    intent(inout) :: b
+        class(builder),    target, intent(inout) :: b
         class(parameters), target, intent(inout) :: p
         integer,                   intent(in)    :: iptcl
         class(strategy3D), pointer :: strat
@@ -673,7 +673,7 @@ contains
     ! shincarg, mi_proj, mi_state and frac as they were; a refine=cont pass writes them from
     ! the seed-to-result pose update. Expected values: the input record; the pose update computed here.
     subroutine test_followup_keeps_convergence_fields()
-        character(len=9), parameter :: KEYS(6) = [character(len=9) :: 'dist', 'dist_inpl', 'shincarg', &
+        character(len=9),  parameter           :: KEYS(6) = [character(len=9) :: 'dist', 'dist_inpl', 'shincarg', &
             &'mi_proj', 'mi_state', 'frac']
         real,              parameter           :: DISCRETE(6) = [7.5, 3.25, 1.5, 0., 0., 55.]
         class(builder),    allocatable, target :: b

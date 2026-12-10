@@ -36,7 +36,7 @@ contains
         class(aff_prop),   intent(inout) :: self
         integer,           intent(in)    :: N               ! # data entries
         real,              intent(in)    :: S(N,N)          ! similarity matrix
-        real, optional,    intent(in)    :: ftol, lam, pref ! tolerance, dampening factor, preference thres
+        real,    optional, intent(in)    :: ftol, lam, pref ! tolerance, dampening factor, preference thres
         integer, optional, intent(in)    :: maxits
         integer :: i, j
         real    :: ppref, diff

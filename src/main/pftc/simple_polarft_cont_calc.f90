@@ -68,7 +68,7 @@ contains
     subroutine new( self, pftc, cftc )
         class(polarft_cont_calc),    intent(inout) :: self
         class(polarft_calc), target, intent(inout) :: pftc
-        class(cartft_calc), target,  intent(inout) :: cftc
+        class(cartft_calc),  target, intent(inout) :: cftc
         real(sp), allocatable :: tmp(:,:)
         integer :: nthr, ithr, k
         call self%kill

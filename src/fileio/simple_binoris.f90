@@ -711,7 +711,7 @@ contains
 
     subroutine get_segments_info( self, seginds, info_struct )
         class(binoris),                     intent(in)  :: self
-        integer, allocatable,               intent(out) :: seginds(:)
+        integer,               allocatable, intent(out) :: seginds(:)
         type(binoris_seginfo), allocatable, intent(out) :: info_struct(:)
         integer(kind(ENUM_ORISEG)) :: isegment, cnt
         if( allocated(seginds)     ) deallocate(seginds)

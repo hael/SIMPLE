@@ -44,8 +44,8 @@ contains
 
     !> Read selected cutoffs from the label field, restricted to the fixture region when supplied.
     subroutine pack_filtmap_lowpass_limits( lowpass_vals, mask )
-        real, allocatable, intent(out) :: lowpass_vals(:)
-        logical, optional, intent(in)  :: mask(:,:,:)
+        real,    allocatable, intent(out) :: lowpass_vals(:)
+        logical, optional,    intent(in)  :: mask(:,:,:)
         integer(kind=NU_LABEL_KIND), allocatable :: labels(:)
         integer :: i
         if( .not.allocated(filtmap)  ) THROW_HARD('missing label field in NU test fixture')

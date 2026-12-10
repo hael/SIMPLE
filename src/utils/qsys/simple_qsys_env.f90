@@ -128,17 +128,17 @@ contains
     !! TCP persistent-worker dispatch path; all other names use the standard backend directly.
     subroutine new( self, params, nparts, stream, numlen, nptcls, exec_bin, qsys_name, qsys_nthr, qsys_partition, l_active )
         use simple_sp_project, only: sp_project
-        class(qsys_env), target, intent(inout) :: self
-        class(parameters),       intent(in)    :: params         !< run-time parameter set
-        integer,                 intent(in)    :: nparts         !< number of parallel job partitions
-        logical, optional,       intent(in)    :: stream         !< .true. for streaming / continuous mode
-        integer, optional,       intent(in)    :: numlen         !< zero-padding width for script numbering
-        integer, optional,       intent(in)    :: nptcls         !< override params%nptcls particle count
-        integer, optional,       intent(in)    :: qsys_nthr      !< override per-job thread count
-        class(string), optional, intent(in)    :: exec_bin       !< override default submission executable
-        class(string), optional, intent(in)    :: qsys_name      !< override scheduler name from params/env
-        class(string), optional, intent(in)    :: qsys_partition !< override scheduler partition from params/env
-        logical, optional,       intent(in)    :: l_active(:)    !< split_mode='even': balance the particles that do work
+        class(qsys_env), target,   intent(inout) :: self
+        class(parameters),         intent(in)    :: params         !< run-time parameter set
+        integer,                   intent(in)    :: nparts         !< number of parallel job partitions
+        logical,         optional, intent(in)    :: stream         !< .true. for streaming / continuous mode
+        integer,         optional, intent(in)    :: numlen         !< zero-padding width for script numbering
+        integer,         optional, intent(in)    :: nptcls         !< override params%nptcls particle count
+        integer,         optional, intent(in)    :: qsys_nthr      !< override per-job thread count
+        class(string),   optional, intent(in)    :: exec_bin       !< override default submission executable
+        class(string),   optional, intent(in)    :: qsys_name      !< override scheduler name from params/env
+        class(string),   optional, intent(in)    :: qsys_partition !< override scheduler partition from params/env
+        logical,         optional, intent(in)    :: l_active(:)    !< split_mode='even': balance the particles that do work
         integer, parameter :: MAXENVKEYS = 30
         type(ori)             :: compenv_o
         type(sp_project)      :: spproj
@@ -518,7 +518,7 @@ contains
         class(string),           intent(in)    :: script_name     !< path of the script to generate and submit
         class(string),           intent(in)    :: outfile         !< stdout/stderr log path for the job
         class(string), optional, intent(in)    :: exec_bin        !< override submission executable
-        logical, optional,       intent(in)    :: base            !< .true. to route via base (not dispatch) controller
+        logical,       optional, intent(in)    :: base            !< .true. to route via base (not dispatch) controller
         class(string), optional, intent(in)    :: exit_code_fname !< write the program's exit status here
         type(chash) :: job_descr
         logical     :: l_base
@@ -560,7 +560,7 @@ contains
         class(string),              intent(in)    :: script_name     !< shared script path prefix
         class(string),              intent(in)    :: outfile         !< shared stdout/stderr log path
         class(string), optional,    intent(in)    :: exec_bins(:)    !< per-job executable overrides
-        logical, optional,          intent(in)    :: base            !< .true. to route via base controller
+        logical,       optional,    intent(in)    :: base            !< .true. to route via base controller
         class(string), optional,    intent(in)    :: exit_code_fname !< write the status of the failed or last job here
         type(chash), allocatable :: jobs_descr(:)
         integer :: i, njobs
@@ -741,8 +741,8 @@ contains
     !> Adds @p env to the warm-up registrants (once). It services the callback when it is the
     !! oldest live registrant, or at once with @p owner (the environment that starts the server).
     subroutine register_warmup_env( env, owner )
-        class(qsys_env), target, intent(inout) :: env
-        logical, optional,       intent(in)    :: owner
+        class(qsys_env), target,   intent(inout) :: env
+        logical,         optional, intent(in)    :: owner
         type(qsys_env_ref), allocatable :: tmp(:)
         logical :: l_owner
         integer :: i, n

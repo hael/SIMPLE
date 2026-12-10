@@ -99,10 +99,10 @@ contains
 
     !> the calculator's fixture of these tests: random band-limited polar sections, objfun=cc, no CTF
     subroutine make_pftc( p, pftc, ref, ptcl, kfromto, pftsz, box )
-        class(parameters), target, intent(inout) :: p
-        class(polarft_calc),       intent(inout) :: pftc
-        complex(sp), allocatable,  intent(out)   :: ref(:,:), ptcl(:,:)
-        integer,                   intent(out)   :: kfromto(2), pftsz, box
+        class(parameters), target,      intent(inout) :: p
+        class(polarft_calc),            intent(inout) :: pftc
+        complex(sp),       allocatable, intent(out)   :: ref(:,:), ptcl(:,:)
+        integer,                        intent(out)   :: kfromto(2), pftsz, box
         integer, parameter :: BOXSZ = 64, PFTSIZE = 48, KHI = 10
         type(cmdline) :: cline
         integer       :: k, pp, pdim(3)

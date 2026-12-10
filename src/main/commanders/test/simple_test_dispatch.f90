@@ -542,7 +542,7 @@ contains
     !! execution index its marker names when this process dispatched it (0 otherwise)
     subroutine scan_proc( pids, sids, ticks, rss, marks )
         use unix, only: c_opendir, c_closedir, f_readdir, c_dirent
-        integer, allocatable,        intent(out) :: pids(:), sids(:), marks(:)
+        integer,        allocatable, intent(out) :: pids(:), sids(:), marks(:)
         integer(int64), allocatable, intent(out) :: ticks(:), rss(:)
         type(c_dirent), pointer :: entry
         type(c_ptr)       :: dirp

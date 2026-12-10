@@ -409,7 +409,7 @@ contains
 
     subroutine extract_particles( self, pinds, coords, particles, vmin, vmax, vmean, vsdev )
         class(ptcl_extractor),    intent(inout) :: self
-        integer, allocatable,     intent(in)    :: pinds(:)
+        integer,     allocatable, intent(in)    :: pinds(:)
         integer,                  intent(in)    :: coords(:,:)
         type(image), allocatable, intent(inout) :: particles(:)
         real,                     intent(out)   :: vmin, vmax, vmean, vsdev

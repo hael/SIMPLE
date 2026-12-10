@@ -53,8 +53,8 @@ private
 #include "simple_local_flags.inc"
 
 ! the stream heartbeat: the job id and the sections every payload carries
-integer, parameter :: HEARTBEAT_JOB_ID  = 42
-integer, parameter :: NHEARTBEAT_STAGES = 9
+integer,           parameter :: HEARTBEAT_JOB_ID  = 42
+integer,           parameter :: NHEARTBEAT_STAGES = 9
 character(len=24), parameter :: HEARTBEAT_STAGES(NHEARTBEAT_STAGES) = [character(len=24) :: &
     &'preprocessing', 'assign_optics', 'initial_picking', 'opening2D', 'reference_picking', &
     &'particle_sieving', 'pool2D', 'solve3D_multistate', 'master']

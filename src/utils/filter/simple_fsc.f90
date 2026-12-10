@@ -47,13 +47,13 @@ contains
         use, intrinsic :: iso_fortran_env, only: int64
         use simple_rnd,                    only: rnd_key, rnd_scope, RND_PROG_FSC, RND_PASS_DIAG
         use simple_defs_fsc,               only: FSC_CORR_NONE_NO_MASK
-        class(image),      intent(in)  :: even, odd, mask
-        integer,           intent(in)  :: state, n
-        integer(int64),    intent(in)  :: seed
-        real, allocatable, intent(out) :: fsc(:), fsc_t(:), fsc_n(:), fsc_u(:)
-        integer,           intent(out) :: onset, status
-        logical,           intent(out) :: mask_warning
-        integer, optional, intent(out) :: shell_read !< the corrected curve's FSC=0.143 shell the guards read, 0 if none
+        class(image),         intent(in)  :: even, odd, mask
+        integer,              intent(in)  :: state, n
+        integer(int64),       intent(in)  :: seed
+        real,    allocatable, intent(out) :: fsc(:), fsc_t(:), fsc_n(:), fsc_u(:)
+        integer,              intent(out) :: onset, status
+        logical,              intent(out) :: mask_warning
+        integer, optional,    intent(out) :: shell_read !< the corrected curve's FSC=0.143 shell the guards read, 0 if none
         type(image)   :: work_even, work_odd
         type(rnd_key) :: phase_key_even, phase_key_odd
         real          :: lp_rand
@@ -126,12 +126,12 @@ contains
     subroutine correct_phase_rand_fsc( fsc_u, fsc_t, fsc_n, onset, fsc, status, mask_warning, shell_read )
         use simple_defs_fsc, only: FSC_RANDOMIZED_WARN, FSC_CORR_PHASE_RANDOMIZATION, FSC_CORR_NONE_NO_ONSET, &
             &FSC_CORR_NONE_UNMASKED_FINER
-        real,              intent(in)  :: fsc_u(:), fsc_t(:), fsc_n(:)
-        integer,           intent(in)  :: onset
-        real, allocatable, intent(out) :: fsc(:)
-        integer,           intent(out) :: status
-        logical,           intent(out) :: mask_warning
-        integer, optional, intent(out) :: shell_read !< k_c below, 0 without a correction
+        real,                 intent(in)  :: fsc_u(:), fsc_t(:), fsc_n(:)
+        integer,              intent(in)  :: onset
+        real,    allocatable, intent(out) :: fsc(:)
+        integer,              intent(out) :: status
+        logical,              intent(out) :: mask_warning
+        integer, optional,    intent(out) :: shell_read !< k_c below, 0 without a correction
         real    :: denom
         integer :: n, k, k_c, k_u
         n = size(fsc_u)

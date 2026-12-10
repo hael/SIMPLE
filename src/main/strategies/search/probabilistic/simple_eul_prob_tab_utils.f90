@@ -1911,8 +1911,8 @@ contains
         integer,            intent(out) :: nent, inds(k)
         real,               intent(out) :: w(k), neff
         real(dp), optional, intent(out) :: lnz
-        real, optional,     intent(out) :: dmin
-        real, optional,     intent(out) :: post(n)
+        real,     optional, intent(out) :: dmin
+        real,     optional, intent(out) :: post(n)
         real(dp) :: wsum, csum, tgt, p, h
         real     :: dmin_row, wr(n)
         integer  :: cnt(k), r, j, imin, rlast
@@ -2097,9 +2097,9 @@ contains
     !> the batch's entries for the class sums: per slot the number of entries (0: the committed pose alone) and the
     !! entries' angles and weights; the pointers stay valid until the next new or kill
     subroutine inpl_insert_get_view( self, nent, e3, w )
-        class(prob_insert_inpl), target, intent(inout) :: self
-        integer, pointer,                intent(out)   :: nent(:)
-        real, pointer,                   intent(out)   :: e3(:,:), w(:,:)
+        class(prob_insert_inpl), target,  intent(inout) :: self
+        integer,                 pointer, intent(out)   :: nent(:)
+        real,                    pointer, intent(out)   :: e3(:,:), w(:,:)
         nent => self%nent
         e3   => self%e3
         w    => self%w

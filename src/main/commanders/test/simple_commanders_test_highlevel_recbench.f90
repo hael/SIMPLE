@@ -62,7 +62,7 @@ contains
         class(cmdline),                intent(inout) :: cline
         character(len=*),              intent(in)    :: prg
         character(len=7), allocatable, intent(out)   :: fixtures(:)
-        integer, allocatable,          intent(out)   :: boxes(:)
+        integer,          allocatable, intent(out)   :: boxes(:)
         character(len=8), allocatable, intent(out)   :: pgrps(:)
         integer,                       intent(out)   :: nplanes, nthr, nrounds, nprocs
         logical,                       intent(out)   :: l_list
@@ -195,7 +195,7 @@ contains
     subroutine make_rec_planes( lims2, nplanes, y, w, inv_sig2 )
         integer,              intent(in)  :: lims2(2,2), nplanes
         complex, allocatable, intent(out) :: y(:,:,:)
-        real, allocatable,    intent(out) :: w(:), inv_sig2(:)
+        real,    allocatable, intent(out) :: w(:), inv_sig2(:)
         real, allocatable :: re(:,:), im(:,:)
         integer :: i, r
         allocate(y(lims2(1,1):lims2(1,2),lims2(2,1):lims2(2,2),nplanes), w(nplanes), inv_sig2(0:lims2(1,2)))

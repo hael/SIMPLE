@@ -210,7 +210,7 @@ contains
         type(oris),                 intent(in)    :: cls_oris
         real,                       intent(in)    :: mskdiam
         character(len=*), optional, intent(in)    :: quality_context
-        logical, optional,          intent(in)    :: threshold_pop
+        logical,          optional, intent(in)    :: threshold_pop
         type(image_bin), allocatable :: bin_img(:), cc_img(:), disc_img(:)
         integer,         allocatable :: pop(:), disc_area(:)
         real,            allocatable :: res(:), corr(:), corr_in(:)

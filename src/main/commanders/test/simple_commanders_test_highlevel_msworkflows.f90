@@ -1093,15 +1093,15 @@ contains
         !> imported images judged instead of particles: their truth document and their number (the
         !! states and poses are those of the class-average segment cls3D)
         character(len=*), optional, intent(in) :: images_truth
-        integer, optional,          intent(in) :: nimages
-        logical, optional,          intent(in) :: images_are_particles    !< the judged images are the particle segment
-        real, optional,             intent(in) :: max_rot_err, max_sh_err !< the ceilings when gated (the shc route's by default)
-        logical, optional,          intent(in) :: labels_gated            !< the labels and the discrimination held to the states route's floors
+        integer,          optional, intent(in) :: nimages
+        logical,          optional, intent(in) :: images_are_particles    !< the judged images are the particle segment
+        real,             optional, intent(in) :: max_rot_err, max_sh_err !< the ceilings when gated (the shc route's by default)
+        logical,          optional, intent(in) :: labels_gated            !< the labels and the discrimination held to the states route's floors
         !> a route whose labels start at random (the de novo routes and labels): whether every true state is
         !! resolved is a success, held by test=profile to the fraction resolved_floor of its runs, not a
         !! check of the run
         logical, optional, intent(in) :: de_novo
-        real, optional,    intent(in) :: resolved_floor
+        real,    optional, intent(in) :: resolved_floor
         !> the floors of gated labels: adjusted Rand index, accuracy, smallest recall (negative: reported),
         !! the ceiling of the population error and the floor of the discrimination margin (negative:
         !! report the margin and check that the map differences agree with the truth); the states route's

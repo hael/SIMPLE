@@ -37,10 +37,10 @@ contains
         use simple_refine3D_fnames,       only: refine3D_reproj_model_fname
         class(commander_trajectory_solve3D), intent(inout) :: self
         class(cmdline),                      intent(inout) :: cline
-        integer, parameter :: NSTAGES = 11
-        integer, parameter :: S_IMPORT       = 1, S_CENTER2D = 2, S_DIAM = 3, S_STARTVOL = 4, S_REFINE2D = 5
-        integer, parameter :: S_GATE1        = 6, S_GATE2 = 7, S_EXTRACT = 8, S_DENOISE = 9, S_SWAP = 10
-        integer, parameter :: S_AUTOREFINE3D = 11
+        integer,          parameter :: NSTAGES = 11
+        integer,          parameter :: S_IMPORT       = 1, S_CENTER2D = 2, S_DIAM = 3, S_STARTVOL = 4, S_REFINE2D = 5
+        integer,          parameter :: S_GATE1        = 6, S_GATE2 = 7, S_EXTRACT = 8, S_DENOISE = 9, S_SWAP = 10
+        integer,          parameter :: S_AUTOREFINE3D = 11
         character(len=*), parameter :: STAGE_PRGS(NSTAGES) = [character(len=26) :: 'trajectory_import', &
             &'center2D_nano', 'estimate_diam', 'simulate_nanoparticle', 'refine2D_nano', 'model_cavgs_rejection', &
             &'refine3D_nano', 'trajectory_extract_substk', 'trajectory_denoise', 'trajectory_swap_stack', &

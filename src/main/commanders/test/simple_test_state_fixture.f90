@@ -78,10 +78,10 @@ contains
         integer,                    intent(in)    :: mode, nstates, nptcls, nthr
         real,                       intent(in)    :: snr
         character(len=*), optional, intent(in)    :: kind
-        real, optional,             intent(in)    :: pops(:)
-        integer, optional,          intent(in)    :: nviews, seed
-        logical, optional,          intent(in)    :: state_classes
-        real, optional,             intent(in)    :: sherr, conf_angle
+        real,             optional, intent(in)    :: pops(:)
+        integer,          optional, intent(in)    :: nviews, seed
+        logical,          optional, intent(in)    :: state_classes
+        real,             optional, intent(in)    :: sherr, conf_angle
         call self%kill
         self%family  = family
         self%mode    = mode

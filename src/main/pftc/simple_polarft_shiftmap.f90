@@ -587,17 +587,17 @@ contains
         &temp_phys, sdev, width_cutoff, ordinal )
         use simple_rnd,  only: rnd_keyed, rnd_draw_key, RND_FAM_DISK
         use simple_math, only: rotmat2d
-        class(polarft_calc), target, intent(inout) :: self
-        integer,                     intent(in)    :: imap
-        real(dp),                    intent(in)    :: temp, prior_w, lse_prior
-        logical,                     intent(in)    :: l_greedy
-        real(dp), optional,          intent(out)   :: logz
-        integer,                     intent(out)   :: irot, irho, ialpha
-        real(sp),                    intent(out)   :: loss
-        real(dp), optional,          intent(in)    :: temp_phys
-        real(sp), optional,          intent(out)   :: sdev
-        real(sp), optional,          intent(in)    :: width_cutoff
-        integer, optional,           intent(in)    :: ordinal !< the draw's ordinal for the pair (the screen's); 0 by default
+        class(polarft_calc), target,   intent(inout) :: self
+        integer,                       intent(in)    :: imap
+        real(dp),                      intent(in)    :: temp, prior_w, lse_prior
+        logical,                       intent(in)    :: l_greedy
+        real(dp),            optional, intent(out)   :: logz
+        integer,                       intent(out)   :: irot, irho, ialpha
+        real(sp),                      intent(out)   :: loss
+        real(dp),            optional, intent(in)    :: temp_phys
+        real(sp),            optional, intent(out)   :: sdev
+        real(sp),            optional, intent(in)    :: width_cutoff
+        integer,             optional, intent(in)    :: ordinal !< the draw's ordinal for the pair (the screen's); 0 by default
         type(shiftmap_work), pointer     :: wk
         real(sp),            allocatable :: row_weights(:), prefix(:), delta(:,:)
         real(dp) :: offs(self%nrots), scal(self%nrots), rho, lmax, s, tgt
@@ -820,14 +820,14 @@ contains
     !> The posterior mode and optional physical width, without evidence or a draw.
     !! A loss strictly above width_cutoff returns sdev=-1 without reducing physical moments.
     module subroutine shiftmap_mode( self, imap, temp, prior_w, irot, irho, ialpha, loss, temp_phys, sdev, width_cutoff )
-        class(polarft_calc), target, intent(inout) :: self
-        integer,                     intent(in)    :: imap
-        real(dp),                    intent(in)    :: temp, prior_w
-        integer,                     intent(out)   :: irot, irho, ialpha
-        real(sp),                    intent(out)   :: loss
-        real(dp), optional,          intent(in)    :: temp_phys
-        real(sp), optional,          intent(out)   :: sdev
-        real(sp), optional,          intent(in)    :: width_cutoff
+        class(polarft_calc), target,   intent(inout) :: self
+        integer,                       intent(in)    :: imap
+        real(dp),                      intent(in)    :: temp, prior_w
+        integer,                       intent(out)   :: irot, irho, ialpha
+        real(sp),                      intent(out)   :: loss
+        real(dp),            optional, intent(in)    :: temp_phys
+        real(sp),            optional, intent(out)   :: sdev
+        real(sp),            optional, intent(in)    :: width_cutoff
         call self%shiftmap_draw(imap, temp, prior_w, 0.d0, .true., irot=irot, irho=irho, ialpha=ialpha, &
             &loss=loss, temp_phys=temp_phys, sdev=sdev, width_cutoff=width_cutoff)
     end subroutine shiftmap_mode

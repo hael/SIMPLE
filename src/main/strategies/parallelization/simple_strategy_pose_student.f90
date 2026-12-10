@@ -77,10 +77,10 @@ contains
     !! and fill), audited against the physical posterior, written beside fname with their features, and the student
     !! trained on them and written as fname; with mode each row's best pose instead
     subroutine learn_pose_student_exec( params, build, cline, mode )
-        type(parameters), target, intent(inout) :: params
-        type(builder), target,    intent(inout) :: build
-        class(cmdline),           intent(inout) :: cline
-        logical, optional,        intent(in)    :: mode
+        type(parameters), target,   intent(inout) :: params
+        type(builder),    target,   intent(inout) :: build
+        class(cmdline),             intent(inout) :: cline
+        logical,          optional, intent(in)    :: mode
         class(eul_prob_tab), allocatable :: tab
         type(image),         allocatable :: ptcl_imgs(:), ptcl_imgs_pad(:)
         real,                allocatable :: dists(:), wk(:,:)
@@ -900,12 +900,12 @@ contains
     subroutine predict_poses_exec( params, build, cline )
         use simple_ori_utils, only: euler_inpl_closest
         type(parameters), target, intent(inout) :: params
-        type(builder), target,    intent(inout) :: build
+        type(builder),    target, intent(inout) :: build
         class(cmdline),           intent(inout) :: cline
         integer, parameter :: TH_NSTEPS = 6 !< the timed per-particle steps
         ! the committed pose (the cone's alignment given the map, the readout's at the stored shift otherwise) and the
         ! readout's direction and in-plane angle
-        character(len=*), parameter :: PRED_HEADER = '# iptcl eo mode pmax k99 ncone conf radius_deg iproj_ref dist_mode_deg '//&
+        character(len=*),         parameter   :: PRED_HEADER = '# iptcl eo mode pmax k99 ncone conf radius_deg iproj_ref dist_mode_deg '//&
             &'dist_cone_deg rank_ref in_cone route e1 e2 e3 x y e1_ro e2_ro e3_ro'
         type(image),              allocatable :: ptcl_imgs(:), ptcl_imgs_pad(:)
         real,                     allocatable :: wk(:,:), prob(:,:)

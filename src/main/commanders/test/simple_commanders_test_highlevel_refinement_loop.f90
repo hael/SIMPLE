@@ -22,9 +22,9 @@ contains
         use simple_sigma2_state_file,         only: sigma2_state_header, sigma2_state_read_header, SIGMA2_STATE_COMMITTED
         use, intrinsic :: ieee_arithmetic,    only: ieee_is_finite
         class(cmdline), intent(inout) :: cline
-        integer, parameter :: BOX = 64, NSPACE = 128, NPTCLS = 512, NITER = 5, ROOT_SEED = 20261201
-        real,    parameter :: SMPD = 2., MSKDIAM = 100., LP = 8., SHIFT_ERROR = 2., ANGLE_ERROR = 12.
-        integer, parameter :: CROPS(2) = [BOX, 44]
+        integer,           parameter :: BOX = 64, NSPACE = 128, NPTCLS = 512, NITER = 5, ROOT_SEED = 20261201
+        real,              parameter :: SMPD = 2., MSKDIAM = 100., LP = 8., SHIFT_ERROR = 2., ANGLE_ERROR = 12.
+        integer,           parameter :: CROPS(2) = [BOX, 44]
         character(len=13), parameter :: CASES(5) = [character(len=13) :: &
             &'shifts', 'orientations', 'coupled', 'coupled_state', 'orient_state']
         ! 20 seeds, four threads, 2026-12-01:

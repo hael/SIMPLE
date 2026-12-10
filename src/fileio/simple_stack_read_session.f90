@@ -438,7 +438,7 @@ contains
         integer,                   intent(in)  :: inds(:)
         integer,                   intent(out) :: ng
         type(string), allocatable, intent(out) :: gname(:)
-        integer, allocatable,      intent(out) :: grp(:), gptr(:), members(:)
+        integer,      allocatable, intent(out) :: grp(:), gptr(:), members(:)
         integer, allocatable :: gfill(:)
         integer :: n, i, g, k, k2, mtmp
         n = size(inds)

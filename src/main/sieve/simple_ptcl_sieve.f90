@@ -268,7 +268,7 @@ contains
         type(parameters),          intent(in)    :: params
         type(ptcl_sieve_settings), intent(in)    :: settings
         type(string),              intent(in)    :: completedir
-        logical, optional,         intent(in)    :: pre_chunked
+        logical,       optional,   intent(in)    :: pre_chunked
         class(string), optional,   intent(in)    :: optics_dir
         type(string)            :: cwd
         integer(timer_int_kind) :: t0
@@ -742,7 +742,7 @@ contains
     logical function get_latest( self, jpeg_inds, jpeg_pops, jpeg_res, jpeg, stk, xtiles, ytiles, selection )
         class(ptcl_sieve),    intent(in)    :: self
         integer, allocatable, intent(inout) :: jpeg_inds(:), jpeg_pops(:), selection(:) ! class indices and populations in the JPEG tile order
-        real, allocatable,    intent(inout) :: jpeg_res(:)    ! resolution (Angstrom) per class, same order
+        real,    allocatable, intent(inout) :: jpeg_res(:)    ! resolution (Angstrom) per class, same order
         type(string),         intent(out)   :: jpeg, stk      ! paths to the JPEG contact sheet and MRC reference stack
         integer,              intent(out)   :: xtiles, ytiles ! tile grid dimensions of the JPEG contact sheet
         ! release any prior allocations so the caller gets a clean result on .false. return
@@ -2685,7 +2685,7 @@ contains
     subroutine read_chunked_mics( fname, projnames, micinds )
         class(string),             intent(in)    :: fname
         type(string), allocatable, intent(inout) :: projnames(:)
-        integer, allocatable,      intent(inout) :: micinds(:)
+        integer,      allocatable, intent(inout) :: micinds(:)
         character(len=4096) :: line
         integer             :: funit, ios, n, i, isep
         if( allocated(projnames) ) deallocate(projnames)

@@ -35,7 +35,7 @@ end type test_entry
 ! the declared outputs of the one-thread workflows, below their workflow directory: maps, stacks, picked
 ! coordinates, FSC and sigma2 files, solve3D manifests, projects and orientation tables (the CTF text
 ! files hold absolute paths and the BENCH files timings, so they are not outputs)
-character(len=*), parameter :: SIMWF = 'test_simulated_workflow_'
+character(len=*),  parameter :: SIMWF = 'test_simulated_workflow_'
 character(len=48), parameter :: SIMWF_OUT(7) = [character(len=48) :: &
     &'/simulated_workflow/*/*.mrc', '/simulated_workflow/*/*.mrcs', '/simulated_workflow/*/*.box', &
     &'/simulated_workflow/*/*.bin', '/simulated_workflow/*/solve3D_manifest.txt', &
@@ -60,7 +60,7 @@ character(len=48), parameter :: PREPROC_OUT(8) = [character(len=48) :: '*.mrcs',
 character(len=80), parameter :: STREAM_CHAIN_OUT(2) = [character(len=80) :: &
     &'SIMPLE_TEST_stream_chains_*/test_stream_chain_sieve_*/truth_state*.mrc', &
     &'SIMPLE_TEST_stream_chains_*/test_stream_chain_movies_*/truth_state*.mrc']
-character(len=*), parameter :: SINGLEWF = 'test_single_workflow_'
+character(len=*),  parameter :: SINGLEWF = 'test_single_workflow_'
 character(len=48), parameter :: SINGLEWF_OUT(9) = [character(len=48) :: &
     &'/*/*.mrc', '/final_results/*.mrc', '/*.mrc', '/*/*.bin', '/*/*.pdb', '/*/*_oris.txt', '/ptcls_oris.txt', &
     &'/*/*.simple', '/*.simple']

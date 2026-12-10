@@ -63,7 +63,7 @@ type, extends(nlcg_objective) :: rec3D_wave_objective
     real,                    allocatable :: supp(:,:,:)   !< the solve support, 0 or 1
     integer                              :: n       = 0, nsub = 0, box = 0, lims2(2,2) = 0, sqlp = 0
     real(dp)                             :: kappa2  = 0.0_dp, subscale = 1.0_dp
-    real                                 :: gain = 1.0    !< g of the scale link
+    real                                 :: gain    = 1.0 !< g of the scale link
     integer                              :: npasses = 0, nsubpasses = 0
     real(timer_int_kind)                 :: rt_prep = 0.
   contains
@@ -86,7 +86,7 @@ contains
     !! unfiltered pair; the maps and FSC files registered in the out segment, which is written once
     subroutine exec_rec3D_wave( params, build )
         type(parameters), target, intent(inout) :: params
-        type(builder), target,    intent(inout) :: build
+        type(builder),    target, intent(inout) :: build
         type(reconstructor),        allocatable, target :: recops(:)
         type(rec3D_wave_objective), allocatable         :: obj
         type(ptcl_read_session),    allocatable         :: rsess
@@ -355,8 +355,8 @@ contains
     !! scale_volts the PCG map's scale per volt
     subroutine objective_new( self, params, build, recop_here, pinds_here, model, kappa_here, gain_here, scale_volts )
         class(rec3D_wave_objective),  intent(inout) :: self
-        class(parameters), target,    intent(inout) :: params
-        class(builder), target,       intent(inout) :: build
+        class(parameters),    target, intent(inout) :: params
+        class(builder),       target, intent(inout) :: build
         class(reconstructor), target, intent(inout) :: recop_here
         integer,                      intent(in)    :: pinds_here(:), model, kappa_here
         real,                         intent(in)    :: gain_here, scale_volts

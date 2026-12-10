@@ -551,7 +551,7 @@ contains
     ! pseudo-atom symbols, a selector inside a list and a list of fewer than two symbols are rejected, without stopping
     subroutine test_parse_element_list()
         character(len=2), allocatable :: syms(:)
-        character(len=*), parameter :: REJECTED(7) = [character(len=9) :: 'Pt,Pt', 'Pt,', ',Pt', 'Pt,Xx', 'Pt,X1',&
+        character(len=*), parameter   :: REJECTED(7) = [character(len=9) :: 'Pt,Pt', 'Pt,', ',Pt', 'Pt,Xx', 'Pt,X1',&
             &'CdSeW,Pt', 'Pt,Pt2']
         character(len=5) :: selector
         type(string)     :: errmsg

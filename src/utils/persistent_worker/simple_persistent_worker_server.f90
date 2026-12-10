@@ -121,7 +121,7 @@ contains
         integer,                         intent(in)    :: n_workers
         integer,                         intent(in)    :: nthr_workers
         type(string), optional,          intent(in)    :: client_only
-        logical, optional,               intent(in)    :: enable_warmup_cooldown
+        logical,      optional,          intent(in)    :: enable_warmup_cooldown
         integer(kind=c_int)   :: rc
         character(len=STDLEN) :: addr_char, host_part, port_part
         integer               :: sep, ios

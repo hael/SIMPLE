@@ -124,7 +124,7 @@ contains
     subroutine align( self, reference, ini_shifts )
         class(motion_align_nano), intent(inout) :: self
         class(image), optional,   intent(inout) :: reference
-        real, optional,           intent(in)    :: ini_shifts(self%nframes,2)
+        real,         optional,   intent(in)    :: ini_shifts(self%nframes,2)
         if ( .not. self%existence ) then
             THROW_HARD('not instantiated; simple_motion_align_nano: align')
         end if
@@ -140,7 +140,7 @@ contains
     subroutine align_dcorr( self, reference, ini_shifts )
         class(motion_align_nano), intent(inout) :: self
         class(image), optional,   intent(inout) :: reference
-        real, optional,           intent(in)    :: ini_shifts(self%nframes,2)
+        real,         optional,   intent(in)    :: ini_shifts(self%nframes,2)
         real    :: frameweights_saved(self%nframes), opt_shifts_prev(self%nframes,2), rmsd
         integer :: iter, iframe
         logical :: l_refset

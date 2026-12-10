@@ -11,7 +11,7 @@ contains
         real,                  intent(in) :: mskdiam
         real,                  intent(in) :: aux_resolutions(:)
         type(image), optional, intent(in) :: aux_even(:), aux_odd(:)
-        real, optional,        intent(in) :: fsc_res
+        real,        optional, intent(in) :: fsc_res
         real,    allocatable :: dmat_tmp(:,:,:), dmat_cand(:,:,:)
         real,    allocatable :: bwfilters_tmp(:,:)
         integer, allocatable :: cutoff_finds_tmp(:)

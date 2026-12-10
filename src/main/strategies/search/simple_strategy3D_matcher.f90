@@ -66,8 +66,8 @@ contains
     !! file); empty in the other modes
     subroutine refine3D_exec( params, build, cline, which_iter, converged, l_write_partial_recs, readout )
         use simple_cartft_calc, only: cartft_calc
-        class(parameters), target,    intent(inout) :: params
-        class(builder), target,       intent(inout) :: build
+        class(parameters),  target,   intent(inout) :: params
+        class(builder),     target,   intent(inout) :: build
         class(cmdline),               intent(inout) :: cline
         integer,                      intent(in)    :: which_iter
         logical,                      intent(inout) :: converged

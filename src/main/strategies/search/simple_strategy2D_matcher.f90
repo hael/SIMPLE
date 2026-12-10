@@ -67,7 +67,7 @@ contains
     subroutine refine2D_exec( params, build, cline, which_iter, l_frac )
         use simple_decay_funs, only: extremal_decay2D
         class(parameters), target, intent(inout) :: params
-        class(builder), target,    intent(inout) :: build
+        class(builder),    target, intent(inout) :: build
         class(cmdline),            intent(inout) :: cline
         integer,                   intent(in)    :: which_iter
         logical,                   intent(out)   :: l_frac
@@ -541,7 +541,7 @@ contains
 
         subroutine cleanup_search_state(strategy2Dsrch, pinds, batches, eulprob_obj_part, orientation)
             type(strategy2D_per_ptcl), allocatable, intent(inout) :: strategy2Dsrch(:)
-            integer, allocatable,                   intent(inout) :: pinds(:), batches(:,:)
+            integer,                   allocatable, intent(inout) :: pinds(:), batches(:,:)
             type(eul_prob_tab2D),                   intent(inout) :: eulprob_obj_part
             type(ori),                              intent(inout) :: orientation
             call clean_strategy2D

@@ -55,7 +55,7 @@ contains
         integer,                intent(in)    :: ref, inpl ! ref here is multi-state ref index
         real,                   intent(in)    :: corr
         real,                   intent(in)    :: sh(2)
-        real, optional,         intent(in)    :: continuous_coord
+        real,    optional,      intent(in)    :: continuous_coord
         logical, optional,      intent(in)    :: continuous_valid
         type(ori) :: osym, o_prev, o_new
         integer   :: state, proj, neff_states, nrefs_eval, nrefs_tot

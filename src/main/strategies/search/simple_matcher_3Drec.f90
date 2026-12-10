@@ -108,7 +108,7 @@ contains
         class(builder),                 intent(inout) :: build
         integer,                        intent(in)    :: maxbatchsz
         type(fplane_type), allocatable, intent(inout) :: fplanes(:)
-        logical, optional,              intent(in)    :: cropped
+        logical,           optional,    intent(in)    :: cropped
         logical :: l_cropped
         l_cropped = .false.
         if( present(cropped) ) l_cropped = cropped
@@ -150,8 +150,8 @@ contains
         integer,                            intent(in)    :: pinds(nptcls)
         type(fplane_type),                  intent(inout) :: fplanes(nptcls)
         type(image), allocatable, optional, intent(inout) :: crop_imgs(:)
-        integer, optional,                  intent(in)    :: kfromto(2)
-        logical, optional,                  intent(in)    :: observation_model, whiten, records
+        integer,     optional,              intent(in)    :: kfromto(2)
+        logical,     optional,              intent(in)    :: observation_model, whiten, records
         type(fplane_grid) :: grid
         integer           :: i, ithr, kfromto_here(2), box_pd
         logical           :: l_crop, l_band, l_obs, l_whiten, l_records

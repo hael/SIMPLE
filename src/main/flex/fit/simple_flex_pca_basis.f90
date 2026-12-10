@@ -600,10 +600,10 @@ contains
     end subroutine save_probe_state
 
     subroutine load_probe_state( ncomp, eigvals, sig2_eff, fname )
-        integer,                    intent(out) :: ncomp
-        real(dp), allocatable,      intent(out) :: eigvals(:)
-        real(dp),                   intent(out) :: sig2_eff
-        character(len=*), optional, intent(in)  :: fname
+        integer,                       intent(out) :: ncomp
+        real(dp),         allocatable, intent(out) :: eigvals(:)
+        real(dp),                      intent(out) :: sig2_eff
+        character(len=*), optional,    intent(in)  :: fname
         type(string) :: fn
         integer      :: funit, io_stat, q
         fn = COV_PROBE_META
@@ -628,7 +628,7 @@ contains
         class(parameters),                      intent(inout) :: params
         integer,                                intent(in)    :: ncomp
         type(flex_lattice_volume), allocatable, intent(out)   :: basis_vols(:)
-        character(len=*), optional,             intent(in)    :: fprefix
+        character(len=*),          optional,    intent(in)    :: fprefix
         type(image)  :: vol
         type(string) :: fname, pfx
         integer      :: q

@@ -50,7 +50,7 @@ contains
         class(parameters),               intent(in)  :: params
         class(cmdline),                  intent(in)  :: cline
         integer,                         intent(in)  :: nstates
-        type(string), allocatable,       intent(out) :: state_vols(:)
+        type(string),  allocatable,      intent(out) :: state_vols(:)
         class(string), optional,         intent(in)  :: flex_mean
         type(commander_flex_pca) :: xflex
         type(cmdline)            :: cline_flex

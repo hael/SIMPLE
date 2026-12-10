@@ -97,7 +97,7 @@ contains
         class(image),                      intent(inout) :: ptcl_imgs(nptcls)
         integer,                           intent(in)    :: pinds(nptcls)
         type(fplane_type),                 intent(inout) :: fplanes(nptcls)
-        logical, optional,                 intent(in)    :: cached !< serve reads from the downscaled cache
+        logical,                 optional, intent(in)    :: cached !< serve reads from the downscaled cache
         class(flex_plane_store), optional, intent(in)    :: plane_store
         type(fplane_grid) :: grid
         integer           :: i, ithr, kfromto(2)

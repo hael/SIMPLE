@@ -138,13 +138,13 @@ contains
     end subroutine sample4update_all
 
     module subroutine sample4update_rnd( self, fromto, update_frac, nsamples, inds, incr_sampled, key )
-        class(oris),             intent(inout) :: self
-        integer,                 intent(in)    :: fromto(2)
-        real,                    intent(in)    :: update_frac
-        integer,                 intent(inout) :: nsamples
-        integer, allocatable,    intent(inout) :: inds(:)
-        logical,                 intent(in)    :: incr_sampled
-        type(rnd_key), optional, intent(in)    :: key
+        class(oris),                intent(inout) :: self
+        integer,                    intent(in)    :: fromto(2)
+        real,                       intent(in)    :: update_frac
+        integer,                    intent(inout) :: nsamples
+        integer,       allocatable, intent(inout) :: inds(:)
+        logical,                    intent(in)    :: incr_sampled
+        type(rnd_key), optional,    intent(in)    :: key
         integer, allocatable :: states(:)
         integer :: i, cnt, nptcls
         nptcls = fromto(2) - fromto(1) + 1
@@ -197,15 +197,15 @@ contains
     !! scores (one per row of self, larger is better): the best-scoring active rows, whatever their update counts.
     module subroutine sample4update_cnt( self, fromto, update_frac, nsamples, inds, incr_sampled, allow_empty, key, &
         &scores )
-        class(oris),             intent(inout) :: self
-        integer,                 intent(in)    :: fromto(2)
-        real,                    intent(in)    :: update_frac
-        integer,                 intent(inout) :: nsamples
-        integer, allocatable,    intent(inout) :: inds(:)
-        logical,                 intent(in)    :: incr_sampled
-        logical, optional,       intent(in)    :: allow_empty
-        type(rnd_key), optional, intent(in)    :: key
-        real, optional,          intent(in)    :: scores(:)
+        class(oris),                intent(inout) :: self
+        integer,                    intent(in)    :: fromto(2)
+        real,                       intent(in)    :: update_frac
+        integer,                    intent(inout) :: nsamples
+        integer,       allocatable, intent(inout) :: inds(:)
+        logical,                    intent(in)    :: incr_sampled
+        logical,       optional,    intent(in)    :: allow_empty
+        type(rnd_key), optional,    intent(in)    :: key
+        real,          optional,    intent(in)    :: scores(:)
         integer, allocatable :: states(:), updatecnts(:), candidates(:), selected(:)
         integer :: i, cnt, nptcls, ucnt
         integer :: ncandidates, nfill, nselected
@@ -271,16 +271,16 @@ contains
     !! unit takes its best-scoring particles, whatever their update counts; the quotas are the same.
     module subroutine sample4update_class( self, clssmp, fromto, update_frac, nsamples, inds, incr_sampled, &
         &allow_empty, key, scores )
-        class(oris),             intent(inout) :: self
-        type(class_sample),      intent(inout) :: clssmp(:)
-        integer,                 intent(in)    :: fromto(2)
-        real,                    intent(in)    :: update_frac
-        integer,                 intent(inout) :: nsamples
-        integer, allocatable,    intent(inout) :: inds(:)
-        logical,                 intent(in)    :: incr_sampled
-        logical, optional,       intent(in)    :: allow_empty
-        type(rnd_key), optional, intent(in)    :: key
-        real, optional,          intent(in)    :: scores(:)
+        class(oris),                intent(inout) :: self
+        type(class_sample),         intent(inout) :: clssmp(:)
+        integer,                    intent(in)    :: fromto(2)
+        real,                       intent(in)    :: update_frac
+        integer,                    intent(inout) :: nsamples
+        integer,       allocatable, intent(inout) :: inds(:)
+        logical,                    intent(in)    :: incr_sampled
+        logical,       optional,    intent(in)    :: allow_empty
+        type(rnd_key), optional,    intent(in)    :: key
+        real,          optional,    intent(in)    :: scores(:)
         integer, allocatable :: states(:), updatecnts(:), inds_pool(:), inds_fill(:)
         real,    allocatable :: rstates(:)
         integer :: i, j, cnt, nptcls, nsamples_class, states_bal(self%n)

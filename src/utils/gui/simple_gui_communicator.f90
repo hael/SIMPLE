@@ -126,8 +126,8 @@ contains
         class(gui_communicator),    intent(inout) :: self
         type(sp_project),           intent(inout) :: spproj
         character(len=*), optional, intent(in)    :: oritype
-        integer, optional,          intent(in)    :: stage
-        logical, optional,          intent(in)    :: selection
+        integer,          optional, intent(in)    :: stage
+        logical,          optional, intent(in)    :: selection
         character(len=*), optional, intent(in)    :: vol_kind
         type(gui_project_builder)  :: builder
         character(len=SHORTSTRLEN) :: md_oritype
@@ -152,8 +152,8 @@ contains
         class(gui_communicator),    intent(inout) :: self
         type(string),               intent(in)    :: projfile
         character(len=*), optional, intent(in)    :: oritype
-        integer, optional,          intent(in)    :: stage
-        logical, optional,          intent(in)    :: selection
+        integer,          optional, intent(in)    :: stage
+        logical,          optional, intent(in)    :: selection
         type(sp_project)           :: spproj
         type(gui_project_builder)  :: builder
         character(len=SHORTSTRLEN) :: md_oritype

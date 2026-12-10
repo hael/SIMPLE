@@ -222,8 +222,8 @@ contains
             &dir_refpick, dir_sieve, dir_pool, dir_3D
         type(string) :: truth1, truth2, truth1_cmp, truth2_cmp, pickrefs, pickrefs1, pickrefs2, &
             &ptcl_stk, ptcl_stk1, ptcl_stk2
-        integer :: nfail0, t0, nprocessed
-        logical :: l_done, l_pre_active, l_initial_input_ready, l_initial_active, l_cannot_start_3D
+        integer      :: nfail0, t0, nprocessed
+        logical      :: l_done, l_pre_active, l_initial_input_ready, l_initial_active, l_cannot_start_3D
         allocate(cline)
         write(*,'(A)') 'test_movies_to_solve3D'
         nfail0 = tests_failed

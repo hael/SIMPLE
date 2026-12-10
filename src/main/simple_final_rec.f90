@@ -372,7 +372,7 @@ contains
         class(cmdline),          intent(in)  :: cline_refine
         type(string),            intent(out) :: automsk
         class(string), optional, intent(in)  :: filt_mode
-        logical, optional,       intent(in)  :: shipped !< the shipped particle final
+        logical,       optional, intent(in)  :: shipped !< the shipped particle final
         automsk = 'no'
         if( cline_refine%defined('automsk') ) automsk = cline_refine%get_carg('automsk')
         ! The shipped particle final measures its FSC in the nu envelope on density support. A filtered initial

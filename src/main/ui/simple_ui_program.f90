@@ -159,11 +159,11 @@ contains
         character(len=*),              intent(in)    :: key, keytype, label, help, placeholder
         logical,                       intent(in)    :: required
         real,                          intent(in)    :: default_value
-        character(len=*), optional,    intent(in)    :: group
-        integer, optional,             intent(in)    :: visibility
+        character(len=*),    optional, intent(in)    :: group
+        integer,             optional, intent(in)    :: visibility
         type(ui_activation), optional, intent(in)    :: activation
-        type(ui_choice), optional,     intent(in)    :: choices(:)
-        logical, optional,             intent(in)    :: preserve_default
+        type(ui_choice),     optional, intent(in)    :: choices(:)
+        logical,             optional, intent(in)    :: preserve_default
         type(ui_param)         :: p
         type(ui_program_input) :: input
         call p%set_param(key, keytype, label, help, placeholder, required, default_value, choices)
@@ -179,11 +179,11 @@ contains
         character(len=*),              intent(in)    :: key, keytype, label, help, placeholder
         logical,                       intent(in)    :: required
         character(len=*),              intent(in)    :: default_value
-        character(len=*), optional,    intent(in)    :: group
-        integer, optional,             intent(in)    :: visibility
+        character(len=*),    optional, intent(in)    :: group
+        integer,             optional, intent(in)    :: visibility
         type(ui_activation), optional, intent(in)    :: activation
-        type(ui_choice), optional,     intent(in)    :: choices(:)
-        logical, optional,             intent(in)    :: preserve_default
+        type(ui_choice),     optional, intent(in)    :: choices(:)
+        logical,             optional, intent(in)    :: preserve_default
         type(ui_param)         :: p
         type(ui_program_input) :: input
         call p%set_param(key, keytype, label, help, placeholder, required, default_value, choices)
@@ -197,13 +197,13 @@ contains
         class(ui_program),             intent(inout) :: self
         integer,                       intent(in)    :: which
         type(ui_param),                intent(in)    :: param
-        character(len=*), optional,    intent(in)    :: label_override, help_override, placeholder_override
-        logical, optional,             intent(in)    :: required_override
-        character(len=*), optional,    intent(in)    :: group
-        integer, optional,             intent(in)    :: visibility
+        character(len=*),    optional, intent(in)    :: label_override, help_override, placeholder_override
+        logical,             optional, intent(in)    :: required_override
+        character(len=*),    optional, intent(in)    :: group
+        integer,             optional, intent(in)    :: visibility
         type(ui_activation), optional, intent(in)    :: activation
-        type(ui_choice), optional,     intent(in)    :: choices_override(:)
-        logical, optional,             intent(in)    :: preserve_default
+        type(ui_choice),     optional, intent(in)    :: choices_override(:)
+        logical,             optional, intent(in)    :: preserve_default
         type(ui_param)         :: p
         type(ui_program_input) :: input
         p = param
@@ -263,8 +263,8 @@ contains
         type(ui_program_input),        intent(out)   :: input
         integer,                       intent(in)    :: section
         type(ui_param),                intent(in)    :: param
-        character(len=*), optional,    intent(in)    :: group
-        integer, optional,             intent(in)    :: visibility
+        character(len=*),    optional, intent(in)    :: group
+        integer,             optional, intent(in)    :: visibility
         type(ui_activation), optional, intent(in)    :: activation
         input%param   = param
         input%section = section
@@ -424,7 +424,7 @@ contains
     subroutine add_program_groups_json( json, program, groups )
         use json_module
         class(json_core),                  intent(inout) :: json
-        type(json_value), pointer,         intent(inout) :: program
+        type(json_value),     pointer,     intent(inout) :: program
         type(ui_input_group), allocatable, intent(in)    :: groups(:)
         type(json_value), pointer :: group_entries, group_entry
         integer :: i
@@ -617,11 +617,11 @@ contains
 
     subroutine create_json_entry(self, json, program_entry, entry_name, program_name, requirements_first)
         use json_module
-        class(ui_program),         intent(in)    :: self
-        class(json_core),          intent(inout) :: json
-        type(json_value), pointer, intent(out)   :: program_entry
-        character(len=*),          intent(in)    :: entry_name, program_name
-        logical, optional,         intent(in)    :: requirements_first
+        class(ui_program),          intent(in)    :: self
+        class(json_core),           intent(inout) :: json
+        type(json_value), pointer,  intent(out)   :: program_entry
+        character(len=*),           intent(in)    :: entry_name, program_name
+        logical,          optional, intent(in)    :: requirements_first
         type(json_value), pointer :: program
         logical :: add_requirements_first
 
@@ -968,7 +968,7 @@ contains
     subroutine add_program_requirements_json(json, program, requirements)
         use json_module
         class(json_core),                        intent(inout) :: json
-        type(json_value), pointer,               intent(inout) :: program
+        type(json_value),           pointer,     intent(inout) :: program
         type(ui_requirement_group), allocatable, intent(in)    :: requirements(:)
         type(json_value), pointer :: requirement, requirement_list, keys
         integer :: i, j

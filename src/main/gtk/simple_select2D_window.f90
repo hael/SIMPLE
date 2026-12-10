@@ -67,7 +67,7 @@ contains
     ! runs the window until it closes; the selection is written only by Save (or on closing, when asked)
     subroutine run_select2D_window( sel, disp, projname, projfile )
         type(cls2D_selection), target, intent(inout) :: sel
-        type(stack_display), target,   intent(inout) :: disp
+        type(stack_display),   target, intent(inout) :: disp
         character(len=*),              intent(in)    :: projname, projfile
         type(s2d_window), target :: w
         integer :: status

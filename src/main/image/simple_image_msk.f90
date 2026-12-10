@@ -63,11 +63,11 @@ contains
         class(parameters),      intent(in)    :: params
         class(image),           intent(in)    :: vol
         logical,                intent(in)    :: l_tight
-        real, optional,         intent(in)    :: pix_thres
+        real,         optional, intent(in)    :: pix_thres
         class(image), optional, intent(inout) :: vol_masked
-        real, optional,         intent(in)    :: lp_override
-        logical, optional,      intent(in)    :: l_report
-        integer, optional,      intent(in)    :: binwidth_override, edge_override
+        real,         optional, intent(in)    :: lp_override
+        logical,      optional, intent(in)    :: l_report
+        integer,      optional, intent(in)    :: binwidth_override, edge_override
         class(image), optional, intent(inout) :: core, dilated
         logical :: l_rep
         if( vol%is_2d() )THROW_HARD('automask3D is intended for volumes only')
@@ -197,7 +197,7 @@ contains
         class(image_msk),  intent(inout) :: self
         class(parameters), intent(in)    :: params
         logical,           intent(in)    :: l_tight
-        real, optional,    intent(in)    :: pix_thres
+        real,    optional, intent(in)    :: pix_thres
         logical, optional, intent(in)    :: l_report
         integer, allocatable :: cc_sz(:)
         type(image_bin) :: vol_ccs
@@ -278,24 +278,24 @@ contains
     end function automask2D_settings_from
 
     subroutine automask2D_params( params, imgs, ngrow, winsz, edge, diams, shifts, write2disk, min_diams, verbose )
-        class(parameters),           intent(in)    :: params
-        class(image),                intent(inout) :: imgs(:)
-        integer,                     intent(in)    :: ngrow, winsz, edge
-        real, allocatable,           intent(inout) :: diams(:), shifts(:,:)
-        logical, optional,           intent(in)    :: write2disk
-        real, optional, allocatable, intent(inout) :: min_diams(:)
-        logical, optional,           intent(in)    :: verbose
+        class(parameters),              intent(in)    :: params
+        class(image),                   intent(inout) :: imgs(:)
+        integer,                        intent(in)    :: ngrow, winsz, edge
+        real,    allocatable,           intent(inout) :: diams(:), shifts(:,:)
+        logical, optional,              intent(in)    :: write2disk
+        real,    optional, allocatable, intent(inout) :: min_diams(:)
+        logical, optional,              intent(in)    :: verbose
         call automask2D_set(automask2D_settings_from(params, ngrow, winsz, edge), imgs, diams, shifts,&
             &write2disk=write2disk, min_diams=min_diams, verbose=verbose)
     end subroutine automask2D_params
 
     subroutine automask2D_set( settings, imgs, diams, shifts, write2disk, min_diams, verbose )
-        type(automask2D_settings),   intent(in)    :: settings
-        class(image),                intent(inout) :: imgs(:)
-        real, allocatable,           intent(inout) :: diams(:), shifts(:,:)
-        logical, optional,           intent(in)    :: write2disk
-        real, optional, allocatable, intent(inout) :: min_diams(:)
-        logical, optional,           intent(in)    :: verbose
+        type(automask2D_settings),      intent(in)    :: settings
+        class(image),                   intent(inout) :: imgs(:)
+        real,    allocatable,           intent(inout) :: diams(:), shifts(:,:)
+        logical, optional,              intent(in)    :: write2disk
+        real,    optional, allocatable, intent(inout) :: min_diams(:)
+        logical, optional,              intent(in)    :: verbose
         type(image_bin), allocatable :: cc_img(:)
         type(image_bin) :: cc_min_dist
         integer         :: i, n
@@ -372,7 +372,7 @@ contains
         class(image),         intent(in)    :: img
         integer,              intent(in)    :: ngrow, winsz, edge
         integer, allocatable, intent(inout) :: pix(:,:)
-        real, optional,       intent(out)   :: diam, shift(2)
+        real,    optional,    intent(out)   :: diam, shift(2)
         integer, allocatable :: imat(:,:,:)
         type(image_bin) :: bin_mask
         real            :: diam_local, shift_local(2)

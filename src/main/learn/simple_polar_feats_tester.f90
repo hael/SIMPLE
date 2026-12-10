@@ -36,11 +36,11 @@ contains
     !> a calculator of NPTCLS random particles without a CTF (the CTF matrices are ones), the Euclidean weights of
     !! two unequal spectra memoised; the particles' rings and the weights are returned beside it
     subroutine make_fixture( p, pftc, sigma2, ptcls, wk )
-        type(parameters),              intent(inout) :: p
-        type(polarft_calc),            intent(inout) :: pftc
-        real(sp), allocatable, target, intent(inout) :: sigma2(:,:)
-        complex(sp), allocatable,      intent(inout) :: ptcls(:,:,:)
-        real(sp), allocatable,         intent(inout) :: wk(:,:)
+        type(parameters),                 intent(inout) :: p
+        type(polarft_calc),               intent(inout) :: pftc
+        real(sp),    allocatable, target, intent(inout) :: sigma2(:,:)
+        complex(sp), allocatable,         intent(inout) :: ptcls(:,:,:)
+        real(sp),    allocatable,         intent(inout) :: wk(:,:)
         complex(sp), allocatable :: ref(:,:)
         type(cmdline) :: cline
         integer       :: iptcl, iref, k, pp, ieo

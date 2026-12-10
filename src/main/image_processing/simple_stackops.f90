@@ -15,10 +15,10 @@ contains
     !>  \brief  is for making a stack of vectors for PCA analysis
     !! \param fnameStack,fnamePCAvecs filenames for stack and pattern
     subroutine make_pcavec_stack( fnameStack, fnamePCAvecs, D, recsz, avg, l_mask )
-        class(string),     intent(in)  :: fnameStack, fnamePCAvecs
-        integer,           intent(out) :: D, recsz      !< record size
-        real, allocatable, intent(out) :: avg(:)        !< frame stack average
-        logical, optional, intent(in)  :: l_mask(:,:,:) !< true for pixels to extract
+        class(string),        intent(in)  :: fnameStack, fnamePCAvecs
+        integer,              intent(out) :: D, recsz      !< record size
+        real,    allocatable, intent(out) :: avg(:)        !< frame stack average
+        logical, optional,    intent(in)  :: l_mask(:,:,:) !< true for pixels to extract
         real,    allocatable :: pcavec(:)
         logical, allocatable :: ll_mask(:,:,:)
         type(image) :: img

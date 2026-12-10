@@ -276,7 +276,7 @@ contains
     !! particles (possibly none); msg says why the part or its range is refused, empty otherwise
     subroutine student_part_pinds( pinds_sel, part, nparts, fromp, top, nptcls, pinds, msg )
         integer,                       intent(in)  :: pinds_sel(:), part, nparts, fromp, top, nptcls
-        integer, allocatable,          intent(out) :: pinds(:)
+        integer,          allocatable, intent(out) :: pinds(:)
         character(len=:), allocatable, intent(out) :: msg
         msg = ''
         if( nparts < 1 .or. part < 1 .or. part > nparts )then

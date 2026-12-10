@@ -607,18 +607,18 @@ contains
         ! the runs of a case share one detect_atoms run (directory det); every run but the species-free one (noel) then
         ! calls detect_atomic_species on copies of its atoms, table and model: with the element list (RUN_EL, its length
         ! the class count), or with the class count free (RUN_DISC), on the half maps' noise where RUN_HALVES
-        integer,          parameter :: NELEM              = 3, NCASES = 4, NRUNS = 15
-        character(len=2), parameter :: ELEMS(NELEM)    = ['PT', 'NI', 'AL']
-        character(len=5), parameter :: CASES(NCASES)   = ['pure ', 'alloy', 'core ', 'light']
-        character(len=2), parameter :: SECOND(NCASES)  = ['  ', 'NI', 'NI', 'AL']
-        integer,          parameter :: RUN_CASE(NRUNS) = [1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 4, 4, 4, 4]
+        integer,           parameter :: NELEM              = 3, NCASES = 4, NRUNS = 15
+        character(len=2),  parameter :: ELEMS(NELEM)    = ['PT', 'NI', 'AL']
+        character(len=5),  parameter :: CASES(NCASES)   = ['pure ', 'alloy', 'core ', 'light']
+        character(len=2),  parameter :: SECOND(NCASES)  = ['  ', 'NI', 'NI', 'AL']
+        integer,           parameter :: RUN_CASE(NRUNS) = [1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 4, 4, 4, 4]
         character(len=11), parameter :: RUN_NAME(NRUNS)    = [character(len=11) :: 'pt', 'ptni', 'noel', 'noel_disc',&
             &'pt', 'ptni', 'ptni_halves', 'noel', 'noel_disc', 'pt', 'ptni', 'pt', 'ptal', 'noel', 'noel_disc']
-        character(len=5), parameter :: RUN_EL(NRUNS)      = [character(len=5) :: 'Pt', 'Pt,Ni', '', '', 'Pt', 'Pt,Ni',&
+        character(len=5),  parameter :: RUN_EL(NRUNS)      = [character(len=5) :: 'Pt', 'Pt,Ni', '', '', 'Pt', 'Pt,Ni',&
             &'Pt,Ni', '', '', 'Pt', 'Pt,Ni', 'Pt', 'Pt,Al', '', '']
-        logical, parameter :: RUN_DISC(NRUNS)    = [.false., .false., .false., .true., .false., .false.,&
+        logical,           parameter :: RUN_DISC(NRUNS)    = [.false., .false., .false., .true., .false., .false.,&
             &.false., .false., .true., .false., .false., .false., .false., .false., .true.]
-        logical, parameter :: RUN_HALVES(NRUNS)  = [.false., .false., .false., .false., .false., .false.,&
+        logical,           parameter :: RUN_HALVES(NRUNS)  = [.false., .false., .false., .false., .false., .false.,&
             &.true., .false., .false., .false., .false., .false., .false., .false., .false.]
         ! the detect_atoms products a species run reads, copied into its directory and left unchanged by it
         character(len=*), parameter   :: PRODUCTS(3) = [character(len=13) :: 'map_ATMS.pdb', 'map_atoms.csv', 'map_model.txt']
@@ -1828,11 +1828,11 @@ contains
             89, 90, 93, 94, 96, 97, 99, 101, 106, 107, 110, 112, 113, 114, 123, 128, 130, 132, 134, &
             136, 144, 148, 155, 159, 170, 182, 188, 195, 197, 208, 213, 219, 220, 224, 226, 231, &
             241, 247, 249, 252, 253, 254, 255, 263, 265, 266, 271, 273, 278 ]
-        real, parameter :: TRAJECTORY_SNR = 0.2
-        real, parameter :: MIN_VOL_CORR   = 0.90
-        real, parameter :: MAX_FSC0143    = 5.0
-        real, parameter :: DOCK_HP        = 100.0
-        real, parameter :: DOCK_LP        = 5.0
+        real,    parameter :: TRAJECTORY_SNR = 0.2
+        real,    parameter :: MIN_VOL_CORR   = 0.90
+        real,    parameter :: MAX_FSC0143    = 5.0
+        real,    parameter :: DOCK_HP        = 100.0
+        real,    parameter :: DOCK_LP        = 5.0
         integer :: chdir_status
         ! the docking that frames the poses: to 2 A, where the lattice fringes fix the orientation (to
         ! 5 A the fcc median rotation error read 20 deg against 5 deg, the wurtzite one 2.9 against 1.6)

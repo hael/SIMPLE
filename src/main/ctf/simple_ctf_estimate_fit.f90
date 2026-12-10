@@ -656,9 +656,9 @@ contains
         class(ctf_estimate_fit), intent(inout) :: self
         type(ctf_estimate_cost1D) :: ctfcosts(NSTEPS)
         type(ctfparams)           :: ctf_parms(NBINS)
-        real :: dfs(NSTEPS), costs(NSTEPS), best_phases(NSTEPS), &
+        real                      :: dfs(NSTEPS), costs(NSTEPS), best_phases(NSTEPS), &
             &cc_fine(NBINS), df_best, phase, phase_cost
-        integer :: i, loc, start, end, step, cnt, iph, nphases
+        integer                   :: i, loc, start, end, step, cnt, iph, nphases
         ! no astigmatism
         costs       = huge(1.)
         best_phases = self%parms%phshift

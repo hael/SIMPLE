@@ -1166,7 +1166,7 @@ contains
         class(string),             intent(in)    :: dir
         character(len=*),          intent(in)    :: regexp
         type(string), allocatable, intent(inout) :: list(:)
-        logical, optional,         intent(in)    :: chronological
+        logical,      optional,    intent(in)    :: chronological
         type(string)               :: cmd, tmpfile
         character(len=1)           :: junk
         character(len=XLONGSTRLEN) :: buffer
@@ -1338,8 +1338,8 @@ contains
     subroutine get_cpu_info( model, nlogical, nphysical, npackages, level_names, level_cores )
         character(len=:), allocatable, intent(out) :: model
         integer,                       intent(out) :: nlogical, nphysical, npackages
-        type(string), allocatable,     intent(out) :: level_names(:)
-        integer, allocatable,          intent(out) :: level_cores(:)
+        type(string),     allocatable, intent(out) :: level_names(:)
+        integer,          allocatable, intent(out) :: level_cores(:)
         integer, parameter :: MODEL_LEN = 256, MAX_LEVELS = 8, LEVEL_LEN = 64
         character(kind=c_char, len=MODEL_LEN) :: cmodel
         character(kind=c_char, len=LEVEL_LEN) :: cnames(MAX_LEVELS)

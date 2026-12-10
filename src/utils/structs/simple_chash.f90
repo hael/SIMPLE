@@ -602,7 +602,7 @@ contains
         class(chash),               intent(in) :: self
         integer,                    intent(in) :: fhandle
         character(len=*), optional, intent(in) :: keys2print(:)
-        logical, optional,          intent(in) :: mask(:) ! mask true -> C_BOLD
+        logical,          optional, intent(in) :: mask(:) ! mask true -> C_BOLD
         logical, allocatable :: mmask(:)
         logical :: present_mask
         integer :: maxlen, ikey, sz, keylen

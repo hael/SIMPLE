@@ -263,7 +263,7 @@ interface
 
     module subroutine cavger_new( params, build )
         class(parameters), target, intent(inout) :: params
-        class(builder), target,    intent(inout) :: build
+        class(builder),    target, intent(inout) :: build
     end subroutine cavger_new
 
     ! Book-keeping & metadata
@@ -295,9 +295,9 @@ interface
         integer,            intent(in)    :: nptcls
         class(image),       intent(inout) :: ptcl_imgs(nptcls)
         real(dp), optional, intent(inout) :: ts_sum, wall_region
-        integer, optional,  intent(in)    :: ent_n(:)    !< per batch particle the in-plane entries it is summed at (0: its committed pose)
-        real, optional,     intent(in)    :: ent_e3(:,:) !< (entry, batch particle) the entries' angles, degrees
-        real, optional,     intent(in)    :: ent_w(:,:)  !< (entry, batch particle) their weights, summing to 1 per particle
+        integer,  optional, intent(in)    :: ent_n(:)    !< per batch particle the in-plane entries it is summed at (0: its committed pose)
+        real,     optional, intent(in)    :: ent_e3(:,:) !< (entry, batch particle) the entries' angles, degrees
+        real,     optional, intent(in)    :: ent_w(:,:)  !< (entry, batch particle) their weights, summing to 1 per particle
     end subroutine cavger_update_sums
 
     module subroutine run_all_cavger_insert_tests()
@@ -366,19 +366,19 @@ interface
         &keep_ft, gridcorr)
         use simple_sp_project, only: sp_project
         use simple_memoize_ft_maps
-        class(parameters), target,          intent(in)    :: params
-        class(builder), target,             intent(inout) :: build
-        class(sp_project),                  intent(inout) :: spproj
-        character(len=*),                   intent(in)    :: oritype
-        integer,                            intent(in)    :: icls
-        type(image), allocatable,           intent(inout) :: timgs(:)
-        integer, allocatable,               intent(inout) :: pinds(:)
-        logical, optional,                  intent(in)    :: phflip
-        type(image), optional,              intent(inout) :: cavg
-        type(image), optional, allocatable, intent(inout) :: imgs_ori(:)
-        integer, optional,                  intent(in)    :: pinds_in(:)
-        logical, optional,                  intent(in)    :: keep_ft
-        type(image), optional,              intent(inout) :: gridcorr
+        class(parameters), target,                intent(in)    :: params
+        class(builder),    target,                intent(inout) :: build
+        class(sp_project),                        intent(inout) :: spproj
+        character(len=*),                         intent(in)    :: oritype
+        integer,                                  intent(in)    :: icls
+        type(image),       allocatable,           intent(inout) :: timgs(:)
+        integer,           allocatable,           intent(inout) :: pinds(:)
+        logical,           optional,              intent(in)    :: phflip
+        type(image),       optional,              intent(inout) :: cavg
+        type(image),       optional, allocatable, intent(inout) :: imgs_ori(:)
+        integer,           optional,              intent(in)    :: pinds_in(:)
+        logical,           optional,              intent(in)    :: keep_ft
+        type(image),       optional,              intent(inout) :: gridcorr
     end subroutine transform_ptcls
 
 end interface

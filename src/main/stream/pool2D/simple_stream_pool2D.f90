@@ -1222,8 +1222,8 @@ contains
     subroutine write_project( self, params, write_star, clspath, optics_dir )
         class(stream_pool2D),    intent(inout) :: self
         class(parameters),       intent(inout) :: params
-        logical, optional,       intent(in)    :: write_star
-        logical, optional,       intent(in)    :: clspath
+        logical,       optional, intent(in)    :: write_star
+        logical,       optional, intent(in)    :: clspath
         class(string), optional, intent(in)    :: optics_dir
         type(class_frcs)        :: frcs
         type(oris)              :: os_backup
@@ -1329,7 +1329,7 @@ contains
         type(string),         intent(out)   :: cavgs_jpeg, cavgs_mrc
         integer,              intent(out)   :: cavgs_ntilesx, cavgs_ntilesy
         integer, allocatable, intent(out)   :: cavgs_idx(:), cavgs_pop(:)
-        real, allocatable,    intent(out)   :: cavgs_res(:)
+        real,    allocatable, intent(out)   :: cavgs_res(:)
         type(sp_project) :: snapshot_proj
         type(string)     :: dir, stk, frcs, cavgsfname, frcsfname
         real             :: smpd

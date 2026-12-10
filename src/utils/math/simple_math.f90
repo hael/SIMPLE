@@ -505,7 +505,7 @@ contains
         real,                 intent(in)  :: vec(:)         ! input vector
         real,                 intent(in)  :: thresh         ! threshold for class merging
         integer,              intent(out) :: labels(:)      ! labels of the elements in vec
-        real, allocatable,    intent(out) :: centroids(:)   ! centroids of the classes
+        real,    allocatable, intent(out) :: centroids(:)   ! centroids of the classes
         integer, allocatable, intent(out) :: populations(:) ! number of elements belonging to each class
         real,    allocatable :: mat(:,:) ! matrix that contains the distances
         logical, allocatable :: mask(:), outliers(:)
@@ -604,7 +604,7 @@ contains
         real,                 intent(in)  :: vec(:)
         real,                 intent(in)  :: thresh
         integer,              intent(out) :: labels(:)
-        real, allocatable,    intent(out) :: centroids(:)
+        real,    allocatable, intent(out) :: centroids(:)
         integer, allocatable, intent(out) :: populations(:)
         logical, allocatable :: mask(:)
         integer, allocatable :: relabel(:), head(:), tail(:), next_lbl(:), label_map(:), order(:)

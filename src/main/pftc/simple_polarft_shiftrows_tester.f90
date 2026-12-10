@@ -22,13 +22,13 @@ contains
     !> a Euclidean calculator on random references and CTF-weighted particles of both halves (box 64, 48 ring
     !! positions), its noise spectra, and the polar data it holds
     subroutine make_rows_calc( p, pftc, nthr, nrefs, nptcls, sigma2, refs, ptcls, ctfs, kfromto )
-        class(parameters), target, intent(inout) :: p
-        class(polarft_calc),       intent(inout) :: pftc
-        integer,                   intent(in)    :: nthr, nrefs, nptcls
-        real, allocatable, target, intent(inout) :: sigma2(:,:)
-        complex(sp), allocatable,  intent(out)   :: refs(:,:,:,:), ptcls(:,:,:)
-        real(sp), allocatable,     intent(out)   :: ctfs(:,:,:)
-        integer,                   intent(out)   :: kfromto(2)
+        class(parameters), target,              intent(inout) :: p
+        class(polarft_calc),                    intent(inout) :: pftc
+        integer,                                intent(in)    :: nthr, nrefs, nptcls
+        real,              allocatable, target, intent(inout) :: sigma2(:,:)
+        complex(sp),       allocatable,         intent(out)   :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),          allocatable,         intent(out)   :: ctfs(:,:,:)
+        integer,                                intent(out)   :: kfromto(2)
         type(cmdline) :: cline
         real          :: theta
         integer       :: k, pp, pdim(3), iref, iptcl, pftsz, ieo

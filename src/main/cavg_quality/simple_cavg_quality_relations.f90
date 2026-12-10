@@ -136,7 +136,7 @@ contains
         real,                 intent(in)  :: cc(:,:)
         integer,              intent(in)  :: ipacked
         integer, allocatable, intent(out) :: order(:)
-        real, allocatable,    intent(out) :: corrs(:)
+        real,    allocatable, intent(out) :: corrs(:)
         integer, allocatable :: asc_order(:)
         real,    allocatable :: asc_corrs(:)
         integer :: i, cnt, n

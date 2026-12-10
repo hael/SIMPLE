@@ -189,7 +189,7 @@ contains
         use simple_string_utils, only: int2str_pad
         type(string),         intent(in)  :: dir
         integer,              intent(in)  :: state, box
-        real, allocatable,    intent(out) :: cols(:,:)
+        real,    allocatable, intent(out) :: cols(:,:)
         logical, allocatable, intent(out) :: na(:,:)
         type(string)       :: report
         character(len=512) :: line
@@ -257,7 +257,7 @@ contains
         real,              intent(in)  :: mskdiam, hp, lp
         character(len=*),  intent(in)  :: tag
         real,              intent(out) :: cc_direct, cc_mirror
-        real, optional,    intent(out) :: eul(3), shift(3) !< the transformation of the better hand
+        real,    optional, intent(out) :: eul(3), shift(3) !< the transformation of the better hand
         logical, optional, intent(out) :: mirrored         !< the better hand is the x-mirror
         type(dock_vols) :: docker
         type(image)     :: vol

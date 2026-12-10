@@ -72,7 +72,7 @@ contains
     subroutine new( self, params, build )
         class(shiftmap_srch),      intent(inout) :: self
         class(parameters), target, intent(in)    :: params
-        class(builder), target,    intent(in)    :: build
+        class(builder),    target, intent(in)    :: build
         real :: lims(2,2), lims_init(2,2), radius_disk
         call self%kill
         self%p_ptr => params

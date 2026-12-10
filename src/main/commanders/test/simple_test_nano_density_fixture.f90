@@ -36,7 +36,7 @@ contains
         use simple_image, only: image
         real,                 intent(in)  :: xyz(:,:), ints(:), bfacs(:), smpd_r, amp, bh, ds
         integer,              intent(in)  :: nbox, nsh
-        real, allocatable,    intent(out) :: t_ref(:)
+        real,    allocatable, intent(out) :: t_ref(:)
         logical, allocatable, intent(out) :: have(:)
         real,     allocatable :: arr(:,:,:)
         complex,  allocatable :: c(:,:,:)

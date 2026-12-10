@@ -40,10 +40,10 @@ contains
 
     !> every probe ends as it should, in time, and leaves no process behind
     subroutine test_outcomes()
-        character(len=*), parameter :: ROOT = 'tmp_test_dispatch'
+        character(len=*),  parameter :: ROOT = 'tmp_test_dispatch'
         character(len=16), parameter :: PROBES(7) = [character(len=16) :: 'pass', 'fail', 'hang', &
             &'stubborn', 'worker_hang', 'orphan', 'escape']
-        integer, parameter :: EXPECTED(7) = [EXEC_PASSED, EXEC_FAILED, EXEC_TIMEDOUT, EXEC_TIMEDOUT, EXEC_TIMEDOUT, &
+        integer,           parameter :: EXPECTED(7) = [EXEC_PASSED, EXEC_FAILED, EXEC_TIMEDOUT, EXEC_TIMEDOUT, EXEC_TIMEDOUT, &
             &EXEC_PASSED, EXEC_PASSED]
         type(test_dispatcher) :: dispatcher
         type(test_execution)  :: exec

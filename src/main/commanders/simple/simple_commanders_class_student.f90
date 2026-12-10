@@ -89,19 +89,19 @@ contains
         use simple_eul_prob_tab_utils, only: disk_radius_px
         class(commander_validate_class_student), intent(inout) :: self
         class(cmdline),                          intent(inout) :: cline
-        integer, parameter :: NPHASES = 9 !< the validation's timed phases
-        integer, parameter :: NARM    = 6 !< arm_stats' reads
-        integer, parameter :: NALN    = 6 !< aln_stats' reads
-        character(len=*), parameter :: PHASE_NAMES(NPHASES) = [character(len=48) :: &
+        integer,          parameter   :: NPHASES = 9 !< the validation's timed phases
+        integer,          parameter   :: NARM    = 6 !< arm_stats' reads
+        integer,          parameter   :: NALN    = 6 !< aln_stats' reads
+        character(len=*), parameter   :: PHASE_NAMES(NPHASES) = [character(len=48) :: &
             &'Drawing the training set', 'Teacher: solve2D on the training set', &
             &'Training the student (learn_class_student)', 'Prediction and alignment (predict_classes)', &
             &'Reference: the physical posterior''s best class', 'Class averages of the student''s alignment', &
             &'Statistics', 'Project copies and bookkeeping', 'Prediction at the reference''s shifts (details)']
-        integer, parameter   :: PHASE_ORDER(NPHASES) = [1, 2, 3, 4, 5, 9, 6, 7, 8] !< the run's order
-        integer, allocatable :: pinds(:), cls_s(:), cls_d(:), ncand(:), route(:), cands(:,:)
-        integer, allocatable :: cls_i(:), ncand_i(:), route_i(:), cands_i(:,:)
-        logical, allocatable :: active(:), train(:), unseen(:)
-        real,    allocatable :: sh_s(:,:), sh_d(:,:), e3_s(:), e3_d(:)
+        integer,          parameter   :: PHASE_ORDER(NPHASES) = [1, 2, 3, 4, 5, 9, 6, 7, 8] !< the run's order
+        integer,          allocatable :: pinds(:), cls_s(:), cls_d(:), ncand(:), route(:), cands(:,:)
+        integer,          allocatable :: cls_i(:), ncand_i(:), route_i(:), cands_i(:,:)
+        logical,          allocatable :: active(:), train(:), unseen(:)
+        real,             allocatable :: sh_s(:,:), sh_d(:,:), e3_s(:), e3_d(:)
         type(commander_solve2D)             :: xsolve2D
         type(commander_make_cavgs)          :: xmkcavgs
         type(commander_learn_class_student) :: xlearn

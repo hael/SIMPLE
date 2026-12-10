@@ -14,8 +14,8 @@ implicit none
 private
 public :: run_all_refine3D_local_tests
 
-integer, parameter :: BOX  = 16
-real,    parameter :: SMPD = 1.5
+integer,           parameter :: BOX  = 16
+real,              parameter :: SMPD = 1.5
 character(len=24), parameter :: CASES(18) = [character(len=24) :: &
     &'missing_even', 'missing_odd', 'bad_dimensions', 'bad_sampling', 'bad_extent', 'bad_projection', &
     &'bad_angle', 'bad_shift', 'fractional_half', 'unassigned_half', 'one_half', 'no_active', &

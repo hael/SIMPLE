@@ -62,9 +62,9 @@ contains
 
     !> a stand-in device behind the calculator's port, refusing its loads or not
     subroutine host_device( calc, refuse, device )
-        class(polarft_calc), target,     intent(in)  :: calc
-        logical,                         intent(in)  :: refuse
-        class(pftc_device), allocatable, intent(out) :: device
+        class(polarft_calc), target,      intent(in)  :: calc
+        logical,                          intent(in)  :: refuse
+        class(pftc_device),  allocatable, intent(out) :: device
         allocate(pftc_device_host :: device)
         select type( d => device )
             type is( pftc_device_host )
@@ -122,11 +122,11 @@ contains
     !! against older references, collected before its submit, opened by another calculator's device, or opened
     !! before the calculator was killed and made again)
     subroutine test_stops()
-        integer, parameter :: NSCENARIOS = 7
-        integer, parameter :: SCENARIOS(NSCENARIOS) = [SCENARIO_LIFECYCLE, SCENARIO_LATE_ADOPTION,&
+        integer,           parameter :: NSCENARIOS = 7
+        integer,           parameter :: SCENARIOS(NSCENARIOS) = [SCENARIO_LIFECYCLE, SCENARIO_LATE_ADOPTION,&
             &SCENARIO_REQUIRED_REFUSAL, SCENARIO_STALE_TILE, SCENARIO_UNSUBMITTED_TILE, SCENARIO_FOREIGN_TILE,&
             &SCENARIO_TEARDOWN_TILE]
-        integer, parameter :: EXPECTED(NSCENARIOS) = [FORK_STATUS_STOPPED, FORK_STATUS_FAILED,&
+        integer,           parameter :: EXPECTED(NSCENARIOS) = [FORK_STATUS_STOPPED, FORK_STATUS_FAILED,&
             &FORK_STATUS_FAILED, FORK_STATUS_FAILED, FORK_STATUS_FAILED, FORK_STATUS_FAILED, FORK_STATUS_FAILED]
         character(len=21), parameter :: NAMES(NSCENARIOS) = [character(len=21) :: 'PFTC_DEVICE_LIFECYCLE',&
             &'PFTC_DEVICE_LATE', 'PFTC_DEVICE_REQUIRED', 'PFTC_TILE_STALE', 'PFTC_TILE_UNSUBMITTED', 'PFTC_TILE_FOREIGN',&

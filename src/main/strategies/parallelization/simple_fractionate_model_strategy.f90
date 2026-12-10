@@ -605,7 +605,7 @@ contains
         class(fractionate_model_distr_strategy), intent(inout) :: self
         type(parameters),                        intent(in)    :: params
         type(string), allocatable,               intent(out)   :: frame_projects(:)
-        integer, allocatable,                    intent(out)   :: frame_ranges(:,:)
+        integer,      allocatable,               intent(out)   :: frame_ranges(:,:)
         type(sp_project), allocatable :: spproj_parts(:)
         type(string),     allocatable :: stktab(:)
         type(oris)   :: os_stk
@@ -978,12 +978,12 @@ contains
     logical function prepare_fraction_dose_manifest(params, spproj, pinds, frame_ranges, manifest, rows, halves, message) result(ok)
         use simple_dose_series_manifest, only: dose_series_manifest
         use simple_refine3D_fnames,      only: refine3D_state_halfvol_fname
-        class(parameters), target,   intent(in)    :: params
-        class(sp_project),           intent(inout) :: spproj
-        integer,                     intent(in)    :: pinds(:), frame_ranges(:,:)
-        class(dose_series_manifest), intent(inout) :: manifest
-        integer, allocatable,        intent(out)   :: rows(:), halves(:)
-        type(string),                intent(out)   :: message
+        class(parameters), target,      intent(in)    :: params
+        class(sp_project),              intent(inout) :: spproj
+        integer,                        intent(in)    :: pinds(:), frame_ranges(:,:)
+        class(dose_series_manifest),    intent(inout) :: manifest
+        integer,           allocatable, intent(out)   :: rows(:), halves(:)
+        type(string),                   intent(out)   :: message
         integer,          allocatable :: mic2stk(:), stk2mic(:)
         logical,          allocatable :: contributing(:)
         character(len=:), allocatable :: partition_rows

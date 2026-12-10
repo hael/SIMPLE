@@ -130,7 +130,7 @@ contains
     subroutine state_weights_read_state_file( path, header, weights, flags, status, message )
         class(string),                   intent(in)  :: path
         type(state_weights_file_header), intent(out) :: header
-        real(real32), allocatable,       intent(out) :: weights(:)
+        real(real32),  allocatable,      intent(out) :: weights(:)
         integer(int8), allocatable,      intent(out) :: flags(:)
         integer,                         intent(out) :: status
         character(len=*),                intent(out) :: message

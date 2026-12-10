@@ -79,8 +79,8 @@ contains
         real(sp),              intent(out)   :: dists(nr,nb)
         integer,               intent(out)   :: irots(nr,nb)
         complex(sp), optional, intent(in)    :: banks(:,:,:)
-        logical, optional,     intent(in)    :: l_bank(nb)
-        real(sp), optional,    intent(out)   :: dmins(nr,nb)
+        logical,     optional, intent(in)    :: l_bank(nb)
+        real(sp),    optional, intent(out)   :: dmins(nr,nb)
         real(dp) :: u
         integer  :: ithr, i, i1, ieo, b, j, n1, n2k, r0, nt, ir, iref0, icol
         logical  :: l_banks, l_consec, l_b, l_mins

@@ -119,7 +119,7 @@ contains
         real(sp),             intent(in)    :: x(:,:,:,:), ctf2(:,:), side(n)
         logical,              intent(in)    :: held(n)
         real(sp),             intent(in)    :: dists(self%ncls, n), temps(n), prob_beta, shift_aug_px
-        integer, optional,    intent(in)    :: inpl_cls(:,:)
+        integer,  optional,   intent(in)    :: inpl_cls(:,:)
         real(sp), optional,   intent(in)    :: inpl_rows(:,:,:)
         real(sp), allocatable :: targets(:,:), tq(:,:,:)
         integer,  allocatable :: tqc(:,:)

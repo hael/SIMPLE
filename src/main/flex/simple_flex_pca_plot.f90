@@ -18,10 +18,10 @@ integer, parameter :: DOT    = 2   !< scatter dot edge in pixels
 integer, parameter :: LEGEND = 14  !< legend square edge
 real,    parameter :: PCT    = 0.5 !< percentile clipped at each end
 !> matplotlib tab10
-real, parameter :: TAB10(3,10)  = reshape([ &
+real,    parameter :: TAB10(3,10)  = reshape([ &
     &0.122,0.467,0.706,  1.000,0.498,0.055,  0.173,0.627,0.173,  0.839,0.153,0.157,  0.580,0.404,0.741, &
     &0.549,0.337,0.294,  0.890,0.467,0.761,  0.498,0.498,0.498,  0.737,0.741,0.133,  0.090,0.745,0.812 ], [3,10])
-real, parameter :: GREY_NONE(3) = [0.83, 0.83, 0.83]
+real,    parameter :: GREY_NONE(3) = [0.83, 0.83, 0.83]
 
 contains
 

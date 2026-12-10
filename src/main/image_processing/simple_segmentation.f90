@@ -336,8 +336,8 @@ contains
     subroutine canny( img_in, img_out, thresh, lp )
         class(image),           intent(inout) :: img_in
         class(image), optional, intent(inout) :: img_out
-        real, optional,         intent(in)    :: thresh(2)
-        real, optional,         intent(in)    :: lp(1)
+        real,         optional, intent(in)    :: thresh(2)
+        real,         optional, intent(in)    :: lp(1)
         real, allocatable :: grad(:,:,:), vector(:)
         real    :: tthresh(2),  sigma, m
         integer :: ldim(3)
@@ -536,8 +536,8 @@ contains
     ! of otsu algo for 1D vectors
     subroutine otsu_img( img, thresh, mskrad, positive, tight, tighter )
         class(image),      intent(inout) :: img
-        real, optional,    intent(inout) :: thresh
-        real, optional,    intent(in)    :: mskrad
+        real,    optional, intent(inout) :: thresh
+        real,    optional, intent(in)    :: mskrad
         logical, optional, intent(in)    :: positive ! consider just the positive range (specific for nanoparticles)
         logical, optional, intent(in)    :: tight    ! for generating a tight mask in automasking
         logical, optional, intent(in)    :: tighter  ! for generating a tighter mask

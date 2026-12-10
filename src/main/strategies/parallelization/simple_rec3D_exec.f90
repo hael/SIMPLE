@@ -57,14 +57,14 @@ type :: rec_assemble_bench
     real(dp)                      :: rt_read            = 0._dp, rt_sum = 0._dp, rt_finalize(2) = 0._dp, rt_solve(2) = 0._dp
     real(dp)                      :: rt_prior_resolve   = 0._dp, rt_finish = 0._dp
     real(dp)                      :: rt_fsc             = 0._dp, rt_map_output = 0._dp, rt_nu_filter = 0._dp
-    real(dp)                      :: rt_fsc_correct = 0._dp     !< the iteration's mask-corrected FSC: mask, draw, curves
+    real(dp)                      :: rt_fsc_correct     = 0._dp !< the iteration's mask-corrected FSC: mask, draw, curves
     real(dp)                      :: rt_proj_write      = 0._dp, rt_cleanup = 0._dp, rt_nu_handoff = 0._dp, rt_tot = 0._dp
     real(dp)                      :: rt_half_solve(2,2) = 0._dp !< (even/odd, kind): each half's own solve time
     type(nu_state_filter_timings) :: nu
     integer(int64)                :: final_pair_scratch_bytes = 0_int64
     integer                       :: final_replay_pairs       = 0
     integer(int64)                :: raw_bytes                = 0_int64
-    integer                       :: nraw               = 0, niters(2,2) = 0, nstates_solved = 0, nthr_master = 0, nthr_half = 0
+    integer                       :: nraw = 0, niters(2,2) = 0, nstates_solved = 0, nthr_master = 0, nthr_half = 0
 end type rec_assemble_bench
 
 type :: distributed_half_job
@@ -77,22 +77,22 @@ type :: distributed_half_job
     real(dp)                              :: mass_raw   = 0.0_dp
     logical                               :: l_keep_op  = .false.
     integer                               :: state              = 0, eo = 0, nptcls = 0, niters = 0
-    real(dp)                              :: mass            = 0.0_dp !< applied weight mass of the reduction (nptcls under hard labels)
-    integer                               :: nfrozen         = 0      !< solve3D_addon: contributors of the frozen term added
-    real(dp)                              :: mass_frozen     = 0.0_dp !< solve3D_addon: applied mass of the frozen term added
-    integer                               :: band_shell      = 0      !< the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
+    real(dp)                              :: mass            = 0.0_dp     !< applied weight mass of the reduction (nptcls under hard labels)
+    integer                               :: nfrozen         = 0          !< solve3D_addon: contributors of the frozen term added
+    real(dp)                              :: mass_frozen     = 0.0_dp     !< solve3D_addon: applied mass of the frozen term added
+    integer                               :: band_shell      = 0          !< the pair's FSC=0.143 shell (regularized solve; agreement diagnostic)
     integer                               :: prior_npositive = 0
     character(len=8)                      :: half               = '', solve_kind = ''
     real(dp)                              :: time_reduce        = 0.0_dp, time_finalize = 0.0_dp, time_solve = 0.0_dp
-    real(dp)                              :: time_sum  = 0.0_dp       !< the reduction's slice summation; the rest is read I/O
-    integer(int64)                        :: raw_bytes = 0_int64      !< bench: the raw bytes the reduction read
-    integer                               :: nraw      = 0            !< bench: the raw files the reduction read
+    real(dp)                              :: time_sum  = 0.0_dp           !< the reduction's slice summation; the rest is read I/O
+    integer(int64)                        :: raw_bytes = 0_int64          !< bench: the raw bytes the reduction read
+    integer                               :: nraw      = 0                !< bench: the raw files the reduction read
     real                                  :: prior_positive_min = 0.0, prior_positive_max = 0.0
     real                                  :: prior_to_khat_l1   = 0.0, prior_to_khat_rms = 0.0
-    integer(int64)                        :: prior_digest = 0_int64   !< the digest of the curve the ML prior took
+    integer(int64)                        :: prior_digest       = 0_int64 !< the digest of the curve the ML prior took
     logical                               :: l_ml_solve         = .false., ready = .false., l_concurrent = .false.
-    logical                               :: l_nonzero   = .false.    !< nonzero initial guess: eligible for the cold restart
-    logical                               :: l_atm_solve = .false.    !< the atomicity-prior re-solve: maxits_atm/rtol_atm budget
+    logical                               :: l_nonzero   = .false.        !< nonzero initial guess: eligible for the cold restart
+    logical                               :: l_atm_solve = .false.        !< the atomicity-prior re-solve: maxits_atm/rtol_atm budget
 end type distributed_half_job
 
 ! Each task borrows one prepared job until the master joins both halves.
@@ -300,7 +300,7 @@ contains
         class(cmdline),                    intent(inout) :: cline
         integer,                           intent(in)    :: selected_pinds(:)
         class(state_weight_set), optional, intent(inout) :: wset
-        real, optional,                    intent(in)    :: wtab(:,:) !< caller's weight table, rows of selected_pinds
+        real,                    optional, intent(in)    :: wtab(:,:) !< caller's weight table, rows of selected_pinds
         type(prob_insert_poses), optional, intent(in)    :: extra     !< the weighted insertion's poses (topk > 1)
         integer, allocatable :: half_pinds(:)
         real,    allocatable :: half_w(:)
@@ -373,7 +373,7 @@ contains
         subroutine collect_weighted_state_half( state_here, eo_here, pinds, selected, weights )
             integer,              intent(in)  :: state_here, eo_here, pinds(:)
             integer, allocatable, intent(out) :: selected(:)
-            real, allocatable,    intent(out) :: weights(:)
+            real,    allocatable, intent(out) :: weights(:)
             integer, allocatable :: members(:)
             real,    allocatable :: wmem(:)
             logical, allocatable :: l_half(:)
@@ -454,9 +454,9 @@ contains
         integer,                           intent(in)    :: pinds(:)
         class(reconstructor),              intent(inout) :: recop
         real(timer_int_kind),              intent(inout) :: rt_prep
-        real, optional,                    intent(in)    :: weights(:)
+        real,                    optional, intent(in)    :: weights(:)
         type(prob_insert_poses), optional, intent(in)    :: extra
-        real(timer_int_kind), optional,    intent(inout) :: rt_setup, rt_accum
+        real(timer_int_kind),    optional, intent(inout) :: rt_setup, rt_accum
         type(image), allocatable :: obs(:)
         complex,     allocatable :: y_batch(:,:,:), y_x(:,:,:)
         real,        allocatable :: wbase(:), wts(:)
@@ -534,7 +534,7 @@ contains
         real,                    intent(in)    :: wbase(:), crop_factor
         type(prob_insert_poses), intent(in)    :: extra
         type(oris),              intent(inout) :: entries
-        real, allocatable,       intent(out)   :: wts(:)
+        real,    allocatable,    intent(out)   :: wts(:)
         integer, allocatable,    intent(out)   :: xptcl(:), xfirst(:)
         type(ori) :: o
         integer   :: n, nx, i, k, iloc, ipose, ix
@@ -622,12 +622,12 @@ contains
         use simple_postprocess_strategy, only: write_state_display
         use simple_vol_pproc_policy,     only: remove_display_products, state_envelope_fname
         use simple_refine3D_fnames,      only: SPHERE_AVG_SUFFIX, refine3D_nu_envmask_fname
-        type(parameters), target,           intent(inout) :: params
+        type(parameters),         target,   intent(inout) :: params
         type(builder),                      intent(inout) :: build
         class(cmdline),                     intent(inout) :: cline
-        real, optional,                     intent(out)   :: nu_align_lps(:)
+        real,                     optional, intent(out)   :: nu_align_lps(:)
         type(rec_assemble_bench), optional, intent(inout) :: bench
-        logical, optional,                  intent(in)    :: refinement
+        logical,                  optional, intent(in)    :: refinement
         logical,                            intent(in)    :: deliver_display
         real,                       allocatable :: fsc(:), fsc_base(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
         real,                       allocatable :: realized_fractions(:), update_weights(:), chain_weights(:), current_scales(:)
@@ -1980,7 +1980,7 @@ contains
             character(len=*),      intent(in)    :: solve_kind
             type(image),           intent(inout) :: even, odd
             integer,               intent(out)   :: n_even_here, n_odd_here
-            real, optional,        intent(in)    :: fsc_prior(:)
+            real,        optional, intent(in)    :: fsc_prior(:)
             type(image), optional, intent(in)    :: warm_even, warm_odd
             type(image), optional, intent(inout) :: atm_even, atm_odd !< atm_prior=yes: the prior'd pair
             type(image)             :: sphere_even, sphere_odd
@@ -2124,7 +2124,7 @@ contains
             integer,                    intent(in)    :: state_here, eo_here
             character(len=*),           intent(in)    :: half, solve_kind
             type(distributed_half_job), intent(inout) :: job
-            real, optional,             intent(in)    :: fsc_prior(:)
+            real,        optional,      intent(in)    :: fsc_prior(:)
             type(image), optional,      intent(in)    :: warm_start
             integer(timer_int_kind) :: t_bench_half
             job%state = state_here
@@ -2581,9 +2581,9 @@ contains
             real,                     intent(in) :: history(:)
             real(dp),                 intent(in) :: reduce_time, finalize_time, solve_time
             real,                     intent(in) :: data_scale, lambda_eff
-            integer, optional,        intent(in) :: prior_npositive
-            real, optional,           intent(in) :: prior_positive_min, prior_positive_max
-            real, optional,           intent(in) :: prior_to_khat_l1, prior_to_khat_rms
+            integer,        optional, intent(in) :: prior_npositive
+            real,           optional, intent(in) :: prior_positive_min, prior_positive_max
+            real,           optional, intent(in) :: prior_to_khat_l1, prior_to_khat_rms
             type(reconstructor),      intent(in) :: recop
             integer(int64), optional, intent(in) :: prior_digest
             type(string) :: fname
@@ -2754,10 +2754,10 @@ contains
         integer,                    intent(in) :: state
         character(len=*),           intent(in) :: execution_mode
         real(dp),                   intent(in) :: map_time, fsc_time
-        real(dp), optional,         intent(in) :: nu_filter_time
+        real(dp),         optional, intent(in) :: nu_filter_time
         character(len=*), optional, intent(in) :: fsc_mask
-        real, optional,             intent(in) :: raw_res0143, res0143
-        real(dp), optional,         intent(in) :: correction_time
+        real,             optional, intent(in) :: raw_res0143, res0143
+        real(dp),         optional, intent(in) :: correction_time
         type(string) :: fname
         integer      :: funit
         fname = 'reconstruct3D_rec_state'//int2str_pad(state,2)//'_output_diagnostics.txt'
@@ -2931,7 +2931,7 @@ contains
     subroutine filter_rec_nonuniform_maps( params, build, nu_align_lps, write )
         type(parameters),  intent(in)    :: params
         type(builder),     intent(inout) :: build
-        real, optional,    intent(in)    :: nu_align_lps(:)
+        real,    optional, intent(in)    :: nu_align_lps(:)
         logical, optional, intent(in)    :: write !< write the particle field to the project file{.true.}
         integer, allocatable :: state_pops(:), rep_rows(:), smp_rows(:), rec_rows(:)
         logical, allocatable :: l_included(:)

@@ -284,10 +284,10 @@ contains
     !=====================
 
     subroutine get_ref_char(self, key, p, found)
-        class(vrefhash),   intent(in)  :: self
-        character(len=*),  intent(in)  :: key
-        class(*), pointer, intent(out) :: p
-        logical, optional, intent(out) :: found
+        class(vrefhash),    intent(in)  :: self
+        character(len=*),   intent(in)  :: key
+        class(*), pointer,  intent(out) :: p
+        logical,  optional, intent(out) :: found
         character(len=:),    allocatable :: k
         type(vrefhash_node), pointer     :: prev, cur
         integer :: b
@@ -304,10 +304,10 @@ contains
     end subroutine get_ref_char
 
     subroutine get_ref_str(self, key, p, found)
-        class(vrefhash),   intent(in)  :: self
-        class(string),     intent(in)  :: key
-        class(*), pointer, intent(out) :: p
-        logical, optional, intent(out) :: found
+        class(vrefhash),    intent(in)  :: self
+        class(string),      intent(in)  :: key
+        class(*), pointer,  intent(out) :: p
+        logical,  optional, intent(out) :: found
         character(len=:),    allocatable :: k
         type(vrefhash_node), pointer     :: prev, cur
         integer :: b

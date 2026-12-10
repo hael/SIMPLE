@@ -83,7 +83,7 @@ contains
     !> Polar pass: the noise table is shared with the polar calculator.
     subroutine new_pftc( self, params, pftc, binfname, box )
         class(euclid_sigma2), target, intent(inout) :: self
-        class(parameters), target,    intent(in)    :: params
+        class(parameters),    target, intent(in)    :: params
         class(polarft_calc),          intent(inout) :: pftc
         class(string),                intent(in)    :: binfname
         integer,                      intent(in)    :: box
@@ -95,7 +95,7 @@ contains
     !! uses them alone; the polar constructor shares them with the calculator.
     subroutine new_cart( self, params, binfname, box )
         class(euclid_sigma2), target, intent(inout) :: self
-        class(parameters), target,    intent(in)    :: params
+        class(parameters),    target, intent(in)    :: params
         class(string),                intent(in)    :: binfname
         integer,                      intent(in)    :: box
 

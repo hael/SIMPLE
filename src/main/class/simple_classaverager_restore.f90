@@ -33,7 +33,7 @@ contains
     !>  \brief  Constructor
     module subroutine cavger_new( params, build )
         class(parameters), target, intent(inout) :: params
-        class(builder), target,    intent(inout) :: build
+        class(builder),    target, intent(inout) :: build
         p_ptr => params
         b_ptr => build
         call cavger_kill
@@ -227,8 +227,8 @@ contains
         integer,            intent(in)    :: nptcls
         class(image),       intent(inout) :: ptcl_imgs(nptcls)
         real(dp), optional, intent(inout) :: ts_sum, wall_region
-        integer, optional,  intent(in)    :: ent_n(:)
-        real, optional,     intent(in)    :: ent_e3(:,:), ent_w(:,:)
+        integer,  optional, intent(in)    :: ent_n(:)
+        real,     optional, intent(in)    :: ent_e3(:,:), ent_w(:,:)
         type(fplane_type), allocatable :: fplanes(:)
         integer,           allocatable :: bfirst(:), border(:), tasks(:)
         real(dp),          allocatable :: ts_thr(:)
@@ -958,19 +958,19 @@ contains
         use simple_sp_project,      only: sp_project
         use simple_matcher_ptcl_io, only: ptcl_read_session, prepimgbatch, killimgbatch
         use simple_memoize_ft_maps
-        class(parameters), target,          intent(in)    :: params
-        class(builder), target,             intent(inout) :: build
-        class(sp_project),                  intent(inout) :: spproj
-        character(len=*),                   intent(in)    :: oritype
-        integer,                            intent(in)    :: icls
-        type(image), allocatable,           intent(inout) :: timgs(:)
-        integer, allocatable,               intent(inout) :: pinds(:)
-        logical, optional,                  intent(in)    :: phflip
-        type(image), optional,              intent(inout) :: cavg
-        type(image), optional, allocatable, intent(inout) :: imgs_ori(:)
-        integer, optional,                  intent(in)    :: pinds_in(:)
-        logical, optional,                  intent(in)    :: keep_ft  !< return the class-frame Fourier planes (no ifft, no gridding correction)
-        type(image), optional,              intent(inout) :: gridcorr !< the gridding-correction image, for the caller
+        class(parameters), target,                intent(in)    :: params
+        class(builder),    target,                intent(inout) :: build
+        class(sp_project),                        intent(inout) :: spproj
+        character(len=*),                         intent(in)    :: oritype
+        integer,                                  intent(in)    :: icls
+        type(image),       allocatable,           intent(inout) :: timgs(:)
+        integer,           allocatable,           intent(inout) :: pinds(:)
+        logical,           optional,              intent(in)    :: phflip
+        type(image),       optional,              intent(inout) :: cavg
+        type(image),       optional, allocatable, intent(inout) :: imgs_ori(:)
+        integer,           optional,              intent(in)    :: pinds_in(:)
+        logical,           optional,              intent(in)    :: keep_ft  !< return the class-frame Fourier planes (no ifft, no gridding correction)
+        type(image),       optional,              intent(inout) :: gridcorr !< the gridding-correction image, for the caller
         class(oris), pointer     :: pos
         type(image), allocatable :: img(:)
         real,        allocatable :: kbw(:,:)

@@ -147,7 +147,7 @@ contains
     subroutine bind( self, params, build )
         class(strategy3D_cont),    intent(inout) :: self
         class(parameters), target, intent(in)    :: params
-        class(builder), target,    intent(in)    :: build
+        class(builder),    target, intent(in)    :: build
         self%p_ptr => params
         self%b_ptr => build
     end subroutine bind

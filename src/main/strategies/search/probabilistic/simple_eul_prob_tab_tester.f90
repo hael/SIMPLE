@@ -2550,12 +2550,12 @@ contains
     !! shift on about one entry in ten, a seed per particle; the point group and the direction space as the
     !! assignment needs them (the weighted insertion measures its candidates' poses in the direction space)
     subroutine make_dense_rows( params, build, nspace, nstates, nptcls, rows, shifts, refined, seeds )
-        class(parameters), allocatable, target, intent(inout) :: params
-        class(builder), allocatable, target,    intent(inout) :: build
-        integer,                                intent(in)    :: nspace, nstates, nptcls
-        type(prob_dense_entry), allocatable,    intent(out)   :: rows(:,:)
-        real, allocatable,                      intent(out)   :: shifts(:,:,:), seeds(:,:)
-        logical, allocatable,                   intent(out)   :: refined(:,:)
+        class(parameters),      allocatable, target, intent(inout) :: params
+        class(builder),         allocatable, target, intent(inout) :: build
+        integer,                                     intent(in)    :: nspace, nstates, nptcls
+        type(prob_dense_entry), allocatable,         intent(out)   :: rows(:,:)
+        real,                   allocatable,         intent(out)   :: shifts(:,:,:), seeds(:,:)
+        logical,                allocatable,         intent(out)   :: refined(:,:)
         integer :: nrefs, i, ri
         nrefs = nspace * nstates
         allocate(params, build)

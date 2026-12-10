@@ -234,9 +234,9 @@ contains
     subroutine test_fitted_model_projector()
         class(rec_atomic_prior), allocatable :: p1, p2, p3, p4
         real,                    allocatable :: pos(:,:), supp(:,:,:), q(:), q2(:), inten(:), inten2(:), b(:), b2(:)
-        real, allocatable :: model(:,:,:), pmodel(:,:,:), probe(:,:,:), pp1(:,:,:), pp2(:,:,:), pp3(:,:,:), pp4(:,:,:),&
+        real,                    allocatable :: model(:,:,:), pmodel(:,:,:), probe(:,:,:), pp1(:,:,:), pp2(:,:,:), pp3(:,:,:), pp4(:,:,:),&
             &amodel(:,:,:)
-        real(dp), allocatable :: coeff(:)
+        real(dp),                allocatable :: coeff(:)
         type(rec_atomic_prior_stats) :: stats
         real(dp)                     :: err_model, err_q, err_i, err_b, err_null
         integer                      :: i
@@ -489,7 +489,7 @@ contains
     subroutine new_fixture_reconstructor( kind, recop, pos, c_true )
         character(len=*),      intent(in)    :: kind
         class(reconstructor),  intent(inout) :: recop
-        real, allocatable,     intent(out)   :: pos(:,:)
+        real,     allocatable, intent(out)   :: pos(:,:)
         real(dp), allocatable, intent(out)   :: c_true(:)
         complex, allocatable :: planes(:,:,:)
         type(oris)  :: os

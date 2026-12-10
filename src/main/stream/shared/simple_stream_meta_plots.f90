@@ -102,7 +102,7 @@ contains
     subroutine recent_shifts_by_optics_group( os_mic, os_optics, max_points, xshifts, yshifts, npoints )
         class(oris),          intent(in)  :: os_mic, os_optics
         integer,              intent(in)  :: max_points
-        real, allocatable,    intent(out) :: xshifts(:,:), yshifts(:,:)
+        real,    allocatable, intent(out) :: xshifts(:,:), yshifts(:,:)
         integer, allocatable, intent(out) :: npoints(:)
         integer, allocatable :: ogids(:)
         integer :: ngroups, igroup, imic

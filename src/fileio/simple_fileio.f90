@@ -83,17 +83,17 @@ contains
 
     subroutine fopen(funit, file, status, action, iostat, access, form, recl, async, pad,&
         &decimal, round, delim, blank, convert, iomsg, position, errmsg)
-        integer,           intent(inout) :: funit
-        class(string),     intent(in)    :: file
-        integer, optional, intent(inout) :: iostat
-        integer, optional, intent(inout) :: recl
-        character(len=*), optional, intent(in) :: status, access, async, action, &
+        integer,                    intent(inout) :: funit
+        class(string),              intent(in)    :: file
+        integer,          optional, intent(inout) :: iostat
+        integer,          optional, intent(inout) :: recl
+        character(len=*), optional, intent(in)    :: status, access, async, action, &
             &blank, pad, form, decimal, round, delim, convert, iomsg, position, errmsg
         integer                           :: iostat_this,  recl_this
         character(len=STDLEN)             :: iomsg_this
         character(len=XLONGSTRLEN)        :: filename_static
         character(len=XLONGSTRLEN+STDLEN) :: message_this
-        character(len=30) :: async_this, access_this, action_this, status_this,&
+        character(len=30)                 :: async_this, access_this, action_this, status_this,&
             &blank_this, pad_this, decimal_this, delim_this, form_this, round_this,&
             &position_this, errmsg_this
         ! check to see if file is empty
@@ -687,7 +687,7 @@ contains
     function make_filenames( body, n, ext, numlen, suffix ) result( names )
         character(len=*),           intent(in) :: body, ext
         integer,                    intent(in) :: n
-        integer, optional,          intent(in) :: numlen
+        integer,          optional, intent(in) :: numlen
         character(len=*), optional, intent(in) :: suffix
         type(string), allocatable :: names(:)
         integer :: nnumlen, i
@@ -743,7 +743,7 @@ contains
         character(len=*),           intent(in) :: body   !< input filename body
         integer,                    intent(in) :: n      !< total num for del, formatted as body[n].ext
         character(len=*), optional, intent(in) :: ext    !< input filename extension
-        integer, optional,          intent(in) :: numlen !< number length
+        integer,          optional, intent(in) :: numlen !< number length
         character(len=*), optional, intent(in) :: suffix !< file suffix
         type(string), allocatable :: names(:)
         integer :: ifile

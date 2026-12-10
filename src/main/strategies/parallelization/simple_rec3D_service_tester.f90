@@ -253,9 +253,9 @@ contains
         use simple_sigma2_bootstrap,    only: ensure_sigma2_for_iteration
         character(len=*), intent(in) :: mode
         logical,          intent(in) :: ml, nu
-        integer, parameter :: BOX  = 32
-        real,    parameter :: SMPD = FLEX_PHANTOM_SMPD*FLEX_PHANTOM_BOX/BOX
-        character(len=12), parameter :: KEYS(*) = [character(len=12) :: 'automsk','objfun','state','box_crop','maxits_rec', &
+        integer,           parameter   :: BOX  = 32
+        real,              parameter   :: SMPD = FLEX_PHANTOM_SMPD*FLEX_PHANTOM_BOX/BOX
+        character(len=12), parameter   :: KEYS(*) = [character(len=12) :: 'automsk','objfun','state','box_crop','maxits_rec', &
             &'ml_reg','filt_mode']
         character(len=*),  parameter   :: SUFFIX(2) = [character(len=11) :: '_even_unfil','_odd_unfil']
         class(image),      allocatable :: even,odd
@@ -382,9 +382,9 @@ contains
         use simple_sigma2_bootstrap,       only: ensure_sigma2_for_iteration
         use, intrinsic :: iso_fortran_env, only: int64
         logical, intent(in) :: ml
-        integer, parameter :: BOX = 32, LAGGED_ITER = 3, BOOT_ITER = 4
-        real,    parameter :: SMPD = FLEX_PHANTOM_SMPD*FLEX_PHANTOM_BOX/BOX
-        character(len=12), parameter :: KEYS(*) = [character(len=12) :: 'automsk','objfun','state','box_crop', &
+        integer,           parameter   :: BOX = 32, LAGGED_ITER = 3, BOOT_ITER = 4
+        real,              parameter   :: SMPD = FLEX_PHANTOM_SMPD*FLEX_PHANTOM_BOX/BOX
+        character(len=12), parameter   :: KEYS(*) = [character(len=12) :: 'automsk','objfun','state','box_crop', &
             &'maxits_rec','ml_reg','filt_mode']
         class(image),      allocatable :: even, odd, window
         class(image_msk),  allocatable :: envelope
@@ -708,7 +708,7 @@ contains
         use simple_syslib,              only: simple_getcwd
         use simple_string_utils,        only: int2str
         !$ use omp_lib,                 only: omp_set_num_threads
-        character(len=12), parameter :: KEYS(*) = [character(len=12) :: 'automsk','objfun','box_crop','ml_reg', &
+        character(len=12), parameter   :: KEYS(*) = [character(len=12) :: 'automsk','objfun','box_crop','ml_reg', &
             &'filt_mode','sphere_fsc','which_iter']
         integer,           parameter   :: STAGE_BOX = FLEX_PHANTOM_BOX / 2
         class(parameters), allocatable :: params
@@ -1249,10 +1249,10 @@ contains
         use simple_defs_solve3D,   only: FINAL_FSC_SUFFIX
         integer, intent(in) :: box
         real,    intent(in) :: smpd
-        class(image), allocatable :: vol
-        character(len=28), parameter :: faults(4) = [character(len=28) :: 'invalid mask digest', &
+        class(image),      allocatable :: vol
+        character(len=28), parameter   :: faults(4) = [character(len=28) :: 'invalid mask digest', &
             &'truncated shell table', 'missing FSC in a shell row', 'swapped masked, unmasked']
-        real, allocatable :: voxels(:,:,:)
+        real,              allocatable :: voxels(:,:,:)
         type(string)       :: report, mask
         character(len=512) :: line, swapped
         integer            :: original, pending, status, trial, t(5)

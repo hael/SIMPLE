@@ -234,9 +234,9 @@ contains
         integer,                    intent(out)   :: ncls
         real,                       intent(out)   :: smpd
         character(len=*), optional, intent(in)    :: imgkind
-        logical, optional,          intent(in)    :: fail
-        integer, optional,          intent(inout) :: out_ind
-        real, optional,             intent(inout) :: box
+        logical,          optional, intent(in)    :: fail
+        integer,          optional, intent(inout) :: out_ind
+        real,             optional, intent(inout) :: box
         type(string) :: ikind, iimgkind, stkpath
         integer      :: n_os_out, ind, i, cnt
         logical      :: fail_here

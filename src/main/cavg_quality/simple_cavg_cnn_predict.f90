@@ -88,7 +88,7 @@ contains
         integer,               intent(in)  :: ncls
         real,                  intent(in)  :: smpd
         real(dp), allocatable, intent(out) :: pclass(:,:)
-        logical, allocatable,  intent(out) :: empty(:)
+        logical,  allocatable, intent(out) :: empty(:)
         real,                  intent(out) :: smpd_net
         type(image), allocatable :: avgs(:), evens(:), odds(:)
         real(sp),    allocatable :: raw(:,:,:,:), x(:,:,:,:), r(:,:,:)

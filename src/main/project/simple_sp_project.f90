@@ -201,10 +201,10 @@ interface
     ! CORE
 
     module subroutine new_seg_with_ptr( self, n, oritype, os_ptr )
-        class(sp_project), target, intent(inout) :: self
-        integer,                   intent(in)    :: n
-        character(len=*),          intent(in)    :: oritype
-        class(oris), pointer,      intent(inout) :: os_ptr
+        class(sp_project), target,  intent(inout) :: self
+        integer,                    intent(in)    :: n
+        character(len=*),           intent(in)    :: oritype
+        class(oris),       pointer, intent(inout) :: os_ptr
     end subroutine new_seg_with_ptr
 
     module subroutine kill( self )
@@ -300,9 +300,9 @@ interface
     ! CORE - getters/setters
 
     module subroutine ptr2oritype( self, oritype, os_ptr )
-        class(sp_project), target, intent(inout) :: self
-        character(len=*),          intent(in)    :: oritype
-        class(oris), pointer,      intent(inout) :: os_ptr
+        class(sp_project), target,  intent(inout) :: self
+        character(len=*),           intent(in)    :: oritype
+        class(oris),       pointer, intent(inout) :: os_ptr
     end subroutine ptr2oritype
 
     module real function get_smpd( self )
@@ -310,16 +310,16 @@ interface
     end function get_smpd
 
     module function get_ctfflag( self, oritype, iptcl )result( ctfflag )
-        class(sp_project), target, intent(inout) :: self
-        character(len=*),          intent(in)    :: oritype
-        integer, optional,         intent(in)    :: iptcl
+        class(sp_project), target,   intent(inout) :: self
+        character(len=*),            intent(in)    :: oritype
+        integer,           optional, intent(in)    :: iptcl
         character(len=STDLEN) :: ctfflag
     end function get_ctfflag
 
     module integer(kind(ENUM_CTFFLAG)) function get_ctfflag_type( self, oritype, iptcl )    
-        class(sp_project), target, intent(inout) :: self
-        character(len=*),          intent(in)    :: oritype
-        integer, optional,         intent(in)    :: iptcl
+        class(sp_project), target,   intent(inout) :: self
+        character(len=*),            intent(in)    :: oritype
+        integer,           optional, intent(in)    :: iptcl
     end function get_ctfflag_type
 
     module function get_ctfparams( self, oritype, iptcl ) result( ctfvars )
@@ -363,11 +363,11 @@ interface
     end subroutine add_single_movie
 
     module subroutine add_movies( self, movies_array, ctfvars, singleframe, verbose )
-        class(sp_project), target, intent(inout) :: self
-        type(string),              intent(in)    :: movies_array(:)
-        type(ctfparams),           intent(in)    :: ctfvars
-        logical, optional,         intent(in)    :: singleframe
-        logical, optional,         intent(in)    :: verbose
+        class(sp_project), target,   intent(inout) :: self
+        type(string),                intent(in)    :: movies_array(:)
+        type(ctfparams),             intent(in)    :: ctfvars
+        logical,           optional, intent(in)    :: singleframe
+        logical,           optional, intent(in)    :: verbose
     end subroutine add_movies
 
     module subroutine add_intgs( self, intgs_array, os, ctfvars )
@@ -396,7 +396,7 @@ interface
     module subroutine get_mics_table( self, micstab, orimap)
         class(sp_project),         intent(inout) :: self
         type(string), allocatable, intent(out)   :: micstab(:)
-        integer, allocatable,      intent(out)   :: orimap(:)
+        integer,      allocatable, intent(out)   :: orimap(:)
     end subroutine get_mics_table
 
     module function get_micparams( self, imic ) result( ctfvars )
@@ -687,8 +687,8 @@ interface
         class(string),              intent(in)    :: stk
         real,                       intent(in)    :: smpd
         character(len=*), optional, intent(in)    :: imgkind
-        logical, optional,          intent(in)    :: clspath
-        real, optional,             intent(in)    :: mskdiam
+        logical,          optional, intent(in)    :: clspath
+        real,             optional, intent(in)    :: mskdiam
     end subroutine add_cavgs2os_out
 
     module subroutine add_frcs2os_out( self, frc, which_imgkind )
@@ -719,7 +719,7 @@ interface
         real,              intent(in)    :: smpd
         integer,           intent(in)    :: state
         integer, optional, intent(in)    :: box, pop
-        real, optional,    intent(in)    :: mass, ess
+        real,    optional, intent(in)    :: mass, ess
     end subroutine add_vol2os_out
 
     module subroutine add_entry2os_out( self, which_imgkind, ind )
@@ -765,9 +765,9 @@ interface
         integer,                    intent(out)   :: ncls
         real,                       intent(out)   :: smpd
         character(len=*), optional, intent(in)    :: imgkind
-        logical, optional,          intent(in)    :: fail
-        integer, optional,          intent(inout) :: out_ind
-        real, optional,             intent(inout) :: box
+        logical,          optional, intent(in)    :: fail
+        integer,          optional, intent(inout) :: out_ind
+        real,             optional, intent(inout) :: box
     end subroutine get_cavgs_stk
 
     module subroutine get_vol( self, imgkind, state, vol_fname, smpd, box )
@@ -863,8 +863,8 @@ interface
         character(len=*),           intent(in)    :: oritype
         class(string),              intent(in)    :: projfile
         character(len=*), optional, intent(in)    :: sort_key, sort_asc, hist, plot_key
-        integer, optional,          intent(in)    :: fromto(2), nran
-        logical, optional,          intent(in)    :: boxes
+        integer,          optional, intent(in)    :: fromto(2), nran
+        logical,          optional, intent(in)    :: boxes
     end subroutine print_segment_json
 
     ! I/O - Readers
@@ -910,7 +910,7 @@ interface
         class(sp_project),                  intent(inout) :: self
         class(string),                      intent(in)    :: fname
         type(binoris_seginfo), allocatable, intent(out)   :: seginfos(:)
-        integer, allocatable,               intent(out)   :: seginds(:)
+        integer,               allocatable, intent(out)   :: seginds(:)
     end subroutine read_segments_info
 
     module subroutine read_data_info( self, fname, nmics, nstks, nptcls )
@@ -923,10 +923,10 @@ interface
 
     module subroutine write( self, fname, fromto, isegment, tempfile )
         class(sp_project),                    intent(inout) :: self
-        class(string), optional,              intent(in)    :: fname
-        integer, optional,                    intent(in)    :: fromto(2)
+        class(string),              optional, intent(in)    :: fname
+        integer,                    optional, intent(in)    :: fromto(2)
         integer(kind(ENUM_ORISEG)), optional, intent(in)    :: isegment
-        logical, optional,                    intent(in)    :: tempfile
+        logical,                    optional, intent(in)    :: tempfile
     end subroutine write
 
     module subroutine clear_segment_inside( self, oritype, fname )
@@ -939,7 +939,7 @@ interface
         class(sp_project),       intent(inout) :: self
         character(len=*),        intent(in)    :: oritype
         class(string), optional, intent(in)    :: fname
-        integer, optional,       intent(in)    :: fromto(2)
+        integer,       optional, intent(in)    :: fromto(2)
     end subroutine write_segment_inside
 
     module subroutine write_non_data_segments( self, fname )
@@ -962,13 +962,13 @@ interface
     module subroutine write_mics_star( self, fname, optics_offset )
         class(sp_project),       intent(inout) :: self
         class(string), optional, intent(in)    :: fname
-        integer, optional,       intent(in)    :: optics_offset
+        integer,       optional, intent(in)    :: optics_offset
     end subroutine write_mics_star
 
     module subroutine write_ptcl2D_star( self, fname, optics_offset )
         class(sp_project),       intent(inout) :: self
         class(string), optional, intent(in)    :: fname
-        integer, optional,       intent(in)    :: optics_offset
+        integer,       optional, intent(in)    :: optics_offset
     end subroutine write_ptcl2D_star
 
     module subroutine write_optics_map( self, fname_prefix )

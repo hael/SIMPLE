@@ -140,7 +140,7 @@ end type dw_set
 type :: hhcnn_profile
     integer(int64) :: nsteps  = 0, nsamples_train = 0, nsamples_eval = 0
     integer(int64) :: nchunks = 0, nslots = 0
-    integer        :: nthr = 0 !< the team of the last step
+    integer        :: nthr    = 0 !< the team of the last step
     real(dp)       :: rt_grad = 0.d0, rt_step = 0.d0, rt_eval = 0.d0
 end type hhcnn_profile
 
@@ -1040,7 +1040,7 @@ contains
         integer,            intent(in)    :: isample
         real(dp),           intent(out)   :: loss_rot
         real(sp), optional, intent(in)    :: tq(:,:)
-        integer, optional,  intent(in)    :: tqc(:)
+        integer,  optional, intent(in)    :: tqc(:)
         integer  :: cout, kb, part, p, n, kk, c, m, ic, r, nb, j, k, nl, ldt, jc, side
         real(sp) :: ds, inv_n, fr, fi
         real(dp) :: acc, dsc
@@ -1291,7 +1291,7 @@ contains
         real(dp),           intent(out)   :: loss
         integer,            intent(in)    :: isample
         real(sp), optional, intent(in)    :: tq(:,:)
-        integer, optional,  intent(in)    :: tqc(:)
+        integer,  optional, intent(in)    :: tqc(:)
         real(sp) :: s_norm(self%conv(1)%cout, self%nk), ysum(self%conv(1)%cout), wsum, gterm, gbar(-1:1)
         real(dp) :: loss_rot
         integer  :: b, cin, cout, nkin, nkout, npos, c, k, p, kk, ik, ia, r, q0, q1, pp0, kk0, pa0
@@ -1395,7 +1395,7 @@ contains
         integer,            intent(in)    :: ic, ithr, i0, i1
         real(sp),           intent(in)    :: x(self%pftsz, self%nk, 2, *), g(self%nk, *), side(*), t(self%nclasses, *)
         real(sp), optional, intent(in)    :: tq(:,:,:)
-        integer, optional,  intent(in)    :: tqc(:,:)
+        integer,  optional, intent(in)    :: tqc(:,:)
         real(dp) :: loss
         integer  :: i
         call self%zero_grad(self%gchunk(ic))
@@ -1421,7 +1421,7 @@ contains
         real(sp),           intent(in)    :: lr, wd
         real(sp),           intent(out)   :: loss_mean, frac_mode
         real(sp), optional, intent(in)    :: tq(:,:,:)
-        integer, optional,  intent(in)    :: tqc(:,:)
+        integer,  optional, intent(in)    :: tqc(:,:)
         integer                 :: nchunks, ic, ithr, i0, i1, nthr, csz
         integer(timer_int_kind) :: t0
         if( present(tq) )then

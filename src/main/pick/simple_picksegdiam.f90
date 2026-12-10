@@ -42,7 +42,7 @@ contains
         character(len=*),        intent(in)    :: pcontrast
         class(string), optional, intent(in)    :: denfname, topofname, binfname
         class(string), optional, intent(in)    :: thumbfname !< thumbnail of the denoised micrograph (particles black)
-        logical, optional,       intent(out)   :: empty
+        logical,       optional, intent(out)   :: empty
         integer, allocatable :: cc_imat(:,:,:), cc_imat_copy(:,:,:)
         logical, allocatable :: picking_mask(:,:)
         type(image)     :: mic_raw, mic_den
@@ -185,7 +185,7 @@ contains
         real,                    intent(in)    :: moldiams(:)
         character(len=*),        intent(in)    :: pcontrast
         class(string), optional, intent(in)    :: denfname, topofname, binfname
-        logical, optional,       intent(out)   :: empty
+        logical,       optional, intent(out)   :: empty
         integer, allocatable :: cc_imat(:,:,:), cc_imat_copy(:,:,:)
         logical, allocatable :: picking_mask(:,:)
         type(image)     :: mic_raw, mic_den

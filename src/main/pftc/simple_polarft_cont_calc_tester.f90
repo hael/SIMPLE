@@ -29,41 +29,41 @@ real,             parameter :: LP_LOW       = 8.
 real,             parameter :: LP_FULL      = 2.7
 character(len=*), parameter :: PHANTOM_FILE = 'polarft_cont_phantom.mrc'
 integer,          parameter :: NBLOBS       = 4
-real, parameter :: CTRS(3,NBLOBS) = reshape([&
+real,             parameter :: CTRS(3,NBLOBS) = reshape([&
     &-9.0, -5.0,  3.0, &
     & 7.0,  8.0, -5.0, &
     & 0.0,-10.0, -8.0, &
     & 5.0, -3.0, 10.0], [3,NBLOBS])
-real,    parameter :: SIGMAS(NBLOBS) = [3.5, 4.0, 3.0, 3.8]
-real,    parameter :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
+real,             parameter :: SIGMAS(NBLOBS) = [3.5, 4.0, 3.0, 3.8]
+real,             parameter :: AMPS(NBLOBS)   = [1.0, 0.8, 0.6, 0.5]
 ! T1/T2 (frozen): the 20 directions of the nspace=20 spiral, the judged
 ! shells 2-17, and the KB bank's per-shell relative RMS errors of the section and of its normal derivative; floor 2x KB
-integer, parameter :: NSPACE_T12     = 20
-integer, parameter :: KJUDGE(2)      = [2, 17]
-real(dp), parameter :: KB_SECT_ERR(2:17) = [5.0326d-02, 6.7328d-02, 5.4585d-02, 4.9003d-02, 5.2065d-02, &
+integer,          parameter :: NSPACE_T12     = 20
+integer,          parameter :: KJUDGE(2)      = [2, 17]
+real(dp),         parameter :: KB_SECT_ERR(2:17) = [5.0326d-02, 6.7328d-02, 5.4585d-02, 4.9003d-02, 5.2065d-02, &
     &5.5024d-02, 5.7793d-02, 5.5900d-02, 5.4462d-02, 5.9976d-02, 6.4599d-02, 6.2582d-02, 6.3757d-02, 6.9081d-02, &
     &7.3676d-02, 7.9389d-02]
-real(dp), parameter :: KB_DNV_ERR(2:17)  = [1.2680d-01, 9.8836d-02, 9.3614d-02, 9.8526d-02, 9.7769d-02, &
+real(dp),         parameter :: KB_DNV_ERR(2:17)  = [1.2680d-01, 9.8836d-02, 9.3614d-02, 9.8526d-02, 9.7769d-02, &
     &1.0279d-01, 1.0630d-01, 9.7726d-02, 1.0088d-01, 1.1254d-01, 1.0753d-01, 1.0549d-01, 1.0019d-01, 1.0729d-01, &
     &1.1706d-01, 1.1582d-01]
-real(dp), parameter :: FLOOR_FACTOR      = 2.d0
+real(dp),         parameter :: FLOOR_FACTOR      = 2.d0
 ! Baseline reproduction includes one single-precision epsilon of the strongest judged shell's RMS.
-real(dp), parameter :: KB_REPRO_RTOL     = 1.d-3
-real(dp), parameter :: KB_REPRO_ATOL     = real(epsilon(1.0_sp), dp)
+real(dp),         parameter :: KB_REPRO_RTOL     = 1.d-3
+real(dp),         parameter :: KB_REPRO_ATOL     = real(epsilon(1.0_sp), dp)
 ! the central-difference constants of simple_pftc_inplane_tester (T4 names them)
-real(dp), parameter :: FD_STEP           = 1.d-3
-real(dp), parameter :: GRAD_FD_RTOL      = 1.d-2
-real(dp), parameter :: GRAD_FD_AFLOOR    = 3.d-3
-real(dp), parameter :: PROBE_SHIFTS(2,3) = reshape([0.d0,0.d0, 1.7d0,-2.3d0, -0.6d0,0.4d0], [2,3])
-real(dp), parameter :: PROBE_ROTOFFS(4)  = [0.37d0, -1.42d0, 0.5d0, 1.93d0]
+real(dp),         parameter :: FD_STEP           = 1.d-3
+real(dp),         parameter :: GRAD_FD_RTOL      = 1.d-2
+real(dp),         parameter :: GRAD_FD_AFLOOR    = 3.d-3
+real(dp),         parameter :: PROBE_SHIFTS(2,3) = reshape([0.d0,0.d0, 1.7d0,-2.3d0, -0.6d0,0.4d0], [2,3])
+real(dp),         parameter :: PROBE_ROTOFFS(4)  = [0.37d0, -1.42d0, 0.5d0, 1.93d0]
 ! T4's truth pose: the drawn reference, the tilts (rad), a grid rotation index and a shift (px); the probes' tilt offset
-real,     parameter :: REF_EULER(3)      = [47., 63., 0.]
-real(dp), parameter :: TRUTH_TILT(2)     = [0.06d0, -0.04d0]
-integer,  parameter :: TRUTH_IROT        = 11
-real(dp), parameter :: TRUTH_SH(2)       = [1.4d0, -0.6d0]
-real(dp), parameter :: PROBE_DTILT(2)    = [0.025d0, -0.03d0]
+real,             parameter :: REF_EULER(3)      = [47., 63., 0.]
+real(dp),         parameter :: TRUTH_TILT(2)     = [0.06d0, -0.04d0]
+integer,          parameter :: TRUTH_IROT        = 11
+real(dp),         parameter :: TRUTH_SH(2)       = [1.4d0, -0.6d0]
+real(dp),         parameter :: PROBE_DTILT(2)    = [0.025d0, -0.03d0]
 ! the particle is the model at the truth: the loss there is zero up to single-precision rounding
-real(dp), parameter :: ZERO_RESIDUAL_TOL = 1.d-5
+real(dp),         parameter :: ZERO_RESIDUAL_TOL = 1.d-5
 
 ! the pftc keeps a reference to the sigma2 array it is given: module lifetime
 real(sp), allocatable, target :: sigma2_fixture(:,:)
@@ -110,14 +110,14 @@ contains
     !> the unmasked phantom as the KB bank of nspace spiral directions (even half) and as the B-spline references of one
     !! state (both halves), the polar grid of lp, one particle slot (odd: of the odd half, its sigma2 rising), unit sigma2
     subroutine build_fixture( b, p, pcont, lp, nspace, nthr, odd, nptcls )
-        class(builder), target,    intent(inout) :: b
-        class(parameters), target, intent(inout) :: p
-        class(polarft_cont_calc),  intent(inout) :: pcont
-        real,                      intent(in)    :: lp
-        integer,                   intent(in)    :: nspace
-        integer, optional,         intent(in)    :: nthr
-        logical, optional,         intent(in)    :: odd
-        integer, optional,         intent(in)    :: nptcls
+        class(builder),    target,   intent(inout) :: b
+        class(parameters), target,   intent(inout) :: p
+        class(polarft_cont_calc),    intent(inout) :: pcont
+        real,                        intent(in)    :: lp
+        integer,                     intent(in)    :: nspace
+        integer,           optional, intent(in)    :: nthr
+        logical,           optional, intent(in)    :: odd
+        integer,           optional, intent(in)    :: nptcls
         class(cmdline), allocatable :: cline
         real,           allocatable :: rmat(:,:,:)
         logical :: l_odd
@@ -634,11 +634,11 @@ contains
         class(parameters), allocatable, target :: p
         integer,           parameter           :: NPROBE = 12, NTEAM = 4
         type(polarft_cont_calc) :: pcont
-        real(dp) :: rref(3,3), x(5,NPROBE), fs(NPROBE), gs(5,NPROBE), cs(5,5,NPROBE), ft(NPROBE), gt(5,NPROBE), &
+        real(dp)                :: rref(3,3), x(5,NPROBE), fs(NPROBE), gs(5,NPROBE), cs(5,5,NPROBE), ft(NPROBE), gt(5,NPROBE), &
             &ct(5,5,NPROBE)
-        integer        :: i, nthr_prev
-        integer(int64) :: nsolves, nsect_serial, nsect_team, nevals
-        integer        :: team_size
+        integer                 :: i, nthr_prev
+        integer(int64)          :: nsolves, nsect_serial, nsect_team, nevals
+        integer                 :: team_size
         write(*,'(A)') 'test_threads'
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()

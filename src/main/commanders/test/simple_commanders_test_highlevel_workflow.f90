@@ -80,8 +80,8 @@ contains
         integer, parameter :: NFIDUCIALS_1JXY                      = 2
         real,    parameter :: FIDUCIAL_SIGMA_1JXY(NFIDUCIALS_1JXY) = [8.0, 8.0]
         ! The secondary orbit encodes the frame without becoming a second dominant object.
-        real, parameter :: FIDUCIAL_AMP_1JXY(NFIDUCIALS_1JXY) = [1.00, 0.20]
-        real, parameter :: FIDUCIAL_POS_1JXY(3,4,NFIDUCIALS_1JXY) = reshape([ &
+        real,              parameter   :: FIDUCIAL_AMP_1JXY(NFIDUCIALS_1JXY) = [1.00, 0.20]
+        real,              parameter   :: FIDUCIAL_POS_1JXY(3,4,NFIDUCIALS_1JXY) = reshape([ &
             &45.0,  30.0,  50.0, &
             &45.0, -30.0, -50.0, &
             &-45.0,  30.0, -50.0, &

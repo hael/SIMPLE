@@ -70,7 +70,7 @@ contains
         class(sp_project),           allocatable :: res
         real,                        parameter   :: TRIPOD(3,3) = reshape([12., 0., 0.,  -12., 4., 0.,  0., -6., 10.], [3,3])
         real,                        parameter   :: TRIPOD_AMPS(3)  = [1.0, 0.6, 0.8], TRIPOD_SIGS(3) = [4.0, 2.5, 3.0]
-        real,                        parameter   :: CHAIN(3,4) = reshape([-18., 0., 0.,  -6., 0., 0.,  6., 0., 0.,  18., 0., 0.], [3,4])
+        real,                        parameter   :: CHAIN(3,4)      = reshape([-18., 0., 0.,  -6., 0., 0.,  6., 0., 0.,  18., 0., 0.], [3,4])
         real,                        parameter   :: CHAIN_AMPS(4)   = 1., CHAIN_SIGS(4) = 3.
         type(string) :: cwd_saved, root
         real         :: tripod_copy(3,3)

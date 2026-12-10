@@ -254,7 +254,7 @@ contains
         class(sp_project),         intent(inout) :: spproj
         class(string),             intent(in)    :: outdir
         class(string), optional,   intent(in)    :: filename
-        logical, optional,         intent(in)    :: optics_set
+        logical,       optional,   intent(in)    :: optics_set
         logical :: l_optics_set
         if( spproj%os_mic%get_noris() == 0 ) return
         l_optics_set = .false.
@@ -295,7 +295,7 @@ contains
         class(sp_project),         intent(inout) :: spproj
         class(string),             intent(in)    :: outdir
         class(string), optional,   intent(in)    :: filename
-        logical, optional,         intent(in)    :: optics_set, verbose
+        logical,       optional,   intent(in)    :: optics_set, verbose
         logical                 :: l_optics_set, l_verbose
         integer(timer_int_kind) :: ms0
         real(timer_int_kind)    :: ms_complete

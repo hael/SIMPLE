@@ -7,10 +7,10 @@ implicit none
 contains
 
     module subroutine new_seg_with_ptr( self, n, oritype, os_ptr )
-        class(sp_project), target, intent(inout) :: self
-        integer,                   intent(in)    :: n
-        character(len=*),          intent(in)    :: oritype
-        class(oris), pointer,      intent(inout) :: os_ptr
+        class(sp_project), target,  intent(inout) :: self
+        integer,                    intent(in)    :: n
+        character(len=*),           intent(in)    :: oritype
+        class(oris),       pointer, intent(inout) :: os_ptr
         select case(trim(oritype))
             case('mic')
                 call self%os_mic%new(n,    is_ptcl=.false.)
@@ -758,9 +758,9 @@ contains
     ! Getters/Setters
 
     module subroutine ptr2oritype( self, oritype, os_ptr )
-        class(sp_project), target, intent(inout) :: self
-        character(len=*),          intent(in)    :: oritype
-        class(oris), pointer,      intent(inout) :: os_ptr
+        class(sp_project), target,  intent(inout) :: self
+        character(len=*),           intent(in)    :: oritype
+        class(oris),       pointer, intent(inout) :: os_ptr
         select case(trim(oritype))
             case('mic')
                 os_ptr => self%os_mic
@@ -800,9 +800,9 @@ contains
 
     ! static for OpenMP safety
     module function get_ctfflag( self, oritype, iptcl ) result( ctfflag )
-        class(sp_project), target, intent(inout) :: self
-        character(len=*),          intent(in)    :: oritype
-        integer, optional,         intent(in)    :: iptcl
+        class(sp_project), target,   intent(inout) :: self
+        character(len=*),            intent(in)    :: oritype
+        integer,           optional, intent(in)    :: iptcl
         class(oris), pointer :: ptcl_field
         character(len=STDLEN) :: ctfflag
         type(string)          :: ctfflag_str
@@ -836,9 +836,9 @@ contains
     end function get_ctfflag
 
     module integer(kind(ENUM_CTFFLAG)) function get_ctfflag_type( self, oritype, iptcl )
-        class(sp_project), target, intent(inout) :: self
-        character(len=*),          intent(in)    :: oritype
-        integer, optional,         intent(in)    :: iptcl
+        class(sp_project), target,   intent(inout) :: self
+        character(len=*),            intent(in)    :: oritype
+        integer,           optional, intent(in)    :: iptcl
         character(len=STDLEN) :: ctfflag
         ctfflag = self%get_ctfflag(oritype, iptcl=iptcl)
         select case(trim(ctfflag))

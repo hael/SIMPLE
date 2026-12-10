@@ -148,7 +148,7 @@ contains
         type(knn_table),      intent(in)  :: knn
         integer,              intent(in)  :: n
         integer, allocatable, intent(out) :: head(:), tail(:)
-        real, allocatable,    intent(out) :: w_e(:)
+        real,    allocatable, intent(out) :: w_e(:)
         integer,              intent(out) :: nedges
         real, allocatable :: dists(:,:), wdir(:,:)
         real    :: rho, sigma, lo, hi, tgt, s, dj, wij, wji

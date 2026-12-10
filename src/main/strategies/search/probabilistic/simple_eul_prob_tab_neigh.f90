@@ -97,7 +97,7 @@ contains
     subroutine new_neigh_pipeline( self, params, build, pinds )
         class(eul_prob_tab_neigh), intent(inout) :: self
         class(parameters), target, intent(in)    :: params
-        class(builder), target,    intent(in)    :: build
+        class(builder),    target, intent(in)    :: build
         integer,                   intent(in)    :: pinds(:)
         call self%eul_prob_tab%new_pipeline(params, build, pinds)
         allocate(self%candidate_buffers(nthr_glob))

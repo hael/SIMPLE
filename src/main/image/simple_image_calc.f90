@@ -302,8 +302,8 @@ contains
         class(image),      intent(inout) :: self
         character(len=*),  intent(in)    :: which
         real,              intent(out)   :: ave, sdev, maxv, minv
-        real, optional,    intent(in)    :: msk
-        real, optional,    intent(out)   :: med
+        real,    optional, intent(in)    :: msk
+        real,    optional, intent(out)   :: med
         logical, optional, intent(out)   :: errout
         real, allocatable :: pixels(:)
         integer :: i, j, k, npix, minlen
@@ -406,8 +406,8 @@ contains
         class(image),           intent(inout) :: self
         real,                   intent(out)   :: ave, sdev, maxv, minv
         class(image), optional, intent(in)    :: mskimg
-        real, optional,         intent(out)   :: med
-        logical, optional,      intent(out)   :: errout
+        real,         optional, intent(out)   :: med
+        logical,      optional, intent(out)   :: errout
         real, allocatable :: pixels(:)
         real    :: var
         logical :: err

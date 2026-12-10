@@ -113,9 +113,9 @@ contains
         class(string),              intent(in)  :: file
         integer,                    intent(in)  :: state,box
         real,                       intent(in)  :: smpd,diameter
-        real, optional,             intent(in)  :: radius
-        logical, optional,          intent(in)  :: require_nu
-        real, optional,             intent(out) :: nu_lp
+        real,             optional, intent(in)  :: radius
+        logical,          optional, intent(in)  :: require_nu
+        real,             optional, intent(out) :: nu_lp
         character(len=*), optional, intent(out) :: fsc_mask
         integer          :: unit,ios,s,b,iteration
         integer(int64)   :: digest
@@ -233,7 +233,7 @@ contains
         class(image),                     intent(in)  :: even, odd
         type(halfmap_diagnostics_result), intent(out) :: diagnostics
         character(len=*), optional,       intent(in)  :: support_kind
-        logical, optional,                intent(in)  :: with_cfar
+        logical,          optional,       intent(in)  :: with_cfar
         logical                     :: l_cfar
         type(image)                 :: work_even, work_odd
         type(fsc_area_score_result) :: cones
@@ -334,9 +334,9 @@ contains
         type(string),               intent(in)  :: volname
         logical,                    intent(out) :: l_constrained, l_found
         character(len=*), optional, intent(out) :: solve_kind
-        logical, optional,          intent(out) :: l_kind_found
+        logical,          optional, intent(out) :: l_kind_found
         character(len=*), optional, intent(out) :: support_kind
-        logical, optional,          intent(out) :: atomic
+        logical,          optional, intent(out) :: atomic
         type(string)      :: fname
         character(len=64) :: line
         character(len=16) :: support_here
@@ -427,12 +427,12 @@ contains
         if( allocated(self%res) ) deallocate(self%res)
         self%threshold_res = 0.
         if( allocated(self%fsc) ) deallocate(self%fsc)
-        self%res_fsc05   = 0.
-        self%res_fsc0143 = 0.
-        self%cfar        = 0.
+        self%res_fsc05       = 0.
+        self%res_fsc0143     = 0.
+        self%cfar            = 0.
         self%raw_res_fsc0143 = 0.
-        self%fsc_mask    = 'none'
-        self%fsc_mode    = FSC_MODE_UNKNOWN
+        self%fsc_mask        = 'none'
+        self%fsc_mode        = FSC_MODE_UNKNOWN
     end subroutine kill_halfmap_diagnostics_result
 
 end module simple_halfmap_diagnostics

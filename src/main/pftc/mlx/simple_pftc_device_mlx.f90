@@ -43,11 +43,11 @@ contains
 
     !> takes the GPU as MLX's default device for this process; status 0, or the library's message
     subroutine new( self, budget, traffic, status, message )
-        class(pftc_device_mlx),        intent(inout) :: self
-        type(gpu_budget), target,      intent(inout) :: budget
-        type(gpu_traffic), target,     intent(inout) :: traffic
-        integer,                       intent(out)   :: status
-        character(len=:), allocatable, intent(out)   :: message
+        class(pftc_device_mlx),         intent(inout) :: self
+        type(gpu_budget),  target,      intent(inout) :: budget
+        type(gpu_traffic), target,      intent(inout) :: traffic
+        integer,                        intent(out)   :: status
+        character(len=:),  allocatable, intent(out)   :: message
         real(real64) :: t0
         call self%kill
         t0 = omp_get_wtime()

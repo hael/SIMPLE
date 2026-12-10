@@ -435,7 +435,7 @@ contains
 
     module subroutine pad( self_in, self_out, backgr, antialiasing )
         class(image),      intent(inout) :: self_in, self_out
-        real, optional,    intent(in)    :: backgr
+        real,    optional, intent(in)    :: backgr
         logical, optional, intent(in)    :: antialiasing
         real, allocatable :: antialw(:)
         real    :: w, ratio
@@ -506,7 +506,7 @@ contains
     module subroutine pad_inplace( self, ldim, backgr, antialiasing )
         class(image),      intent(inout) :: self
         integer,           intent(in)    :: ldim(3)
-        real, optional,    intent(in)    :: backgr
+        real,    optional, intent(in)    :: backgr
         logical, optional, intent(in)    :: antialiasing
         type(image) :: tmp
         call tmp%new(ldim, self%smpd, wthreads=self%wthreads)

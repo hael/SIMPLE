@@ -57,9 +57,9 @@ contains
         integer,            intent(in)    :: N          ! # data entries
         real(dp),           intent(in)    :: D(N,N)     ! distance matrix
         character(len=*),   intent(in)    :: linkage    ! 'average' | 'complete'
-        integer, optional,  intent(in)    :: nclust     ! # clusters to form
+        integer,  optional, intent(in)    :: nclust     ! # clusters to form
         real(dp), optional, intent(in)    :: thres      ! largest linkage distance that merges
-        logical, optional,  intent(in)    :: mask(N)    ! .false. entries stay singletons
+        logical,  optional, intent(in)    :: mask(N)    ! .false. entries stay singletons
         real(dp), optional, intent(in)    :: weights(N) ! weight of every entry
         real(dp), optional, intent(in)    :: min_weight ! minimum cluster weight
         call self%kill
@@ -250,7 +250,7 @@ contains
     !!          by their smallest member index, smaller first) and heights(m) their linkage distance
     subroutine get_history( self, pairs, heights )
         class(hac),            intent(in)    :: self
-        integer, allocatable,  intent(inout) :: pairs(:,:)
+        integer,  allocatable, intent(inout) :: pairs(:,:)
         real(dp), allocatable, intent(inout) :: heights(:)
         if( allocated(pairs)   ) deallocate(pairs)
         if( allocated(heights) ) deallocate(heights)

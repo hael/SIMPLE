@@ -20,10 +20,10 @@ implicit none
 private
 public :: run_all_rec_halfset_tests
 
-integer, parameter :: TRUTH_VOLUME_BOX = 24
-integer, parameter :: BOX              = TRUTH_VOLUME_BOX
-integer, parameter :: NBLOBS           = 4
-real, parameter :: CTRS(3,NBLOBS) = reshape([&
+integer,  parameter :: TRUTH_VOLUME_BOX = 24
+integer,  parameter :: BOX              = TRUTH_VOLUME_BOX
+integer,  parameter :: NBLOBS           = 4
+real,     parameter :: CTRS(3,NBLOBS) = reshape([&
     &-5.0, -3.0,  2.0, &
     & 4.0,  5.0, -3.0, &
     & 0.0, -6.0, -5.0, &
@@ -117,7 +117,7 @@ contains
         integer,              intent(in)    :: seed
         real,                 intent(in)    :: snr
         complex, allocatable, intent(out)   :: planes(:,:,:), clean_planes(:,:,:)
-        real, allocatable,    intent(out)   :: clean_images(:,:,:), noisy_images(:,:,:), noise(:,:,:)
+        real,    allocatable, intent(out)   :: clean_images(:,:,:), noisy_images(:,:,:), noise(:,:,:)
         real(dp),             intent(out)   :: realized_snr
         real, allocatable :: clean(:,:,:), noisy(:,:,:), phantom(:,:,:)
         type(image)     :: source_volume, padded_projection, projection
@@ -276,7 +276,7 @@ contains
         complex,              intent(in)    :: planes(-BOX/2:,-BOX/2:,:)
         integer,              intent(in)    :: its(:)
         real,                 intent(in)    :: mskrad
-        real, allocatable,    intent(out)   :: recs(:,:,:,:)
+        real,    allocatable, intent(out)   :: recs(:,:,:,:)
         integer, allocatable, intent(out)   :: niters(:)
         type(reconstructor) :: recop
         integer             :: i

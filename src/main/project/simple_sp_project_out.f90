@@ -9,8 +9,8 @@ contains
         class(string),              intent(in)    :: stk
         real,                       intent(in)    :: smpd ! sampling distance of images in stk
         character(len=*), optional, intent(in)    :: imgkind
-        logical, optional,          intent(in)    :: clspath
-        real, optional,             intent(in)    :: mskdiam
+        logical,          optional, intent(in)    :: clspath
+        real,             optional, intent(in)    :: mskdiam
         type(string) :: iimgkind, abspath
         integer      :: ldim(3), nptcls, ind, i
         if( present(imgkind) )then
@@ -130,7 +130,7 @@ contains
         real,              intent(in)    :: smpd
         integer,           intent(in)    :: state
         integer, optional, intent(in)    :: box, pop
-        real, optional,    intent(in)    :: mass, ess
+        real,    optional, intent(in)    :: mass, ess
         type(string) :: abspath
         integer      :: n_os_out, ind, ldim(3), ifoo
         select case(trim(which_imgkind))

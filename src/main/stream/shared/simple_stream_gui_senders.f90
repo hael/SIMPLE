@@ -40,8 +40,8 @@ contains
         class(string),             intent(in)    :: jpg, stk
         integer,                   intent(in)    :: inds(:), xtiles, ytiles
         class(oris), optional,     intent(in)    :: os_cls2D
-        real, optional,            intent(in)    :: res(:)
-        integer, optional,         intent(in)    :: pop(:)
+        real,        optional,     intent(in)    :: res(:)
+        integer,     optional,     intent(in)    :: pop(:)
         type(string) :: jpg_here, stk_here
         integer      :: n, i, idx, xtile, ytile
         n        = size(inds)

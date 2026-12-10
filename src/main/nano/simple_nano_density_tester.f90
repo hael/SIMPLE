@@ -693,7 +693,7 @@ contains
         real,                 intent(in)  :: beta0, gamma0
         logical,              intent(in)  :: l_corr
         integer,              intent(in)  :: seed
-        real, allocatable,    intent(out) :: map(:,:,:), xyz(:,:), xyz0(:,:), ints(:), bfacs(:)
+        real,    allocatable, intent(out) :: map(:,:,:), xyz(:,:), xyz0(:,:), ints(:), bfacs(:)
         integer, allocatable, intent(out) :: cn(:)
         logical, allocatable, intent(out) :: region(:,:,:), envelope(:,:,:)
         real,                 intent(out) :: sig

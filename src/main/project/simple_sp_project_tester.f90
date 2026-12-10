@@ -1258,7 +1258,7 @@ contains
         subroutine dump_json( proj, oritype, fromto, sort_key, sort_asc, hist, plot_key )
             type(sp_project),           intent(inout) :: proj
             character(len=*),           intent(in)    :: oritype
-            integer, optional,          intent(in)    :: fromto(2)
+            integer,          optional, intent(in)    :: fromto(2)
             character(len=*), optional, intent(in)    :: sort_key, sort_asc, hist, plot_key
             logfhandle_saved = logfhandle
             open(newunit=unit, file=JSON_FILE, status='replace', action='write')

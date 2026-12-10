@@ -542,7 +542,7 @@ contains
         class(rec_atomic_prior), intent(in)  :: self
         real(dp),                intent(in)  :: y(:)
         real(dp), allocatable,   intent(out) :: c(:)
-        integer, optional,       intent(out) :: niters
+        integer,  optional,      intent(out) :: niters
         real(dp), optional,      intent(out) :: rel_resid
         real(dp), allocatable :: r(:), z(:), p(:), q(:), dg(:)
         real(dp) :: rz, rz_new, alpha, ynorm, rnorm

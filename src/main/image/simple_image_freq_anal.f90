@@ -42,10 +42,10 @@ contains
 
     ! keep serial
     module subroutine spectrum( self, which, spec, norm )
-        class(image),      intent(inout) :: self
-        character(len=*),  intent(in)    :: which
-        real, allocatable, intent(inout) :: spec(:)
-        logical, optional, intent(in)    :: norm
+        class(image),         intent(inout) :: self
+        character(len=*),     intent(in)    :: which
+        real,    allocatable, intent(inout) :: spec(:)
+        logical, optional,    intent(in)    :: norm
         real, allocatable :: counts(:)
         integer :: lims(3,2), phys(3), sh, lfny, h, k, l
         logical :: didft, nnorm

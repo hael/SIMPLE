@@ -1429,14 +1429,14 @@ contains
     ! none.
     subroutine select_project_cavgs( spproj, projfile, outdir, mskdiam, n_selected, cavg_inds, cavgs_stk, xtiles, ytiles,&
         &mskdiam_est, msk_settings )
-        type(sp_project),                    intent(inout) :: spproj
-        class(string),                       intent(in)    :: projfile, outdir
-        real,                                intent(in)    :: mskdiam
-        integer,                             intent(out)   :: n_selected, xtiles, ytiles
-        integer, allocatable,                intent(inout) :: cavg_inds(:)
-        type(string),                        intent(inout) :: cavgs_stk
-        real, optional,                      intent(out)   :: mskdiam_est
-        type(automask2D_settings), optional, intent(in)    :: msk_settings
+        type(sp_project),                       intent(inout) :: spproj
+        class(string),                          intent(in)    :: projfile, outdir
+        real,                                   intent(in)    :: mskdiam
+        integer,                                intent(out)   :: n_selected, xtiles, ytiles
+        integer,                   allocatable, intent(inout) :: cavg_inds(:)
+        type(string),                           intent(inout) :: cavgs_stk
+        real,                      optional,    intent(out)   :: mskdiam_est
+        type(automask2D_settings), optional,    intent(in)    :: msk_settings
         type(image), allocatable :: cavg_imgs(:)
         integer,     allocatable :: states(:), ptcl_states2D(:), ptcl_states3D(:)
         type(cavg_quality_model)    :: model

@@ -29,7 +29,7 @@ contains
         type(string),          intent(in)    :: reference_vols(:)
         type(string),          intent(out)   :: checkpoint_vols(:)
         integer,               intent(in)    :: pose_init_iter
-        real, optional,        intent(in)    :: lp_init
+        real,    optional,     intent(in)    :: lp_init
         logical, optional,     intent(in)    :: l_all_rows
         logical, optional,     intent(in)    :: l_poseless
         integer, parameter :: NSAMPLE_POSE_INIT_CAP = 100000

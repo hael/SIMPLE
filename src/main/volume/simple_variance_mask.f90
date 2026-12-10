@@ -132,7 +132,7 @@ contains
         integer,              intent(out) :: n
         real,                 intent(out) :: smpd
         logical, allocatable, intent(out) :: sph(:,:,:), sup(:,:,:)
-        real, allocatable,    intent(out) :: vs(:,:,:)
+        real,    allocatable, intent(out) :: vs(:,:,:)
         real,     allocatable :: e(:,:,:,:), o(:,:,:,:), em(:,:,:), om(:,:,:), v(:,:,:)
         real(dp), allocatable :: wn(:)
         integer :: ldim(3), nm, j, ifoo

@@ -19,7 +19,7 @@ contains
         integer,                  intent(in)    :: n, ldim(3)
         real,                     intent(in)    :: smpd
         type(image), allocatable, intent(inout) :: imgs(:)
-        logical, optional,        intent(in)    :: wthreads
+        logical,     optional,    intent(in)    :: wthreads
         integer :: i
         logical :: with_threads
         with_threads = .false.

@@ -5,8 +5,8 @@ implicit none
 
 type(category_descriptor), parameter :: UI_CATEGORY = &
     category_descriptor('reconstruct3d', 'Reconstruct 3D Workflows', 68)
-type(ui_program), target :: reconstruct3D
-type(ui_program), target :: reconstruct3D_wave
+type(ui_program),          target    :: reconstruct3D
+type(ui_program),          target    :: reconstruct3D_wave
 
 contains
 

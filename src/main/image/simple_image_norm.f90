@@ -50,7 +50,7 @@ contains
 
     module subroutine norm4viz( self, brightness, maxmin)
         class(image),      intent(inout) :: self
-        real, optional,    intent(in)    :: brightness
+        real,    optional, intent(in)    :: brightness
         logical, optional, intent(in)    :: maxmin
         real    :: brightness_l
         logical :: maxmin_l

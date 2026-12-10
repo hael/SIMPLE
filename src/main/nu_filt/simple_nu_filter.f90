@@ -73,11 +73,11 @@ interface
 
     ! In submodule: simple_nu_filter_envmask.f90
     module subroutine segment_nu_evidence( even, odd, nsigma, lp, density, core, dilated, signal, valid, base_support )
-        class(image),           intent(in)  :: even, odd, density, core, dilated
-        real,                   intent(in)  :: nsigma, lp
-        logical, allocatable,   intent(out) :: signal(:,:,:)
-        logical,                intent(out) :: valid
-        class(image), optional, intent(in)  :: base_support
+        class(image),              intent(in)  :: even, odd, density, core, dilated
+        real,                      intent(in)  :: nsigma, lp
+        logical,      allocatable, intent(out) :: signal(:,:,:)
+        logical,                   intent(out) :: valid
+        class(image), optional,    intent(in)  :: base_support
     end subroutine segment_nu_evidence
 
     module subroutine taper_nu_cutoffs( envelope )
@@ -185,7 +185,7 @@ interface
         real,                  intent(in) :: mskdiam
         real,                  intent(in) :: aux_resolutions(:)
         type(image), optional, intent(in) :: aux_even(:), aux_odd(:)
-        real, optional,        intent(in) :: fsc_res !< pair FSC=0.143 resolution in A; caps the bank
+        real,        optional, intent(in) :: fsc_res !< pair FSC=0.143 resolution in A; caps the bank
     end subroutine setup_nu_dmats
 
     module subroutine setup_nu_candidate_coords( n_candidates )
@@ -282,7 +282,7 @@ interface
 
     module real function get_nu_filtmap_finest_selected_lp( mask, min_assigned_pct )
         logical, optional, intent(in) :: mask(:,:,:)
-        real, optional,    intent(in) :: min_assigned_pct
+        real,    optional, intent(in) :: min_assigned_pct
     end function get_nu_filtmap_finest_selected_lp
 
     module subroutine print_filtmap_lowpass_histogram( mask )

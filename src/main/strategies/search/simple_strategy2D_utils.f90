@@ -48,9 +48,9 @@ contains
         class(sp_project),        intent(inout) :: spproj
         type(image), allocatable, intent(inout) :: cavg_imgs(:)
         real,                     intent(in)    :: mskdiam
-        integer, allocatable,     intent(inout) :: clspops(:), clsinds(:)
-        logical, allocatable,     intent(inout) :: l_non_junk(:)
-        real, allocatable,        intent(inout) :: mm(:,:)
+        integer,     allocatable, intent(inout) :: clspops(:), clsinds(:)
+        logical,     allocatable, intent(inout) :: l_non_junk(:)
+        real,        allocatable, intent(inout) :: mm(:,:)
         real,    parameter   :: LP_BIN = 20.
         logical, parameter   :: DEBUG  = .true.
         real,    allocatable :: frcs(:,:), filter(:)
@@ -154,9 +154,9 @@ contains
         class(sp_project),        intent(inout) :: spproj
         type(image), allocatable, intent(inout) :: cavg_imgs(:)
         real,                     intent(in)    :: mskdiam
-        integer, allocatable,     intent(inout) :: clspops(:), clsinds(:)
+        integer,     allocatable, intent(inout) :: clspops(:), clsinds(:)
         logical,                  intent(in)    :: mask(:)
-        real, allocatable,        intent(inout) :: mm(:,:)
+        real,        allocatable, intent(inout) :: mm(:,:)
         real,    parameter   :: LP_BIN = 20.
         real,    allocatable :: frcs(:,:), filter(:)
         logical, allocatable :: l_msk(:,:,:)
@@ -227,10 +227,10 @@ contains
     end subroutine prep_cavgs4clust
 
     subroutine flag_non_junk_cavgs( cavgs, lp_bin, msk, l_non_junk, os_cls2D )
-        class(image),          intent(inout) :: cavgs(:)
-        real,                  intent(in)    :: lp_bin, msk
-        logical, allocatable,  intent(inout) :: l_non_junk(:)
-        class(oris), optional, intent(in)    :: os_cls2D
+        class(image),             intent(inout) :: cavgs(:)
+        real,                     intent(in)    :: lp_bin, msk
+        logical,     allocatable, intent(inout) :: l_non_junk(:)
+        class(oris), optional,    intent(in)    :: os_cls2D
         real,        parameter   :: DYNRANGE_THRES  = 1e-6
         real,        parameter   :: HP_SPEC         = 20.
         real,        parameter   :: LP_SPEC         = 6.

@@ -168,27 +168,27 @@ contains
         character(len=*),           intent(in)    :: str_opt   !< string descriptor (of optimization routine to be used)
         integer,                    intent(in)    :: ndim      !< problem dimensionality
         character(len=*), optional, intent(in)    :: mode      !< mode string descriptor
-        integer, optional,          intent(in)    :: ldim      !< second problem dimensionality
-        real, optional,             intent(in)    :: ftol      !< fractional convergence tolerance to be achieved in costfun
-        real, optional,             intent(in)    :: gtol      !< fractional convergence tolerance to be achieved in gradient
-        integer, optional,          intent(in)    :: maxits    !< maximum number of iterations
-        integer, optional,          intent(in)    :: nbest     !< nr of best solutions used to update the CE model
-        integer, optional,          intent(in)    :: nrestarts !< number of restarts
-        integer, optional,          intent(in)    :: nstates   !< nr of states
-        real, optional,             intent(in)    :: limits(ndim,2)      !< variable bounds
-        real, optional,             intent(in)    :: limits_init(ndim,2) !< variable bounds for initialisation (randomized bounds)
-        logical, optional,          intent(in)    :: cyclic(ndim)        !< to indicate which variables are cyclic (Euler angles)
-        logical, optional,          intent(in)    :: verbose_arg         !< verbose output of optimizer
-        logical, optional,          intent(in)    :: debug_arg           !< debugging mode
-        logical, optional,          intent(in)    :: warn_arg            !< warning mode
-        integer, optional,          intent(in)    :: npop                !< population size (4 evolutionary optimizers)
-        integer, optional,          intent(in)    :: npeaks              !< number of peaks (local optima to identify)
-        integer, optional,          intent(in)    :: nnn                 !< number of nearest neighbors
-        real, optional,             intent(in)    :: cfac                !< convergence factor (bfgs)
-        real, optional,             intent(in)    :: stepsz(ndim)        !< step sizes for brute force search
-        real, optional,             intent(in)    :: max_step            !< initial step size
-        real(dp), optional,         intent(in)    :: factr               !< factr (f-tolerance) for lbfgsb optimizer
-        real(dp), optional,         intent(in)    :: pgtol               !< pgtol (g-tolerance) for lbfgsb optimizer
+        integer,          optional, intent(in)    :: ldim      !< second problem dimensionality
+        real,             optional, intent(in)    :: ftol      !< fractional convergence tolerance to be achieved in costfun
+        real,             optional, intent(in)    :: gtol      !< fractional convergence tolerance to be achieved in gradient
+        integer,          optional, intent(in)    :: maxits    !< maximum number of iterations
+        integer,          optional, intent(in)    :: nbest     !< nr of best solutions used to update the CE model
+        integer,          optional, intent(in)    :: nrestarts !< number of restarts
+        integer,          optional, intent(in)    :: nstates   !< nr of states
+        real,             optional, intent(in)    :: limits(ndim,2)      !< variable bounds
+        real,             optional, intent(in)    :: limits_init(ndim,2) !< variable bounds for initialisation (randomized bounds)
+        logical,          optional, intent(in)    :: cyclic(ndim)        !< to indicate which variables are cyclic (Euler angles)
+        logical,          optional, intent(in)    :: verbose_arg         !< verbose output of optimizer
+        logical,          optional, intent(in)    :: debug_arg           !< debugging mode
+        logical,          optional, intent(in)    :: warn_arg            !< warning mode
+        integer,          optional, intent(in)    :: npop                !< population size (4 evolutionary optimizers)
+        integer,          optional, intent(in)    :: npeaks              !< number of peaks (local optima to identify)
+        integer,          optional, intent(in)    :: nnn                 !< number of nearest neighbors
+        real,             optional, intent(in)    :: cfac                !< convergence factor (bfgs)
+        real,             optional, intent(in)    :: stepsz(ndim)        !< step sizes for brute force search
+        real,             optional, intent(in)    :: max_step            !< initial step size
+        real(dp),         optional, intent(in)    :: factr               !< factr (f-tolerance) for lbfgsb optimizer
+        real(dp),         optional, intent(in)    :: pgtol               !< pgtol (g-tolerance) for lbfgsb optimizer
         call self%kill
         ! take care of optimizer specifics
         select case(str_opt)

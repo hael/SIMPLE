@@ -358,9 +358,9 @@ contains
 
     !> subnormals are exact, half the smallest subnormal rounds to a signed zero, 3/2 of it to twice it
     subroutine test_float16_encoder_boundaries()
-        integer(int32), parameter :: EXPECTED_BITS(8) = [1_int32,32769_int32,256_int32,33024_int32, &
+        integer(int32),     parameter :: EXPECTED_BITS(8) = [1_int32,32769_int32,256_int32,33024_int32, &
             &0_int32,32768_int32,2_int32,32770_int32]
-        real(kind=c_float), pointer :: pixels(:,:,:) => null(), actual_pixels(:,:,:) => null()
+        real(kind=c_float), pointer   :: pixels(:,:,:) => null(), actual_pixels(:,:,:) => null()
         type(image)    :: source, actual
         integer(int32) :: bits(8)
         write(*,'(A)') 'test_float16_encoder_boundaries'
@@ -1026,9 +1026,9 @@ contains
         type(string),              intent(in)  :: stks(:)
         integer,                   intent(in)  :: istk(:), inds(:)
         character(len=*),          intent(in)  :: label
-        integer, optional,         intent(out) :: nopens
+        integer,         optional, intent(out) :: nopens
         integer(kind=8), optional, intent(out) :: prefetched, used
-        integer, optional,         intent(in)  :: ahead
+        integer,         optional, intent(in)  :: ahead
         type(image),        allocatable :: imgs(:)
         type(string),       allocatable :: names(:)
         real(kind=c_float), pointer     :: a(:,:,:) => null(), b(:,:,:) => null()

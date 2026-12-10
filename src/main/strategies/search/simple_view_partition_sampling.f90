@@ -120,7 +120,7 @@ contains
         logical,              intent(in)    :: l_sel(:)
         character(len=*),     intent(in)    :: fbody
         integer, allocatable, intent(inout) :: labels(:)
-        real, optional,       intent(in)    :: weights(:), min_frac
+        real,    optional,    intent(in)    :: weights(:), min_frac
         type(image), allocatable :: cavg_imgs(:)
         real,        allocatable :: mm(:,:), dmat(:,:)
         integer,     allocatable :: clspops(:), clsinds(:), clsinds_clust(:), i_medoids(:)

@@ -122,7 +122,7 @@ contains
         class(string),                           intent(in)    :: volname, eonames(2)
         real,                                    intent(out)   :: align_lp
         type(nu_state_filter_timings), optional, intent(inout) :: timings
-        class(image), optional,                  intent(in)    :: density_window
+        class(image),                  optional, intent(in)    :: density_window
         type(image), allocatable :: nu_aux_even(:), nu_aux_odd(:)
         type(image)             :: vol_even_nu, vol_odd_nu
         type(string)            :: envelope_name

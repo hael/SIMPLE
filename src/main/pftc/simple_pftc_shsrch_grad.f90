@@ -155,24 +155,24 @@ contains
 
     subroutine grad_shsrch_new_alternating( self, build, lims, lims_init, maxits, coarse_init, grid_fit, grid_ptcl, solver )
         class(pftc_shsrch_grad),    intent(inout) :: self
-        class(builder), target,     intent(in)    :: build
+        class(builder),   target,   intent(in)    :: build
         real,                       intent(in)    :: lims(:,:)
-        real, optional,             intent(in)    :: lims_init(:,:)
-        integer, optional,          intent(in)    :: maxits
-        logical, optional,          intent(in)    :: coarse_init
-        logical, optional,          intent(in)    :: grid_fit  !< quadratic step from the coarse grid, needs coarse_init
-        logical, optional,          intent(in)    :: grid_ptcl !< particle-frame coarse grid, needs coarse_init
+        real,             optional, intent(in)    :: lims_init(:,:)
+        integer,          optional, intent(in)    :: maxits
+        logical,          optional, intent(in)    :: coarse_init
+        logical,          optional, intent(in)    :: grid_fit  !< quadratic step from the coarse grid, needs coarse_init
+        logical,          optional, intent(in)    :: grid_ptcl !< particle-frame coarse grid, needs coarse_init
         character(len=*), optional, intent(in)    :: solver    !< testers only: 'lbfgsb' or 'lm'
         call grad_shsrch_new_mode(self, build, lims, lims_init, maxits, .true., coarse_init, grid_fit, grid_ptcl, solver)
     end subroutine grad_shsrch_new_alternating
 
     subroutine grad_shsrch_new_fixed( self, build, lims, lims_init, maxits, coarse_init, solver )
         class(pftc_shsrch_grad),    intent(inout) :: self
-        class(builder), target,     intent(in)    :: build
+        class(builder),   target,   intent(in)    :: build
         real,                       intent(in)    :: lims(:,:)
-        real, optional,             intent(in)    :: lims_init(:,:)
-        integer, optional,          intent(in)    :: maxits
-        logical, optional,          intent(in)    :: coarse_init
+        real,             optional, intent(in)    :: lims_init(:,:)
+        integer,          optional, intent(in)    :: maxits
+        logical,          optional, intent(in)    :: coarse_init
         character(len=*), optional, intent(in)    :: solver !< testers only: 'lbfgsb' or 'lm'
         call grad_shsrch_new_mode(self, build, lims, lims_init, maxits, .false., coarse_init, solver=solver)
     end subroutine grad_shsrch_new_fixed
@@ -180,14 +180,14 @@ contains
     subroutine grad_shsrch_new_mode( self, build, lims, lims_init, maxits, opt_angle, coarse_init, grid_fit, grid_ptcl, solver )
         use simple_opt_factory, only: opt_factory
         class(pftc_shsrch_grad),    intent(inout) :: self           !< instance
-        class(builder), target,     intent(in)    :: build          !< builder object for pftc access
+        class(builder),   target,   intent(in)    :: build          !< builder object for pftc access
         real,                       intent(in)    :: lims(:,:)      !< limits for barrier constraint
-        real, optional,             intent(in)    :: lims_init(:,:) !< limits for simplex initialisation by randomised bounds
-        integer, optional,          intent(in)    :: maxits         !< maximum iterations
+        real,             optional, intent(in)    :: lims_init(:,:) !< limits for simplex initialisation by randomised bounds
+        integer,          optional, intent(in)    :: maxits         !< maximum iterations
         logical,                    intent(in)    :: opt_angle      !< alternate discrete in-plane and shift optimization
-        logical, optional,          intent(in)    :: coarse_init    !< coarse inital search
-        logical, optional,          intent(in)    :: grid_fit       !< quadratic step from the coarse grid
-        logical, optional,          intent(in)    :: grid_ptcl      !< particle-frame coarse grid
+        logical,          optional, intent(in)    :: coarse_init    !< coarse inital search
+        logical,          optional, intent(in)    :: grid_fit       !< quadratic step from the coarse grid
+        logical,          optional, intent(in)    :: grid_ptcl      !< particle-frame coarse grid
         character(len=*), optional, intent(in)    :: solver         !< 'lbfgsb' (default, SHSRCH_SOLVER) or 'lm'
         type(opt_factory) :: opt_fact
         integer           :: kfromto(2)
@@ -236,7 +236,7 @@ contains
     subroutine grad_shsrch_new_joint( self, build, lims, maxits, solver )
         use simple_opt_factory, only: opt_factory
         class(pftc_shsrch_grad),    intent(inout) :: self
-        class(builder), target,     intent(in)    :: build
+        class(builder),   target,   intent(in)    :: build
         real,                       intent(in)    :: lims(3,2)
         integer,                    intent(in)    :: maxits
         character(len=*), optional, intent(in)    :: solver !< testers only: 'lbfgsb' or 'lm'
@@ -834,7 +834,7 @@ contains
         class(pftc_shsrch_grad), intent(inout) :: self
         integer,                 intent(inout) :: irot
         logical, optional,       intent(in)    :: sh_rot
-        real, optional,          intent(in)    :: xy_in(2)
+        real,    optional,       intent(in)    :: xy_in(2)
         logical, optional,       intent(in)    :: prior_origin !< the prior centred at the stored shift, not the start
         real     :: corrs(self%nrots), rotmat(2,2), cxy(3), lowest_shift(2), lowest_cost
         real(dp) :: init_xy(2), lowest_cost_overall, coarse_cost
@@ -968,12 +968,12 @@ contains
         real,                    intent(in)    :: xy_in(2)
         logical,                 intent(in)    :: sh_rot
         real(dp),                intent(out)   :: rotind_frac
-        logical, optional,       intent(out)   :: evaluation_valid, improved
+        logical,  optional,      intent(out)   :: evaluation_valid, improved
         real(dp), optional,      intent(out)   :: initial_cost_out
         integer,                 intent(in)    :: irot_in
         real(dp), optional,      intent(out)   :: xsol(:)     !< the result's point: the solution when improved, else the seed (shift in the reference frame, rotation index[, tilts])
-        real, optional,          intent(in)    :: rotind_seed !< geometric proposal's exact stored in-plane coordinate
-        real, optional,          intent(in)    :: disk_radius !< positive: a solution pinned at this disk about the stored shift is not an improvement
+        real,     optional,      intent(in)    :: rotind_seed !< geometric proposal's exact stored in-plane coordinate
+        real,     optional,      intent(in)    :: disk_radius !< positive: a solution pinned at this disk about the stored shift is not an improvement
         ! a final cost this far outside its physical range is a series artifact: invalid solve
         real(dp), parameter :: JOINT_NEG_COST_TOL = 1.d-2
         ! a gain must be material, not solver noise

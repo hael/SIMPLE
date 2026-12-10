@@ -260,8 +260,8 @@ contains
         character(len=*),           intent(in)    :: oritype
         class(string),              intent(in)    :: projfile
         character(len=*), optional, intent(in)    :: sort_key, sort_asc, hist, plot_key
-        integer, optional,          intent(in)    :: fromto(2), nran
-        logical, optional,          intent(in)    :: boxes
+        integer,          optional, intent(in)    :: fromto(2), nran
+        logical,          optional, intent(in)    :: boxes
         type(json_value), pointer     :: json_root, json_data, json_hist, json_ori, json_pre, json_post, json_plot
         real,             allocatable :: projections(:,:)
         integer,          allocatable :: indices(:), indices_pre(:), indices_post(:)
@@ -1017,7 +1017,7 @@ contains
         class(sp_project),                  intent(inout) :: self
         class(string),                      intent(in)    :: fname
         type(binoris_seginfo), allocatable, intent(out)   :: seginfos(:)
-        integer, allocatable,               intent(out)   :: seginds(:)
+        integer,               allocatable, intent(out)   :: seginds(:)
         type(string) :: projfile
         if( fname2format(fname) .ne. 'O' )then
             THROW_HARD('file format of: '//fname%to_char()//' not supported; sp_project :: read_segments_info')
@@ -1064,10 +1064,10 @@ contains
 
     module subroutine write( self, fname, fromto, isegment, tempfile )
         class(sp_project),                    intent(inout) :: self
-        class(string), optional,              intent(in)    :: fname
-        integer, optional,                    intent(in)    :: fromto(2)
+        class(string),              optional, intent(in)    :: fname
+        integer,                    optional, intent(in)    :: fromto(2)
         integer(kind(ENUM_ORISEG)), optional, intent(in)    :: isegment
-        logical, optional,                    intent(in)    :: tempfile
+        logical,                    optional, intent(in)    :: tempfile
         type(string)               :: projfile, tmpfile
         integer(kind(ENUM_ORISEG)) :: iseg
         logical                    :: l_tmp
@@ -1120,7 +1120,7 @@ contains
         class(sp_project),       intent(inout) :: self
         character(len=*),        intent(in)    :: oritype
         class(string), optional, intent(in)    :: fname
-        integer, optional,       intent(in)    :: fromto(2)
+        integer,       optional, intent(in)    :: fromto(2)
         type(string)               :: projfile
         integer(kind(ENUM_ORISEG)) :: iseg
         call ensure_phase_shift_fields(self)
@@ -1259,7 +1259,7 @@ contains
     module subroutine write_mics_star( self, fname, optics_offset )
         class(sp_project),       intent(inout) :: self
         class(string), optional, intent(in)    :: fname
-        integer, optional,       intent(in)    :: optics_offset
+        integer,       optional, intent(in)    :: optics_offset
         type(starfile) :: star
         type(string)   :: l_fname
         integer        :: offset_optics
@@ -1281,7 +1281,7 @@ contains
     module subroutine write_ptcl2D_star( self, fname, optics_offset )
         class(sp_project),       intent(inout) :: self
         class(string), optional, intent(in)    :: fname
-        integer, optional,       intent(in)    :: optics_offset
+        integer,       optional, intent(in)    :: optics_offset
         type(starfile) :: star
         type(string)   :: l_fname
         integer        :: offset_optics, iptcl, stkind, indstk

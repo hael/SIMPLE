@@ -462,7 +462,7 @@ contains
     subroutine refine_all_particles(b, p, particles, ctf_parameters, noise_mask, taper, objfun, sigma2, &
         &upper_shell, nworkers, truth_rotations, truth_shifts, initial_rotations, initial_shifts, terminal_rotations, &
         &terminal_shifts, objectives_before, objectives_after, objectives_truth, statuses)
-        class(builder), target,    intent(inout) :: b
+        class(builder),    target, intent(inout) :: b
         class(parameters), target, intent(inout) :: p
         real,                      intent(in)    :: particles(:, :, :), taper(:), sigma2(0:)
         type(ctfparams),           intent(in)    :: ctf_parameters(:)

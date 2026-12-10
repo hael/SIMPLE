@@ -161,11 +161,11 @@ contains
     !! a grid rotation and shifted by a planted 5 px in a direction of its own, every particle not yet centred; the
     !! search reports the planted shift as the increment (the optimizer's shift rotated into the particle's axes)
     subroutine make_fixture( b, p, cline, cls_true, inpl_true, sh_true )
-        type(builder), target,    intent(inout) :: b
-        type(parameters), target, intent(inout) :: p
-        type(cmdline),            intent(inout) :: cline
-        integer, allocatable,     intent(out)   :: cls_true(:), inpl_true(:)
-        real, allocatable,        intent(out)   :: sh_true(:,:)
+        type(builder),    target,      intent(inout) :: b
+        type(parameters), target,      intent(inout) :: p
+        type(cmdline),                 intent(inout) :: cline
+        integer,          allocatable, intent(out)   :: cls_true(:), inpl_true(:)
+        real,             allocatable, intent(out)   :: sh_true(:,:)
         complex(sp), allocatable :: refs(:,:,:), ptcl(:,:)
         real    :: ang, s(2)
         integer :: icls, iptcl, k, pp, pdim(3), kfromto(2), pftsz, nrots
