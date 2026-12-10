@@ -1,34 +1,51 @@
-name: Capture Ubuntu sieve-to-3D workers
+name: Replay captured Ubuntu sieve workers
 
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  sieve:
+  replay:
     runs-on: ubuntu-26.04
-    timeout-minutes: 210
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: capture-revision
+            revision: 037f369bd2e0c872fbae498d66068a1a05089eb5
+          - label: current-baseline
+            revision: 3a2eab272
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
-      - name: Pin the source and stage the capture wrapper
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48433851512
+          name: ubuntu-sieve-to-3d-workers
+          path: ${{ runner.temp }}/sieve-capture
+      - name: Stage the replay and check out the source revision
+        env:
+          REPLAY_SOURCE: ${{ matrix.revision }}
         run: |
-          mkdir -p "$RUNNER_TEMP/sieve-bin" sieve-evidence
-          install -m 755 scripts/capture_sieve_worker.py "$RUNNER_TEMP/sieve-bin/simple_exec"
-          git checkout --detach 037f369bd2e0c872fbae498d66068a1a05089eb5
-          git rev-parse HEAD > sieve-evidence/revision.txt
-          lscpu > sieve-evidence/cpu.txt
+          mkdir -p replay-evidence
+          cp scripts/replay_sieve_cavgs.py "$RUNNER_TEMP/"
+          git checkout --detach "$REPLAY_SOURCE"
+          git rev-parse HEAD > replay-evidence/revision.txt
+          lscpu > replay-evidence/cpu.txt
       - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-15 g++-15 gfortran-15 cmake make liblzma-dev \
             libtiff-dev libwebp-dev libfftw3-dev libjpeg-dev gnuplot ghostscript \
             sqlite3 libcurl4-openssl-dev libgtk-3-dev pkg-config
-      - name: Build and install Release with USE_ARCHOPT=ON
+      - name: Build Release with USE_ARCHOPT=ON
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_ARCHOPT=ON \
             -DBUILD_TESTS=ON -DUSE_GTK=ON -DUSE_MLX=OFF -DFORTLS=OFF \
@@ -36,56 +53,30 @@ jobs:
             -DCMAKE_Fortran_COMPILER=gfortran-15
           cmake --build build --parallel "$(nproc)"
           cmake --install build
-          ctest --test-dir build --show-only=json-v1 -R '^stream_chains$' > sieve-evidence/ctest.json
           grep -E '^(USE_ARCHOPT|CMAKE_Fortran_FLAGS_RELEASE|CMAKE_Fortran_COMPILER):' \
-            build/CMakeCache.txt > sieve-evidence/build-flags.txt
-          sha256sum build/bin/simple_exec build/bin/simple_test_exec > sieve-evidence/binary.sha256
-      - name: Run sieve_to_3d and capture natural retries
-        timeout-minutes: 175
+            build/CMakeCache.txt > replay-evidence/build-flags.txt
+      - name: Replay both captured inputs
         run: |
-          evidence="$PWD/sieve-evidence"
-          export SIMPLE_PATH="$PWD/build"
-          export SIEVE_REAL_SIMPLE_EXEC="$SIMPLE_PATH/bin/simple_exec"
-          export SIMPLE_QSYS=local SIMPLE_EMAIL=test@localhost
-          export OMP_NUM_THREADS=1 GFORTRAN_UNBUFFERED_ALL=y
-          export PATH="$RUNNER_TEMP/sieve-bin:$SIMPLE_PATH/scripts:$SIMPLE_PATH/bin:$PATH"
-          printf 'trial\texit_code\tp07_attempts\n' > "$evidence/results.tsv"
-          status=0
-          for trial in 1 2 3; do
-            export SIEVE_CAPTURE="$evidence/trial-$trial"
-            run_dir="$RUNNER_TEMP/sieve-trial-$trial"
-            mkdir "$SIEVE_CAPTURE" "$run_dir"
-            echo "Starting sieve_to_3d trial $trial"
-            rc=0
-            (cd "$run_dir" && timeout --kill-after=30 10800 \
-              "$SIMPLE_PATH/bin/simple_test_exec" test=stream_chains suite=sieve_to_3d) \
-              > "$SIEVE_CAPTURE/parent.log" 2>&1 || rc=$?
-            for report in "$run_dir"/SIMPLE_TEST_stream_chains_*/simple_test_stream_chains_report.txt; do
-              if [[ -f "$report" ]]; then cp "$report" "$SIEVE_CAPTURE/"; fi
-            done
-            fixture=$(find "$run_dir" -type d -name 'test_stream_chain_sieve_*' -print -quit)
-            if [[ -n "$fixture" && -d "$fixture/solve3D_multistate/state_refs" ]]; then
-              cp -a "$fixture/solve3D_multistate/state_refs" "$SIEVE_CAPTURE/"
-            fi
-            attempts=0
-            if [[ -f "$SIEVE_CAPTURE/current-attempt" ]]; then
-              attempts=$(cat "$SIEVE_CAPTURE/current-attempt")
-            fi
-            printf '%s\t%s\t%s\n' "$trial" "$rc" "$attempts" | tee -a "$evidence/results.tsv"
-            grep -E 'SOLVE3D_CAVGS, ATTEMPT [1-9]:|^FAIL:|^RESULT:' "$SIEVE_CAPTURE/parent.log" || true
-            if [[ "$attempts" == 0 ]] || find "$SIEVE_CAPTURE" -name capture-error.txt -print | grep -q .; then
-              echo "::error::The worker capture was incomplete in trial $trial"
-              exit 2
-            fi
-            if [[ "$rc" != 0 ]]; then status=$rc; fi
-            if [[ -f "$SIEVE_CAPTURE/attempt-02/solve3D_cavgs/exit-status" ]]; then break; fi
+          python3 "$RUNNER_TEMP/replay_sieve_cavgs.py" \
+            "$RUNNER_TEMP/sieve-capture/trial-2" "$RUNNER_TEMP/replay" "$PWD/build"
+      - name: Save per-attempt outputs and early-stage populations
+        if: always()
+        run: |
+          for attempt in attempt-01 attempt-02; do
+            source="$RUNNER_TEMP/replay/$attempt"
+            [[ -d "$source" ]] || continue
+            mkdir -p "replay-evidence/$attempt"
+            cp "$source"/*.tsv "$source"/exit-status "$source"/final-maps.txt "replay-evidence/$attempt/" || true
+            worker="$source/solve3D_multistate/solve3D_cavgs"
+            cp "$worker"/*.log "$worker"/final_oris.txt "$worker"/solve3D_cavgs.simple \
+              "replay-evidence/$attempt/" || true
+            [[ ! -f "$source/state-populations.tsv" ]] || awk -F '\t' 'NR==1 || ($1==1 && $2<=6)' "$source/state-populations.tsv"
           done
-          exit "$status"
-      - name: Upload worker logs and inputs
+      - name: Upload the replay evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ubuntu-sieve-to-3d-workers
-          path: sieve-evidence/
+          name: ubuntu-sieve-replay-${{ matrix.label }}
+          path: replay-evidence/
           if-no-files-found: error
           retention-days: 14
