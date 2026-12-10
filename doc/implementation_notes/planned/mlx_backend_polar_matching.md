@@ -20,6 +20,14 @@ Phases 8 and 9 without a stop; Phase 3's exit passes. The maintainer had its dif
 second run") and had it applied to master's working tree with the read's five findings fixed (Hans: "Yes, apply
 and fix"). Nothing is committed. Open: the Linux x86 gate of the build without MLX; then the third run, Phases 4
 and 5.
+Status, 2026-12-09, later: master (`8a9cb7f03`, pushed) holds the second run with the read's fixes, the
+architecture rulings and the fixes of a code review of the whole change (Progress, items 1 to 8). The third run
+is ruled (decisions 54 to 58; Hans: "I would go for your recommendation. I just want to get the GPU code in as
+fast as possible without compromising safety, performance or architectural elegance and simplicity"): Phase 10
+measures the base and the GPU route as it stands on real data, Phase 4 puts the screen on the device as decision
+55 amends it, Phase 5 writes the record. The base is closed for it (Progress, "the base closed for the third
+run": Debug with MLX, Release without, and the Linux gate without MLX). The Blackwell visit is the maintainer's,
+from the section of that name, beside the run. Phase 6 stays held.
 Earlier the same day the architecture was locked (section 2a, decisions 30 to 43) and every decision to 43 ruled
 (Hans: "I rule as recommended"; of the architecture: "1. one port per class, agreed. 2. agreed. 3. ok . 4-6 all
 good"). Phase 1 is done in part (Progress).
@@ -772,6 +780,51 @@ and its three values,
 `src/main/pftc/mlx/`, `scripts/check_mlx_seam.py`, `scripts/check_blas_binding.py`; the benchmark suite `mlx`;
 the testers' names; the BENCH lines' wording; decision 29's split of a budget (half for a tile's arrays).
 
+54. **The third run: measure, then the screen, then the record. Ruled** (Hans, 2026-12-09: "I would go for your
+    recommendation"). Phase 10, then Phase 4, then Phase 5, in one unattended run on the M5 (`mlx_backend_c`),
+    from the heads of both repositories as they are at its start (decision 30). Phase 10 comes first because the
+    one real-data run of the GPU route (beta-galactosidase, seed 1) took 26 % off the fill's thread-seconds and
+    nothing measurable off the wall time (272 and 292 s against 277 to 332 s): before more of the fill moves, the
+    run says where a part's wall time goes on each route. Decision 3 stands: the screen first, the patch held.
+    The read after Phase 4 is told what the screen can give: on the CPU route it is 14 % of the fill's
+    thread-seconds and the searches 47 % (*measured*, `polar_shift_rows_and_patch_report.md`), so about 290 of
+    the GPU route's 1,545 thread-seconds on that run (*derived* from those shares). A wall-time gain is not
+    Phase 4's exit (decision 7).
+55. **Phase 4 as the read and the review left it. Ruled with decision 54** (the first four); the last two are
+    **defaults**.
+    1. *No overlap.* A tile's submit evaluates what it submits (decision 48, the read's finding 4). Decision 37's
+       trial of the next tile's rows during the host's refinement is not made in this run. A tile's order is:
+       seeds on the host's threads; the rows submitted and collected; the pools on the host's threads; the
+       screen submitted and collected; `keep` and `refine` on the host's threads.
+    2. *Every kernel proven at the load.* The trial at the references' load (`pftc_rows_mlx%prove`) is joined by
+       one of the screen's engine on a tile of zero particles, evaluated with a status. A refusal is a refused
+       load: the CPU route under `mlx=auto`, a stop under `mlx=yes`. The route asks for custom kernels as it
+       does now.
+    3. *The budget before the upload.* The one-tile check of the load counts the larger of a rows tile and a
+       screen tile at their least sizes. The screen's tile of pooled pairs is cut from the budget's tile
+       (decision 29) and the capacity counts what the screen has in evaluation (decision 48's memory rule holds
+       for both engines).
+    4. *Ownership.* `submit_screen` and `collect_screen` go through the calculator's check that the device
+       opened the tile against the references it holds now (`pftc_device%owns`, the tile's stamp).
+    5. *Nothing for nothing.* A reference tile none of the tile's pooled pairs names is neither evaluated nor
+       fetched, as for the rows.
+    6. *Kinds agree.* A pair whose losses are not finite on the device is invalid as the host's rows make it;
+       the screen's tester has such a pair.
+    Where its tests run: the stand-in's screen through the port joins the matrix of `lib_polar_matching`; the
+    device's screen joins `gpu_route` and suite `mlx`. The fast gate's entry `unit_pftc_align2D3D` gains a
+    screen case only if it stays inside its bound (it is at 11.0 of 12 s); otherwise none.
+56. **The Linux gate is run on the Dells from the maintainer's session. Ruled** (Hans, 2026-12-09: "You can use
+    the dell and dell2 as you see fit"). An export of master's head, a Release build with `USE_MLX=OFF` and the
+    fast gate, on dell, at each read before a commit. The run on the M5 still records it as open.
+57. **The Blackwell visit is the maintainer's, from this note, beside the run. Ruled** (Hans, 2026-12-09:
+    "Please, instruct me what you want me to run on the Blackwell"). It gates no phase of the third run. What
+    it gates: `mlx=auto` taking the GPU on an NVIDIA node is not recommended to a user before the visit's
+    steps 1 to 5 pass there, and the policy page of Phase 5 says which of them have.
+58. **Repository rules the third run meets that the first two did not. Default.** Comments cite no document
+    (`simple_check.py comment_refs`, in the gate); the declaration layout as the formatter has it since
+    `8a9cb7f03`; no module variable; no type without data. The file table's rows are widened for Phase 4 by
+    this session (decision 52 stands for the run).
+
 ## 4. Not in this plan
 
 - The projector's gather, the reconstructor and the PCG solve, the Cartesian and continuous refinements, the 2D
@@ -807,6 +860,7 @@ the testers' names; the BENCH lines' wording; decision 29's split of a budget (h
 | 3 | result-changing with the key on (float32-close rows; draws that change at the rate of the host's own two kernels) | the same with the key off; the stand-in's identity (section 6); section 6's dense acceptance, repeatability and thread identity with the key on. Stopped in the first run; judged at Phase 9's end |
 | 8 | measurement, then identical (the first run's tree ported to master's head) | the base's builds, identity files and before-profile recorded before the port; after it the fast gate in the three trees with master's checks (`decl_layout`, `omp_allocatable`) and the seam check as a check of `scripts/checks/`; with the key off the `suite=fills` files and the 6vxx identity against this base, and zero library calls |
 | 9 | identical with the key off (the fill reshaped, the gate split); result-changing with the key on (the engine's own product, what a tile has in evaluation) | Phase 7's three items against Phase 8's base; the stand-in's matrix; the key-off identity; the fast gate's entry within its bound; section 6's dense acceptance with decision 44's rule, the memory rule and the product's bar; Phase 3's exit |
+| 10 | measurement | the three trees and their gates on the base; the before-profile at this base; the ten `mlx=yes` runs a set under section 6's verdict; the wall account written |
 | 4 | result-changing with the key on (the screen) | the same with the key off; section 6's screen acceptance; the real-data profile |
 | 5 | docs | fast gate |
 | 6 (held) | result-changing with the key on (the window's searches) | Phase 4's gates; decision 27 |
@@ -903,6 +957,15 @@ Reported, not gated (decisions 7 and 8), on the M5 with nothing else on the GPU,
 - MLX's peak memory and the process's footprint per part, and their sum over the parts;
 - decision 29's budget a part, the tiles it gave, and MLX's cache at each stage's end.
 
+The wall account (Phase 10; reported, not gated). On beta-galactosidase, seed 1, 3 parts of 10 threads, each
+route twice, the routes interleaved: for every iteration the wall time from the master's go to the last part's
+exit and to the iteration's end, and inside a part, from its bench record, its start (the process to the first
+particle read, with the GPU's start-up of section 6 apart), the particles' read and memo, the fill's region by
+stage (seed, score, pool, screen, keep, refine), the partial reconstruction, and the rest. Beside it the master's
+own steps an iteration. One table a route, summed over the run, and one paragraph that answers: of the 52 s the
+fill's region lost on the GPU route in the second run, how many seconds left the iteration's wall time, and what
+holds the rest. No number here is a floor.
+
 ## 7. Common rules and stop conditions
 
 No new parameter beyond decision 15's, and that one only when ruled. No floor or tolerance relaxed; a failed
@@ -933,7 +996,8 @@ compiling or linking anything of MLX; the key off not byte-identical to the base
 call counted with the key off; thread identity failing on the MLX route, or a row that depends on its tile; a
 section 6 tolerance failing after diagnosis; the real-data verdict failing (reported with its numbers for the
 read); a part that cannot open the GPU on the M5; a need to edit mlx-fortran for which the seam's files have no
-workaround; a real-data base run making no shift map (no `fill disk maps` or `fill window maps` counted); a write
+workaround; a kernel of the screen's engine refused at the load on the M5 (decision 55); the dense rows'
+verdict of Phase 10 failing (reported with its numbers; Phase 4 does not start); a real-data base run making no shift map (no `fill disk maps` or `fill window maps` counted); a write
 under `~/data` or a `keep/` folder; another job on the GPU during a timing.
 Not stops: the MLX route slower than the CPU route in a layout; a part's start-up or memory larger than hoped
 (inside decision 48's rule); the engine slower once a tile's evaluation is bounded;
@@ -941,14 +1005,14 @@ the patch below its bar. Each is recorded with its numbers.
 Gates no ruling may waive: the fast gate after every edit; the OFF build and its gate at every phase's exit; the
 key-off identity of Phases 7 to 9 and 2 to 4; the stand-in's identity from Phase 3 on (the matrix at every
 phase's exit); the seam check from Phase 2 on; master's checks `decl_layout` and `omp_allocatable` from Phase 8
-on; the MLX route run with `MLX_ENABLE_TF32` unset; thread identity on the MLX route; the before-profile before any
+on, and `comment_refs` from Phase 10 on; the MLX route run with `MLX_ENABLE_TF32` unset; thread identity on the MLX route; the before-profile before any
 result-changing phase is judged; an OFF build with its fast gate on x86 Linux before a commit (the run on the M5
 records it as open).
 
 ## 8. Phases
 
 Order: the first run was Phases 0, 7, 2 and 3, in that order, and stopped in Phase 3; the second is Phases 8 and
-9 and ends for the read; the third is 4 and 5. Phases 7, 2 and 3 are written below as the first run carried them
+9 and ends for the read; the third is 10, 4 and 5 (decision 54). Phases 7, 2 and 3 are written below as the first run carried them
 out: where they say driver, Phase 9 makes it the fill's route (decision 49), and where they name a check script
 of `scripts/`, Phase 8 makes it a check of `scripts/checks/`.
 
@@ -1089,15 +1153,42 @@ of `scripts/`, Phase 8 makes it a check of `scripts/checks/`.
   of the CPU kernels' submodules against Phase 8's base empty; the three trees build without a new warning and
   pass the fast gate. The second run ends here for the read; the Linux gate of the build without MLX is still
   open and is named in the report's first paragraph.
+- **Phase 10, the base and the GPU route as it stands** (the third run's first phase; decision 54). No edit of
+  `src`, `production`, `scripts` or `cmake`. The run's copy is master's head, mlx-fortran its `main`'s head, both
+  recorded with MLX's and mlx-c's versions and the compilers. On it: Release with MLX, Release without and
+  Debug, the fast gate on each (twice on the Release trees), `test=gpu_route` under `mlx=auto` and `mlx=yes`
+  and `test=lib_polar_matching` in the three trees (in the tree without MLX the first says the CPU route and
+  the second refuses); suite `mlx` of `polar_matching_bench` at its twelve half-cases with section 6's dense
+  acceptance read again; `suite=fills` at one thread for the identity files, from an instrumented copy as Phase
+  8 made them; `test=identity` of `simulated_workflow_6vxx` at one thread, base against base. The
+  before-profile of section 6 at this base (both sets, seeds 1 to 10 on the CPU route, beta-galactosidase's
+  seed 1 twice), its distance from the second run's, and the timing rule's two numbers. Then the GPU route as it
+  is: the ten seeds a set with `mlx=yes`, judged by section 6's verdict as the dense rows' verdict; decision 4's
+  count is not read yet (the widths are the host's until Phase 4). Then section 6's wall account, and its
+  reported timings at 1 part of 10 threads, 3 of 10 and 6 of 5 for the route as it stands.
+  Exit: both commits and the versions recorded; the three trees build without a warning and pass their gates
+  and the two test programs; the identity files, the before-profile and the timing numbers kept under
+  `scratch/keep`; the dense rows' verdict written with its twenty runs' resolutions (a failure is a stop); the
+  wall account's two tables and its paragraph in Progress.
 - **Phase 4, the screen as rows on the device** (the third run, after Phase 9's read)**.** The screen's engine (`simple_pftc_screen_mlx.f90`) with SIMPLE's
   definition (decision 18), the tile's `submit_screen` and `collect_screen`, the calculator's two tile calls and
   the stand-in's; in the tile fill the screen moves from the host's threads to the device: the pooled pairs of a
   tile sent, the modes and widths fetched, the cutoff replayed on the host by the stage `keep`; decision 37's
   overlap tried; the screen's tiles and the cache by decision 29; the
   benchmark's and the tester's screen cases with the reference of decision 20.
+  Amended by decision 55 (2026-12-09), which this text yields to: no overlap is tried; the screen's engine is
+  proven at the load and counted in the load's one-tile check; the two screen calls pass the ownership check;
+  a reference tile no pooled pair names is skipped; a pair without a finite loss is invalid. The engine is a
+  device file of the class (`src/main/pftc/mlx/`), imported by the device alone; the fill's tile route calls
+  the calculator's two screen calls and no device name; the host's stage `screen` stays the block route's and
+  the stand-in's reference. The comparison base is Phase 10's.
   Exit: the stand-in's identity with the screen through the port; section 6's screen acceptance; the ten
-  `mlx=yes` runs a set and the verdict; decision 4's count; the
-  timings, start-up, bytes and memory of section 6.
+  `mlx=yes` runs a set and the verdict against Phase 10's before-profile; decision 4's count; the
+  timings, start-up, bytes and memory of section 6, and the wall account again with the screen on the device;
+  with the key off the `suite=fills` files and the 6vxx identity are Phase 10's byte for byte, every part
+  record says zero library calls and the fill is within the timing rule's two numbers of Phase 10; `git diff` of the CPU kernels' submodules against Phase 10's base shows at
+  most a constant that left `simple_polarft_shiftrows.f90` for the calculator's constants;
+  the three trees build without a new warning and pass the fast gate, `gpu_route` and `lib_polar_matching`.
 - **Phase 5, the record for the read.** `doc/policies/mlx_backend_policy.md` (the contract as the living
   description, the build, the key, the seam's rules and checks); the test policy's and the installation page's
   additions; the report, in the how-to's order, with "For mlx-fortran" (the ledger of transferred files, library
@@ -1124,7 +1215,7 @@ of `scripts/`, Phase 8 makes it a check of `scripts/checks/`.
 | `scripts/run_fast_gate.sh` | the library's checker of handle lifetimes on the device files (it reads the build tree); the checks themselves are the check entry point's (simple_check.py) since master `c0f46361f` | 1, 2, 8 |
 | `scripts/checks/blas_binding.py` | new: decision 13's check, a check of the entry point run on a build (planned as a script check_blas_binding of scripts; waits for Linux) | 1 |
 | `scripts/check_mlx_seam.py` | new in the first run: decision 16's check; a check of the checks folder from Phase 8 on (the next row) | 2 |
-| `scripts/checks/mlx_seam.py`, `scripts/simple_check.py` | the seam check as a check of the gate's list (the first run wrote it as the script of the row above, which the port does not take); decision 45's rule against the library's matrix product in device folders | 8, 9 |
+| `scripts/checks/mlx_seam.py`, `scripts/simple_check.py` | the seam check as a check of the gate's list (the first run wrote it as the script of the row above, which the port does not take); decision 45's rule against the library's matrix product in device folders; the screen's engine among the device files and its plant, if the check names files (4) | 8, 9, 4 |
 | `doc/policies/blas_policy.md` | the exception | 1 |
 | `src/main/params/simple_parameters.f90`, `simple_parameters_parse.f90`, `simple_parameters_phases.f90` | the key's three values, the refusal | 2, 8 |
 | `src/main/ui/simple_ui_params_common.f90`, `src/main/ui/simple/simple_ui_refine3D.f90`, `simple_ui_solve3D.f90` | the key's UI | 2, 8 |
@@ -1133,9 +1224,9 @@ of `scripts/`, Phase 8 makes it a check of `scripts/checks/`.
 | `src/main/mlx/mlx.inf` | new: the general controllers' folder (decision 16) | 1 |
 | `src/main/mlx/simple_gpu_device.f90` | new: the look at the node, its calls into the library folded in under `USE_MLX` (decision 17; Progress 2026-12-09); used by `info_machine` in 1 and by a part's look at its node in 2; the product check in 3; the `setenv` removed and the check a line of the description in 9 (decision 45) | 1, 2, 3, 8, 9 |
 | `src/main/mlx/simple_compute_route.f90` | new: the route (decision 17); what it reads of the node's look once the product check refuses nothing (9, decision 45) | 2, 8, 9 |
-| `src/main/mlx/simple_gpu_budget.f90` | new: the budget; it computes and has no glue (the device sets the cache's cap, Progress 2026-12-09) (decisions 17 and 29) | 2, 3, 8, 9 |
+| `src/main/mlx/simple_gpu_budget.f90` | new: the budget; it computes and has no glue (the device sets the cache's cap, Progress 2026-12-09) (decisions 17 and 29) | 2, 3, 4, 8, 9 |
 | `src/main/mlx/simple_gpu_traffic.f90` | new: the traffic; it stores and reports and has no glue (the device and its tiles record the library's memory figures in it, Progress 2026-12-09) (decision 17) | 2, 3, 4, 8, 9 |
-| `src/defs/simple_defs_pftc.f90` | new: the calculator's constants that host and device code share (the references' halves, the invalid distance, the bound below which a distance is valid, the distances' ceiling); `EXP_NEG_XCUT` and `GIB` are in `simple_defs.f90` (Progress 2026-12-09) | after 9 |
+| `src/defs/simple_defs_pftc.f90` | new: the calculator's constants that host and device code share (the references' halves, the invalid distance, the bound below which a distance is valid, the distances' ceiling); `EXP_NEG_XCUT` and `GIB` are in the core definitions module (Progress 2026-12-09); a constant of the host's screen rows that the device's screen shares (4, if needed) | after 9, 4 |
 | `src/utils/text/simple_string_utils.f90` | `bytes2str`, a byte count in GiB for the logs | 1 |
 | `src/fileio/simple_posix.c`, `src/fileio/simple_syslib.f90` | the node's processor (`simple_cpu_info`, `get_cpu_info`) for `info_machine` | 1 |
 | `src/main/ui/simple/simple_ui_print.f90`, `src/main/exec/simple_exec_print.f90`, `src/main/commanders/simple/simple_commanders_checks.f90` | the program `info_machine` | 1 |
@@ -1148,6 +1239,7 @@ of `scripts/`, Phase 8 makes it a check of `scripts/checks/`.
 | `src/main/pftc/mlx/` | new folder: its inf file, the device and the references (2), the tile and the rows' engine (3), the engine's own product and the tile's evaluation (9), the screen's engine (4) | 2, 3, 4, 8, 9 |
 | `src/main/commanders/test/simple_test_pftc_host_device_fixture.f90` | new: the stand-in device | 2, 3, 4, 8, 9 |
 | `src/main/pftc/simple_polarft_mlx_tester.f90` | new: the tester of the device forms | 2, 3, 4, 8, 9 |
+| `src/main/pftc/simple_polarft_shiftrows.f90` | the host's screen rows, the definition (decision 20): only a constant the device shares may leave for the calculator's constants, if needed; no line of arithmetic changes | 4 |
 | `src/main/pftc/simple_polarft_shiftrows_tester.f90` | read only: the CPU side of decision 20's comparison | 4 |
 | `src/main/strategies/search/probabilistic/simple_eul_prob_fill.f90` | new: the fill (`eul_prob_fill`: the session's data and the stages); its tester beside it (`fill_tiles`: the tile fill on the stand-in against the block fill, one case in the fast gate from 9) | 7, 3, 4, 8, 9 |
 | `src/main/strategies/search/probabilistic/simple_eul_prob_block_driver.f90` | the first run's block driver: ported in 8, deleted in 9 (decision 49) | 7, 3, 8, 9 |
@@ -1156,7 +1248,7 @@ of `scripts/`, Phase 8 makes it a check of `scripts/checks/`.
 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab_fill.f90` | new: the table's default fill and the fill binding's body | 7, 8, 9 |
 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab.f90` | the fill's contained procedures leave; the abstract port (`eul_prob_fill_base` from 9), the table's component and its setter | 7, 8, 9 |
 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab_utils.f90` | the fill profile's lines: the route, the device stages, the bytes | 3, 4, 8, 9 |
-| `src/main/strategies/search/simple_strategy3D_matcher.f90` | the part's look, the route, the budget and the traffic; the tile fill given to the table (3; `set_fill` in 9); the BENCH record's route and start-up lines | 2, 3, 8, 9 |
+| `src/main/strategies/search/simple_strategy3D_matcher.f90` | the part's look, the route, the budget and the traffic; the tile fill given to the table (3; `set_fill` in 9); the BENCH record's route and start-up lines | 2, 3, 4, 8, 9 |
 | `src/main/strategies/search/simple_matcher_ptcl_batch.f90` | the routine that makes the device and hands it to the calculator | 2, 8, 9 |
 | `src/main/commanders/test/simple_commanders_test_class.f90`, `src/main/ui/simple_test/simple_test_ui_class.f90` | the testers' registration; the test program `lib_polar_matching` with its suite table and UI program (9, decision 53) | 2, 3, 4, 8, 9 |
 | `src/main/exec/simple_test_exec_class.f90` | the route of the test program `gpu_route`, which decision 23's CTest entry `mlx` runs (added by the first run in Phase 2; decision 52); the route of `lib_polar_matching` (9) | 2, 8, 9 |
@@ -2632,22 +2724,77 @@ Asked of the code in master's working tree before its commit; each answered with
 With these: `scripts/fsrc.py` lists a tracked Fortran file only while it is in the working tree, so the
 layout check does not stop on a file deleted and not yet staged.
 
-### The first check on a Blackwell host (not run)
+### 2026-12-09, the base closed for the third run
 
-Part of decision 26's list, with SIMPLE as the parent: the build with a CUDA MLX and `info_machine` on the
-card. From a checkout of SIMPLE at the commit that holds this entry, in the shell mlx-fortran's sessions use
-there (the toolkit and cuDNN as its `scripts/cuda_session.sh` finds them):
+Not a phase: the maintainer's session, on master `8a9cb7f03` (pushed), mlx-fortran `c7f3058`, MLX 0.32.4 and
+mlx-c 0.8.0 on the M5. Until this entry every build named in items 6 to 8 above was the Release tree with MLX
+(two commit messages and item 8's entry called it Debug in error).
 
-1. `./compile_clean.sh`. With NVIDIA's driver on the host MLX is ON by default; the summary's line
-   "MLX (mlx-fortran): ON" says so, and OFF there means the driver's test failed (record it). The library's
-   configure is the first step that can fail: its banner shows the end of the log under
-   `.deps/mlx/<key>/<source>/logs/`. It builds a CUDA MLX of its own into `.deps/mlx/deps` (about ten minutes,
-   once; later compiles reuse it). To reuse the one mlx-fortran's checkout built there instead (seconds):
-   `MLXC_ROOT=<mlx-fortran>/.deps/install-cuda ./compile_clean.sh`. The script runs the fast gate and installs.
-2. `build/bin/simple_exec prg=info_machine`. Expected: GPU support yes; backend CUDA; one device or more with
-   its name and memory; usable yes, custom kernels included. The keys `max_buffer_length` and
-   `max_recommended_working_set_size` are Metal's; on CUDA they may read "unknown".
-3. To record: the configure's line of the commit built and the mlx-c taken; `info_machine`'s output; `ldd` of
-   `simple_exec` for `libmlx`, the toolkit's libraries and any BLAS or LAPACK that is not SIMPLE's own archive
-   (decision 13); whether the fast gate passes; and, on a node without NVIDIA's driver, whether the same binary
-   starts and `info_machine` says the GPU is not usable instead of stopping (decision 15).
+| Tree | Build | Fast gate | `gpu_route`, `mlx=auto` | `gpu_route`, `mlx=yes` | `lib_polar_matching` |
+| --- | --- | --- | --- | --- | --- |
+| M5, Release with MLX | no warning | 15 of 15 | 134 assertions pass | 134 pass | 58 pass |
+| M5, Debug with MLX | no warning | 15 of 15 | 134 pass | 134 pass | 58 pass |
+| M5, Release without MLX | no warning | 15 of 15 | 89 pass (the CPU route) | fails its node test, as written: one of 88 | 42 pass, the GPU fill skipped |
+| dell (x86 Linux, GCC 15.2), Release without MLX | no warning | 15 of 15 | not run | not run | not run |
+
+The Linux tree was an export of master's head built under `~/agent_runs/mlx_linux_gate` on dell at load 0.00
+(decision 56). This closes the gate "an OFF build with its fast gate on x86 Linux before a commit" for
+`8a9cb7f03`. Not run: any NVIDIA host (the next section), real data at this commit (Phase 10).
+
+### The Blackwell visit (the maintainer's; not run)
+
+Decision 57, and decision 26's list with SIMPLE as the parent. It answers what the Mac cannot: whether SIMPLE
+builds with a CUDA MLX, whether the device's two kernels compile and agree there, what a card's memory reads
+as, and whether one binary serves nodes with and without the driver. From a checkout of SIMPLE at
+`origin/master` (`8a9cb7f03` or later), in the shell mlx-fortran's sessions use on that host (the toolkit and
+cuDNN on its paths, `TMPDIR` outside `/tmp`). Every step's output goes to one folder to bring back:
+
+```sh
+V=$HOME/blackwell_visit; mkdir -p $V; cd <SIMPLE>
+git rev-parse HEAD > $V/0_commit.txt; nvidia-smi > $V/0_nvidia_smi.txt; gfortran --version | head -1 >> $V/0_commit.txt
+./compile_clean.sh 2>&1 | tee $V/1_build.log
+B=$PWD/build/bin; export PATH=$B:$PATH SIMPLE_PATH=$PWD/build
+ldd $B/simple_exec | grep -i -E 'mlx|stdc|blas|lapack|cuda|cudnn|gfortran|gomp' > $V/2_ldd.txt
+mkdir -p $V/work; cd $V/work
+env -u MLX_ENABLE_TF32 simple_exec prg=info_machine                 2>&1 | tee $V/3_info_machine.log
+env -u MLX_ENABLE_TF32 simple_test_exec test=gpu_route              2>&1 | tee $V/4_gpu_route_auto.log
+env -u MLX_ENABLE_TF32 simple_test_exec test=gpu_route mlx=yes      2>&1 | tee $V/4_gpu_route_yes.log
+env -u MLX_ENABLE_TF32 simple_test_exec test=lib_polar_matching     2>&1 | tee $V/5_lib_polar_matching.log
+env -u MLX_ENABLE_TF32 simple_test_exec test=polar_matching_bench suite=mlx nthr=8 2>&1 | tee $V/6_bench_mlx.log
+```
+
+What each should show, and what to do when it does not (in every case: stop there and bring the folder).
+
+1. *The build.* The summary's line "MLX (mlx-fortran): ON" (OFF means the driver's test failed), the commit of
+   the library and the mlx-c taken, and one of two lines about the C++ runtime: the host compiler's is taken,
+   or it "is not newer than SIMPLE's". The library's configure is the first step that can fail; its banner
+   shows the end of its log under `.deps/mlx/<key>/<source>/logs/`. It builds a CUDA MLX into `.deps/mlx/deps`
+   (about ten minutes, once); `MLXC_ROOT=<mlx-fortran>/.deps/install-cuda ./compile_clean.sh` reuses the one
+   mlx-fortran's checkout built there. The script ends with the fast gate (15 entries, `mlx` among them) and
+   the install.
+2. *What is linked.* `libmlx` and `libmlxc`, the toolkit's libraries, one `libstdc++`, and no BLAS or LAPACK
+   but SIMPLE's own archive (decision 13).
+3. *The node.* GPU support yes; backend CUDA; the card's name; **its memory a number of GiB, not 0 or unknown**
+   (it is read from `total_memory` there, untested until now); usable yes; custom kernels yes; and whether the
+   library's products are full float32. Metal's two keys (`max_buffer_length`,
+   `max_recommended_working_set_size`) may read unknown.
+4. *The device.* 134 assertions pass under both keys. Under them: both kernels compiled from their CUDA sources
+   and run at the load; the load, the kill and the memory back at its start; a refused load on the CPU route
+   under `auto`; the least budget; a row that is not finite; a tile of another device stopped. A kernel that
+   does not compile shows here as "the dense rows' kernels do not compile or run:" with the driver's message.
+5. *The fill.* 58 assertions pass; the three lines "GPU against CPU" (on the M5: 124 and 252 distances differing
+   in the last bits, at most one in-plane index, largest difference 8.2e-8).
+6. *The rows at size.* For each of twelve half-cases the line with the largest relative difference (M5:
+   1.6e-7; the bound is 2e-6), the changed draws against the control, "kind mismatches 0", "repeatable T",
+   "independent of the tile T", and the memory line "within T"; the microseconds a pair. `nthr=8` is the host
+   threads of one part; use the site's.
+7. *A node without the driver* (decision 15), with the same install: `simple_exec prg=info_machine` starts and
+   says the GPU is not usable; `simple_test_exec test=gpu_route` passes on the CPU route. If the binary does not
+   start there, keep the loader's message: that is the finding.
+8. *If real data is at hand there:* one `solve3D` with `mlx=yes` and one without, same seed, at the site's
+   parts and threads, with their `BENCH/REFINE3D_BENCH_PART*.txt` and `nvidia-smi --query-compute-apps=pid,used_memory --format=csv -l 5`
+   logged beside the GPU run. It shows what several parts on one card hold against the budget each was given.
+   Not needed for steps 1 to 7.
+
+To record beside the folder: the host, the card and its memory, the driver and toolkit versions, how many parts
+share a card at the site, and anything the shell needed that this list does not say.
