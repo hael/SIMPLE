@@ -114,7 +114,7 @@ Common controls that matter to the model:
 
 The iteration strategy materializes one reprojection model per iteration from
 the current Cartesian volumes (`materialize_reprojection_model_from_volumes`,
-`simple_matcher_refvol_utils.f90`): reference read, masking/filtering/centering
+`simple_matcher_refvol_utils.f90`): reference read, filtering/centering (no mask)
 policy, band selection (`set_bp_range3D`), and even/odd polar sections written
 to `reprojection_model_{even,odd}.bin`. The matcher reads it, its pipeline
 included (`read_reprojection_model`), and adopts its band from the header. Volume

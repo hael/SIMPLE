@@ -71,6 +71,8 @@ Only `simple_private_exec` is linked against the coarray-enabled copy of the
 library (`${SIMPLE_COARRAYLIB}`, with its own module directory); `simple_exec`,
 `simple_stream`, `single_exec` and the other executables use the normal
 library, so the controller that submits a coarray job runs in normal mode.
+With MLX enabled, each library uses the `mlx-fortran` modules and archive built in its own
+Fortran mode. Both variants link to the same `mlx-c` library.
 Both copies compile the same sources, so every source compiles in both modes;
 `this_image()`, `num_images()` and `sync all` appear only in
 `production/simple_private_exec_driver.f90`, under `#ifdef USE_COARRAYS`.

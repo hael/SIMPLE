@@ -34,10 +34,7 @@ character(len=*), parameter :: FINAL_STATE_FBODY          = 'rec_final_state'
 character(len=*), parameter :: RAW_LP_SUFFIX              = '_raw_lp'
 character(len=*), parameter :: NUFILT_SUFFIX              = '_nu_filt'
 character(len=*), parameter :: NULOCRES_SUFFIX            = '_nu_locres'
-character(len=*), parameter :: NUEVIDENCE_SUFFIX          = '_nu_evidence'
 character(len=*), parameter :: NUSHARP_SUFFIX             = '_nu_sharp'
-character(len=*), parameter :: PPROC_NU_SUFFIX            = '_pproc_nu'
-character(len=*), parameter :: NUENVMSK_SUFFIX            = '_nu_envmask'
 character(len=*), parameter :: PPROC_SUFFIX               = '_pproc'
 character(len=*), parameter :: MIRR_SUFFIX                = '_mirr'
 character(len=*), parameter :: DEN_SUFFIX                 = '_den'
@@ -67,7 +64,6 @@ character(len=*), parameter :: AMSK_OTSU                  = 'automasked_otsu.mrc
 ! AUTOMASK3D
 character(len=*), parameter :: MSKVOL_FILE                = 'automask3D.mrc'
 character(len=*), parameter :: AUTOMASK_FBODY             = 'automask3D_state'
-character(len=*), parameter :: NU_ENVMASK_FBODY           = 'nu_envmask3D_state'
 ! REFINE3D
 character(len=*), parameter :: REFINE3D_ITER_FBODY        = 'refine3Ddoc_'
 character(len=*), parameter :: STARTVOL_FBODY             = 'startvol_state'

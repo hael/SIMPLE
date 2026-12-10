@@ -52,7 +52,7 @@ Silent ones first: nothing reports these.
 - `calc_final_rec` reads the whole project into the caller's `spproj` (unsaved edits are lost),
   writes back `out`, and builds its child cline from nothing (`prep_final_rec_cline`): a refinement
   key the final map must honour (`m_estimator`, `automsk`) is passed there or lost. At a particle
-  final it turns `automsk=nu|order` into `density` and sets `filt_mode=none`; what the final
+  final it sets `filt_mode=none`; what the final
   delivers is `doc/policies/3D/final_delivery_policy.md`.
 - `solve/`: run state is module-level in `simple_solve3D_utils` (`lpinfo`, `cline_refine3D`,
   `update_frac`, override flags) and `exec_solve3D_addon` runs solve3D in process: set new state at

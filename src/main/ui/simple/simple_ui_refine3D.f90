@@ -134,17 +134,11 @@ contains
             &visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_FILT, lplim_crit, group="filter", &
             &visibility=UI_VIS_ADVANCED)
-        call refine3D%add_input(UI_FILT, lp_backgr, group="filter", &
-            &visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_FILT, 'filt_mode', 'multi', 'Filtering mode', &
             &'Filtering mode(none|uniform|fsc|nonuniform|nonuniform_lpset){none}','', .false., 'none', group="filter", &
             &choices=ui_choices([character(len=16) :: 'none', 'uniform', 'fsc', 'nonuniform', 'nonuniform_lpset']), &
             &visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_FILT, envmsklp, group="filter", &
-            &visibility=UI_VIS_ADVANCED)
-        call refine3D%add_input(UI_FILT, 'amsklp', 'num', 'NU evidence envelope smoothing limit',&
-            & 'Low-pass limit for NU evidence envelope generation in Angstroms', &
-            &'low-pass limit in Angstroms', .false., 8., group="filter", &
             &visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_FILT, ml_reg, group="filter", &
             &visibility=UI_VIS_ADVANCED)
@@ -163,8 +157,6 @@ contains
         ! mask controls
         call refine3D%add_input(UI_MASK, mskdiam, group="mask", visibility=UI_VIS_STANDARD)
         call refine3D%add_input(UI_MASK, automsk_refine3D, group="mask", &
-            &visibility=UI_VIS_ADVANCED)
-        call refine3D%add_input(UI_MASK, nu_msk_sig, group="mask", &
             &visibility=UI_VIS_ADVANCED)
         ! computer controls
         call refine3D%add_input(UI_COMP, nparts, required_override=.false., group="compute", visibility=UI_VIS_STANDARD)
@@ -333,10 +325,6 @@ contains
             &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
             &visibility=UI_VIS_ADVANCED)
         ! filter controls
-        call prg%add_input(UI_FILT, 'amsklp', 'num', 'NU evidence envelope smoothing limit',&
-            & 'Low-pass limit for NU evidence envelope generation in Angstroms', &
-            &'low-pass limit in Angstroms', .false., 8., group="filter", &
-            &visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_FILT, 'maxits_rec', 'num', 'PCG maximum iterations', &
             &'Maximum kernel PCG iterations during refinement; the cold original-sampling final reconstruction uses at least 5', &
             &'iterations{2}', &
@@ -352,8 +340,6 @@ contains
         ! mask controls
         call prg%add_input(UI_MASK, mskdiam, group="mask", visibility=UI_VIS_STANDARD)
         call prg%add_input(UI_MASK, automsk_refine3D, group="mask", &
-            &visibility=UI_VIS_ADVANCED)
-        call prg%add_input(UI_MASK, nu_msk_sig, group="mask", &
             &visibility=UI_VIS_ADVANCED)
         ! computer controls
         call prg%add_input(UI_COMP, nparts, group="compute", visibility=UI_VIS_STANDARD)

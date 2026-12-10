@@ -106,7 +106,7 @@ Preserve that split when refactoring.
   volumes, FSC outputs, state automasks and trailing chains are workflow
   contracts.
 - A `solve3D` stage writes one volume per state, its last iteration's display
-  (`_stageNN_pproc_nu` with NU, else `_stageNN_pproc`; `save_stage_volumes`), or
+  (`_stageNN_pproc`; `save_stage_volumes`), or
   `_stageNN_lp` for class averages, which are never postprocessed; add no other
   per-stage volume. A particle final delivers exactly the set of
   `doc/policies/3D/final_delivery_policy.md` (`simple_final_halfmaps`); only a

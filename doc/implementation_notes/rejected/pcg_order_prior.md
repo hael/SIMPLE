@@ -2,7 +2,7 @@
 
 **Negative result:** in the loop it did not do its job (Hans, 2026-11-21); its order weight and core guard carry into `automsk=order`. The historical status and open items below are as last written.
 
-**Superseded 2026-11-21** by [automsk=order](../planned/automsk_order.md): Hans retired the order prior
+**Superseded 2026-11-21** by [automsk=order](automsk_order.md): Hans retired the order prior
 (in the loop it did not do its job); its order weight and core guard become a reference mask on both
 backends.
 
@@ -22,7 +22,7 @@ operator. Unit sub-suites: `unit_reconstruction suite=order_prior` and
 The order prior replaces the solvent prior `pcg_solvent` (decision log
 2026-09-18 to 09-22) and no longer uses its density weight (section 3).
 Sections 9 to 11 record the offline rounds that shaped it. This note takes over the first step of
-[the cross-validated NU-evidence threshold](../planned/nu_evidence_mask_cross_validated_threshold.md):
+[the cross-validated NU-evidence threshold](nu_evidence_mask_cross_validated_threshold.md):
 the evidence mask is the prior's order weight.
 
 ## 1. The problem

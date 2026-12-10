@@ -57,26 +57,17 @@ sending every sampled particle through the 30 A disk of a fresh start. The
 search stays `prob_neigh_mode=state`. Each remains overridable; `regpass=yes`
 restores the global registration pass of section 5.
 
-With `automsk=density|nu|order`, the lagged density envelope supports the
+With `automsk=density`, the lagged density envelope supports the
 base and regularized PCG solves. It is generated from low-passed density
 at `envmsklp` and dilated by at least `ENVMSKWIDTH_A_MIN` (7.5 A) by default.
 The bootstrap and subsequent iterations measure FSC from prior-free spherical PCG halves.
 The resolution report records `support=sphere`. `envmsklp` defaults to `ENVMSKLP_DEFAULT` (20 A).
-The `amsklp` parameter controls the
-NU-evidence smoothing scale. Its null is designated on the density
-envelope's dilation ring rather than estimated from the constrained pair.
 
 With `automsk=density`, the conservative density envelope is the support of the
-signal model (policy 2026-09-13). Outside it there is no signal to filter --
-unreconstructed under the PCG support projection -- so
-the filter field takes the coarsest bank candidate there, fixed before
-adaptive candidates are challenged, and the `_nu_filt` matching references
-are multiplied by the envelope after filtering. The NU evidence envelope
-(`nu_envmask3D_stateNN.mrc`) is derived from the static candidate bank at the
-start of the same evidence pass. Under `automsk=nu` it becomes the current
-filter-field and matching-reference envelope;
-density is the fallback while it is unavailable or invalid. There is no
-separate `envref` control.
+PCG solve and of nothing else (2026-12-09): the NU filter field is not fixed
+outside it and the `_nu_filt` matching references are not multiplied by it.
+The NU-evidence envelope and its logged diagnostic are removed from the library
+(maintainer, 2026-12-09). There is no separate `envref` control.
 
 `filt_mode` may be overridden to a non-NU mode with `automsk=density` kept
 (2026-09-14): the density envelope then reaches the references through the

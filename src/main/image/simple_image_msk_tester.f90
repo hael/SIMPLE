@@ -150,7 +150,7 @@ contains
         real,              parameter   :: MASS_FLOOR = 0.999, CONTROL_CEIL = 0.5
         class(parameters), allocatable :: params
         real,              allocatable :: rho(:,:,:), sup(:,:,:), cor(:,:,:)
-        type(image)     :: vol, core
+        type(image)     :: vol
         type(image_msk) :: msk
         real            :: c0(3), rout, mass_tot, mass_in, mass_ctrl
         integer         :: i, j, k, b, ic(3)
@@ -162,9 +162,12 @@ contains
         call vol%new([BOX,BOX,BOX], SMPD)
         rho = blobs(0.)
         call vol%set_rmat(rho, .false.)
-        call msk%automask3D(params, vol, .false., lp_override=params%envmsklp, l_report=.false., core=core)
+        ! A one-voxel cosine edge is zero at every sample outside the undilated component.
+        call msk%automask3D(params, vol, .false., lp_override=params%envmsklp, l_report=.false., &
+            &binwidth_override=0, edge_override=1)
+        cor = msk%get_rmat()
+        call msk%automask3D(params, vol, .false., lp_override=params%envmsklp, l_report=.false.)
         sup = msk%get_rmat()
-        cor = core%get_rmat()
         centres_in = .true.
         do b = 1, NB
             ic = nint(c0 + CTRS(:,b) / SMPD)
@@ -193,7 +196,6 @@ contains
         call assert_true(mass_ctrl < CONTROL_CEIL * mass_tot, &
             &'density support: built from the shifted phantom it does not cover the unshifted one')
         call msk%kill
-        call core%kill
         call vol%kill
         deallocate(params)
 

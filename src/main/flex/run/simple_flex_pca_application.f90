@@ -384,8 +384,7 @@ contains
                 ! Collapse indistinct states. Needs the half maps above.
                 t_blk = tic()
                 allocate(merge_label(sess%states%nstates))
-                call two_gate_state_merge(params, self%rec_env, sess%pviews, sess%states, TRIAL_PREFIX, merge_label, &
-                    &nstates_merged)
+                call two_gate_state_merge(params, sess%pviews, sess%states, TRIAL_PREFIX, merge_label, nstates_merged)
                 call delete_state_halves(TRIAL_PREFIX, sess%states%nstates)
                 if( nstates_merged < sess%states%nstates )then
                     allocate(state_mass(sess%states%nstates))

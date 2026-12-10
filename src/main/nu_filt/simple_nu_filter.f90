@@ -16,29 +16,15 @@ use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_nu_filter_vars
 implicit none
 
-public :: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, nu_filter_vol, &
-          set_nu_solvent_envelope, clear_nu_solvent_envelope, &
-          set_nu_evidence_null_shell, clear_nu_evidence_null_shell, &
-          cleanup_nu_filter, &
+public :: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, cleanup_nu_filter, &
           calc_filtmap_lowpass_stats, print_nu_filtmap_lowpass_stats, calc_filtmap_lowpass_histogram,&
           print_filtmap_lowpass_histogram, analyze_filtmap_neighbor_continuity,&
           get_nu_filter_bank_finest_lp, get_nu_filtmap_finest_selected_lp, get_nu_filter_timings,&
-          get_nu_local_resolution_map, write_nu_local_resolution_map, set_nu_filter_report, NU_DEV_OUTPUT,&
-          nu_envmask_params, nu_envmask_stats, nu_evidence_envelope, &
-          get_nu_evidence_map, write_nu_evidence_map, write_nu_evidence_envmask, print_nu_envmask_stats, NU_ENVMASK_BETA,&
-          NU_ENVMASK_DENS_WEIGHT,&
-          NU_ENVMASK_RELATIVE, NU_ENVMASK_MINVOL_FRAC, NU_ENVMASK_GROW_A, NU_ENVMASK_EDGE_A,&
-          NU_ALIGN_LP_MIN_ASSIGNED_PCT, NU_ALIGN_LP_MIN_SIGNAL_PCT
-public :: nu_order_stats, select_nu_order_mask, make_nu_order_mask, report_nu_order_mask, run_all_nu_order_mask_tests
-public :: nu_display_field, nu_display_maps
+          get_nu_local_resolution_map, write_nu_local_resolution_map, NU_DEV_OUTPUT,&
+          NU_ALIGN_LP_MIN_ASSIGNED_PCT, NU_ALIGN_LP_MIN_POPULATED_PCT
 public :: run_all_nu_filter_tests
 private
 #include "simple_local_flags.inc"
-
-type nu_display_field
-    private
-    integer(kind=NU_LABEL_KIND), allocatable :: labels(:,:,:)
-end type nu_display_field
 
 ! Static-bank cap: with fsc_res, keep rungs at or coarser than fsc_res/NU_BANK_FSC_HEADROOM (>= 2);
 ! without it (nu_filt3D) the bank is uncapped. Above the two-rung floor the cap bounds the
@@ -72,105 +58,15 @@ integer, parameter :: NU_LABEL_SMOOTH_NCOLORS          = 8
 real,    parameter :: NU_LABEL_SMOOTH_BETA_FRAC        = 2.0
 real,    parameter :: NU_LABEL_SMOOTH_QUAD_FRAC        = 1.0
 real,    parameter :: NU_LABEL_SMOOTH_TIE_EPS          = 1.e-6
-! Fixed standalone NU-envelope policy. Only the evidence threshold and scale
-! remain user-tunable; morphology lengths are physical and converted to pixels
-! by nu_filt3D at the input-map sampling distance.
-! Binary MRF boundary smoothness; higher values give smoother boundaries.
-real,    parameter :: NU_ENVMASK_BETA                  = 1.0
-! Weight of local density evidence, which can retain strong but poorly ordered density.
-real,    parameter :: NU_ENVMASK_DENS_WEIGHT           = 0.0
-! A scale-free ratio can stop a high-contrast core outvoting weak, ordered density.
-logical, parameter :: NU_ENVMASK_RELATIVE              = .false.
-! Smallest connected component kept, expressed as a fraction of the largest.
-real,    parameter :: NU_ENVMASK_MINVOL_FRAC           = 0.1
-! Physical binary growth applied before the soft edge. Callers floor the pixel
-! conversion at one layer, so at any sampling coarser than ~1 A this is a
-! single-voxel dilation rather than a true 1 A margin. Raise it if envelopes are
-! observed to clip flexible periphery: reference masking suppresses whatever it
-! excludes, so a slightly generous margin is much cheaper than a clipped domain.
-real,    parameter :: NU_ENVMASK_GROW_A                = 1.0
-! Physical cosine-edge width used to soften the molecular envelope.
-real,    parameter :: NU_ENVMASK_EDGE_A                = 6.0
-!> score, in null MADs, assigned to voxels outside the evidence calibration
-!! domain: a fixed solvent label the ICM boundary term (beta ~ 1) cannot flip
-real,    parameter :: NU_ENVMASK_EXCLUDED_SCORE        = -1.0e3
-!> a Euclidean null shell must carry at least this many voxels, and this
-!! fraction of the label domain, for its median/MAD to be trusted
-integer, parameter :: NU_ENVMASK_MIN_NULL_VOX          = 1000
-real,    parameter :: NU_ENVMASK_MIN_NULL_FRAC         = 0.02
-! Order envelope (automsk=order): the ordered set keeps NU_ORDER_KEEP of the dense set's cross-half signal finer than
-! the coarsest candidate, the band a micelle hardly carries; the outline takes the evidence envelope's morphology
-! (NU_ENVMASK_MINVOL_FRAC, _GROW_A, _EDGE_A) at the volume's sampling.
-real,    parameter :: NU_ORDER_KEEP                    = 0.95
-integer, parameter :: NU_ORDER_MIN_VOX                 = 1000
-real,    parameter :: NU_ORDER_FRAC_STEP               = 0.01
-! Sentinel floor above which a mask-packed unary entry is treated as unpopulated.
-! Columns are allocated with huge() and compaction can leave stale members behind,
-! so evidence comparisons must ignore anything at that magnitude.
-real,    parameter :: NU_EVIDENCE_INVALID              = 0.5 * huge(1.)
 !> Default gate of get_nu_filtmap_finest_selected_lp: the finest cutoff selected (it or finer) by at
 !! least this percentage of the assigned voxels. Diagnostic.
 real,    parameter :: NU_ALIGN_LP_MIN_ASSIGNED_PCT     = 5.0
-! Diagnostic only: finest label whose cumulative population reaches this % of the signal voxels
-! (mask minus the background clamp), quoted on the NU HANDOFF line.
-! The handoff itself is the finest bank member (get_nu_filter_bank_finest_lp).
-real,    parameter :: NU_ALIGN_LP_MIN_SIGNAL_PCT       = 1.0
+! Diagnostic only: finest label whose cumulative population reaches this % of the assigned voxels,
+! quoted on the NU HANDOFF line. The handoff itself is the finest bank member (get_nu_filter_bank_finest_lp).
+real,    parameter :: NU_ALIGN_LP_MIN_POPULATED_PCT    = 1.0
 ! Opt-in diagnostics for NU-filter development. Keep normal runs concise; this
 ! flag restores the detailed candidate, smoothing, and continuity logs.
 logical :: NU_DEV_OUTPUT = .false.
-
-! Controls for NU-evidence-driven envelope masking. beta regularizes boundary
-! area only; connectivity and hole filling are the caller's responsibility.
-type :: nu_envmask_params
-    real    :: nsigma      = 3.0 ! threshold, in null MADs above the null median
-    ! Binary MRF boundary smoothness; higher values give smoother boundaries.
-    real    :: beta        = NU_ENVMASK_BETA
-    ! Local density weight; positive values retain strong but poorly ordered density.
-    real    :: dens_weight = NU_ENVMASK_DENS_WEIGHT
-    real    :: lp_smooth   = 8.0 ! scale, in Angstrom, at which the envelope is defined
-    ! Use a scale-free baseline-to-best ratio so weak ordered density is not outvoted.
-    logical :: l_relative  = NU_ENVMASK_RELATIVE
-    integer :: maxits      = 6   ! ICM sweeps
-end type nu_envmask_params
-
-type :: nu_order_stats
-    logical           :: l_off     = .true.
-    logical           :: l_density = .false. !< the dense set has positive cross-half signal: removed_density is a ratio
-    integer           :: n_dense         = 0, n_unobserved = 0, n_ordered = 0, n_ccs_kept = 0
-    real              :: fraction        = 0., threshold = 0., kept_fine = 0., vol_frac = 0.
-    real              :: removed_density = -1.
-    character(len=80) :: reason          = ''
-end type nu_order_stats
-
-type :: nu_envmask_stats
-    real    :: null_med         = 0.
-    real    :: null_mad         = 0.
-    real    :: thres            = 0.
-    real    :: nsigma           = 0.
-    real    :: beta_used        = 0.
-    real    :: dens_med         = 0.
-    real    :: dens_mad         = 0.
-    real    :: dens_weight      = 0.
-    integer :: n_support        = 0
-    integer :: n_seed           = 0
-    integer :: n_signal         = 0
-    integer :: nits             = 0
-    real    :: pct_seed         = 0.
-    real    :: pct_signal       = 0.
-    real    :: lp_smooth        = 0.
-    logical :: l_relative       = .false.
-    ! label domain (observed density envelope, or the observed support) and null set
-    integer :: n_calib          = 0
-    real    :: pct_calib        = 0.      !< domain as a percentage of the support
-    real    :: pct_signal_calib = 0.      !< signal as a percentage of the domain
-    logical :: l_null_majority  = .true.  !< solvent held the majority of the domain (mixture regime validity)
-    logical :: l_null_shell     = .false. !< null designated by the Euclidean shell rather than estimated from the mixture
-    integer :: n_null           = 0       !< voxels the null statistics were estimated on
-    real    :: pct_null         = 0.      !< null set as a percentage of the domain
-    real    :: core_med         = 0.      !< median margin inside the core (domain minus shell), separation diagnostic
-    real    :: pct_signal_null  = 0.      !< signal as a percentage of the null shell: the dilation ring carrying evidence
-    logical :: l_null_valid     = .true.  !< the null is trusted: majority (mixture) or sufficient shell (Euclidean)
-end type nu_envmask_stats
 
 interface
 
@@ -196,10 +92,6 @@ interface
         real, optional, intent(in) :: fsc_res
     end subroutine init_nu_filter
 
-    module subroutine set_nu_filter_report( l_report )
-        logical, intent(in) :: l_report
-    end subroutine set_nu_filter_report
-
     module subroutine release_nu_filter_unary_storage
     end subroutine release_nu_filter_unary_storage
 
@@ -214,32 +106,6 @@ interface
     module subroutine cleanup_nu_filter
     end subroutine cleanup_nu_filter
 
-    module subroutine set_nu_solvent_envelope( envmask, source )
-        class(image),               intent(in) :: envmask
-        character(len=*), optional, intent(in) :: source
-    end subroutine set_nu_solvent_envelope
-
-    module subroutine nu_solvent_region( envmask, solvent )
-        class(image),         intent(in)  :: envmask
-        logical, allocatable, intent(out) :: solvent(:,:,:)
-    end subroutine nu_solvent_region
-
-    module subroutine clear_nu_solvent_envelope
-    end subroutine clear_nu_solvent_envelope
-
-    module subroutine set_nu_evidence_null_shell( envmask, core, dilated, base_support )
-        class(image), target, intent(in) :: envmask, core, dilated, base_support
-    end subroutine set_nu_evidence_null_shell
-
-    module subroutine clear_nu_evidence_null_shell
-    end subroutine clear_nu_evidence_null_shell
-
-    module subroutine apply_nu_solvent_clamp( labels, solvent, n_clamped )
-        integer(kind=NU_LABEL_KIND), intent(inout) :: labels(:,:,:)
-        logical,                     intent(in)    :: solvent(:,:,:)
-        integer, optional,           intent(out)   :: n_clamped
-    end subroutine apply_nu_solvent_clamp
-
     module subroutine cleanup_aux_bank
     end subroutine cleanup_aux_bank
 
@@ -250,10 +116,6 @@ interface
     module subroutine stash_aux_volumes( aux_even, aux_odd )
         type(image), intent(in) :: aux_even(:), aux_odd(:)
     end subroutine stash_aux_volumes
-
-    module subroutine setup_nu_observed_mask( vol_even, vol_odd )
-        class(image), intent(in) :: vol_even, vol_odd
-    end subroutine setup_nu_observed_mask
 
     module subroutine setup_nu_mask_voxels
     end subroutine setup_nu_mask_voxels
@@ -327,9 +189,7 @@ interface
     module real function get_nu_filter_bank_finest_lp()
     end function get_nu_filter_bank_finest_lp
 
-    module subroutine optimize_nu_cutoff_finds( display, density_envelope )
-        type(nu_display_field), optional, intent(out) :: display
-        class(image), optional,           intent(in)  :: density_envelope
+    module subroutine optimize_nu_cutoff_finds
     end subroutine optimize_nu_cutoff_finds
 
     module subroutine clamp_nu_filtmap_labels( n_base )
@@ -394,32 +254,7 @@ interface
         class(image), intent(in)  :: vol_src_even, vol_src_odd
     end subroutine nu_filter_vols
 
-    !> One volume (a map made from the competition pair, e.g. its sharpened average) filtered per
-    !! label of the field. vol_aux is the auxiliary member's form of that map (the same map made
-    !! from the auxiliary pair): its voxels fill the auxiliary label, which stops without it
-    module subroutine nu_filter_vol( vol_out, vol_src, vol_aux )
-        class(image),           intent(out) :: vol_out
-        class(image),           intent(in)  :: vol_src
-        class(image), optional, intent(in)  :: vol_aux
-    end subroutine nu_filter_vol
-
-    module subroutine nu_display_maps( display, src, density )
-        type(nu_display_field), intent(in)  :: display
-        class(image),           intent(in)  :: src
-        class(image),           intent(out) :: density
-    end subroutine nu_display_maps
-
-    module subroutine fill_nu_local_resolution_map( resmap, labels )
-        class(image),                intent(inout) :: resmap
-        integer(kind=NU_LABEL_KIND), intent(in)    :: labels(:,:,:)
-    end subroutine fill_nu_local_resolution_map
-
     ! In submodule: simple_nu_filter_stats.f90
-    module subroutine pack_filtmap_lowpass_limits( lowpass_vals, mask )
-        real, allocatable, intent(inout) :: lowpass_vals(:)
-        logical, optional, intent(in)    :: mask(:,:,:)
-    end subroutine pack_filtmap_lowpass_limits
-
     module subroutine calc_filtmap_lowpass_stats( statvars, mask )
         type(stats_struct), intent(out) :: statvars
         logical, optional,  intent(in)  :: mask(:,:,:)
@@ -431,11 +266,9 @@ interface
         logical, optional, intent(in)  :: mask(:,:,:)
     end subroutine calc_filtmap_lowpass_histogram
 
-    module real function get_nu_filtmap_finest_selected_lp( mask, min_assigned_pct, min_signal_pct, n_signal )
-        logical, optional, intent(in)  :: mask(:,:,:)
-        real, optional,    intent(in)  :: min_assigned_pct
-        real, optional,    intent(in)  :: min_signal_pct
-        integer, optional, intent(out) :: n_signal
+    module real function get_nu_filtmap_finest_selected_lp( mask, min_assigned_pct )
+        logical, optional, intent(in) :: mask(:,:,:)
+        real, optional,    intent(in) :: min_assigned_pct
     end function get_nu_filtmap_finest_selected_lp
 
     module subroutine print_filtmap_lowpass_histogram( mask )
@@ -460,109 +293,10 @@ interface
         logical, optional, intent(in) :: mask(:,:,:)
     end subroutine write_nu_local_resolution_map
 
-    module subroutine accumulate_nu_evidence_raw( dmat_full, icand )
-        real,    intent(in) :: dmat_full(:,:,:)
-        integer, intent(in) :: icand
-    end subroutine accumulate_nu_evidence_raw
-
-    ! In submodule: simple_nu_filter_envmask.f90
-    module subroutine calc_nu_evidence_margin( margin, lp_smooth, l_relative )
-        real, allocatable, intent(inout) :: margin(:)
-        real, optional,    intent(in)    :: lp_smooth
-        logical, optional, intent(in)    :: l_relative
-    end subroutine calc_nu_evidence_margin
-
-    module real function nu_evidence_baseline_floor( base_full ) result( floor_val )
-        real, intent(in) :: base_full(:,:,:)
-    end function nu_evidence_baseline_floor
-
-    module subroutine calc_nu_evidence_score( margin, nsigma, score, stats )
-        real,                   intent(in)    :: margin(:)
-        real,                   intent(in)    :: nsigma
-        real, allocatable,      intent(inout) :: score(:)
-        type(nu_envmask_stats), intent(inout) :: stats
-    end subroutine calc_nu_evidence_score
-
-    module subroutine add_nu_evidence_density( vol_dens, weight, score, stats )
-        class(image), target,   intent(in)    :: vol_dens
-        real,                   intent(in)    :: weight
-        real, allocatable,      intent(inout) :: score(:)
-        type(nu_envmask_stats), intent(inout) :: stats
-    end subroutine add_nu_evidence_density
-
-    module subroutine segment_nu_evidence( score, p, lmask, stats )
-        real,                    intent(in)    :: score(:)
-        type(nu_envmask_params), intent(in)    :: p
-        logical, allocatable,    intent(inout) :: lmask(:,:,:)
-        type(nu_envmask_stats),  intent(inout) :: stats
-    end subroutine segment_nu_evidence
-
-    module subroutine nu_evidence_envelope( p, lmask, stats, vol_dens )
-        type(nu_envmask_params),        intent(in)    :: p
-        logical, allocatable,           intent(inout) :: lmask(:,:,:)
-        type(nu_envmask_stats),         intent(inout) :: stats
-        class(image), optional, target, intent(in)    :: vol_dens
-    end subroutine nu_evidence_envelope
-
-    ! In submodule: simple_nu_filter_ordermask.f90
-    !> automsk=order on arrays: the soft envelope of the smallest ordered fraction of the dense set keeping
-    !! NU_ORDER_KEEP of its fine cross-half signal (fine_even*fine_odd); smpd (A) sets the morphology
-    !! lengths in voxels, so a downscaled volume gets the same envelope in A (factor 1 when off)
-    module subroutine select_nu_order_mask( margin, dense, fine_even, fine_odd, even, odd, smpd_vol, factor, st )
-        real,                 intent(in)  :: margin(:,:,:), fine_even(:,:,:), fine_odd(:,:,:), even(:,:,:), odd(:,:,:)
-        real,                 intent(in)  :: smpd_vol
-        logical,              intent(in)  :: dense(:,:,:)
-        real,                 intent(out) :: factor(:,:,:)
-        type(nu_order_stats), intent(out) :: st
-    end subroutine select_nu_order_mask
-
-    !> automsk=order on the live NU state: the evidence margin of the current competition, the dense set (envelope
-    !! core within the observed NU domain), the halves' part finer than the coarsest candidate, then select_nu_order_mask
-    module subroutine make_nu_order_mask( core_image, even, odd, lp_smooth, factor, st )
-        class(image),         intent(in)    :: core_image, even, odd
-        real,                 intent(in)    :: lp_smooth
-        type(image),          intent(inout) :: factor
-        type(nu_order_stats), intent(out)   :: st
-    end subroutine make_nu_order_mask
-
-    !> the per-state NU ORDER MASK log line
-    module subroutine report_nu_order_mask( state, st )
-        integer,              intent(in) :: state
-        type(nu_order_stats), intent(in) :: st
-    end subroutine report_nu_order_mask
-
-    !> the smoothed evidence margin of the live bank as a volume, zero outside the NU sphere
-    module subroutine get_nu_evidence_map( evmap, lp_smooth, l_relative )
-        class(image), intent(inout) :: evmap
-        real,         intent(in)    :: lp_smooth
-        logical,      intent(in)    :: l_relative
-    end subroutine get_nu_evidence_map
-
-    module subroutine write_nu_evidence_map( fname, lp_smooth, l_relative )
-        class(string), intent(in) :: fname
-        real,          intent(in) :: lp_smooth
-        logical,       intent(in) :: l_relative
-    end subroutine write_nu_evidence_map
-
-    module subroutine write_nu_evidence_envmask( nsigma, lp_smooth, smpd, state, fname, mask_out, l_valid )
-        real,                   intent(in)    :: nsigma, lp_smooth, smpd
-        integer,                intent(in)    :: state
-        class(string),          intent(in)    :: fname
-        class(image), optional, intent(inout) :: mask_out
-        logical, optional,      intent(out)   :: l_valid
-    end subroutine write_nu_evidence_envmask
-
-    module subroutine print_nu_envmask_stats( stats )
-        type(nu_envmask_stats), intent(in) :: stats
-    end subroutine print_nu_envmask_stats
-
 end interface
 
 interface
     !> white-box tests (submodule simple_nu_filter_tester, built only with BUILD_TESTS=ON)
-    module subroutine run_all_nu_order_mask_tests()
-    end subroutine run_all_nu_order_mask_tests
-
     module subroutine run_all_nu_filter_tests()
     end subroutine run_all_nu_filter_tests
 end interface

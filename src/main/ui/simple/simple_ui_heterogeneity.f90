@@ -248,10 +248,9 @@ contains
         call refine3D_states%add_input(UI_FILT, envmsklp, group='filter', visibility=UI_VIS_ADVANCED)
         call refine3D_states%add_input(UI_MASK, mskdiam, group='mask', visibility=UI_VIS_STANDARD)
         call refine3D_states%add_input(UI_MASK, 'automsk', 'multi', 'Refinement envelope mode', &
-            &'Use the density envelope, NU evidence with density fallback, or ordered-density envelope(density|nu|order|no){no}', &
-            &'', .false., 'no', group='mask', choices=ui_choices([character(len=7) :: 'density', 'nu', 'order', 'no']), &
+            &'Use the density envelope as the support of the PCG solve(density|no){no}', &
+            &'', .false., 'no', group='mask', choices=ui_choices([character(len=7) :: 'density', 'no']), &
             &visibility=UI_VIS_ADVANCED)
-        call refine3D_states%add_input(UI_MASK, nu_msk_sig, group='mask', visibility=UI_VIS_ADVANCED)
         call refine3D_states%add_input(UI_COMP, nparts, group='compute', visibility=UI_VIS_STANDARD)
         call refine3D_states%add_input(UI_COMP, nthr, group='compute', visibility=UI_VIS_STANDARD)
         call add_ui_program('refine3D_states', refine3D_states, prgtab, UI_CATEGORY)
@@ -330,10 +329,9 @@ contains
         call classify3D_refs%add_input(UI_FILT, envmsklp, group='filter', visibility=UI_VIS_ADVANCED)
         call classify3D_refs%add_input(UI_MASK, mskdiam, group='mask', visibility=UI_VIS_STANDARD)
         call classify3D_refs%add_input(UI_MASK, 'automsk', 'multi', 'Refinement envelope mode', &
-            &'Use the density envelope, NU evidence with density fallback, or ordered-density envelope(density|nu|order|no){no}', &
-            &'', .false., 'no', group='mask', choices=ui_choices([character(len=7) :: 'density', 'nu', 'order', 'no']), &
+            &'Use the density envelope as the support of the PCG solve(density|no){no}', &
+            &'', .false., 'no', group='mask', choices=ui_choices([character(len=7) :: 'density', 'no']), &
             &visibility=UI_VIS_ADVANCED)
-        call classify3D_refs%add_input(UI_MASK, nu_msk_sig, group='mask', visibility=UI_VIS_ADVANCED)
         call classify3D_refs%add_input(UI_COMP, nparts, group='compute', visibility=UI_VIS_STANDARD)
         call classify3D_refs%add_input(UI_COMP, nthr, group='compute', visibility=UI_VIS_STANDARD)
         call add_ui_program('classify3D_refs', classify3D_refs, prgtab, UI_CATEGORY)

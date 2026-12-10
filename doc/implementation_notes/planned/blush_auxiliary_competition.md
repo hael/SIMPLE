@@ -110,8 +110,8 @@ trailing is a separate frequency control and never replaces that mechanism.
 
 Begin with gridding, independent half-set references, one state and fixed
 precomputed inputs. Extend to iterative refinement and then verify PCG and
-distributed parity. Defer merged-reference `nonuniform_lpset`, staged `solve3D`,
-and PCG solvent-prior apply-pair behavior until their contracts are addressed.
+distributed parity. Defer merged-reference `nonuniform_lpset` and staged `solve3D`
+until their contracts are addressed.
 `solve3D` has no gold-standard stage, so its FSC cannot automatically receive
 the same interpretation as the initial refinement experiment.
 
@@ -228,9 +228,6 @@ Lower training-pair cost or cleaner denoised maps alone do not meet this gate.
 3. Set the equal-resolution tie rule and spatial-prior calibration so estimator
    ordering cannot create an advantage. Resolve this before interpreting
    selection occupancy.
-4. Decide how a future PCG solvent-prior apply pair should interact with a
-   stored Blush candidate. The current separate scoring/apply-pair contract
-   does not define that extension.
 
 ## 7 References
 

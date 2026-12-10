@@ -60,7 +60,7 @@ follows the ratio $\mathrm{nspace}/\mathrm{nspace}_{\mathrm{sub}}$ and needs no 
 One iteration:
 
 1. **Reference preparation.** Read the current even and odd volumes, center
-   them (single state, C-symmetric groups only), soft-mask at the mask radius,
+   them (single state, C-symmetric groups only),
    filter, and gather polar central sections for every direction. The filter is
    the FSC-derived Wiener filter $2\,\mathrm{FSC}/(1+\mathrm{FSC})$ unless ML regularization or
    nonuniform filtering has already produced a regularized map, in which case
@@ -70,7 +70,8 @@ One iteration:
    and odd volumes in register: aligned against a shared low-resolution
    reference, the two halves cannot drift apart in position or orientation,
    so the FSC between them remains a meaningful comparison.
-   An envelope mask is never multiplied into the matching reference: removing
+   No mask, spherical or envelope, is multiplied into the matching reference:
+   its support is the one the reconstruction solved it on. Removing
    density that is present in the images destroys pose discrimination under
    the Euclidean objective.
 2. **Candidate preparation** (probabilistic modes). Inside the search's batch
@@ -119,7 +120,7 @@ One iteration:
    poses ([reconstruction](reconstruction.md)).
 6. **Volume assembly.** Reduce the partial accumulators, blend with the
    trailing chain if fractional updates are on, solve the even and odd maps,
-   compute the FSC, regularize, and produce the filtered and masked references
+   compute the FSC, regularize, and produce the filtered references
    for the next iteration.
 7. **Bandwidth update.** Set the next iteration's low-pass limit from the FSC
    of the best-resolved state at the criterion `lplim_crit` (default 0.143),
@@ -130,10 +131,12 @@ are reduced; the sequence above is the same.
 
 ## Resolution estimate
 
-The FSC is computed directly from the prior-free even and odd maps. During
-refinement PCG uses the `mskdiam` sphere or the density envelope. The shared
-final reconstruction rebuilds a requested NU or order envelope at native
-sampling and uses it as the solve support, with density as fallback. Resolution
+The iteration FSC is computed directly from prior-free even and odd maps
+solved on the `mskdiam` sphere. The maps an iteration ships are solved on the
+sphere, on the density envelope (`automsk=density`) or on a `mskfile`; with a
+constrained support, the same accumulated observations are also solved on
+the sphere for the measurement. A particle final reports the
+phase-randomization-corrected FSC of its full-box pair. Resolution
 is quoted at FSC 0.143 and 0.5. A
 directional diagnostic, the conical FSC area ratio (cFAR), computes the FSC
 inside 256 cones of half-angle 20 degrees and reports the ratio of the
@@ -170,17 +173,15 @@ rather than after it.
 ## Automasking and nonuniform filtering
 
 [Nonuniform filtering](nonuniform_filtering.md) varies the cutoff across
-the reference volume. During volume assembly, the filtered references
-receive the current envelope before they are used for matching. The
-reference envelope can come from density (`automsk=density`), a
-[NU-evidence threshold](nu_evidence_envelope_mask.md) (`automsk=nu`), or
-[ordered density with a fine-signal check](order_envelope_mask.md)
-(`automsk=order`). When NU references are unavailable, the NU and order
-modes can fall back to their saved envelopes.
+the reference volume.
 
-The reconstruction has its own support. With automatic masking, the PCG
-estimator uses the conservative density envelope when it is available, and
-FSC is measured on the base half-maps as reconstructed on that support.
+Support enters refinement in one place, the reconstruction. With
+`automsk=density`, the PCG estimator uses the conservative density envelope of
+the previous iteration when it is available; with `automsk=no`, a `mskfile` can
+replace the sphere. The matching references are the solved maps after
+filtering: no mask is applied to them afterwards.
+The FSC is always measured on prior-free half-maps solved from the same
+observations on the `mskdiam` sphere.
 
 ## Convergence
 

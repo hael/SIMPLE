@@ -55,7 +55,7 @@ contains
         ! filter controls
         call reconstruct3D%add_input(UI_MASK, automsk_refine3D, visibility=UI_VIS_ADVANCED)
         call reconstruct3D%add_input(UI_FILT, 'filt_mode', 'multi', 'Matching reference filtering', &
-            &'Generate NU matching references for automsk=nu or order(none|nonuniform|nonuniform_lpset){none}', '', .false., 'none', &
+            &'Generate NU matching references(none|nonuniform|nonuniform_lpset){none}', '', .false., 'none', &
             &choices=ui_choices([character(len=16) :: 'none', 'nonuniform', 'nonuniform_lpset']), visibility=UI_VIS_ADVANCED)
         call reconstruct3D%add_input(UI_FILT, envmsklp, &
             &visibility=UI_VIS_ADVANCED)

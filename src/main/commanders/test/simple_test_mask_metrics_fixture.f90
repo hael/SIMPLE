@@ -1,19 +1,18 @@
-!@descr: a soft 3D mask measured against the half-map pair it masks: extent, soft edge, signal capture, half-map correlation inside and outside
+!@descr: shared test measurements of a soft 3D mask against its half-map pair
 ! The signal is the half-map cross product e*o (independent noise averages out), after each half's solvent
-! mean (outside the sphere of radius mskrad) is removed. Masks overlap by the Dice coefficient of their
-! voxels at or above one half.
-module simple_mask_metrics
+! mean (outside the sphere of radius mskrad) is removed.
+module simple_test_mask_metrics_fixture
 use simple_core_module_api
 use simple_image, only: image
 implicit none
 
-public :: mask_metrics, calc_mask_metrics, mask_dice
+public :: mask_metrics, calc_mask_metrics
 private
 #include "simple_local_flags.inc"
 
 real, parameter :: MASK_METRICS_ON   = 1.e-3      !< a voxel at or below this is outside the support
 real, parameter :: MASK_METRICS_FULL = 1. - 1.e-3 !< a voxel at or above this is fully inside
-real, parameter :: MASK_METRICS_BIN  = 0.5        !< binarisation threshold of the voxel counts and the overlap
+real, parameter :: MASK_METRICS_BIN  = 0.5        !< binarisation threshold of the voxel counts
 
 type :: mask_metrics
     real    :: vol_frac   = 0.      !< soft mask volume as a fraction of the box
@@ -116,21 +115,6 @@ contains
 
     end subroutine calc_mask_metrics
 
-    !> Dice coefficient of the voxels of mask1 and mask2 at or above one half; zero when both are empty
-    real function mask_dice( mask1, mask2 )
-        class(image), intent(in) :: mask1, mask2
-        real(kind=c_float), pointer :: m1(:,:,:), m2(:,:,:)
-        integer :: n1, n2, n12
-        if( any(mask1%get_ldim() /= mask2%get_ldim()) ) THROW_HARD('mask_dice: the masks differ in shape')
-        call mask1%get_rmat_ptr(m1)
-        call mask2%get_rmat_ptr(m2)
-        n1  = count(m1 >= MASK_METRICS_BIN)
-        n2  = count(m2 >= MASK_METRICS_BIN)
-        n12 = count(m1 >= MASK_METRICS_BIN .and. m2 >= MASK_METRICS_BIN)
-        mask_dice = 0.
-        if( n1 + n2 > 0 ) mask_dice = 2. * real(n12) / real(n1 + n2)
-    end function mask_dice
-
     ! weighted moments: sum w, w*e, w*o, w*e*e, w*o*o, w*e*o
     subroutine add_moments( mom, w, e, o )
         real(dp),           intent(inout) :: mom(6)
@@ -154,4 +138,4 @@ contains
         weighted_corr = real(cov / sqrt(var_e * var_o))
     end function weighted_corr
 
-end module simple_mask_metrics
+end module simple_test_mask_metrics_fixture

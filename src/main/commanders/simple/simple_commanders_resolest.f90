@@ -653,54 +653,20 @@ contains
     end subroutine exec_uniform_filter3D
 
     subroutine exec_nu_filt3D(self, cline)
-        use simple_defs_automask,       only: ORDER_ENVMASK_SUFFIX
-        use simple_nu_filter,           only: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, cleanup_nu_filter, &
-            &print_nu_filtmap_lowpass_stats, analyze_filtmap_neighbor_continuity, write_nu_local_resolution_map, NU_DEV_OUTPUT,&
-            &nu_envmask_params, nu_envmask_stats, nu_evidence_envelope, write_nu_evidence_map, print_nu_envmask_stats,&
-            &NU_ENVMASK_MINVOL_FRAC, NU_ENVMASK_GROW_A, NU_ENVMASK_EDGE_A, NU_ENVMASK_RELATIVE, &
-            &set_nu_solvent_envelope, nu_order_stats, make_nu_order_mask, report_nu_order_mask
-        use simple_halfmap_diagnostics, only: halfmap_diagnostics_result, evaluate_halfmap_pair
+        use simple_nu_filter, only: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, cleanup_nu_filter, &
+            &print_nu_filtmap_lowpass_stats, analyze_filtmap_neighbor_continuity, write_nu_local_resolution_map, NU_DEV_OUTPUT
         class(commander_nu_filt3D), intent(inout) :: self
         class(cmdline),             intent(inout) :: cline
-        logical, allocatable :: l_env(:,:,:)
-        type(parameters)                 :: params
-        type(image)                      :: even, odd, even_nu, odd_nu, average, density_core, order_mask
-        type(image_msk)                  :: nu_envelope, density_envelope
-        type(halfmap_diagnostics_result) :: diagnostics
-        type(nu_order_stats)             :: order_stats
-        type(nu_envmask_params)          :: envp
-        type(nu_envmask_stats)           :: envstats
-        type(string)                     :: even_out, odd_out, avg_out, locres_out, evid_out, envmsk_out, order_out
-        integer                          :: n_ccs, n_ccs_kept, grow_px, edge_px
-        logical                          :: l_envmask, l_order
+        type(parameters) :: params
+        type(image)      :: even, odd, even_nu, odd_nu
+        type(string)     :: even_out, odd_out, avg_out, locres_out
         if( .not. cline%defined('mkdir') ) call cline%set('mkdir', 'yes')
-        l_order = .false.
-        if( cline%defined('automsk') )then
-            if( cline%get_carg('automsk') == 'order' )then
-                l_order = .true.
-                call cline%set('filt_mode', 'nonuniform')
-            else if( cline%get_carg('automsk') /= 'no' )then
-                THROW_HARD('nu_filt3D accepts automsk=no or order')
-            endif
-        endif
         call params%new(cline)
         call odd%new([params%box,params%box,params%box], params%smpd)
         call even%new([params%box,params%box,params%box], params%smpd)
         call odd%read(params%vols(1))
         call even%read(params%vols(2))
-        if( l_order )then
-            call average%copy(even)
-            call average%add(odd)
-            call average%mul(0.5)
-            call evaluate_halfmap_pair(1, even, odd, diagnostics)
-            call density_envelope%automask3D(params, average, .false., lp_override=params%envmsklp, &
-                &l_report=.false., core=density_core)
-            call setup_nu_dmats(even, odd, params%mskdiam, [real ::], fsc_res=diagnostics%res_fsc0143)
-            call set_nu_solvent_envelope(density_envelope, source='density_envelope')
-            call average%kill
-        else
-            call setup_nu_dmats(even, odd, params%mskdiam, [real ::])
-        endif
+        call setup_nu_dmats(even, odd, params%mskdiam, [real ::])
         call optimize_nu_cutoff_finds()
         odd_out  = add2fbody(params%vols(1), params%ext, NUFILT_SUFFIX)
         even_out = add2fbody(params%vols(2), params%ext, NUFILT_SUFFIX)
@@ -710,63 +676,7 @@ contains
             avg_out = 'vol_nufilt'//params%ext%to_char()
         endif
         locres_out = add2fbody(avg_out, params%ext, NULOCRES_SUFFIX)
-        ! The envelope reads the raw evidence (nu_ev_base, nu_ev_best), which
-        ! lives until cleanup_nu_filter.
-        l_envmask = params%nu_envmsk .eq. 'yes'
-        if( l_envmask )then
-            ! The evidence margin is always written: its histogram is what tells
-            ! you whether the solvent null separates from the density mode at all,
-            ! which is the precondition for the mask being meaningful.
-            envp%nsigma      = params%nu_msk_sig
-            envp%lp_smooth   = params%amsklp
-            ! beta, dens_weight and l_relative stay at the NU_ENVMASK_* constants of
-            ! the type definition, as in refinement.
-            evid_out = add2fbody(avg_out, params%ext, NUEVIDENCE_SUFFIX)
-            call write_nu_evidence_map(evid_out, envp%lp_smooth, envp%l_relative)
-            call nu_evidence_envelope(envp, l_env, envstats)
-            call print_nu_envmask_stats(envstats)
-            grow_px = max(1, nint(NU_ENVMASK_GROW_A / even%get_smpd()))
-            edge_px = max(1, nint(NU_ENVMASK_EDGE_A / even%get_smpd()))
-            call nu_envelope%envmask3D_from_lmask(l_env, even%get_smpd(), grow_px, edge_px, &
-                &NU_ENVMASK_MINVOL_FRAC, .true., n_ccs, n_ccs_kept)
-            ! an empty evidence field returns without constructing the mask
-            ! image; writing it would abort on invalid MRC dimensions
-            if( n_ccs_kept < 1 )then
-                THROW_WARN('NU evidence envelope is empty at these settings; no envelope mask written. Feed the _unfil half pair when the inputs come from an ml_reg run (regularized maps flatten the evidence margin), or loosen nu_msk_sig / amsklp')
-            else
-                envmsk_out = add2fbody(avg_out, params%ext, NUENVMSK_SUFFIX)
-                call nu_envelope%write(envmsk_out, del_if_exists=.true.)
-                call wait_for_closure(envmsk_out)
-            endif
-        endif
-        if( l_order .and. .not. l_envmask )then
-            evid_out = add2fbody(avg_out, params%ext, NUEVIDENCE_SUFFIX)
-            call write_nu_evidence_map(evid_out, params%amsklp, NU_ENVMASK_RELATIVE)
-        endif
         call nu_filter_vols(even_nu, odd_nu, even, odd)
-        if( l_order )then
-            call even_nu%zero_env_background(density_envelope)
-            call odd_nu%zero_env_background(density_envelope)
-            call make_nu_order_mask(density_core, even_nu, odd_nu, params%amsklp, order_mask, order_stats)
-            order_out = add2fbody(avg_out, params%ext, ORDER_ENVMASK_SUFFIX)
-            if( order_stats%l_off )then
-                if( file_exists(order_out) ) call del_file(order_out)
-                call even_nu%mul(density_envelope)
-                call odd_nu%mul(density_envelope)
-            else
-                call order_mask%mul(density_envelope)
-                call order_mask%write(order_out, del_if_exists=.true.)
-                call wait_for_closure(order_out)
-                call even_nu%mul(order_mask)
-                call odd_nu%mul(order_mask)
-            endif
-            call report_nu_order_mask(1, order_stats)
-            call order_mask%kill
-            call density_core%kill
-            call density_envelope%kill_bimg
-            call diagnostics%kill
-            call order_out%kill
-        endif
         call print_nu_filtmap_lowpass_stats()
         if( NU_DEV_OUTPUT ) call analyze_filtmap_neighbor_continuity()
         call odd_nu%write(odd_out, del_if_exists=.true.)
@@ -782,11 +692,7 @@ contains
         call even_nu%kill
         call odd%kill
         call even%kill
-        call nu_envelope%kill_bimg
         call locres_out%kill
-        call evid_out%kill
-        call envmsk_out%kill
-        if( allocated(l_env)  ) deallocate(l_env)
         call simple_end('**** SIMPLE_nu_filt3D NORMAL STOP ****')
     end subroutine exec_nu_filt3D
 

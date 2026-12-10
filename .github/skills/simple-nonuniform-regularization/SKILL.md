@@ -43,16 +43,17 @@ reference volumes.
   reintroduce caller-supplied automasks or arbitrary logical support.
 - Active automasking uses density support for iterative PCG. A particle final runs no NU filter in
   its working solve and solves on its own mask (`doc/policies/3D/final_delivery_policy.md`). Calculate FSC from
-  the prior-free base halves. Use the selected density, NU or order envelope
-  for matching references. Check reused masks with `state_mask_is_compatible`.
+  the prior-free base halves. Never mask a matching reference and never let a density envelope fix
+  its NU labels: support is provided in the PCG solve and nowhere else
+  (`doc/policies/3D/automasking_policy.md`). Check reused masks with `state_mask_is_compatible`.
 - Preserve parity across execution modes by changing the shared
   `nonuniform_filter_state`, not one caller.
 - For assembly of matching references, the filter sequence is
   `setup_nu_dmats`, `optimize_nu_cutoff_finds`,
   `nu_filter_vols(vol_even_nu, vol_odd_nu, vol_src_even, vol_src_odd)`, and
-  `cleanup_nu_filter`, which releases the module-level allocatables. The
-  NU display recipe in `postprocess` applies the labels to the weighted half-map average
-  with `nu_filter_vol` before cleanup.
+  `cleanup_nu_filter`, which releases the module-level allocatables. There is
+  no other sequence: no display goes through the filter (`postprocess` writes the
+  classical `_pproc` alone).
 - Keep the source pair alive and unchanged from `setup_nu_dmats` to
   `nu_filter_vols`: the composition filters it again per label. The setup pair is also the composition source.
 - When `ml_reg=yes`, use the `_unfil` even/odd pair as the base nonuniform
@@ -100,7 +101,8 @@ For NU support changes, preserve the spherical-only `setup_nu_dmats` API unless
 an explicit policy change includes a statistically valid null estimator and a
 memory plan. For automask consumers, keep compatibility checks on dimensions
 and sampling distance and preserve state-specific naming:
-`automask3D_stateNN.mrc`.
+`automask3D_stateNN.mrc` (the density window of the PCG reference solve,
+written by the PCG master, not by the NU state filter).
 
 ### Modify filter optimization or performance
 
@@ -137,16 +139,6 @@ The intended behavior is:
   and the `_nu_filt` references exist; the raw half-map fallback gets the
   FSC-optimal filter
 
-### Change the order reference mask
-
-`automsk=order` derives a guarded envelope of the ordered density from current
-NU evidence on the observed density core (morphology lengths in Angstrom, so a
-downscaled stage gets the same envelope). The guard keeps 95% of that core's cross-half signal
-finer than the coarsest candidate and reads no NU label or FSC resolution, so the selected
-fraction is the same at a stage box and at native sampling. The density envelope supplies the background median
-and iterative PCG support. FSC comes from the base halves. Test the array-level `order_mask` suite and a refinement
-run. `nu_filt3D automsk=order` is the offline path.
-
 ## Language To Prefer
 
 - "volume-domain nonuniform filtering"
@@ -163,5 +155,6 @@ Avoid:
 - describing nonuniform filtering as a particle-domain regularizer
 - conflating `filt_mode=nonuniform` with FSC or uniform low-pass filtering
 - implying density automasks define the NU objective domain
-- using the NU-evidence envelope as NU objective support or as iterative PCG support
+- bringing back `automsk=nu`, `automsk=order` or an NU display: the NU-evidence envelope, the order
+  mask and `_pproc_nu` were removed from the library as not usable (2026-12-09)
 - implying `_nu_filt` volumes replace the base reconstruction outputs

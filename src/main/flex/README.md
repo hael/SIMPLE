@@ -144,8 +144,9 @@ clustering). There is no `doc/policies/flex_pca_policy.md`.
    (`../strategies/parallelization/simple_rec3D_service.f90`). The state service's
    `reconstruct_state_halves` calls it in the FLEX process with the weight
    columns as a caller-owned table, at the covariance box, raw (shell density
-   floor, no filter, mask, prior or trailing chain); the bandwidth
-   cross-validation and the merge read these trial halves. The delivered
+   floor, no filter, density envelope, prior or trailing chain); the bandwidth
+   cross-validation and the merge read these trial halves as PCG windowed them
+   (the sphere of `mskdiam`, or `mskfile`) and apply no mask of their own. The delivered
    weights are published as the project's state weight set
    (`../project/simple_state_weight_set.f90`: one file per state and a manifest
    published last, registered in the out segment as imgkind `state_weights`),

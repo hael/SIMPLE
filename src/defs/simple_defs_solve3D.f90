@@ -3,14 +3,11 @@ module simple_defs_solve3D
 implicit none
 
 ! Native final particle products; suffixes follow FINAL_STATE_FBODY and the state number.
-character(len=*), parameter :: FINAL_FSC_SUFFIX               = '_fsc.tsv'
-character(len=*), parameter :: FINAL_MASK_SUFFIX              = '_mask.mrc'
-! the final's displays without the mask (with it they keep PPROC_SUFFIX and PPROC_NU_SUFFIX), and the automatic B's limit
-character(len=*), parameter :: FINAL_PPROC_UNMASKED_SUFFIX    = '_pproc_unmasked'
-character(len=*), parameter :: FINAL_PPROC_NU_UNMASKED_SUFFIX = '_pproc_nu_unmasked'
-real,             parameter :: FINAL_AUTO_BFAC_MAX_CUTOFF_A   = 5. !< no automatic B at a cutoff this coarse or coarser
+character(len=*), parameter :: FINAL_FSC_SUFFIX             = '_fsc.tsv'
+character(len=*), parameter :: FINAL_MASK_SUFFIX            = '_mask.mrc'
+real,             parameter :: FINAL_AUTO_BFAC_MAX_CUTOFF_A = 5. !< no automatic B at a cutoff this coarse or coarser
 ! a class-average final's resolution document (FINAL_RESOLUTION_FBODY//'_STATE'//NN); a particle final writes none
-character(len=*), parameter :: FINAL_RESOLUTION_FBODY         = 'RESOLUTION_FINAL'
+character(len=*), parameter :: FINAL_RESOLUTION_FBODY       = 'RESOLUTION_FINAL'
 
 ! solve3D_cavgs
 character(len=*), parameter :: INI3D_STAGE_SUFFIX       = '_ini3D'

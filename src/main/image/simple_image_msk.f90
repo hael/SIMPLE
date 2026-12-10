@@ -12,7 +12,6 @@ public :: automask2D_mskdiam, density_inoutside_mask
 private
 #include "simple_local_flags.inc"
 
-logical, parameter :: DEBUG   = .false.
 logical, parameter :: L_WRITE = .false.
 
 !> What 2D automasking reads: the low-pass limit (A) before binarisation, the layers grown, the
@@ -41,30 +40,23 @@ end interface automask2D
 
 type, extends(image_bin) :: image_msk
     private
-    real    :: msk       = 0. !< maximum circular mask
     real    :: amsklp    = 0. !< low-pass limit
     real    :: pix_thres = 0. !< binarisation threshold
     integer :: edge      = 6  !< edge width
     integer :: binwidth  = 1  !< additional layers to grow
-    integer :: idim(3)   = 0  !< image dimension
   contains
     procedure          :: automask3D
     procedure          :: apply_3Dmask
     procedure          :: estimate_spher_mask_diam
-    procedure          :: envmask3D_from_lmask
     procedure, private :: automask3D_binarize
-    procedure, private :: env_rproject
 end type image_msk
 
 contains
 
     !> Conservative density envelope: low-pass at amsklp (or lp_override),
     !! Otsu (or explicit) binarization, largest connected component, spherical
-    !! dilation by binwidth layers, outward cosine skirt of edge voxels. The
-    !! optional core and dilated outputs expose the two binary intermediates
-    !! (before dilation, and after dilation before the skirt) as 0/1 images,
-    !! so a caller can address the dilation ring by Euclidean geometry.
-    subroutine automask3D( self, params, vol, l_tight, pix_thres, vol_masked, lp_override, l_report, core, dilated, &
+    !! dilation by binwidth layers, outward cosine skirt of edge voxels.
+    subroutine automask3D( self, params, vol, l_tight, pix_thres, vol_masked, lp_override, l_report, &
         &binwidth_override, edge_override )
         class(image_msk),       intent(inout) :: self
         class(parameters),      intent(in)    :: params
@@ -74,8 +66,6 @@ contains
         class(image), optional, intent(inout) :: vol_masked
         real, optional,         intent(in)    :: lp_override
         logical, optional,      intent(in)    :: l_report
-        class(image), optional, intent(inout) :: core    !< binary core before dilation
-        class(image), optional, intent(inout) :: dilated !< binary envelope after dilation, before the skirt
         integer, optional,      intent(in)    :: binwidth_override, edge_override
         logical :: l_rep
         if( vol%is_2d() )THROW_HARD('automask3D is intended for volumes only')
@@ -97,10 +87,8 @@ contains
         if( L_WRITE .and. params%part == 1 ) call self%write(string('automask_lowpass.mrc'))
         ! segmentation
         call self%automask3D_binarize(params, l_tight, pix_thres, l_report=l_rep)
-        if( present(core) ) call core%copy(self)
         ! Morphological growth and soft edge
         call self%grow_bins(self%binwidth)
-        if( present(dilated) ) call dilated%copy(self)
         call self%cos_edge(self%edge)
         ! optionally mask
         if( present(vol_masked) )then
@@ -144,76 +132,6 @@ contains
         call vol_filt%kill
     end subroutine estimate_spher_mask_diam
 
-    !>  Builds a soft envelope mask from an already-segmented binary field. This is
-    !!  the topology and morphology tail shared by any segmentation front end: a
-    !!  smoothness prior regularizes boundary area but cannot enforce a connected
-    !!  result, so component selection and hole filling have to happen here.
-    !!  minvol_frac keeps every component at least that fraction of the largest,
-    !!  which preserves a second well-resolved domain joined by a disordered linker
-    !!  instead of silently discarding it the way largest-component selection does.
-    subroutine envmask3D_from_lmask( self, lmask, smpd, binwidth, edge, minvol_frac, l_fill_holes, n_ccs, n_ccs_kept )
-        class(image_msk), intent(inout) :: self
-        logical,          intent(in)    :: lmask(:,:,:)
-        real,             intent(in)    :: smpd
-        integer,          intent(in)    :: binwidth, edge
-        real,             intent(in)    :: minvol_frac
-        logical,          intent(in)    :: l_fill_holes
-        integer,          intent(out)   :: n_ccs, n_ccs_kept
-        integer, allocatable :: ccsizes(:), imat(:,:,:), keepmat(:,:,:)
-        type(image)     :: vol_bin
-        type(image_bin) :: ccimage
-        integer         :: ldim_l(3), minsz, icc, i, j, k
-        ldim_l = shape(lmask)
-        n_ccs      = 0
-        n_ccs_kept = 0
-        if( ldim_l(3) < 2 ) THROW_HARD('envmask3D_from_lmask is intended for volumes only')
-        if( .not.any(lmask) )then
-            THROW_WARN('empty binary field, no envelope produced; envmask3D_from_lmask')
-            return
-        endif
-        call vol_bin%new(ldim_l, smpd)
-        call vol_bin%set_rmat(merge(1., 0., lmask), .false.)
-        call self%transfer2bimg(vol_bin)
-        call vol_bin%kill
-        call self%find_ccs(ccimage)
-        ccsizes = ccimage%size_ccs()
-        n_ccs   = size(ccsizes)
-        if( maxval(ccsizes) < 1 )then
-            THROW_WARN('no connected components found; envmask3D_from_lmask')
-            call ccimage%kill_bimg
-            return
-        endif
-        minsz = 1
-        if( minvol_frac > 0. ) minsz = max(1, nint(minvol_frac * real(maxval(ccsizes))))
-        n_ccs_kept = count(ccsizes >= minsz)
-        write(logfhandle,'(A,I7,A,I7,A,I10,A)') '>>> ENVELOPE COMPONENTS: ', n_ccs, ' FOUND, ', &
-            &n_ccs_kept, ' KEPT (min size ', minsz, ' voxels)'
-        call ccimage%get_imat(imat)
-        allocate(keepmat(ldim_l(1),ldim_l(2),ldim_l(3)), source=0)
-        !$omp parallel do collapse(3) schedule(static) default(shared) private(i,j,k,icc) proc_bind(close)
-        do k = 1, ldim_l(3)
-            do j = 1, ldim_l(2)
-                do i = 1, ldim_l(1)
-                    icc = imat(i,j,k)
-                    if( icc < 1 ) cycle
-                    if( ccsizes(icc) >= minsz ) keepmat(i,j,k) = 1
-                end do
-            end do
-        end do
-        !$omp end parallel do
-        call vol_bin%new(ldim_l, smpd)
-        call vol_bin%set_rmat(real(keepmat), .false.)
-        call self%transfer2bimg(vol_bin)
-        call vol_bin%kill
-        ! Hole filling precedes dilation so interior voids are closed exactly rather
-        ! than partially bridged by the grown layers.
-        if( l_fill_holes ) call self%set_edgecc2background
-        if( binwidth > 0 ) call self%grow_bins(binwidth)
-        call self%cos_edge(edge)
-        call ccimage%kill_bimg
-        deallocate(ccsizes, imat, keepmat)
-    end subroutine envmask3D_from_lmask
-
     subroutine automask3D_binarize( self, params, l_tight, pix_thres, l_report )
         class(image_msk),  intent(inout) :: self
         class(parameters), intent(in)    :: params
@@ -246,64 +164,6 @@ contains
         call vol_ccs%kill_bimg
         if( allocated(cc_sz) ) deallocate(cc_sz)
     end subroutine automask3D_binarize
-
-    ! CALCULATORS
-
-    !>  \brief  volume mask projector
-    subroutine env_rproject(self, e, img)
-        class(image_msk), intent(inout) :: self !< projector instance
-        class(ori),       intent(inout) :: e    !< Euler angle
-        type(image),      intent(inout) :: img  !< resulting projection image
-        real, allocatable :: rmat(:,:,:)
-        real    :: out_coos(3), maxrad, rad(3), thresh
-        real    :: incr_k(3), rvec(3), rvec_k(3)
-        integer :: orig(3), i, j, k, sqmaxrad, vec(3)
-        ! init
-        thresh   = 0.5
-        img      = 0.
-        orig     = self%idim/2+1
-        maxrad   = min(self%msk, real(minval(self%idim(1:2)))/2.-1.)
-        sqmaxrad = nint(maxrad**2)
-        out_coos = 0.
-        rad      = 0.
-        vec      = 0
-        rmat     = self%get_rmat()
-        if( DEBUG )then
-            write(logfhandle,*) 'maxrad:       ', maxrad
-            write(logfhandle,*) 'sqmaxrad:     ', sqmaxrad
-            write(logfhandle,*) 'maxval(rmat): ', maxval(rmat)
-            write(logfhandle,*) 'minval(rmat): ', minval(rmat)
-            write(logfhandle,*) 'self%idim:    ', self%idim
-        endif
-        incr_k   = matmul([0., 0., 1.], e%get_mat())
-        !$omp parallel do default(shared) private(j,out_coos,rad,i,k,vec,rvec,rvec_k)&
-        !$omp schedule(static) proc_bind(close)
-        do j=1,self%idim(2)-1
-            out_coos(2) = real(j-orig(2))
-            rad(2)      = out_coos(2)**2.
-            do i=1,self%idim(1)-1
-                out_coos(1) = real(i-orig(1))
-                rad(1)      = rad(2)+out_coos(1)**2.
-                ! check whether we are within the radius
-                if(rad(1) > sqmaxrad)cycle
-                rvec = real(orig) + matmul([out_coos(:2), 0.], e%get_mat())
-                do k=1,self%idim(3)-1
-                    out_coos(3) = real(k-orig(3))
-                    rad(3)      = rad(1)+out_coos(3)**2.
-                    ! check that we are within the radius
-                    if( rad(3) > sqmaxrad )cycle
-                    rvec_k = rvec + out_coos(3)*incr_k
-                    vec    = floor(rvec_k)
-                    if( any( rmat(vec(1):vec(1)+1, vec(2):vec(2)+1, vec(3):vec(3)+1) > thresh))then
-                        call img%set([i,j,1], 1.)
-                        exit
-                    endif
-                enddo
-            enddo
-        enddo
-        !$omp end parallel do
-        deallocate(rmat)
-    end subroutine env_rproject
 
     subroutine density_inoutside_mask( img, lp, msk, nin, nout, nmsk, cccen )
         use simple_segmentation

@@ -46,15 +46,26 @@ Silent ones first: nothing reports these.
   the overlapping shells of whatever it gets.
 - PCG setters are read once: `set_sym` by the batches accumulated after it, the support and
   `set_ml_prior` by `end_accum` (the support also by the solve). Late, the result is partial,
-  inconsistent (operator masked, RHS not) or unregularised (until `regularize_finalized`). Solvent
-  and atomic priors need `end_accum` (stop otherwise).
+  inconsistent (operator masked, RHS not) or unregularised (until `regularize_finalized`). The
+  atomic prior needs `end_accum` (stops otherwise).
+- One window per map, installed by PCG (`set_window_sphere`/`set_window_volume`; the shipped map is
+  `window*u`). A density window supports the reference solve and nothing else. A display's source is the
+  prior-free average PCG solved on the sphere (`sphere_avg` in the master; `<vol>_sphere.mrc` beside a
+  reference on another window) and `write_classical_display` applies no mask: never add one, never display a
+  map solved on a density window. The one window applied outside PCG is the final display's sphere
+  (`write_final_displays`), on a pair solved on the full box (`doc/policies/3D/automasking_policy.md`,
+  "Four roles, one window each").
 - A volume and its `_support.txt` sidecar are one artifact (`copy/rename/remove_support_provenance`):
-  without it postprocess FSC-weights again; a stale one skips it. A particle final's
+  postprocess takes its display source by the recorded support (the prior-free pair on the sphere, the
+  recorded `_sphere` average otherwise) and, without a reference set, FSC-weights unless it says regularized;
+  a stale one picks the wrong source. A particle final's
   `rec_final_stateNN` set has no sidecar: its record binds it by voxel digest (`simple_final_halfmaps`).
 - `begin_reference_set` before a state's volumes, `publish_reference_set` after all its products. Its
   list is exactly what refine3D_local stages (`stage_reference_derivatives`,
   `simple_refine3D_strategy.f90`), no more: change both together, or refine3D_local stops carrying
-  the product.
+  the product. `<vol>_sphere.mrc` is recorded too and travels with the volume itself
+  (`stage_refine3D_local_references`): the next PCG support is built from it (`read_support_source`), from
+  the prior-free pair only when it is absent.
 - Chains and frozen sets: manifest deleted first, written last; frozen sets are raw PCG reductions,
   added by the master with weight one after the cohort chain, before `end_accum` (skill
   `simple-frac-update-trailing`, addon policy §5-8).

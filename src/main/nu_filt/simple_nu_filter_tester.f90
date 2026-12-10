@@ -1,42 +1,25 @@
 !@descr: unit tests for the nonuniform filter's cross-half competition: the squared-error unary and its noise level
 ! (image::nu_objective, nu_objective_noise_scale), the ranking's independence of that level, the label field of
 ! setup_nu_dmats/optimize_nu_cutoff_finds on a two-resolution phantom (a white Gaussian field smoothed finely on
-! the left and coarsely on the right, unit sdev, plus independent per-half noise, more of it on the right), and
-! the evidence margin and envelope on the neutral fixture (a sphere of band-limited common signal in a noise
-! support). Expected values: closed forms, the fixtures' construction, floors from a numpy emulation.
+! the left and coarsely on the right, unit sdev, plus independent per-half noise, more of it on the right) and
+! the auxiliary member's admission and voxels. Expected values: closed forms and the fixtures' construction.
 submodule (simple_nu_filter) simple_nu_filter_tester
 use simple_test_utils
-use simple_rnd,            only: seed_rnd_fixed
-!$ use omp_lib,            only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
-use simple_forked_process, only: forked_process, FORK_STATUS_FAILED
-use simple_cmdline,        only: cmdline
+use simple_rnd, only: seed_rnd_fixed
+!$ use omp_lib, only: omp_get_max_threads, omp_get_num_procs, omp_set_num_threads
 implicit none
 
 #include "simple_local_flags.inc"
 
-integer, parameter :: BOX         = 64
-real,    parameter :: SMPD        = 2.
-real,    parameter :: MSKDIAM     = 100. !< A: a support sphere of radius 25 px
-integer, parameter :: SEED        = 20261006
-real,    parameter :: SIG_FINE    = 0.7  !< px: Gaussian smoothing of the white field, fine half
-real,    parameter :: SIG_COARSE  = 2.5  !< px: coarse half
-real,    parameter :: NOISE       = 0.5  !< per-half noise sdev, unit signal sdev
-real,    parameter :: EXTRA       = 0.7  !< additional per-half disagreement sdev, coarse half only
-integer, parameter :: MARGIN      = 8    !< px either side of the split left out of the region statistics
-! the neutral fixture: a molecule of band-limited common signal (period about five pixels, so an
-! intermediate rung wins inside it) in a generous noise support; a hard radius emulates a PCG solve support
-integer, parameter :: EBOX        = 48
-real,    parameter :: MOL_RAD_PX  = 15.0
-real,    parameter :: SUPP_RAD_PX = 22.0
-real,    parameter :: HARD_RAD_PX = 18.0
-real,    parameter :: ENV_NOISE   = 1.0  !< amplitude of the uniform [-0.5,0.5] per-half noise
-real,    parameter :: ENV_LP      = 4.0  !< envelope scale in A, small so the floors test the statistic
-
-!> a second pair set up while the first pair's solvent clamp is still set, which must stop
-type, extends(forked_process) :: clamped_setup
-  contains
-    procedure :: execute => setup_with_clamp
-end type clamped_setup
+integer, parameter :: BOX        = 64
+real,    parameter :: SMPD       = 2.
+real,    parameter :: MSKDIAM    = 100. !< A: a support sphere of radius 25 px
+integer, parameter :: SEED       = 20261006
+real,    parameter :: SIG_FINE   = 0.7  !< px: Gaussian smoothing of the white field, fine half
+real,    parameter :: SIG_COARSE = 2.5  !< px: coarse half
+real,    parameter :: NOISE      = 0.5  !< per-half noise sdev, unit signal sdev
+real,    parameter :: EXTRA      = 0.7  !< additional per-half disagreement sdev, coarse half only
+integer, parameter :: MARGIN     = 8    !< px either side of the split left out of the region statistics
 
 contains
 
@@ -47,36 +30,35 @@ contains
         call test_ranking_scale_free()
         call test_coarser_region()
         call test_composition_per_label()
-        call test_static_display_winners()
-        call test_evidence_envelope()
+        call test_aux_member()
         call test_tent_smooth_exact()
         call test_label_field_threads()
-        call test_clamp_between_pairs()
     end subroutine run_all_nu_filter_tests
 
-    !> cleanup_nu_filter runs between pairs: a setup that meets the previous pair's clamp stops
-    subroutine test_clamp_between_pairs()
-        type(clamped_setup) :: child
-        write(logfhandle,'(A)') 'test_clamp_between_pairs'
-        call child%start(name=string('NU_CLAMP_LEFT_SET'))
-        call child%await_final_status()
-        call assert_int(FORK_STATUS_FAILED, child%status(), 'a setup with the previous pair''s clamp still set stops')
-        call child%destroy
-    end subroutine test_clamp_between_pairs
+    subroutine set_nu_filter_report( l_report )
+        logical, intent(in) :: l_report
+        nu_l_report = l_report
+    end subroutine set_nu_filter_report
 
-    subroutine setup_with_clamp( self, cline )
-        class(clamped_setup), intent(inout) :: self
-        class(cmdline),       intent(inout) :: cline
-        type(image) :: even, odd, env
-        ! one thread: the parent's OpenMP pool does not exist in a forked child
-        !$ call omp_set_num_threads(1)
-        call make_pair(.false., even, odd)
-        call setup_nu_dmats(even, odd, MSKDIAM, [real ::])
-        call env%new([BOX,BOX,BOX], SMPD, wthreads=.false.)
-        env = 1.
-        call set_nu_solvent_envelope(env)
-        call setup_nu_dmats(even, odd, MSKDIAM, [real ::])
-    end subroutine setup_with_clamp
+    !> Read selected cutoffs from the label field, restricted to the fixture region when supplied.
+    subroutine pack_filtmap_lowpass_limits( lowpass_vals, mask )
+        real, allocatable, intent(out) :: lowpass_vals(:)
+        logical, optional, intent(in)  :: mask(:,:,:)
+        integer(kind=NU_LABEL_KIND), allocatable :: labels(:)
+        integer :: i
+        if( .not.allocated(filtmap)  ) THROW_HARD('missing label field in NU test fixture')
+        if( .not.allocated(nu_lmask) ) THROW_HARD('missing support in NU test fixture')
+        if( present(mask) )then
+            if( any(shape(mask) /= shape(filtmap)) ) THROW_HARD('region shape mismatch in NU test fixture')
+            labels = pack(filtmap, nu_lmask .and. mask)
+        else
+            labels = pack(filtmap, nu_lmask)
+        endif
+        allocate(lowpass_vals(size(labels)))
+        do i = 1, size(labels)
+            lowpass_vals(i) = nu_label_lowpass_limit(int(labels(i)))
+        enddo
+    end subroutine pack_filtmap_lowpass_limits
 
     !> the label optimisation at every processor, 20 times on one setup: the same label field each time (the smoothing
     !! beta is a real reduction, so the field is reproducible at a fixed thread count; the level smoothings and the
@@ -619,186 +601,44 @@ contains
 
     end subroutine test_composition_per_label
 
-    ! A density-clamped static competition is the oracle for display even when matching
-    ! has no clamp and an admitted ML candidate. A rejected offer also exercises shared beta.
-    subroutine test_static_display_winners()
-        integer(kind=NU_LABEL_KIND), allocatable :: static_labels(:,:,:)
-        real,                        allocatable :: static_density(:,:,:), single(:,:,:), aux_map(:,:,:)
-        logical,                     allocatable :: l_aux(:,:,:)
-        real(kind=c_float),          pointer     :: weights(:,:,:)
-        real,                        parameter   :: AUX_RES(2) = [4., 10.]
-        type(image)            :: even, odd, env, aux_even(1), aux_odd(1), density, reference
-        type(nu_display_field) :: display
-        integer                :: i, old_threads
-        old_threads = 1
-        !$ old_threads = omp_get_max_threads()
-        !$ call omp_set_num_threads(1)
+    !> an offered ML pair joins the bank only at or beyond the finest rung; in the composed pair the auxiliary
+    !! label holds the auxiliary member's voxels and the rungs keep their own filter
+    subroutine test_aux_member()
+        real,    parameter   :: AUX_RES(2) = [4., 10.]
+        real,    allocatable :: composed(:,:,:), aux_map(:,:,:)
+        logical, allocatable :: l_aux(:,:,:)
+        type(image) :: even, odd, aux_even(1), aux_odd(1), even_nu, odd_nu
+        integer     :: i
+        write(logfhandle,'(A)') '-- test_aux_member'
         call make_pair(.true., even, odd)
-        call env%new([BOX,BOX,BOX], SMPD)
-        env = 1.
-        call env%get_rmat_ptr(weights)
-        weights(:BOX/2,:,:) = 0.
-        nullify(weights)
-        call set_nu_filter_report(.false.)
-        call setup_nu_dmats(even, odd, MSKDIAM, [real ::])
-        call set_nu_solvent_envelope(env)
-        call optimize_nu_cutoff_finds()
-        static_labels = filtmap
-        call nu_filter_vol(reference, even)
-        static_density = reference%get_rmat()
-        call cleanup_nu_filter()
-        ! Make the offered pair competitive by giving both halves the common average.
+        ! both halves of the offered pair are the common average, which makes it competitive
         call aux_even(1)%copy(even)
         call aux_even(1)%add(odd)
         call aux_even(1)%mul(0.5)
         call aux_odd(1)%copy(aux_even(1))
+        aux_map = aux_even(1)%get_rmat()
+        call set_nu_filter_report(.false.)
         do i = 1, size(AUX_RES)
             call setup_nu_dmats(even, odd, MSKDIAM, AUX_RES(i:i), aux_even, aux_odd)
-            call assert_true((nu_aux_replacement_label > 0) .eqv. (i == 1), 'fixture exercises both ML admission decisions')
-            call optimize_nu_cutoff_finds(display, env)
-            call assert_true(any(filtmap /= static_labels), 'the matching and display fields differ on this fixture')
-            call assert_int(0, count(display%labels /= static_labels), 'static winners give the standalone display labels')
-            call nu_display_maps(display, even, density)
-            call assert_int(0, count(density%get_rmat() /= static_density), 'static display density matches fresh composition')
-            call density%kill
+            call assert_true((nu_aux_replacement_label > 0) .eqv. (i == 1), 'the pair joins only at or beyond the finest rung')
+            call optimize_nu_cutoff_finds()
             if( nu_aux_replacement_label > 0 )then
-                ! a single map of the matching field: the auxiliary label takes the auxiliary member's map
                 l_aux = int(filtmap) == nu_aux_replacement_label
                 call assert_true(any(l_aux), 'the auxiliary member holds voxels on this fixture')
-                call nu_filter_vol(density, even, vol_aux=aux_even(1))
-                single  = density%get_rmat()
-                aux_map = aux_even(1)%get_rmat()
-                call assert_int(0, count(l_aux .and. single /= aux_map), 'single map: the auxiliary label is the auxiliary map')
-                call assert_true(any(.not. l_aux .and. single /= aux_map), 'single map: the rungs keep their own filter')
-                call density%kill
+                call nu_filter_vols(even_nu, odd_nu, even, odd)
+                composed = even_nu%get_rmat()
+                call assert_int(0, count(l_aux .and. composed /= aux_map), 'the auxiliary label is the auxiliary member''s voxels')
+                call assert_true(any(.not. l_aux .and. composed /= aux_map), 'the rungs keep their own filter')
+                call even_nu%kill
+                call odd_nu%kill
             endif
             call cleanup_nu_filter()
         enddo
         call set_nu_filter_report(.true.)
-        !$ call omp_set_num_threads(old_threads)
-        call reference%kill
-        call env%kill
         call even%kill
         call odd%kill
         call aux_even(1)%kill
         call aux_odd(1)%kill
-    end subroutine test_static_display_winners
-
-    !> the neutral fixture through the evidence margin: it separates the molecule from the solvent and the
-    !! envelope recovers the molecule; a pair zeroed outside a hard support keeps its noise level and its
-    !! zero/zero voxels out of the observed mask
-    subroutine test_evidence_envelope()
-        real,    allocatable :: rmat_even(:,:,:), rmat_odd(:,:,:), evmargin(:)
-        logical, allocatable :: l_true(:,:,:), l_supp(:,:,:), l_hard(:,:,:), l_env(:,:,:)
-        type(image)             :: even, odd, vol_supp
-        type(nu_envmask_params) :: envp
-        type(nu_envmask_stats)  :: envstats
-        integer(kind=8)         :: s1, s2
-        real                    :: cen, dsq, sig, sigma_full, sigma_hard, mean_in, mean_out, recall, fpr
-        integer                 :: i, j, k, imask, n_in, n_out
-        write(logfhandle,'(A)') '-- test_evidence_envelope'
-        cen = real(EBOX) / 2. + 1.
-        s1  = 1234567_8
-        s2  = 7654321_8
-        allocate(rmat_even(EBOX,EBOX,EBOX), rmat_odd(EBOX,EBOX,EBOX), l_true(EBOX,EBOX,EBOX), &
-            &l_hard(EBOX,EBOX,EBOX))
-        do k = 1, EBOX
-            do j = 1, EBOX
-                do i = 1, EBOX
-                    dsq = (real(i) - cen)**2 + (real(j) - cen)**2 + (real(k) - cen)**2
-                    l_true(i,j,k) = dsq <= MOL_RAD_PX**2
-                    l_hard(i,j,k) = dsq <= HARD_RAD_PX**2
-                    sig = 0.
-                    if( l_true(i,j,k) ) sig = 3.0 * sin(1.26 * real(i) + 0.63 * real(j)) + &
-                        &2.0 * cos(0.94 * real(j) - 1.10 * real(k)) + 2.0 * sin(1.05 * real(k) + 0.42 * real(i))
-                    rmat_even(i,j,k) = sig + ENV_NOISE * lcg_uniform(s1)
-                    rmat_odd(i,j,k)  = sig + ENV_NOISE * lcg_uniform(s2)
-                end do
-            end do
-        end do
-        call even%new([EBOX,EBOX,EBOX], SMPD, wthreads=.false.)
-        call odd%new( [EBOX,EBOX,EBOX], SMPD, wthreads=.false.)
-        call even%set_rmat(rmat_even, .false.)
-        call odd%set_rmat(rmat_odd,   .false.)
-        call vol_supp%disc([EBOX,EBOX,EBOX], SMPD, SUPP_RAD_PX, l_supp)
-        call vol_supp%kill
-        call assert_true(all(l_supp .or. .not.l_true), 'the molecule lies inside the support')
-        n_in  = count(l_supp .and. l_true)
-        n_out = count(l_supp .and. .not.l_true)
-        sigma_full = even%nu_objective_noise_scale(odd, l_supp)
-        call set_nu_filter_report(.false.)
-        call setup_nu_dmats(even, odd, 2. * SUPP_RAD_PX * SMPD, [real ::])
-        call optimize_nu_cutoff_finds()
-        ! ---- the margin and the envelope ----
-        call calc_nu_evidence_margin(evmargin, ENV_LP, .false.)
-        call assert_int(count(l_supp), size(evmargin), 'the margin is packed over the support')
-        call assert_true(all(evmargin >= 0.), 'the margin is non-negative by construction')
-        mean_in  = 0.
-        mean_out = 0.
-        imask    = 0
-        do k = 1, EBOX
-            do j = 1, EBOX
-                do i = 1, EBOX
-                    if( .not.l_supp(i,j,k) ) cycle
-                    imask = imask + 1
-                    if( l_true(i,j,k) )then
-                        mean_in = mean_in + evmargin(imask)
-                    else
-                        mean_out = mean_out + evmargin(imask)
-                    endif
-                end do
-            end do
-        end do
-        mean_in  = mean_in  / real(n_in)
-        mean_out = mean_out / real(n_out)
-        write(logfhandle,'(A,ES10.3,A,ES10.3)') '   mean evidence margin in/out ', mean_in, '/', mean_out
-        call assert_true(mean_in > 2. * mean_out, 'the margin separates the molecule from the solvent')
-        envp%nsigma      = 3.0
-        envp%beta        = 1.0
-        envp%dens_weight = 0.0
-        envp%lp_smooth   = ENV_LP
-        envp%l_relative  = .false.
-        envp%maxits      = 6
-        call nu_evidence_envelope(envp, l_env, envstats)
-        call assert_true(envstats%n_signal > 0, 'the envelope is not empty')
-        call assert_true(envstats%l_null_valid, 'the solvent holds the majority of the support, so the null is valid')
-        call assert_false(any(l_env .and. .not.l_supp), 'the envelope stays inside the support')
-        recall = real(count(l_env .and. l_true)) / real(count(l_true))
-        fpr    = real(count(l_env .and. l_supp .and. .not.l_true)) / real(n_out)
-        write(logfhandle,'(A,F6.3,A,F6.3)') '   envelope recall of true density ', recall, &
-            &', solvent false-positive rate ', fpr
-        call assert_true(recall >= 0.90, 'the envelope recovers at least 90% of the molecule')
-        call assert_true(fpr <= 0.15,    'the envelope admits at most 15% of the solvent')
-        call cleanup_nu_filter()
-        deallocate(evmargin, l_env)
-        ! ---- the pair zeroed outside a hard support ----
-        where( .not.l_hard )
-            rmat_even = 0.
-            rmat_odd  = 0.
-        end where
-        call even%set_rmat(rmat_even, .false.)
-        call odd%set_rmat(rmat_odd,   .false.)
-        sigma_hard = even%nu_objective_noise_scale(odd, l_supp)
-        write(logfhandle,'(A,F8.5,A,F8.5)') '   sigma_0 of the full pair ', sigma_full, ', of the hard-supported pair ', sigma_hard
-        call assert_real(sigma_full, sigma_hard, 0.05 * sigma_full, 'exact zero/zero voxels leave the noise level unchanged')
-        call setup_nu_dmats(even, odd, 2. * SUPP_RAD_PX * SMPD, [real ::])
-        call assert_true(all(nu_observed_mask .eqv. pack(l_hard, l_supp)), &
-            &'the observed voxels match the hard support inside the NU sphere')
-        call cleanup_nu_filter()
-        call set_nu_filter_report(.true.)
-        call even%kill
-        call odd%kill
-        deallocate(rmat_even, rmat_odd, l_true, l_supp, l_hard)
-
-    contains
-
-        !> deterministic uniform deviate on [-0.5,0.5]; two streams give the halves independent noise
-        real function lcg_uniform( lcg_state )
-            integer(kind=8), intent(inout) :: lcg_state
-            lcg_state = mod(1103515245_8 * lcg_state + 12345_8, 2147483648_8)
-            lcg_uniform = real(lcg_state) / 2147483648.0 - 0.5
-        end function lcg_uniform
-
-    end subroutine test_evidence_envelope
+    end subroutine test_aux_member
 
 end submodule simple_nu_filter_tester

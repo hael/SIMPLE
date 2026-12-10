@@ -369,9 +369,9 @@ Inspect intermediate maps and the final original-sampling products:
 | --- | --- |
 | `rec_final_state01.mrc` | Final map: the average of the half maps, unmasked, unsharpened and unfiltered |
 | `rec_final_state01_even.mrc`, `rec_final_state01_odd.mrc` | The half maps |
-| `rec_final_state01_mask.mrc` | The density mask of the FSC and the masked displays |
+| `rec_final_state01_mask.mrc` | The density mask of the FSC |
 | `rec_final_state01_fsc.tsv` | Final FSC curves (corrected, unmasked, masked, randomized) and reported thresholds |
-| `rec_final_state01_pproc_unmasked.mrc`, `rec_final_state01_pproc.mrc` | Postprocessed map, unmasked and masked |
+| `rec_final_state01_pproc.mrc`, `rec_final_state01_pproc_mirr.mrc` | Postprocessed map inside the spherical mask, and its mirror |
 | `orthogonal_reprojs_state01.jpg` | Orthogonal projection montage |
 
 ![Orthogonal projections of the recorded beta-galactosidase reconstruction](images/reprojections.jpg){ width="700" }

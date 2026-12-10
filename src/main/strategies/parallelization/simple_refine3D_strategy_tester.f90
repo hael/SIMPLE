@@ -97,6 +97,8 @@ contains
         call volume%write(string('ownership_even_unfil.mrc'))
         call volume%write(string('ownership_odd_unfil.mrc'))
         call volume%write(string('ownership_even_base.mrc'))
+        ! as does the average on the sphere, the support's first source
+        call volume%write(add2fbody(source(1), MRC_EXT, SPHERE_AVG_SUFFIX))
         ! No project file exists: staging must use and update the supplied project in memory.
         call project%os_ptcl3D%new(1, is_ptcl=.true.)
         call reference_record%new(source(1), 'reference', message)
@@ -107,6 +109,8 @@ contains
             &'startup staging: the prior-free _unfil pair is staged with the halves')
         call assert_false(file_exists(add2fbody(add2fbody(target, MRC_EXT, '_even'), MRC_EXT, '_base')), &
             &'startup staging: an incomplete _base pair is not staged')
+        call assert_true(file_exists(add2fbody(target, MRC_EXT, SPHERE_AVG_SUFFIX)), &
+            &'startup staging: the average on the sphere is staged with the volume')
         call assert_true(project%isthere_in_osout('vol', 1), 'startup staging: caller receives the volume registration')
         call project%get_vol('vol', 1, registered, registered_smpd, registered_box)
         target_path = simple_abspath(target)
@@ -121,7 +125,6 @@ contains
         call test_chain_staging(params, project)
         params%l_ml_reg = .false.
         call test_reference_derivatives(params, project)
-        call test_order_mask_staging(params, project)
         call reference_record%kill
         call project%kill()
         call volume%kill()
@@ -134,8 +137,8 @@ contains
         class(sp_project), intent(in)    :: project
         real, allocatable :: values(:)
         type(refine3D_provenance) :: reference_record
-        type(string)              :: merged, halves(2), fsc, source(6), staged(6), target, name
-        integer(int64)            :: digests(6)
+        type(string)              :: merged, halves(2), fsc, source(5), staged(5), target, name
+        integer(int64)            :: digests(5)
         real                      :: align_lp
         integer                   :: i
         logical                   :: reused
@@ -155,7 +158,6 @@ contains
         source(3) = add2fbody(halves(2), MRC_EXT, NUFILT_SUFFIX)
         source(4) = add2fbody(merged, MRC_EXT, NULOCRES_SUFFIX)
         source(5) = AUTOMASK_FBODY//'02'//MRC_EXT
-        source(6) = NU_ENVMASK_FBODY//'02'//MRC_EXT
         staged(1) = add2fbody(target, MRC_EXT, NUFILT_SUFFIX)
         name = add2fbody(target, MRC_EXT, '_even')
         staged(2) = add2fbody(name, MRC_EXT, NUFILT_SUFFIX)
@@ -163,14 +165,13 @@ contains
         staged(3) = add2fbody(name, MRC_EXT, NUFILT_SUFFIX)
         staged(4) = add2fbody(target, MRC_EXT, NULOCRES_SUFFIX)
         staged(5) = AUTOMASK_FBODY//'01'//MRC_EXT
-        staged(6) = NU_ENVMASK_FBODY//'01'//MRC_EXT
-        do i = 1,6
+        do i = 1,5
             call arr2file([real(i),0.], source(i))
             digests(i) = sigma2_state_digest_file(source(i))
         enddo
         params%l_nonuniform = .true.
         params%filt_mode = 'nonuniform'
-        params%automsk = 'nu'
+        params%automsk = 'density'
         params%lp = 9.
         call begin_reference_set(merged)
         call publish_reference_set(params, project, project%os_ptcl3D, 2, merged, halves, fsc, 8.)
@@ -180,7 +181,7 @@ contains
         reused = stage_reference_derivatives(params, reference_record, target, align_lp, message)
         call assert_true(reused, 'NU bundle: verified derivatives are staged')
         call assert_true(abs(align_lp - 8.) < 1.e-6, 'NU bundle: recorded matching LP is restored')
-        do i = 1,6
+        do i = 1,5
             call assert_true(file_exists(staged(i)), 'NU bundle: recorded derivative exists at destination')
             if( .not. file_exists(staged(i)) ) cycle
             values = file2rarr(staged(i))
@@ -191,26 +192,24 @@ contains
         call reference_record%new(merged, 'reference', message)
         reused = stage_reference_derivatives(params, reference_record, merged, align_lp, message)
         call assert_true(reused, 'NU bundle: in-place map copies are accepted')
-        do i = 1,6
+        do i = 1,5
             call assert_true(sigma2_state_digest_file(source(i)) == digests(i), 'NU bundle: in-place copies preserve bytes')
         enddo
-        call assert_true(file_exists(staged(6)), 'NU bundle: old destination envelope exists before staging')
-        call del_file(source(6))
+        call assert_true(file_exists(staged(5)), 'NU bundle: old destination mask exists before staging')
+        call del_file(source(5))
         call begin_reference_set(merged)
         call publish_reference_set(params, project, project%os_ptcl3D, 2, merged, halves, fsc, 8.)
         call reference_record%new(merged, 'reference', message)
         reused = stage_reference_derivatives(params, reference_record, target, align_lp, message)
-        call assert_true(reused, 'NU bundle: missing recorded envelope still stages verified constituents')
-        call assert_false(file_exists(staged(6)), 'NU bundle: unrecorded destination envelope is removed')
-        call assert_true(file_exists(staged(5)), 'NU bundle: recorded destination mask is retained')
-        call assert_true(sigma2_state_digest_file(source(5)) == digests(5), 'NU bundle: recorded source mask is preserved')
-        params%amsklp = params%amsklp + 1.
+        call assert_true(reused, 'NU bundle: missing recorded mask still stages verified constituents')
+        call assert_false(file_exists(staged(5)), 'NU bundle: unrecorded destination mask is removed')
+        params%envmsklp = params%envmsklp + 1.
         call reference_record%new(merged, 'reference', message)
         reused = stage_reference_derivatives(params, reference_record, string('incompatible.mrc'), align_lp, message)
         call assert_false(reused, 'NU bundle: changed preparation settings use the fallback')
         name = add2fbody(string('incompatible.mrc'), MRC_EXT, NUFILT_SUFFIX)
         call assert_false(file_exists(name), 'NU bundle: rejected derivatives are not copied')
-        params%amsklp = params%amsklp - 1.
+        params%envmsklp = params%envmsklp - 1.
         call begin_reference_set(merged)
         call publish_reference_set(params, project, project%os_ptcl3D, 2, merged, halves, fsc, 0.)
         call reference_record%new(merged, 'reference', message)
@@ -228,63 +227,6 @@ contains
         call assert_false(reused, 'NU bundle: absent provenance uses the fallback')
         call reference_record%kill
     end subroutine test_reference_derivatives
-
-    !> A recorded order mask of producer state 2 is staged under state 01 with its bytes; an unrecorded one is not
-    !! copied and a stale state-01 order mask is removed (the cleanup of the automask and the NU envelope)
-    subroutine test_order_mask_staging( params, project )
-        use simple_refine3D_provenance, only: begin_reference_set, publish_reference_set, refine3D_provenance
-        use simple_sigma2_state_file,   only: sigma2_state_digest_file
-        use simple_defs_automask,       only: ORDER_ENVMASK_FBODY
-        class(parameters), intent(inout) :: params
-        class(sp_project), intent(in)    :: project
-        type(refine3D_provenance) :: reference_record
-        type(string)              :: merged, halves(2), fsc, target, order_source, order_staged
-        real                      :: align_lp
-        integer                   :: i
-        logical                   :: reused
-        character(len=256)        :: message
-        write(*,'(A)') 'test_order_mask_staging'
-        merged = 'order_reference.mrc'
-        halves = [string('order_reference_even.mrc'), string('order_reference_odd.mrc')]
-        fsc    = 'order_fsc.bin'
-        target = 'order_staged.mrc'
-        call arr2file([1.,0.], merged)
-        do i = 1,2
-            call arr2file([real(i),0.], halves(i))
-        enddo
-        call arr2file([1.,0.5], fsc)
-        call arr2file([5.,0.], add2fbody(merged, MRC_EXT, NUFILT_SUFFIX))
-        call arr2file([6.,0.], add2fbody(halves(1), MRC_EXT, NUFILT_SUFFIX))
-        call arr2file([7.,0.], add2fbody(halves(2), MRC_EXT, NUFILT_SUFFIX))
-        call arr2file([8.,0.], add2fbody(merged, MRC_EXT, NULOCRES_SUFFIX))
-        order_source = ORDER_ENVMASK_FBODY//'02'//MRC_EXT
-        order_staged = ORDER_ENVMASK_FBODY//'01'//MRC_EXT
-        call arr2file([9.,1.], order_source)
-        params%l_nonuniform = .true.
-        params%filt_mode = 'nonuniform'
-        params%automsk = 'order'
-        call begin_reference_set(merged)
-        call publish_reference_set(params, project, project%os_ptcl3D, 2, merged, halves, fsc, 8.)
-        call reference_record%new(merged, 'reference', message)
-        reused = stage_reference_derivatives(params, reference_record, target, align_lp, message)
-        call assert_true(reused, 'order mask: the verified bundle is staged')
-        call assert_true(file_exists(order_staged), 'order mask: the recorded state-02 mask is staged as state 01')
-        if( file_exists(order_staged) ) call assert_true(sigma2_state_digest_file(order_staged) == &
-            &sigma2_state_digest_file(order_source), 'order mask: the staged mask has the recorded bytes')
-        ! unrecorded: the producer's mask gone from the record, a stale staged copy present
-        call del_file(order_source)
-        call begin_reference_set(merged)
-        call publish_reference_set(params, project, project%os_ptcl3D, 2, merged, halves, fsc, 8.)
-        call arr2file([9.,1.], order_source)
-        call arr2file([3.,3.], order_staged)
-        call reference_record%new(merged, 'reference', message)
-        reused = stage_reference_derivatives(params, reference_record, target, align_lp, message)
-        call assert_true(reused, 'order mask: the bundle without an order mask is staged')
-        call assert_false(file_exists(order_staged), 'order mask: an unrecorded mask is not copied, the stale one goes')
-        call del_file(order_source)
-        params%automsk = 'nu'
-        call reference_record%kill
-    end subroutine test_order_mask_staging
 
     subroutine test_chain_staging( params, project )
         use simple_trail_chain_manifest, only: trail_chain_manifest
@@ -413,7 +355,7 @@ contains
             call assert_false(cline%defined('vol_odd'), 'reference transition: obsolete explicit odd input removed')
             call assert_char('untouched_state.mrc', params%vols(2)%to_char(), 'reference transition: other state unchanged')
             ! Exercise the reader of the next iteration, with no parameter reconstruction.
-            call read_mask_filter_reproject_refvols(params, build, cline, map_shift=.false.)
+            call read_filter_reproject_refvols(params, build, cline, map_shift=.false.)
             expected = 0.
             expected(center,center,center) = even_value
             call assert_true(maxval(abs(build%vol%get_rmat()-expected)) < 1.e-5, &

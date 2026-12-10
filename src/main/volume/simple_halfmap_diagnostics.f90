@@ -190,22 +190,21 @@ contains
 
     ! DIAGNOSTIC LIFECYCLE
 
-    !> Support-provenance sidecar of a shipped state volume (<vol>_support.txt):
-    !! the pair's support and solve kind. Postprocess skips its FSC weighting for the regularized kind,
-    !! whose prior already did it.
+    !> Support-provenance sidecar of a shipped state volume (<vol>_support.txt): the pair's support and solve
+    !! kind. Postprocess takes its display source by the support, and without a reference set skips the FSC
+    !! weighting of the regularized kind, whose prior already did it.
     function support_provenance_fname( volname ) result( fname )
         type(string), intent(in) :: volname
         type(string) :: fname
         fname = swap_suffix(add2fbody(volname, MRC_EXT, '_support'), TXT_EXT, MRC_EXT)
     end function support_provenance_fname
 
-    subroutine write_support_provenance( volname, l_constrained, solve_kind, support_kind, atomic_prior, current_density )
+    subroutine write_support_provenance( volname, l_constrained, solve_kind, support_kind, atomic_prior )
         type(string),               intent(in) :: volname
         logical,                    intent(in) :: l_constrained
         character(len=*),           intent(in) :: solve_kind
         character(len=*), optional, intent(in) :: support_kind
         character(len=*), optional, intent(in) :: atomic_prior !< e.g. 'lambda_rel=0.50 natoms=23000' (atm_prior=yes)
-        logical, optional,          intent(in) :: current_density
         type(string)      :: fname
         character(len=16) :: support_kind_here
         integer           :: funit
@@ -218,28 +217,26 @@ contains
         support_kind_here = merge('density', 'sphere ', l_constrained)
         if( present(support_kind) ) support_kind_here = trim(support_kind)
         select case(trim(support_kind_here))
-            case('none','sphere','density','nu','order','explicit')
+            case('none','sphere','density','explicit')
             case default
                 THROW_HARD('invalid support kind for the support provenance sidecar')
         end select
         call fopen(funit, file=fname, status='replace', action='write')
         write(funit,'(A)') 'solve_support='//trim(support_kind_here)
         write(funit,'(A)') 'solve_kind='//trim(solve_kind)
-        if( present(current_density) ) write(funit,'(A,L1)') 'current_density_skirt=', current_density
         if( present(atomic_prior)  ) write(funit,'(A)') 'atomic_prior='//trim(atomic_prior)
         call fclose(funit)
         call fname%kill
     end subroutine write_support_provenance
 
     subroutine read_support_provenance( volname, l_constrained, l_found, solve_kind, l_kind_found, &
-        &support_kind, current_density, atomic )
+        &support_kind, atomic )
         type(string),               intent(in)  :: volname
         logical,                    intent(out) :: l_constrained, l_found
         character(len=*), optional, intent(out) :: solve_kind
         logical, optional,          intent(out) :: l_kind_found
         character(len=*), optional, intent(out) :: support_kind
         logical, optional,          intent(out) :: atomic
-        integer, optional,          intent(out) :: current_density
         type(string)      :: fname
         character(len=64) :: line
         character(len=16) :: support_here
@@ -247,7 +244,6 @@ contains
         l_constrained = .false.
         l_found       = .false.
         support_here  = ''
-        if( present(current_density) ) current_density = -1
         if( present(atomic) ) atomic = .false.
         if( present(solve_kind) )   solve_kind   = ''
         if( present(l_kind_found) ) l_kind_found = .false.
@@ -267,7 +263,7 @@ contains
                 select case(trim(support_here))
                     case('none','sphere')
                         l_constrained = .false.
-                    case('density','nu','order','explicit')
+                    case('density','explicit')
                         l_constrained = .true.
                     case default
                         l_found = .false.
@@ -277,8 +273,6 @@ contains
                 if( present(support_kind) ) support_kind = support_here
             else if( index(line, 'atomic_prior=') == 1 )then
                 if( present(atomic) ) atomic = .true.
-            else if( trim(line) == 'current_density_skirt=T' .or. trim(line) == 'current_density_skirt=F' )then
-                if( present(current_density) ) current_density = merge(1,0,trim(line) == 'current_density_skirt=T')
             else if( index(line, 'solve_kind=') == 1 )then
                 if( present(solve_kind) ) solve_kind = adjustl(line(len('solve_kind=')+1:))
                 if( present(l_kind_found) ) l_kind_found = .true.

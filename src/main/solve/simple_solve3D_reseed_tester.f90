@@ -161,7 +161,7 @@ contains
         type(lp_crop_inf), allocatable :: saved_lpinfo(:), base_lpinfo(:)
         type(solve3D_addon_ctx) :: addon
         type(string)            :: cwd, root, final_automsk
-        logical                 :: saved_flags(10), l_final_nu_mask
+        logical                 :: saved_flags(10)
         real                    :: saved_update_frac, planned_lp(8)
         ! the first five rungs of the eight-stage size ladder for these masks (A)
         real,             parameter :: START_DIAMS(6) = [50., 80., 155., 160., 170., 400.]
@@ -170,7 +170,7 @@ contains
         real,             parameter :: P3_LPS(6)      = [8.428571,  8.428571,  15.5,    16., 16.892857, 23.142857]
         real,             parameter :: P4_LPS(6)      = [7.642857,  7.642857,  13.5625, 14., 14.714286, 19.714286]
         real,             parameter :: P5_LPS(6)      = [6.857143,  6.857143,  11.625,  12., 12.535714, 16.285714]
-        character(len=7), parameter :: mask_modes(4)  = [character(len=7) :: 'no', 'density', 'nu', 'order']
+        character(len=7), parameter :: mask_modes(2)  = [character(len=7) :: 'no', 'density']
         integer :: saved_nptcls_eff, saved_nstages, nfail0, istage, imode, i
         integer :: saved_logfhandle, log_unit
         write(*,'(A)') 'test_gold_standard_stages'
@@ -388,23 +388,14 @@ contains
         enddo
         ! the final reconstruction takes its mask settings from the last stage's command line only: a run
         ! that ends before stage 7 ships unmasked although automsk was requested, one that reaches it masked
-        params%automsk   = 'order'
+        params%automsk   = 'density'
         params%filt_mode = 'nonuniform'
         call set_cline_refine3D(params, 5, 1, .false.)
-        call final_rec_mask_settings(cline_refine3D, final_automsk, l_final_nu_mask)
+        call final_rec_mask_settings(cline_refine3D, final_automsk)
         call assert_string_eq('no', final_automsk, 'a run ending at stage 5 ships without the requested mask')
-        call assert_false(l_final_nu_mask, 'a run ending at stage 5 ships without the NU mask filter mode')
         call set_cline_refine3D(params, 8, 1, .false.)
-        call final_rec_mask_settings(cline_refine3D, final_automsk, l_final_nu_mask)
-        call assert_string_eq('order', final_automsk, 'a run ending at stage 8 ships with the order mask')
-        call assert_true(l_final_nu_mask, 'a run ending at stage 8 keeps the NU filter mode for the order mask')
-        params%automsk = 'density'
-        call set_cline_refine3D(params, 8, 1, .false.)
-        call final_rec_mask_settings(cline_refine3D, final_automsk, l_final_nu_mask)
+        call final_rec_mask_settings(cline_refine3D, final_automsk)
         call assert_string_eq('density', final_automsk, 'a run ending at stage 8 ships with the density mask')
-        call assert_false(l_final_nu_mask, 'the density mask ships a classical map')
-        params%automsk = 'density'
-        params%filt_mode = 'nonuniform'
         call set_cline_refine3D(params, 6, 1, .false.)
         call assert_false(cline_refine3D%defined('lp'), 'stage 6 removes scheduled lp with plain NU input')
         call assert_string_eq('nonuniform', cline_refine3D%get_carg('filt_mode'), 'stage 6 keeps plain NU half references')

@@ -565,26 +565,22 @@ contains
         class(ui_hash), intent(inout) :: tsttab
         call automask_modes%new(&
             &'automask_modes',&
-            &'Compare the density, nu and order 3D automask modes on one half-map pair',&
-            &'Runs the refinement''s nonuniform filter of volume assembly on one even/odd pair once per automsk mode '//&
-            &'(density, nu, order), each in its own subdirectory of a numbered execution directory, and measures each '//&
-            &'mode''s mask: volume, soft edge, half-map signal capture and enrichment, half-map correlation inside and '//&
-            &'outside the mask, the masked FSC with and without phase randomization, cFAR, the NU handoff low-pass and '//&
-            &'the Dice overlap of the modes. Writes automask_modes_stats.txt. Measurement only, no thresholds.',&
+            &'Measure the refinement density 3D automask on one half-map pair',&
+            &'Runs the refinement''s nonuniform filter of volume assembly on one even/odd pair under automsk=density '//&
+            &'in a numbered execution directory, and measures the density envelope: volume, soft edge, half-map signal '//&
+            &'capture and enrichment, half-map correlation inside and outside the mask, the masked FSC with and without '//&
+            &'phase randomization, cFAR and the NU handoff low-pass. Writes automask_modes_stats.txt. Measurement only, '//&
+            &'no thresholds.',&
             &'simple_test_exec',&
-            &.false., display_name='Automask Mode Comparison')
+            &.false., display_name='Density Automask Measurement')
         call automask_modes%add_input(UI_IMG, 'vol1', 'file', 'Odd volume',  'Odd half-map',  'e.g. vol_odd.mrc',  .true., '')
         call automask_modes%add_input(UI_IMG, 'vol2', 'file', 'Even volume', 'Even half-map', 'e.g. vol_even.mrc', .true., '')
         call automask_modes%add_input(UI_PARM, smpd)
         call automask_modes%add_input(UI_PARM, 'box_crop', 'num', 'Working box', &
-            &'Even Fourier-cropped box the modes run at, as refinement downscales; native box by default', &
+            &'Even Fourier-cropped box the filter runs at, as refinement downscales; native box by default', &
             &'pixels{native box}', .false., 0.0)
         call automask_modes%add_input(UI_MASK, mskdiam)
         call automask_modes%add_input(UI_MASK, envmsklp)
-        call automask_modes%add_input(UI_MASK, nu_msk_sig)
-        call automask_modes%add_input(UI_FILT, 'amsklp', 'num', 'NU envelope evidence scale',&
-            &'Physical scale for smoothing the NU evidence margin, in Angstroms{8}', &
-            &'evidence scale in Angstroms{8}', .false., 8.)
         call automask_modes%add_input(UI_COMP, nthr)
         call add_ui_program('automask_modes', automask_modes, tsttab, UI_CATEGORY)
     end subroutine new_automask_modes

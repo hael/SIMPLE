@@ -1,5 +1,12 @@
 # automsk=order: the order weight as a reference mask on both backends
 
+Status, 2026-12-09: rejected. `automsk=order` and `automsk=nu` are removed from the library (maintainer: they
+are not usable approaches): first from the refinement loop, where neither worked, then the estimators, the
+`nu_filt3D automsk=order` option, the `nu_envmsk` and `nu_msk_sig` parameters, the `order_mask` test suite and
+the published chapters. `automsk` takes `density|tight|no`. Everything below is the record of the work; the
+code it names no longer exists.
+See the [automasking policy](../../policies/3D/automasking_policy.md).
+
 Current PCG contract (2026-12-05). All active automask modes use the density envelope for global
 reconstruction. FSC and cFAR come directly from the prior-free base halves. The order envelope masks
 the matching references. Focused reconstruction with `mskfile` requires `automsk=no`.

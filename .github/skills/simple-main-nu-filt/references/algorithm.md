@@ -1,4 +1,4 @@
-# NU filter: algorithm, masks and fixed policy
+# NU filter: algorithm and masks
 
 Reference for `src/main/nu_filt`; the rules are in the guide (`../SKILL.md`). The design and its
 rationale are `doc/policies/NU/nonuniform_filtering_policy.md` §8-9 and 12; the assembly order and
@@ -19,8 +19,7 @@ the ML coupling are skill `simple-nonuniform-regularization`.
   scored at once: the squared cross-half prediction error at one global noise level
   (`image%nu_objective`, `nu_objective_noise_scale` over the observed support). No candidate volume
   is kept. Stored mask-packed: raw costs `raw_dmats_mask`, costs smoothed at each candidate's own
-  radius `dmats_mask` (radius 0.5 x 3 x lowpass, at most 30 A), the smoothing norm `norms_mask`, and
-  the raw coarsest and best costs `nu_ev_base`/`nu_ev_best` for the envelope.
+  radius `dmats_mask` (radius 0.5 x 3 x lowpass, at most 30 A) and the smoothing norm `norms_mask`.
 
 ## Labels (`optimize_nu_cutoff_finds`, `_potts`)
 
@@ -28,9 +27,8 @@ the ML coupling are skill `simple-nonuniform-regularization`.
   `l`'s radius from the raw costs; `l` wins only when strictly cheaper. `l`'s own column is the
   setup's `dmats_mask` and its norm the setup's `norms_mask` (`load_nu_smooth_norm`): neither is
   smoothed again.
-- The background clamp (armed by `set_nu_solvent_envelope`) sets support voxels outside the envelope
-  to label 1 before and after the Potts sweeps; the sweeps re-optimise from the costs and would
-  erode a one-time override.
+- No voxel of the sphere is fixed: the solvent clamp (label 1 outside a density envelope) is removed.
+  `clamp_nu_filtmap_labels` only bounds the labels to the bank after the sweeps.
 - Ordered-label Potts: 26-neighbourhood, 8 colours walked as packed per-colour voxel lists, at most
   6 sweeps; beta = 2 x the mean gap between the best and second-best cost (a real reduction); a
   voxel moves only to a label no finer than the one it entered with. Adjacent ladder steps are free,
@@ -42,51 +40,22 @@ the ML coupling are skill `simple-nonuniform-regularization`.
 seeds the whole grid. Each support voxel takes its selected filter, with auxiliary-label voxels
 copied from the stashed pair.
 
-`postprocess` selects the cutoff field on the state's unregularized halves with a fresh density
-clamp. It applies one capped B-factor and FSC weighting to their average, then calls `nu_filter_vol`
-to apply the local Butterworth cutoffs to that single map; the cutoff field is not written. A particle
-final's NU display (`write_final_displays`) runs the iterations' bank on the final's full-box halves: the
-ladder cut from the corrected curve's crossing `d` and an auxiliary member at `d`, with the final mask as
-clamp. The auxiliary member is the classical display: scored as the halves times the corrected curve,
-composed (`vol_aux`) as the average weighted by `sqrt(2c/(1+c))` and B from `final_bfac_fit` (no cap, no
-low-pass), which is also the map the rungs filter. Its cutoffs are written as
-`rec_final_stateNN_nu_locres.mrc` (`doc/policies/3D/final_delivery_policy.md`).
+The filter composes half pairs only. No display goes through it: `postprocess`, the iterations and a
+particle final write the classical `_pproc` (`volume/simple_vol_pproc_policy.f90`,
+`doc/policies/3D/final_delivery_policy.md`), and a particle final runs no NU filter at all.
 
 ## Masks
 
 - The sphere of `mskdiam` is the only NU domain; callers never pass a density mask or a logical
   envelope as support.
-- All active automask modes use the lagged density envelope for iterative PCG support.
-  FSC uses the prior-free base halves directly (a particle final uses its corrected curve). The NU filter writes the current pair's density
-  envelope as `automask3D_stateNN.mrc`. Under `automsk=density`, and as the `nu` fallback,
-  this envelope clamps the filter background and multiplies the `_nu_filt` references.
-- `automsk=order` keeps the density clamp and derives `E` times the soft envelope of the ordered set
-  (evidence margin at the guarded quantile over the observed density core, closed by the evidence
-  envelope's morphology in Angstrom at the pair's sampling) from current evidence. Subtract the density
-  skirt median before applying it. A particle final builds no order mask: it solves on its own mask.
-- The order guard: the smallest fraction whose ordered voxels, less the components the envelope prunes, keep
-  `NU_ORDER_KEEP` of the core's cross-half signal finer than the coarsest candidate (the composed halves minus
-  that candidate's low-pass). It reads no NU label and no FSC resolution, on purpose: a micelle is as dense as
-  the protein, the label levels form a shell of micelle around a small membrane protein, and which levels count
-  as resolved changes with the box. A pruned component moves the scan on; it does not turn the mask off.
-- The NU-evidence envelope (`nu_envmask3D_stateNN.mrc`, `write_nu_evidence_envmask`) is a
-  diagnostic under `automsk=density`; under `automsk=nu`, when valid, it is the clamp and reference mask
-  and the reference mask. A particle final registers its density mask as `vol_msk` under every
-  `automsk` and builds no evidence envelope. Which mask plays which role is decided in `nonuniform_filter_state`.
-- An envelope-constrained base pair (PCG density support) gets a Euclidean null shell
-  (`set_nu_evidence_null_shell`: labels free on the density envelope, null statistics on its
-  dilation ring).
-
-## Standalone evidence envelope (`nu_filt3D`)
-
-- Two shape controls only: `nu_msk_sig` (threshold, in null MADs) and `amsklp` (evidence scale, A).
-  Fixed policy beside the constants in `simple_nu_filter.f90`: absolute evidence
-  (`NU_ENVMASK_RELATIVE`), zero density weight, MRF beta 1, smallest kept component 0.1 of the
-  largest; growth 1 A and a 6 A cosine edge, converted to the nearest voxel count at the input
-  sampling (at least one).
-- With `nu_envmsk=yes`, `nu_filt3D` writes the evidence margin and segments the envelope from it.
-  The margin measures how much the best candidate improves on the coarsest before smoothing at
-  `amsklp`. A voxel with exact zeros in both halves is excluded from envelope calibration.
+- Refinement's one automask mode, `automsk=density`, uses the lagged density envelope for iterative PCG support.
+  FSC uses the prior-free halves solved on the sphere (a particle final uses its corrected curve). The NU state filter
+  builds no envelope: the PCG master writes the density window of its reference solve as `automask3D_stateNN.mrc`.
+  No envelope clamps the labels of the `_nu_filt` references or multiplies them: support is the PCG solve's alone.
+- There is no other mask: `automsk=nu` (the NU-evidence envelope), `automsk=order` (the ordered-density
+  mask), their `nu_filt3D` options and the per-iteration evidence diagnostic are removed from the library
+  (2026-12-09, `doc/policies/3D/automasking_policy.md`). A particle final registers its density mask as
+  `vol_msk` under every `automsk`.
 
 ## Timings and logs
 

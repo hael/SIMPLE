@@ -44,7 +44,6 @@ contains
         integer(int64)         :: wset_generation, wset_digest
         real                   :: smpd, mass, ess
         integer                :: ldim(3), state, pop, stkind, ind_in_stk, nptcls, reg_box, iptcl
-        logical                :: l_nu_mask
         wset_generation = 0_int64
         wset_digest     = 0_int64
         write(logfhandle,'(A)') '>>>'
@@ -68,8 +67,8 @@ contains
         endif
         reg_box = params%box_crop
         if( cline_refine%defined('box_crop') ) reg_box = cline_refine%get_iarg('box_crop')
-        call final_rec_mask_settings(cline_refine, automsk, l_nu_mask)
-        if( .not. particle_final .and. automsk /= 'no' .and. .not. l_nu_mask .and. reg_box > 0 .and. reg_box /= ldim(1) &
+        call final_rec_mask_settings(cline_refine, automsk)
+        if( .not. particle_final .and. automsk /= 'no' .and. reg_box > 0 .and. reg_box /= ldim(1) &
             &.and. final_stage_uses_ml_reg(cline_refine) )then
             write(logfhandle,'(A,I0,A,I0)') '>>> FINAL RECONSTRUCTION: NATIVE-BOX SUPPORT MAP, ', reg_box, ' -> ', ldim(1)
             call prep_final_rec_cline(params, projfile, cline_refine, .false., cline_final, .true., particle_final)
@@ -87,7 +86,7 @@ contains
         if( .not. l_postprocess .or. params%postprocess == 'no' )then
             do state = 1, params%nstates
                 vol_name  = refine3D_state_vol_fname(state)
-                call remove_display_products(vol_name,.false.)
+                call remove_display_products(vol_name)
             enddo
         endif
         call spproj%read_segment('out', projfile)
@@ -255,7 +254,7 @@ contains
 
     end subroutine calc_final_rec_addon
 
-    !> one state's final map, FSC and matching mask into the out segment; under a state weight set
+    !> one state's final map, FSC and density mask into the out segment; under a state weight set
     !! with its hard population, applied mass and effective sample size. Any automsk registers the
     !! density envelope the reconstruction wrote.
     subroutine register_state_map( spproj, cline_refine, state, smpd, box, pop, l_weighted, mass, ess )
@@ -281,7 +280,7 @@ contains
         call spproj%add_fsc2os_out(refine3D_fsc_fname(state), state, ldim(1))
         call final_rec_mask_settings(cline_refine, automsk)
         if( automsk /= 'no' )then
-            vol_envmsk = state_envelope_fname('density', state)
+            vol_envmsk = state_envelope_fname(state)
             call state_mask_is_compatible(vol_envmsk, ldim(1), smpd, l_mask_exists, l_mask_compatible)
             if( l_mask_compatible )then
                 call spproj%add_vol2os_out(vol_envmsk, smpd, state, 'vol_msk', ldim(1))
@@ -306,15 +305,9 @@ contains
         class(cmdline),    intent(inout) :: child_cline
         logical,           intent(in)    :: initial_map
         logical,           intent(in)    :: particle_final !< a command of a particle final: the density route
-        type(string) :: automsk, filt_mode
+        type(string) :: automsk
         integer      :: istate
-        logical      :: l_nu_mask
-        call final_rec_mask_settings(cline_refine, automsk, l_nu_mask)
-        ! a particle final solves nu and order on the density envelope, as the iterations solve them
-        if( particle_final .and. l_nu_mask )then
-            automsk   = 'density'
-            l_nu_mask = .false.
-        endif
+        call final_rec_mask_settings(cline_refine, automsk)
         call child_cline%kill
         call child_cline%set('prg',      'reconstruct3D')
         call child_cline%set('mkdir',    'no')
@@ -336,34 +329,14 @@ contains
         if( cline_refine%defined('state') ) call child_cline%set('state', cline_refine%get_iarg('state'))
         ! The final reconstruction inherits the last stage's choice of mask.
         if( cline_refine%defined('automsk') ) call child_cline%set('automsk', automsk)
-        if( l_nu_mask )then
-            ! automsk=nu|order is valid only in an NU filter mode, including
-            ! internal final reconstruction and assembly commands.
-            call child_cline%set('filt_mode', cline_refine%get_carg('filt_mode'))
-            if( cline_refine%defined('nu_msk_sig') ) &
-                &call child_cline%set('nu_msk_sig', cline_refine%get_rarg('nu_msk_sig'))
-            if( cline_refine%defined('amsklp') ) &
-                &call child_cline%set('amsklp', cline_refine%get_rarg('amsklp'))
-        endif
         if( initial_map )then
             ! Start on spherical support. The add-on also uses this map for residual matching.
             if( cline_refine%defined('filt_mode') ) &
                 &call child_cline%set('filt_mode', cline_refine%get_carg('filt_mode'))
-            if( .not. l_nu_mask .and. cline_refine%defined('nu_msk_sig') ) &
-                &call child_cline%set('nu_msk_sig', cline_refine%get_rarg('nu_msk_sig'))
         else
-            ! The shipped map is the base reconstruction either way; a particle final runs no NU filter. The last
+            ! The shipped map is the base reconstruction: the final runs no NU filter. The last
             ! refinement volume at this box is the lag-one reference the solve support derives from.
-            if( particle_final )then
-                call child_cline%set('filt_mode', 'none')
-            else if( .not. l_nu_mask )then
-                filt_mode = cline_refine%get_carg('filt_mode')
-                if( l_postprocess .and. (filt_mode == 'nonuniform' .or. filt_mode == 'nonuniform_lpset') )then
-                    call child_cline%set('filt_mode', 'nonuniform')
-                else
-                    call child_cline%set('filt_mode', 'none')
-                endif
-            endif
+            call child_cline%set('filt_mode', 'none')
             do istate = 1, params%nstates
                 if( file_exists(refine3D_state_vol_fname(istate)) ) &
                     &call child_cline%set('vol'//int2str(istate), refine3D_state_vol_fname(istate))
@@ -385,20 +358,13 @@ contains
             &call child_cline%set('rtol', cline_refine%get_rarg('rtol'))
     end subroutine prep_final_rec_cline
 
-    !> The final reconstruction's mask settings, from the command line of the refinement it continues
-    !! from alone (under solve3D the last stage's), never from the caller's parameters: automsk (no when
-    !! absent) and the NU filter mode required by automsk=nu|order.
-    subroutine final_rec_mask_settings( cline_refine, automsk, l_nu_mask )
-        class(cmdline),    intent(in)  :: cline_refine
-        type(string),      intent(out) :: automsk
-        logical, optional, intent(out) :: l_nu_mask
-        logical :: needs_nu
+    !> The final reconstruction's automsk, from the command line of the refinement it continues
+    !! from alone (under solve3D the last stage's), never from the caller's parameters: no when absent.
+    subroutine final_rec_mask_settings( cline_refine, automsk )
+        class(cmdline), intent(in)  :: cline_refine
+        type(string),   intent(out) :: automsk
         automsk = 'no'
         if( cline_refine%defined('automsk') ) automsk = cline_refine%get_carg('automsk')
-        needs_nu = automsk == 'nu' .or. automsk == 'order'
-        if( needs_nu .and. .not. cline_refine%defined('filt_mode') ) &
-            &THROW_HARD('automsk=nu|order needs the refinement filt_mode on its command line; final_rec_mask_settings')
-        if( present(l_nu_mask) ) l_nu_mask = needs_nu
     end subroutine final_rec_mask_settings
 
     logical function final_stage_uses_ml_reg( cline_refine ) result( l_ml_reg )

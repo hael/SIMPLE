@@ -84,11 +84,6 @@ contains
         end do
     end subroutine init_nu_filter
 
-    module subroutine set_nu_filter_report( l_report )
-        logical, intent(in) :: l_report
-        nu_l_report = l_report
-    end subroutine set_nu_filter_report
-
     module subroutine pack_nu_raw_candidate( dmat_full, icand )
         real,    intent(in) :: dmat_full(:,:,:)
         integer, intent(in) :: icand
@@ -172,164 +167,21 @@ contains
         nu_smooth_norm_radius = nu_objective_smooth_radius_pixels(lp_angstrom)
     end subroutine load_nu_smooth_norm
 
-    module subroutine accumulate_nu_evidence_raw( dmat_full, icand )
-        real,    intent(in) :: dmat_full(:,:,:)
-        integer, intent(in) :: icand
-        integer :: imask, i, j, k
-        real    :: val
-        if( .not.allocated(nu_ev_base) ) THROW_HARD('nu_ev_base not allocated; accumulate_nu_evidence_raw')
-        if( .not.allocated(nu_ev_best) ) THROW_HARD('nu_ev_best not allocated; accumulate_nu_evidence_raw')
-        if( any(shape(dmat_full) /= ldim) ) THROW_HARD('dmat shape mismatch; accumulate_nu_evidence_raw')
-        !$omp parallel do schedule(static) default(shared) private(imask,i,j,k,val) proc_bind(close)
-        do imask = 1, n_nu_mask
-            i   = nu_mask_vox(1,imask)
-            j   = nu_mask_vox(2,imask)
-            k   = nu_mask_vox(3,imask)
-            val = dmat_full(i,j,k)
-            ! Candidate 1 is the coarsest bank member and is the envelope baseline.
-            if( icand == 1 ) nu_ev_base(imask) = val
-            if( val < nu_ev_best(imask) ) nu_ev_best(imask) = val
-        end do
-        !$omp end parallel do
-    end subroutine accumulate_nu_evidence_raw
-
     module subroutine cleanup_nu_filter
         call release_nu_filter_unary_storage
-        if( allocated(nu_ev_base)         ) deallocate(nu_ev_base)
-        if( allocated(nu_ev_best)         ) deallocate(nu_ev_best)
         if( allocated(bwfilters)          ) deallocate(bwfilters)
         if( allocated(candidate_coords)   ) deallocate(candidate_coords)
         if( allocated(filtmap)            ) deallocate(filtmap)
         if( allocated(cutoff_finds)       ) deallocate(cutoff_finds)
         if( allocated(nu_lmask)           ) deallocate(nu_lmask)
         if( allocated(nu_mask_vox)        ) deallocate(nu_mask_vox)
-        if( allocated(nu_observed_mask)   ) deallocate(nu_observed_mask)
-        call clear_nu_evidence_null_shell
         call cleanup_aux_bank
         ldim = 0
         box  = 0
         n_nu_mask = 0
         smpd = 0.
-        call clear_nu_solvent_envelope
         nu_bank_cap_find = 0
     end subroutine cleanup_nu_filter
-
-    !> Arm the solvent-constraint clamp from a soft [0,1] envelope mask on the
-    !! setup grid: voxels below half height are solvent. Call after
-    !! setup_nu_dmats and before optimize_nu_cutoff_finds.
-    module subroutine set_nu_solvent_envelope( envmask, source )
-        class(image),               intent(in) :: envmask
-        character(len=*), optional, intent(in) :: source
-        call clear_nu_solvent_envelope
-        call nu_solvent_region(envmask, nu_solvent_lmask)
-        nu_l_solvent_clamp = .true.
-        nu_solvent_clamp_source = 'density_envelope'
-        if( present(source) ) nu_solvent_clamp_source = trim(source)
-    end subroutine set_nu_solvent_envelope
-
-    module subroutine nu_solvent_region( envmask, solvent )
-        class(image),         intent(in)  :: envmask
-        logical, allocatable, intent(out) :: solvent(:,:,:)
-        real(kind=c_float), pointer :: env_rmat(:,:,:)
-        integer :: env_ldim(3)
-        if( box < 1 ) THROW_HARD('set_nu_solvent_envelope requires setup_nu_dmats first')
-        env_ldim = envmask%get_ldim()
-        if( any(env_ldim /= ldim) ) THROW_HARD('solvent envelope dimensions differ from NU setup')
-        if( envmask%is_ft() ) THROW_HARD('solvent envelope must be in real space')
-        call envmask%get_rmat_ptr(env_rmat)
-        allocate(solvent(ldim(1),ldim(2),ldim(3)))
-        solvent = env_rmat(:ldim(1),:ldim(2),:ldim(3)) < 0.5
-        nullify(env_rmat)
-    end subroutine nu_solvent_region
-
-    module subroutine clear_nu_solvent_envelope
-        if( allocated(nu_solvent_lmask) ) deallocate(nu_solvent_lmask)
-        nu_l_solvent_clamp = .false.
-        nu_solvent_clamp_source = 'density_envelope'
-    end subroutine clear_nu_solvent_envelope
-
-    !> Designate the NU evidence null by Euclidean geometry for an
-    !! envelope-constrained base pair (see nu_null_lmask): labels are free on
-    !! the observed voxels of the soft density envelope (at or above half
-    !! height), and the null statistics are estimated on the dilation ring,
-    !! dilated minus core, restricted to voxels the base support carries at
-    !! full weight (its skirt attenuates the noise and is excluded). All
-    !! four inputs are real-space volumes on the setup grid; core and dilated
-    !! are the 0/1 intermediates automask3D exposes. Call after
-    !! setup_nu_dmats.
-    module subroutine set_nu_evidence_null_shell( envmask, core, dilated, base_support )
-        class(image), target, intent(in) :: envmask, core, dilated, base_support
-        real(kind=c_float), pointer :: env_rmat(:,:,:), core_rmat(:,:,:), dil_rmat(:,:,:), sup_rmat(:,:,:)
-        integer :: imask, i, j, k, n_env, n_env_in_sup, n_sup, n_ring, n_ring_full
-        logical :: l_env, l_sup, l_ring
-        if( box < 1 ) THROW_HARD('set_nu_evidence_null_shell requires setup_nu_dmats first')
-        if( .not.allocated(nu_observed_mask) ) &
-            &THROW_HARD('set_nu_evidence_null_shell requires the observed mask; setup_nu_dmats first')
-        call check_input(envmask,      'envelope')
-        call check_input(core,         'core')
-        call check_input(dilated,      'dilated envelope')
-        call check_input(base_support, 'base support')
-        call clear_nu_evidence_null_shell
-        ! pointers into the resident images: no full-volume copies, the packed masks are the only allocations
-        call envmask%get_rmat_ptr(env_rmat)
-        call core%get_rmat_ptr(core_rmat)
-        call dilated%get_rmat_ptr(dil_rmat)
-        call base_support%get_rmat_ptr(sup_rmat)
-        allocate(nu_calib_lmask(n_nu_mask), nu_null_lmask(n_nu_mask), source=.false.)
-        n_env = 0; n_env_in_sup = 0; n_sup = 0; n_ring = 0; n_ring_full = 0
-        !$omp parallel do schedule(static) default(shared) private(imask,i,j,k,l_env,l_sup,l_ring) &
-        !$omp reduction(+:n_env,n_env_in_sup,n_sup,n_ring,n_ring_full) proc_bind(close)
-        do imask = 1, n_nu_mask
-            i = nu_mask_vox(1,imask)
-            j = nu_mask_vox(2,imask)
-            k = nu_mask_vox(3,imask)
-            ! geometry diagnostics over the whole support: how well the current
-            ! density envelope agrees with the support that constrained the
-            ! estimator, and how much of the current ring that support carries
-            ! at full weight
-            l_env  = env_rmat(i,j,k) >= 0.5
-            l_sup  = sup_rmat(i,j,k) >= 0.5
-            l_ring = dil_rmat(i,j,k) >= 0.5 .and. core_rmat(i,j,k) < 0.5
-            if( l_env ) n_env = n_env + 1
-            if( l_sup ) n_sup = n_sup + 1
-            if( l_env .and. l_sup ) n_env_in_sup = n_env_in_sup + 1
-            if( l_ring ) n_ring = n_ring + 1
-            if( .not.nu_observed_mask(imask) ) cycle
-            nu_calib_lmask(imask) = l_env
-            nu_null_lmask(imask)  = l_ring .and. sup_rmat(i,j,k) >= 0.999
-            if( nu_null_lmask(imask) ) n_ring_full = n_ring_full + 1
-        end do
-        !$omp end parallel do
-        nullify(env_rmat, core_rmat, dil_rmat, sup_rmat)
-        n_nu_calib = count(nu_calib_lmask)
-        n_nu_null  = count(nu_null_lmask)
-        if( n_nu_calib < 1 ) THROW_HARD('NU evidence label domain is empty; density envelope and observed support do not overlap')
-        ! one greppable geometry line per state per cycle: Dice overlap of the
-        ! current envelope with the estimator's support, and the fraction of
-        ! the current dilation ring the support carries at full weight
-        write(logfhandle,'(A,F6.3,A,F6.3,A,I0,A,I0)') '>>> NU NULL SHELL GEOMETRY: envelope/support Dice ', &
-            &2.*real(n_env_in_sup)/real(max(1,n_env+n_sup)), ', ring retained at full weight ', &
-            &real(n_ring_full)/real(max(1,n_ring)), ', shell voxels ', n_nu_null, ' of ring ', n_ring
-        ! an insufficient shell is not an error here: the envelope routine
-        ! reports it through l_null_valid and the caller owns the fallback
-
-    contains
-
-        subroutine check_input( vol, what )
-            class(image),     intent(in) :: vol
-            character(len=*), intent(in) :: what
-            if( any(vol%get_ldim() /= ldim) ) THROW_HARD('NU evidence null shell: '//what//' dimensions differ from the setup')
-            if( vol%is_ft() ) THROW_HARD('NU evidence null shell: '//what//' must be in real space')
-        end subroutine check_input
-
-    end subroutine set_nu_evidence_null_shell
-
-    module subroutine clear_nu_evidence_null_shell
-        if( allocated(nu_calib_lmask) ) deallocate(nu_calib_lmask)
-        if( allocated(nu_null_lmask)  ) deallocate(nu_null_lmask)
-        n_nu_calib = 0
-        n_nu_null  = 0
-    end subroutine clear_nu_evidence_null_shell
 
     module subroutine cleanup_aux_bank
         integer :: i
@@ -373,33 +225,6 @@ contains
             call aux_odd_bank(i)%copy(aux_odd(i))
         end do
     end subroutine stash_aux_volumes
-
-    !> Packed observation mask of the setup pair, in nu_mask_vox order. Uses
-    !! the same exact zero/zero criterion as nu_objective_noise_scale so the
-    !! noise level and the evidence statistics see one definition of "unobserved".
-    module subroutine setup_nu_observed_mask( vol_even, vol_odd )
-        class(image), intent(in) :: vol_even, vol_odd
-        real(kind=c_float), pointer :: rmat_even(:,:,:), rmat_odd(:,:,:)
-        integer :: imask, i, j, k, n_observed
-        if( .not.allocated(nu_mask_vox) ) THROW_HARD('nu_mask_vox not allocated; setup_nu_observed_mask')
-        if( allocated(nu_observed_mask) ) deallocate(nu_observed_mask)
-        allocate(nu_observed_mask(n_nu_mask), source=.true.)
-        call vol_even%get_rmat_ptr(rmat_even)
-        call vol_odd%get_rmat_ptr(rmat_odd)
-        !$omp parallel do schedule(static) default(shared) private(imask,i,j,k) proc_bind(close)
-        do imask = 1, n_nu_mask
-            i = nu_mask_vox(1,imask)
-            j = nu_mask_vox(2,imask)
-            k = nu_mask_vox(3,imask)
-            nu_observed_mask(imask) = rmat_even(i,j,k) /= 0. .or. rmat_odd(i,j,k) /= 0.
-        enddo
-        !$omp end parallel do
-        if( NU_DEV_OUTPUT .and. nu_l_report )then
-            n_observed = count(nu_observed_mask)
-            if( n_observed < n_nu_mask ) write(logfhandle,'(A,I0,A,I0,A)') '>>> NU OBSERVED SUPPORT: ', &
-                &n_observed, ' of ', n_nu_mask, ' support voxels carry a non-zero half-map pair'
-        endif
-    end subroutine setup_nu_observed_mask
 
     module subroutine setup_nu_mask_voxels
         integer :: i, j, k, imask

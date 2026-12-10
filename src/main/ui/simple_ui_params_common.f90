@@ -110,8 +110,6 @@ type(ui_param) :: outfile
 type(ui_param) :: outside
 type(ui_param) :: outstk
 type(ui_param) :: outvol
-type(ui_param) :: nu_envmsk
-type(ui_param) :: nu_msk_sig
 type(ui_param) :: particle_density
 type(ui_param) :: pcontrast
 type(ui_param) :: pdbout
@@ -215,9 +213,9 @@ contains
             &choices=ui_choices([character(len=7) :: 'density', 'tight', 'no']))
 
         call automsk_refine3D%set_param('automsk',        'multi',  'Refinement envelope mode', &
-                                       'Active modes use density support for PCG. Matching uses the density, NU-evidence, '//&
-                                       &'or ordered-density envelope(density|nu|order|no){no}', &
-                                       '', .false., 'no', choices=ui_choices([character(len=7) :: 'density', 'nu', 'order', 'no']))
+                                       'density solves the maps on the density envelope; the FSC stays spherical and the '//&
+                                       &'matching references are never masked. no = spherical support(density|no){no}', &
+                                       '', .false., 'no', choices=ui_choices([character(len=7) :: 'density', 'no']))
 
         call backgr_subtr%set_param(   'backgr_subtr',    'binary', 'Perform micrograph background subtraction(new picker only)', &
                                        'Perform micrograph background subtraction before picking/extraction(yes|no){no}','', .false., 'no', &
@@ -593,14 +591,6 @@ contains
         call outvol%set_param(         'outvol',          'file',   'Output volume name', &
                                        'Output volume name', &
                                        'e.g. outvol.mrc', .false., '')
-
-        call nu_envmsk%set_param(      'nu_envmsk',       'binary', 'NU evidence envelope mask', &
-                                       'Derive an envelope mask from the nonuniform-filter evidence margin(yes|no){no}','', .false., 'no', &
-            &choices=ui_choices([character(len=3) :: 'yes', 'no']))
-
-        call nu_msk_sig%set_param(     'nu_msk_sig',      'num',    'NU envelope mask threshold', &
-                                       'Evidence threshold in MADs above the solvent null; higher gives a tighter mask{3.0}', &
-                                       'in MADs{3.0}', .false., 3.0)
 
         call particle_density%set_param('particle_density','multi', 'Particle density in micrographs', &
                                         'Particle density in micrographs(low|optimal|high){optimal}','', .false., 'optimal', &

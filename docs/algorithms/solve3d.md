@@ -125,8 +125,8 @@ hold no sticky subset and start trailing at stage 8.
 independent enough for the FSC-derived signal prior to mean something. From
 stage 6 the reference bandwidth may become spatially varying
 ([nonuniform filtering](nonuniform_filtering.md)). From stage 7, requested automasking puts
-the global PCG solve on the density envelope. FSC is calculated directly from the base halves.
-The selected density, NU, or order mask applies to matching references.
+the global PCG solve on the density envelope (`automsk=density`). The FSC is measured on
+prior-free halves solved on the sphere. Matching references are never masked: their support is the solve's.
 
 ## Symmetry
 
@@ -179,14 +179,11 @@ The final reconstruction delivers, for state 1, `rec_final_state01.mrc` (the
 average of the prior-free full-box halves, unmasked, unsharpened and unfiltered),
 the halves `rec_final_state01_even.mrc` and `_odd.mrc`, the density mask
 `_mask.mrc` and `_fsc.tsv`, the phase-randomization-corrected FSC with its unmasked,
-masked and randomized curves. With postprocessing it adds the classical displays
-`_pproc_unmasked.mrc` and `_pproc.mrc` (the latter masked) and, with a nonzero
-B-factor, the NU displays `_pproc_nu_unmasked.mrc` and `_pproc_nu.mrc` with
-`_nu_locres.mrc`, the NU cutoff at each voxel in Å for colouring the map by local
-resolution; masked displays have their requested `_mirr` copy. The shipped working
+masked and randomized curves. With postprocessing it adds the display
+`_pproc.mrc`, masked by the soft sphere of `mskdiam` and never by the density
+mask, and its requested `_mirr` copy. The shipped working
 map stays `recvol_state01.mrc`. Each stage writes one display per state
-in the execution directory as soon as it finishes. Stages using `bfac=0` write
-`_stageNN_pproc`. An eligible NU display uses `_stageNN_pproc_nu`. Class-average stages are filtered, not
+in the execution directory as soon as it finishes, `_stageNN_pproc`. Class-average stages are filtered, not
 postprocessed: they keep `_stageNN_lp`. See [Map postprocessing](postprocessing.md).
 
 ## Rationale

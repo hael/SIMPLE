@@ -2,6 +2,11 @@
 
 ## Status
 
+Rejected, 2026-12-09 (maintainer): the NU display (`postprocess_nu`, `_pproc_nu`), the NU-evidence envelope
+and the order mask it builds on are removed from the library. The NU filter serves matching alone (`_nu_filt`,
+`_nu_locres`, the bandwidth handoff) and the NU filtering policy no longer describes a display recipe. The
+proposal was never carried out; everything below is its record.
+
 Deferred as of 2026-12-06. This design needs the probability `q_T` that a voxel
 supports detail through a given resolution. Current `postprocess_nu` records
 one selected cutoff per observed voxel. Several posterior distributions can
@@ -15,7 +20,7 @@ shell walk had already been retired by that revision.
 
 The sections below record the September 2026 proposal, its former APIs and
 the PfCRT observations that motivated it. The current display recipe is
-described in the [NU filtering policy](../../../policies/NU/nonuniform_filtering_policy.md).
+described in the [NU filtering policy](../../policies/NU/nonuniform_filtering_policy.md).
 
 Decisions taken in the September revision:
 
@@ -36,7 +41,7 @@ Decisions taken in the September revision:
 This is a model-building region-of-interest mask. It is not a replacement for
 the NU filter-field envelope (`nu_envmask3D`), the density automask, the
 spherical NU objective support, or the FSC mask. It supports the C-alpha
-detection work in the completed [`calpha_finder.md`](../../completed/calpha_finder.md).
+detection work in the completed [`calpha_finder.md`](../completed/calpha_finder.md).
 
 ## 1. Problem and contract
 

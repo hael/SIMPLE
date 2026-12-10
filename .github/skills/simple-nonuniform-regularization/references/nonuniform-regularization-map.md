@@ -21,8 +21,7 @@ topology. The public policy is documented in
 `simple_parameters_phases.f90` derives `l_nonuniform` and
 `l_nonuniform_lpset`. Unlike `uniform` and `fsc`, plain `nonuniform` does not
 set `l_lpauto`/`l_lpset`; filtering is handled when Cartesian state volumes are
-assembled. `automsk=nu` requires an NU mode, and `automsk=tight` is rejected
-with NU filtering. 2D workflows reject NU modes.
+assembled. `automsk=tight` is rejected with NU filtering. 2D workflows reject NU modes.
 
 For staged `solve3D`, `simple_solve3D_controller.f90`
 (`set_refine3D_filtering_policy`) enables NU filtering from `NU_FILTER_STAGE`
@@ -48,22 +47,16 @@ High-level order for each state in the PCG master:
 2. Write the base pair (also as `_unfil`), the FSC and resolution diagnostics
    of the base pair; with `ml_reg=yes` solve the regularized pair (the
    auxiliary NU member).
-3. Write the shipped halves, the merged state volume and its support sidecar.
+3. Write the shipped halves, the merged state volume and its support sidecar;
+   under `automsk=density` also the density window of the reference solve as
+   `automask3D_stateNN.mrc` (the PCG master, not the NU state filter).
 4. `nonuniform_filter_state`:
-   - under active `automsk`, build the conservative density envelope of the
-     base pair (`automask3D` at `envmsklp`); `automsk=nu` writes it as
-     `automask3D_stateNN.mrc`
    - `setup_nu_dmats` on the base pair with `mskdiam` and `fsc_res=res0143`,
      the ML pair offered as the auxiliary member
-   - under active `automsk`, write the NU-evidence envelope
-     (`write_nu_evidence_envmask`) and arm the background clamp
-     (`set_nu_solvent_envelope`): the valid evidence envelope under
-     `automsk=nu`, else the density envelope
-   - `optimize_nu_cutoff_finds`
+   - `optimize_nu_cutoff_finds` (no solvent clamp, no evidence envelope)
    - `nu_filter_vols` on the base pair, then kill the base
      pair
-   - multiply the references by the active envelope under active `automsk`
-   - write `_nu_filt` even, odd, merged and `_nu_locres`
+   - write `_nu_filt` even, odd, merged and `_nu_locres`, unmasked
    - record the handoff (`get_nu_filter_bank_finest_lp`) and `cleanup_nu_filter`
 5. `update_project_nu_alignment_lowpass`: the finest valid handoff over the
    populated states becomes the particles' `lp` and `lp_est`.
@@ -87,8 +80,7 @@ support.
 
 Artifacts:
 
-- `automask3D_stateNN.mrc`: density envelope
-- `nu_envmask3D_stateNN.mrc`: NU-evidence envelope
+- `automask3D_stateNN.mrc`: the density window of the PCG reference solve
 
 ## Numerical Filter Module
 
@@ -141,7 +133,6 @@ it is uncapped. There is no high-resolution extension.
   smoothed at the candidate's radius from the raw costs, and the candidate
   wins only with a strictly lower cost; the candidate's own column and norm
   are the setup's
-- applies the background clamp (when armed) before and after the Potts sweeps
 - runs ordered-label Potts smoothing, which never moves a voxel finer than the
   label it entered with, except for degenerate exits such as a single label or
   numerical-zero prior strength
@@ -158,8 +149,7 @@ jumps are penalized with a linear-quadratic hinge.
   grid) and scatters the voxels by `filtmap`
 - copies auxiliary voxels where the auxiliary label is selected
 
-The raw coarsest and best costs stay available until `cleanup_nu_filter`.
-Their difference supplies the evidence margin used by NU envelope and order masking.
+The selected labels stay available until `cleanup_nu_filter`.
 
 ## ML-Regularized Coupling
 
@@ -205,9 +195,7 @@ The unit tests are `src/main/nu_filt/simple_nu_filter_tester.f90`, the
 sub-suite `nonuniform filtering` of `unit_reconstruction`: the objective's
 closed form, the noise level, the ranking's independence of that level, the
 label field on a two-resolution phantom, the per-label composition, the
-evidence margin and envelope on the neutral fixture (recall of the signal
-sphere and solvent false-positive rate), the observed voxels of a hard-supported
-half pair, the tent smoothing against a column-by-column reference
+auxiliary member's admission and voxels, the tent smoothing against a column-by-column reference
 bit for bit, and the label field repeated at every processor. Run the filter
 end to end with `simple_exec prg=nu_filt3D` on a refined half-map pair.
 
@@ -226,6 +214,5 @@ For code changes, consider:
 - The module uses module-level state: one filter sequence per process at a time is the rule.
 - Read the cutoff field before cleanup with `get_nu_local_resolution_map`,
   or write it with `write_nu_local_resolution_map`. Assembly writes
-  `_nu_locres` for the reference pair. The display map's cutoff field only
-  filters `_pproc_nu` and is not written, except a particle final's
-  (`rec_final_stateNN_nu_locres.mrc`).
+  `_nu_locres` for the reference pair. No display has a cutoff field: the
+  displays are classical (`_pproc`).

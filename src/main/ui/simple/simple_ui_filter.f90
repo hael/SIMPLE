@@ -196,18 +196,6 @@ contains
         ! mask controls
         call nu_filt3D%add_input(UI_MASK, mskdiam, &
             &visibility=UI_VIS_STANDARD)
-        call nu_filt3D%add_input(UI_MASK, 'automsk', 'multi', 'Order reference mask', &
-            &'Apply the guarded ordered-density envelope to the filtered references(no|order){no}', &
-            &'', .false., 'no', choices=ui_choices([character(len=5) :: 'no', 'order']), &
-            &visibility=UI_VIS_ADVANCED)
-        call nu_filt3D%add_input(UI_MASK, nu_envmsk, &
-            &visibility=UI_VIS_ADVANCED)
-        call nu_filt3D%add_input(UI_MASK, nu_msk_sig, &
-            &visibility=UI_VIS_ADVANCED)
-        call nu_filt3D%add_input(UI_FILT, 'amsklp', 'num', 'NU envelope evidence scale',&
-            &'Physical scale for smoothing the NU evidence margin, in Angstroms{8}', &
-            &'evidence scale in Angstroms{8}', .false., 8., &
-            &visibility=UI_VIS_ADVANCED)
         ! computer controls
         call nu_filt3D%add_input(UI_COMP, nthr, &
             &visibility=UI_VIS_STANDARD)

@@ -681,29 +681,23 @@ contains
     subroutine replay_sweep_state( merged_projfile, s, child_dir, nthr, tag, gate )
         use simple_postprocess_strategy, only: run_postprocess
         use simple_fileio,               only: files_identical
-        use simple_defs_fname,           only: PPROC_SUFFIX, PPROC_NU_SUFFIX, MIRR_SUFFIX, NULOCRES_SUFFIX
-        use simple_defs_solve3D,         only: FINAL_PPROC_UNMASKED_SUFFIX, FINAL_PPROC_NU_UNMASKED_SUFFIX
+        use simple_defs_fname,           only: PPROC_SUFFIX, MIRR_SUFFIX
         class(string),    intent(in)    :: merged_projfile, child_dir
         integer,          intent(in)    :: s, nthr
         character(len=*), intent(in)    :: tag
         type(test_gate),  intent(inout) :: gate
         type(cmdline) :: cline
-        type(string)  :: stem, names(7)
-        logical       :: had(7), same
+        type(string)  :: stem, names(2)
+        logical       :: had(2), same
         integer       :: j
         stem     = child_dir//'/rec_final_state01'
         names(1) = stem//PPROC_SUFFIX//'.mrc'
-        names(2) = stem//FINAL_PPROC_UNMASKED_SUFFIX//'.mrc'
-        names(3) = stem//PPROC_NU_SUFFIX//'.mrc'
-        names(4) = stem//FINAL_PPROC_NU_UNMASKED_SUFFIX//'.mrc'
-        names(5) = stem//NULOCRES_SUFFIX//'.mrc'
-        names(6) = stem//PPROC_SUFFIX//MIRR_SUFFIX//'.mrc'
-        names(7) = stem//PPROC_NU_SUFFIX//MIRR_SUFFIX//'.mrc'
+        names(2) = stem//PPROC_SUFFIX//MIRR_SUFFIX//'.mrc'
         do j = 1, size(names)
             had(j) = file_exists(names(j))
             if( had(j) ) call simple_rename(names(j), names(j)//'.final')
         enddo
-        call gate%check(trim(tag)//': the child final of state '//int2str(s)//' wrote its unmasked display', had(2))
+        call gate%check(trim(tag)//': the child final of state '//int2str(s)//' wrote its display', had(1))
         call cline%set('prg',      'postprocess')
         call cline%set('projfile', merged_projfile)
         call cline%set('state',    s)
@@ -725,14 +719,13 @@ contains
 
     !> The chain: refine3D_local without state= from a sweep's merged parent. Each
     !! state's record, rebound by the sweep, validates against the merged parent as that state, and for states 2 and up
-    !! names the state's copies of the child's masks, with the bytes of its state-01 originals; the local sweep runs every
+    !! names the state's copy of the child's density envelope, with the bytes of its state-01 original; the local sweep runs every
     !! state; a truth-matched state's local map correlates with its truth at least as well as the auto sweep's map
     !! (corr_auto), minus STATE_REFINE_MARGIN; the merged parent the chain starts from stays byte-identical
     subroutine chain_states( run_dir, projfile, mode, nthr, truth_a, truth_b, shared, auto_states, auto_dirs, corr_auto, gate )
         use simple_refine3D_fnames,     only: refine3D_state_sweep_fname
         use simple_refine3D_provenance, only: refine3D_provenance, REFSET_OK
-        use simple_defs_fname,          only: AUTOMASK_FBODY, NU_ENVMASK_FBODY, MRC_EXT
-        use simple_defs_automask,       only: ORDER_ENVMASK_FBODY
+        use simple_defs_fname,          only: AUTOMASK_FBODY, MRC_EXT
         use simple_test_truth_metrics,  only: final_record_field
         class(string),          intent(in)    :: run_dir, projfile, truth_a, truth_b
         character(len=*),       intent(in)    :: mode
@@ -742,7 +735,6 @@ contains
         type(string),           intent(in)    :: auto_dirs(:)
         real,                   intent(in)    :: corr_auto(:)
         type(test_gate),        intent(inout) :: gate
-        character(len=32),               parameter   :: MASKS(3) = [character(len=32) :: AUTOMASK_FBODY, NU_ENVMASK_FBODY, ORDER_ENVMASK_FBODY]
         class(commander_refine3D_local), allocatable :: xlocal
         class(cmdline),                  allocatable :: cline
         class(sp_project),               allocatable :: source, merged, work
@@ -754,7 +746,7 @@ contains
         character(len=STDLEN)     :: tag, message
         integer(int64)            :: checksum_before
         real                      :: map_smpd, corr, corr_a, corr_b, fsc05, fsc0143
-        integer                   :: status, k, i, s, map_box, nmasks
+        integer                   :: status, k, s, map_box, nmasks
         logical                   :: l_valid, l_masks, l_support, l_states, l_dirs
         tag = 'chain_'//trim(mode)
         allocate(xlocal, cline, source, merged, work)
@@ -774,21 +766,20 @@ contains
             if( record%validate_reference_set(fsc, l_support, message) /= REFSET_OK ) l_valid = .false.
             if( .not. record%reference_matches_project(source, s, .false., message) ) l_valid = .false.
             if( s >= 2 )then
-                ! the masks a local run stages for producer state s: the child's state-01 masks under the state's name
-                nmasks = 0
-                do i = 1, size(MASKS)
-                    original = auto_dirs(k)//'/'//trim(MASKS(i))//'01'//MRC_EXT
-                    copy     = auto_dirs(k)//'/'//trim(MASKS(i))//int2str_pad(s,2)//MRC_EXT
-                    ! no state-01 name may stay: local staging looks for the state's name only
-                    if( record%contains_file(original) ) l_masks = .false.
-                    if( .not. record%contains_file(copy) ) cycle
-                    nmasks = nmasks + 1
+                ! the mask a local run stages for producer state s: the child's state-01 density envelope under the state's name
+                nmasks   = 0
+                original = auto_dirs(k)//'/'//AUTOMASK_FBODY//'01'//MRC_EXT
+                copy     = auto_dirs(k)//'/'//AUTOMASK_FBODY//int2str_pad(s,2)//MRC_EXT
+                ! no state-01 name may stay: local staging looks for the state's name only
+                if( record%contains_file(original) ) l_masks = .false.
+                if( record%contains_file(copy) )then
+                    nmasks = 1
                     if( .not. file_exists(copy) .or. .not. file_exists(original) )then
                         l_masks = .false.
                     else if( sigma2_state_digest_file(copy) /= sigma2_state_digest_file(original) )then
                         l_masks = .false.
                     endif
-                enddo
+                endif
                 if( trim(mode) == 'no' )then
                     ! The hard sweep uses the fixture's explicit focus window. Its final copy
                     ! belongs to the child's FSC report; it has no automatic envelope to translate.

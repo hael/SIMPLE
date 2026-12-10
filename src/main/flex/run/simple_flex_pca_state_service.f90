@@ -133,7 +133,7 @@ contains
     end subroutine delete_state_halves
 
     !> Trial half maps per bin from the service; weights owns the CV grid, score and final adoption.
-    !! The statistic sees the maps under the soft spherical mask (FLEX's own mask, D11).
+    !! The statistic sees the maps as PCG windowed them: masking them again would taper the edge twice.
     subroutine cv_select_bandwidths( params, build, cline, sel, nbins, min_neff, states )
         class(parameters),    intent(inout) :: params
         class(builder),       intent(inout) :: build
@@ -175,8 +175,6 @@ contains
                 call od%new(ldim, params%smpd_crop)
                 call ev%read(state_half_fname(prefix%to_char(), state, '_even'))
                 call od%read(state_half_fname(prefix%to_char(), state, '_odd'))
-                call ev%mask3D_soft(params%msk_crop, backgr=0.)
-                call od%mask3D_soft(params%msk_crop, backgr=0.)
                 rmat    = ev%get_rmat()
                 ev_flat = reshape(rmat, [nvox])
                 rmat    = od%get_rmat()

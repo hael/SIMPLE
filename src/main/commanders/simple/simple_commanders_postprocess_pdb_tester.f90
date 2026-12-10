@@ -1,4 +1,4 @@
-!@descr: PDB-envelope postprocessing tests with closed-form half-map FSCs
+!@descr: postprocess_pdb tests: closed-form half-map FSCs and a display the model envelope does not mask
 module simple_commanders_postprocess_pdb_tester
 use simple_syslib,      only: del_file
 use simple_string,      only: string
@@ -21,11 +21,14 @@ contains
         real,             allocatable :: fsc(:)
         real,             pointer     :: rmat(:,:,:)
         character(len=*), parameter   :: STEM = 'tmp_postprocess_pdb'
+        ! a blob far from the model, beyond the default mask sphere (radius 29 voxels about voxel 33)
+        integer, parameter :: FAR = 10, HALFW = 2
+        real,    parameter :: BLOB_SIGMA = 1.5
         type(atoms) :: model
         type(image) :: vol, result
         logical     :: did_execute, silent
-        real        :: coords(3,4), positive_peak
-        integer     :: i
+        real        :: coords(3,4), positive_peak, blob_peak
+        integer     :: i, j, k
         write(*,'(A)') '**** running postprocess_pdb half-map FSC tests ****'
         coords = reshape([40.,50.,60., 76.,44.,58., 56.,82.,66., 60.,60.,88.], [3,4])
         call model%new(4, dummy=.true.)
@@ -42,6 +45,16 @@ contains
         call model%kill()
         call vol%new([BOX,BOX,BOX], SMPD)
         call vol%read(string(STEM//'.mrc'))
+        call vol%get_rmat_ptr(rmat)
+        blob_peak = maxval(rmat(1:BOX,1:BOX,1:BOX))
+        do k = FAR-HALFW,FAR+HALFW
+            do j = FAR-HALFW,FAR+HALFW
+                do i = FAR-HALFW,FAR+HALFW
+                    rmat(i,j,k) = blob_peak * exp(-real((i-FAR)**2 + (j-FAR)**2 + (k-FAR)**2) / (2. * BLOB_SIGMA**2))
+                enddo
+            enddo
+        enddo
+        call vol%write(string(STEM//'.mrc'), del_if_exists=.true.)
         call vol%write(string(STEM//'_even.mrc'))
         call vol%write(string(STEM//'_odd.mrc'))
         allocate(cline)
@@ -65,7 +78,9 @@ contains
         call result%read(string(STEM//'_pproc.mrc'))
         call result%get_rmat_ptr(rmat)
         positive_peak = maxval(abs(rmat))
-        call assert_true(positive_peak > 1.e-6, 'correlated halves retain model-masked density')
+        call assert_true(positive_peak > 1.e-6, 'correlated halves retain density')
+        ! half the blob's peak: loose (not derived), the low-pass at Nyquist takes little from a blob this wide
+        call assert_true(rmat(FAR,FAR,FAR) > 0.5 * blob_peak, 'the display is not masked: density off the model and the sphere stays')
         ! Reusing the output path must replace the old curve, not read it as input.
         call cline%set('fsc', STEM//'_fsc.bin')
         call vol%mul(-1.)

@@ -1,4 +1,4 @@
-!@descr: working state of simple_nu_filter, shared by its submodules (the filter bank, label field and evidence)
+!@descr: working state of simple_nu_filter, shared by its submodules (the filter bank and the label field)
 module simple_nu_filter_vars
 use simple_image, only: image
 use simple_timer, only: timer_int_kind
@@ -18,30 +18,9 @@ real,                        allocatable :: bwfilters(:,:)
 real,                        allocatable :: candidate_coords(:)
 integer(kind=NU_LABEL_KIND), allocatable :: filtmap(:,:,:)
 integer,                     allocatable :: cutoff_finds(:)
-! Raw coarsest-candidate (nu_ev_base) and best-candidate (nu_ev_best) unaries for envelope masking:
-! dmats_mask's per-candidate radii (30 A for the coarsest) would erode the boundary, so
-! calc_nu_evidence_margin smooths their difference once at the caller's scale.
-real,                        allocatable :: nu_ev_base(:)
-real,                        allocatable :: nu_ev_best(:)
 logical,                     allocatable :: nu_lmask(:,:,:)
 integer,                     allocatable :: nu_mask_vox(:,:)
-! Packed in nu_mask_vox order. Exact zero/zero voxels from a constrained
-! reconstruction are excluded from envelope calibration and order-mask selection.
-logical,                     allocatable :: nu_observed_mask(:)
 real,                        allocatable :: nu_smooth_norm(:,:,:)
-! The filter scores candidates over the NU sphere. An optional solvent clamp
-! fixes the background to the coarsest label before and after Potts smoothing.
-logical,                     allocatable :: nu_solvent_lmask(:,:,:) !< .true. = outside the envelope (solvent)
-logical           :: nu_l_solvent_clamp      = .false.
-! Name of the envelope reported when the filter clamps the background.
-character(len=32) :: nu_solvent_clamp_source = 'density_envelope'
-! Evidence-envelope null. Spherical base pair: margin median/MAD over the observed support (no shell).
-! Envelope-constrained pair (set_nu_evidence_null_shell): null on the density envelope's dilation
-! ring at full base-support weight; labels free only on the observed density envelope.
-logical, allocatable :: nu_calib_lmask(:) !< labels free here; fixed solvent elsewhere
-logical, allocatable :: nu_null_lmask(:)  !< null statistics estimated here (the Euclidean shell)
-integer :: n_nu_calib       = 0
-integer :: n_nu_null        = 0
 integer :: nu_bank_cap_find = 0 !< FSC-anchored static-bank cap in Fourier shells; 0 = uncapped (no fsc_res)
 type(image), allocatable :: aux_even_bank(:), aux_odd_bank(:)
 integer              :: ldim(3), box

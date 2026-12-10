@@ -43,7 +43,6 @@ type :: flex_support_environment
     procedure :: new            => flex_env_new
     procedure :: copy_from      => flex_env_copy_from
     procedure :: kill           => flex_env_kill
-    procedure :: active         => flex_env_active
     procedure :: apply          => flex_window_apply
     procedure :: install_window => flex_install_window
 end type flex_support_environment
@@ -1629,11 +1628,6 @@ contains
         self%l_active = .false.
         self%l_initialized = .false.
     end subroutine flex_env_kill
-
-    logical function flex_env_active( self )
-        class(flex_support_environment), intent(in) :: self
-        flex_env_active = self%l_initialized .and. self%l_active
-    end function flex_env_active
 
     !> the window every basis-shaped volume is multiplied by: the envelope when it is set, else the
     !! soft sphere (mask3D_soft at msk_crop). A typed entry point on purpose: a
