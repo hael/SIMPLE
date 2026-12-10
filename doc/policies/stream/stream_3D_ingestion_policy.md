@@ -400,7 +400,9 @@ input and its forwarding are gone.
    subclasses, their class averages, halves and FRCs, and the particles' subclass labels become
    the stage's (`adopt_job_2D`).
 7. **solve3D_cavgs** (`start_cavgs3D`, `solve3D_cavgs/`) makes `nstates` volumes from those class
-   averages (`pgrp=c1`, `prune=no`, the mask diameter; one run, no collapse restarts). Its
+   averages (`pgrp=c1`, `prune=no`, the mask diameter). For multiple states it enables
+   `reseed_states=yes`. If a state empties, the worker rebuilds the maps and resumes that stage
+   once from the same class averages before returning to p07. Its
    low-pass limits are a fixed ramp from `LPSTART_CAVGS3D` (20 Å) to `LPSTOP_CAVGS3D` (12 Å) over
    its stages (`lpstart`, `lpstop`, `force_lp_range=yes`), not one derived from the class FRCs.
    Its angular sampling window is `solve3D_cavgs`' default, 10 degrees, as in particle `solve3D`
