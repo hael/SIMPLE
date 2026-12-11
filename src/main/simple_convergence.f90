@@ -465,7 +465,7 @@ contains
             if( cline%defined('lpstop') )then
                 lpstop_band = calc_lowpass_lim(calc_fourier_index(params%lpstop, params%box, params%smpd), params%box, params%smpd)
                 if( self%lp%minv > TINY .and. self%lp%minv < lpstop_band ) &
-                    &write(logfhandle,601) '>>> NU HANDOFF CAPPED BY LPSTOP (NEXT)       ', lpstop_band
+                    &write(logfhandle,601) '>>> NU HANDOFF CAPPED BY LPSTOP (NEXT)        ', lpstop_band
             endif
         else if( self%lp_est%maxv > TINY )then
             write(logfhandle,604) '>>> ESTIMATED LOW-PASS LIMIT AVG/SDEV/MIN/MAX ', self%lp_est%avg,    self%lp_est%sdev,    self%lp_est%minv,    self%lp_est%maxv
