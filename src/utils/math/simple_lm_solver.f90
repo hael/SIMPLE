@@ -10,7 +10,8 @@ implicit none
 private
 #include "simple_local_flags.inc"
 
-public :: lm_problem, lm_options, lm_outcome, lm_solve, lm_scale_system
+public :: lm_problem, lm_options, lm_outcome, lm_solve, lm_scale_system, lm_state
+public :: LM_DONE, LM_TRIAL, LM_REFRESH
 public :: LM_ACCEPTED, LM_NO_IMPROVEMENT, LM_NO_RELIABLE_UPDATE, LM_BOUND_REJECTED, LM_INVALID_NUMERICS
 public :: LM_ITERATION_LIMIT
 
@@ -73,6 +74,31 @@ type :: lm_outcome
     integer  :: nbound_hits = 0 !< steps capped by limit_step or rejected by propose
     real(dp) :: f           = 0._dp
 end type lm_outcome
+
+! The next action for a caller driving several independent solves.
+integer, parameter :: LM_DONE = 0, LM_TRIAL = 1, LM_REFRESH = 2
+integer, parameter :: LM_RUNNING = 3
+
+!> One solve between evaluations. The caller owns the problem and supplies terms at
+!! the point it holds. advance and supply do not invoke the evaluator.
+type :: lm_state
+    private
+    type(lm_outcome), public      :: outcome
+    type(lm_options)              :: options
+    real(dp),         allocatable :: g(:), curv(:,:), step(:)
+    real(dp),         allocatable :: total_g(:), total_curv(:,:), penalty_g(:), penalty_curv(:,:)
+    real(dp),         allocatable :: scaled_g(:), scaled_curv(:,:), solve_matrix(:,:), scaled_step(:)
+    logical,          allocatable :: lfree(:), mask(:)
+    real(dp)                      :: f, total_f, predicted, relative_reduction, mu, rejection_multiplier
+    integer                       :: phase = LM_DONE, consecutive_rejections
+    logical                       :: bounded_trial
+  contains
+    procedure :: begin   => begin_lm
+    procedure :: advance => advance_lm
+    procedure :: supply  => supply_lm
+    procedure, private :: finish
+    procedure, private :: reject
+end type lm_state
 
 abstract interface
     !> f, gradient and positive semi-definite curvature at the trial point
@@ -153,195 +179,256 @@ contains
         type(lm_options),   intent(in)    :: options
         type(lm_outcome),   intent(out)   :: outcome
         real(dp), optional, intent(in)    :: seed_f, seed_g(:), seed_curv(:,:)
-        real(dp), allocatable :: g(:), curv(:,:), trial_g(:), trial_curv(:,:), total_g(:), total_curv(:,:)
-        real(dp), allocatable :: penalty_g(:), penalty_curv(:,:), scaled_g(:), scaled_curv(:,:)
-        real(dp), allocatable :: solve_matrix(:,:), scaled_step(:), step(:)
-        logical,  allocatable :: lfree(:), mask(:)
-        real(dp) :: f, trial_f, total_f, trial_total, penalty, mu, rejection_multiplier
-        real(dp) :: predicted, actual, ratio, relative_reduction, curv_scale
-        integer  :: n, iteration, axis, consecutive_rejections
-        logical  :: bounded_trial, bounded_step, reliable
+        type(lm_state) :: state
+        real(dp), allocatable :: g(:), curv(:,:)
+        real(dp) :: f
+        integer  :: n, request
+        if( (present(seed_f) .neqv. present(seed_g)) .or. (present(seed_f) .neqv. present(seed_curv)) ) &
+            &THROW_HARD('lm_solve requires all seed terms or none')
+        call validate_options(options)
+        n = size(options%scale)
+        allocate(g(n), curv(n,n))
+        if( present(seed_f) )then
+            call state%begin(options, seed_f, seed_g, seed_curv)
+        else
+            call problem%eval(f, g, curv)
+            call state%begin(options, f, g, curv)
+            state%outcome%nevals = 1
+        endif
+        do
+            request = state%advance(problem)
+            if( request == LM_DONE ) exit
+            call problem%eval(f, g, curv)
+            call state%supply(problem, f, g, curv)
+        end do
+        outcome = state%outcome
+    end subroutine lm_solve
+
+    subroutine validate_options( options )
+        type(lm_options), intent(in) :: options
+        integer :: n
+        if( .not. allocated(options%scale) .or. .not. allocated(options%active) ) &
+            &THROW_HARD('lm_solve requires scales and active coordinates')
         n = size(options%scale)
         if( n < 1 ) THROW_HARD('lm_solve needs at least one coordinate')
         if( size(options%active) /= n ) THROW_HARD('lm_solve scale and active differ in size')
         if( options%maxits < 1 ) THROW_HARD('lm_solve requires at least one iteration')
         if( .not. (options%predicted_tol >= 0._dp .and. options%accepted_tol >= 0._dp .and. options%stationary_tol >= 0._dp) ) &
             &THROW_HARD('lm_solve tolerances must be >= 0')
-        if( (present(seed_f) .neqv. present(seed_g)) .or. (present(seed_f) .neqv. present(seed_curv)) ) &
-            &THROW_HARD('lm_solve requires all seed terms or none')
-        allocate(g(n), trial_g(n), total_g(n), penalty_g(n), scaled_g(n), scaled_step(n), step(n), source=0._dp)
-        allocate(curv(n,n), trial_curv(n,n), total_curv(n,n), penalty_curv(n,n), scaled_curv(n,n), &
-            &solve_matrix(n,n), source=0._dp)
-        allocate(lfree(n), mask(n))
-        outcome%status = LM_ITERATION_LIMIT
-        if( present(seed_f) )then
-            if( size(seed_g) /= n .or. any(shape(seed_curv) /= [n,n]) ) THROW_HARD('lm_solve seed terms differ in size')
-            f    = seed_f
-            g    = seed_g
-            curv = seed_curv
-        else
-            call problem%eval(f, g, curv)
-            outcome%nevals = outcome%nevals + 1
-        endif
-        outcome%f = f
+    end subroutine validate_options
+
+    !> Start or reuse one solve from the supplied seed. Subsequent evaluation counts exclude the seed.
+    subroutine begin_lm( self, options, f, g, curv )
+        class(lm_state),  intent(out) :: self
+        type(lm_options), intent(in)  :: options
+        real(dp),         intent(in)  :: f, g(:), curv(:,:)
+        integer :: n
+        call validate_options(options)
+        n = size(options%scale)
+        if( size(g) /= n .or. any(shape(curv) /= [n,n]) ) THROW_HARD('lm_solve seed terms differ in size')
+        self%outcome%f = f
         if( .not. ieee_is_finite(f) .or. any(.not. ieee_is_finite(g)) .or. any(.not. ieee_is_finite(curv)) )then
-            outcome%status = LM_INVALID_NUMERICS
+            self%outcome%status = LM_INVALID_NUMERICS
             return
         endif
-        mu                     = LM_INITIAL_DAMPING
-        rejection_multiplier   = LM_INITIAL_REJECTION_MULT
-        consecutive_rejections = 0
-        bounded_trial          = .false.
-        do iteration = 1, options%maxits
-            outcome%niter = iteration
-            call problem%free(g, lfree)
-            mask = options%active .and. lfree
-            ! the client's observability test sees the data system before any penalty curvature
-            call lm_scale_system(g, curv, options%scale, mask, scaled_g, scaled_curv)
-            if( .not. problem%observable(scaled_g, scaled_curv) )then
-                outcome%status = merge(LM_ACCEPTED, LM_NO_RELIABLE_UPDATE, outcome%naccepted > 0)
-                exit
-            endif
-            total_f    = f
-            total_g    = g
-            total_curv = curv
-            if( problem%penalty(.false., penalty, penalty_g, penalty_curv) )then
-                total_f    = f + penalty
-                total_g    = g + penalty_g
-                total_curv = curv + penalty_curv
-                call lm_scale_system(total_g, total_curv, options%scale, mask, scaled_g, scaled_curv)
-                if( .not. ieee_is_finite(total_f) .or. any(.not. ieee_is_finite(total_g)) .or. &
-                    &any(.not. ieee_is_finite(total_curv)) )then
-                    outcome%status = LM_INVALID_NUMERICS
+        self%options               = options
+        self%g                     = g
+        self%curv                  = curv
+        self%f                     = f
+        self%mu                    = LM_INITIAL_DAMPING
+        self%rejection_multiplier  = LM_INITIAL_REJECTION_MULT
+        self%consecutive_rejections = 0
+        self%bounded_trial         = .false.
+        self%phase                 = LM_RUNNING
+        allocate(self%step(n), self%total_g(n), self%total_curv(n,n), self%penalty_g(n), self%penalty_curv(n,n), &
+            &self%scaled_g(n), self%scaled_curv(n,n), self%solve_matrix(n,n), self%scaled_step(n), self%lfree(n), self%mask(n))
+    end subroutine begin_lm
+
+    !> Advance to a new trial, return the outstanding request again, or finish.
+    integer function advance_lm( self, problem ) result( request )
+        class(lm_state),   intent(inout) :: self
+        class(lm_problem), intent(inout) :: problem
+        real(dp) :: penalty, curv_scale
+        integer  :: n, axis
+        logical  :: reliable, bounded_step
+        request = self%phase
+        if( self%phase /= LM_RUNNING ) return
+        n = size(self%g)
+        associate(total_g => self%total_g, total_curv => self%total_curv, penalty_g => self%penalty_g, &
+            &penalty_curv => self%penalty_curv, scaled_g => self%scaled_g, scaled_curv => self%scaled_curv, &
+            &solve_matrix => self%solve_matrix, scaled_step => self%scaled_step, lfree => self%lfree, mask => self%mask)
+            do while( self%outcome%niter < self%options%maxits )
+                self%outcome%niter = self%outcome%niter + 1
+                call problem%free(self%g, lfree)
+                mask = self%options%active .and. lfree
+                ! the client's observability test sees the data system before any penalty curvature
+                call lm_scale_system(self%g, self%curv, self%options%scale, mask, scaled_g, scaled_curv)
+                if( .not. problem%observable(scaled_g, scaled_curv) )then
+                    self%outcome%status = merge(LM_ACCEPTED, LM_NO_RELIABLE_UPDATE, self%outcome%naccepted > 0)
                     exit
                 endif
-            endif
-            ! keep any improvement already accepted when the solve stops
-            if( sqrt(dot_product(scaled_g, scaled_g)) < options%stationary_tol )then
-                outcome%status    = merge(LM_ACCEPTED, LM_NO_IMPROVEMENT, outcome%naccepted > 0)
-                outcome%converged = .true.
-                exit
-            endif
-            ! a coordinate the cost does not depend on (zero gradient and curvature) takes a zero step
-            do axis = 1, n
-                if( scaled_g(axis) /= 0._dp .or. scaled_curv(axis,axis) /= 0._dp ) cycle
-                scaled_curv(axis,:)    = 0._dp
-                scaled_curv(:,axis)    = 0._dp
-                scaled_curv(axis,axis) = 1._dp
-            end do
-            ! C + mu diag(d), d_i = max(C_ii, sqrt(eps) max|C|, eps**2): definite even where C is singular
-            curv_scale   = max(maxval(abs(scaled_curv)), LM_NUMERIC_FLOOR)
-            solve_matrix = scaled_curv
-            do axis = 1, n
-                solve_matrix(axis,axis) = solve_matrix(axis,axis) + &
-                    &mu*max(scaled_curv(axis,axis), sqrt(epsilon(1._dp))*curv_scale, LM_NUMERIC_FLOOR)
-            end do
-            call spd_solve_rel(solve_matrix, -scaled_g, scaled_step, reliable)
-            if( .not. reliable )then
-                ! an unreliable damped solve counts as a rejection: damping grows and the step shrinks
-                call reject
-                if( consecutive_rejections >= LM_MAX_CONSECUTIVE_REJECTIONS ) exit
-                cycle
-            endif
-            step = options%scale*scaled_step
-            call problem%limit_step(step, bounded_step)
-            if( any(.not. ieee_is_finite(step)) )then
-                outcome%status = proposal_status()
-                exit
-            endif
-            bounded_trial = bounded_trial .or. bounded_step
-            if( bounded_step ) outcome%nbound_hits = outcome%nbound_hits + 1
-            ! reduction predicted by the local quadratic model: -g^T d - 1/2 d^T C d
-            predicted = -dot_product(total_g, step) - 0.5_dp*dot_product(step, matmul(total_curv, step))
-            if( .not. ieee_is_finite(predicted) )then
-                outcome%status = proposal_status()
-                exit
-            else if( predicted <= 0._dp )then
-                call reject
-                if( consecutive_rejections >= LM_MAX_CONSECUTIVE_REJECTIONS ) exit
-                cycle
-            endif
-            ! stop unevaluated below what the objective resolves; the undamped step predicts more,
-            ! so this also ends a converged solve (a start kept with every proposal capped is not one)
-            if( predicted < options%predicted_tol*max(abs(total_f), LM_NUMERIC_FLOOR) )then
-                outcome%status    = rejection_terminal_status(outcome%naccepted, bounded_trial)
-                outcome%converged = outcome%status /= LM_BOUND_REJECTED
-                exit
-            endif
-            outcome%nattempted = outcome%nattempted + 1
-            if( .not. problem%propose(step) )then
-                ! an infeasible trial: more damping and a smaller step
-                if( .not. bounded_step ) outcome%nbound_hits = outcome%nbound_hits + 1
-                bounded_trial = .true.
-                call reject
-                if( consecutive_rejections >= LM_MAX_CONSECUTIVE_REJECTIONS ) exit
-                cycle
-            endif
-            call problem%eval(trial_f, trial_g, trial_curv)
-            outcome%nevals  = outcome%nevals  + 1
-            outcome%ntrials = outcome%ntrials + 1
-            if( .not. ieee_is_finite(trial_f) .or. any(.not. ieee_is_finite(trial_g)) .or. &
-                &any(.not. ieee_is_finite(trial_curv)) )then
-                consecutive_rejections = consecutive_rejections + 1
-                call increase_lm_damping(mu, rejection_multiplier)
-                outcome%status = proposal_status()
-                if( consecutive_rejections >= LM_MAX_CONSECUTIVE_REJECTIONS ) exit
-                cycle
-            endif
-            trial_total = trial_f
-            if( problem%penalty(.true., penalty, penalty_g, penalty_curv) ) trial_total = trial_f + penalty
-            actual = total_f - trial_total
-            ratio  = actual/predicted
-            if( actual > 0._dp .and. ratio >= LM_MIN_ACCEPTANCE_RATIO )then
-                relative_reduction = actual/max(abs(total_f), LM_NUMERIC_FLOOR)
-                f    = trial_f
-                g    = trial_g
-                curv = trial_curv
-                if( problem%accept(ratio) )then
-                    call problem%eval(f, g, curv)
-                    outcome%nevals = outcome%nevals + 1
-                    if( .not. ieee_is_finite(f) .or. any(.not. ieee_is_finite(g)) .or. &
-                        &any(.not. ieee_is_finite(curv)) )then
-                        outcome%status = LM_INVALID_NUMERICS
+                self%total_f    = self%f
+                total_g    = self%g
+                total_curv = self%curv
+                if( problem%penalty(.false., penalty, penalty_g, penalty_curv) )then
+                    self%total_f    = self%f + penalty
+                    total_g    = self%g + penalty_g
+                    total_curv = self%curv + penalty_curv
+                    call lm_scale_system(total_g, total_curv, self%options%scale, mask, scaled_g, scaled_curv)
+                    if( .not. ieee_is_finite(self%total_f) .or. any(.not. ieee_is_finite(total_g)) .or. &
+                        &any(.not. ieee_is_finite(total_curv)) )then
+                        self%outcome%status = LM_INVALID_NUMERICS
                         exit
                     endif
                 endif
-                outcome%naccepted = outcome%naccepted + 1
-                consecutive_rejections = 0
-                if( ratio > LM_DAMPING_DECREASE_RATIO ) mu = max(mu/2._dp, epsilon(1._dp))
-                rejection_multiplier = LM_INITIAL_REJECTION_MULT
-                outcome%status = LM_ACCEPTED
-                ! stop after an accepted but negligible step or reduction
-                if( problem%negligible_step(step) .or. relative_reduction < options%accepted_tol )then
-                    outcome%converged = .true.
+                ! Keep any improvement already accepted when the solve stops.
+                if( sqrt(dot_product(scaled_g, scaled_g)) < self%options%stationary_tol )then
+                    self%outcome%status    = merge(LM_ACCEPTED, LM_NO_IMPROVEMENT, self%outcome%naccepted > 0)
+                    self%outcome%converged = .true.
                     exit
                 endif
-            else
-                call reject
-                if( consecutive_rejections >= LM_MAX_CONSECUTIVE_REJECTIONS ) exit
+                ! a coordinate the cost does not depend on (zero gradient and curvature) takes a zero step
+                do axis = 1, n
+                    if( scaled_g(axis) /= 0._dp .or. scaled_curv(axis,axis) /= 0._dp ) cycle
+                    scaled_curv(axis,:)    = 0._dp
+                    scaled_curv(:,axis)    = 0._dp
+                    scaled_curv(axis,axis) = 1._dp
+                end do
+                ! C + mu diag(d), d_i = max(C_ii, sqrt(eps) max|C|, eps**2): definite even where C is singular
+                curv_scale   = max(maxval(abs(scaled_curv)), LM_NUMERIC_FLOOR)
+                solve_matrix = scaled_curv
+                do axis = 1, n
+                    solve_matrix(axis,axis) = solve_matrix(axis,axis) + &
+                        &self%mu*max(scaled_curv(axis,axis), sqrt(epsilon(1._dp))*curv_scale, LM_NUMERIC_FLOOR)
+                end do
+                call spd_solve_rel(solve_matrix, -scaled_g, scaled_step, reliable)
+                if( .not. reliable )then
+                    ! More damping shrinks the step after an unreliable solve.
+                    call self%reject()
+                    if( self%phase == LM_DONE ) exit
+                    cycle
+                endif
+                self%step = self%options%scale*scaled_step
+                call problem%limit_step(self%step, bounded_step)
+                if( any(.not. ieee_is_finite(self%step)) )then
+                    self%outcome%status = merge(LM_ACCEPTED, LM_INVALID_NUMERICS, self%outcome%naccepted > 0)
+                    exit
+                endif
+                self%bounded_trial = self%bounded_trial .or. bounded_step
+                if( bounded_step ) self%outcome%nbound_hits = self%outcome%nbound_hits + 1
+                ! reduction predicted by the local quadratic model: -g^T d - 1/2 d^T C d
+                self%predicted = -dot_product(total_g, self%step) - 0.5_dp*dot_product(self%step, matmul(total_curv, self%step))
+                if( .not. ieee_is_finite(self%predicted) )then
+                    self%outcome%status = merge(LM_ACCEPTED, LM_INVALID_NUMERICS, self%outcome%naccepted > 0)
+                    exit
+                else if( self%predicted <= 0._dp )then
+                    call self%reject()
+                    if( self%phase == LM_DONE ) exit
+                    cycle
+                endif
+                ! stop unevaluated below what the objective resolves; the undamped step predicts more,
+                ! so this also ends a converged solve (a start kept with every proposal capped is not one)
+                if( self%predicted < self%options%predicted_tol*max(abs(self%total_f), LM_NUMERIC_FLOOR) )then
+                    self%outcome%status    = rejection_terminal_status(self%outcome%naccepted, self%bounded_trial)
+                    self%outcome%converged = self%outcome%status /= LM_BOUND_REJECTED
+                    exit
+                endif
+                self%outcome%nattempted = self%outcome%nattempted + 1
+                if( .not. problem%propose(self%step) )then
+                    ! an infeasible trial: more damping and a smaller step
+                    if( .not. bounded_step ) self%outcome%nbound_hits = self%outcome%nbound_hits + 1
+                    self%bounded_trial = .true.
+                    call self%reject()
+                    if( self%phase == LM_DONE ) exit
+                    cycle
+                endif
+                self%phase = LM_TRIAL
+                request = LM_TRIAL
+                return
+            end do
+        end associate
+        call self%finish()
+        request = LM_DONE
+    end function advance_lm
+
+    !> Supply the terms requested by advance. An acceptance callback that changes the
+    !! objective gets a separate refresh before the accepted-step stopping tests.
+    subroutine supply_lm( self, problem, f, g, curv )
+        class(lm_state),   intent(inout) :: self
+        class(lm_problem), intent(inout) :: problem
+        real(dp),          intent(in)    :: f, g(:), curv(:,:)
+        real(dp) :: penalty, trial_total, actual, ratio
+        logical  :: finite
+        if( self%phase /= LM_TRIAL .and. self%phase /= LM_REFRESH ) THROW_HARD('lm_state has no evaluation outstanding')
+        if( size(g) /= size(self%g) .or. any(shape(curv) /= shape(self%curv)) ) &
+            &THROW_HARD('lm_state evaluation terms differ in size')
+        finite = ieee_is_finite(f) .and. all(ieee_is_finite(g)) .and. all(ieee_is_finite(curv))
+        self%outcome%nevals = self%outcome%nevals + 1
+        if( self%phase == LM_TRIAL )then
+            self%phase = LM_RUNNING
+            self%outcome%ntrials = self%outcome%ntrials + 1
+            if( .not. finite )then
+                self%consecutive_rejections = self%consecutive_rejections + 1
+                call increase_lm_damping(self%mu, self%rejection_multiplier)
+                self%outcome%status = merge(LM_ACCEPTED, LM_INVALID_NUMERICS, self%outcome%naccepted > 0)
+                if( self%consecutive_rejections >= LM_MAX_CONSECUTIVE_REJECTIONS ) call self%finish()
+                return
             endif
-        end do
-        if( outcome%status == LM_ITERATION_LIMIT .and. outcome%naccepted == 0 .and. bounded_trial ) &
-            &outcome%status = LM_BOUND_REJECTED
-        outcome%f = f
+            trial_total = f
+            if( problem%penalty(.true., penalty, self%penalty_g, self%penalty_curv) ) trial_total = f + penalty
+            actual = self%total_f - trial_total
+            ratio  = actual/self%predicted
+            if( .not. (actual > 0._dp .and. ratio >= LM_MIN_ACCEPTANCE_RATIO) )then
+                call self%reject()
+                return
+            endif
+            self%relative_reduction = actual/max(abs(self%total_f), LM_NUMERIC_FLOOR)
+            self%f    = f
+            self%g    = g
+            self%curv = curv
+            if( ratio > LM_DAMPING_DECREASE_RATIO ) self%mu = max(self%mu/2._dp, epsilon(1._dp))
+            if( problem%accept(ratio) )then
+                self%phase = LM_REFRESH
+                return
+            endif
+        else
+            self%f    = f
+            self%g    = g
+            self%curv = curv
+            if( .not. finite )then
+                self%outcome%status = LM_INVALID_NUMERICS
+                call self%finish()
+                return
+            endif
+        endif
+        self%outcome%naccepted     = self%outcome%naccepted + 1
+        self%consecutive_rejections = 0
+        self%rejection_multiplier  = LM_INITIAL_REJECTION_MULT
+        self%outcome%status        = LM_ACCEPTED
+        self%phase                 = LM_RUNNING
+        if( problem%negligible_step(self%step) .or. self%relative_reduction < self%options%accepted_tol )then
+            self%outcome%converged = .true.
+            call self%finish()
+        endif
+    end subroutine supply_lm
 
-    contains
+    subroutine reject( self )
+        class(lm_state), intent(inout) :: self
+        self%consecutive_rejections = self%consecutive_rejections + 1
+        call increase_lm_damping(self%mu, self%rejection_multiplier)
+        if( self%consecutive_rejections >= LM_MAX_CONSECUTIVE_REJECTIONS )then
+            self%outcome%status = rejection_terminal_status(self%outcome%naccepted, self%bounded_trial)
+            call self%finish()
+        endif
+    end subroutine reject
 
-        !> a non-finite proposal (trial terms, step or prediction) is a rejection: the status describes the
-        !! returned point, accepted when a step was
-        pure integer function proposal_status()
-            proposal_status = merge(LM_ACCEPTED, LM_INVALID_NUMERICS, outcome%naccepted > 0)
-        end function proposal_status
-
-        !> one more consecutive rejection: more damping; at the limit, the terminal status
-        subroutine reject
-            consecutive_rejections = consecutive_rejections + 1
-            call increase_lm_damping(mu, rejection_multiplier)
-            if( consecutive_rejections >= LM_MAX_CONSECUTIVE_REJECTIONS ) &
-                &outcome%status = rejection_terminal_status(outcome%naccepted, bounded_trial)
-        end subroutine reject
-
-    end subroutine lm_solve
+    subroutine finish( self )
+        class(lm_state), intent(inout) :: self
+        if( self%outcome%status == LM_ITERATION_LIMIT .and. self%outcome%naccepted == 0 .and. self%bounded_trial ) &
+            &self%outcome%status = LM_BOUND_REJECTED
+        self%outcome%f = self%f
+        self%phase = LM_DONE
+    end subroutine finish
 
     !> The system in the scaled coordinates s_i x_i, masked: an inactive coordinate gets a zero gradient
     !! and a unit diagonal, so it takes a zero step

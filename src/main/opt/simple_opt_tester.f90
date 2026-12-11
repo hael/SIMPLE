@@ -12,7 +12,8 @@ use simple_opt_factory,            only: opt_factory
 use simple_opt_spec,               only: opt_spec
 use simple_pcg_solver,             only: pcg_operator, pcg_solver_options, pcg_solver_outcome, pcg_solve
 use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
-use simple_lm_solver,              only: lm_problem, lm_options, lm_outcome, lm_solve, LM_ACCEPTED, LM_INVALID_NUMERICS
+use simple_lm_solver,              only: lm_problem, lm_options, lm_outcome, lm_solve, lm_state, LM_DONE, LM_TRIAL, &
+    &LM_ACCEPTED, LM_INVALID_NUMERICS
 implicit none
 private
 public :: run_all_opt_tests
@@ -83,6 +84,7 @@ contains
         call test_lm_rank_deficient()
         call test_lm_null_coordinate()
         call test_lm_nonfinite_trial()
+        call test_lm_interleaved()
         call test_de_quadratic()
         call test_simplex_quadratic()
         call test_start_at_origin()
@@ -759,6 +761,51 @@ contains
         call assert_int(LM_ACCEPTED, outcome%status, 'L7: one accepted step at maxits keeps LM_ACCEPTED')
         call assert_false(outcome%converged, 'L7: one accepted step at maxits is not convergence')
     end subroutine test_lm_nonfinite_trial
+
+    ! Two lanes of one evaluator batch finish at different iterations. Both start at
+    ! x=0 on (x-2)**2, using curvature 4 instead of 2, so their damped steps are known.
+    subroutine test_lm_interleaved()
+        type(clip_only_problem) :: lane(2)
+        type(lm_state)          :: state(2)
+        type(lm_options)        :: options
+        real(dp)                :: f, g(2), curv(2,2), x1, x2
+        integer                 :: i, request
+        write(*,'(A)') 'test_lm_interleaved'
+        options%scale  = [1._dp, 1._dp]
+        options%active = [.true., .true.]
+        do i = 1, 2
+            lane(i)%over_curv = .true.
+            options%maxits = i
+            call lane(i)%eval(f, g, curv)
+            call state(i)%begin(options, f, g, curv)
+            request = state(i)%advance(lane(i))
+            call assert_int(LM_TRIAL, request, 'first trial requested')
+            request = state(i)%advance(lane(i))
+            call assert_int(LM_TRIAL, request, 'pending trial can be polled')
+            call assert_int(1, state(i)%outcome%nattempted, 'polling preserves the proposal')
+        enddo
+        ! Answer in reverse order and finish the longer lane while the first is pending.
+        do i = 2, 1, -1
+            do
+                call lane(i)%eval(f, g, curv)
+                call state(i)%supply(lane(i), f, g, curv)
+                request = state(i)%advance(lane(i))
+                if( request == LM_DONE ) exit
+                call assert_int(LM_TRIAL, request, 'an unchanged accepted point needs only trial evaluations')
+            enddo
+            call assert_int(LM_ACCEPTED, state(i)%outcome%status, 'each lane accepts')
+            call assert_int(i, state(i)%outcome%nevals, 'each lane counts only its own trials')
+        enddo
+        x1 = 1._dp/(1._dp + 1.e-3_dp)
+        x2 = x1 + (2._dp-x1)/(2._dp*(1._dp + 0.5e-3_dp))
+        call assert_true(abs(lane(1)%x(1)-x1) < 1.e-12_dp, 'one-step lane at analytical endpoint')
+        call assert_true(abs(lane(2)%x(1)-x2) < 1.e-12_dp, 'two-step lane at analytical endpoint')
+        call state(1)%begin(options, ieee_value(1._dp, ieee_quiet_nan), g, curv)
+        request = state(1)%advance(lane(1))
+        call assert_int(LM_DONE, request, 'invalid seed requests no work')
+        call assert_int(LM_INVALID_NUMERICS, state(1)%outcome%status, 'reused state reports its new seed')
+        call assert_int(0, state(1)%outcome%nevals, 'reused state resets counters')
+    end subroutine test_lm_interleaved
 
     subroutine clip_only_eval( self, f, g, curv )
         class(clip_only_problem), intent(inout) :: self
