@@ -84,6 +84,24 @@ The final summation alone reproduced the iteration-10 stop split. The probe supp
 
 With accurate summation both reductions clear the fixed 3e-5 continuation threshold. This checks a single decision at fixed poses. All 20 stage comparisons reproduced byte for byte on the M2 Ultra.
 
+### Packed CPU loss with batched Metal derivatives
+
+**Keep Euclidean Cartesian pose refinement on the CPU for this workload.** On the M2 Ultra the mixed route took longer in all six alternating process pairs. The paired median slowdown was 31.7% (range 26.5–33.9%). Defer the Euclidean calculator port until a different implementation beats the packed CPU in this same inclusive window. [Review patch for the loss-only pass](continuous_pose_packed_loss.patch)
+
+The prototype uses the packed calculator's coordinates, phase and whitening, gathers only the interpolated value, and sums float32 residual powers in the original 64-pixel blocks. At the four saved seed-9 poses it reproduced the recorded CPU loss bits. Including the DC shell also reproduced the full packed loss and all shell bytes. With the original LM thresholds, the 576-transaction replay reproduced the previous full-CPU-loss control, including the gain-40 cases and the noisy shift-prior cases. The 288 Euclidean transactions exercised the prototype. The other 288 exercised the existing CC control.
+
+| Median time per 320 particles | Packed CPU | CPU loss + Metal derivatives |
+| --- | ---: | ---: |
+| Calculator and reference setup, both halves | 591 ms | 730 ms |
+| Particle staging, two batches | 8 ms | 12 ms |
+| Seed and LM solve | 168 ms including shell handoff | 211 ms |
+| Returned-pose CPU pass and sigma2 handoff | Included above | 55 ms |
+| **Total, including teardown** | **767 ms** | **1,008 ms** |
+
+SIMPLE `cbc2aa800` and mlx-fortran `f0c2ac2` used four host threads, box 160 padded to 320, shells 2–62, two batches of 160 distinct noisy particles, unit CTF and unit shell variance. Each arm started in a fresh process with the same seeded toy inputs in host memory. Fixture generation and diagnostic file I/O were outside the clock. The packed CPU ran its production optimizer and reused the accepted or retained shell vector. The mixed route prepared both reference representations, used a full packed CPU seed, and overlapped batched fused Metal gradient and curvature evaluations with CPU scalar losses. The primary thread joined the remaining CPU work after readback. Both arms passed each returned shell vector to `sigma_from_shell_residual`.
+
+The stock CPU executable independently reproduced the loss bits at all 623 mixed trial evaluations and all 320 returned poses, including every returned shell byte. Both arms accepted the same 319 particles and retained the seed for the remaining particle. Maximum paired endpoint differences were 8.91e-8 radians and 9.70e-7 pixels. These timings cover the synthetic Euclidean pose stage. Real-data iteration timing and CUDA qualification remain open.
+
 ## Production phases and exits
 
 | Phase | Change and owner | Exit |

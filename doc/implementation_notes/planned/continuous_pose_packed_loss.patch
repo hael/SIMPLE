@@ -1,0 +1,210 @@
+diff --git a/src/main/interp/simple_cartesian_fourier.f90 b/src/main/interp/simple_cartesian_fourier.f90
+--- a/src/main/interp/simple_cartesian_fourier.f90
++++ b/src/main/interp/simple_cartesian_fourier.f90
+@@ -8,7 +8,7 @@
+ public :: center_embed_real3d, center_crop_real3d
+ public :: extract_native_fourier_plane
+ public :: gather_packed_window, gather_packed_window_grad, gather_packed_bspline3_window_grad
+-public :: gather_packed_bspline3_window_grad_n
++public :: gather_packed_bspline3_window_grad_n, gather_packed_bspline3_values
+ public :: bspline3_stencil_envelope_1d
+ 
+ contains
+@@ -163,6 +163,21 @@
+         end do
+     end subroutine gather_packed_bspline3_window_grad_n
+ 
++    pure subroutine gather_packed_bspline3_values(cmat, wrap_lower, wrap, n, lx, ly, lz, value, inside)
++        complex, intent(in) :: cmat(:,:,:)
++        integer, intent(in) :: wrap_lower, n, wrap(wrap_lower:)
++        real, intent(in) :: lx(n), ly(n), lz(n)
++        complex, intent(out) :: value(n)
++        logical, intent(out) :: inside
++        logical :: ok
++        integer :: j
++        inside = .true.
++        do j = 1,n
++            call bspline3_gather(cmat, wrap_lower, wrap, [lx(j),ly(j),lz(j)], value(j), inside=ok)
++            inside = inside .and. ok
++        end do
++    end subroutine
++
+     !> The same gather at one point, for the per-pixel kernels (the double kernel, the testers' reference)
+     pure subroutine gather_packed_bspline3_window_grad( cmat, wrap_lower, wrap, loc, value, dvalue_dloc, inside )
+         complex, intent(in)  :: cmat(:,:,:)
+@@ -181,7 +196,8 @@
+         integer, intent(in)  :: wrap_lower
+         integer, intent(in)  :: wrap(wrap_lower:)
+         real,    intent(in)  :: loc(3)
+-        complex, intent(out) :: value, dvalue_dloc(3)
++        complex, intent(out) :: value
++        complex, optional, intent(out) :: dvalue_dloc(3)
+         logical, intent(out) :: inside
+         complex :: f(3), anchor, fx, fdx, fy(3), fdy(3), fxdy(3)
+         real    :: t(3), wx(3), wy(3), wz(3), dx(3), dy(3), dz(3)
+@@ -190,7 +206,7 @@
+         i0     = nint(loc) - 1
+         inside = .not.(any(i0 < lbound(wrap,1)) .or. any(i0 + 2 > ubound(wrap,1)))
+         value       = cmplx(0.,0.)
+-        dvalue_dloc = cmplx(0.,0.)
++        if( present(dvalue_dloc) ) dvalue_dloc = cmplx(0.,0.)
+         if( .not. inside ) return
+         ! offset t in [-1/2,1/2] from the nearest point; taps at distances -1-t, -t and 1-t, whose
+         ! weights sum to one and whose derivatives in loc sum to zero for every t
+@@ -198,9 +214,9 @@
+         wx = [0.5*(t(1)-0.5)**2, 0.75-t(1)**2, 0.5*(t(1)+0.5)**2]
+         wy = [0.5*(t(2)-0.5)**2, 0.75-t(2)**2, 0.5*(t(2)+0.5)**2]
+         wz = [0.5*(t(3)-0.5)**2, 0.75-t(3)**2, 0.5*(t(3)+0.5)**2]
+-        dx = [t(1)-0.5, -2.*t(1), t(1)+0.5]
+-        dy = [t(2)-0.5, -2.*t(2), t(2)+0.5]
+-        dz = [t(3)-0.5, -2.*t(3), t(3)+0.5]
++        if( present(dvalue_dloc) ) dx = [t(1)-0.5, -2.*t(1), t(1)+0.5]
++        if( present(dvalue_dloc) ) dy = [t(2)-0.5, -2.*t(2), t(2)+0.5]
++        if( present(dvalue_dloc) ) dz = [t(3)-0.5, -2.*t(3), t(3)+0.5]
+         ! packed/Friedel indices per axis: a tap with h < 0 reads the conjugate at (-h,-k,-m)
+         ny = size(cmat,2)
+         nz = size(cmat,3)
+@@ -225,8 +241,8 @@
+         ! separable contraction: x, then y, then z
+         do dk = 1, 3
+             fy(dk)   = cmplx(0.,0.)
+-            fdy(dk)  = cmplx(0.,0.)
+-            fxdy(dk) = cmplx(0.,0.)
++            if( present(dvalue_dloc) ) fdy(dk)  = cmplx(0.,0.)
++            if( present(dvalue_dloc) ) fxdy(dk) = cmplx(0.,0.)
+             do dj = 1, 3
+                 if( l_run )then
+                     f = cmat(ph(1):ph(3),pk(dj),pm(dk))
+@@ -241,16 +257,16 @@
+                 endif
+                 f   = f - anchor
+                 fx  = wx(1)*f(1) + wx(2)*f(2) + wx(3)*f(3)
+-                fdx = dx(1)*f(1) + dx(2)*f(2) + dx(3)*f(3)
++                if( present(dvalue_dloc) ) fdx = dx(1)*f(1) + dx(2)*f(2) + dx(3)*f(3)
+                 fy(dk)   = fy(dk)   + wy(dj)*fx
+-                fdy(dk)  = fdy(dk)  + dy(dj)*fx
+-                fxdy(dk) = fxdy(dk) + wy(dj)*fdx
++                if( present(dvalue_dloc) ) fdy(dk)  = fdy(dk)  + dy(dj)*fx
++                if( present(dvalue_dloc) ) fxdy(dk) = fxdy(dk) + wy(dj)*fdx
+             end do
+         end do
+         value          = anchor + (wz(1)*fy(1) + wz(2)*fy(2) + wz(3)*fy(3))
+-        dvalue_dloc(1) = wz(1)*fxdy(1) + wz(2)*fxdy(2) + wz(3)*fxdy(3)
+-        dvalue_dloc(2) = wz(1)*fdy(1)  + wz(2)*fdy(2)  + wz(3)*fdy(3)
+-        dvalue_dloc(3) = dz(1)*fy(1)   + dz(2)*fy(2)   + dz(3)*fy(3)
++        if( present(dvalue_dloc) ) dvalue_dloc(1) = wz(1)*fxdy(1) + wz(2)*fxdy(2) + wz(3)*fxdy(3)
++        if( present(dvalue_dloc) ) dvalue_dloc(2) = wz(1)*fdy(1)  + wz(2)*fdy(2)  + wz(3)*fdy(3)
++        if( present(dvalue_dloc) ) dvalue_dloc(3) = dz(1)*fy(1)   + dz(2)*fy(2)   + dz(3)*fy(3)
+     end subroutine bspline3_gather
+ 
+     !> Real-space response along one axis of a box of n of the quadratic B-spline stencil at
+diff --git a/src/main/cftc/simple_cartft_calc.f90 b/src/main/cftc/simple_cartft_calc.f90
+--- a/src/main/cftc/simple_cartft_calc.f90
++++ b/src/main/cftc/simple_cartft_calc.f90
+@@ -13,10 +13,10 @@
+ use simple_ctf,                    only: ctf
+ use simple_gridding,               only: kb_stencil_envelope_1d
+ use simple_cartesian_fourier,      only: center_embed_real3d, gather_packed_bspline3_window_grad, &
+-    &gather_packed_bspline3_window_grad_n, bspline3_stencil_envelope_1d
++    &gather_packed_bspline3_window_grad_n, gather_packed_bspline3_values, bspline3_stencil_envelope_1d
+ implicit none
+ private
+-public :: cartft_calc
++public :: cartft_calc, cartft_euclid_loss
+ public :: run_all_cartft_calc_tests
+ 
+ #include "simple_local_flags.inc"
+@@ -1017,6 +1017,93 @@
+         end associate
+     end subroutine pose_normal_terms_sp
+ 
++    !> Euclidean scalar on the packed pass's blocks, optionally returning the raw shell powers.
++    subroutine cartft_euclid_loss(self, state, iseven, iptcl, rotmat, shift, objective, shell_residual)
++        class(cartft_calc), intent(in) :: self
++        integer, intent(in) :: state, iptcl
++        logical, intent(in) :: iseven
++        real(dp), intent(in) :: rotmat(3,3), shift(2)
++        real(dp), intent(out) :: objective
++        real(dp), optional, intent(out) :: shell_residual(self%ptcls(iptcl)%kfromto(1):)
++        complex(dp) :: eh(0:self%ptcls(iptcl)%kfromto(2)), ek(-self%ptcls(iptcl)%kfromto(2):self%ptcls(iptcl)%kfromto(2))
++        complex :: val(CART_POSE_BLOCK), wp(CART_POSE_BLOCK)
++        real :: lx(CART_POSE_BLOCK), ly(CART_POSE_BLOCK), lz(CART_POSE_BLOCK), r2(CART_POSE_BLOCK), partial
++        real(dp) :: row1(3), row2(3), loc(3), dc_residual, prediction_power, cross_real
++        integer :: first, last, n, c, j, h, k, shell, ihalf
++        logical :: inside
++        call self%check_eval_args(state, iseven, iptcl)
++        ihalf = self%ref_index(iseven)
++        associate(p => self%ptcls(iptcl), cmat => self%refs(ihalf,state)%cmat)
++            if( p%objfun /= OBJFUN_EUCLID ) THROW_HARD('cartft_euclid_loss requires a Euclidean slot')
++            call self%shift_phase_tables(shift, eh, ek)
++            row1 = real(self%padf,dp)*rotmat(1,:)
++            row2 = real(self%padf,dp)*rotmat(2,:)
++            objective = 0._dp
++            if( present(shell_residual) ) shell_residual = 0._dp
++            do first = 1,p%tab_n,CART_POSE_BLOCK
++                last = min(first+CART_POSE_BLOCK-1,p%tab_n)
++                n = last-first+1
++                do c = 1,n
++                    j = first+c-1
++                    h = p%tab_h(j)
++                    k = p%tab_k(j)
++                    loc = real(h,dp)*row1 + real(k,dp)*row2
++                    lx(c) = real(loc(1))
++                    ly(c) = real(loc(2))
++                    lz(c) = real(loc(3))
++                    wp(c) = cmplx(eh(h)*ek(k),kind=sp)*p%tab_transfer(j)
++                end do
++                call gather_packed_bspline3_values(cmat, lbound(self%wrap,1), self%wrap, n, lx, ly, lz, val, inside)
++                if( .not. inside ) THROW_HARD('cartft_calc gather location outside the wrap table')
++                call euclid_loss_pass(n, val, wp, p%tab_observed(first:last), r2, partial)
++                objective = objective + real(partial,dp)
++                if( present(shell_residual) )then
++                    do c = 1,n
++                        shell = p%tab_shell(first+c-1)
++                        shell_residual(shell) = shell_residual(shell) + real(r2(c),dp)
++                    end do
++                endif
++            end do
++            objective = 2._dp*objective
++            if( present(shell_residual) ) shell_residual = 2._dp*shell_residual
++            if( p%kfromto(1) == 0 )then
++                prediction_power = 0._dp
++                cross_real = 0._dp
++                call add_dc_pixel(self, p, cmat, .true., objective, prediction_power, cross_real, dc_residual)
++                if( present(shell_residual) ) shell_residual(0) = shell_residual(0) + dc_residual
++            endif
++            if( p%power <= NUMERIC_FLOOR )then
++                objective = ieee_value(0._dp, ieee_quiet_nan)
++            else
++                objective = objective/p%power
++            endif
++        end associate
++    end subroutine
++
++    subroutine euclid_loss_pass(n, val, wp, observed, r2, partial)
++        integer, intent(in) :: n
++        complex, intent(in) :: val(n), wp(n), observed(n)
++        real, intent(out) :: r2(n)
++        real, intent(out) :: partial
++        real :: vr, vi, wr, wi, mr, mi, rr, ri, so
++        integer :: c
++        so = 0.
++        !$omp simd private(vr,vi,wr,wi,mr,mi,rr,ri) reduction(+:so)
++        do c = 1,n
++            vr = real(val(c))
++            vi = aimag(val(c))
++            wr = real(wp(c))
++            wi = aimag(wp(c))
++            mr = wr*vr - wi*vi
++            mi = wr*vi + wi*vr
++            rr = mr - real(observed(c))
++            ri = mi - aimag(observed(c))
++            r2(c) = rr*rr + ri*ri
++            so = so + r2(c)
++        end do
++        partial = so
++    end subroutine
++
+     !> One arithmetic pass of pose_normal_terms_sp over n gathered pixels: the model M = wp V, the residual r = M - X,
+     !! the Jacobians J_a = wp (dV x loc); s += the float32 partials of |r|^2, Re(conj(J_a) r) and f Im(conj(X) M),
+     !! the 15 distinct Gauss-Newton entries, |f|^2 |M|^2 and |f|^2 Re(conj(X) M); r2 = |r|^2 per pixel
