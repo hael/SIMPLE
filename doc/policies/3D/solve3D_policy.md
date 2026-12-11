@@ -1044,6 +1044,12 @@ check. For particle stage 1, all random starts and their selection share one
 timing. `BENCH/SOLVE3D_BENCH.txt` lists the particle stages that ran and their
 total. Add-on registration and final reconstruction have separate benchmark entries.
 
+`scripts/tools/calc_avg_exec_time.pl` summarises the logs of repeated runs, for
+example `SOLVE3D_OUTPUT_RESTART*`: the mean and population standard deviation of
+each log's closing `**** Execution time` line and of its highest `>>> ITERATION`
+number. That number includes the missing-update or final assignment pass of
+section 9, which is one `refine3D` iteration.
+
 Each iteration writes one display per state, `recvol_stateSS_iterNNN_pproc`. By default
 each iteration removes the previous display. The `_lp` companion belongs to standalone postprocessing.
 
