@@ -71,6 +71,7 @@ product precision rather than assuming it from the environment.
 ```bash
 T="$B/bin/simple_test_exec"
 run pcg-required "$T" test=gpu_route suite=pcg_reconstruction mlx=yes
+run pcg-auto     "$T" test=gpu_route suite=pcg_reconstruction mlx=auto
 run gpu-required "$T" test=gpu_route mlx=yes
 run gpu-auto     "$T" test=gpu_route mlx=auto
 run polar        "$T" test=lib_polar_matching
@@ -80,7 +81,9 @@ The focused test checks both half-maps used the GPU for the base solve and ML
 replay. It compares ten map products with CPU and prints `largest map relative
 L2 difference:`. The limit is **strictly below 6e-6**; Metal measured
 `1.8964e-6`, a reference, not a CUDA target. The full required suite also runs
-the polar device kernels. Report any CPU fallback in the separate auto run.
+the polar device kernels. In the updated auto phantom, check the production line for
+`PCG COMPUTE ROUTE GPU (mlx=auto)`, or record its CPU fallback and reason.
+Earlier versions of the PCG phantom always requested `mlx=yes`.
 
 ## 3. Report back, including failures
 

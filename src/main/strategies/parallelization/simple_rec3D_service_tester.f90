@@ -92,13 +92,14 @@ contains
         if( .not. allocated(device) )then
             write(*,'(A)') 'PCG GPU fixture: '//route%describe()
             call assert_false(route%refused(), 'the requested reconstruction GPU is available')
+            if( key == 'auto' ) call test_gpu_phantom(key, 'CPU')
             return
         endif
         call test_rec_device_operators(device)
         call test_manufactured_pcg(device)
         call device%kill()
         deallocate(device)
-        call test_gpu_phantom()
+        call test_gpu_phantom(key, 'GPU')
     end subroutine
 
     subroutine test_rec_cache()
@@ -195,7 +196,8 @@ contains
     end subroutine
 
     ! Both production routes reconstruct exactly the same CTF-corrupted observations and even/odd labels.
-    subroutine test_gpu_phantom()
+    subroutine test_gpu_phantom(key, expected_route)
+        character(len=*), intent(in) :: key, expected_route
         integer,           parameter :: NP       = 256
         real,              parameter :: MAP_RTOL = 6.e-6 ! about 3x the observed Metal relative L2 error
         character(len=12), parameter :: KEYS(*) = [character(len=12) :: 'mlx','maxits_rec','ml_reg','maxits_ml', &
@@ -215,19 +217,20 @@ contains
         args = [character(len=12) :: 'no','5','yes','2','euclid','no','none']
         call make_project('cpu',labels)
         call run_rec3D(.false.,KEYS,args)
-        call make_project('gpu',labels)
-        args(1) = 'yes'
+        call make_project(key,labels)
+        args(1) = key
         call run_rec3D(.false.,KEYS,args)
         allocate(img)
         call img%new([FLEX_PHANTOM_BOX,FLEX_PHANTOM_BOX,FLEX_PHANTOM_BOX],FLEX_PHANTOM_SMPD)
         worst = 0.
         do s=1,NSTATES
             call compare_to_truth(truth(s),state_map_fname(s,''),FLEX_PHANTOM_MSKDIAM,corr,f05,f0143,corr_lp=CORR_LP)
-            call assert_true(corr > 0.8, 'reconstruct3D on the GPU recovers the planted conformer')
-            call assert_true(diag_value(s,'even','compute_route',solve_kind='base') == 'GPU' .and. &
-                &diag_value(s,'odd','compute_route',solve_kind='base') == 'GPU', 'both base maps were solved on the GPU')
-            call assert_true(diag_value(s,'even','compute_route') == 'GPU' .and. diag_value(s,'odd','compute_route') == 'GPU', &
-                &'both regularized maps were solved on the GPU')
+            call assert_true(corr > 0.8, 'reconstruct3D with mlx='//key//' recovers the planted conformer')
+            call assert_true(diag_value(s,'even','compute_route',solve_kind='base') == expected_route .and. &
+                &diag_value(s,'odd','compute_route',solve_kind='base') == expected_route, &
+                &'mlx='//key//' solved both base maps on '//expected_route)
+            call assert_true(diag_value(s,'even','compute_route') == expected_route .and. &
+                &diag_value(s,'odd','compute_route') == expected_route, 'mlx='//key//' solved both regularized maps on '//expected_route)
             do i=1,size(PRODUCTS)
                 fname = state_map_fname(s,trim(PRODUCTS(i)))
                 call img%read(root//'/cpu/'//fname)
@@ -236,7 +239,7 @@ contains
                 actual = img%get_rmat()
                 rel = norm2(expected-actual)/max(tiny(1.), norm2(expected))
                 worst = max(worst,rel)
-                call assert_true(rel < MAP_RTOL, 'CPU and GPU agree on '//fname%to_char())
+                call assert_true(rel < MAP_RTOL, 'CPU and mlx='//key//' agree on '//fname%to_char())
             enddo
         enddo
         write(*,'(A,ES12.4)') 'largest map relative L2 difference: ', worst

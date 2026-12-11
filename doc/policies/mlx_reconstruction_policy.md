@@ -34,4 +34,6 @@ Each half's diagnostics records its actual compute route, pair scheduling and th
 `simple_test_exec test=gpu_route suite=pcg_reconstruction mlx=yes` requires GPU hardware.
 It checks cache bounds, FFT and operator parity, a manufactured PCG solution and production half-maps from two simulated conformers.
 On the M2 Ultra with Metal, the largest relative map L2 difference across ten outputs was `1.8964e-6`.
-The phantom acceptance limit is `6e-6`, about three times that measurement. CUDA reconstruction parity is unverified.
+The phantom acceptance limit is `6e-6`, about three times that measurement. The reported Blackwell run on the PCG commit measured `1.5717e-6` with the required GPU route. [Workstation handoff](../for_developers/guides/blackwell_test_handoff.md)
+
+The phantom forwards its requested `mlx` key to reconstruction and checks the recorded route for both halves of both states in the base solve and ML replay. On the M2 Ultra, `mlx=auto` selected Metal and reproduced the required route’s maximum error of `1.8964e-6`. With MLX compiled out, the same auto arm selected the CPU and all ten maps matched the CPU control exactly.
