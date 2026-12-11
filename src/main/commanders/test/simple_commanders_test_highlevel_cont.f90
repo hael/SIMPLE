@@ -1037,7 +1037,9 @@ contains
             if( status /= 0 ) THROW_HARD('Could not enter the NU consumer fixture')
             ! Pass the original project so preflight captures its stores before creating the run directory.
             call cl%set('prg',       'refine3D_local')
-            if( automsk == 'nu' ) call cl%set('automsk', automsk) ! density exercises the consumer default
+            ! A positive handoff consumes the producer's mask policy and its direct spherical FSC.
+            call cl%set('automsk',   automsk)
+            call cl%set('envfsc',    'no')
             call cl%set('projfile',  source_files(1))
             call cl%set('mkdir',     'yes')
             call cl%set('pgrp',      'c1')
@@ -1193,6 +1195,7 @@ contains
                 call cl%set('filt_mode', 'nonuniform')
                 call cl%set('ml_reg',    'yes')
                 call cl%set('automsk',   producer_automsk)
+                call cl%set('envfsc',    'no')
                 call cl%set('postprocess','yes')
             endif
             call cl%set('maxits',   1)
