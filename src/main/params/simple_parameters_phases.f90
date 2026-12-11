@@ -1073,9 +1073,9 @@ contains
         endif
         ! Continuous view proposals use one coarse bank per active state (nspace_sub = nspace).
         select case(trim(self%cont_view))
-            case('no','lbfgsb','lm')
+            case('no','lm')
             case DEFAULT
-                THROW_HARD('cont_view must be no, lbfgsb or lm')
+                THROW_HARD('cont_view must be no or lm')
         end select
         self%l_cont_view = trim(self%cont_view) /= 'no'
         if( self%l_cont_view )then

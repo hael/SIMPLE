@@ -210,7 +210,7 @@ contains
             view_lims(3,:)      = [1.-2., real(self%nrots)+2.]
             view_lims(4:5,1)    = -self%tilt_bound
             view_lims(4:5,2)    =  self%tilt_bound
-            call self%view_optimizer%new_joint_view(self%b_ptr, view_lims, self%p_ptr%maxits_sh, trim(self%p_ptr%cont_view))
+            call self%view_optimizer%new_joint_view(self%b_ptr, view_lims, self%p_ptr%maxits_sh)
         endif
         self%exists = .true.
     end subroutine new

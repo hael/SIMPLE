@@ -113,7 +113,7 @@ Preserve that split when refactoring.
   class-average final writes `_raw_lp` (measured state FSC resolution, stage LP as fallback).
 - For multi-state `solve3D` with `pgrp_start != pgrp`, keep the symmetry-axis
   search and symmetrization state-local.
-- Particle `refine3D refine=prob_neigh` with `cont_view=lm|lbfgsb` refines
+- Particle `refine3D refine=prob_neigh` with `cont_view=lm` refines
   candidates on each active state's B-spline half-map before drawing across states.
   The geometric and image-scored modes support multiple states. The solver uses
   one coarse grid (`nspace_sub=nspace`). The matcher commits the drawn basin's

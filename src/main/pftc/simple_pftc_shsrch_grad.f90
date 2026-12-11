@@ -266,18 +266,17 @@ contains
     end subroutine grad_shsrch_new_joint
 
     !> The joint mode with the drawn pose's view: (shift x, shift y, rotation index, tilt x,
-    !! tilt y) on the B-spline sections of build%pcont, raw Euclidean loss with the joint mode's shift prior; solver
-    !! 'lbfgsb' or 'lm' (cont_view). The caller sets the drawn reference (pcont%set_view_ref) before minimize_joint.
-    subroutine grad_shsrch_new_joint_view( self, build, lims, maxits, solver )
+    !! tilt y) on the B-spline sections of build%pcont, raw Euclidean loss with the joint mode's shift prior.
+    !! The caller sets the drawn reference (pcont%set_view_ref) before minimize_joint.
+    subroutine grad_shsrch_new_joint_view( self, build, lims, maxits )
         use simple_opt_factory, only: opt_factory
         class(pftc_shsrch_grad), intent(inout) :: self
         class(builder), target,  intent(in)    :: build
         real,                    intent(in)    :: lims(5,2)
         integer,                 intent(in)    :: maxits
-        character(len=*),        intent(in)    :: solver
         type(opt_factory) :: opt_fact
         call self%kill
-        self%solver = solver
+        self%solver = 'lm'
         self%b_ptr => build
         if( .not. allocated(self%b_ptr%pcont) ) THROW_HARD('the view mode requires the polar continuous calculator')
         if( .not. self%b_ptr%pftc%is_euclid_objfun() ) THROW_HARD('the view mode requires objfun=euclid')
@@ -288,14 +287,10 @@ contains
         self%opt_angle   = .false.
         self%search_mode = SHSRCH_JOINT_VIEW
         self%coarse_init = .false.
-        call self%ospec%specify(trim(self%solver), 5, ftol=1e-5, gtol=1e-5, factr=1.0d+7, pgtol=1.0d-5, limits=lims, &
-            &max_step=0.01, maxits=self%maxits)
+        call self%ospec%specify(trim(self%solver), 5, factr=1.0d+7, pgtol=1.0d-5, limits=lims, maxits=self%maxits)
         self%ospec%fdfcurvfun_8 => grad_shsrch_fdfcurvfun
         call opt_fact%new(self%ospec, self%opt_obj)
         self%factr0 = self%ospec%factr
-        self%ospec%costfun_8    => grad_shsrch_costfun
-        self%ospec%gcostfun_8   => grad_shsrch_gcostfun
-        self%ospec%fdfcostfun_8 => grad_shsrch_fdfcostfun
     end subroutine grad_shsrch_new_joint_view
 
     pure logical function does_opt_angle( self )
@@ -510,22 +505,20 @@ contains
     end subroutine joint_grad_at_angle
 
     !> The view mode's cost at vec = (shift x, shift y, rotation index, tilt x, tilt y): build%pcont's raw Euclidean
-    !! loss with the particle's shift prior, its gradient and optionally its Gauss-Newton matrix
+    !! loss with the particle's shift prior, its gradient and its Gauss-Newton matrix
     subroutine joint_view_terms( self, vec, cost, grad, curv )
         class(pftc_shsrch_grad), intent(inout) :: self
         real(dp),                intent(in)    :: vec(5)
         real(dp),                intent(out)   :: cost, grad(5)
-        real(dp), optional,      intent(out)   :: curv(5,5)
+        real(dp),                intent(out)   :: curv(5,5)
         call self%b_ptr%pcont%eval(self%particle, vec, cost, grad, curv)
         if( self%prior_w > 0.d0 )then
             ! Every state proposes increments from the same stored particle shift. Their squared length
             ! is independent of the in-plane frame, even when the image search seeded a nonzero increment.
             cost      = cost      + self%prior_w * sum(vec(1:2)**2)
             grad(1:2) = grad(1:2) + 2.d0 * self%prior_w * vec(1:2)
-            if( present(curv) )then
-                curv(1,1) = curv(1,1) + 2.d0 * self%prior_w
-                curv(2,2) = curv(2,2) + 2.d0 * self%prior_w
-            endif
+            curv(1,1) = curv(1,1) + 2.d0 * self%prior_w
+            curv(2,2) = curv(2,2) + 2.d0 * self%prior_w
         endif
     end subroutine joint_view_terms
 
@@ -550,16 +543,7 @@ contains
         select type(self)
             class is (pftc_shsrch_grad)
                 self%profile_objective_evals = self%profile_objective_evals + 1_int64
-                if( self%search_mode == SHSRCH_JOINT_VIEW )then
-                    block
-                        real(dp) :: view_grad(5)
-                        call joint_view_terms(self, vec(1:5), cost, view_grad)
-                    end block
-                    if( .not. self%joint_initial_cost_valid )then
-                        self%joint_initial_cost = cost
-                        self%joint_initial_cost_valid = .true.
-                    endif
-                else if( self%search_mode == SHSRCH_JOINT )then
+                if( self%search_mode == SHSRCH_JOINT )then
                     block
                         real(dp) :: joint_grad(3)
                         call joint_grad_at_angle(self, vec(1:3), cost, joint_grad)
@@ -587,9 +571,7 @@ contains
         select type(self)
             class is (pftc_shsrch_grad)
                 self%profile_gradient_evals = self%profile_gradient_evals + 1_int64
-                if( self%search_mode == SHSRCH_JOINT_VIEW )then
-                    call joint_view_terms(self, vec(1:5), joint_loss, grad(1:5))
-                else if( self%search_mode == SHSRCH_JOINT )then
+                if( self%search_mode == SHSRCH_JOINT )then
                     call joint_grad_at_angle(self, vec(1:3), joint_loss, joint_grad)
                     grad = joint_grad
                 else
@@ -619,13 +601,7 @@ contains
             class is (pftc_shsrch_grad)
                 self%profile_objective_evals = self%profile_objective_evals + 1_int64
                 self%profile_gradient_evals  = self%profile_gradient_evals  + 1_int64
-                if( self%search_mode == SHSRCH_JOINT_VIEW )then
-                    call joint_view_terms(self, vec(1:5), f, grad(1:5))
-                    if( .not. self%joint_initial_cost_valid )then
-                        self%joint_initial_cost = f
-                        self%joint_initial_cost_valid = .true.
-                    endif
-                else if( self%search_mode == SHSRCH_JOINT )then
+                if( self%search_mode == SHSRCH_JOINT )then
                     call joint_grad_at_angle(self, vec(1:3), f, joint_grad)
                     grad = joint_grad
                     if( .not. self%joint_initial_cost_valid )then

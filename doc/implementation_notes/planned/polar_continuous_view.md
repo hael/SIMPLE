@@ -1,5 +1,7 @@
 # Continuous view refinement on polar sections
 
+The solver comparison below records the original design. Current commands accept `cont_view=no|lm`. [Current solver and M2 results](continuous_pose_gpu.md)
+
 Status, 2026-11-17: planned. Base: `e94681175`. Depends on: the batch-capacity floor in
 `simple_matcher_memory.f90`, in the working tree (validated: no); LM in the optimizer factory,
 Phases 1-2 of `lm_optimizer.md` (validated: no). If accepted, replaces sections 6.2-6.5 of

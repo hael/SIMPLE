@@ -21,7 +21,7 @@ Use independent copies of the same particle project, half-maps and sigma2 input.
 | Image-scored | `prob_neigh_mode=state cont_view=no nspace=20000 nspace_sub=500` | `prob_neigh_mode=state cont_view=lm nspace=1000` |
 | Geometric | `prob_neigh_mode=geom cont_view=no nspace=20000 nspace_sub=500` | `prob_neigh_mode=geom cont_view=lm nspace=1000` |
 
-Both modes accept `cont_view=lbfgsb` as well. For continuous runs, the default is 1,000 directions per state and `nspace_sub` follows `nspace`. An explicit `nspace_sub` must match it. In `refine3D_states`, `pose_policy=global` selects `state` and `pose_policy=local` selects `geom`. Particle `solve3D` forwards the solver on eligible neighborhood stages from stage 6. Request at least six stages when benchmarking multi-state `solve3D`. Its default schedule ends at stage 5. The manifest records the solver and bank size for replay.
+For continuous runs, the default is 1,000 directions per state and `nspace_sub` follows `nspace`. An explicit `nspace_sub` must match it. In `refine3D_states`, `pose_policy=global` selects `state` and `pose_policy=local` selects `geom`. Particle `solve3D` forwards the solver on eligible neighborhood stages from stage 6. Request at least six stages when benchmarking multi-state `solve3D`. Its default schedule ends at stage 5. The manifest records the solver and bank size for replay.
 
 Read `match3D peak RSS (GiB)` and `match3D total time` from each worker's `BENCH/REFINE3D_BENCH_PART1.txt` (or the corresponding part number). The continuous records also report the number of view solves, sections per solve and Cartesian reference bytes. For a distributed run compare whole-run elapsed time and per-worker memory separately. See the [refine3D policy](../../policies/3D/refine3D_policy.md#continuous-view-refinement-on-polar-sections-cont_view).
 
@@ -40,7 +40,7 @@ Read `match3D peak RSS (GiB)` and `match3D total time` from each worker's `BENCH
 | 9. Single state | Both modes solve before sampling. The previous post-draw view route is retired. |
 | 10. Readout | Count draws in the refined mode state and grid flips from the exhaustive bank's best state. Distributed workers publish counts for the master to sum. BENCH reports the view pass separately from the shift search. |
 | 11. Workflows | `refine3D_states` supports local and global marches. `solve3D` forwards the key from stage 6 and uses the continuous state route for the final physical draw. Greedy catch-up restores its scheduled discrete bank. |
-| 12. Solvers | Measure both LM and L-BFGS-B on the same inputs, including sections and evaluations per solve. |
+| 12. Solvers | The planted comparison below measured both solvers. The five-parameter search now uses LM. The L-BFGS-B arm is reproducible at SIMPLE `f4976e714`. |
 
 The common shift prior required a change in `simple_pftc_shsrch_grad` outside the original file list. View candidates use the stored shift as their common prior centre. Shift and joint in-plane solves retain their own starting centres. The shared residual sigma2 bootstrap also needed an edit. It strips the inherited view key when constructing its `refine=sigma` child. The current manifest has a named schema with optional input records, so adding `cont_view` and `nspace` preserves existing manifests without a numeric version change. In the discrete local workflow, an explicit angular override now controls the fine geometric cone as well as the subspace prefilter.
 
@@ -81,18 +81,18 @@ These measurements describe local precision and memory starting at planted poses
 
 ### Remaining comparison
 
-Use a fresh directory per arm and seed. Run the base first at seed offsets 0 through 4 to freeze its median and standard deviation per metric. Run both H arms on the same offsets, alternating their order. Hold the thread count fixed within each profile. The 6VXX workflow sets one thread internally. The test front door applies `seed_offset` to the fixture and internal workflow seeds. For example, the LM arm at offset zero uses:
+Use a fresh directory per arm and seed. Run the base first at seed offsets 0 through 4 to freeze its median and standard deviation per metric. Run the LM arm on the same offsets. Hold the thread count fixed within each profile. The 6VXX workflow sets one thread internally. The test front door applies `seed_offset` to the fixture and internal workflow seeds. For example, the LM arm at offset zero uses:
 
 ```sh
 simple_test_exec test=multistate_workflows suite=states nthr=8 seed_offset=0 cont_view=lm
 simple_test_exec test=simulated_workflow suite=6vxx nthr=1 seed_offset=0 cont_view=lm
 ```
 
-Run each command in its own directory and substitute `no` and `lbfgsb` for the other arms. The M control uses the 2,500-direction state march. The S control uses the ordinary single-state stage schedule. Both continuous arms use 1,000 directions per state on the eligible stages.
+Run each command in its own directory and substitute `no` for the discrete control. The M control uses the 2,500-direction state march. The S control uses the ordinary single-state stage schedule. The LM runs use 1,000 directions per state on the eligible stages.
 
 | Profile | Pre-registered comparison |
 | --- | --- |
 | M, heterogeneous states | Record ARI, accuracy, largest population error and median rotation error. A lead passes every seed's workflow floors. Its median ARI and accuracy must each reach the control median minus one control SD. Improvement on either exceeds one control SD above the median. |
 | S, single-state 6VXX | Record map correlation and FSC 0.143. Both medians must lie within one control SD and the arm may miss at most as many seeds as the control. |
 
-The M command copies its BENCH reports beside `metrics.tsv` when a solver is explicitly selected. The S command keeps them in the solve3D execution directory. For every arm retain per-worker peak RSS, whole-iteration wall time, half-map FSC and populations. For continuous arms also retain view-pass wall and thread seconds, solves per particle, sections and evaluations per solve, the fraction of solves improving their seed, and grid flips where the bank supplies state scores. Record machine load and repeat one M seed three times per solver to measure timing spread. Among qualifying solvers, use a difference greater than one control SD on the primary metric (M ARI or S FSC 0.143), then a median solve-time difference above twice its repeat spread. Otherwise retain both. A result on one architecture is a lead for that machine. Cross-architecture and real-data comparisons remain open.
+The M command copies its BENCH reports beside `metrics.tsv` when a solver is explicitly selected. The S command keeps them in the solve3D execution directory. For every arm retain per-worker peak RSS, whole-iteration wall time, half-map FSC and populations. For continuous arms also retain view-pass wall and thread seconds, solves per particle, sections and evaluations per solve, the fraction of solves improving their seed, and grid flips where the bank supplies state scores. Record machine load and repeat one M seed three times per arm to measure timing spread. The original solver-selection experiment can be replayed at `f4976e714`. The LM-versus-discrete quality floors above still apply. A result on one architecture is a lead for that machine. Cross-architecture and real-data comparisons remain open.

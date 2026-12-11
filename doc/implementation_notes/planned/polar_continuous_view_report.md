@@ -1,5 +1,7 @@
 # Continuous view refinement on polar sections: review report (Phases 0-2)
 
+The L-BFGS-B commands below reproduce the historical comparison on its recorded revision. Current continuous-view runs use `cont_view=lm`. [Current solver and M2 results](continuous_pose_gpu.md)
+
 Status, 2026-11-19: the run `polar_continuous_view` (arun, FWM-S116118, unattended) carried out Phases 0-2 of
 `polar_continuous_view.md` on base `7e88a551e`, under rulings R1-R4. Phase 3 (the PorF arms and the verdicts) is
 Hans's (R1); section 8 gives him the commands and the rule. The plan stays in `planned/`. Nothing is committed. The

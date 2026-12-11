@@ -156,7 +156,7 @@ Stage policy includes:
   "In-plane posterior insertion: removed from 3D"); every stage inserts each pose at its own angle with
   the table's pose weights
 
-Particle runs can set `cont_view=lm|lbfgsb` to benchmark the neighborhood
+Particle runs can set `cont_view=lm` to benchmark the neighborhood
 stages from stage 6 on a single coarse grid of `nspace` directions per state
 (default 1,000). The controller chooses the neighborhood mode from the stage
 schedule. The key requires a Euclidean particle search reaching stage 6.

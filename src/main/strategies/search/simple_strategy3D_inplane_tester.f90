@@ -534,12 +534,12 @@ contains
     !! 3 deg off the nearest of 1,000 cells, 17.3 deg in-plane and (1.4, -0.6) px, refined from the cell, its nearest grid
     !! rotation and a zero shift through the candidate solver and the matrix pose commit
     subroutine test_view_recovery()
-        character(len=6), parameter :: MODES(3) = [character(len=6) :: 'no', 'lbfgsb', 'lm']
+        character(len=6), parameter :: MODES(2) = [character(len=6) :: 'no', 'lm']
         integer        :: imode
-        real(dp)       :: view_err(3), total_err(3), dir_deg
+        real(dp)       :: view_err(size(MODES)), total_err(size(MODES)), dir_deg
         integer(int64) :: counts(3)
         write(*,'(A)') 'test_view_recovery'
-        do imode = 1, 3
+        do imode = 1, size(MODES)
             call recover(MODES(imode), view_err(imode), total_err(imode), counts, dir_deg)
             write(*,'(A,A6,A,F6.1,A,F8.4,A,F8.4,A,I0,A,I0,A,I0)') '  cont_view=', MODES(imode), ': tilt direction ', &
                 &dir_deg, ' deg, view error ', view_err(imode), ' deg, rotation error ', total_err(imode), &
@@ -547,8 +547,7 @@ contains
         enddo
         call assert_true(abs(view_err(1) - real(VIEW_OFF_DEG,dp)) <= VIEW_OFF_TOL_DEG, &
             &'cont_view=no keeps the 3 deg view offset of the drawn cell')
-        call assert_true(view_err(2) <= VIEW_FLOOR_DEG, 'cont_view=lbfgsb recovers the view to 0.25 deg')
-        call assert_true(view_err(3) <= VIEW_FLOOR_DEG, 'cont_view=lm recovers the view to 0.25 deg')
+        call assert_true(view_err(2) <= VIEW_FLOOR_DEG, 'cont_view=lm recovers the view to 0.25 deg')
         call del_file(VIEW_PHANTOM)
 
     contains

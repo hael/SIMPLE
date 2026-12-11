@@ -546,8 +546,8 @@ contains
 
         call cont_view%set_param('cont_view', 'multi', 'Continuous polar view solver', &
             &'Refine up to topk proposals per active state on polar sections in state or geometric neighborhood search. '//&
-            &'The coarse bank uses nspace directions (default 1000).(no|lbfgsb|lm){no}', &
-            &'', .false., 'no', choices=ui_choices([character(len=6) :: 'no', 'lbfgsb', 'lm']))
+            &'The coarse bank uses nspace directions (default 1000).(no|lm){no}', &
+            &'', .false., 'no', choices=ui_choices([character(len=2) :: 'no', 'lm']))
 
         call nspace%set_param(         'nspace',          'num',    'Number of projection directions', &
                                        'Number of projection directions used', &

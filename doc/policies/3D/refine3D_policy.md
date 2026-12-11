@@ -1336,8 +1336,9 @@ The downscaled particle cache is a 2D-only feature: `refine3D` rejects
 
 ### Continuous view refinement on polar sections (`cont_view`)
 
-Particle `refine3D refine=prob_neigh objfun=euclid` accepts `cont_view=lm` or
-`cont_view=lbfgsb` for any number of active states. The default is `no`.
+Particle `refine3D refine=prob_neigh objfun=euclid` accepts `cont_view=lm` for any
+number of active states. The default is `no`. Existing commands that selected
+`cont_view=lbfgsb` must select `cont_view=lm` to run this five-parameter search.
 The continuous search keeps a coarse bank of `nspace` directions per requested
 state (default 1,000). Each direction is its own subspace. An explicit
 `nspace_sub` must equal `nspace`. The bank size controls memory and angular

@@ -134,7 +134,7 @@ state (`STAGE2_NSPACE`), the direction cap of multi-state runs (rulings of
 directions (`STAGE2_NSPACE_SUB`). A `local_ang_bound` small enough to ask for
 more subspace directions than that is limited to the 2,500.
 
-With `cont_view=lm|lbfgsb`, the particle march uses one coarse grid of
+With `cont_view=lm`, the particle march uses one coarse grid of
 `nspace` directions per state (default 1,000). The local route uses
 geometric seeds. An explicit `local_ang_bound` sets the actual geometric cone
 in both discrete and continuous local runs. A sub-cell bound, including zero,

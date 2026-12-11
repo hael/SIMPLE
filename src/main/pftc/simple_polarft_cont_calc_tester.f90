@@ -78,18 +78,16 @@ contains
         call test_view_gradient_and_curvature(.true.)
         call test_threads()
         call test_fractional_view_seed()
-        call test_view_pipeline(1, 'geom', 'lm')
-        call test_view_pipeline(3, 'geom', 'lbfgsb')
-        call test_view_pipeline(3, 'state', 'lm')
+        call test_view_pipeline(1, 'geom')
+        call test_view_pipeline(3, 'geom')
+        call test_view_pipeline(3, 'state')
         call del_file(PHANTOM_FILE)
     end subroutine run_all_polarft_cont_calc_tests
 
     module subroutine run_view_fill_tests()
         call write_phantom()
-        call test_view_pipeline(3, 'state', 'lm')
-        call test_view_pipeline(3, 'state', 'lbfgsb')
-        call test_view_pipeline(3, 'geom', 'lm')
-        call test_view_pipeline(3, 'geom', 'lbfgsb')
+        call test_view_pipeline(3, 'state')
+        call test_view_pipeline(3, 'geom')
         call del_file(PHANTOM_FILE)
     end subroutine run_view_fill_tests
 
@@ -457,12 +455,11 @@ contains
         use simple_polarft_calc,     only: shift_ptcl2ref, shift_ref2ptcl
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
-        character(len=6),  parameter           :: SOLVERS(2) = ['lm    ','lbfgsb']
         type(polarft_cont_calc) :: pcont
         type(pftc_shsrch_grad)  :: opt
         real                    :: lims(5,2), cxy(3), coord, angle, xy(2)
         real(dp)                :: rref(3,3), xs(5), xr(5), f, g(5), initial, refined_coord
-        integer                 :: irot, isolver
+        integer                 :: irot
         logical                 :: valid, improved
         allocate(b,p)
         call build_fixture(b,p,pcont,LP_LOW,2)
@@ -479,48 +476,46 @@ contains
         lims(3,:) = [coord-2.,coord+2.]
         lims(4:5,1) = -0.2
         lims(4:5,2) = 0.2
-        do isolver = 1,2
-            call b%pcont%set_view_ref(1,.true.,rref)
-            call b%pcont%eval(1,xs,f,g)
-            call opt%new_joint_view(b,lims,20,trim(SOLVERS(isolver)))
-            call opt%set_indices(1,1)
-            cxy = opt%minimize_joint(irot,xy,sh_rot=.true.,rotind_frac=refined_coord, &
-                &evaluation_valid=valid,improved=improved,initial_cost_out=initial, &
-                &irot_in=nint(coord),xsol=xr,rotind_seed=coord)
-            call assert_true(abs(initial-f) < 1.d-5,'geometry solver evaluates the exact fractional seed, not its rounded cell')
-            call assert_true(valid,'fractional geometric seed yields a valid evaluated pose')
-            call assert_true(abs(refined_coord-real(coord,dp)) <= 2.d0,'geometry solver never rescans all in-plane angles')
-            if( valid )then
-                call b%pcont%eval(1,xr,f,g)
-                call assert_real(real(exp(-f)),cxy(1),1.e-4,'fractional view score is its returned B-spline point')
-                angle = real((xr(3)-1.d0)*real(b%pftc%get_dang(),dp))
-                call assert_true(norm2(cxy(2:3)-shift_ref2ptcl(real(xr(1:2)),angle)) < 1.e-4, &
-                    &'fractional view shift is converted at the returned angle')
-            endif
-            call opt%set_shift_prior(2.,1.)
-            call b%pcont%eval(1,xs,f,g)
-            cxy = opt%minimize_joint(irot,xy,sh_rot=.true.,rotind_frac=refined_coord, &
-                &evaluation_valid=valid,initial_cost_out=initial,irot_in=nint(coord),xsol=xr,rotind_seed=coord)
-            call assert_true(abs(initial-f-0.25d0*sum(xs(1:2)**2)) < 1.d-5, &
-                &'nonzero view seeds use the same stored-shift prior across states')
+        call b%pcont%set_view_ref(1,.true.,rref)
+        call b%pcont%eval(1,xs,f,g)
+        call opt%new_joint_view(b,lims,20)
+        call opt%set_indices(1,1)
+        cxy = opt%minimize_joint(irot,xy,sh_rot=.true.,rotind_frac=refined_coord, &
+            &evaluation_valid=valid,improved=improved,initial_cost_out=initial, &
+            &irot_in=nint(coord),xsol=xr,rotind_seed=coord)
+        call assert_true(abs(initial-f) < 1.d-5,'geometry solver evaluates the exact fractional seed, not its rounded cell')
+        call assert_true(valid,'fractional geometric seed yields a valid evaluated pose')
+        call assert_true(abs(refined_coord-real(coord,dp)) <= 2.d0,'geometry solver never rescans all in-plane angles')
+        if( valid )then
             call b%pcont%eval(1,xr,f,g)
-            call assert_real(real(exp(-f-0.25d0*sum(xr(1:2)**2))),cxy(1),1.e-4,'view score includes the same prior after solving')
-            call opt%kill
-        enddo
+            call assert_real(real(exp(-f)),cxy(1),1.e-4,'fractional view score is its returned B-spline point')
+            angle = real((xr(3)-1.d0)*real(b%pftc%get_dang(),dp))
+            call assert_true(norm2(cxy(2:3)-shift_ref2ptcl(real(xr(1:2)),angle)) < 1.e-4, &
+                &'fractional view shift is converted at the returned angle')
+        endif
+        call opt%set_shift_prior(2.,1.)
+        call b%pcont%eval(1,xs,f,g)
+        cxy = opt%minimize_joint(irot,xy,sh_rot=.true.,rotind_frac=refined_coord, &
+            &evaluation_valid=valid,initial_cost_out=initial,irot_in=nint(coord),xsol=xr,rotind_seed=coord)
+        call assert_true(abs(initial-f-0.25d0*sum(xs(1:2)**2)) < 1.d-5, &
+            &'nonzero view seeds use the same stored-shift prior across states')
+        call b%pcont%eval(1,xr,f,g)
+        call assert_real(real(exp(-f-0.25d0*sum(xr(1:2)**2))),cxy(1),1.e-4,'view score includes the same prior after solving')
+        call opt%kill
         call b%pcont%kill
         deallocate(b%pcont)
         call kill_fixture(b,pcont)
     end subroutine test_fractional_view_seed
 
     !> The production geometry pipeline: bounded solves, no bank scans, pose/section consistency and team/batch identity.
-    subroutine test_view_pipeline( nstates, mode, solver )
+    subroutine test_view_pipeline( nstates, mode )
         use simple_eul_prob_tab_neigh, only: eul_prob_tab_neigh
         use simple_strategy3D_prob,    only: strategy3D_prob
         use simple_strategy3D_srch,    only: strategy3D_spec, view_solve
         use simple_strategy3D_alloc,   only: prep_strategy3D, clean_strategy3D
         use simple_eul_prob_tab_utils, only: prob_insert_poses, prob_insert_cone, PROB_NEFF_NMIN
         integer,          intent(in) :: nstates
-        character(len=*), intent(in) :: mode, solver
+        character(len=*), intent(in) :: mode
         integer,                   parameter           :: NS = 20, K = 3, NTEAM = 4
         class(builder),            allocatable, target :: b
         class(parameters),         allocatable, target :: p
@@ -549,7 +544,7 @@ contains
         call set_truth_particle(b, b%pcont, rref)
         p%refine = 'prob_neigh'
         p%prob_neigh_mode = mode
-        p%cont_view = solver
+        p%cont_view = 'lm'
         ! Unit noise on this small phantom gives T near 6e-5. Cool the draw to select the planted state.
         if( nstates > 1 ) p%prob_beta = 1.e7
         p%l_cont_view = .true.
@@ -613,7 +608,7 @@ contains
             call assert_true(all(tab%assgn_map%istate>0),'discrete zero cone makes assignments')
             call tab%close_assignment
             call tab%kill
-            p%cont_view = solver
+            p%cont_view = 'lm'
             p%l_cont_view = .true.
         endif
         ! Particle-specific mirror cones retain their strict angular cutoff.

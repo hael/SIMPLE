@@ -300,9 +300,9 @@ contains
         class(string),              intent(in)    :: root
         integer,                    intent(in)    :: nthr
         type(test_gate),            intent(inout) :: gate
-        character(len=*),          parameter   :: RUN_DIRS(6) = [character(len=18) :: 'shared', 'distributed', &
-            &'lm_shared', 'lm_distributed', 'lbfgsb_shared', 'lbfgsb_distributed']
-        character(len=*),          parameter   :: SOLVERS(3) = [character(len=6) :: 'no', 'lm', 'lbfgsb']
+        character(len=*),          parameter   :: RUN_DIRS(4) = [character(len=18) :: 'shared', 'distributed', &
+            &'lm_shared', 'lm_distributed']
+        character(len=*),          parameter   :: SOLVERS(2) = [character(len=2) :: 'no', 'lm']
         class(commander_rec3D),    allocatable :: xrec
         class(commander_refine3D), allocatable :: xrefine
         class(sp_project),         allocatable :: baseline, result
