@@ -10,7 +10,7 @@ use, intrinsic :: iso_fortran_env, only: int64
 use simple_core_module_api,        only: dp, PI, ori, dm2euler, simple_exception
 use simple_cartft_calc,            only: cartft_calc
 use simple_type_defs,              only: OBJFUN_EUCLID
-use simple_defs_cartft,            only: CARTFT_LM_RELATIVE_TOL
+use simple_defs_cartft,            only: CARTFT_LM_RELATIVE_TOL, CARTFT_SEED_LOSS_FLOOR
 use simple_lm_solver,              only: lm_problem, lm_options, lm_outcome, lm_solve, LM_ACCEPTED, LM_NO_IMPROVEMENT, &
     &LM_NO_RELIABLE_UPDATE, LM_BOUND_REJECTED, LM_INVALID_NUMERICS, LM_ITERATION_LIMIT
 implicit none
@@ -424,6 +424,16 @@ contains
         self%npasses = self%npasses + 1
         if( .not. ieee_is_finite(self%objective_before) )then
             self%status = CARTFT_INVALID_NUMERICS
+            return
+        endif
+        ! Both objectives are normalized squared residuals. At a matched seed only
+        ! float32 roundoff remains, and the seed-centred prior has zero penalty.
+        if( self%objective_before >= 0._dp .and. self%objective_before <= CARTFT_SEED_LOSS_FLOOR )then
+            self%status = merge(CARTFT_NO_IMPROVEMENT, CARTFT_INVALID_NUMERICS, &
+                &all(ieee_is_finite(gradient)) .and. all(ieee_is_finite(hessian)))
+            self%objective_after = self%objective_before
+            self%stages(CARTFT_STAGE_JOINT) = cartft_stage(status=self%status, &
+                &objective_before=self%objective_before, objective_after=self%objective_before)
             return
         endif
         staged_rotmat   = rotmat

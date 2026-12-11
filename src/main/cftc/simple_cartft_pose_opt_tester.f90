@@ -764,6 +764,17 @@ contains
         call assert_true(opt%get_status() == CARTFT_NO_IMPROVEMENT, 'exact-pose transaction did not report finite no-improvement')
         call assert_true(all(rotation == fix%truth_rotation) .and. all(shift == fix%truth_shift), &
             &'non-improving transaction changed the input pose')
+        call opt%get_objectives(stage_before, stage_after)
+        call assert_true(stage_before >= 0._dp .and. stage_before <= CARTFT_SEED_LOSS_FLOOR .and. stage_after == stage_before, &
+            &'a matched CC seed retains its measured loss')
+        call assert_int(0, opt%stages(CARTFT_STAGE_JOINT)%niter, 'a matched CC seed stops before its first LM iteration')
+        call new_fixture(calc, volume, [2, SMALL_BOX/2 - 1], 1., OBJFUN_EUCLID, fix)
+        call opt%refine_pose(calc, 1, .true., 1, rotation, shift)
+        call opt%get_objectives(stage_before, stage_after)
+        call assert_true(stage_before >= 0._dp .and. stage_before <= CARTFT_SEED_LOSS_FLOOR .and. stage_after == stage_before, &
+            &'a matched Euclidean seed retains its measured loss')
+        call assert_true(opt%get_status() == CARTFT_NO_IMPROVEMENT .and. opt%npasses == 1 .and. &
+            &opt%stages(CARTFT_STAGE_JOINT)%niter == 0, 'a matched Euclidean seed uses only its seed evaluation')
         ! a slot that was never prepared
         call calc%new(1, SMALL_BOX, 1)
         call calc%set_ref(1, .true., volume)

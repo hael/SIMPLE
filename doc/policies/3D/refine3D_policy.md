@@ -1518,6 +1518,7 @@ increment and the cumulative guard, the prior terms, and the shell residual.
   slope stands in for the correlation, by which the plain `J^T J` of a
   normalized objective overstates the curvature. For `euclid` it corrects the
   over-step of a model brighter than the data.
+- **Matched transaction seed.** For either normalized Cartesian objective, a valid seed with loss between zero and `(2 × epsilon(float32))²` inclusive keeps its pose, shell residual and measured loss. The transaction reports no improvement after the seed evaluation, with zero LM trials. The shift and rotation priors are centered on that seed.
 - **Stopping.** A stage stops:
   - when an accepted step reduces the objective by less than `3e-5` of it
     (`CARTFT_LM_RELATIVE_TOL`, above the library's `1e-6` so that float32
