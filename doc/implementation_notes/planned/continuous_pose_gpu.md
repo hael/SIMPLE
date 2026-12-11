@@ -69,7 +69,20 @@ On the M2 Ultra, SIMPLE `b706cd601` supplied the host LM and packed CPU calculat
 
 On seed 9 the first trial pose was identical. Its normalized loss differed by 3.93e-8, and the next trial poses differed by 4.28e-6° and 1.78e-7 px. Both lanes capped iterations 1 and 2 and made the same acceptance and damping decisions through iteration 9. At iteration 10 both steps were uncapped, damping was 0.256, and both acceptance ratios passed (CPU 0.257589, Metal 0.256130). The CPU then rejected trial 11 and accepted trial 12, reproducing the 0.6012° and 0.03413 px endpoint gap.
 
-Evaluating both losses at the **same** accepted and trial poses reproduced the split. On seed 9, Metal minus CPU loss was −1.326e-7 at the accepted pose and +2.914e-8 at the trial. Exchanging the loss and derivative sources in full solves confirmed that the decision followed the loss source in all four combinations on both seeds. These fixtures localize the discrepancy to the measured loss reduction at a decision threshold. The contribution of reference preparation, interpolation and summation to that loss difference remains open.
+Evaluating both losses at the **same** accepted and trial poses reproduced the split. On seed 9, Metal minus CPU loss was −1.326e-7 at the accepted pose and +2.914e-8 at the trial. Exchanging the loss and derivative sources in full solves confirmed that the decision followed the loss source in all four combinations on both seeds.
+
+### Seed 9 loss at fixed poses
+
+Reference preparation produced the first numerical difference. At gain 40, 4,057 of the 32³ weighted input voxels differed before the FFT, after aligning the origins. The prepared Fourier banks differed by 3.58e-7 in relative L2. Even with the CPU bank supplied exactly, 77 of 88 interpolated values differed at accepted pose 9 and 75 at trial 10.
+
+The final summation alone reproduced the iteration-10 stop split. The probe supplied Metal successively with the CPU weighted volume, Fourier bank, interpolated values and per-pixel squared residuals. All four substitutions reproduced Metal’s original scalar loss exactly at the seed and trials 1, 9 and 10. In the last arm, all 88 summands, their multiplicities and the particle-power denominator agreed exactly. A separate control zeroed the summands and returned zero loss.
+
+| Iteration-10 relative reduction at the saved poses | CPU | Metal |
+| --- | ---: | ---: |
+| Each backend’s native sum | 3.0085824e-5 | 2.9915713e-5 |
+| Accurate host sum of each backend’s native float32 pixel powers | 3.0004062e-5 | 3.0025508e-5 |
+
+With accurate summation both reductions clear the fixed 3e-5 continuation threshold. This checks a single decision at fixed poses. All 20 stage comparisons reproduced byte for byte on the M2 Ultra.
 
 ## Production phases and exits
 
