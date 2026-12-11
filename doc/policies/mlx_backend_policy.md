@@ -21,9 +21,10 @@ the best few by searches in the map's cells. The fill has two routes, extensions
 | CPU (the default) | `eul_prob_fill_blocks` | `score_block_posterior`, blocks of 16 particles on the host's threads | `shiftrows_copies`, `shiftrows_joint_inpl_screen` on the host's threads | host's threads |
 | GPU | `eul_prob_fill_tiles` | the calculator's device, a tile of one half's particles at a time | the calculator's device, the tile's candidate pairs, their copies made there | host's threads, the next tile's device work beside the searches |
 
-Only the map path of the dense 3D table has a GPU form (shifts on, `shift_sigma > 0`). Everything else stays on the
+Only the map path of the dense 3D table has a GPU form (shifts on, `shift_sigma > 0`). Other matching paths stay on the
 CPU route under any key: the seeded path (`shift_sigma = 0`), the neighbourhood (`prob_neigh`) and 2D tables, the
-students' fills, `prob_post_diag`, the classic strategies, reconstruction. A step never mixes routes.
+students' fills, `prob_post_diag`, and the classic strategies. A matching step never mixes routes.
+The separate [MLX reconstruction policy](mlx_reconstruction_policy.md) describes the GPU route of the PCG master.
 
 The CPU route is the definition: the device's rows are float32-close to `score_block_posterior`'s, its draws use the
 host's keyed variates, and its joint in-plane screen reproduces `simple_polarft_shiftrows.f90` within the
@@ -105,7 +106,7 @@ The MLX code is apart from the CPU code, by objects:
   mlx-fortran whose guard admits the initial thread inside a parallel region (in the library since 2026-12-10).
   The parallel loops inside a tile call gather and pack only: no call of the library is made inside one.
 - *The factory* (`simple_pftc_device_factory.f90`) makes the device; it and the look at the node
-  (`src/main/mlx/simple_gpu_device.f90`) are the only files that test `USE_MLX`.
+  (`src/main/mlx/simple_gpu_device.f90`) are where the polar route tests `USE_MLX`.
 - *The device* (`src/main/pftc/mlx/`, compiled only with MLX): the resident state (`simple_pftc_device_mlx.f90`),
   the references (`_refs_mlx`), a tile (`_tile_mlx`), the rows' engine (`_rows_mlx`) and the joint in-plane screen's engine
   (`_joint_inpl_screen_mlx`). Device code imports the port, the general GPU classes, its class's constants and mlx-fortran,
@@ -123,9 +124,10 @@ The MLX code is apart from the CPU code, by objects:
 `USE_MLX` only in factories and the look, each with both branches; `use mlxf` only in device folders and the look;
 a device folder imported only inside it and by its class's factory; a device file importing only intrinsic modules,
 mlx-fortran, its class's port, the general GPU classes, its own folder, kinds and the error routine, and its own
-class's constants; a port importing kinds only; no name ending in `_mlx` outside device folders; no matrix product
-of the library in device code. In a build with MLX the fast gate also runs mlx-fortran's checker of handle
-lifetimes (`share/mlxf/check_consumer.py`) on the device files.
+class's constants. A port may import intrinsic modules or use an `only` list from `simple_defs` or another checked port.
+Host sources, ports and the node probe may neither use names ending in `_mlx` nor be named `*_mlx.f90`.
+Device code imports `mlxf` with an `only` list that excludes the library's matrix products. In a build with MLX
+the fast gate also runs mlx-fortran's checker of handle lifetimes (`share/mlxf/check_consumer.py`) on the device files.
 
 ## 5. The budget and what a part logs
 
@@ -158,7 +160,7 @@ count as particle terms, the maps' phases as reference terms.
 | --- | --- | --- |
 | `unit_pftc_align2D3D`, suites `polar device` and `fill tiles` | fast gate, every build | the device's lifecycle and contract on the stand-in (and the GPU where usable); one case of the tile fill on the stand-in against the block fill, byte for byte |
 | `mlx_seam` check; the checker of handle lifetimes | fast gate (the checker in builds with MLX) | section 4's rules |
-| `test=gpu_route mlx=auto` or `mlx=yes` | CTest platform entry `mlx`, registered only with `USE_MLX=ON` | the route's table, the traffic, the device on the GPU (rows; the joint in-plane screen's acceptance in suite `polar device joint inpl joint in-plane screen`), the node's look |
+| `test=gpu_route mlx=auto` or `mlx=yes` | CTest platform entry `mlx`, registered only with `USE_MLX=ON` | the route's table, the traffic, the device on the GPU (rows; the joint in-plane screen's acceptance in suite `polar device joint inpl screen`), the node's look |
 | `test=lib_polar_matching` | nightly library entry, every build | the stand-in's matrix (one, two, four states; capacities 1, 7, a half; one thread and a team) with the rows and the joint in-plane screen through the port, byte for byte; with a usable GPU the tile fill on it: repeatable, the same at one thread and a team, within the changed-draw rule and the width bound of the CPU fill |
 | `test=polar_matching_bench suite=mlx` | by hand | the dense and joint in-plane screen acceptance at the benchmark's sizes (1,000 and 2,500 directions, one, two and four states) |
 | `solve3D mlx=yes` on the real-data sets | by hand | every dense record on the GPU route, the memory rule in every record, the final resolution inside the CPU route's range (streptavidin's outcome is bimodal on both routes: a ten-seed range does not judge a rounding change) |

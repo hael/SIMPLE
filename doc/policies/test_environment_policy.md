@@ -33,7 +33,7 @@ labels.
 | `fast` | 15 area suites `unit_<area>` | every `compile_*.sh` build (unless `--exclude-tests`), before installation | unit tests of the library: hermetic, in-process, one thread, seconds |
 | `library` | 6 library suites `lib_<area>` and the PCG entries `rec3D_solve` and `rec3D_frac_update` | nightly | longer numerical tests on generated data: realistic sizes, minutes |
 | `highlevel` | 23 high-level gates | explicit CTest command only | long simulated pipelines and commander integrations, including independent molecular and nanoparticle suites |
-| `platform` | `forked_process` (with the test dispatcher's own tests), plus `gtk` (a GTK window, skipped without a display; registered with `USE_GTK`, the default), `mlx` (the GPU route on this node, `test=gpu_route`: the route's table, the traffic, the polar calculator's device with its rows and, in suite `polar device joint inpl screen`, its joint in-plane screen's acceptance, the node's look; registered with `USE_MLX`), `coarrays` when CMake finds the capability | by hand, nightly where the machine has the capability, and `coarrays` during `compile_coarrays.sh` | tests that need child processes, a launcher or a display; `coarrays` is the capability-gated two-image synchronization suite |
+| `platform` | `forked_process` (with the test dispatcher's own tests), plus `gtk` (a GTK window, skipped without a display; registered with `USE_GTK`, the default), `mlx` (`test=gpu_route` covers route selection, traffic, node probing, polar device rows, `polar device joint inpl screen` and `pcg_reconstruction`; registered with `USE_MLX`), `coarrays` when CMake finds the capability | by hand, nightly where the machine has the capability, and `coarrays` during `compile_coarrays.sh` | tests that need child processes, a launcher, a display or GPU hardware; `coarrays` is the capability-gated two-image synchronization suite |
 
 The fast tier is the build-time gate. Library and supported platform tests may
 run overnight; high-level tests run only when explicitly selected with CTest.
@@ -780,9 +780,10 @@ Before asking for a build:
 - `python3 scripts/simple_check.py mlx_seam` — the seam between host code and MLX code
   (`doc/policies/mlx_backend_policy.md`, section 4): `USE_MLX` tested only in factories and in the look at the
   node, `use mlxf` only in device folders and the look, a device folder imported only inside it and by its
-  class's factory, a device file importing no host class and no matrix product of the library, a port importing
-  kinds only, no `_mlx` name in host code. The fast gate runs it on every build, after checking that it still
-  finds its own planted cases.
+  class's factory, and a device file importing no host class or matrix product of the library. Ports may use
+  intrinsic modules and named imports from `simple_defs` or other checked ports. Host sources, ports and the
+  node probe may neither use names ending in `_mlx` nor be named `*_mlx.f90`. The fast gate runs this check
+  on every build after verifying that it catches its own planted cases.
 - `python3 scripts/simple_check.py comment_refs` — no comment of a Fortran source refers to another document
   (a `doc/` path, a `.md` name, a numbered decision, ruling, section or phase, a plan, a named policy or note,
   a review); strings and code are not read. The fast gate runs it on every build, after checking that it

@@ -2,12 +2,14 @@
 module simple_pcg_solver
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api,        only: dp, logfhandle, timer_int_kind, simple_exception
+use simple_pcg_workspace,          only: pcg_workspace, pcg_step_norms
 use simple_timer,                  only: clock_count, clock_seconds_since
 implicit none
 private
 #include "simple_local_flags.inc"
 
 public :: pcg_operator, pcg_solver_options, pcg_solver_outcome, pcg_solve
+public :: pcg_iterate
 public :: PCG_STOP_INDEFINITE, PCG_XTOL, PCG_RESID_REPLACE, PCG_RHO_FLOOR_FRAC, PCG_RHO_SAMPLED_FRAC
 
 character(len=*), parameter :: PCG_STOP_INDEFINITE  = 'indefinite'
@@ -82,6 +84,22 @@ type :: pcg_solver_outcome
     procedure :: kill => pcg_solver_outcome_kill
 end type pcg_solver_outcome
 
+type, extends(pcg_workspace) :: host_workspace
+    class(pcg_operator), pointer             :: op => null()
+    real,                contiguous, pointer :: b(:), x(:)
+    real,                allocatable         :: r(:), p(:), hp(:), z(:)
+  contains
+    procedure :: norms        => host_norms
+    procedure :: residual     => host_residual
+    procedure :: rescale      => host_rescale
+    procedure :: zero_start   => host_zero_start
+    procedure :: precondition => host_precondition
+    procedure :: first_direction => host_first_direction
+    procedure :: direction    => host_direction
+    procedure :: curvature    => host_curvature
+    procedure :: advance      => host_advance
+end type host_workspace
+
 abstract interface
     integer function pcg_size_i( self ) result(n)
         import :: pcg_operator
@@ -115,21 +133,36 @@ contains
     !! and Hp are allocated here. A cold retry, when requested, is permitted
     !! only for an indefinite warm attempt.
     subroutine pcg_solve( op, b, x, options, outcome )
-        class(pcg_operator),      intent(inout) :: op
-        real, contiguous,         intent(in)    :: b(:)
-        real, contiguous,         intent(inout) :: x(:)
+        class(pcg_operator), target,             intent(inout) :: op
+        real,                contiguous, target, intent(in)    :: b(:)
+        real,                contiguous, target, intent(inout) :: x(:)
+        type(pcg_solver_options),                intent(in)    :: options
+        type(pcg_solver_outcome),                intent(out)   :: outcome
+        type(host_workspace) :: work
+        integer              :: n
+        n = op%size()
+        if( n < 1 .or. size(b) /= n .or. size(x) /= n ) THROW_HARD('PCG vector size differs from the operator contract')
+        work%op => op
+        work%b  => b
+        work%x  => x
+        allocate(work%r(n), work%p(n), work%hp(n), work%z(n))
+        call pcg_iterate(work, options, outcome)
+    end subroutine pcg_solve
+
+    !> The scalar recurrence, stopping tests and diagnostics for host and device workspaces.
+    subroutine pcg_iterate(work, options, outcome)
+        class(pcg_workspace),     intent(inout) :: work
         type(pcg_solver_options), intent(in)    :: options
         type(pcg_solver_outcome), intent(out)   :: outcome
-        real, allocatable :: r(:), p(:), hp(:), z(:)
         real, allocatable :: rhist(:), xhist(:), mhist(:), thist(:)
         real(dp)                :: rho, rho_new, rho0, alpha, beta, pHp
         real(dp)                :: bnorm, rnorm, xnorm, dxnorm, mnorm, dxx, hnorm, bh
-        integer                 :: n, iter, n_done, m_done, attempt, max_attempts
-        logical                 :: l_warm, retry, stop_rtol, stop_xtol
+        integer                 :: iter, n_done, m_done, attempt, max_attempts
+        type(pcg_step_norms)    :: step
+        real(dp)                :: bb, xx, rr, hh
+        logical                 :: need_z, l_warm, retry, stop_rtol, stop_xtol
         integer(timer_int_kind) :: t_it
 
-        n = op%size()
-        if( n < 1 .or. size(b) /= n .or. size(x) /= n ) THROW_HARD('PCG vector size differs from the operator contract')
         if( options%maxits < 1 ) THROW_HARD('PCG maxits must be at least 1')
         if( .not. ieee_is_finite(options%rtol) .or. .not. ieee_is_finite(options%xtol) ) &
             &THROW_HARD('PCG stopping tolerances must be finite')
@@ -138,14 +171,14 @@ contains
         outcome%requested_maxits = options%maxits
         outcome%stop_reason = 'maxits'
         if( options%rtol <= 0.0 ) outcome%stop_reason = 'fixed_iterations'
-        allocate(r(n), p(n), hp(n), z(n))
         allocate(rhist(options%maxits), xhist(options%maxits), thist(options%maxits), source=0.0)
         allocate(mhist(options%maxits), source=-1.0)
 
-        bnorm = sqrt(op%dot(b,b))
+        call work%norms(bb, xx)
+        bnorm = sqrt(bb)
         if( bnorm <= 0.0_dp ) THROW_HARD('zero right-hand side; nothing to solve with PCG')
         outcome%rhs_norm   = real(bnorm)
-        outcome%start_norm = real(sqrt(op%dot(x,x)))
+        outcome%start_norm = real(sqrt(xx))
         l_warm = outcome%start_norm > 0.0
         max_attempts = merge(2, 1, options%cold_restart)
         n_done = 0
@@ -155,36 +188,26 @@ contains
 
         do attempt = 1, max_attempts
             retry = .false.
-            if( l_warm )then
-                call op%apply(x, hp)
-                call vec_bmh(n, b, hp, r)
-            else
-                hp = 0.0
-                r  = b
-            endif
-            rnorm = sqrt(op%dot(r,r))
+            call work%residual(l_warm, rr, hh, bh)
+            rnorm = sqrt(rr)
 
             if( attempt == 1 )then
                 outcome%initial_rel_residual = real(rnorm / bnorm)
-                hnorm = sqrt(op%dot(hp,hp))
-                bh = op%dot(b,hp)
+                hnorm = sqrt(hh)
                 outcome%start_corr  = real(bh / max(bnorm*hnorm, 1.0e-30_dp))
                 outcome%start_scale = real(bh / max(hnorm*hnorm, 1.0e-30_dp))
                 if( l_warm .and. options%rescale_start .and. &
                     &ieee_is_finite(real(outcome%start_scale,dp)) .and. outcome%start_scale > 0.0 )then
-                    x  = outcome%start_scale * x
-                    hp = outcome%start_scale * hp
-                    r  = b - hp
-                    rnorm = sqrt(op%dot(r,r))
-                    outcome%start_norm = real(sqrt(op%dot(x,x)))
+                    call work%rescale(outcome%start_scale, rr, xx)
+                    rnorm = sqrt(rr)
+                    outcome%start_norm = real(sqrt(xx))
                     outcome%initial_rel_residual = real(rnorm / bnorm)
                 endif
                 if( l_warm .and. options%start_max_rel_residual >= 0.0 .and. &
                     &outcome%initial_rel_residual > options%start_max_rel_residual )then
                     outcome%start_rejected = .true.
                     outcome%rejected_start_initial = outcome%initial_rel_residual
-                    x = 0.0
-                    r = b
+                    call work%zero_start()
                     rnorm = bnorm
                     l_warm = .false.
                     outcome%start_norm = 0.0
@@ -197,9 +220,8 @@ contains
                 endif
             endif
 
-            call op%precond(r, z)
-            call vec_copy(n, z, p)
-            rho  = op%dot(r,z)
+            rho = work%precondition()
+            call work%first_direction()
             rho0 = rho
             if( rho0 <= 0.0_dp ) THROW_HARD('non-positive initial dot(r,z); PCG preconditioner is not positive definite')
             n_done = 0
@@ -208,8 +230,7 @@ contains
 
             do iter = 1, options%maxits
                 if( options%record_history ) t_it = clock_count()
-                call op%apply(p, hp)
-                pHp = op%dot(p,hp)
+                pHp = work%curvature()
                 if( .not. ieee_is_finite(pHp) .or. pHp <= 0.0_dp )then
                     outcome%failure_curvature = pHp
                     outcome%failure_iteration = iter
@@ -217,7 +238,7 @@ contains
                         outcome%restart_trigger_curvature = pHp
                         outcome%restart_trigger_iteration = iter
                         outcome%cold_restart_used = .true.
-                        x = 0.0
+                        call work%zero_start()
                         l_warm = .false.
                         retry = .true.
                         write(logfhandle,'(A,A,ES11.3,A,I0,A)') '>>> ', trim(options%tag), real(pHp), &
@@ -230,16 +251,14 @@ contains
                 endif
 
                 alpha = rho / pHp
-                call vec_axpy(n, real(alpha), p, x)
-                call vec_aymx(n, real(alpha), hp, r)
-                if( mod(iter, options%residual_replace) == 0 )then
-                    call op%apply(x, hp)
-                    call vec_bmh(n, b, hp, r)
-                endif
+                need_z = (options%track_preconditioned_residual .and. options%mres_at_exit) .or. &
+                    &(options%rtol <= 0.0 .and. iter < options%maxits)
+                call work%advance(real(alpha), mod(iter, options%residual_replace) == 0, need_z, step)
+                rho_new = step%rz
                 n_done = iter
-                rnorm  = sqrt(op%dot(r,r))
-                xnorm  = sqrt(op%dot(x,x))
-                dxnorm = abs(alpha) * sqrt(op%dot(p,p))
+                rnorm  = sqrt(step%rr)
+                xnorm  = sqrt(step%xx)
+                dxnorm = abs(alpha) * sqrt(step%pp)
                 dxx    = dxnorm / max(xnorm, epsilon(1.0_dp))
                 rhist(iter) = real(rnorm / bnorm)
                 xhist(iter) = real(dxx)
@@ -256,8 +275,6 @@ contains
                     ! the exit iteration applies the preconditioner only for MRES
                     if( options%track_preconditioned_residual )then
                         if( options%mres_at_exit )then
-                            call op%precond(r, z)
-                            rho_new = op%dot(r,z)
                             mnorm = sqrt(abs(rho_new) / rho0)
                             mhist(iter) = real(mnorm)
                             m_done = iter
@@ -274,8 +291,7 @@ contains
                     exit
                 endif
 
-                call op%precond(r, z)
-                rho_new = op%dot(r,z)
+                if( .not. need_z ) rho_new = work%precondition()
                 if( options%track_preconditioned_residual )then
                     mnorm = sqrt(abs(rho_new) / rho0)
                     mhist(iter) = real(mnorm)
@@ -283,7 +299,7 @@ contains
                 endif
                 if( options%record_history ) thist(iter) = real(clock_seconds_since(t_it))
                 beta = rho_new / rho
-                call vec_zpbp(n, z, real(beta), p)
+                call work%direction(real(beta))
                 rho = rho_new
             end do
 
@@ -304,8 +320,105 @@ contains
             allocate(outcome%preconditioned_residual_history(n_done), source=mhist(1:n_done))
             allocate(outcome%iteration_seconds(n_done), source=thist(1:n_done))
         endif
-        deallocate(r, p, hp, z, rhist, xhist, mhist, thist)
-    end subroutine pcg_solve
+    end subroutine pcg_iterate
+
+    subroutine host_norms(self, bb, xx)
+        class(host_workspace), intent(inout) :: self
+        real(dp),              intent(out)   :: bb, xx
+        bb = self%op%dot(self%b, self%b)
+        xx = self%op%dot(self%x, self%x)
+    end subroutine
+
+    subroutine host_residual(self, warm, rr, hh, bh)
+        class(host_workspace), intent(inout) :: self
+        logical,               intent(in)    :: warm
+        real(dp),              intent(out)   :: rr, hh, bh
+        if( warm )then
+            call self%op%apply(self%x, self%hp)
+            call vec_bmh(size(self%b), self%b, self%hp, self%r)
+            hh = self%op%dot(self%hp, self%hp)
+            bh = self%op%dot(self%b, self%hp)
+        else
+            self%r = self%b
+            hh = 0.0_dp
+            bh = 0.0_dp
+        endif
+        rr = self%op%dot(self%r, self%r)
+    end subroutine
+
+    subroutine host_rescale(self, scale, rr, xx)
+        class(host_workspace), intent(inout) :: self
+        real,                  intent(in)    :: scale
+        real(dp),              intent(out)   :: rr, xx
+        self%x  = scale * self%x
+        self%hp = scale * self%hp
+        self%r  = self%b - self%hp
+        rr = self%op%dot(self%r, self%r)
+        xx = self%op%dot(self%x, self%x)
+    end subroutine
+
+    subroutine host_zero_start(self)
+        class(host_workspace), intent(inout) :: self
+        self%x = 0.0
+        self%r = self%b
+    end subroutine
+
+    function host_precondition(self) result(value)
+        class(host_workspace), intent(inout) :: self
+        real(dp) :: value
+        call self%op%precond(self%r, self%z)
+        value = self%op%dot(self%r, self%z)
+    end function
+
+    subroutine host_first_direction(self)
+        class(host_workspace), intent(inout) :: self
+        integer :: i, n
+        n = size(self%p)
+        !$omp parallel do if(n >= PCG_VEC_PAR_MIN) default(shared) private(i) schedule(static) proc_bind(close)
+        do i = 1, n
+            self%p(i) = self%z(i)
+        enddo
+        !$omp end parallel do
+    end subroutine
+
+    subroutine host_direction(self, beta)
+        class(host_workspace), intent(inout) :: self
+        real,                  intent(in)    :: beta
+        integer :: i, n
+        n = size(self%p)
+        !$omp parallel do if(n >= PCG_VEC_PAR_MIN) default(shared) private(i) schedule(static) proc_bind(close)
+        do i = 1, n
+            self%p(i) = self%z(i) + beta * self%p(i)
+        enddo
+        !$omp end parallel do
+    end subroutine
+
+    function host_curvature(self) result(value)
+        class(host_workspace), intent(inout) :: self
+        real(dp) :: value
+        call self%op%apply(self%p, self%hp)
+        value = self%op%dot(self%p, self%hp)
+    end function
+
+    subroutine host_advance(self, alpha, replace, need_z, norms)
+        class(host_workspace), intent(inout) :: self
+        real,                  intent(in)    :: alpha
+        logical,               intent(in)    :: replace, need_z
+        type(pcg_step_norms),  intent(out)   :: norms
+        integer :: n
+        n = size(self%b)
+        call vec_axpy(n, alpha, self%p, self%x)
+        call vec_aymx(n, alpha, self%hp, self%r)
+        if( replace )then
+            call self%op%apply(self%x, self%hp)
+            call vec_bmh(n, self%b, self%hp, self%r)
+        endif
+        norms%rr = self%op%dot(self%r, self%r)
+        norms%xx = self%op%dot(self%x, self%x)
+        norms%pp = self%op%dot(self%p, self%p)
+        norms%rz = 0.0_dp
+        if( need_z ) norms%rz = self%precondition()
+    end subroutine
 
     subroutine pcg_solver_outcome_kill( self )
         class(pcg_solver_outcome), intent(inout) :: self
@@ -369,18 +482,6 @@ contains
         !$omp end parallel do
     end subroutine vec_aymx
 
-    subroutine vec_zpbp( n, z, b, p )
-        integer, intent(in)    :: n
-        real,    intent(in)    :: z(n), b
-        real,    intent(inout) :: p(n)
-        integer :: i
-        !$omp parallel do if(n >= PCG_VEC_PAR_MIN) default(shared) private(i) schedule(static) proc_bind(close)
-        do i = 1, n
-            p(i) = z(i) + b * p(i)
-        end do
-        !$omp end parallel do
-    end subroutine vec_zpbp
-
     subroutine vec_bmh( n, b, h, r )
         integer, intent(in)  :: n
         real,    intent(in)  :: b(n), h(n)
@@ -392,17 +493,5 @@ contains
         end do
         !$omp end parallel do
     end subroutine vec_bmh
-
-    subroutine vec_copy( n, a, b )
-        integer, intent(in)  :: n
-        real,    intent(in)  :: a(n)
-        real,    intent(out) :: b(n)
-        integer :: i
-        !$omp parallel do if(n >= PCG_VEC_PAR_MIN) default(shared) private(i) schedule(static) proc_bind(close)
-        do i = 1, n
-            b(i) = a(i)
-        end do
-        !$omp end parallel do
-    end subroutine vec_copy
 
 end module simple_pcg_solver

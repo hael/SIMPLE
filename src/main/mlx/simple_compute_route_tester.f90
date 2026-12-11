@@ -5,7 +5,7 @@ use simple_gpu_device,    only: gpu_device
 use simple_test_utils,    only: assert_true, assert_false, assert_char
 implicit none
 private
-public :: run_all_compute_route_tests, run_all_gpu_node_tests, run_all_gpu_node_required_tests
+public :: run_all_compute_route_tests, test_gpu_node
 
 contains
 
@@ -14,16 +14,6 @@ contains
         call test_route_table()
         call test_fall_back_and_no_form()
     end subroutine run_all_compute_route_tests
-
-    !> this node under mlx=auto: the CPU route with its reason passes where no GPU can be used
-    subroutine run_all_gpu_node_tests()
-        call test_gpu_node('auto')
-    end subroutine run_all_gpu_node_tests
-
-    !> this node under mlx=yes: a node without a usable GPU fails
-    subroutine run_all_gpu_node_required_tests()
-        call test_gpu_node('yes')
-    end subroutine run_all_gpu_node_required_tests
 
     !> This node under the key: with a usable GPU the route is the GPU; without one, or in a build without MLX,
     !! mlx=auto is the CPU route and says why, and mlx=yes fails the test

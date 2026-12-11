@@ -3,6 +3,7 @@
 module simple_rec_lattice
 use simple_core_module_api,      only: cyci_1d, fdim, KBALPHA, KBWINSZ, kbinterpol, OSMPL_PAD_FAC, simple_exception
 use simple_image,                only: image
+use simple_defs_volume,          only: REC_DEPOSITION_FLOOR
 use simple_ftiter,               only: ftiter
 use simple_gridding,             only: kb_stencil_envelope_1d
 use simple_cartesian_fourier,    only: gather_packed_window
@@ -70,6 +71,7 @@ type :: rec_lattice
     procedure :: gather_cube
     procedure :: scatter_cube
     procedure :: fold_lattice_accum
+    procedure :: pack_half_accum
     procedure :: fold_half_accum
     procedure :: kill_lattice
 end type rec_lattice
@@ -271,13 +273,12 @@ contains
         class(rec_lattice), intent(in)    :: self
         real,               intent(inout) :: r(:,:,:)
         integer,            intent(in)    :: k
-        real, parameter :: EPS_D = 1.0e-8
         real    :: depval
         integer :: i, j
         do j = 1, self%boxpd
             do i = 1, self%boxpd
                 depval = self%dep1d(i) * self%dep1d(j) * self%dep1d(k)
-                if( abs(depval) > EPS_D )then
+                if( abs(depval) > REC_DEPOSITION_FLOOR )then
                     r(i,j,k) = r(i,j,k) / depval
                 else
                     r(i,j,k) = 0.0
@@ -630,23 +631,10 @@ contains
         real,                     allocatable :: z(:,:,:)
         complex(c_float_complex), pointer     :: cptr(:,:,:)
         real(c_float),            pointer     :: rptr(:,:,:)
-        integer :: h, k, m, pk, pm, n2, n3, o, j
+        integer :: k, o, j
         call wimg%get_cmat_ptr(cptr)
         call wimg%set_ft(.true.)
-        n2 = self%boxpd
-        n3 = self%boxpd
-        !$omp parallel do collapse(2) default(shared) private(h,k,m,pk,pm) &
-        !$omp schedule(static) proc_bind(close)
-        do m = self%lims3(3,1), self%lims3(3,2)
-            do k = self%lims3(2,1), self%lims3(2,2)
-                pm = m + 1; if( m < 0 ) pm = pm + n3
-                pk = k + 1; if( k < 0 ) pk = pk + n2
-                do h = 0, self%lims3(1,2)
-                    cptr(h+1,pk,pm) = half(h,k,m)
-                end do
-            end do
-        end do
-        !$omp end parallel do
+        call self%pack_half_accum(half, cptr)
         call wimg%ifft()
         call wimg%get_rmat_ptr(rptr)
         o = self%pad_off
@@ -659,6 +647,27 @@ contains
         end do
         !$omp end parallel do
     end function fold_half_accum
+
+    subroutine pack_half_accum(self, half, packed)
+        class(rec_lattice), intent(in)  :: self
+        complex,            intent(in)  :: half(self%hlims(1):,self%lims3(2,1):,self%lims3(3,1):)
+        complex,            intent(out) :: packed(:,:,:)
+        integer :: h, k, m, pk, pm, n2, n3
+        n2 = self%boxpd
+        n3 = self%boxpd
+        !$omp parallel do collapse(2) default(shared) private(h,k,m,pk,pm) &
+        !$omp schedule(static) proc_bind(close)
+        do m = self%lims3(3,1), self%lims3(3,2)
+            do k = self%lims3(2,1), self%lims3(2,2)
+                pm = m + 1; if( m < 0 ) pm = pm + n3
+                pk = k + 1; if( k < 0 ) pk = pk + n2
+                do h = 0, self%lims3(1,2)
+                    packed(h+1,pk,pm) = half(h,k,m)
+                end do
+            end do
+        end do
+        !$omp end parallel do
+    end subroutine pack_half_accum
 
     subroutine kill_lattice( self )
         class(rec_lattice), intent(inout) :: self

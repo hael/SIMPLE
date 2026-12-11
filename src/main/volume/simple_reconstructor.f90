@@ -17,8 +17,10 @@ use simple_cartesian_fourier, only: gather_packed_window
 use simple_gridding,          only: kb_stencil_centered_crop_inv_envelope_1d
 use simple_rec_lattice,       only: rec_lattice, plane_loc, rim_free, win_wraps, win_below_fold, scatter_window, &
     &rec_fft_measured, rim_row_start, range_k_interval, scatter_window_pair_range, scatter_window_pair_nowrap_range
+use simple_defs_volume,       only: REC_DEPOSITION_FLOOR
+use simple_rec_device,        only: rec_device
 use simple_rec_atomic_prior,  only: rec_atomic_prior
-use simple_pcg_solver,        only: pcg_operator, pcg_solver_options, pcg_solver_outcome, pcg_solve, &
+use simple_pcg_solver,        only: pcg_operator, pcg_solver_options, pcg_solver_outcome, pcg_solve, pcg_iterate, &
     &PCG_STOP_INDEFINITE, PCG_XTOL, PCG_RESID_REPLACE, PCG_RHO_FLOOR_FRAC, PCG_RHO_SAMPLED_FRAC
 !$ use omp_lib,               only: omp_get_max_threads, omp_get_thread_num
 implicit none
@@ -28,7 +30,7 @@ public :: REC_OP_MATRIXFREE, REC_OP_KERNEL
 public :: rec_raw_accum_compatible, read_rec_raw_accum_header
 public :: measure_closed_form_agreement, handle_cold_restart_outcome, report_rec_solve, report_closed_form_agreement
 public :: write_closed_form_diagnostics, validate_solved_map
-public :: run_all_reconstructor_tests
+public :: run_all_reconstructor_tests, test_rec_device_operators
 private
 #include "simple_local_flags.inc"
 
@@ -209,7 +211,7 @@ type, extends(rec_lattice) :: reconstructor
     procedure          :: apply_preconditioner
     procedure          :: solve_with_cold_restart
     procedure          :: solve_regularized
-    procedure, private :: solve_core
+    procedure, private :: load_device
     ! PROFILING
     procedure          :: reset_profile
     procedure          :: report_profile
@@ -246,6 +248,9 @@ interface
     !> white-box tests (submodule simple_reconstructor_tester, built only with BUILD_TESTS=ON)
     module subroutine run_all_reconstructor_tests()
     end subroutine run_all_reconstructor_tests
+    module subroutine test_rec_device_operators(device)
+        class(rec_device), intent(inout) :: device
+    end subroutine
 end interface
 
 contains
@@ -1902,12 +1907,13 @@ contains
     !> closes accumulation: folds the RHS once, derives preconditioner and optionally Khat;
     !! with d_raw the raw density is handed out instead of freed and the RHS is also kept
     !! before the support, for regularize_finalized
-    subroutine end_accum( self, l_kernel, d_raw, keep_rhs )
-        class(reconstructor),           intent(inout) :: self
-        logical,                        intent(in)    :: l_kernel
-        real,    allocatable, optional, intent(out)   :: d_raw(:,:,:)
-        logical, optional,              intent(in)    :: keep_rhs
-        complex, allocatable :: bwork(:,:,:)
+    subroutine end_accum( self, l_kernel, d_raw, keep_rhs, device )
+        class(reconstructor),                     intent(inout) :: self
+        logical,                                  intent(in)    :: l_kernel
+        real,              allocatable, optional, intent(out)   :: d_raw(:,:,:)
+        logical,           optional,              intent(in)    :: keep_rhs
+        class(rec_device), optional,              intent(inout) :: device
+        complex, allocatable :: bwork(:,:,:), packed(:,:,:)
         real,    allocatable :: dwork(:,:,:)
         logical                 :: save_rhs
         integer(timer_int_kind) :: tp
@@ -1921,7 +1927,16 @@ contains
         ! RHS first and freed before the allocation-heavy kernel work; move_alloc as in accumulate_walk
         tp = clock_count()
         call move_alloc(self%b_work, bwork)
-        self%b_rhs = self%fold_half_and_ifft(bwork)
+        if( present(device) )then
+            allocate(packed(self%cdim(1),self%cdim(2),self%cdim(3)))
+            call self%pack_half_accum(bwork, packed)
+            if( allocated(self%b_rhs) ) deallocate(self%b_rhs)
+            allocate(self%b_rhs(self%box,self%box,self%box))
+            call device%fold_rhs(packed, self%b_rhs)
+            deallocate(packed)
+        else
+            self%b_rhs = self%fold_half_and_ifft(bwork)
+        endif
         deallocate(bwork)
         call self%deapod_mul(self%b_rhs)
         if( allocated(self%b_rhs_nosupp) ) deallocate(self%b_rhs_nosupp)
@@ -1938,7 +1953,7 @@ contains
         else
             deallocate(dwork)
         endif
-        if( l_kernel ) call self%finalize_khat
+        if( l_kernel ) call self%finalize_khat(device)
         self%l_accum = .false.
     end subroutine end_accum
 
@@ -2048,7 +2063,7 @@ contains
         if( sz < 1 ) THROW_HARD('PCG ML FSC has no usable shells')
         allocate(shsum(0:sz), shcnt(0:sz))
         call self%density_shell_sums(rho_accum, DSUM_PRIOR, sz, shsum, shcnt)
-        cdim = self%wimg%get_array_shape()
+        cdim = self%cdim
         if( allocated(self%ml_prior) ) deallocate(self%ml_prior)
         allocate(self%ml_prior(cdim(1),cdim(2),cdim(3)), source=0.0)
         reslim_ind = max(6, calc_fourier_index(self%ml_hp, self%box, self%smpd))
@@ -2092,9 +2107,8 @@ contains
         integer                 :: khat_lim, work_lim
         real                    :: denom, rval
         integer(timer_int_kind) :: tp
-        call self%ensure_wimg
         call self%update_lambda_from_density(rho_accum)
-        cdim = self%wimg%get_array_shape()
+        cdim = self%cdim
         call self%build_ml_prior_from_density(rho_accum)
         ! data reaches |loc| <= padf*Rnat only; beyond it rho is zero and the modes
         ! unconstrained. A singular (PSD) preconditioner keeps the Krylov space out of them
@@ -2241,8 +2255,9 @@ contains
     !> Gram kernel from D, the standard NUFFT construction: |T|^2 scattered onto the padf*box lattice is
     !! itself the multiplier (H p = crop(IFFT(Khat FFT(pad p)))); the matrix-free operator's impulse
     !! response would be the gridding density
-    subroutine finalize_khat( self )
-        class(reconstructor), intent(inout) :: self
+    subroutine finalize_khat( self, device )
+        class(reconstructor),        intent(inout) :: self
+        class(rec_device), optional, intent(inout) :: device
         complex(c_float_complex), pointer :: cptr(:,:,:)
         real(c_float),            pointer :: rptr(:,:,:)
         integer                 :: i, j, k, cdim(3)
@@ -2250,37 +2265,42 @@ contains
         ! divide out the DEPOSITION envelope: scattering |T|^2 through the KB window
         ! multiplies the real-space kernel by the window's transform, a second
         ! envelope distinct from the gather's; separable exact stencil transform.
-        ! In place through wimg's pointers: the kernel is real, so its packed transform is Khat
         tp = clock_count()
-        call self%wimg%get_cmat_ptr(cptr)
-        cdim = self%wimg%get_array_shape()
-        !$omp parallel do collapse(3) default(shared) private(i,j,k) schedule(static) proc_bind(close)
-        do k = 1, cdim(3)
-            do j = 1, cdim(2)
-                do i = 1, cdim(1)
-                    cptr(i,j,k) = cmplx(self%Khat(i,j,k), 0.)
+        if( present(device) )then
+            call device%finalize_kernel(self%Khat, self%dep1d, REC_DEPOSITION_FLOOR)
+        else
+            call self%ensure_wimg
+            ! The kernel is real, so its packed transform is Khat.
+            call self%wimg%get_cmat_ptr(cptr)
+            cdim = self%wimg%get_array_shape()
+            !$omp parallel do collapse(3) default(shared) private(i,j,k) schedule(static) proc_bind(close)
+            do k = 1, cdim(3)
+                do j = 1, cdim(2)
+                    do i = 1, cdim(1)
+                        cptr(i,j,k) = cmplx(self%Khat(i,j,k), 0.)
+                    end do
                 end do
             end do
-        end do
-        !$omp end parallel do
-        call self%wimg%set_ft(.true.)
-        call self%wimg%ifft()
-        call self%wimg%get_rmat_ptr(rptr)
-        !$omp parallel do default(shared) private(k) schedule(static)
-        do k = 1, self%boxpd
-            call self%divide_deposition_plane(rptr, k)
-        end do
-        !$omp end parallel do
-        call self%wimg%fft()
-        !$omp parallel do collapse(3) default(shared) private(i,j,k) schedule(static) proc_bind(close)
-        do k = 1, cdim(3)
-            do j = 1, cdim(2)
-                do i = 1, cdim(1)
-                    self%Khat(i,j,k) = real(cptr(i,j,k))
+            !$omp end parallel do
+            call self%wimg%set_ft(.true.)
+            call self%wimg%ifft()
+            call self%wimg%get_rmat_ptr(rptr)
+            !$omp parallel do default(shared) private(k) schedule(static)
+            do k = 1, self%boxpd
+                call self%divide_deposition_plane(rptr, k)
+            end do
+            !$omp end parallel do
+            call self%wimg%fft()
+            !$omp parallel do collapse(3) default(shared) private(i,j,k) schedule(static) proc_bind(close)
+            do k = 1, cdim(3)
+                do j = 1, cdim(2)
+                    do i = 1, cdim(1)
+                        self%Khat(i,j,k) = real(cptr(i,j,k))
+                    end do
                 end do
             end do
-        end do
-        !$omp end parallel do
+            !$omp end parallel do
+        endif
         self%l_kernel = .true.
         call self%calibrate_kernel
         self%t_fin_kernel = clock_seconds_since(tp)
@@ -2569,36 +2589,25 @@ contains
         ! b' = P b, completing the (P H P) u = P b normal equations
         call self%mask_mul(self%b_rhs)
         self%l_rhs = .true.
-        ! output-space initial guess -> CG variable (see window_div)
-        call self%window_div(x)
-        call self%solve_core(x, maxits, rtol, rel_res_hist, niters, outcome)
+        call self%solve_accum(x, maxits, rtol, rel_res_hist, niters, outcome)
     end subroutine solve
 
-    !> solves against the RHS built by end_accum, no observed planes resident
-    !! start_max_rel_resid: a nonzero start whose initial relative residual
-    !! exceeds it is discarded for a zero start before the first iteration
-    !! (free: the zero start's residual is b itself, no operator application)
-    !! mres_at_exit: see pcg_solver_options (default .true.)
-    subroutine solve_accum( self, x, maxits, rtol, rel_res_hist, niters, outcome, start_max_rel_resid, mres_at_exit )
-        class(reconstructor),                            intent(inout) :: self
-        real,                                            intent(inout) :: x(self%box,self%box,self%box)
-        integer,                  optional,              intent(in)    :: maxits
-        real,                     optional,              intent(in)    :: rtol
-        real,                     allocatable, optional, intent(out)   :: rel_res_hist(:)
-        integer,                  optional,              intent(out)   :: niters
-        type(pcg_solver_outcome), optional,              intent(out)   :: outcome
-        real,                     optional,              intent(in)    :: start_max_rel_resid
-        logical,                  optional,              intent(in)    :: mres_at_exit
-        if( .not. self%l_rhs ) THROW_HARD('end_accum has not been called; solve_accum')
-        ! the initial guess arrives in the output space (a shipped half map is
-        ! window*u): convert it to u rather than projecting again, the exit window defines the output
-        call self%window_div(x)
-        call self%solve_core(x, maxits, rtol, rel_res_hist, niters, outcome, start_max_rel_resid, mres_at_exit)
-    end subroutine solve_accum
+    !> Upload the same diagonals and active prior as the host operator, once per solve.
+    subroutine load_device(self, device, x)
+        class(reconstructor), intent(in)    :: self
+        class(rec_device),    intent(inout) :: device
+        real, contiguous,     intent(in)    :: x(:,:,:)
+        if( self%l_ml_prior )then
+            call device%load(self%b_rhs, x, self%Khat, self%lambda, self%ml_prior)
+        else
+            call device%load(self%b_rhs, x, self%Khat, self%lambda)
+        endif
+        call device%set_weights(self%env, self%precond, self%mask)
+    end subroutine
 
-    !> the solver proper. Reads the RHS from self%b_rhs: passing a component of
-    !! intent(inout) self as a separate dummy is an aliasing hazard, copying it costs 67 MB at box 256
-    subroutine solve_core( self, x, maxits, rtol, rel_res_hist, niters, outcome, start_max_rel_resid, mres_at_exit )
+    !> Solve against the prepared RHS. A warm start above start_max_rel_resid is discarded
+    !! before the first iteration. mres_at_exit follows pcg_solver_options.
+    subroutine solve_accum( self, x, maxits, rtol, rel_res_hist, niters, outcome, start_max_rel_resid, mres_at_exit, device )
         class(reconstructor),     target,                intent(inout) :: self
         real,                     target,                intent(inout) :: x(self%box,self%box,self%box)
         integer,                  optional,              intent(in)    :: maxits
@@ -2608,10 +2617,14 @@ contains
         type(pcg_solver_outcome), optional,              intent(out)   :: outcome
         real,                     optional,              intent(in)    :: start_max_rel_resid
         logical,                  optional,              intent(in)    :: mres_at_exit
+        class(rec_device),        optional,              intent(inout) :: device
         real, contiguous, pointer :: x_flat(:), b_flat(:)
         type(reconstructor_adapter) :: op
         type(pcg_solver_options)    :: options
         type(pcg_solver_outcome)    :: result
+        if( .not. self%l_rhs ) THROW_HARD('end_accum has not been called; solve_accum')
+        ! A shipped map contains window*u. Convert it to the solver variable u on entry.
+        call self%window_div(x)
         options%maxits = 50
         if( present(maxits) ) options%maxits = maxits
         options%rtol = 1.0e-4
@@ -2623,11 +2636,19 @@ contains
         options%record_history = .true.
         options%tag = 'RECONSTRUCTOR PCG'
         if( present(start_max_rel_resid) ) options%start_max_rel_residual = start_max_rel_resid
-        op%client => self
-        x_flat(1:self%box**3) => x
-        b_flat(1:self%box**3) => self%b_rhs
         call self%reset_profile
-        call pcg_solve(op, b_flat, x_flat, options, result)
+        if( present(device) )then
+            if( self%op_mode /= REC_OP_KERNEL .or. .not. self%l_kernel .or. self%l_atm_prior ) &
+                &THROW_HARD('the reconstruction GPU requires a Fourier kernel with a scalar or Fourier-diagonal prior')
+            call self%load_device(device, x)
+            call pcg_iterate(device, options, result)
+            call device%finish(x)
+        else
+            op%client => self
+            x_flat(1:self%box**3) => x
+            b_flat(1:self%box**3) => self%b_rhs
+            call pcg_solve(op, b_flat, x_flat, options, result)
+        endif
         if( trim(result%stop_reason) == PCG_STOP_INDEFINITE .and. .not. present(outcome) ) &
             &THROW_HARD('non-positive/non-finite dot(p,Hp); PCG lost positive-definiteness; solve')
         call self%window_mul(x)
@@ -2636,7 +2657,7 @@ contains
             &source=result%rel_residual_history)
         if( present(outcome) ) outcome = result
         self%l_profile = .false.
-    end subroutine solve_core
+    end subroutine solve_accum
 
     integer function reconstruction_vector_size( self ) result(n)
         class(reconstructor_adapter), intent(in) :: self
@@ -2676,19 +2697,24 @@ contains
     !! (rho+floor)/(rho+floor+P_tau) = 1 - P_tau*precond, the diagonal model's optimum. The residuals against the
     !! P_tau (replay) system measure the support-crop coupling this omits (diagnostics only; -1 unless residuals,
     !! default .true.: three padded operator applications). x is window*u in and out.
-    subroutine shrink_by_ml_prior( self, x, rel_resid_l2, rel_resid_m, residuals )
-        class(reconstructor), intent(inout) :: self
-        real,                 intent(inout) :: x(self%box,self%box,self%box)
-        real,                 intent(out)   :: rel_resid_l2, rel_resid_m
-        logical, optional,    intent(in)    :: residuals
+    subroutine shrink_by_ml_prior( self, x, rel_resid_l2, rel_resid_m, residuals, device )
+        class(reconstructor),        intent(inout) :: self
+        real,                        intent(inout) :: x(self%box,self%box,self%box)
+        real,                        intent(out)   :: rel_resid_l2, rel_resid_m
+        logical,           optional, intent(in)    :: residuals
+        class(rec_device), optional, intent(inout) :: device
         real, allocatable :: diag(:,:,:), u(:,:,:), r(:,:,:), z(:,:,:), bz(:,:,:)
-        real(dp) :: bnorm, rnorm, bm, rm
+        real(dp) :: bnorm, rnorm, bm, rm, hh, bh
         if( .not. self%l_rhs      ) THROW_HARD('end_accum has not been called; shrink_by_ml_prior')
         diag = self%ml_shrink_factor()
         ! output space -> solve domain, shrink, and back (see window_div)
         allocate(u(self%box,self%box,self%box), source=x)
         call self%window_div(u)
-        u = self%apply_fourier_diagonal(u, diag)
+        if( present(device) )then
+            call device%filter(u, diag)
+        else
+            u = self%apply_fourier_diagonal(u, diag)
+        endif
         deallocate(diag)
         rel_resid_l2 = -1.0
         rel_resid_m  = -1.0
@@ -2701,32 +2727,44 @@ contains
         endif
         ! residual of the closed form against the replay system, diagnostic only
         ! (b is copied out of self before it meets an intent(inout) dummy)
-        allocate(r(self%box,self%box,self%box), source=self%b_rhs)
-        bz    = self%apply_precond(r)
-        bnorm = sqrt(self%dot_real_volume(r,r))
-        bm    = self%dot_real_volume(r,bz)
+        if( present(device) )then
+            call self%load_device(device, u)
+            call device%residual(.false., bnorm, hh, bh)
+            bm = device%precondition()
+            call device%residual(.true., rnorm, hh, bh)
+            rm = device%precondition()
+            call device%finish(u)
+            bnorm = sqrt(bnorm)
+            rnorm = sqrt(rnorm)
+        else
+            allocate(r(self%box,self%box,self%box), source=self%b_rhs)
+            bz    = self%apply_precond(r)
+            bnorm = sqrt(self%dot_real_volume(r,r))
+            bm    = self%dot_real_volume(r,bz)
+            r     = r - self%apply_normal(u)
+            z     = self%apply_precond(r)
+            rnorm = sqrt(self%dot_real_volume(r,r))
+            rm    = self%dot_real_volume(r,z)
+        endif
         if( bnorm <= 0.0_dp ) THROW_HARD('zero right-hand side; nothing to regularize; shrink_by_ml_prior')
-        r     = r - self%apply_normal(u)
-        z     = self%apply_precond(r)
-        rnorm = sqrt(self%dot_real_volume(r,r))
-        rm    = self%dot_real_volume(r,z)
         rel_resid_l2 = real(rnorm / bnorm)
         rel_resid_m  = real(sqrt(max(rm,0.0_dp) / max(bm,epsilon(1.0_dp))))
         x = u
         call self%window_mul(x)
-        deallocate(u, r, z, bz)
     end subroutine shrink_by_ml_prior
 
     !> The diagonal model's Wiener factor on wimg's cmat layout, (rho+floor)/(rho+floor+P_raw) =
     !! 1 - P_raw*precond, which shrink_by_ml_prior applies and unshrink_by_ml_prior inverts
     function ml_shrink_factor( self ) result( diag )
+        use simple_ftiter, only: ftiter
         class(reconstructor), intent(inout) :: self
+        type(ftiter) :: fit
         real, allocatable :: diag(:,:,:)
         integer :: cdim(3), i, j, k, logi(3), rho_lim
         if( .not. self%l_ml_prior ) THROW_HARD('PCG ML prior has not been built; ml_shrink_factor')
         if( .not. self%l_precond  ) THROW_HARD('PCG preconditioner has not been built; ml_shrink_factor')
-        call self%ensure_wimg
-        cdim = self%wimg%get_array_shape()
+        call fit%new([self%boxpd,self%boxpd,self%boxpd], self%smpd)
+        cdim = self%cdim
         if( any(shape(self%precond) /= cdim) .or. any(shape(self%ml_prior) /= cdim) ) &
             &THROW_HARD('PCG preconditioner/prior shape mismatch; ml_shrink_factor')
         allocate(diag(cdim(1),cdim(2),cdim(3)), source=1.0)
@@ -2738,7 +2776,7 @@ contains
         do k = 1, cdim(3)
             do j = 1, cdim(2)
                 do i = 1, cdim(1)
-                    logi = self%wimg%comp_addr_logi(i,j,k)
+                    logi = fit%comp_addr_logi(i,j,k)
                     if( nint(sqrt(real(sum(logi**2)))) > rho_lim )then
                         diag(i,j,k) = 0.0
                     else
@@ -2764,6 +2802,7 @@ contains
         integer,  allocatable :: fcnt(:)
         integer :: cdim(3), i, j, k, logi(3), sh, nsh
         diag = self%ml_shrink_factor()
+        call self%ensure_wimg
         cdim = shape(diag)
         nsh  = nint(sqrt(3.) * real(self%boxpd)) + 1
         allocate(fsum(0:nsh), source=0.0_dp)
@@ -2823,23 +2862,24 @@ contains
     !! definiteness (the solver itself discards a start worse than zero).
     !! Compute-only, so safe inside the concurrent half sections; reporting
     !! and fatal handling belong to handle_cold_restart_outcome. mres_at_exit: see pcg_solver_options.
-    subroutine solve_with_cold_restart( recop, x, l_nonzero, maxits, rtol, rel_res_hist, niters, outcome, mres_at_exit )
-        class(reconstructor),     intent(inout) :: recop
-        real,                     intent(inout) :: x(:,:,:)
-        logical,                  intent(in)    :: l_nonzero
-        integer,                  intent(in)    :: maxits
-        real,                     intent(in)    :: rtol
-        real,    allocatable,     intent(out)   :: rel_res_hist(:)
-        integer,                  intent(out)   :: niters
-        type(pcg_solver_outcome), intent(out)   :: outcome
-        logical, optional,        intent(in)    :: mres_at_exit
+    subroutine solve_with_cold_restart( recop, x, l_nonzero, maxits, rtol, rel_res_hist, niters, outcome, mres_at_exit, device )
+        class(reconstructor),           intent(inout) :: recop
+        real,                           intent(inout) :: x(:,:,:)
+        logical,                        intent(in)    :: l_nonzero
+        integer,                        intent(in)    :: maxits
+        real,                           intent(in)    :: rtol
+        real,              allocatable, intent(out)   :: rel_res_hist(:)
+        integer,                        intent(out)   :: niters
+        type(pcg_solver_outcome),       intent(out)   :: outcome
+        logical,           optional,    intent(in)    :: mres_at_exit
+        class(rec_device), optional,    intent(inout) :: device
         type(pcg_solver_outcome) :: first_failure
         if( l_nonzero )then
             call recop%solve_accum(x, maxits=maxits, rtol=rtol, rel_res_hist=rel_res_hist, niters=niters, &
-                &outcome=outcome, start_max_rel_resid=REC_START_MAX_REL_RESID, mres_at_exit=mres_at_exit)
+                &outcome=outcome, start_max_rel_resid=REC_START_MAX_REL_RESID, mres_at_exit=mres_at_exit, device=device)
         else
             call recop%solve_accum(x, maxits=maxits, rtol=rtol, rel_res_hist=rel_res_hist, niters=niters, &
-                &outcome=outcome, mres_at_exit=mres_at_exit)
+                &outcome=outcome, mres_at_exit=mres_at_exit, device=device)
         endif
         if( trim(outcome%stop_reason) /= PCG_STOP_INDEFINITE ) return
         if( .not. l_nonzero ) return
@@ -2848,7 +2888,7 @@ contains
         x = 0.0
         if( allocated(rel_res_hist) ) deallocate(rel_res_hist)
         call recop%solve_accum(x, maxits=maxits, rtol=rtol, rel_res_hist=rel_res_hist, niters=niters, &
-            &outcome=outcome, mres_at_exit=mres_at_exit)
+            &outcome=outcome, mres_at_exit=mres_at_exit, device=device)
         outcome%cold_restart_used = .true.
         outcome%restart_trigger_curvature = first_failure%failure_curvature
         outcome%restart_trigger_iteration = first_failure%failure_iteration
@@ -2859,19 +2899,20 @@ contains
     !! indefinite stop falls back to the closed form; maxits_ml=0 ships the
     !! closed form). x_cf receives the closed form when iterations ran. mres_at_exit: see pcg_solver_options;
     !! cf_residuals: see shrink_by_ml_prior.
-    subroutine solve_regularized( recop, x, maxits_ml, rel_res_hist, niters, outcome, x_cf, mres_at_exit, cf_residuals )
-        class(reconstructor),     intent(inout) :: recop
-        real,                     intent(inout) :: x(:,:,:)
-        integer,                  intent(in)    :: maxits_ml
-        real,    allocatable,     intent(out)   :: rel_res_hist(:)
-        integer,                  intent(out)   :: niters
-        type(pcg_solver_outcome), intent(out)   :: outcome
-        real,    allocatable,     intent(out)   :: x_cf(:,:,:)
-        logical, optional,        intent(in)    :: mres_at_exit, cf_residuals
+    subroutine solve_regularized( recop, x, maxits_ml, rel_res_hist, niters, outcome, x_cf, mres_at_exit, cf_residuals, device )
+        class(reconstructor),           intent(inout) :: recop
+        real,                           intent(inout) :: x(:,:,:)
+        integer,                        intent(in)    :: maxits_ml
+        real,              allocatable, intent(out)   :: rel_res_hist(:)
+        integer,                        intent(out)   :: niters
+        type(pcg_solver_outcome),       intent(out)   :: outcome
+        real,              allocatable, intent(out)   :: x_cf(:,:,:)
+        logical,           optional,    intent(in)    :: mres_at_exit, cf_residuals
+        class(rec_device), optional,    intent(inout) :: device
         real    :: rel_l2, rel_m
         integer :: maxits_here
         maxits_here = maxits_ml
-        call recop%shrink_by_ml_prior(x, rel_l2, rel_m, cf_residuals)
+        call recop%shrink_by_ml_prior(x, rel_l2, rel_m, cf_residuals, device)
         if( maxits_here < 1 )then
             niters = 0
             allocate(rel_res_hist(0))
@@ -2886,7 +2927,7 @@ contains
         else
             x_cf = x
             call recop%solve_accum(x, maxits=maxits_here, rtol=0.0, rel_res_hist=rel_res_hist, &
-                &niters=niters, outcome=outcome, mres_at_exit=mres_at_exit)
+                &niters=niters, outcome=outcome, mres_at_exit=mres_at_exit, device=device)
             if( trim(outcome%stop_reason) == PCG_STOP_INDEFINITE )then
                 x = x_cf
                 niters = 0

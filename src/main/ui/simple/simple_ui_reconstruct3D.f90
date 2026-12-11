@@ -106,6 +106,7 @@ contains
         call reconstruct3D%add_input(UI_MASK, mskdiam, &
             &visibility=UI_VIS_STANDARD)
         ! computer controls
+        call reconstruct3D%add_input(UI_COMP, mlx, group="compute", visibility=UI_VIS_ADVANCED)
         call reconstruct3D%add_input(UI_COMP, nparts, required_override=.false., &
             &visibility=UI_VIS_ADVANCED)
         call reconstruct3D%add_input(UI_COMP, nthr, &

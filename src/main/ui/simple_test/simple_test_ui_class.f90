@@ -388,11 +388,11 @@ contains
         call gpu_route%new(&
             &'gpu_route',&
             &'the GPU route through MLX on this node',&
-            &'checks the compute route for every key, build and node, the traffic counters, this node under the key mlx (the GPU route where a GPU can be used, otherwise the CPU route with its reason) and the polar calculator''s device behind its port; platform label',&
+            &'checks the compute route for every key, build and node, the traffic counters, this node under the key mlx (the GPU route where a GPU can be used, otherwise the CPU route with its reason) and the polar calculator and PCG reconstruction on the GPU; platform label',&
             &'simple_test_exec',&
             &.false., display_name='GPU Route Test')
         call gpu_route%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this suite to run alone (compute_route, gpu_traffic, polar_device, polar_device_joint_inpl_screen, gpu_node)', '', .false., '')
+            &'One sub-suite of this suite to run alone (compute_route, gpu_traffic, polar_device, polar_device_joint_inpl_screen, pcg_reconstruction, gpu_node)', '', .false., '')
         call gpu_route%add_input(UI_PARM, 'mlx', 'multi', 'Key the node is looked at with', &
             &'auto = the CPU route with its reason passes where no GPU can be used, yes = a node without a usable GPU '//&
             &'fails(yes|auto){auto}', '', .false., 'auto', choices=ui_choices([character(len=4) :: 'yes', 'auto']))

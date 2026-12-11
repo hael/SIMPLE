@@ -7,6 +7,7 @@ use simple_builder,              only: builder
 use simple_cmdline,              only: cmdline
 use simple_parameters,           only: parameters
 use simple_timer,                only: clock_count, clock_seconds_since
+use simple_rec_device,           only: rec_device
 use simple_reconstructor,        only: reconstructor, pcg_solver_outcome, REC_OP_KERNEL, REC_LAMBDA, &
     &rec_raw_accum_compatible, measure_closed_form_agreement, handle_cold_restart_outcome, report_rec_solve, &
     &report_closed_form_agreement, write_closed_form_diagnostics, validate_solved_map, read_rec_raw_accum_header
@@ -92,6 +93,7 @@ type :: distributed_half_job
     real                                  :: prior_to_khat_l1   = 0.0, prior_to_khat_rms = 0.0
     integer(int64)                        :: prior_digest       = 0_int64 !< the digest of the curve the ML prior took
     logical                               :: l_ml_solve         = .false., ready = .false., l_concurrent = .false.
+    logical                               :: used_device = .false.
     logical                               :: l_nonzero   = .false.        !< nonzero initial guess: eligible for the cold restart
     logical                               :: l_atm_solve = .false.        !< the atomicity-prior re-solve: maxits_atm/rtol_atm budget
 end type distributed_half_job
@@ -618,6 +620,8 @@ contains
     !! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
     !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
     subroutine rec3D_master_exec( params, build, cline, nu_align_lps, bench, refinement, deliver_display )
+        use simple_rec_device_factory,   only: make_rec_device
+        use simple_compute_route,        only: compute_route
         use simple_final_halfmaps,       only: final_measurement, build_final_mask, final_window_on_mask, fsc_curve_digest
         use simple_frozen_accum,         only: frozen_accum
         use simple_postprocess_strategy, only: write_state_display
@@ -630,13 +634,15 @@ contains
         type(rec_assemble_bench), optional, intent(inout) :: bench
         logical,                  optional, intent(in)    :: refinement
         logical,                            intent(in)    :: deliver_display
-        real,                       allocatable :: fsc(:), fsc_base(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
-        real,                       allocatable :: realized_fractions(:), update_weights(:), chain_weights(:), current_scales(:)
-        integer,                    allocatable :: nrep(:), nsmp(:), rep_rows(:), smp_rows(:), rec_rows(:)
-        real,                       allocatable :: rnrep(:), rnsmp(:) !< N(s), n(s) of the population rule: applied masses
-        logical,                    allocatable :: state_written(:), state_carried(:), state_empty(:)
-        character(len=:),           allocatable :: errmsg
-        type(distributed_half_job), target      :: even_job, odd_job
+        real,              allocatable :: fsc(:), fsc_base(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
+        real,              allocatable :: realized_fractions(:), update_weights(:), chain_weights(:), current_scales(:)
+        integer,           allocatable :: nrep(:), nsmp(:), rep_rows(:), smp_rows(:), rec_rows(:)
+        real,              allocatable :: rnrep(:), rnsmp(:) !< N(s), n(s) of the population rule: applied masses
+        logical,           allocatable :: state_written(:), state_carried(:), state_empty(:)
+        character(len=:),  allocatable :: errmsg
+        class(rec_device), allocatable :: device
+        type(compute_route) :: rec_route
+        type(distributed_half_job), target :: even_job, odd_job
         ! prior_free_*: the pair without a prior on the reference's window; regularized_*: its ML replay;
         ! sphere_avg: the prior-free average on the sphere, the source of the display
         type(image)                      :: prior_free_even, prior_free_odd, regularized_even, regularized_odd, merged, atm_even, atm_odd
@@ -732,8 +738,13 @@ contains
         ! The two independent OpenMP roots must share the process's thread budget.
         !$ rec_master_nthreads = min(rec_master_nthreads, omp_get_thread_limit())
 #endif
+        call make_rec_device(trim(params%mlx), OSMPL_PAD_FAC*params%box_crop, device, rec_route)
+        if( rec_route%refused() ) THROW_HARD(rec_route%why())
+        write(logfhandle,'(A)') '>>> PCG COMPUTE ROUTE '//rec_route%describe()
         rec_half_nthreads = max(1, rec_master_nthreads / 2)
-        if( rec_master_nthreads >= 2 )then
+        if( allocated(device) )then
+            write(logfhandle,'(A)') log_item('PCG THREADS', 'GPU half-map solves run in sequence on the master')
+        else if( rec_master_nthreads >= 2 )then
             write(logfhandle,'(A)') log_item('PCG THREADS', 'even and odd solves run concurrently, '//&
                 &int2str(rec_half_nthreads)//' threads per half of '//int2str(rec_master_nthreads)//' master threads')
         endif
@@ -1206,6 +1217,7 @@ contains
         if( allocated(nrep) ) deallocate(nrep, nsmp)
         !$ call omp_set_num_threads(params%nthr)
         if( L_BENCH_GLOB ) bt%rt_cleanup = toc(t_bench)
+        if( allocated(device) ) call device%kill()
         if( present(bench) ) bench = bt
 
     contains
@@ -2073,14 +2085,8 @@ contains
                     call validate_solved_map(odd_job%x,  'distributed', state_here, 'odd',  'base')
                     call report_rec_solve('DISTRIBUTED', state_here, 'even', 'base', even_job%nptcls, even_job%time_solve)
                     call report_rec_solve('DISTRIBUTED', state_here, 'odd',  'base', odd_job%nptcls,  odd_job%time_solve)
-                    call write_distributed_diagnostics(state_here, 'even', 'base', even_job%l_concurrent, &
-                        &even_job%nptcls, even_job%result, even_job%rel_res_hist, even_job%time_reduce, &
-                        &even_job%time_finalize, even_job%time_solve, even_job%recop%get_data_scale(), &
-                        &even_job%recop%get_effective_lambda(), recop=even_job%recop)
-                    call write_distributed_diagnostics(state_here, 'odd', 'base', odd_job%l_concurrent, &
-                        &odd_job%nptcls, odd_job%result, odd_job%rel_res_hist, odd_job%time_reduce, &
-                        &odd_job%time_finalize, odd_job%time_solve, odd_job%recop%get_data_scale(), &
-                        &odd_job%recop%get_effective_lambda(), recop=odd_job%recop)
+                    call write_distributed_diagnostics(even_job)
+                    call write_distributed_diagnostics(odd_job)
                     call even%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
                     call odd%new( [params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
                     call even%set_rmat(even_job%x, .false.)
@@ -2380,7 +2386,7 @@ contains
             t_phase = tic()
             if( keep_for_ml )then
                 ! the regularized pair that follows is this operator, regularized (prepare_regularized_half_job)
-                call job%recop%end_accum(.true., job%d_raw)
+                call job%recop%end_accum(.true., job%d_raw, device=device)
                 job%l_keep_op = .true.
                 ! what the reduction represents: the chain half written above, else the base reduction
                 job%nptcls_raw = job%nptcls
@@ -2390,7 +2396,7 @@ contains
                     job%mass_raw   = chain_mass(eo_here+1)
                 endif
             else
-                call job%recop%end_accum(.true., keep_rhs=sphere_replay .and. job%solve_kind == 'base')
+                call job%recop%end_accum(.true., keep_rhs=sphere_replay .and. job%solve_kind == 'base', device=device)
             endif
             call job%recop%set_op_mode(REC_OP_KERNEL)
             job%time_finalize = real(toc(t_phase),dp)
@@ -2494,8 +2500,12 @@ contains
 #else
             integer :: previous_max_active_levels
 #endif
-            logical :: concurrent
-            concurrent = even_job%ready .and. odd_job%ready .and. rec_master_nthreads >= 2
+            logical :: concurrent, gpu_solve
+            gpu_solve = allocated(device) .and. .not. present(fit_prior) .and. .not. even_job%l_atm_solve &
+                &.and. .not. odd_job%l_atm_solve
+            concurrent = .not. gpu_solve .and. even_job%ready .and. odd_job%ready .and. rec_master_nthreads >= 2
+            if( allocated(device) .and. .not. gpu_solve ) write(logfhandle,'(A)') &
+                &'>>> PCG COMPUTE ROUTE CPU (atomicity-prior operator)'
             even_job%l_concurrent = concurrent
             odd_job%l_concurrent  = concurrent
             tasks(1)%job => even_job
@@ -2525,6 +2535,9 @@ contains
                 !$ call omp_set_max_active_levels(previous_max_active_levels)
 #endif
                 !$ call omp_set_num_threads(rec_master_nthreads)
+            else if( gpu_solve )then
+                call run_half_task(tasks(1), device)
+                call run_half_task(tasks(2), device)
             else
                 call run_half_task(tasks(1))
                 call run_half_task(tasks(2))
@@ -2555,18 +2568,7 @@ contains
             call volume%new([params%box_crop,params%box_crop,params%box_crop], params%smpd_crop)
             call volume%set_rmat(job%x, .false.)
             call report_beyond_band_excess(volume, params, job%state, job%half, job%solve_kind)
-            if( job%l_ml_solve )then
-                call write_distributed_diagnostics(job%state, job%half, job%solve_kind, job%l_concurrent, &
-                    &job%nptcls, job%result, job%rel_res_hist, job%time_reduce, job%time_finalize, &
-                    &job%time_solve, job%recop%get_data_scale(), job%recop%get_effective_lambda(), &
-                    &job%prior_npositive, job%prior_positive_min, job%prior_positive_max, &
-                    &job%prior_to_khat_l1, job%prior_to_khat_rms, job%recop, job%prior_digest)
-            else
-                call write_distributed_diagnostics(job%state, job%half, job%solve_kind, job%l_concurrent, &
-                    &job%nptcls, job%result, job%rel_res_hist, job%time_reduce, job%time_finalize, &
-                    &job%time_solve, job%recop%get_data_scale(), job%recop%get_effective_lambda(), &
-                    &recop=job%recop)
-            endif
+            call write_distributed_diagnostics(job)
             call report_rec_solve('DISTRIBUTED', job%state, job%half, job%solve_kind, job%nptcls, job%time_solve)
             call report_closed_form_agreement('DISTRIBUTED', job%state, job%half, job%result)
             if( .not. job%l_keep_op ) call job%recop%kill
@@ -2576,77 +2578,60 @@ contains
             job%ready = .false.
         end subroutine finish_distributed_half_job
 
-        subroutine write_distributed_diagnostics( state_here, half, solve_kind, l_concurrent, nptcls, result, &
-            &history, reduce_time, finalize_time, solve_time, data_scale, lambda_eff, prior_npositive, &
-            &prior_positive_min, prior_positive_max, prior_to_khat_l1, prior_to_khat_rms, recop, prior_digest )
-            integer,                  intent(in) :: state_here, nptcls
-            character(len=*),         intent(in) :: half, solve_kind
-            logical,                  intent(in) :: l_concurrent
-            type(pcg_solver_outcome), intent(in) :: result
-            real,                     intent(in) :: history(:)
-            real(dp),                 intent(in) :: reduce_time, finalize_time, solve_time
-            real,                     intent(in) :: data_scale, lambda_eff
-            integer,        optional, intent(in) :: prior_npositive
-            real,           optional, intent(in) :: prior_positive_min, prior_positive_max
-            real,           optional, intent(in) :: prior_to_khat_l1, prior_to_khat_rms
-            type(reconstructor),      intent(in) :: recop
-            integer(int64), optional, intent(in) :: prior_digest
+        subroutine write_distributed_diagnostics(job)
+            type(distributed_half_job), intent(in) :: job
             type(string) :: fname
             integer      :: funit, i
-            fname = 'reconstruct3D_rec_state'//int2str_pad(state_here,2)//'_'//trim(half)//'_'// &
-                &trim(solve_kind)//'_diagnostics.txt'
+            fname = 'reconstruct3D_rec_state'//int2str_pad(job%state,2)//'_'//trim(job%half)//'_'// &
+                &trim(job%solve_kind)//'_diagnostics.txt'
             call fopen(funit, file=fname, status='replace', action='write')
             write(funit,'(A,A)')      'execution_mode=',        'distributed'
-            write(funit,'(A,A)')      'solve_kind=',             trim(solve_kind)
-            write(funit,'(A,L1)')     'half_pair_parallel=',     l_concurrent
-            write(funit,'(A,I0)')     'threads_per_half=',       merge(rec_half_nthreads, rec_master_nthreads, l_concurrent)
+            write(funit,'(A,A)')      'compute_route=',         merge('GPU','CPU',job%used_device)
+            write(funit,'(A,A)')      'solve_kind=',             trim(job%solve_kind)
+            write(funit,'(A,L1)')     'half_pair_parallel=',     job%l_concurrent
+            write(funit,'(A,I0)')     'threads_per_half=',       merge(rec_half_nthreads, rec_master_nthreads, job%l_concurrent)
             write(funit,'(A,I0)')     'nparts=',                params%nparts
-            write(funit,'(A,I0)')     'nptcls=',                nptcls
-            write(funit,'(A,I0)')     'requested_maxits=',      result%requested_maxits
-            write(funit,'(A,ES14.6)') 'requested_rtol=',        merge(params%rtol_atm, params%rtol, trim(solve_kind) == 'atm')
-            write(funit,'(A,I0)')     'iteration_count=',       result%iteration_count
-            write(funit,'(A,A)')      'stop_reason=',           trim(result%stop_reason)
-            write(funit,'(A,L1)')     'converged=',             result%converged
-            write(funit,'(A,L1)')     'cold_restart_used=',     result%cold_restart_used
-            if( result%cold_restart_used )then
-                write(funit,'(A,I0)')     'restart_trigger_iteration=', result%restart_trigger_iteration
-                write(funit,'(A,ES14.6)') 'restart_trigger_curvature=', result%restart_trigger_curvature
+            write(funit,'(A,I0)')     'nptcls=',                job%nptcls
+            write(funit,'(A,I0)')     'requested_maxits=',      job%result%requested_maxits
+            write(funit,'(A,ES14.6)') 'requested_rtol=',        merge(params%rtol_atm, params%rtol, trim(job%solve_kind) == 'atm')
+            write(funit,'(A,I0)')     'iteration_count=',       job%result%iteration_count
+            write(funit,'(A,A)')      'stop_reason=',           trim(job%result%stop_reason)
+            write(funit,'(A,L1)')     'converged=',             job%result%converged
+            write(funit,'(A,L1)')     'cold_restart_used=',     job%result%cold_restart_used
+            if( job%result%cold_restart_used )then
+                write(funit,'(A,I0)')     'restart_trigger_iteration=', job%result%restart_trigger_iteration
+                write(funit,'(A,ES14.6)') 'restart_trigger_curvature=', job%result%restart_trigger_curvature
             endif
-            write(funit,'(A,ES14.6)') 'initial_rel_resid_l2=',  result%initial_rel_residual
-            write(funit,'(A,ES14.6)') 'final_rel_resid_l2=',    result%final_rel_residual
-            write(funit,'(A,ES14.6)') 'final_rel_resid_m=',     result%final_rel_residual_m
-            write(funit,'(A,I0)')     'final_rel_resid_m_iter=', result%final_rel_residual_m_iter
-            write(funit,'(A,ES14.6)') 'final_rel_update=',      result%final_rel_update
-            call write_closed_form_diagnostics(funit, result)
-            write(funit,'(A,ES14.6)') 'rec_data_scale=',        data_scale
-            write(funit,'(A,ES14.6)') 'rec_lambda_effective=',  lambda_eff
-            if( present(prior_npositive) )then
-                if( .not. present(prior_positive_min) .or. .not. present(prior_positive_max) .or. &
-                    &.not. present(prior_to_khat_l1) .or. .not. present(prior_to_khat_rms) .or. &
-                    &.not. present(prior_digest) )then
-                    THROW_HARD('incomplete distributed PCG ML prior diagnostics')
-                endif
-                write(funit,'(A,I0)')     'ml_prior_nonzero_bins=',       prior_npositive
-                write(funit,'(A,ES14.6)') 'ml_prior_positive_min=',       prior_positive_min
-                write(funit,'(A,ES14.6)') 'ml_prior_positive_max=',       prior_positive_max
-                write(funit,'(A,ES14.6)') 'ml_prior_to_data_khat_l1=',    prior_to_khat_l1
-                write(funit,'(A,ES14.6)') 'ml_prior_to_data_khat_rms=',   prior_to_khat_rms
-                write(funit,'(A,I0)')     'ml_prior_fsc_digest=',         prior_digest
+            write(funit,'(A,ES14.6)') 'initial_rel_resid_l2=',  job%result%initial_rel_residual
+            write(funit,'(A,ES14.6)') 'final_rel_resid_l2=',    job%result%final_rel_residual
+            write(funit,'(A,ES14.6)') 'final_rel_resid_m=',     job%result%final_rel_residual_m
+            write(funit,'(A,I0)')     'final_rel_resid_m_iter=', job%result%final_rel_residual_m_iter
+            write(funit,'(A,ES14.6)') 'final_rel_update=',      job%result%final_rel_update
+            call write_closed_form_diagnostics(funit, job%result)
+            write(funit,'(A,ES14.6)') 'rec_data_scale=',        job%recop%get_data_scale()
+            write(funit,'(A,ES14.6)') 'rec_lambda_effective=',  job%recop%get_effective_lambda()
+            if( job%l_ml_solve )then
+                write(funit,'(A,I0)')     'ml_prior_nonzero_bins=',       job%prior_npositive
+                write(funit,'(A,ES14.6)') 'ml_prior_positive_min=',       job%prior_positive_min
+                write(funit,'(A,ES14.6)') 'ml_prior_positive_max=',       job%prior_positive_max
+                write(funit,'(A,ES14.6)') 'ml_prior_to_data_khat_l1=',    job%prior_to_khat_l1
+                write(funit,'(A,ES14.6)') 'ml_prior_to_data_khat_rms=',   job%prior_to_khat_rms
+                write(funit,'(A,I0)')     'ml_prior_fsc_digest=',         job%prior_digest
             endif
-            write(funit,'(A,F12.6)')  'raw_reduce_seconds=',    reduce_time
-            write(funit,'(A,F12.6)')  'master_finalize_seconds=', finalize_time
-            write(funit,'(A,F12.6)')  'solve_seconds=',         solve_time
-            do i = 1, size(history)
-                write(funit,'(A,I0,A,ES14.6)') 'iter', i, '_rel_resid_l2=', history(i)
-                write(funit,'(A,I0,A,ES14.6)') 'iter', i, '_rel_update=', result%rel_update_history(i)
-                if( result%preconditioned_residual_history(i) >= 0.0 )then
+            write(funit,'(A,F12.6)')  'raw_reduce_seconds=',    job%time_reduce
+            write(funit,'(A,F12.6)')  'master_finalize_seconds=', job%time_finalize
+            write(funit,'(A,F12.6)')  'solve_seconds=',         job%time_solve
+            do i = 1, size(job%rel_res_hist)
+                write(funit,'(A,I0,A,ES14.6)') 'iter', i, '_rel_resid_l2=', job%rel_res_hist(i)
+                write(funit,'(A,I0,A,ES14.6)') 'iter', i, '_rel_update=', job%result%rel_update_history(i)
+                if( job%result%preconditioned_residual_history(i) >= 0.0 )then
                     write(funit,'(A,I0,A,ES14.6)') 'iter', i, '_preconditioned_resid=', &
-                        &result%preconditioned_residual_history(i)
+                        &job%result%preconditioned_residual_history(i)
                 endif
-                write(funit,'(A,I0,A,F12.6)') 'iter', i, '_seconds=', result%iteration_seconds(i)
+                write(funit,'(A,I0,A,F12.6)') 'iter', i, '_seconds=', job%result%iteration_seconds(i)
             enddo
-            call recop%report_finalize_profile(funit)
-            call recop%report_profile(result%iteration_count, funit)
+            call job%recop%report_finalize_profile(funit)
+            call job%recop%report_profile(job%result%iteration_count, funit)
             call fclose(funit)
             call fname%kill
         end subroutine write_distributed_diagnostics
@@ -2665,8 +2650,9 @@ contains
     end function run_half_thread
 #endif
 
-    recursive subroutine run_half_task( task )
-        type(half_task), intent(inout) :: task
+    recursive subroutine run_half_task( task, device )
+        class(rec_device), optional, intent(inout) :: device
+        type(half_task),             intent(inout) :: task
         integer(timer_int_kind) :: t_phase
         if( .not. task%job%ready ) return
         !$ call omp_set_num_threads(task%nthr)
@@ -2676,16 +2662,17 @@ contains
                     &task%fit_niters, task%fit_resid)
                 return
             endif
+            job%used_device = present(device)
             t_phase = clock_count()
             if( job%l_ml_solve )then
                 call job%recop%solve_regularized(job%x, params%maxits_ml, job%rel_res_hist, &
-                    &job%niters, job%result, job%x_cf, mres_at_exit=.not. refinement, cf_residuals=.not. refinement)
+                    &job%niters, job%result, job%x_cf, mres_at_exit=.not. refinement, cf_residuals=.not. refinement, device=device)
             else if( job%l_atm_solve )then
                 call job%recop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_atm, params%rtol_atm, &
                     &job%rel_res_hist, job%niters, job%result, mres_at_exit=.not.(refinement .and. params%rtol_atm <= 0.))
             else
                 call job%recop%solve_with_cold_restart(job%x, job%l_nonzero, params%maxits_rec, params%rtol, &
-                    &job%rel_res_hist, job%niters, job%result, mres_at_exit=.not.(refinement .and. params%rtol <= 0.))
+                    &job%rel_res_hist, job%niters, job%result, mres_at_exit=.not.(refinement .and. params%rtol <= 0.), device=device)
             endif
             job%time_solve = clock_seconds_since(t_phase)
         end associate

@@ -83,7 +83,7 @@ use simple_trail_chain_manifest,              only: run_all_trail_chain_manifest
 use simple_gauran_tester,                     only: run_all_gauran_tests
 use simple_rec3D_strategy,                    only: run_all_rec3D_strategy_tests
 use simple_frozen_accum,                      only: run_all_frozen_accum_tests
-use simple_rec3D_service_tester,              only: run_all_rec3D_service_lib_tests
+use simple_rec3D_service_tester,              only: run_all_rec3D_service_lib_tests, test_rec_gpu
 use simple_solve3D_symmetry_tester,           only: run_all_solve3D_symmetry_tests
 use simple_rec3D_wave_strategy_tester,        only: run_all_rec3D_wave_lib_tests
 use simple_solve3D_manifest_tester,           only: run_all_solve3D_manifest_tests
@@ -113,7 +113,7 @@ use simple_wave_projector,                    only: run_all_wave_projector_tests
 use simple_simulator_tester,                  only: run_all_simulator_tests
 use simple_pftc_inplane_tester,               only: run_all_pftc_inplane_tests
 use simple_polarft_mlx_tester,                only: run_all_polarft_mlx_tests, run_all_polarft_mlx_joint_inpl_screen_tests
-use simple_compute_route_tester,              only: run_all_compute_route_tests, run_all_gpu_node_tests, run_all_gpu_node_required_tests
+use simple_compute_route_tester,              only: run_all_compute_route_tests, test_gpu_node
 use simple_gpu_traffic_tester,                only: run_all_gpu_traffic_tests
 use simple_strategy3D_inplane_tester,         only: run_all_strategy3D_inplane_tests
 use simple_refine3D_local_tester,             only: run_all_refine3D_local_tests
@@ -346,15 +346,19 @@ type, extends(commander_base) :: commander_test_gpu_route
     procedure :: execute      => exec_test_gpu_route
 end type commander_test_gpu_route
 
-! a sub-suite: a name and a no-argument procedure that asserts through simple_test_utils
+! A registered sub-suite asserts through simple_test_utils and may consume a command argument.
 abstract interface
     subroutine no_arg_test()
     end subroutine no_arg_test
+    subroutine arg_test(arg)
+        character(len=*), intent(in) :: arg
+    end subroutine
 end interface
 
 type :: unit_suite
-    character(len=32)                       :: name = ''
-    procedure(no_arg_test), pointer, nopass :: run  => null()
+    character(len=32)                       :: name         = ''
+    procedure(no_arg_test), pointer, nopass :: run          => null()
+    procedure(arg_test),    pointer, nopass :: run_with_arg => null()
 end type unit_suite
 
 integer, parameter :: MAX_SUITES = 200 ! must hold every sub-suite of `units`; add_suite stops on overflow
@@ -719,11 +723,12 @@ contains
         call add_suite(s, n, 'volume programs',      run_all_volops_lib_tests)
     end subroutine suites_lib_reconstruction
 
-    subroutine add_suite( s, n, name, proc )
+    subroutine add_suite( s, n, name, proc, with_arg )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
         character(len=*), intent(in)    :: name
-        procedure(no_arg_test)          :: proc
+        procedure(no_arg_test), optional :: proc
+        procedure(arg_test),    optional :: with_arg
         type(string) :: errstr
         if( n >= size(s) )then
             errstr = 'too many unit sub-suites; raise MAX_SUITES: '//int2str(n)
@@ -731,7 +736,9 @@ contains
         endif
         n = n + 1
         s(n)%name = name
-        s(n)%run  => proc
+        if( present(proc) .eqv. present(with_arg) ) THROW_HARD('a test suite needs exactly one procedure: '//name)
+        if( present(proc) ) s(n)%run => proc
+        if( present(with_arg) ) s(n)%run_with_arg => with_arg
     end subroutine add_suite
 
     ! ---- commanders ----------------------------------------------------------
@@ -1011,10 +1018,9 @@ contains
     subroutine exec_test_gpu_route( self, cline )
         class(commander_test_gpu_route), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
-        type(unit_suite) :: s(5)
+        type(unit_suite) :: s(6)
         type(string)     :: key
         integer          :: n
-        procedure(no_arg_test), pointer :: node_tests
         key = 'auto'
         if( cline%defined('mlx') ) key = cline%get_carg('mlx')
         n = 0
@@ -1022,16 +1028,10 @@ contains
         call add_suite(s, n, 'GPU traffic',   run_all_gpu_traffic_tests)
         call add_suite(s, n, 'polar device',  run_all_polarft_mlx_tests)
         call add_suite(s, n, 'polar device joint inpl screen', run_all_polarft_mlx_joint_inpl_screen_tests)
-        select case(key%to_char())
-            case('auto')
-                node_tests => run_all_gpu_node_tests
-            case('yes')
-                node_tests => run_all_gpu_node_required_tests
-            case default
-                THROW_HARD('mlx must be yes or auto; test=gpu_route')
-        end select
-        call add_suite(s, n, 'GPU node',      node_tests)
-        call run_unit_suites('gpu_route', cline, s(1:n))
+        if( key /= 'auto' .and. key /= 'yes' ) THROW_HARD('mlx must be yes or auto; test=gpu_route')
+        call add_suite(s, n, 'PCG reconstruction', with_arg=test_rec_gpu)
+        call add_suite(s, n, 'GPU node',           with_arg=test_gpu_node)
+        call run_unit_suites('gpu_route', cline, s(1:n), key%to_char())
     end subroutine exec_test_gpu_route
 
     ! ---- the runner ----------------------------------------------------------
@@ -1041,10 +1041,11 @@ contains
     !! non-zero if any check failed. `suite=<name>` (from the command line)
     !! runs one sub-suite, and `suite=list` prints the accepted names without
     !! starting a test run; SIMPLE_UNIT_ORDER=reverse walks the table backwards.
-    subroutine run_unit_suites( label, cline, suites )
-        character(len=*), intent(in)    :: label
-        class(cmdline),   intent(inout) :: cline
-        type(unit_suite), intent(in)    :: suites(:)
+    subroutine run_unit_suites( label, cline, suites, arg )
+        character(len=*),           intent(in)    :: label
+        class(cmdline),             intent(inout) :: cline
+        type(unit_suite),           intent(in)    :: suites(:)
+        character(len=*), optional, intent(in)    :: arg
         character(8)          :: datestr
         character(len=STDLEN) :: folder
         type(string)          :: original_cwd, report_file, only_suite
@@ -1085,7 +1086,12 @@ contains
             ! the SIMPLE_SEED count of seed_rnd, which production code calls (parameters%new)
             call set_fixed_seed(20260923)
             call begin_test_suite(trim(suites(isuite)%name))
-            call suites(isuite)%run()
+            if( associated(suites(isuite)%run_with_arg) )then
+                if( .not. present(arg) ) THROW_HARD('missing argument for suite '//trim(suites(isuite)%name))
+                call suites(isuite)%run_with_arg(arg)
+            else
+                call suites(isuite)%run()
+            endif
             call end_test_suite
             nrun = nrun + 1
         end do

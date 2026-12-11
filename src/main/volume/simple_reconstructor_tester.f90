@@ -21,6 +21,89 @@ real,             parameter :: TW_SMPD     = 2.0
 
 contains
 
+    !> Compare the actual transform paths on asymmetric, fixed-seed inputs at a non-power-of-two size.
+    module subroutine test_rec_device_operators(device)
+        use simple_pcg_workspace, only: pcg_step_norms
+        class(rec_device), intent(inout) :: device
+        integer,              parameter   :: N = 18, M = OSMPL_PAD_FAC*N
+        real,                 parameter   :: TOL = 2.e-5
+        class(reconstructor), allocatable :: op
+        type(pcg_step_norms) :: step
+        complex              :: packed(M/2+1,M,M)
+        real                 :: re(M/2+1,M,M), im(M/2+1,M,M), diag(M/2+1,M,M)
+        real                 :: x(N,N,N), expected(N,N,N), actual(N,N,N)
+        real(dp)             :: rr, hh, bh, rho
+        integer              :: j, k, iprior
+        call set_fixed_seed(TW_SEED)
+        allocate(op)
+        call op%new(N,TW_SMPD,lambda=0.7,fft_nthreads=1)
+        call op%begin_reduction()
+        call random_number(re)
+        call random_number(im)
+        packed = cmplx(re - 0.5, im - 0.5)
+        ! Make both self-conjugate frequency planes Hermitian, including their Nyquist corners.
+        do k=1,M
+            do j=1,M
+                packed(1,j,k) = cmplx(re(1,j,k) + re(1,modulo(1-j,M)+1,modulo(1-k,M)+1), &
+                    &im(1,j,k) - im(1,modulo(1-j,M)+1,modulo(1-k,M)+1))
+                packed(M/2+1,j,k) = 0.5 * packed(1,j,k)
+            enddo
+        enddo
+        do k=op%lims3(3,1),op%lims3(3,2)
+            do j=op%lims3(2,1),op%lims3(2,2)
+                op%b_work(0:M/2,j,k) = packed(:,modulo(j,M)+1,modulo(k,M)+1)
+            enddo
+        enddo
+        expected = op%fold_half_and_ifft(op%b_work)
+        call op%pack_half_accum(op%b_work, packed)
+        call device%fold_rhs(packed,actual)
+        call assert_true(norm2(actual-expected) < TOL*norm2(expected), 'GPU folded RHS matches the host inverse and crop')
+
+        diag = abs(packed) + 0.25
+        op%Khat = diag
+        ! Bound the deapodization's condition number and exercise the guarded divide.
+        op%dep1d = [(0.75 + 0.25*cos(TWOPI*real(j-1)/M),j=1,M)]
+        op%dep1d(1) = 0.
+        call op%finalize_khat()
+        call device%finalize_kernel(diag,op%dep1d,REC_DEPOSITION_FLOOR)
+        call assert_true(norm2(diag*op%padsc**2-op%Khat) < TOL*norm2(op%Khat), 'GPU finalized kernel matches the host FFT')
+
+        call random_number(x)
+        x = x - 0.5
+        op%precond = abs(packed) + 0.1
+        op%ml_prior = abs(real(packed)) + 0.2
+        expected = op%apply_fourier_diagonal(x,op%precond)
+        actual = x
+        call device%filter(actual,op%precond)
+        call assert_true(norm2(actual-expected) < TOL*norm2(expected), 'GPU spectral filter matches host Fourier diagonal')
+
+        call op%set_window_sphere(real(N)/3.)
+        call op%set_op_mode(REC_OP_KERNEL)
+        op%l_precond = .true.
+        do iprior=0,1
+            op%l_ml_prior = iprior == 1
+            expected = op%apply_normal(x)
+            op%b_rhs = expected
+            call op%load_device(device,x)
+            call device%residual(.true.,rr,hh,bh)
+            call assert_true(sqrt(rr) < TOL*norm2(expected), 'GPU Hx matches host for allocated prior, active flag '//int2str(iprior))
+            call device%finish(actual)
+        enddo
+        op%b_rhs = x
+        expected = op%apply_precond(x)
+        actual = 0.
+        call op%load_device(device,actual)
+        call device%residual(.false.,rr,hh,bh)
+        rho = device%precondition()
+        call assert_true(abs(rho-op%dot_real_volume(x,expected)) < TOL*abs(rho), 'GPU preconditioned dot matches the host')
+        call device%first_direction()
+        ! Starting at zero, a unit step along z returns the whole preconditioned vector.
+        call device%advance(1.,.true.,.false.,step)
+        call device%finish(actual)
+        call assert_true(norm2(actual-expected) < TOL*norm2(expected), 'GPU preconditioner matches the host voxel by voxel')
+        call op%kill()
+    end subroutine
+
     module subroutine run_all_reconstructor_tests()
         write(*,'(A)') '**** running all PCG reconstructor tests ****'
         write(*,'(A)') 'test_plane_value_records'

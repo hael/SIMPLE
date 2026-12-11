@@ -28,7 +28,7 @@ use simple_test_utils,                only: assert_false, assert_int, assert_tru
 implicit none
 #include "simple_local_flags.inc"
 private
-public :: run_all_rec3D_service_lib_tests
+public :: run_all_rec3D_service_lib_tests, test_rec_gpu
 
 integer, parameter :: NTHR        = 4
 integer, parameter :: NSTATES     = 2
@@ -78,6 +78,173 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine run_all_rec3D_service_lib_tests
 
+    subroutine test_rec_gpu(key)
+        use simple_compute_route,      only: compute_route
+        use simple_rec_device,         only: rec_device
+        use simple_rec_device_factory, only: make_rec_device
+        use simple_reconstructor,      only: test_rec_device_operators
+        use simple_defs,               only: OSMPL_PAD_FAC
+        character(len=*), intent(in) :: key
+        class(rec_device), allocatable :: device
+        type(compute_route) :: route
+        call test_rec_cache()
+        call make_rec_device(key, OSMPL_PAD_FAC*FLEX_PHANTOM_BOX, device, route)
+        if( .not. allocated(device) )then
+            write(*,'(A)') 'PCG GPU fixture: '//route%describe()
+            call assert_false(route%refused(), 'the requested reconstruction GPU is available')
+            return
+        endif
+        call test_rec_device_operators(device)
+        call test_manufactured_pcg(device)
+        call device%kill()
+        deallocate(device)
+        call test_gpu_phantom()
+    end subroutine
+
+    subroutine test_rec_cache()
+        use, intrinsic :: iso_fortran_env, only: int64
+        use simple_compute_route,          only: compute_route
+        use simple_defs,                   only: GIB
+        use simple_rec_device_factory,     only: plan_rec_fft
+        type(compute_route) :: route
+        integer(int64)      :: cache
+        call route%new('auto',.true.)
+        call route%look(.true.,.false.,.false.,'')
+        call plan_rec_fft(256,128*GIB,64*GIB,route,cache)
+        call assert_true(route%on_gpu() .and. cache == 4*GIB, '256-cubed FFT retains a 4 GiB cache')
+        call plan_rec_fft(512,128*GIB,64*GIB,route,cache)
+        call assert_true(route%on_gpu() .and. cache == 32*GIB, '512-cubed FFT retains a 32 GiB cache')
+        call plan_rec_fft(512,24*GIB,8*GIB,route,cache)
+        call assert_true(cache == 4*GIB, 'live FFT and runtime leave 4 GiB for reuse')
+        call plan_rec_fft(512,20*GIB,8*GIB,route,cache)
+        call assert_true(route%on_gpu() .and. cache == 0, 'a fitting FFT can run without caching freed buffers')
+        call plan_rec_fft(512,-1_int64,-1_int64,route,cache)
+        call assert_true(cache == GIB/4, 'unreported device capacity uses the shared conservative cache floor')
+        call plan_rec_fft(512,19*GIB,8*GIB,route,cache)
+        call assert_true(.not.route%on_gpu() .and. .not.route%refused(), 'auto accepts CPU when the working set exceeds its share')
+        call route%new('yes',.true.)
+        call route%look(.true.,.false.,.false.,'')
+        call plan_rec_fft(512,128*GIB,GIB/2,route,cache)
+        call assert_true(route%refused(), 'required reconstruction rejects an oversized individual FFT buffer')
+    end subroutine
+
+    ! Constant spectra make H = (2 + 3 + 1) I on the hard support, M = E^2 / 4 there.
+    ! E alternates between 1 and 1/2, so two conjugate directions span the exact solution.
+    subroutine test_manufactured_pcg(device)
+        use simple_rec_device, only: rec_device
+        use simple_pcg_solver, only: pcg_iterate, pcg_solver_options, pcg_solver_outcome
+        class(rec_device), intent(inout) :: device
+        integer, parameter :: N = 30, M = 2*N
+        real,    parameter :: TOL = 80*epsilon(1.)
+        real                     :: b(N,N,N), x(N,N,N), mask(N,N,N), env(N,N,N)
+        real                     :: khat(M/2+1,M,M), pre(M/2+1,M,M), prior(M/2+1,M,M)
+        type(pcg_solver_options) :: opts
+        type(pcg_solver_outcome) :: result
+        integer                  :: i
+        write(*,'(A)') 'test_manufactured_pcg'
+        khat = 2.
+        prior = 3.
+        pre = 0.25
+        env = 1.
+        env(1::2,:,:) = 0.5
+        mask = 1.
+        mask(:,:,1) = 0.
+        b = reshape([(sin(real(i)), i=1,N**3)],shape(b)) * mask
+        x = -10. * b
+        opts%maxits = 5
+        opts%rtol = TOL
+        opts%residual_replace = 2
+        opts%start_max_rel_residual = 1.
+        call device%load(b,x,khat,1.,prior)
+        call device%set_weights(env,pre,mask)
+        call pcg_iterate(device, opts, result)
+        call device%finish(x)
+        call assert_true(result%start_rejected, 'a warm start with residual greater than one is discarded')
+        call assert_int(2, result%iteration_count, 'two eigenvalues converge in two iterations')
+        call assert_true(result%stop_reason == 'rtol', 'the replaced residual meets the stopping tolerance')
+        call assert_true(maxval(abs(6.*x-b)) < TOL, 'the two-eigenvalue solution satisfies 6x=b on support')
+        call assert_true(all(x(:,:,1) == 0.), 'the solution stays zero outside the hard support')
+        call assert_int(2, result%final_rel_residual_m_iter, 'the exit residual belongs to the converged iterate')
+        x = 0.
+        opts%maxits = 2
+        opts%rtol = 0.
+        opts%mres_at_exit = .false.
+        call device%load(b,x,khat,1.,prior)
+        call device%set_weights(env,pre,mask)
+        call pcg_iterate(device, opts, result)
+        call device%finish(x)
+        call assert_true(result%stop_reason == 'fixed_iterations', 'fixed-iteration stop is preserved')
+        call assert_int(1, result%final_rel_residual_m_iter, 'skipping the exit preconditioner reports iteration one')
+        call assert_true(maxval(abs(6.*x-b)) < TOL, 'skipping the exit preconditioner preserves the iterate')
+        ! Reload the same device on the full box with an identity preconditioner and no Fourier prior.
+        b(:,:,1) = 1.
+        x = 0.
+        opts%maxits = 1
+        call device%load(b,x,khat,1.)
+        call pcg_iterate(device, opts, result)
+        call device%finish(x)
+        call assert_true(maxval(abs(3.*x-b)) < TOL, 'a full-box reload releases the previous mask, prior and preconditioner')
+        x = 0.
+        khat = -2.
+        call device%load(b,x,khat,1.)
+        call pcg_iterate(device, opts, result)
+        call device%finish(x)
+        call assert_true(result%stop_reason == 'indefinite' .and. result%failure_iteration == 1, &
+            &'negative curvature reaches the reconstruction failure handler')
+        call assert_true(all(x == 0.), 'the indefinite first step leaves the start intact')
+    end subroutine
+
+    ! Both production routes reconstruct exactly the same CTF-corrupted observations and even/odd labels.
+    subroutine test_gpu_phantom()
+        integer,           parameter :: NP       = 256
+        real,              parameter :: MAP_RTOL = 6.e-6 ! about 3x the observed Metal relative L2 error
+        character(len=12), parameter :: KEYS(*) = [character(len=12) :: 'mlx','maxits_rec','ml_reg','maxits_ml', &
+            &'objfun','automsk','filt_mode']
+        character(len=12) :: args(size(KEYS))
+        character(len=12), parameter :: PRODUCTS(*) = [character(len=12) :: '_even_unfil','_odd_unfil','_even','_odd','']
+        type(string) :: saved, truth_mean, truth_diff, fname
+        class(image), allocatable :: img
+        real,         allocatable :: expected(:,:,:), actual(:,:,:)
+        real    :: corr, f05, f0143, rel, worst
+        integer :: nfail0, labels(NP), i, s
+        write(*,'(A)') 'test_gpu_phantom'
+        nfail0 = tests_failed
+        call enter_fixture('rec_gpu',saved,root)
+        call create_flex_pca_phantom_fixture(root,NTHR,truth(1),truth(2),truth_mean,truth_diff,oritab,stack,nptcls=NP)
+        labels = [(conformer(i),i=1,NP)]
+        args = [character(len=12) :: 'no','5','yes','2','euclid','no','none']
+        call make_project('cpu',labels)
+        call run_rec3D(.false.,KEYS,args)
+        call make_project('gpu',labels)
+        args(1) = 'yes'
+        call run_rec3D(.false.,KEYS,args)
+        allocate(img)
+        call img%new([FLEX_PHANTOM_BOX,FLEX_PHANTOM_BOX,FLEX_PHANTOM_BOX],FLEX_PHANTOM_SMPD)
+        worst = 0.
+        do s=1,NSTATES
+            call compare_to_truth(truth(s),state_map_fname(s,''),FLEX_PHANTOM_MSKDIAM,corr,f05,f0143,corr_lp=CORR_LP)
+            call assert_true(corr > 0.8, 'reconstruct3D on the GPU recovers the planted conformer')
+            call assert_true(diag_value(s,'even','compute_route',solve_kind='base') == 'GPU' .and. &
+                &diag_value(s,'odd','compute_route',solve_kind='base') == 'GPU', 'both base maps were solved on the GPU')
+            call assert_true(diag_value(s,'even','compute_route') == 'GPU' .and. diag_value(s,'odd','compute_route') == 'GPU', &
+                &'both regularized maps were solved on the GPU')
+            do i=1,size(PRODUCTS)
+                fname = state_map_fname(s,trim(PRODUCTS(i)))
+                call img%read(root//'/cpu/'//fname)
+                expected = img%get_rmat()
+                call img%read(fname)
+                actual = img%get_rmat()
+                rel = norm2(expected-actual)/max(tiny(1.), norm2(expected))
+                worst = max(worst,rel)
+                call assert_true(rel < MAP_RTOL, 'CPU and GPU agree on '//fname%to_char())
+            enddo
+        enddo
+        write(*,'(A,ES12.4)') 'largest map relative L2 difference: ', worst
+        call img%kill()
+        call simple_chdir(root)
+        call leave_fixture(saved,root,nfail0)
+    end subroutine
+
     !> conformer A (odd rows, state 1) or B (even rows, state 2) of the phantom
     pure integer function conformer( i )
         integer, intent(in) :: i
@@ -100,16 +267,16 @@ contains
     !> a fresh phantom project in dir (entered), states set to labels
     subroutine make_project( dir, labels )
         character(len=*), intent(in) :: dir
-        integer,          intent(in) :: labels(FLEX_PHANTOM_NPTCLS)
+        integer,          intent(in) :: labels(:)
         class(sp_project), allocatable :: project
         integer :: i
         allocate(project)
         call simple_chdir(root)
         call simple_mkdir(string(dir))
-        call build_flex_pca_phantom_project(root//'/'//dir//'/phantom.simple', stack, oritab)
+        call build_flex_pca_phantom_project(root//'/'//dir//'/phantom.simple', stack, oritab, nptcls=size(labels))
         call simple_chdir(string(dir))
         call project%read(string('phantom.simple'))
-        do i = 1, FLEX_PHANTOM_NPTCLS
+        do i = 1, size(labels)
             call project%os_ptcl3D%set_state(i, labels(i))
         enddo
         call project%write(string('phantom.simple'))
@@ -868,29 +1035,34 @@ contains
                 &diag_value(state,'odd','ml_prior_fsc_digest') == trim(digest)
         end function prior_is_recorded_curve
 
-        !> a key of a regularized half's diagnostics, in dir (default here)
-        function diag_value( state, half, key, dir ) result( value )
-            use simple_fileio, only: fopen, fclose
-            integer,                 intent(in) :: state
-            character(len=*),        intent(in) :: half, key
-            class(string), optional, intent(in) :: dir
-            character(len=64)  :: value
-            character(len=256) :: line
-            type(string)       :: fname
-            integer            :: u, io
-            value = '<missing>'
-            fname = 'reconstruct3D_rec_state'//int2str_pad(state,2)//'_'//half//'_ml_diagnostics.txt'
-            if( present(dir) ) fname = dir//'/'//fname
-            call fopen(u, file=fname, status='old', action='read', iostat=io)
-            if( io /= 0 ) return
-            do
-                read(u,'(A)',iostat=io) line
-                if( io /= 0 ) exit
-                if( index(line, key//'=') == 1 ) value = adjustl(line(len(key)+2:))
-            enddo
-            call fclose(u)
-        end function diag_value
     end subroutine test_nu_final
+
+    !> a key of a regularized half's diagnostics, in dir (default here)
+    function diag_value( state, half, key, dir, solve_kind ) result( value )
+        use simple_fileio, only: fopen, fclose
+        integer,                    intent(in) :: state
+        character(len=*),           intent(in) :: half, key
+        class(string),    optional, intent(in) :: dir
+        character(len=*), optional, intent(in) :: solve_kind
+        character(len=16)  :: kind
+        character(len=64)  :: value
+        character(len=256) :: line
+        type(string)       :: fname
+        integer            :: u, io
+        value = '<missing>'
+        kind = 'ml'
+        if( present(solve_kind) ) kind = solve_kind
+        fname = 'reconstruct3D_rec_state'//int2str_pad(state,2)//'_'//half//'_'//trim(kind)//'_diagnostics.txt'
+        if( present(dir) ) fname = dir//'/'//fname
+        call fopen(u, file=fname, status='old', action='read', iostat=io)
+        if( io /= 0 ) return
+        do
+            read(u,'(A)',iostat=io) line
+            if( io /= 0 ) exit
+            if( index(line, key//'=') == 1 ) value = adjustl(line(len(key)+2:))
+        enddo
+        call fclose(u)
+    end function diag_value
 
     !> A7: standalone postprocess, given the project and the state alone, rewrites a postprocess=yes
     !! final's displays byte for byte, with the fitted B and with the record's command-line B and sphere (a

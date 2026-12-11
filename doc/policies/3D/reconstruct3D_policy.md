@@ -80,11 +80,14 @@ Only after the complete state/half reduction does the master fold the RHS,
 calculate rho floors, finalize `Khat`, or solve. Empty partitions publish a valid header-only artifact so the
 association order and completeness check do not depend on particle balance.
 
-When both halves are ready and the master has at least two threads, the two
+On the CPU route, when both halves are ready and the master has at least two threads, the two
 PCG solves run concurrently with `floor(master_threads / 2)` threads each.
 On macOS each half starts its OpenMP kernels from a separate host
 thread to avoid a deadlock during nested OpenMP team teardown. The ML replay
 and atomic-prior amplitude fits and re-solves use the same scheduling.
+GPU base and ML solves run the halves in sequence. CPU atomic-prior fits and re-solves keep their
+concurrent half teams even when the base solve used MLX. The GPU FFT assembly,
+kernel PCG iterations and ML replay are described in the [MLX reconstruction policy](../mlx_reconstruction_policy.md).
 
 Box cropping is supported under the constant-field-of-view contract
 (`box*smpd == box_crop*smpd_crop`, enforced at entry). Fractional and trailing
@@ -893,7 +896,7 @@ Not implemented, and hard-errored or absent rather than silently approximated:
 - no post-hoc masking of PCG maps; NU filtering is the assembly-owned
   competition and writes derived `_nu_filt` products
   without touching the primary maps;
-- no projection-direction compression or GPU/offload path;
+- no projection-direction compression;
 - no reuse of SPIDER BP-CG real-space code — the design is Fourier
   central-section and the architectures do not transfer. There is no licensing
   barrier: SIMPLE is GPL-3.0 and SPIDER GPL-2.0-or-later.

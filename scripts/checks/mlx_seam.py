@@ -17,7 +17,7 @@ The rules:
      (src/main/mlx), the modules of its own folder, the kinds and the error routine (simple_defs, simple_error)
      and its class's constants (simple_defs_<class>, never another class's); it is a submodule only of a module
      of its own folder
-  5  a port imports kinds only: intrinsic modules, or simple_defs with an only-list
+  5  a port imports intrinsic modules, or uses an only-list from simple_defs or another checked port
   6  no name in a host file, a port or the look ends in _mlx, and none of them is named *_mlx.f90
   7  a device file imports mlxf with an only-list that names none of the library's procedures built on MLX's
      matrix product (MATRIX_PRODUCTS): on a GPU with matrix units those are not full float32 unless the
@@ -89,6 +89,9 @@ def check(root):
     """the violations found in the tree under root, as (rule, file, line number, text)"""
     files = list(fortran_files(root))
     kinds = {f: kind_of(f) for f in files}
+    workspace = "src/main/opt/simple_pcg_workspace.f90"
+    if workspace in kinds:
+        kinds[workspace] = ("port", "opt")
     device_classes = {c for k, c in kinds.values() if k == "device"}
     # a port is the class's simple_<x>_device.f90 beside a device folder
     for f in files:
@@ -143,8 +146,9 @@ def check(root):
                 if not ok:
                     bad.append((4, f, n, "a device file imports a host module: " + text))
             if kind == "port":
-                if not (mod in INTRINSIC or (mod == "simple_defs" and only)):
-                    bad.append((5, f, n, "a port imports more than kinds: " + text))
+                port_import = owner is not None and kinds[owner][0] == "port"
+                if not (mod in INTRINSIC or (only and (mod == "simple_defs" or port_import))):
+                    bad.append((5, f, n, "import outside the port interface: " + text))
         if kind == "device":
             for n, names, text in mlxf_imports(code):
                 if names is None:
@@ -215,6 +219,11 @@ def selftest():
         "src/main/pftc/simple_polarft_calc.f90":
             "module simple_polarft_calc\nuse simple_pftc_device, only: pftc_device\n"
             "! a comment may say simple_pftc_device_mlx\nend module simple_polarft_calc\n",
+        "src/main/opt/simple_pcg_workspace.f90": "module simple_pcg_workspace\nend module simple_pcg_workspace\n",
+        "src/main/volume/simple_rec_device.f90":
+            "module simple_rec_device\nuse simple_pcg_workspace, only: pcg_workspace\nend module simple_rec_device\n",
+        "src/main/volume/mlx/simple_rec_device_mlx.f90":
+            "module simple_rec_device_mlx\nuse simple_rec_device, only: rec_device\nend module simple_rec_device_mlx\n",
         "production/simple_exec.f90": "program simple_exec\nend program simple_exec\n",
     }
     host = "src/main/pftc/simple_polarft_calc.f90"
@@ -255,9 +264,14 @@ def selftest():
          {"src/main/pftc/mlx/simple_pftc_refs_mlx.f90":
           "module simple_pftc_refs_mlx\nuse mlxf, only: mlx_array\nuse simple_defs_stream, only: STREAM_NTHR\n"
           "end module simple_pftc_refs_mlx\n"}),
+        (5, "the shared PCG workspace importing a host module",
+         {"src/main/opt/simple_pcg_workspace.f90":
+          "module simple_pcg_workspace\nuse simple_image, only: image\nend module simple_pcg_workspace\n"}),
         (5, "a port importing a host module",
          {"src/main/pftc/simple_pftc_device.f90":
           "module simple_pftc_device\nuse simple_parameters, only: parameters\nend module simple_pftc_device\n"}),
+        (5, "a port importing another port without an only-list",
+         {"src/main/volume/simple_rec_device.f90": "module simple_rec_device\nuse simple_pcg_workspace\nend module simple_rec_device\n"}),
         (5, "a port importing all of simple_defs",
          {"src/main/pftc/simple_pftc_device.f90": "module simple_pftc_device\nuse simple_defs\nend module simple_pftc_device\n"}),
         (6, "a name ending in _mlx in a host file", {host: base[host].replace("end module", "logical :: route_mlx\nend module")}),
