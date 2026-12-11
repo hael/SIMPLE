@@ -9,6 +9,23 @@ Do not change source, tolerances, or an existing build. Do not commit or push.
 Use the site's GPU allocation and CUDA/cuDNN environment for the CUDA run.
 Skip benchmarks, large boxes and real data on this first visit.
 
+## 2026-12-11 Blackwell run
+
+- **CUDA-ON — PASS.** The workstation report records exit 0 for all 11 commands
+  in sections 1 and 2B on the NVIDIA RTX PRO 5000 Blackwell. The tested
+  binaries reported commit `f4976e71`. The checkout was at `daa1d711c`.
+- **PCG map error.** The largest map relative L2 difference was `1.5717E-06`
+  in each of `pcg-required`, `gpu-required` and `gpu-auto`, below the strict
+  `6e-6` limit.
+- **Automatic routing.** The node selected the GPU with `mlx=auto`. The PCG
+  phantom still printed `PCG COMPUTE ROUTE GPU (mlx=yes)`, so automatic
+  route selection for reconstruction remains unverified.
+- **CPU-OFF — NOT RUN.** Only the MLX-enabled build was available. Section 2A
+  requires a separate `USE_MLX=OFF` build with tests.
+
+The per-step logs and `status.tsv` are on the workstation under
+`/home/elmlundho/simple-blackwell.58bHgi`.
+
 ## 1. Identify the build
 
 Run these Bash blocks in the same shell, starting at the SIMPLE repository root.
