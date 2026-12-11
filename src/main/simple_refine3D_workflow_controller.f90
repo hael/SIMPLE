@@ -86,16 +86,17 @@ contains
     end subroutine publish_project
 
     subroutine prepare_startup( self, params, cline, spproj, init_vol, l_have_init_vol, box_crop, smpd_crop )
-        use simple_refine3D_strategy, only: stage_refine3D_local_references
-        use simple_refine3D_fnames,   only: refine3D_state_vol_fname
-        use simple_syslib,            only: file_exists
-        use simple_fileio,            only: add2fbody
-        use simple_parameters,        only: parameters
-        use simple_sp_project,        only: sp_project
-        use simple_cmdline,           only: cmdline
-        use simple_defs,              only: logfhandle
-        use simple_defs_fname,        only: MRC_EXT
-        use simple_error,             only: simple_exception
+        use simple_refine3D_strategy,   only: stage_refine3D_local_references
+        use simple_refine3D_provenance, only: reference_set_usable
+        use simple_refine3D_fnames,     only: refine3D_state_vol_fname
+        use simple_syslib,              only: file_exists
+        use simple_fileio,              only: add2fbody
+        use simple_parameters,          only: parameters
+        use simple_sp_project,          only: sp_project
+        use simple_cmdline,             only: cmdline
+        use simple_defs,                only: STDLEN, logfhandle
+        use simple_defs_fname,          only: MRC_EXT
+        use simple_error,               only: simple_exception
         class(refine3D_workflow_controller), intent(inout) :: self
         class(parameters),                   intent(inout) :: params
         class(cmdline),                      intent(inout) :: cline
@@ -104,9 +105,10 @@ contains
         logical,                             intent(out)   :: l_have_init_vol
         integer,                             intent(in)    :: box_crop
         real,                                intent(in)    :: smpd_crop
-        real    :: init_smpd
-        integer :: init_box
-        logical :: l_reused_derivatives
+        character(len=STDLEN) :: record_message
+        real                  :: init_smpd
+        integer               :: init_box
+        logical               :: l_reused_derivatives
 
         l_have_init_vol = .false.
         init_box        = 0
@@ -142,15 +144,20 @@ contains
             if( spproj%isthere_in_osout('vol', 1) )then
                 call spproj%get_vol('vol', 1, init_vol, init_smpd, init_box)
                 if( file_exists(init_vol) )then
-                    if( reference_grid_matches(params, init_box, init_smpd) )then
-                        l_have_init_vol = .true.
-                        write(logfhandle,'(A,1X,A)') '>>> '//self%workflow_label//' USING PROJECT VOLUME:', init_vol%to_char()
-                        write(logfhandle,'(A,I0,A,F8.4)') '>>> PROJECT VOLUME BOX/SMPD: ', init_box, '/', init_smpd
-                    else
+                    if( .not. reference_grid_matches(params, init_box, init_smpd) )then
                         write(logfhandle,'(A,1X,A)') &
                             &'>>> '//self%workflow_label//' PROJECT VOLUME SAMPLING MISMATCH, RECONSTRUCTING:', init_vol%to_char()
                         write(logfhandle,'(A,I0,A,F8.4)') '>>> PROJECT VOLUME BOX/SMPD: ', init_box, '/', init_smpd
                         write(logfhandle,'(A,I0,A,F8.4)') '>>> CURRENT RUN BOX/SMPD:    ', params%box, '/', params%smpd
+                    else if( reference_set_usable(init_vol, record_message) )then
+                        l_have_init_vol = .true.
+                        write(logfhandle,'(A,1X,A)') '>>> '//self%workflow_label//' USING PROJECT VOLUME:', init_vol%to_char()
+                        write(logfhandle,'(A,I0,A,F8.4)') '>>> PROJECT VOLUME BOX/SMPD: ', init_box, '/', init_smpd
+                    else
+                        ! no reference: under automsk=nu the master stops on this record after its parts have run
+                        write(logfhandle,'(A,1X,A)') &
+                            &'>>> '//self%workflow_label//' PROJECT VOLUME RECORD REFUSED, RECONSTRUCTING:', init_vol%to_char()
+                        write(logfhandle,'(A)') '>>> PROJECT VOLUME RECORD: '//trim(record_message)
                     endif
                 else
                     write(logfhandle,'(A,1X,A)') &

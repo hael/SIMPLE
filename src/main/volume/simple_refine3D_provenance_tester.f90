@@ -379,6 +379,7 @@ contains
         call reference_record%new(merged, 'reference', message)
         status = reference_record%validate_reference_set(checked_fsc, support_verified, message)
         call assert_int(REFSET_OK, status, 'provenance: complete reference set')
+        call assert_true(reference_set_usable(merged, message), 'startup: a complete reference set may start a run')
         valid = reference_record%reference_matches_project(project, 1, .false., message)
         call assert_true(valid, 'reference: recorded continuation identity')
         call project%os_ptcl3D%set(1, 'eo', 0)
@@ -447,11 +448,13 @@ contains
         call reference_record%new(merged, 'reference', message)
         status = reference_record%validate_reference_set(checked_fsc, support_verified, message)
         call assert_int(REFSET_INVALID, status, 'provenance: interrupted publication is not legacy')
+        call assert_false(reference_set_usable(merged, message), 'startup: an interrupted publication may not start a run')
         record = provenance_pending_file(merged)
         call del_file(record)
         call reference_record%new(merged, 'reference', message)
         status = reference_record%validate_reference_set(checked_fsc, support_verified, message)
         call assert_int(REFSET_LEGACY, status, 'provenance: unrecorded legacy base pair')
+        call assert_true(reference_set_usable(merged, message), 'startup: an unrecorded base pair may start a run')
         record = provenance_file(merged)
         call fopen(unit, file=record, status='replace', action='write')
         write(unit,'(A)') '2 reference 4 1 1 16 1.5 4 1 2 3 4 5 6 7'
@@ -460,6 +463,8 @@ contains
         status = reference_record%validate_reference_set(checked_fsc, support_verified, message)
         call assert_int(REFSET_INVALID, status, 'provenance: version 2 reference is refused')
         call assert_true(index(message, 'regenerate') > 0, 'provenance: obsolete reference reports how to recover')
+        call assert_false(reference_set_usable(merged, message), 'startup: a version 2 reference may not start a run')
+        call assert_true(index(message, 'regenerate') > 0, 'startup: the refusal of an obsolete reference says how to recover')
         call reference_record%kill
         call reference_record%kill
         status = reference_record%validate_reference_set(checked_fsc, support_verified, message)

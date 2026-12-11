@@ -121,6 +121,17 @@ initial volume (external `vol1` or the compatible project volume) is passed
 to it as `vol1` (2026-09-11), so its PCG base pair is envelope-constrained
 from the start instead of bootstrapping on the sphere.
 
+A project volume is compatible when its file exists, its box and sampling are
+the run's native ones and its reference record validates or is absent
+(`reference_set_usable`, 2026-12-11). A record this build refuses (written by
+an earlier build, pending, or naming a missing or changed constituent) does
+not stop the run: the log names the volume and the reason, and the startup
+reconstruction bootstraps on the sphere as for a project without a volume.
+Before this check the PCG master met such a record only under `automsk=nu`
+with `envfsc=yes`, where it stopped after the reconstruction's parts had run.
+`refine3D_local` needs the saved pair and stops on the same record in its
+preflight.
+
 ## 4. Autoscaling and Sampling
 
 With `autoscale=yes`, native boxes larger than the minimum box are downscaled

@@ -21,7 +21,7 @@ implicit none
 private
 public :: begin_reference_set, publish_reference_set, rebind_reference_set, preserve_reference_fsc, refine3D_provenance
 public :: publish_reuse_provenance, reuse_provenance_matches, provenance_file, provenance_pending_file
-public :: local_import_marker
+public :: local_import_marker, reference_set_usable
 public :: REFSET_OK, REFSET_LEGACY
 public :: run_all_refine3D_provenance_tests
 #include "simple_local_flags.inc"
@@ -428,6 +428,20 @@ contains
         message = ''
         status = REFSET_OK
     end function validate_reference_set
+
+    !> A volume may start a run as its lag-one reference when its record validates or it has none (a legacy
+    !! base pair). A pending, obsolete or damaged record refuses it: message says which.
+    logical function reference_set_usable( volume, message ) result(usable)
+        class(string),    intent(in)  :: volume
+        character(len=*), intent(out) :: message
+        type(refine3D_provenance) :: record
+        type(string)              :: fsc
+        logical                   :: support_verified
+        call record%new(volume, 'reference', message)
+        usable = record%validate_reference_set(fsc, support_verified, message) /= REFSET_INVALID
+        call record%kill
+        call fsc%kill
+    end function reference_set_usable
 
     ! A reference may lag poses, but its half partition must still match its source rows.
     logical function reference_matches_project( self, project, state, allow_external, message ) result(valid)
