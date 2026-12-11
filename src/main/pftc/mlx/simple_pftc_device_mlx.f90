@@ -121,10 +121,11 @@ contains
         endif
         call self%traffic%add_startup(GPU_START_DEVICE, omp_get_wtime() - t0)
         if( status /= 0 ) return
-        ! the budget's tile holds one engine tile of the rows in evaluation and one pair of the joint in-plane screen of one copy on
-        ! the whole band, or the device is not used: neither is ever smaller
+        ! the budget's tile holds one engine tile of the rows in evaluation, and one pair of the joint in-plane screen of one
+        ! copy made on the whole band beside its particle and its map's copy, or the device is not used: neither is ever smaller
         one_tile = max(self%rows%transient_bytes(nk) + ptcl_bytes(pftsz, nk, (nrefs + REFS_TILE - 1) / REFS_TILE) *&
-            &int(ROWS_TILE, int64), self%joint_inpl_screen%chunk_bytes(1, 1, 1, 1, nk))
+            &int(ROWS_TILE, int64), self%joint_inpl_screen%chunk_bytes(1, 1, 1, 1, nk) +&
+            &self%joint_inpl_screen%tile_bytes(1, 1, nk))
         if( one_tile > self%budget%tile_bytes() )then
             write(need,'(I0)') one_tile
             write(room,'(I0)') self%budget%tile_bytes()

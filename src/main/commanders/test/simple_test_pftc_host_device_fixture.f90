@@ -3,6 +3,7 @@
 ! build and on a node without a GPU. Its tile answers with the calculator's own block kernel on the labels it is
 ! given. It counts the loads it is given; its describe() line is what a test sees of a device the calculator owns.
 module simple_test_pftc_host_device_fixture
+use omp_lib,             only: omp_get_level
 use simple_defs,         only: sp, dp
 use simple_defs_pftc,    only: PFTC_DIST_VALID_BELOW
 use simple_cmdline,      only: cmdline
@@ -172,17 +173,18 @@ contains
         dmins = self%dmins
     end subroutine collect_rows
 
-    !> each particle's pairs screened by the host's rows on its labels; the copies and the maps' geometry of the port
-    !! are not read: the calculator holds its own
-    subroutine submit_joint_inpl_screen( self, nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, pftsz, ncopies,&
-        &copy0, copies, nsh_max, nmaps, nshs, geo, nrots, xys )
+    !> each particle's pairs screened by the host's rows on its labels, the copies made by the calculator's own
+    !! shifted memo; the shared rows, the transforms, the phases and the maps' geometry of the port are not read
+    subroutine submit_joint_inpl_screen( self, nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, pftsz, shared,&
+        &ptcl_ctf, weights, nsh_max, nmaps, nshs, phases, geo, nrots, xys )
         class(pftc_tile_host), intent(inout) :: self
-        integer,               intent(in)    :: nptcls, npairs, nkb, pftsz, ncopies, nsh_max, nmaps, nrots
-        integer,               intent(in)    :: iptcls(nptcls), imaps(nptcls), copy0(nptcls), pair_ptcl(npairs), irefs(npairs)
+        integer,               intent(in)    :: nptcls, npairs, nkb, pftsz, nsh_max, nmaps, nrots
+        integer,               intent(in)    :: iptcls(nptcls), imaps(nptcls), pair_ptcl(npairs), irefs(npairs)
         integer,               intent(in)    :: nshs(nmaps)
-        real,                  intent(in)    :: rnorms(nptcls), geo(5,nsh_max,nmaps), xys(2,nrots,nsh_max,nmaps)
+        real,                  intent(in)    :: rnorms(nptcls), weights(nkb), geo(5,nsh_max,nmaps), xys(2,nrots,nsh_max,nmaps)
         double precision,      intent(in)    :: temps(3,nptcls)
-        complex,               intent(in)    :: copies(2*nkb,pftsz+1,ncopies)
+        complex,               intent(in)    :: shared(nkb,pftsz+1,nptcls), ptcl_ctf(pftsz,nkb,nptcls)
+        complex,               intent(in)    :: phases(pftsz,nkb,nsh_max,nmaps)
         integer, allocatable :: q0(:), q1(:)
         integer :: q, b
         allocate(self%scr_irots(npairs), self%scr_xys(2,npairs), self%scr_losses(npairs), self%scr_sdevs(npairs))
@@ -194,7 +196,8 @@ contains
         do q = 1, npairs
             q1(pair_ptcl(q)) = q
         end do
-        !$omp parallel do default(shared) private(b) proc_bind(close) schedule(dynamic)
+        ! inside a region the loop stays on the calling thread, whose rows work the calculator's kernels use
+        !$omp parallel do if(omp_get_level() == 0) default(shared) private(b) proc_bind(close) schedule(dynamic)
         do b = 1, nptcls
             if( q0(b) < 1 ) cycle
             call self%calc%shiftrows_copies(imaps(b), iptcls(b))

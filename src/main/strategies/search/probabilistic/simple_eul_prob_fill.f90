@@ -308,15 +308,17 @@ contains
     end subroutine new
 
     !> The route's work of the dense rows, after new: lanes of nwork particles, a lane a thread of the team
-    !! (l_team) or one lane. The map path's row minima, and with l_blocks the block kernel's drawn distances and
-    !! rotations: a route that scores elsewhere allocates neither
-    subroutine new_work( self, tab, nwork, l_team, l_blocks )
+    !! (l_team), one lane, or nlanes_route of them. The map path's row minima, and with l_blocks the block kernel's
+    !! drawn distances and rotations: a route that scores elsewhere allocates neither
+    subroutine new_work( self, tab, nwork, l_team, l_blocks, nlanes_route )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(in)    :: tab
         integer,              intent(in)    :: nwork
         logical,              intent(in)    :: l_team, l_blocks
+        integer, optional,    intent(in)    :: nlanes_route
         integer :: nlanes
         nlanes = merge(self%nteam, 1, l_team)
+        if( present(nlanes_route) ) nlanes = nlanes_route
         if( l_blocks ) allocate(self%dists_blk(tab%nrefs*nwork,nlanes), self%irots_blk(tab%nrefs*nwork,nlanes))
         if( self%l_map ) allocate(self%dmins_blk(tab%nrefs*nwork,nlanes))
     end subroutine new_work
@@ -465,7 +467,7 @@ contains
     end subroutine score
 
     !> Stage score of one tile, porder(j0:j1) of one half, on the calculator's device; the rows stay there until
-    !! collect_tile. One thread, outside every parallel region
+    !! collect_tile. One thread: the primary thread of a parallel region, or outside every region
     subroutine submit_tile( self, tab, tile, j0, j1 )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
@@ -489,12 +491,12 @@ contains
         self%ts_score(1) = self%ts_score(1) + (omp_get_wtime() - t0)
     end subroutine submit_tile
 
-    !> the tile's rows and row minima fetched from the device into the batch's
-    subroutine collect_tile( self, tab, tile, j0, j1 )
+    !> the tile's rows fetched from the device into the batch's, and its row minima into lane ilane
+    subroutine collect_tile( self, tab, tile, j0, j1, ilane )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(inout) :: tab
         class(pftc_tile),     intent(inout) :: tile
-        integer,              intent(in)    :: j0, j1
+        integer,              intent(in)    :: j0, j1, ilane
         real,    allocatable :: dists(:,:)
         integer, allocatable :: irots(:,:)
         real(dp) :: t0
@@ -503,7 +505,7 @@ contains
         n  = j1 - j0 + 1
         allocate(dists(tab%nrefs,n), irots(tab%nrefs,n))
         ! the row minima straight into the tile's lane, a particle after the other
-        call tab%b_ptr%pftc%collect_tile_rows(tile, tab%nrefs, n, dists, irots, self%dmins_blk(1:tab%nrefs*n,1))
+        call tab%b_ptr%pftc%collect_tile_rows(tile, tab%nrefs, n, dists, irots, self%dmins_blk(1:tab%nrefs*n,ilane))
         do b = 1,n
             i_loc = self%porder(j0+b-1)
             do ri_loc = 1,tab%nrefs
@@ -589,8 +591,8 @@ contains
     end subroutine joint_inpl_screen
 
     !> Stage joint in-plane screen of one tile on the calculator's device, porder(j0:j1) with their records pooled(1:j1-j0+1): every
-    !! live particle's candidate pairs, a particle after the other in the candidate pool's order. One thread, outside every
-    !! parallel region; the results stay on the device until collect_joint_inpl_screen
+    !! live particle's candidate pairs, a particle after the other in the candidate pool's order. One thread, as for
+    !! submit_tile; the results stay on the device until collect_joint_inpl_screen
     subroutine submit_joint_inpl_screen( self, tab, tile, candidates, j0, j1 )
         class(eul_prob_fill),      intent(inout) :: self
         class(eul_prob_tab),       intent(inout) :: tab

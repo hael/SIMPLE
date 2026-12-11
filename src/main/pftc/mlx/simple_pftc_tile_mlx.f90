@@ -9,11 +9,11 @@
 module simple_pftc_tile_mlx
 use, intrinsic :: iso_fortran_env,     only: int32, int64, real32, real64
 use mlxf,                              only: mlx_array, mlx_from, mlx_to, mlx_slice, mlx_eval, mlx_peak_memory, mlx_active_memory, &
-    &mlx_reset_peak_memory, mlx_last_error, reshape
+    &mlx_reset_peak_memory, mlx_last_error, mlx_synchronize, reshape
 use simple_defs_pftc,                  only: REF_EVEN, REF_ODD
 use simple_error,                      only: simple_exception
 use simple_pftc_device,                only: pftc_tile
-use simple_gpu_traffic,                only: gpu_traffic, GPU_SENT_PTCLS, GPU_SENT_PAIRS, GPU_SENT_VARIATES, GPU_FETCHED_DENSE,&
+use simple_gpu_traffic,                only: gpu_traffic, GPU_SENT_REFS, GPU_SENT_PTCLS, GPU_SENT_PAIRS, GPU_SENT_VARIATES, GPU_FETCHED_DENSE,&
     &GPU_FETCHED_JOINT_INPL_SCREEN
 use simple_pftc_refs_mlx,              only: pftc_refs_mlx, REFS_TILE
 use simple_pftc_rows_mlx,              only: pftc_rows_mlx, ROWS_TILE
@@ -170,7 +170,9 @@ contains
                 endif
                 call g%kill()
                 call uj%kill()
-                ncalls = ncalls + 8
+                ! the device has released the product before the next is made, however busy the host's cores are
+                call mlx_synchronize()
+                ncalls = ncalls + 9
             end do
             call pt%kill()
             call iwj%kill()
@@ -226,27 +228,31 @@ contains
         call self%release_results
     end subroutine collect_rows
 
-    !> The candidate pairs, a map at a time, in chunks that fit the budget's tile: a chunk's particles' copies, each
-    !! pair's labels and parameters uploaded, its rows summed, transformed and reduced, and the chunk evaluated before
-    !! the next one is made, which is what chunk_bytes counted
-    subroutine submit_joint_inpl_screen( self, nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, pftsz, ncopies,&
-        &copy0, copies, nsh_max, nmaps, nshs, geo, nrots, xys )
+    !> The candidate pairs, a map at a time, in chunks that fit the budget's tile beside what the tile holds for all
+    !! of them: its particles' shared rows and transforms, the half's weights and each map's shift phases and measures,
+    !! uploaded once. A chunk uploads each pair's labels and parameters; its copies are made, summed, transformed and
+    !! reduced on the device, and the chunk is evaluated before the next one is made, which is what chunk_bytes counted
+    subroutine submit_joint_inpl_screen( self, nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, pftsz, shared,&
+        &ptcl_ctf, weights, nsh_max, nmaps, nshs, phases, geo, nrots, xys )
         class(pftc_tile_mlx), intent(inout) :: self
-        integer,              intent(in)    :: nptcls, npairs, nkb, pftsz, ncopies, nsh_max, nmaps, nrots
-        integer,              intent(in)    :: iptcls(nptcls), imaps(nptcls), copy0(nptcls), pair_ptcl(npairs), irefs(npairs)
+        integer,              intent(in)    :: nptcls, npairs, nkb, pftsz, nsh_max, nmaps, nrots
+        integer,              intent(in)    :: iptcls(nptcls), imaps(nptcls), pair_ptcl(npairs), irefs(npairs)
         integer,              intent(in)    :: nshs(nmaps)
-        real,                 intent(in)    :: rnorms(nptcls), geo(5,nsh_max,nmaps), xys(2,nrots,nsh_max,nmaps)
+        real,                 intent(in)    :: rnorms(nptcls), weights(nkb), geo(5,nsh_max,nmaps), xys(2,nrots,nsh_max,nmaps)
         double precision,     intent(in)    :: temps(3,nptcls)
-        complex,              intent(in)    :: copies(2*nkb,pftsz+1,ncopies)
-        real(real32),   allocatable :: cp(:,:,:,:), pw(:), pt(:), pp(:), ph(:)
-        integer(int32), allocatable :: gq0(:), gnp(:), gc0(:), pref(:)
-        integer,        allocatable :: firstc(:), mapc(:), npc(:)
-        type(mlx_array) :: g, acp, agq0, agnp, agc0, apref, apw, apt, app, aph, agm
+        complex,              intent(in)    :: shared(nkb,pftsz+1,nptcls), ptcl_ctf(pftsz,nkb,nptcls)
+        complex,              intent(in)    :: phases(pftsz,nkb,nsh_max,nmaps)
+        real(real32),    allocatable :: sh(:,:,:,:), tp(:,:,:,:), shp(:,:,:,:), pw(:), pt(:), pp(:), ph(:)
+        integer(int32),  allocatable :: gb(:), gq0(:), gnp(:), pref(:)
+        integer,         allocatable :: firstc(:), mapc(:), npc(:)
+        type(mlx_array), allocatable :: ashp(:), agm(:)
+        type(mlx_array) :: g, ash, atp, awb, agb, agq0, agnp, apref, apw, apt, app, aph
         character(len=:), allocatable :: failure
-        integer :: imap, q, j, nc, c, np, ncp, nsh, b, bprev, m, p, k, st, ncalls, jfirst, ng
+        integer(int64) :: room
+        integer        :: imap, q, j, nc, c, np, ncp, nsh, b, bprev, m, p, k, st, ncalls, jfirst, ng, nsh_tile
         if( .not. associated(self%refs) ) THROW_HARD('the tile was not opened; pftc_tile_mlx%submit_joint_inpl_screen')
-        if( pftsz /= self%refs%get_pftsz() ) THROW_HARD('the copies do not match the references on the device; pftc_tile_mlx%submit_joint_inpl_screen')
-        if( nkb > self%refs%get_nk() .or. nkb < 1 ) THROW_HARD('the copies'' band is not the references''; pftc_tile_mlx%submit_joint_inpl_screen')
+        if( pftsz /= self%refs%get_pftsz() ) THROW_HARD('the particles do not match the references on the device; pftc_tile_mlx%submit_joint_inpl_screen')
+        if( nkb > self%refs%get_nk() .or. nkb < 1 ) THROW_HARD('the particles'' band is not the references''; pftc_tile_mlx%submit_joint_inpl_screen')
         if( nrots /= 2 * pftsz ) THROW_HARD('the rotations are not the references''; pftc_tile_mlx%submit_joint_inpl_screen')
         if( npairs > 0 )then
             if( minval(irefs) < 1 .or. maxval(irefs) > self%refs%get_nrefs() ) THROW_HARD('a reference the device does not hold; pftc_tile_mlx%submit_joint_inpl_screen')
@@ -254,6 +260,12 @@ contains
         call self%release_joint_inpl_screen
         self%npairs = npairs
         self%sxys   = xys
+        ! what the tile holds on the device for all its chunks leaves the rest of the budget's tile to a chunk
+        nsh_tile = 0
+        do imap = 1, nmaps
+            if( any(imaps == imap) ) nsh_tile = nsh_tile + nshs(imap)
+        end do
+        room = self%room - self%joint_inpl_screen%tile_bytes(nptcls, nsh_tile, nkb)
         ! the pairs a map at a time, in submitted order, and the chunks they are cut into
         allocate(self%sorder(npairs), firstc(npairs+nmaps), mapc(npairs+nmaps), npc(npairs+nmaps))
         j  = 0
@@ -276,7 +288,7 @@ contains
                 ! the results of the chunks before stay on the device until the collect
                 if( np > 0 )then
                     if( self%joint_inpl_screen%chunk_bytes(np+1, nsh, (ncp+merge(0, nsh, b == bprev))/nsh,&
-                        &ncp+merge(0, nsh, b == bprev), nkb) + 16_int64 * int(q-1, int64) > self%room )then
+                        &ncp+merge(0, nsh, b == bprev), nkb) + 16_int64 * int(q-1, int64) > room )then
                         npc(nc) = np
                         np      = 0
                         ncp     = 0
@@ -284,7 +296,7 @@ contains
                     endif
                 endif
                 if( np == 0 )then
-                    if( self%joint_inpl_screen%chunk_bytes(1, nsh, 1, nsh, nkb) + 16_int64 * int(q-1, int64) > self%room )then
+                    if( self%joint_inpl_screen%chunk_bytes(1, nsh, 1, nsh, nkb) + 16_int64 * int(q-1, int64) > room )then
                         THROW_HARD('one pair of the joint in-plane screen does not fit the budget''s tile; pftc_tile_mlx%submit_joint_inpl_screen')
                     endif
                     nc         = nc + 1
@@ -306,23 +318,66 @@ contains
         call mlx_reset_peak_memory()
         g      = self%refs%half(self%ihalf)
         ncalls = 2
+        ! the tile's particles once: the rows their copies share and their transforms, as float32 pairs
+        allocate(sh(2,nkb,nptcls,pftsz+1), tp(2,nkb,pftsz,nptcls))
+        !$omp parallel do default(shared) private(b,p,k) proc_bind(close) schedule(static)
+        do b = 1, nptcls
+            do p = 1, pftsz + 1
+                do k = 1, nkb
+                    sh(1,k,b,p) = real(shared(k,p,b), real32)
+                    sh(2,k,b,p) = aimag(shared(k,p,b))
+                end do
+            end do
+            do p = 1, pftsz
+                do k = 1, nkb
+                    tp(1,k,p,b) = real(ptcl_ctf(p,k,b), real32)
+                    tp(2,k,p,b) = aimag(ptcl_ctf(p,k,b))
+                end do
+            end do
+        end do
+        !$omp end parallel do
+        ash = mlx_from(sh)
+        atp = mlx_from(tp)
+        awb = mlx_from(real(weights, real32))
+        call self%traffic%add_sent(GPU_SENT_PTCLS, 4_int64 * (size(sh, kind=int64) + size(tp, kind=int64) + int(nkb, int64)))
+        deallocate(sh, tp)
+        ncalls = ncalls + 3
+        ! each map the tile's particles take once: its copies' shift phases and measures
+        allocate(ashp(nmaps), agm(nmaps))
+        do imap = 1, nmaps
+            if( .not. any(imaps == imap) ) cycle
+            nsh = nshs(imap)
+            allocate(shp(2,nkb,pftsz,nsh))
+            !$omp parallel do default(shared) private(m,p,k) proc_bind(close) schedule(static)
+            do m = 1, nsh
+                do p = 1, pftsz
+                    do k = 1, nkb
+                        shp(1,k,p,m) = real(phases(p,k,m,imap), real32)
+                        shp(2,k,p,m) = aimag(phases(p,k,m,imap))
+                    end do
+                end do
+            end do
+            !$omp end parallel do
+            ashp(imap) = mlx_from(shp)
+            agm(imap)  = mlx_from(geo(:,1:nsh,imap))
+            call self%traffic%add_sent(GPU_SENT_REFS, 4_int64 * size(shp, kind=int64))
+            call self%traffic%add_sent(GPU_SENT_PAIRS, 20_int64 * int(nsh, int64))
+            deallocate(shp)
+            ncalls = ncalls + 2
+        end do
         do c = 1, nc
             imap = self%smap(c)
             nsh  = nshs(imap)
             np   = self%snp(c)
-            ! the chunk's particles' copies, each once, and its pairs grouped by particle
-            ncp = 0
-            ng  = 0
+            ! the chunk's pairs grouped by particle
+            ng    = 0
             bprev = 0
             do q = self%sfirst(c), self%sfirst(c) + np - 1
                 b = pair_ptcl(self%sorder(q))
-                if( b /= bprev )then
-                    ncp = ncp + nsh
-                    ng  = ng + 1
-                endif
+                if( b /= bprev ) ng = ng + 1
                 bprev = b
             end do
-            allocate(cp(2,2*nkb,ncp,pftsz+1), gq0(ng), gnp(ng), gc0(ng), pref(np), pw(np), pt(np), pp(np), ph(np))
+            allocate(gb(ng), gq0(ng), gnp(ng), pref(np), pw(np), pt(np), pp(np), ph(np))
             ng    = 0
             bprev = 0
             do j = 1, np
@@ -330,19 +385,9 @@ contains
                 b = pair_ptcl(q)
                 if( b /= bprev )then
                     ng      = ng + 1
+                    gb(ng)  = int(b - 1, int32)
                     gq0(ng) = int(j - 1, int32)
                     gnp(ng) = 0_int32
-                    gc0(ng) = int((ng - 1) * nsh, int32)
-                    !$omp parallel do default(shared) private(m,p,k) proc_bind(close) schedule(static)
-                    do p = 1, pftsz + 1
-                        do m = 1, nsh
-                            do k = 1, 2*nkb
-                                cp(1,k,(ng-1)*nsh+m,p) = real(copies(k,p,copy0(b)+m), real32)
-                                cp(2,k,(ng-1)*nsh+m,p) = aimag(copies(k,p,copy0(b)+m))
-                            end do
-                        end do
-                    end do
-                    !$omp end parallel do
                 endif
                 bprev   = b
                 gnp(ng) = gnp(ng) + 1_int32
@@ -353,22 +398,18 @@ contains
                 pp(j)   = real(temps(2,b), real32)
                 ph(j)   = real(temps(3,b), real32)
             end do
-            acp   = mlx_from(cp)
+            agb   = mlx_from(gb)
             agq0  = mlx_from(gq0)
             agnp  = mlx_from(gnp)
-            agc0  = mlx_from(gc0)
             apref = mlx_from(pref)
             apw   = mlx_from(pw)
             apt   = mlx_from(pt)
             app   = mlx_from(pp)
             aph   = mlx_from(ph)
-            agm   = mlx_from(geo(:,1:nsh,imap))
-            call self%traffic%add_sent(GPU_SENT_PTCLS, 4_int64 * size(cp, kind=int64))
-            call self%traffic%add_sent(GPU_SENT_PAIRS, 20_int64 * int(np, int64) + 12_int64 * int(ng, int64) +&
-                &20_int64 * int(nsh, int64))
-            call self%joint_inpl_screen%joint_inpl_screen(np, nsh, ng, int(maxval(gnp)), acp, agq0, agnp, agc0, apref, g, apw, apt, app, aph, agm,&
-                &self%smode(c), self%sirot(c), self%sloss(c), self%ssdev(c), st)
-            deallocate(cp, gq0, gnp, gc0, pref, pw, pt, pp, ph)
+            call self%traffic%add_sent(GPU_SENT_PAIRS, 20_int64 * int(np, int64) + 12_int64 * int(ng, int64))
+            call self%joint_inpl_screen%joint_inpl_screen(np, nsh, ng, int(maxval(gnp)), ash, atp, ashp(imap), awb, agb, agq0, agnp, apref, g,&
+                &apw, apt, app, aph, agm(imap), self%smode(c), self%sirot(c), self%sloss(c), self%ssdev(c), st)
+            deallocate(gb, gq0, gnp, pref, pw, pt, pp, ph)
             ! one chunk in evaluation at a time: what chunk_bytes counted
             if( st == 0 ) call mlx_eval([self%smode(c), self%sirot(c), self%sloss(c), self%ssdev(c)], status=st)
             if( st /= 0 )then
@@ -376,18 +417,27 @@ contains
                 failure = 'the joint in-plane screen failed on a submitted tile: '//mlx_last_error()
                 THROW_HARD(failure)
             endif
-            call acp%kill()
+            call agb%kill()
             call agq0%kill()
             call agnp%kill()
-            call agc0%kill()
             call apref%kill()
             call apw%kill()
             call apt%kill()
             call app%kill()
             call aph%kill()
-            call agm%kill()
-            ncalls = ncalls + 30
+            ! the device has released the chunk before the next is made, however busy the host's cores are: the
+            ! releases lag behind the evaluation when every core is taken, and two chunks would be alive at once
+            call mlx_synchronize()
+            ncalls = ncalls + 41
         end do
+        do imap = 1, nmaps
+            call ashp(imap)%kill()
+            call agm(imap)%kill()
+        end do
+        deallocate(ashp, agm)
+        call ash%kill()
+        call atp%kill()
+        call awb%kill()
         call g%kill()
         call self%traffic%called(ncalls)
         deallocate(firstc, mapc, npc)

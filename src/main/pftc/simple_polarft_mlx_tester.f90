@@ -343,7 +343,7 @@ contains
         type(gpu_traffic), target :: traffic
         type(rnd_key) :: scope
         character(len=:), allocatable :: message
-        complex(sp),      allocatable :: copies(:,:,:)
+        complex(sp),      allocatable :: shared(:,:,:), ptcl_ctf(:,:,:), phases(:,:,:,:)
         real(sp),         allocatable :: dists(:,:), dmins(:,:), geo(:,:,:), xys(:,:,:,:)
         integer,          allocatable :: irots(:,:)
         real(sp)       :: sxy(2,3), sloss(3), ssdev(3), temps_r(2)
@@ -361,25 +361,28 @@ contains
             call calc%adopt_device(device, .true.)
             call ready_to_score(calc, scope)
             pftsz = calc%get_pftsz()
-            allocate(dists(NR,2), dmins(NR,2), irots(NR,2), copies(2*NKB,pftsz+1,2), geo(5,1,1), xys(2,2*pftsz,1,1))
+            allocate(dists(NR,2), dmins(NR,2), irots(NR,2), shared(NKB,pftsz+1,2), ptcl_ctf(pftsz,NKB,2), phases(pftsz,NKB,1,1), geo(5,1,1), xys(2,2*pftsz,1,1))
             temps_r = [calc%ptcl_posterior_temp(1), calc%ptcl_posterior_temp(3)]
             call calc%open_tile(.true., tile)
             call calc%submit_tile_rows(tile, 2, [1,3], NR, [(i, i=1,NR)], temps_r)
             call calc%collect_tile_rows(tile, NR, 2, dists, irots, dmins)
-            copies(:,:,1) = cmplx(1._sp, 0.5_sp, kind=sp)
-            copies(:,:,2) = cmplx(ieee_value(1._sp, ieee_quiet_nan), 0._sp, kind=sp)
+            shared(:,:,1) = cmplx(1._sp, 0.5_sp, kind=sp)
+            shared(:,:,2) = cmplx(ieee_value(1._sp, ieee_quiet_nan), 0._sp, kind=sp)
+            ptcl_ctf(:,:,1) = cmplx(1._sp, 0.5_sp, kind=sp)
+            ptcl_ctf(:,:,2) = cmplx(ieee_value(1._sp, ieee_quiet_nan), 0._sp, kind=sp)
+            phases = cmplx(1._sp, 0._sp, kind=sp)
             geo = 0._sp
             xys = 0._sp
             fetched0 = traffic%bytes_fetched(GPU_FETCHED_JOINT_INPL_SCREEN)
             call tile%submit_joint_inpl_screen(2, [1,3], [1,1], [1._sp,1._sp], reshape([1.d0,0.d0,1.d0,1.d0,0.d0,1.d0], [3,2]), 3,&
-                &[1,2,2], [260,260,1], NKB, pftsz, 2, [0,1], copies, 1, 1, [1], geo, 2*pftsz, xys)
+                &[1,2,2], [260,260,1], NKB, pftsz, shared, ptcl_ctf, [(-2._sp, i=1,NKB)], 1, 1, [1], phases, geo, 2*pftsz, xys)
             call tile%collect_joint_inpl_screen(3, sirot, sxy, sloss, ssdev)
             call assert_true(sirot(1) >= 1 .and. ieee_is_finite(sloss(1)), 'a pair with finite rows has a mode')
             call assert_true(sirot(2) == 0 .and. sirot(3) == 0, 'a pair without a finite loss comes back without a rotation')
             call assert_true(traffic%bytes_fetched(GPU_FETCHED_JOINT_INPL_SCREEN) - fetched0 == 48_int64,&
                 &'the joint in-plane screen fetches its pairs'' results and nothing of a reference tile')
             call tile%kill
-            deallocate(tile, dists, dmins, irots, copies, geo, xys)
+            deallocate(tile, dists, dmins, irots, shared, ptcl_ctf, phases, geo, xys)
         endif
         call kill_random_pftc(calc)
         call budget%kill

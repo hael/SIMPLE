@@ -1,14 +1,24 @@
 !@descr: polarft class submodule for the device's tile calls: the calculator's arrays gathered for a tile's labels
 ! A tile is a run of one half's particles scored together on the calculator's device. These calls gather what the
 ! device needs of the calculator (the particles' terms, their normalisations, the keyed variates) and call the
-! port, from one thread outside every parallel region. Without a device they stop.
+! port, from one thread: outside every parallel region, or the primary thread of one. Without a device they stop.
 submodule (simple_polarft_calc) simple_polarft_tiles
 use simple_pftc_device, only: TILE_OPENED, TILE_ROWS_SUBMITTED, TILE_ROWS_COLLECTED, TILE_JOINT_INPL_SCREEN_SUBMITTED, TILE_JOINT_INPL_SCREEN_COLLECTED
 use simple_rnd,         only: rnd_keyed, rnd_draw_key, RND_FAM_INPL
+use omp_lib,            only: omp_get_level, omp_get_ancestor_thread_num
 #include "simple_local_flags.inc"
 implicit none
 
 contains
+
+    !> whether the caller is outside every parallel region or the primary thread of every region that encloses it
+    logical function on_primary_thread()
+        integer :: lev
+        on_primary_thread = .true.
+        do lev = 1, omp_get_level()
+            if( omp_get_ancestor_thread_num(lev) /= 0 ) on_primary_thread = .false.
+        end do
+    end function on_primary_thread
 
     !> the particles of one half the device scores in one tile
     module integer function tile_capacity( self )
@@ -40,7 +50,7 @@ contains
         real(dp),    allocatable :: norms(:)
         real(sp),    allocatable :: variates(:,:)
         integer :: b, i, ir, nbad
-        if( OMP_IN_PARALLEL() ) THROW_HARD('a tile is submitted outside every parallel region; submit_tile_rows')
+        if( .not. on_primary_thread() ) THROW_HARD('a tile is submitted from the primary thread; submit_tile_rows')
         if( .not. allocated(self%device) ) THROW_HARD('a tile needs the calculator''s device; submit_tile_rows')
         if( .not. self%device%owns(tile) ) THROW_HARD('the tile is not of this calculator''s device; submit_tile_rows')
         if( tile%get_generation() /= int(self%ref_life) ) THROW_HARD('the tile was opened against older references; submit_tile_rows')
@@ -76,7 +86,7 @@ contains
         integer,             intent(in)    :: nrefs, nptcls
         real(sp),            intent(out)   :: dists(nrefs,nptcls), dmins(nrefs,nptcls)
         integer,             intent(out)   :: irots(nrefs,nptcls)
-        if( OMP_IN_PARALLEL() ) THROW_HARD('a tile is collected outside every parallel region; collect_tile_rows')
+        if( .not. on_primary_thread() ) THROW_HARD('a tile is collected from the primary thread; collect_tile_rows')
         if( .not. allocated(self%device) ) THROW_HARD('a tile needs the calculator''s device; collect_tile_rows')
         if( .not. self%device%owns(tile) ) THROW_HARD('the tile is not of this calculator''s device; collect_tile_rows')
         if( tile%get_generation() /= int(self%ref_life) ) THROW_HARD('the tile was opened against older references; collect_tile_rows')
@@ -86,19 +96,21 @@ contains
 
     !> Submits the joint in-plane screen of the tile's candidate pairs, the stage after its rows were collected: particle iptcls(b)
     !! (of the tile's half) on map imaps(b) at temps(:,b) (the mode's temperature, the map's prior weight, the physical
-    !! temperature), pairs grouped by particle. The copies are the host's own, gathered on the team. A tile without a
-    !! candidate pair takes the step and asks nothing of the device
+    !! temperature), pairs grouped by particle. No copy is made here: the tile gets what the shifted memo makes a
+    !! copy from (the rows that do not depend on the shift, the particle's transform under its transfer function, the
+    !! half's weights and each map's shift phases). A tile without a candidate pair takes the step and asks nothing
+    !! of the device
     module subroutine submit_tile_joint_inpl_screen( self, tile, nptcls, iptcls, imaps, temps, npairs, pair_ptcl, irefs )
         class(polarft_calc), target, intent(inout) :: self
         class(pftc_tile),            intent(inout) :: tile
         integer,                     intent(in)    :: nptcls, npairs
         integer,                     intent(in)    :: iptcls(nptcls), imaps(nptcls), pair_ptcl(npairs), irefs(npairs)
         real(dp),                    intent(in)    :: temps(3,nptcls)
-        complex(sp), allocatable :: copies(:,:,:)
-        real(sp),    allocatable :: rnorms(:), geo(:,:,:), xys(:,:,:,:)
-        integer,     allocatable :: copy0(:)
-        integer :: nkb, nsh_max, imap, b, m, p, q, ithr, ncopies, nshs(NSHIFTMAPS), kb(2), nbad
-        if( OMP_IN_PARALLEL() ) THROW_HARD('a tile is submitted outside every parallel region; submit_tile_joint_inpl_screen')
+        complex(sp), allocatable :: shared(:,:,:), ptcl_ctf(:,:,:), phases(:,:,:,:)
+        real(sp),    allocatable :: rnorms(:), weights(:), geo(:,:,:), xys(:,:,:,:)
+        complex(sp), pointer     :: shmat(:,:)
+        integer :: nkb, nsh_max, imap, b, m, p, q, i, k, k0, ithr, nshs(NSHIFTMAPS), kb(2), nbad
+        if( .not. on_primary_thread() ) THROW_HARD('a tile is submitted from the primary thread; submit_tile_joint_inpl_screen')
         if( .not. allocated(self%device) ) THROW_HARD('a tile needs the calculator''s device; submit_tile_joint_inpl_screen')
         if( .not. self%device%owns(tile) ) THROW_HARD('the tile is not of this calculator''s device; submit_tile_joint_inpl_screen')
         if( tile%get_generation() /= int(self%ref_life) ) THROW_HARD('the tile was opened against older references; submit_tile_joint_inpl_screen')
@@ -137,31 +149,44 @@ contains
         if( .not. tile%step(TILE_ROWS_COLLECTED, TILE_JOINT_INPL_SCREEN_SUBMITTED) ) THROW_HARD('the tile''s rows were not collected; submit_tile_joint_inpl_screen')
         if( npairs < 1 ) return
         nsh_max = max(1, maxval(nshs))
-        allocate(copy0(nptcls), rnorms(nptcls))
-        ncopies = 0
-        do b = 1, nptcls
-            copy0(b) = ncopies
-            ncopies  = ncopies + nshs(imaps(b))
-        enddo
-        allocate(copies(2*nkb,self%pftsz+1,max(1,ncopies)))
+        k0 = self%kfromto(1)
+        allocate(rnorms(nptcls), weights(nkb), shared(nkb,self%pftsz+1,nptcls), ptcl_ctf(self%pftsz,nkb,nptcls))
+        ! the half's weights of the shifted rows, as the shifted memo scales them
+        weights = -2._sp * self%sigma2_wk(k0:k0+nkb-1,merge(1, 2, tile%is_even()))
         nbad = 0
-        ! each particle's copies as the host's joint in-plane screen makes them, from the thread's rows work
-        !$omp parallel do default(shared) private(b,ithr,imap,m,p,kb) proc_bind(close) schedule(static) reduction(+:nbad)
+        ! each particle's rows that do not depend on a shift, and its transform under its transfer function
+        !$omp parallel do default(shared) private(b,i,k,kb) proc_bind(close) schedule(static) reduction(+:nbad)
         do b = 1, nptcls
-            if( self%iseven(self%pinds(iptcls(b))) .neqv. tile%is_even() ) nbad = nbad + 1
-            ithr = omp_get_thread_num() + 1
-            imap = imaps(b)
-            call self%shiftrows_copies(imap, iptcls(b))
-            do m = 1, nshs(imap)
-                do p = 1, self%pftsz + 1
-                    copies(:,p,copy0(b)+m) = self%srwork(ithr,imap)%copies(:,m,p)
-                enddo
+            i = self%pinds(iptcls(b))
+            if( self%iseven(i) .neqv. tile%is_even() ) nbad = nbad + 1
+            shared(:,:,b) = self%ft_ptcl_wterms(1:nkb,:,i)
+            do k = 1, nkb
+                if( self%with_ctf )then
+                    ptcl_ctf(:,k,b) = self%pfts_ptcls(:,k0+k-1,i) * self%ctfmats(:,k0+k-1,i)
+                else
+                    ptcl_ctf(:,k,b) = self%pfts_ptcls(:,k0+k-1,i)
+                endif
             enddo
-            kb        = self%shiftmap(imap)%get_kfromto()
+            kb        = self%shiftmap(imaps(b))%get_kfromto()
             rnorms(b) = real(1.d0 / (self%wsqsum_ptcl_band(iptcls(b), kb(2)) * real(2 * self%nrots, dp)), sp)
         enddo
         !$omp end parallel do
         if( nbad > 0 ) THROW_HARD('a tile holds particles of one half; submit_tile_joint_inpl_screen')
+        ! each map's copies: their shift phases as the shifted memo takes them, on the band; inside a region the loop
+        ! stays on the calling thread, whose work buffer it uses
+        allocate(phases(self%pftsz,nkb,nsh_max,NSHIFTMAPS), source=cmplx(0._sp, 0._sp, kind=sp))
+        do imap = 1, NSHIFTMAPS
+            if( nptcls < 1 ) exit
+            if( .not. any(imaps == imap) ) cycle
+            !$omp parallel do if(omp_get_level() == 0) default(shared) private(m,ithr,shmat) proc_bind(close) schedule(static)
+            do m = 1, nshs(imap)
+                ithr  =  omp_get_thread_num() + 1
+                shmat => self%heap_vars(ithr)%shmat
+                call self%gen_shmat4aln(ithr, self%srgeom(imap)%sh(:,m), shmat)
+                phases(:,:,m,imap) = shmat(:,k0:k0+nkb-1)
+            enddo
+            !$omp end parallel do
+        enddo
         ! each map's copies: their measures and shifts, and each copy's shift in the reference's frame at every rotation
         allocate(geo(5,nsh_max,NSHIFTMAPS), xys(2,self%nrots,nsh_max,NSHIFTMAPS), source=0._sp)
         do imap = 1, NSHIFTMAPS
@@ -178,9 +203,9 @@ contains
                 enddo
             enddo
         enddo
-        call tile%submit_joint_inpl_screen(nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, self%pftsz, max(1,ncopies),&
-            &copy0, copies, nsh_max, NSHIFTMAPS, nshs, geo, self%nrots, xys)
-        deallocate(copies, copy0, rnorms, geo, xys)
+        call tile%submit_joint_inpl_screen(nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, self%pftsz, shared,&
+            &ptcl_ctf, weights, nsh_max, NSHIFTMAPS, nshs, phases, geo, self%nrots, xys)
+        deallocate(shared, ptcl_ctf, weights, phases, rnorms, geo, xys)
     end subroutine submit_tile_joint_inpl_screen
 
     !> fetches each screened pair's mode (rotation, shift in the reference's frame, loss) and physical width; a pair
@@ -191,7 +216,7 @@ contains
         integer,             intent(in)    :: npairs
         integer,             intent(out)   :: irots(npairs)
         real(sp),            intent(out)   :: xys(2,npairs), losses(npairs), sdevs(npairs)
-        if( OMP_IN_PARALLEL() ) THROW_HARD('a tile is collected outside every parallel region; collect_tile_joint_inpl_screen')
+        if( .not. on_primary_thread() ) THROW_HARD('a tile is collected from the primary thread; collect_tile_joint_inpl_screen')
         if( .not. allocated(self%device) ) THROW_HARD('a tile needs the calculator''s device; collect_tile_joint_inpl_screen')
         if( .not. self%device%owns(tile) ) THROW_HARD('the tile is not of this calculator''s device; collect_tile_joint_inpl_screen')
         if( tile%get_generation() /= int(self%ref_life) ) THROW_HARD('the tile was opened against older references; collect_tile_joint_inpl_screen')

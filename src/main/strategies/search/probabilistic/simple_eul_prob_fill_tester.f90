@@ -3,6 +3,7 @@
 ! the batch pipeline twice: through the block fill, and through the tile fill with the calculator's port
 ! implemented on the host. Both must give the same table, selection and extras, bit for bit.
 module simple_eul_prob_fill_tester
+use omp_lib,                              only: omp_get_max_active_levels, omp_set_max_active_levels
 use simple_compute_route,                 only: gpu_route_built
 use simple_gpu_device,                    only: gpu_device
 use simple_polar_matching_bench,          only: polar_matching_bench, pmb_fill_result, compare_fill_results, kill_fill_result, &
@@ -39,6 +40,7 @@ contains
         call test_tile_fill_identity(1, [1, 7, NPTCLS], [1, NTHR_TEAM])
         call test_tile_fill_identity(2, [1, 7, NPTCLS], [1, NTHR_TEAM])
         call test_tile_fill_identity(4, [1, 7, NPTCLS], [1, NTHR_TEAM])
+        call test_tile_fill_nested(4)
         call test_joint_inpl_screen_port_identity(1)
         call test_joint_inpl_screen_port_identity(2)
         call test_joint_inpl_screen_port_identity(4)
@@ -132,6 +134,20 @@ contains
         call bench%kill
         deallocate(bench)
     end subroutine test_joint_inpl_screen_port_identity
+
+    !> the tile fill at a team with OpenMP nesting allowed: a tile's device lane beside the searches stays on its one
+    !! thread, so the table is still the block fill's on the stand-in, and on the GPU the same bytes at one thread and
+    !! at a team
+    subroutine test_tile_fill_nested( nstates )
+        integer, intent(in) :: nstates
+        integer :: levels_saved
+        write(*,'(A)') 'test_tile_fill_nested'
+        levels_saved = omp_get_max_active_levels()
+        call omp_set_max_active_levels(2)
+        call test_tile_fill_identity(nstates, [7], [NTHR_TEAM])
+        call test_tile_fill_gpu(2)
+        call omp_set_max_active_levels(levels_saved)
+    end subroutine test_tile_fill_nested
 
     !> nstates states: the tile fill's table at each tile capacity of caps and each team of teams, against the block
     !! fill's at one thread: every row's distance and in-plane index, every refined shift, temperature, seed,

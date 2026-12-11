@@ -4,8 +4,9 @@ Scope: the GPU route that SIMPLE's polar Fourier calculator (`polarft_calc`, `sr
 mlx-fortran for the dense probability table of `refine=prob`; the build option that brings the library in, the
 run-time key that chooses the route, the seam between host and device code, the budget, and the tests. Status:
 measured on Apple silicon (the M5 Ultra) only. Not validated on NVIDIA cards or with a CUDA MLX inside SIMPLE
-(section 9). The plan and its record are `doc/implementation_notes/planned/mlx_backend_polar_matching.md`
-(contract, architecture, decisions) and its report beside it (measurements).
+(section 9). The plans and their records are `doc/implementation_notes/planned/mlx_backend_polar_matching.md`
+(contract, architecture, decisions) with its report, and `mlx_backend_tile_pipeline.md` beside it (the copies made
+on the device, the device beside the team's searches) with its report (the measurements of section 7).
 
 ## 1. What the route is
 
@@ -18,15 +19,32 @@ the best few by searches in the map's cells. The fill has two routes, extensions
 | Route | Type | Rows | Joint in-plane screen | Seeds, candidate pools, budget, searches |
 | --- | --- | --- | --- | --- |
 | CPU (the default) | `eul_prob_fill_blocks` | `score_block_posterior`, blocks of 16 particles on the host's threads | `shiftrows_copies`, `shiftrows_joint_inpl_screen` on the host's threads | host's threads |
-| GPU | `eul_prob_fill_tiles` | the calculator's device, a tile of one half's particles at a time | the calculator's device, the tile's candidate pairs | host's threads |
+| GPU | `eul_prob_fill_tiles` | the calculator's device, a tile of one half's particles at a time | the calculator's device, the tile's candidate pairs, their copies made there | host's threads, the next tile's device work beside the searches |
 
 Only the map path of the dense 3D table has a GPU form (shifts on, `shift_sigma > 0`). Everything else stays on the
 CPU route under any key: the seeded path (`shift_sigma = 0`), the neighbourhood (`prob_neigh`) and 2D tables, the
 students' fills, `prob_post_diag`, the classic strategies, reconstruction. A step never mixes routes.
 
 The CPU route is the definition: the device's rows are float32-close to `score_block_posterior`'s, its draws use the
-host's keyed variates, and its joint in-plane screen reproduces `simple_polarft_shiftrows.f90` (the host's copies are uploaded; the
-device sums, transforms and reduces them; ties take the first copy and the first rotation, as on the host).
+host's keyed variates, and its joint in-plane screen reproduces `simple_polarft_shiftrows.f90` within the
+tolerances of section 6 (ties take the first copy and the first rotation, as on the host).
+
+*Who makes the copies.* On the GPU route the host makes, holds and uploads no shifted copy. For a tile it sends
+once what the shifted memo (`memoize_shifted_ptcl`) makes a copy from: each particle's band rows that do not depend
+on the shift (half of a copy), its polar transform under its transfer function on the band, the half's `-2 sigma2`
+weights, and each map's shift phases as `gen_shmat4aln` gives them. The device multiplies the transform by the
+conjugate of a copy's phases, mirrors it over the rotations, transforms along the rotations (`mlx_fft`) and
+weights; it sums the shift-independent rows with a reference once a pair and bin and starts every copy's sum
+there. That is the form a card with its own memory needs: what a tile needs is sent once and the rows, the copies
+and the screen are computed on the device. The device's copies are within 1e-6 of the host's (float32 rounding of
+another transform), not their bits.
+
+*The thread that drives the device.* A pass's tiles are one sequence over both halves of a batch. A tile's device
+work (its seeds, its rows, its candidate pools, its screen) is its *device lane*. The first tile's lane runs alone;
+after that, while the team searches a tile, the primary thread runs the next tile's lane inside the same parallel
+region and joins the searches when it is done. The library is called from that thread only, the device holds one
+tile at a time, and every draw is keyed on the particle and the reference, so the results are the same bits at one
+thread and at any team.
 
 ## 2. The build
 
@@ -62,7 +80,8 @@ calls of the library, and whether custom kernels compile and run), then the devi
 loaded. A device is refused at the load when the budget's tile cannot hold one tile of the rows or the least chunk
 of the joint in-plane screen, when an upload fails, or when either engine's kernels do not compile or run on a trial at the load.
 After the load nothing changes the route: a later failure stops the part. Under `auto` the parts of one iteration
-may run different routes.
+may run different routes. The load's trial compiles and runs every kernel of both engines, the one that makes the
+copies included, and its one-tile check counts one pair of one copy made on the whole band beside its particle.
 
 SIMPLE sets no environment variable for MLX, in a job script or in the process. The device's engines sum over the
 band with kernels of their own and use none of the library's matrix products, which on a GPU with matrix units
@@ -80,8 +99,11 @@ The MLX code is apart from the CPU code, by objects:
 - *The calculator* holds `class(pftc_device), allocatable :: device`; allocated, it is the GPU route (no flag
   beside it). `adopt_device` before `memoize_refs`, the load at `memoize_refs`, the release at `kill`. Its tile
   calls (`simple_polarft_tiles.f90`) gather the calculator's arrays for a tile's labels, check that the device
-  opened the tile against the references it holds now, and call the port, from one thread outside every parallel
-  region.
+  opened the tile against the references it holds now, and call the port, from one thread: outside every parallel
+  region, or the primary thread of every region that encloses the call (any other thread stops with
+  `a tile is submitted from the primary thread`). The library makes the same test, so the route needs an
+  mlx-fortran whose guard admits the initial thread inside a parallel region (in the library since 2026-12-10).
+  The parallel loops inside a tile call gather and pack only: no call of the library is made inside one.
 - *The factory* (`simple_pftc_device_factory.f90`) makes the device; it and the look at the node
   (`src/main/mlx/simple_gpu_device.f90`) are the only files that test `USE_MLX`.
 - *The device* (`src/main/pftc/mlx/`, compiled only with MLX): the resident state (`simple_pftc_device_mlx.f90`),
@@ -112,16 +134,23 @@ set) divided by the parts sharing the device (`nparts` on one machine), less a r
 its share. Half of the share, at least 64 MiB and at most 1 GiB, is the tile's; MLX's cache is capped at what the
 tile and the resident references leave of the share (at least 256 MiB).
 The rows' tile capacity (particles of one half, in whole engine tiles of 64) and the joint in-plane screen's chunks (candidate pairs of
-one map) are cut so that what is alive during one evaluation fits the tile; the memory rule (MLX's peak less the
-resident references within the budget's tile) is asserted by the device tests and read from the records of every
-GPU run.
+one map) are cut so that what is alive during one evaluation fits the tile; a chunk counts every array alive while
+its copies are made, the full-length transform included, and what the tile holds for all its chunks (the
+particles' rows and transforms, the weights, the maps' phases) is taken off the tile first. The memory rule (MLX's
+peak less the resident references within the budget's tile) is asserted by the device tests and read from the
+records of every GPU run. The device is waited for (`mlx_synchronize`) after each product of the rows and each
+chunk of the screen: when every core of the host is busy, as it is while the team searches beside the device, the
+device's releases lag behind its evaluations and two chunks would be alive at once (measured: 660 MB idle,
+1,082 MB under thirty busy loops without the wait; 660 MB in both with it).
 
 A part logs `>>> COMPUTE ROUTE <route and reason>` and, on the GPU route, `>>> GPU BUDGET <share, tile, resident,
 cache cap>`. Its BENCH record (`BENCH/REFINE3D_BENCH_PART<n>.txt`) holds the route, the budget, the tile and the
 resident bytes, the library calls (zero on the CPU route), the GPU's start-up (the look, the device, the
 references), the bytes sent (reference terms, particle terms, candidate pairs, variates) and fetched (dense results,
 joint screen results), MLX's peak and active memory, and the fill's route, tiles and the device calls' seconds (rows'
-submits and collects, joint in-plane screen's submits and collects).
+submits and collects, joint in-plane screen's submits and collects) with the seconds of the device lanes that ran
+beside the team's searches (`fill device lane beside searches (s)`). The particles' transforms and shared rows
+count as particle terms, the maps' phases as reference terms.
 
 ## 6. Tests and where they run
 
@@ -132,7 +161,7 @@ submits and collects, joint in-plane screen's submits and collects).
 | `test=gpu_route mlx=auto` or `mlx=yes` | CTest platform entry `mlx`, registered only with `USE_MLX=ON` | the route's table, the traffic, the device on the GPU (rows; the joint in-plane screen's acceptance in suite `polar device joint inpl joint in-plane screen`), the node's look |
 | `test=lib_polar_matching` | nightly library entry, every build | the stand-in's matrix (one, two, four states; capacities 1, 7, a half; one thread and a team) with the rows and the joint in-plane screen through the port, byte for byte; with a usable GPU the tile fill on it: repeatable, the same at one thread and a team, within the changed-draw rule and the width bound of the CPU fill |
 | `test=polar_matching_bench suite=mlx` | by hand | the dense and joint in-plane screen acceptance at the benchmark's sizes (1,000 and 2,500 directions, one, two and four states) |
-| `solve3D mlx=yes` on the real-data sets | by hand | the real-data verdict against a CPU before-profile |
+| `solve3D mlx=yes` on the real-data sets | by hand | every dense record on the GPU route, the memory rule in every record, the final resolution inside the CPU route's range (streptavidin's outcome is bimodal on both routes: a ten-seed range does not judge a rounding change) |
 
 The tolerances the tests hold (frozen with the plan): a dense row within 2e-6 of the row's largest distance of the
 block kernel's; changed draws at most twice the host's own per-pair kernel's count plus two and at most 10 in 10,000
@@ -142,23 +171,45 @@ root of their sum plus one; with the key off every result byte for byte the CPU 
 
 ## 7. What was measured
 
-On the M5 Ultra (MLX 0.32.4, mlx-c 0.8.0), beta-galactosidase and streptavidin, ten seeds a set, 3 parts of 10
-threads: the GPU route with the rows and the joint in-plane screen on the device passes the real-data verdict on both sets (the
-median final resolution inside the CPU before-profile's range, no run outside it widened by one Fourier shell). On
-beta-galactosidase the route takes about 17 s off the 140 s of the dense iterations' wall (the fill's slowest part
-loses 22 s; the GPU's start-up in every part and iteration gives back 4 s); on streptavidin the median run is 10 %
-shorter than with the rows alone on the device. The numbers, the spreads and the wall account are in the report
-beside the plan.
+On the M5 Ultra (MLX 0.32.4, mlx-c 0.8.0), beta-galactosidase (bgal) and streptavidin (strep), seed 1, 3 parts of
+10 threads, summed over the dense iterations of a run (the fourth run, 2026-12-10 and 11; the tables and spreads
+are in `mlx_backend_tile_pipeline_report.md`):
+
+| | bgal CPU route | bgal GPU route | strep CPU route | strep GPU route |
+| --- | --- | --- | --- | --- |
+| master's wall of a dense iteration, s | 3.55 | 2.89 | 8.53 | 5.99 |
+| slowest part's table fill, s a run | 66 | 36 | 292 | 173 |
+| the device's calls in the slowest part, s a run (of which beside the searches) | | 14.9 (8.0) | | 92.5 (46.7) |
+| particle bytes sent a part and dense iteration, MB | | 49 | | 86 |
+| a part's peak resident set, GB | | 4.0 | | 2.6 |
+
+The GPU route takes 19 % off the dense iterations' wall on bgal and 30 % on strep. Before the copies were made on
+the device and the device worked beside the searches it took 13 and 19 %, sent 754 MB and 3 GB of particle bytes a
+part and dense iteration and held 9.4 and 6.7 GB a part. The GPU's start-up in every part and iteration is about
+4 s of a run's slowest part. The third run's ten seeds a set with `mlx=yes` passed the real-data verdict against
+its CPU profile; the fourth run's four final runs end inside the CPU route's range (bgal 3.89 and 4.03 Å, strep
+3.12 Å twice).
 
 ## 8. Known limits
 
-- The joint in-plane screen uploads the host's copies of a whole tile: a part's resident set grows with the tile (on
-  beta-galactosidase 7 GB at 3 parts of 10 threads, 11 GB at 1 part); no budget counts them.
-- One thread submits to the device while the team waits: where the device's joint in-plane screen takes as long as the host's team
-  did (one part of ten threads on beta-galactosidase), the GPU route is not faster.
+- A part fills its particles in batches, and a batch is one tile a half on both sets measured: only the second
+  tile's device work of a batch runs beside searches, so half of the device's seconds do, not all. The first lane
+  of every batch has the team idle. Cutting a half into two tiles gains 2 % on bgal and 5 to 7 % on strep and was
+  not adopted; overlapping across batches is the matcher's level and is not done.
+- The joint in-plane screen is most of the device's time on strep (230 s of 270 s over the parts): the sums, the
+  two transforms and the reduction of every copy stay.
+- Inside the fill's region the tile calls' gathering and packing loops run on the primary thread alone (the rows'
+  device seconds rose by about a tenth for it).
+- The CPU route's `setup_shiftrows` still allocates each thread's work for one particle's copies on the GPU route;
+  it is never filled there.
 - The load counts the joint in-plane screen at its least size (one pair of one copy); a pair whose copies alone exceed the budget's
   tile would stop the part after the route is taken.
 - A part is a new process each iteration: every iteration pays the GPU's start-up (0.1 s a part on the M5).
+- Inside the fill's region the device lane's loops that use a thread's work (the seeds, the candidate pools, the
+  shift phases, and the stand-in's screen) carry `if(omp_get_level() == 0)`: they stay on the primary thread
+  whatever nesting OpenMP allows. A second team there would take the thread slots of the searches and change the
+  table without a message; `test_tile_fill_nested` (suite `fill tiles matrix`) holds this. The packing loops use
+  locals only and may take a team.
 
 ## 9. Not validated
 

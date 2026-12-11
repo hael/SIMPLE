@@ -102,22 +102,27 @@ abstract interface
     end subroutine collect_rows_port
 
     !> Screens the tile's candidate pairs as rows of shifted particles: pair q is particle pair_ptcl(q) of the tile
-    !! (labels iptcls, pairs grouped by particle) against reference irefs(q). A particle's copies on its map imaps are
-    !! copies(:,:,copy0+1:copy0+nshs(map)), (2nkb, pftsz+1) each, the origin first; rnorms its rows' normalisation,
-    !! temps its mode's temperature, the map's prior weight and the physical temperature. A map's copies carry
-    !! geo (log measure, log multiplicity, squared radius, the shift in the particle's axes) and xys, each copy's
-    !! shift in the reference's frame at every rotation. At least one pair: the calculator submits no empty joint in-plane screen.
-    !! As for the rows, a caller plans no host work before collect
+    !! (labels iptcls, pairs grouped by particle) against reference irefs(q). A particle's copies on its map imaps,
+    !! the origin first, are not passed: the tile makes them. Half of a copy's band rows do not depend on its shift:
+    !! shared holds them once a particle, (nkb, pftsz+1). The other half is the transform along the rotations of
+    !! ptcl_ctf, the particle's polar transform under its transfer function on the band (pftsz, nkb), times the
+    !! conjugate of the copy's shift phases and mirrored by conjugation to every rotation, each band row then scaled
+    !! by the half's weights. rnorms is a particle's rows' normalisation, temps its mode's temperature, the map's
+    !! prior weight and the physical temperature. A map's copies carry phases (pftsz, nkb), geo (log measure, log
+    !! multiplicity, squared radius, the shift in the particle's axes) and xys, each copy's shift in the reference's
+    !! frame at every rotation. At least one pair: the calculator submits
+    !! no empty joint in-plane screen. As for the rows, a caller plans no host work before collect
     subroutine submit_joint_inpl_screen_port( self, nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, pftsz,&
-        &ncopies, copy0, copies, nsh_max, nmaps, nshs, geo, nrots, xys )
+        &shared, ptcl_ctf, weights, nsh_max, nmaps, nshs, phases, geo, nrots, xys )
         import :: pftc_tile
         class(pftc_tile), intent(inout) :: self
-        integer,          intent(in)    :: nptcls, npairs, nkb, pftsz, ncopies, nsh_max, nmaps, nrots
-        integer,          intent(in)    :: iptcls(nptcls), imaps(nptcls), copy0(nptcls), pair_ptcl(npairs), irefs(npairs)
+        integer,          intent(in)    :: nptcls, npairs, nkb, pftsz, nsh_max, nmaps, nrots
+        integer,          intent(in)    :: iptcls(nptcls), imaps(nptcls), pair_ptcl(npairs), irefs(npairs)
         integer,          intent(in)    :: nshs(nmaps)
-        real,             intent(in)    :: rnorms(nptcls), geo(5,nsh_max,nmaps), xys(2,nrots,nsh_max,nmaps)
+        real,             intent(in)    :: rnorms(nptcls), weights(nkb), geo(5,nsh_max,nmaps), xys(2,nrots,nsh_max,nmaps)
         double precision, intent(in)    :: temps(3,nptcls)
-        complex,          intent(in)    :: copies(2*nkb,pftsz+1,ncopies)
+        complex,          intent(in)    :: shared(nkb,pftsz+1,nptcls), ptcl_ctf(pftsz,nkb,nptcls)
+        complex,          intent(in)    :: phases(pftsz,nkb,nsh_max,nmaps)
     end subroutine submit_joint_inpl_screen_port
 
     !> every screened pair's mode (its rotation, its shift in the reference's frame and its loss) and its physical
