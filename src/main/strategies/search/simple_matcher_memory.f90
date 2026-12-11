@@ -12,11 +12,14 @@ contains
     !> Dominant alignment arrays, including interpolation shells, scratch and pending candidates.
     !! The remaining process memory is reserved for project state, library plans and reconstruction.
     subroutine matcher_memory_terms( params, nrefs, nptcls, nthreads, box_sums, fixed_bytes, particle_bytes )
+        use simple_defs,            only: OSMPL_PAD_FAC
+        use simple_strategy3D_srch, only: view_solve
         class(parameters), intent(in)  :: params
         integer,           intent(in)  :: nrefs, nptcls, nthreads, box_sums
         integer(int64),    intent(out) :: fixed_bytes, particle_bytes
-        type(ptcl_ref) :: entry
-        integer(int64) :: p, nk, ni, nr, box, sum_box, crop, pad, nrows
+        type(ptcl_ref)   :: entry
+        type(view_solve) :: solve
+        integer(int64)   :: p, nk, ni, nr, box, sum_box, crop, pad, nrows
         p    = int(max(1,params%pftsz),int64)
         nk   = int(max(1,params%kfromto(2)-params%kfromto(1)+1),int64)
         ni   = int(max(1,params%box_crop/2-params%kfromto(1)+1),int64)
@@ -33,6 +36,13 @@ contains
             &(128_int64*(p+1_int64)*max(ni,nk) + 8_int64*(crop*crop+pad*pad))
         particle_bytes = 12_int64*p*ni + 48_int64*(p+1_int64)*nk + 8_int64*nk + 32_int64
         particle_bytes = particle_bytes + 4_int64*(box+2_int64)*box
+        if( params%l_cont_view )then
+            ! Two padded half-complex transforms per state, and the solved poses of this batch.
+            pad = OSMPL_PAD_FAC * crop
+            fixed_bytes = fixed_bytes + 16_int64 * params%nstates * (pad/2+1)*pad*pad
+            particle_bytes = particle_bytes + int(params%nstates,int64) * min(params%nspace,params%topk) * &
+                &int(storage_size(solve)/8 + 24,int64)
+        endif
         if( box_sums > 0 )then
             sum_box = int(box_sums,int64)
             fixed_bytes = fixed_bytes + 24_int64*nr*(sum_box/2_int64+1_int64)*sum_box

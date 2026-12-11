@@ -248,7 +248,7 @@ contains
         type(srchspace_map) :: sub_mapper
         type(oris)          :: eulspace_sub !< discrete projection direction search space, reduced
         type(image)         :: mskimg
-        integer             :: lfny
+        integer             :: lfny, iproj
         logical             :: ddo3d, l_direct_prob_neigh
         call self%kill_general_tbox
         ddo3d = .true.
@@ -272,7 +272,11 @@ contains
             select case(trim(params%refine))
                 case DEFAULT
                     call self%build_eulspace(params)
-                    if( params%l_neigh .and. (.not. l_direct_prob_neigh) )then
+                    if( params%l_cont_view )then
+                        ! Every bank direction is its own coarse cell, also for a mirrored or supplied bank.
+                        self%subspace_inds = [(iproj,iproj=1,params%nspace)]
+                        self%subspace_full2sub_map = self%subspace_inds
+                    else if( params%l_neigh .and. (.not. l_direct_prob_neigh) )then
                         call eulspace_sub%new(params%nspace_sub, is_ptcl=.false.)
                         call self%pgrpsyms%build_refspiral(eulspace_sub)
                         allocate(sub_distmat(params%nspace_sub, params%nspace))

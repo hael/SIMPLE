@@ -657,6 +657,7 @@ contains
     end subroutine derive_image_settings
 
     module subroutine validate_parameter_consistency(self, cline)
+        use simple_defs, only: CONT_VIEW_NSPACE
         class(parameters), intent(inout) :: self
         class(cmdline),    intent(inout) :: cline
         character(len=2), allocatable :: symbols(:)
@@ -1070,8 +1071,7 @@ contains
             if( trim(self%prg%to_char()) == 'refine3D' .and. trim(self%refine) /= 'cont' ) &
                 &THROW_HARD('Cartesian prior requires refine=cont')
         endif
-        ! the continuous view refinement on polar sections: the drawn pose of the local polar search,
-        ! one state, a bank that is the coarse grid itself (nspace_sub = nspace)
+        ! Continuous view proposals use one coarse bank per active state (nspace_sub = nspace).
         select case(trim(self%cont_view))
             case('no','lbfgsb','lm')
             case DEFAULT
@@ -1081,8 +1081,7 @@ contains
         if( self%l_cont_view )then
             select case(trim(self%prg%to_char()))
                 case('refine3D_local','refine3D')
-                    if( trim(self%refine) /= 'prob_neigh' ) THROW_HARD('cont_view requires refine3D_local refine=prob_neigh')
-                    if( self%nstates /= 1 ) THROW_HARD('cont_view refines one state')
+                    if( trim(self%refine) /= 'prob_neigh' ) THROW_HARD('cont_view requires refine=prob_neigh')
                     if( self%cc_objfun /= OBJFUN_EUCLID ) THROW_HARD('cont_view requires objfun=euclid')
                     if( trim(self%oritype) /= 'ptcl3D' ) THROW_HARD('cont_view refines 3D particle poses')
                     if( self%prob_neigh_mode /= 'geom' .and. self%prob_neigh_mode /= 'state' ) THROW_HARD('cont_view supports prob_neigh_mode=geom|state')
@@ -1126,7 +1125,9 @@ contains
         end select
         ! geom searches the directions within athres_cont of the previous orientation, refine=cont's bound
         if( trim(self%refine) == 'prob_neigh' .and. trim(self%prob_neigh_mode) == 'geom' )then
-            if( .not. (self%athres_cont > 0. .and. self%athres_cont <= 180.) ) THROW_HARD('athres_cont must be in (0,180] degrees')
+            if( .not. (self%athres_cont >= 0. .and. self%athres_cont <= 180.) ) THROW_HARD('athres_cont must be in [0,180] degrees')
+            if( self%athres_cont == 0. .and. self%cont_view == 'no' .and. self%local_ang_bound < 0. ) &
+                &THROW_HARD('discrete geom requires a positive athres_cont or a local angular bound')
         endif
         select case(trim(self%pose_policy))
             case('local','global')
@@ -1144,12 +1145,24 @@ contains
         self%l_neigh = .false.
         ! the 3D projection-direction neighbourhood (2D's prob_neigh searches classes, not directions)
         if( str_has_substr(self%refine, 'neigh') .and. trim(self%oritype) /= 'ptcl2D' )then
-            if( .not. cline%defined('nspace_sub') ) self%nspace_sub = 500
-            if( .not. cline%defined('nspace') )     self%nspace     = 20000
+            if( self%l_cont_view )then
+                if( .not. cline%defined('nspace') ) self%nspace = CONT_VIEW_NSPACE
+                if( .not. cline%defined('nspace_sub') ) self%nspace_sub = self%nspace
+            else
+                if( .not. cline%defined('nspace_sub') ) self%nspace_sub = 500
+                if( .not. cline%defined('nspace') ) self%nspace = 20000
+            endif
             self%nspace_sub = round2even(real(self%nspace_sub))
             self%nspace     = round2even(real(self%nspace))
             self%l_neigh    = .true.
         endif
+        if( self%cont_view /= 'no' )then
+            select case(self%prg%to_char())
+                case('solve3D','solve3D_addon','refine3D_states')
+                    if( .not. cline%defined('nspace') ) self%nspace = CONT_VIEW_NSPACE
+            end select
+        endif
+        if( self%l_cont_view .and. self%nspace < 2 ) THROW_HARD('cont_view needs at least two bank directions')
         if( self%l_cont_view .and. self%nspace_sub /= self%nspace ) THROW_HARD('cont_view requires nspace_sub = nspace')
         if( .not. cline%defined('trs') )then
             select case(trim(self%refine))
@@ -1175,7 +1188,6 @@ contains
             if( .not. self%l_doshift ) THROW_HARD('refine=shift requires trs > 0')
             if( trim(self%pose_cont) == 'yes' ) THROW_HARD('refine=shift cannot use pose_cont: orientations are fixed')
         endif
-        if( self%l_cont_view .and. .not. self%l_doshift ) THROW_HARD('cont_view refines the drawn pose with its shift: trs > 0')
         ! the polar shift map: a positive prior width is the key (the default), under the Euclidean objective, whose
         ! posterior the map draws (an explicit key under cc is refused); a run centres with it when its mode searches
         ! shifts on the polar grid, a probability table or a classic mode, and a workflow's master carries

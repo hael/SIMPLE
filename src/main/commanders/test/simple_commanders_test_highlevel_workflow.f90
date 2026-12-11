@@ -501,6 +501,7 @@ contains
             if( nparts > 0 ) call cline_solve3D%set('nparts',     nparts)
             if( system_name == '6vxx' ) call cline_solve3D%set('gold_std_stage', GOLD_STD_3D_6VXX)
             call cline_solve3D%set('nthr',                          NTHR)
+            call cline_solve3D%copy_arg(cline, 'cont_view')
             call cline_solve3D%copy_arg(cline, 'sigma2_anneal')
             call cline_solve3D%copy_arg(cline, 'nsample')
             if( nparts == 0 ) call cline_solve3D%copy_arg(cline, 'nparts')

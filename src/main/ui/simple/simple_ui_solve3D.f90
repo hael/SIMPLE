@@ -34,6 +34,9 @@ contains
             &visibility=UI_VIS_STANDARD, display_name='Solve 3D Map Determination')
         ! INPUT PARAMETER SPECIFICATIONS
         call add_solve3D_base_inputs(solve3D, l_stream_compatible=.false., l_include_nsample=.true., l_include_rec=.true.)
+        call solve3D%add_input(UI_SRCH, 'nspace', 'num', 'Continuous view bank size', &
+            &'Directions per state when cont_view is active', '# projections', .false., 1000., group='search', visibility=UI_VIS_ADVANCED)
+        call solve3D%add_input(UI_SRCH, cont_view, group='search', visibility=UI_VIS_ADVANCED)
         call solve3D%add_input(UI_SRCH, 'sigma2_anneal', 'binary', 'Anneal bootstrap noise for matching', &
             &'Start from white noise and reach the smoothed bootstrap over the sticky sampling stages (1-4), '//&
             &'then reach model-based noise before the final two stages. The same stage schedule applies to '//&

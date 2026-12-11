@@ -1,5 +1,6 @@
 !@descr: stage schedule and per-stage refine3D configuration of solve3D de novo map determination
 submodule(simple_solve3D_utils) simple_solve3D_controller
+use simple_defs_solve3D, only: PROB_NEIGH_REFINE_STAGE
 implicit none
 #include "simple_local_flags.inc"
 
@@ -17,24 +18,23 @@ integer, parameter :: NSPACE_SUB_BASE     = 2500
 integer, parameter :: NSPACE_MULTI_MAX    = 2500 ! multi-state cap on nspace
 
 ! Stage transition policy
-integer,          parameter :: GAUREF_LAST_STAGE       = 2   ! stop gaussian filtering after early stages
-integer,          parameter :: ML_REG_START_STAGE      = 3   ! first stage with ml_reg=yes; must match set_refine3D_stage_controls case split
-integer,          parameter :: SYMSRCH_STAGE           = 4   ! search symmetry axis after this stage (3 until 2026-10-17)
-integer,          parameter :: NOSYMSRCH_STAGE         = 3   ! its counterpart in a run that searches no axis
-integer,          parameter :: VOL_SUPPLIED_STAGE      = NOSYMSRCH_STAGE + 1 ! first stage for supplied volumes
-integer,          parameter :: PROB_REFINE_STAGE       = 3   ! prob refinement stages 3-5
-integer,          parameter :: STICKY_LAST_STAGE       = 4   ! single state holds its sticky subset through this stage, free from the next
-integer,          parameter :: TRAILREC_STAGE_SINGLE   = STICKY_LAST_STAGE + 1 ! single state trails from the first freely sampled stage
-integer,          parameter :: NU_FILTER_STAGE         = 5   ! switch on staged NU filtering (6 until 2026-10-18)
-integer,          parameter :: GOLD_STD_STAGE          = 6   ! first eligible single-state gold-standard stage
-integer,          parameter :: AUTOMSK_START_STAGE     = 7   ! a requested automsk acts in the last two stages, spherical before
-integer,          parameter :: PROB_NEIGH_REFINE_STAGE = 6   ! prob_neigh refinement stages 6-8, single and multi-state
-integer,          parameter :: NSTAGES_INDEPENDENT     = 5   ! default last stage of independent multi-state solve3D
-real,             parameter :: FRACSRCH_SCAN_EXIT      = 95. ! multi-state shc stage 2 also ends above this mean % scanned
-integer,          parameter :: TRAILREC_STAGE_MULTI    = NSTAGES
-character(len=*), parameter :: PROB_NEIGH_MODE_EARLY   = 'shc'
-character(len=*), parameter :: PROB_NEIGH_MODE_LATE    = 'state'
-character(len=*), parameter :: PROB_NEIGH_MODE_MULTI   = 'state'
+integer,          parameter :: GAUREF_LAST_STAGE     = 2   ! stop gaussian filtering after early stages
+integer,          parameter :: ML_REG_START_STAGE    = 3   ! first stage with ml_reg=yes; must match set_refine3D_stage_controls case split
+integer,          parameter :: SYMSRCH_STAGE         = 4   ! search symmetry axis after this stage (3 until 2026-10-17)
+integer,          parameter :: NOSYMSRCH_STAGE       = 3   ! its counterpart in a run that searches no axis
+integer,          parameter :: VOL_SUPPLIED_STAGE    = NOSYMSRCH_STAGE + 1 ! first stage for supplied volumes
+integer,          parameter :: PROB_REFINE_STAGE     = 3   ! prob refinement stages 3-5
+integer,          parameter :: STICKY_LAST_STAGE     = 4   ! single state holds its sticky subset through this stage, free from the next
+integer,          parameter :: TRAILREC_STAGE_SINGLE = STICKY_LAST_STAGE + 1 ! single state trails from the first freely sampled stage
+integer,          parameter :: NU_FILTER_STAGE       = 5   ! switch on staged NU filtering (6 until 2026-10-18)
+integer,          parameter :: GOLD_STD_STAGE        = 6   ! first eligible single-state gold-standard stage
+integer,          parameter :: AUTOMSK_START_STAGE   = 7   ! a requested automsk acts in the last two stages, spherical before
+integer,          parameter :: NSTAGES_INDEPENDENT   = 5   ! default last stage of independent multi-state solve3D
+real,             parameter :: FRACSRCH_SCAN_EXIT    = 95. ! multi-state shc stage 2 also ends above this mean % scanned
+integer,          parameter :: TRAILREC_STAGE_MULTI  = NSTAGES
+character(len=*), parameter :: PROB_NEIGH_MODE_EARLY = 'shc'
+character(len=*), parameter :: PROB_NEIGH_MODE_LATE  = 'state'
+character(len=*), parameter :: PROB_NEIGH_MODE_MULTI = 'state'
 
 ! Filtering and low-pass defaults
 real,    parameter :: LPSTOP_BOUNDS(2)        = [4.5,6.0]
@@ -60,11 +60,20 @@ type :: refine3D_stage_cfg
     integer      :: iter, inspace, inspace_sub, imaxits, iminits = 0
     real         :: trs, overlap, fracsrch
     real         :: snr_noise_reg, gaufreq, update_frac_dyn
+    logical      :: l_cont_view     = .false.
     logical      :: l_gold_standard = .false.
     logical      :: l_scan_exit     = .false. !< the multi-state rule also converges on the scan alone (scan_exit=yes)
 end type refine3D_stage_cfg
 
 contains
+
+    module pure integer function solve3D_stage_nspace( istage, nstates, cavgs ) result( n )
+        integer, intent(in) :: istage, nstates
+        logical, intent(in) :: cavgs
+        n = NSPACE(istage)
+        if( cavgs .and. istage <= CAVGS_EARLY_NSTAGES ) n = NSPACE_CAVGS_EARLY
+        if( nstates > 1 ) n = min(n, NSPACE_MULTI_MAX)
+    end function solve3D_stage_nspace
 
     module function solve3D_rec_fbody() result(fbody)
         character(len=15) :: fbody
@@ -293,6 +302,7 @@ contains
         cfg%l_gold_standard = .false.
         cfg%refine          = 'prob'
         cfg%prob_neigh_mode = ''
+        cfg%l_cont_view     = .false.
         cfg%inspace         = NSPACE_REGISTER
         cfg%inspace_sub     = 0
         cfg%imaxits         = 1
@@ -325,7 +335,7 @@ contains
         call set_refine3D_filtering_policy( cfg, params, istage, l_cavgs )
         call set_refine3D_mask_policy( cfg, params, istage, l_cavgs )
         call set_refine3D_stage_controls( cfg, params, istage, l_cavgs )
-        call apply_refine3D_search_overrides( cfg, params, istage )
+        call apply_refine3D_search_overrides( cfg, params, istage, l_cavgs )
     end subroutine build_refine3D_stage_cfg
 
     subroutine init_refine3D_iteration( cfg )
@@ -509,9 +519,7 @@ contains
         class(parameters),        intent(in)    :: params
         integer,                  intent(in)    :: istage
         logical,                  intent(in)    :: l_cavgs
-        cfg%inspace = NSPACE(istage)
-        if( l_cavgs .and. istage <= CAVGS_EARLY_NSTAGES ) cfg%inspace = NSPACE_CAVGS_EARLY
-        if( params%nstates > 1 ) cfg%inspace = min(cfg%inspace, NSPACE_MULTI_MAX)
+        cfg%inspace = solve3D_stage_nspace(istage, params%nstates, l_cavgs)
         cfg%l_scan_exit     = .false.
         select case(istage)
             case(1,2)
@@ -554,16 +562,23 @@ contains
         if( istage < PROB_REFINE_STAGE .or. istage >= active_refine3D_nstages() .or. cfg%iminits > 0 ) cfg%overlap = OVERLAP_3D
     end subroutine set_refine3D_stage_controls
 
-    subroutine apply_refine3D_search_overrides( cfg, params, istage )
+    subroutine apply_refine3D_search_overrides( cfg, params, istage, l_cavgs )
         type(refine3D_stage_cfg), intent(inout) :: cfg
         class(parameters),        intent(in)    :: params
         integer,                  intent(in)    :: istage
+        logical,                  intent(in)    :: l_cavgs
         select case(cfg%refine%to_char())
             case('prob_neigh')
                 select case(cfg%prob_neigh_mode%to_char())
                     case('shc','snhc')
                         cfg%inspace_sub = 0
                     case DEFAULT
+                        cfg%l_cont_view = params%cont_view /= 'no' .and. .not. l_cavgs .and. istage >= PROB_NEIGH_REFINE_STAGE
+                        if( cfg%l_cont_view )then
+                            cfg%inspace = params%nspace
+                            cfg%inspace_sub = cfg%inspace
+                            return
+                        endif
                         ! Keep neighborhood granularity roughly constant when
                         ! late stages increase nspace (e.g. 2500 -> 5000).
                         cfg%inspace_sub = max(1, nint(real(NSPACE_SUB) * real(cfg%inspace) / real(NSPACE_SUB_BASE)))
@@ -633,6 +648,11 @@ contains
         endif
         call cline_refine3D%set('pgrp',                   cfg%pgrp)
         call cline_refine3D%set('refine',                 cfg%refine)
+        if( cfg%l_cont_view )then
+            call cline_refine3D%set('cont_view', params%cont_view)
+        else
+            call cline_refine3D%delete('cont_view')
+        endif
         if( cfg%refine.eq.'prob_neigh' )then
             call cline_refine3D%set('prob_neigh_mode',    cfg%prob_neigh_mode)
         else

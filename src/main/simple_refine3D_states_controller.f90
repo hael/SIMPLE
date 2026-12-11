@@ -109,6 +109,9 @@ contains
         class(refine3D_states_controller), intent(inout) :: self
         class(cmdline),                    intent(inout) :: cline
         type(string) :: pose_policy_arg
+        if( self%policy%l_full_batch .and. cline%defined('cont_view') )then
+            if( cline%get_carg('cont_view') /= 'no' ) THROW_HARD('cont_view requires particle images')
+        endif
         call self%reject_input_volumes(cline)
         self%l_nstates_on_cline = cline%defined('nstates')
         if( cline%defined('multivol_mode') ) THROW_HARD(self%label()//' uses pose_policy, not multivol_mode')
@@ -265,16 +268,22 @@ contains
         class(commander_base),             intent(inout) :: xrefine3D
         class(gui_communicator),           intent(inout) :: gui_comm
         integer, optional,                 intent(in)    :: iters_done
-        integer :: nspace_sub, stage_cap, stage2_niters
+        integer :: nspace, nspace_sub, stage_cap, stage2_niters
         call cline%set('prg', 'refine3D')
         self%total_iter = 0
         if( present(iters_done) ) self%total_iter = iters_done
         call cline%set('maxits_glob', max(1, self%stage_cap))
         ! plain copies: the march updates self, so none of its components is passed as an argument
+        nspace     = STAGE2_NSPACE
         nspace_sub = self%local_nspace_sub
+        if( params%cont_view /= 'no' )then
+            nspace = params%nspace
+            nspace_sub = nspace
+        endif
+        if( self%local_ang_bound >= 0. ) call cline%set('athres_cont', self%local_ang_bound)
         stage_cap  = self%stage_cap
         if( params%sigma2_anneal == 'yes' ) call prepare_start_sigma_anchor(params%projfile)
-        call self%run_frequency_march(params, cline, xrefine3D, gui_comm, 'prob_neigh', STAGE2_NSPACE, &
+        call self%run_frequency_march(params, cline, xrefine3D, gui_comm, 'prob_neigh', nspace, &
             &nspace_sub, STAGE2_MINITS, stage2_niters, stage_cap, params%overlap)
         write(logfhandle,'(A,I0,A,I0)') '>>> '//self%label()//' STAGE ITERATIONS PROB_NEIGH/TOTAL: ', &
             &stage2_niters, '/', self%total_iter
@@ -854,6 +863,11 @@ contains
         call cline_missing%set('extr_iter',  iter_missing)
         call cline_missing%delete('endit')
         call cline_missing%delete('sticky_sampling')
+        if( params%cont_view /= 'no' )then
+            call cline_missing%delete('cont_view')
+            call cline_missing%delete('nspace_sub')
+            call cline_missing%set('nspace', STAGE2_NSPACE)
+        endif
         call cline_missing%set('refine',          'greedy')
         call cline_missing%set('update_missing',    'yes')
         call xrefine3D%execute(cline_missing)

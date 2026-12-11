@@ -1336,64 +1336,57 @@ The downscaled particle cache is a 2D-only feature: `refine3D` rejects
 
 ### Continuous view refinement on polar sections (`cont_view`)
 
-`cont_view=no|lbfgsb|lm` (default `no`; `doc/implementation_notes/planned/polar_continuous_view.md`) refines
-projection directions continuously in `refine3D_local refine=prob_neigh` (one state, `objfun=euclid`).
-`prob_neigh_mode` chooses how the solver is seeded; `topk` bounds the hypotheses, without another seed-budget key:
+Particle `refine3D refine=prob_neigh objfun=euclid` accepts `cont_view=lm` or
+`cont_view=lbfgsb` for any number of active states. The default is `no`.
+The continuous search keeps a coarse bank of `nspace` directions per requested
+state (default 1,000). Each direction is its own subspace. An explicit
+`nspace_sub` must equal `nspace`. The bank size controls memory and angular
+spacing. The solver also needs a padded B-spline reference for each state and half.
 
-- **Geometric seeding (`prob_neigh_mode=geom`, local default).** Select at most `topk` nearest bank directions
-  inside the incoming pose's geometric cone, by symmetry-aware direction distance and stable bank-index ties.
-  A positive particle `cone` retains its mirror-view contract; otherwise `athres_cont` bounds eligibility.
-  Re-express the stored in-plane pose about each selected direction, keeping its fractional angle, and run the
-  bounded view solver from zero residual shift (the batch particle already carries its stored shift). No
-  all-angle bank score, shift map, or exhaustive fallback runs. Merge the evaluated solutions into resolution
-  basins before the keyed draw at `prob_beta * temperature`; insert their best representatives with summed
-  physical-temperature basin masses. An empty cone or no valid evaluated seed retains the incoming pose.
-  A valid seed survives a non-improving or invalid solver result at its own B-spline score.
-- **Image-posterior seeding (`prob_neigh_mode=state`).** The existing fill, keyed draw and temperatures are those
-  of `prob_neigh`; the draw sees the KB bank's scores before the committed pose and extras take the view solve.
-  This route retains image-based in-plane recovery. Without `cont_view`, local `geom` retains its image-scored
-  cone search unchanged.
-- **The extras (topk > 1).** On the coarse bank no other cell lies within the insertion cone, so the extras are
-  not the cone's occupants but, in the image-posterior route, the row's `topk - 1` entries of highest posterior (the tables skip the cone test
-  under the key). After the committed pose, each takes the view solve from its own cell and shift
-  (`refine_extra_pose_continuously`); the committed pose and the valid refined extras are merged into basins
-  within the cone of one another (`merge_view_basins`: single linkage on the refined poses, `within_poses`), each
-  basin enters the reconstruction at its best pose with its members' posterior weights at the particle's
-  temperature added, a basin below `PROB_INSERT_WMIN` is dropped, and the committed pose becomes its basin's best
-  when a refined extra beats it (`strategy3D_prob%resolve_extra_poses_view`, image-posterior route). The effective topk is the number of
-  basins. The readout's `view_*` fields and the part's bench report the outcome.
-- **Bank = coarse grid.** With the key on, `nspace_sub = nspace` (1,000 unless given); the commander refuses an
-  explicit different `nspace_sub` and the parameters refuse `nspace_sub /= nspace`. The bank holds `nspace`
-  reprojections and nothing finer: the view solve takes the place of the fine neighbourhood step.
-- **The solve.** `pftc_shsrch_grad`'s view mode (`new_joint_view`) minimises the raw Euclidean loss with the
-  joint mode's shift prior over (shift x, shift y, rotation index, tilt x, tilt y), from the drawn cell, its
-  shift and the reference's own view; tilts are the components of `exp([wx,wy,0]x)` about the drawn
-  reference's in-plane axes, bounded by `2 sqrt(4 pi/nspace)` rad. Sections and their exact tilt derivatives
-  are cut by `polarft_cont_calc` (`build%pcont`) from `cartft_calc`'s B-spline references (`gather_ref`), which the
-  master writes beside the polar model (`cart_refs_needed`) and a view pass reads into a calculator of its own
-  (`read_cart_refvols_view`): references in `build%cftc` would make each batch prepare Cartesian particle slots
-  (`build_batch_particles3D`); `polarft_calc` correlates the supplied section
-  (`gen_sect_euclid_grad_at_angle`) and gives the Gauss-Newton matrix the `lm` solver uses. The solve commits only
-  on improvement over its own B-spline re-score of the drawn pose.
-- **The committed pose.** The prob strategy applies `strategy3D_srch%commit_view` after `assign_ori`: the pose is
-  `Rz(psi) T(w) R_ref` composed from matrices (`view_pose`; never a new e3 paired with the cell's e1, e2) and
-  `proj` is the grid direction nearest to it. A stored off-grid pose is read back about its nearest cell by
-  `euler_about_cell` (`prep4prob`, the tables' shift seeds, `assign_ori`'s distances, the sigma2 residual): the
-  cell's direction with the in-plane angle closest to the pose, exact near the poles; on the cell the stored e3
-  as it is, so the no-change case is untouched.
-- **Sigma2.** A valid view solve's residual is taken at its point on its own section (the B-spline section at its
-  tilts, its shift, the rotation rounded to its grid index; the seed when the solve did not improve, so the stored
-  `corr` and the residual come from one model: `polarft_cont_calc%sigma_contrib` through
-  `euclid_sigma2%calc_sigma2`); an invalid solve's and every other particle's is the bank section's.
-  `calc_sigma2_pftc` takes the pose's shift as stored (the particle frame) and converts it to the shift of the
-  reference at the evaluated rotation (`shift_ptcl2ref`), the evaluators' frame, so both residuals are the cost's
-  (2D and 3D alike).
-- **Off-route.** The key is refused on `refine=cont`, more than one state, `objfun=cc`, `refine3D_auto` and the
-  other programs' parameter construction ignores it (the master's reconstruction children inherit its command
-  line). `refine3D` itself accepts it on `refine=prob_neigh` with the same checks: it is the stage program
-  `refine3D_local` runs, and its workers carry the key.
-- **Counts.** The part's BENCH reports the view solves, sections cut, cost evaluations and their per-solve
-  ratios (`match3D view ...`).
+- **Geometric seeds.** `prob_neigh_mode=geom` chooses up to `topk` nearest
+  directions inside the incoming pose's cone, using the point group and the
+  particle's mirror cone when present. In each active state, every selected
+  direction starts at the incoming in-plane pose expressed about that cell,
+  with zero shift increment. When a local angular bound contains no grid
+  direction, its nearest direction seeds the solve in each state. A
+  particle-specific mirror cone keeps its strict cutoff.
+- **Image-scored seeds.** `prob_neigh_mode=state` scores the coarse bank and
+  uses the ordinary per-state neighborhood and shift search. Up to `topk`
+  of the best shift-refined entries in each active state seed the view solver.
+  With fixed shifts it uses the best image-scored entries directly.
+- **Continuous solves.** Each seed uses its state's reference for the particle's
+  half. The solver varies two tilts, in-plane rotation and two shifts.
+  Each tilt component is bounded by `2 sqrt(4 pi/nspace)` radians. A fixed
+  shift (`trs=0`) stays fixed. Valid solutions are scored on the B-spline
+  section, including a valid seed when the optimizer produces no improvement.
+  The shift prior for every candidate is centred on the same stored particle shift.
+- **Draw and reconstruction.** Solutions within the insertion cone of one
+  another form basins by single linkage within each state. One particle-keyed
+  draw uses the summed basin masses across all active states at
+  `prob_beta * temperature`. The highest-scoring member of the drawn basin
+  supplies the particle's stored state, pose and sigma2 residual. `view_pose`
+  composes the solved tilt and in-plane rotation as matrices. The stored `proj`
+  is the nearest grid direction. A subsequent search reads an off-grid pose
+  about its nearest cell using `euler_about_cell`. Weighted
+  insertion keeps this representative first and up to `topk - 1` eligible
+  extra basins of the same state. Their masses use the physical temperature
+  and sum to one after selection. A particle with no evaluated solution
+  keeps its incoming pose.
+- **Workflows.** Particle `refine3D_states` maps `pose_policy=local` to
+  `geom` and `global` to `state`. Particle `solve3D` forwards the solver
+  on eligible neighborhood stages from stage 6. The `refine3D_local` sweep
+  refines each state as its own single-state child. Particle search rejects
+  `cont_view` with `objfun=cc`, a refinement other than `prob_neigh`, or a
+  stochastic neighborhood mode. Outside these particle workflows other
+  programs ignore a valid solver key. Direct `solve3D_cavgs` rejects it.
+- **Benchmark.** In `BENCH/REFINE3D_BENCH_PART*.txt`, compare the matcher
+  total time and peak RSS. The continuous run also reports Cartesian reference
+  bytes, view-pass wall and thread seconds, solves per particle and sections
+  and evaluations per solve. The shift-search counters cover the discrete
+  seed search. The multi-state `state` readout reports how often the lowest
+  coarse-bank distance and the highest continuously refined score select
+  different states (grid flips). The strategy report
+  includes whole-iteration time and peak RSS.
 
 ### Continuous Cartesian pose policy
 

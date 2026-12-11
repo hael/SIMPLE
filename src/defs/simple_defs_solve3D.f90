@@ -9,6 +9,9 @@ real,             parameter :: FINAL_AUTO_BFAC_MAX_CUTOFF_A = 5. !< no automatic
 ! a class-average final's resolution document (FINAL_RESOLUTION_FBODY//'_STATE'//NN); a particle final writes none
 character(len=*), parameter :: FINAL_RESOLUTION_FBODY       = 'RESOLUTION_FINAL'
 
+! First particle stage using the state neighborhood.
+integer, parameter :: PROB_NEIGH_REFINE_STAGE = 6
+
 ! solve3D_cavgs
 character(len=*), parameter :: INI3D_STAGE_SUFFIX       = '_ini3D'
 character(len=*), parameter :: CAVGS_SIGMA2_STATE_FNAME = 'solve3D_cavgs_sigma2_state.bin'

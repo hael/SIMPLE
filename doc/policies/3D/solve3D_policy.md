@@ -156,6 +156,14 @@ Stage policy includes:
   "In-plane posterior insertion: removed from 3D"); every stage inserts each pose at its own angle with
   the table's pose weights
 
+Particle runs can set `cont_view=lm|lbfgsb` to benchmark the neighborhood
+stages from stage 6 on a single coarse grid of `nspace` directions per state
+(default 1,000). The controller chooses the neighborhood mode from the stage
+schedule. The key requires a Euclidean particle search reaching stage 6.
+Specify `nstages=6` or higher for an independent multi-state run, whose
+default is five stages. Class-average initialization runs its own schedule.
+The manifest records the solver and bank size for add-on replay.
+
 The downscaled particle cache is a 2D-only feature: `solve3D` rejects
 `cache=yes`, and each stage uses its own crop from the low-pass/downscaling
 ladder.
@@ -996,7 +1004,11 @@ rows no stage updated by a greedy missing-update pass (`refine=greedy`). A
 multi-state run instead gives every active particle its final label against the
 final maps at the physical posterior (2026-11-05, `run_multistate_final_assignment`).
 It is one `refine3D` iteration over all active particles from the last stage's
-command line (its band, crop and maps) with `refine=prob`, `prob_beta=1` and no
+command line (its band, crop and maps). The discrete final uses `refine=prob`.
+With `cont_view` the final uses `refine=prob_neigh prob_neigh_mode=state` on the
+continuous bank, so the stored pose is the pose evaluated against those maps.
+The single-state greedy catch-up restores the scheduled discrete bank for the
+last stage. Both multi-state final routes use `prob_beta=1` and no
 tail, `update_frac=1`, `balance=none`, `trail_rec=no`, `volrec=no`
 and `topk=1`. Because it samples every active particle, the final
 reconstruction uses labels of one provenance, each drawn at beta 1 against the

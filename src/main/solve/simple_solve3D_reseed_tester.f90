@@ -455,6 +455,17 @@ contains
         call set_cline_refine3D(params, 7, 1, .false.)
         call assert_true(cline_refine3D%defined('lp'), 'extended multi-state schedule retains LP-set matching')
         call assert_string_eq('nonuniform_lpset', cline_refine3D%get_carg('filt_mode'), 'state count guards the switch')
+        params%cont_view = 'lm'
+        params%nspace = 600
+        call set_cline_refine3D(params, 7, 1, .false.)
+        call assert_string_eq('lm', cline_refine3D%get_carg('cont_view'), 'multi-state neighborhood stage uses the view solver')
+        call assert_int(600, cline_refine3D%get_iarg('nspace'), 'view stage uses the requested bank')
+        call assert_int(600, cline_refine3D%get_iarg('nspace_sub'), 'every view direction is a seed cell')
+        call set_cline_refine3D(params, 5, 1, .false.)
+        call assert_false(cline_refine3D%defined('cont_view'), 'global prob stage clears the view solver')
+        call set_cline_refine3D(params, 7, 1, .true.)
+        call assert_false(cline_refine3D%defined('cont_view'), 'class average stage uses its scheduled discrete bank')
+        params%cont_view = 'no'
         params%nstates = 1
         call set_cline_refine3D(params, 7, 1, .true.)
         call assert_true(cline_refine3D%defined('lp'), 'class-average route retains its scheduled matching band')

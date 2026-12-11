@@ -28,7 +28,7 @@ use simple_sigma2_state_file,                      only: sigma2_state_header, si
     &SIGMA2_STATE_FNAME
 use simple_ptcl_layout,                            only: ptcl_layout_digest
 use simple_solve3D_addon_report,                   only: solve3D_addon_report, ADDON_REPORT_FNAME
-use simple_defs_solve3D,                           only: CAVGS_SIGMA2_STATE_FNAME, INI3D_STAGE_SUFFIX, STARTS_MAX
+use simple_defs_solve3D,                           only: CAVGS_SIGMA2_STATE_FNAME, INI3D_STAGE_SUFFIX, STARTS_MAX, PROB_NEIGH_REFINE_STAGE
 use simple_solve3D_starts,                         only: solve3D_starts
 use simple_timer,                                  only: clock_count, clock_seconds_since
 implicit none
@@ -110,6 +110,9 @@ contains
         call cline%set('bfac',            0.) ! because de novo maps should not be sharpened
         call cline%set('filt_mode',   'none') ! no fancy filtering for cavgs route
         call cline%set('automsk',       'no') ! no envelope masking for cavgs route
+        if( cline%defined('cont_view') )then
+            if( cline%get_carg('cont_view') /= 'no' ) THROW_HARD('solve3D_cavgs cont_view requires particle images')
+        endif
         call cline%set('objfun', 'euclid') ! noise normalized Euclidean distances from the start
         if( .not. cline%defined('mkdir')            ) call cline%set('mkdir',                      'yes')
         if( .not. cline%defined('overlap')          ) call cline%set('overlap',                     0.95)
@@ -943,6 +946,20 @@ contains
             t_tot       = tic()
             t_phase     = t_tot
         endif
+        if( cline%defined('cont_view') )then
+            if( cline%get_carg('cont_view') /= 'no' )then
+                if( cline%defined('objfun') )then
+                    if( cline%get_carg('objfun') /= 'euclid' ) THROW_HARD('solve3D cont_view requires objfun=euclid')
+                endif
+                if( cline%defined('refine') )then
+                    if( cline%get_carg('refine') /= 'prob_neigh' ) THROW_HARD('solve3D cont_view requires neighborhood stages')
+                    if( cline%defined('prob_neigh_mode') )then
+                        if( cline%get_carg('prob_neigh_mode') /= 'state' .and. cline%get_carg('prob_neigh_mode') /= 'geom' ) &
+                            &THROW_HARD('solve3D cont_view requires a state or geom neighborhood')
+                    endif
+                endif
+            endif
+        endif
         cline_entry = cline
         l_addon = cline%defined('addon_manifest')
         l_cohort_chain_seeded = .false.
@@ -989,9 +1006,13 @@ contains
         l_user_nstages = cline%defined('nstages')
         l_user_lpstop  = cline%defined('lpstop')
         if( nstates_on_cline > 1 .and. .not. l_addon )then
-            ! Stop independent multi-state starts after the first prob_neigh stage, before NU, by default.
+            ! Independent multi-state starts end before the first prob_neigh stage by default.
             if( .not. l_user_nstages ) call cline%set('nstages', solve3D_independent_nstages_default())
             if( .not. l_user_lpstop  ) call cline%set('lpstop',  solve3D_independent_lpstop_default())
+        endif
+        if( cline%defined('cont_view') .and. cline%defined('nstages') )then
+            if( cline%get_carg('cont_view') /= 'no' .and. cline%get_iarg('nstages') < PROB_NEIGH_REFINE_STAGE ) &
+                &THROW_HARD('solve3D cont_view needs a particle neighborhood stage: set nstages >= '//int2str(PROB_NEIGH_REFINE_STAGE))
         endif
         ! spherical support, except a requested automsk=density or nu from solve3D_automsk_stage()
         if( cline%defined('automsk') )then
@@ -2359,6 +2380,11 @@ contains
                 &' MISSING/ACTIVE/ITER: ', nmissing, '/', nactive, '/', iter_missing
             call flush(logfhandle)
             cline_missing = cline_refine3D
+            if( params%cont_view /= 'no' )then
+                call cline_missing%delete('cont_view')
+                call cline_missing%delete('nspace_sub')
+                call cline_missing%set('nspace', solve3D_stage_nspace(nstages_refine3D, params%nstates, .false.))
+            endif
             call cline_missing%set('prg',             'refine3D')
             call cline_missing%set('mkdir',                 'no')
             call cline_missing%set('refine',            'greedy')
@@ -2392,7 +2418,16 @@ contains
             cline_final = cline_refine3D
             call cline_final%set('prg',         'refine3D')
             call cline_final%set('mkdir',       'no')
-            call cline_final%set('refine',      'prob')
+            if( params%cont_view /= 'no' )then
+                call cline_final%set('refine',          'prob_neigh')
+                call cline_final%set('prob_neigh_mode', 'state')
+                call cline_final%set('cont_view',       params%cont_view)
+                call cline_final%set('nspace',          params%nspace)
+                call cline_final%set('nspace_sub',      params%nspace)
+                call cline_final%delete('sticky_sampling')
+            else
+                call cline_final%set('refine', 'prob')
+            endif
             call cline_final%set('prob_beta',   1.0)
             call cline_final%delete('prob_beta_end')
             call cline_final%set('balance',     'none')
@@ -2427,6 +2462,7 @@ contains
             type(commander_solve3D_cavgs) :: xini3D
             type(cmdline)                 :: cline_ini3D
             cline_ini3D = cline
+            call cline_ini3D%delete('cont_view')
             call strip_sigma2_anneal_args(cline_ini3D)
             call strip_sampling_keys(cline_ini3D)
             call cline_ini3D%set('nstages', solve3D_nstages_ini3D())

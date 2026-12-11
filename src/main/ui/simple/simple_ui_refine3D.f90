@@ -106,6 +106,7 @@ contains
             &choices=ui_choices([character(len=10) :: 'shc', 'neigh', &
             &'prob', 'prob_neigh', 'cont', 'shift']), &
             &visibility=UI_VIS_ADVANCED)
+        call refine3D%add_input(UI_SRCH, cont_view, group='search', visibility=UI_VIS_ADVANCED)
         call refine3D%add_input(UI_SRCH, 'prob_neigh_mode', 'multi', 'Prob-neigh neighborhood mode', &
             &'Prob-neigh neighborhood mode: state scores the coarse representatives, geom the directions within '//&
             &'athres_cont of the previous one(state|geom|shc|snhc){state}','', .false., 'state', &
@@ -239,11 +240,7 @@ contains
         call refine3D_local%add_input(UI_SRCH, 'cont_prior', 'multi', 'Continuous local refinement prior', &
             &'Regularize shift or pose updates around each particle seed(none|shift|pose){none}', '', .false., 'none', &
             &group='search', choices=ui_choices([character(len=5) :: 'none', 'shift', 'pose']), visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_SRCH, 'cont_view', 'multi', 'Continuous view refinement', &
-            &'refine=prob_neigh: refine view seeds continuously on polar sections with this solver; the bank has '//&
-            &'nspace_sub = nspace, 1000 unless given(no|lbfgsb|lm){no}', &
-            &'', .false., 'no', group='search', choices=ui_choices([character(len=6) :: 'no', 'lbfgsb', 'lm']), &
-            &visibility=UI_VIS_ADVANCED)
+        call refine3D_local%add_input(UI_SRCH, cont_view, group='search', visibility=UI_VIS_ADVANCED)
         call refine3D_local%add_input(UI_SRCH, 'prob_neigh_mode', 'multi', 'Polar view seed mode', &
             &'With cont_view: geom refines at most topk nearest directions from the stored in-plane pose without an '//&
             &'image scan, then draws a basin; state seeds from the image posterior. Without cont_view only geom applies(geom|state){geom}', &

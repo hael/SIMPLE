@@ -479,14 +479,18 @@ contains
             call write_ptcl_read_bench_context(fnr, 'match3D buffer fill', reads_fill)
             call write_ptcl_read_bench_context(fnr, 'match3D search', reads_srch)
             call write_ptcl_read_bench_context(fnr, 'match3D reconstruction', reads_rec)
-            if( p_ptr%l_cart_refine ) &
+            if( p_ptr%l_cart_refine .or. p_ptr%l_cont_view ) &
                 &write(fnr,'(a,i0)') 'match3D Cartesian reference bytes   : ', cart_ref_bytes
             if( p_ptr%l_cont_view )then
                 write(fnr,'(a,a)')  'match3D continuous view solver      : ', trim(p_ptr%cont_view)
+                write(fnr,'(a,f0.3)') 'match3D view pass wall seconds      : ', fill_prof%view_wall
+                write(fnr,'(a,f0.3)') 'match3D view pass thread seconds    : ', fill_prof%view_thread_seconds
+                write(fnr,'(a,f0.3)') 'match3D view solves per particle    : ', real(view_counts(1),dp)/max(1,nptcls2update)
                 write(fnr,'(a,i0)') 'match3D view solves                 : ', view_counts(1)
                 write(fnr,'(a,i0)') 'match3D view sections cut           : ', view_counts(2)
                 write(fnr,'(a,i0)') 'match3D view cost evaluations       : ', view_counts(3)
                 if( view_counts(1) > 0_int64 )then
+                    write(fnr,'(a,f0.3)') 'match3D view improved solve fraction: ', real(fill_prof%view_improved,dp)/real(view_counts(1),dp)
                     write(fnr,'(a,f0.3)') 'match3D view sections per solve     : ', real(view_counts(2),dp)/real(view_counts(1),dp)
                     write(fnr,'(a,f0.3)') 'match3D view evaluations per solve  : ', real(view_counts(3),dp)/real(view_counts(1),dp)
                 endif
@@ -654,6 +658,7 @@ contains
                 if( p_ptr%l_cont_view )then
                     allocate(cftc_view)
                     call read_cart_refvols_view(p_ptr, b_ptr, cftc_view)
+                    if( ctrl%do_bench ) cart_ref_bytes = cftc_view%get_ref_bytes()
                 endif
             endif
             call prep_sigmas_objfun(p_ptr, b_ptr)

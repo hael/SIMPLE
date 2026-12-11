@@ -1,6 +1,7 @@
 !@descr: neighborhood extension of probabilistic 3D search table.
 ! The sparse neighborhood is geometrically sparse and searched independently per state.
 module simple_eul_prob_tab_neigh
+use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int64
 use omp_lib,                       only: omp_get_max_threads
 use simple_pftc_srch_api
@@ -22,7 +23,7 @@ use simple_polarft_calc,       only: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTM
 use simple_ori,                only: ori
 use simple_ori_utils,          only: euler_mirror, euler_about_cell
 use simple_strategy3D_srch,    only: strategy3D_srch, strategy3D_spec, view_solve
-use simple_eul_prob_tab_utils, only: nearest_cone_views, merge_view_basins
+use simple_eul_prob_tab_utils, only: nearest_cone_views, draw_view_basins
 use simple_ori_utils,          only: euler2m
 implicit none
 
@@ -37,12 +38,14 @@ integer, parameter :: MIN_STOCH_FINE_REFS = 5
 
 type, extends(eul_prob_tab) :: eul_prob_tab_neigh
     type(prob_candidate_store)               :: candidate_store
+    type(prob_neff_readout)                  :: view_neff_phys           !< physical basin masses; tempering precedes merging
     type(prob_candidate_buffer), allocatable :: candidate_buffers(:)     !< per thread; the batch's store at the assignment
     integer,                     allocatable :: candidate_fill_counts(:)
     real,                        allocatable :: cell_radius(:)           !< geom: degrees from each subspace's representative to its farthest member
-    type(view_solve),            allocatable :: geom_views(:,:)          !< topk solved proposals of the current batch
-    integer,                     allocatable :: geom_refs(:,:), geom_inpls(:,:), geom_keep(:,:), geom_nkeep(:), geom_nvalid(:), geom_nbasins(:)
-    real,                        allocatable :: geom_coords(:,:), geom_shifts(:,:,:), geom_weights(:,:)
+    type(view_solve),            allocatable :: view_solves(:,:)         !< up to topk solved proposals per active state and batch particle
+    integer,                     allocatable :: view_refs(:,:), view_inpls(:,:), view_keep(:,:), view_nkeep(:), view_nvalid(:), view_nbasins(:)
+    integer,                     allocatable :: view_grid_state(:)
+    real,                        allocatable :: view_coords(:,:), view_shifts(:,:,:), view_weights(:,:), view_sdev(:,:)
     logical                                  :: l_direct_stoch_neigh = .false.
     integer                                  :: nkept                = 0 !< particles without a valid candidate, orientation kept (the assignment's count)
   contains
@@ -102,7 +105,7 @@ contains
         call self%eul_prob_tab%new_pipeline(params, build, pinds)
         allocate(self%candidate_buffers(nthr_glob))
         call validate_neigh_mode(self)
-        if( trim(self%p_ptr%prob_neigh_mode) == 'geom' ) call set_cell_radii(self)
+        if( self%p_ptr%prob_neigh_mode == 'geom' .and. .not. self%p_ptr%l_cont_view ) call set_cell_radii(self)
     end subroutine new_neigh_pipeline
 
     !> geom's cone prefilter: per subspace, the view distance from its representative to its farthest member
@@ -146,9 +149,10 @@ contains
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
         if( self%p_ptr%l_cont_view .and. self%p_ptr%prob_neigh_mode == 'geom' )then
-            call fill_geom_views(self, i_first, i_last)
+            call fill_batch_views(self, i_first, i_last)
             return
         endif
+        if( self%p_ptr%l_cont_view .and. self%nstates == 0 ) return
         ! the polar shift map lives in the dense fill; this fill's increments are the window search's
         ! Search paths
         select case(trim(self%p_ptr%prob_neigh_mode))
@@ -163,88 +167,132 @@ contains
         end select
     end subroutine fill_tab_neigh_range
 
-    !> Geometry proposals and bounded view solves on the prepared batch; no project writes or bank image scans.
-    subroutine fill_geom_views( self, i_first, i_last )
+    !> Solve up to topk proposals per active state on the prepared batch, using the particle's own half-map.
+    subroutine fill_batch_views( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
         class(strategy3D_srch), allocatable :: srch(:)
         integer,                allocatable :: refs(:,:)
         real,                   allocatable :: seeds(:,:,:)
         type(strategy3D_spec) :: spec
-        integer               :: i, iptcl, ithr, nteam, kcap, k, nseed, inpl
+        integer               :: i, iptcl, ithr, nteam, kcap, cap, k, nseed, inpl, si, slot
         real                  :: seed(3), cone, corr, sh(2), coord, refined_coord
-        logical               :: valid_coord, mirror
+        logical               :: valid_coord, mirror, geom
         real(dp)              :: t0, temp, sigma2
-        integer(int64)        :: nevals, ngrads, nalts, ngrid, ncalls
-        if( .not. self%l_model_set ) THROW_HARD('geometry view fill requires the iteration model')
+        real(dp)              :: t_particle, thread_seconds, power
+        if( .not. self%l_model_set ) THROW_HARD('continuous view fill requires the iteration model')
         kcap = min(self%p_ptr%topk, self%p_ptr%nspace)
+        cap = kcap * self%nstates
+        geom = self%p_ptr%prob_neigh_mode == 'geom'
         nteam = omp_get_max_threads()
-        call kill_geom_views(self)
-        allocate(self%geom_views(kcap,i_first:i_last))
-        allocate(self%geom_refs(kcap,i_first:i_last), self%geom_inpls(kcap,i_first:i_last), &
-            &self%geom_keep(kcap,i_first:i_last), self%geom_nkeep(i_first:i_last), &
-            &self%geom_nvalid(i_first:i_last), self%geom_nbasins(i_first:i_last), source=0)
-        allocate(self%geom_coords(kcap,i_first:i_last), self%geom_shifts(2,kcap,i_first:i_last), &
-            &self%geom_weights(kcap,i_first:i_last), source=0.)
+        call kill_batch_views(self)
+        allocate(self%view_solves(cap,i_first:i_last))
+        allocate(self%view_refs(cap,i_first:i_last), self%view_inpls(cap,i_first:i_last), &
+            &self%view_keep(kcap,i_first:i_last), self%view_nkeep(i_first:i_last), &
+            &self%view_nvalid(i_first:i_last), self%view_nbasins(i_first:i_last), source=0)
+        allocate(self%view_coords(cap,i_first:i_last), self%view_shifts(2,cap,i_first:i_last), &
+            &self%view_weights(kcap,i_first:i_last), source=0.)
+        allocate(self%view_sdev(cap,i_first:i_last), source=-1.)
         allocate(srch(nteam), refs(kcap,nteam), seeds(3,kcap,nteam))
         do ithr = 1,nteam
             call srch(ithr)%new(self%p_ptr, spec, self%b_ptr)
             srch(ithr)%ithr = ithr
         enddo
         t0 = omp_get_wtime()
-        !$omp parallel do default(shared) schedule(dynamic) proc_bind(close) &
-        !$omp private(i,iptcl,ithr,k,nseed,inpl,seed,cone,corr,sh,coord,refined_coord,valid_coord,mirror,temp,sigma2)
+        thread_seconds = 0.d0
+        !$omp parallel do default(shared) schedule(dynamic) proc_bind(close) reduction(+:thread_seconds) private(t_particle,power) &
+        !$omp private(i,iptcl,ithr,k,si,slot,nseed,inpl,seed,cone,corr,sh,coord,refined_coord,valid_coord,mirror,temp,sigma2)
         do i = i_first,i_last
             iptcl = self%pinds(i)
-            if( self%b_ptr%spproj_field%get_state(iptcl) /= 1 ) cycle
-            if( .not. self%state_exists(1) ) cycle
+            if( self%b_ptr%spproj_field%get_state(iptcl) <= 0 .or. cap == 0 ) cycle
             ithr = omp_get_thread_num() + 1
-            seed = self%b_ptr%spproj_field%get_euler(iptcl)
-            cone = self%b_ptr%spproj_field%get(iptcl, 'cone')
-            mirror = cone > 0.
-            if( .not. mirror ) cone = self%p_ptr%athres_cont
-            call nearest_cone_views(self%b_ptr%eulspace, self%b_ptr%pgrpsyms, seed, cone, mirror, &
-                &kcap, refs(:,ithr), seeds(:,:,ithr), nseed)
-            srch(ithr)%iptcl = iptcl
-            temp = real(posterior_temperature(self%b_ptr%pftc%wsqsum_ptcl_now(iptcl), self%b_ptr%pftc%get_pftsz()),dp)
+            power = self%b_ptr%pftc%wsqsum_ptcl_now(iptcl)
+            temp = real(posterior_temperature(power, self%b_ptr%pftc%get_pftsz()),dp)
             self%temps(i) = real(temp)
+            ! The normalized section residual divides by the particle power.
+            if( .not. (temp > 0.d0) .or. .not. ieee_is_finite(temp) )then
+                self%temps(i) = 0.
+                cycle
+            endif
+            t_particle = omp_get_wtime()
+            if( geom )then
+                seed = self%b_ptr%spproj_field%get_euler(iptcl)
+                cone = self%b_ptr%spproj_field%get(iptcl, 'cone')
+                mirror = cone > 0.
+                if( .not. mirror ) cone = self%p_ptr%athres_cont
+                call nearest_cone_views(self%b_ptr%eulspace, self%b_ptr%pgrpsyms, seed, cone, mirror, &
+                    &kcap, refs(:,ithr), seeds(:,:,ithr), nseed, nearest_if_empty=.not.mirror)
+                do si = 1,self%nstates
+                    do k = 1,nseed
+                        slot = (si-1)*kcap + k
+                        self%view_refs(slot,i) = (self%ssinds(si)-1)*self%p_ptr%nspace + refs(k,ithr)
+                        self%view_coords(slot,i) = 1. + modulo(360. - seeds(3,k,ithr), 360.) / self%b_ptr%pftc%get_dang()
+                        self%view_inpls(slot,i) = self%b_ptr%pftc%get_roind(360. - seeds(3,k,ithr))
+                    enddo
+                enddo
+            else
+                call select_state_view_seeds(self, i, kcap)
+            endif
+            srch(ithr)%iptcl = iptcl
             sigma2 = real(self%sigma2_prior_model,dp)
             if( self%p_ptr%l_centring ) sigma2 = (real(self%p_ptr%shift_sigma,dp) / real(self%p_ptr%smpd,dp))**2
-            if( sigma2 > 0.d0 .and. temp > 0.d0 ) call srch(ithr)%view_optimizer%set_shift_prior(real(sigma2), real(temp))
-            do k = 1,nseed
-                coord = 1. + modulo(360. - seeds(3,k,ithr), 360.) / self%b_ptr%pftc%get_dang()
-                inpl = self%b_ptr%pftc%get_roind(360. - seeds(3,k,ithr))
+            if( sigma2 > 0.d0 ) call srch(ithr)%view_optimizer%set_shift_prior(real(sigma2), real(temp))
+            do k = 1,cap
+                if( self%view_refs(k,i) == 0 ) cycle
+                coord = self%view_coords(k,i)
+                inpl = self%view_inpls(k,i)
                 corr = 0.
-                sh = 0. ! the batch particle is already shifted at its incoming stored pose
-                call srch(ithr)%refine_extra_pose_continuously(refs(k,ithr), inpl, corr, sh, &
-                    &refined_coord, valid_coord, self%geom_views(k,i), seed_coord=coord)
-                self%geom_refs(k,i) = refs(k,ithr)
-                self%geom_inpls(k,i) = inpl
-                self%geom_coords(k,i) = refined_coord
-                self%geom_shifts(:,k,i) = sh
+                sh = self%view_shifts(:,k,i)
+                call srch(ithr)%refine_extra_pose_continuously(self%view_refs(k,i), inpl, corr, sh, &
+                    &refined_coord, valid_coord, self%view_solves(k,i), seed_coord=coord)
+                self%view_inpls(k,i) = inpl
+                self%view_coords(k,i) = refined_coord
+                self%view_shifts(:,k,i) = sh
             enddo
+            thread_seconds = thread_seconds + (omp_get_wtime() - t_particle)
         enddo
         !$omp end parallel do
-        self%fill_profile%wall_region = self%fill_profile%wall_region + omp_get_wtime() - t0
-        self%fill_profile%nthr = nteam
-        self%fill_profile%projs_ns = kcap
-        self%fill_profile%nptcls = self%fill_profile%nptcls + int(i_last-i_first+1,int64)
-        self%fill_profile%nrefined = self%fill_profile%nrefined + int(count(self%geom_refs > 0),int64)
-        self%fill_profile%minimize_calls = self%fill_profile%minimize_calls + int(count(self%geom_refs > 0),int64)
+        self%fill_profile%view_improved = self%fill_profile%view_improved + count(self%view_solves%committed,kind=int64)
+        self%fill_profile%view_wall = self%fill_profile%view_wall + (omp_get_wtime() - t0)
+        self%fill_profile%view_thread_seconds = self%fill_profile%view_thread_seconds + thread_seconds
         do ithr = 1,nteam
-            call srch(ithr)%view_optimizer%get_profile(nevals, ngrads, nalts, ngrid, ncalls)
-            self%fill_profile%objective_evals = self%fill_profile%objective_evals + nevals
-            self%fill_profile%gradient_evals = self%fill_profile%gradient_evals + ngrads
             call srch(ithr)%kill
         enddo
-    end subroutine fill_geom_views
+    end subroutine fill_batch_views
 
-    subroutine kill_geom_views( self )
+    !> Rank the image-scored candidates separately in each state's contiguous block of solve slots.
+    subroutine select_state_view_seeds( self, i, kcap )
         class(eul_prob_tab_neigh), intent(inout) :: self
-        if( allocated(self%geom_views) ) deallocate(self%geom_views, self%geom_refs, self%geom_inpls, &
-            &self%geom_keep, self%geom_nkeep, self%geom_nvalid, self%geom_nbasins, self%geom_coords, &
-            &self%geom_shifts, self%geom_weights)
-    end subroutine kill_geom_views
+        integer,                   intent(in)    :: i, kcap
+        type(prob_candidate) :: cand
+        real                 :: losses(kcap,self%nstates)
+        integer              :: pos, ri, si, worst, slot
+        losses = huge(1.)
+        do pos = int(self%candidate_store%offsets(i)),int(self%candidate_store%offsets(i+1))-1
+            cand = self%candidate_store%candidates(pos)
+            if( self%p_ptr%l_doshift .and. .not. cand%has_sh ) cycle
+            if( cand%inpl <= 0 ) cycle
+            ri = self%full_to_compact_ref(cand%iref)
+            if( ri == 0 ) cycle
+            si = (ri-1)/self%p_ptr%nspace + 1
+            worst = maxloc(losses(:,si), dim=1)
+            if( .not. (cand%dist < losses(worst,si)) ) cycle
+            losses(worst,si) = cand%dist
+            slot = (si-1)*kcap + worst
+            self%view_refs(slot,i) = cand%iref
+            self%view_inpls(slot,i) = cand%inpl
+            self%view_coords(slot,i) = real(cand%inpl)
+            self%view_shifts(:,slot,i) = [cand%x,cand%y]
+            self%view_sdev(slot,i) = cand%sdev
+        enddo
+    end subroutine select_state_view_seeds
+
+    subroutine kill_batch_views( self )
+        class(eul_prob_tab_neigh), intent(inout) :: self
+        if( allocated(self%view_solves) ) deallocate(self%view_solves, self%view_refs, self%view_inpls, &
+            &self%view_keep, self%view_nkeep, self%view_nvalid, self%view_nbasins, self%view_coords, &
+            &self%view_shifts, self%view_weights, self%view_sdev)
+    end subroutine kill_batch_views
 
     ! STOCHASTIC NEIGHBORHOOD BRANCH
 
@@ -568,6 +616,10 @@ contains
         call eval_work%init_eval_subspace_ws(self, nsubs, max_refs_to_refine)
         call coarse_ws%alloc_coarse_ws(npeak_target, npooled_capacity, self%p_ptr%nstates, nthr_glob)
         if( l_state_neigh )then
+            if( self%p_ptr%l_cont_view )then
+                if( allocated(self%view_grid_state) ) deallocate(self%view_grid_state)
+                allocate(self%view_grid_state(i_from:i_to), source=0)
+            endif
             ! every active state's representatives in subspace order, the block kernel's list and its outputs
             nrep = 0
             do i = 1,self%nstates
@@ -677,6 +729,11 @@ contains
             enddo
             do i_loc = i_from,i_to
                 cell(i_loc) = self%b_ptr%subspace_full2sub_map(max(1, min(self%p_ptr%nspace, prev_projs(i_loc))))
+                if( self%p_ptr%l_cont_view )then
+                    self%temps(i_loc) = posterior_temperature(self%b_ptr%pftc%wsqsum_ptcl_now(self%pinds(i_loc)), &
+                        &self%b_ptr%pftc%get_pftsz())
+                    if( .not. (self%temps(i_loc) > 0.) .or. .not. ieee_is_finite(self%temps(i_loc)) ) cell(i_loc) = 0
+                endif
             enddo
             allocate(porder(i_to-i_from+1), blocks(2,i_to-i_from+1))
             n_loc   = 0
@@ -684,7 +741,7 @@ contains
             do ih_loc = 1,2
                 l_even = ih_loc == 1
                 j0_loc = n_loc + 1
-                do c_loc = minval(cell),maxval(cell)
+                do c_loc = max(1,minval(cell)),maxval(cell)
                     do i_loc = i_from,i_to
                         if( cell(i_loc) /= c_loc ) cycle
                         if( self%b_ptr%pftc%ptcl_iseven(self%pinds(i_loc)) .eqv. l_even )then
@@ -788,9 +845,15 @@ contains
             coarse_ws%peak_subspace_dists(:,:,ithr_loc) = huge(1.0)
             coarse_ws%peak_subspace_inds(:,:,ithr_loc)  = 0
             coarse_ws%peak_subspace_count(:,ithr_loc)   = 0
+            if( self%p_ptr%l_cont_view )then
+                k_loc = (ib_loc-1)*nrep
+                r_loc = minloc(dists_blk(k_loc+1:k_loc+nrep,ithr_loc),dim=1)
+                self%view_grid_state(i_loc) = rep_state(r_loc)
+            endif
             do r_loc = 1,nrep
                 k_loc = (ib_loc - 1) * nrep + r_loc
                 call consider_peak_subspace(rep_isub(r_loc), rep_state(r_loc), ithr_loc, dists_blk(k_loc,ithr_loc))
+                if( self%p_ptr%l_cont_view .and. self%p_ptr%l_doshift ) cycle
                 ri_loc = eval_work%fullref_to_sparse_ref(rep_full(r_loc))
                 if( ri_loc > 0 ) call record_sparse_eval(self, i_loc, ithr_loc, ri_loc, dists_blk(k_loc,ithr_loc),&
                     &irots_blk(k_loc,ithr_loc), 0., 0., .false.)
@@ -992,8 +1055,8 @@ contains
             type(ori), intent(in)  :: o_prev_loc
             integer,   intent(out) :: neval
             logical :: l_reach(nsubs)
-            integer :: si_loc, istate_loc, ri_loc, iref_loc, irot_loc, isub_loc
-            real    :: dist, corr_loc, sh_loc(2), euls_seed(3), euls_mirr(3), dmin_loc
+            integer :: si_loc, istate_loc, ri_loc, isub_loc, near_ref(1), nnear
+            real    :: sh_loc(2), euls_seed(3), euls_mirr(3), near_euler(3,1)
             neval  = 0
             sh_loc = 0.
             if( l_with_shift ) sh_loc = shift_seed_loc(2:3)
@@ -1012,17 +1075,36 @@ contains
                     endif
                     if( cone_view_dist(self%b_ptr%pgrpsyms, euls_seed, euls_mirr, l_mirror, &
                         &self%b_ptr%eulspace%get_euler(self%ref_proj(ri_loc))) > cone_loc ) cycle
-                    iref_loc = self%ref_full(ri_loc)
-                    call score_seeded_ref(self, iref_loc, iptcl_loc, sh_loc, seed_bank(:,:,1,ithr_loc),&
-                        &l_bank(1,ithr_loc), dist, corr_loc, irot_loc, dmin_loc)
-                    call record_sparse_eval(self, i_loc, ithr_loc, ri_loc, dist, irot_loc, 0., 0., .false.)
-                    neval = neval + 1
-                    eval_work%evaluated_ref_ids(neval,ithr_loc)   = ri_loc
-                    eval_work%evaluated_ref_dists(neval,ithr_loc) = dist
-                    eval_work%evaluated_ref_dmins(neval,ithr_loc) = dmin_loc
+                    call score_cone_member(i_loc, ithr_loc, iptcl_loc, sh_loc, ri_loc, neval)
                 enddo
             enddo
+            if( neval == 0 .and. .not. l_mirror .and. self%p_ptr%local_ang_bound >= 0. )then
+                call nearest_cone_views(self%b_ptr%eulspace, self%b_ptr%pgrpsyms, euls_seed, cone_loc, .false., &
+                    &1, near_ref, near_euler, nnear, nearest_if_empty=.true.)
+                if( nnear == 1 )then
+                    do si_loc = 1,self%nstates
+                        ri_loc = (si_loc-1)*self%p_ptr%nspace + near_ref(1)
+                        call score_cone_member(i_loc, ithr_loc, iptcl_loc, sh_loc, ri_loc, neval)
+                    enddo
+                endif
+            endif
         end subroutine evaluate_cone
+
+        subroutine score_cone_member(i_loc, ithr_loc, iptcl_loc, sh_loc, ri_loc, neval)
+            integer, intent(in)    :: i_loc, ithr_loc, iptcl_loc, ri_loc
+            real,    intent(in)    :: sh_loc(2)
+            integer, intent(inout) :: neval
+            integer :: iref_loc, irot_loc
+            real    :: corr_loc, dist, dmin_loc
+            iref_loc = self%ref_full(ri_loc)
+            call score_seeded_ref(self, iref_loc, iptcl_loc, sh_loc, seed_bank(:,:,1,ithr_loc),&
+                &l_bank(1,ithr_loc), dist, corr_loc, irot_loc, dmin_loc)
+            call record_sparse_eval(self, i_loc, ithr_loc, ri_loc, dist, irot_loc, 0., 0., .false.)
+            neval = neval + 1
+            eval_work%evaluated_ref_ids(neval,ithr_loc)   = ri_loc
+            eval_work%evaluated_ref_dists(neval,ithr_loc) = dist
+            eval_work%evaluated_ref_dmins(neval,ithr_loc) = dmin_loc
+        end subroutine score_cone_member
 
     end subroutine fill_tab_subspace_range
 
@@ -1062,6 +1144,7 @@ contains
         endif
         call self%insert_tab%new(self%nptcls, self%pinds, merge(self%kmax, 1, self%l_extras))
         call self%neff%new(nglob_here, PROB_NEFF_ROWS, PROB_NEFF_NMIN, rank0=rank0_here)
+        if( self%p_ptr%l_cont_view ) call self%view_neff_phys%new(nglob_here, PROB_NEFF_ROWS, PROB_NEFF_NMIN, rank0=rank0_here)
         call self%state_rd%kill
         if( self%nstates > 1 ) call self%state_rd%new(self%p_ptr%nstates)
         ! the keyed draws of the assignment: the fallback's in-plane draw on the calculator, the draw per particle
@@ -1079,94 +1162,109 @@ contains
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
         if( self%p_ptr%l_cont_view .and. self%p_ptr%prob_neigh_mode == 'geom' )then
-            call assign_geom_views(self, i_first, i_last)
+            call assign_batch_views(self, i_first, i_last)
             return
         endif
         call self%batch_store_from_buffers(i_first, i_last)
-        call self%assign_rows_neigh(i_first, i_last)
+        if( self%p_ptr%l_cont_view )then
+            call fill_batch_views(self, i_first, i_last)
+            call assign_batch_views(self, i_first, i_last)
+        else
+            call self%assign_rows_neigh(i_first, i_last)
+        endif
         call self%candidate_store%kill
     end subroutine assign_batch_neigh
 
     !> Merge solved proposals, draw at the tempered basin mass and insert at the physical mass.
-    subroutine assign_geom_views( self, i_first, i_last )
+    subroutine assign_batch_views( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
         type(prob_candidate), allocatable :: cands(:)
-        real,                 allocatable :: rmats(:,:,:), shifts(:,:), scores(:), wd(:), wp(:), losses(:), masses(:), kw(:)
-        integer,              allocatable :: pos(:), basin(:), reps(:), kept(:)
-        logical,              allocatable :: valid(:), best(:), eligible(:)
-        integer :: i, k, j, nv, nb, nbphys, nc, which, nk, nelig, cap
-        real    :: euler(3), temp, dist
-        if( .not. self%l_assign_open ) THROW_HARD('geometry view assignment is not open')
-        cap = size(self%geom_views,1)
-        allocate(cands(cap), rmats(3,3,0:cap-1), shifts(2,0:cap-1), scores(0:cap-1), &
-            &wd(0:cap-1), wp(0:cap-1), losses(cap), masses(cap), kw(cap), pos(cap), &
-            &basin(0:cap-1), reps(cap), kept(cap), valid(0:cap-1), best(0:cap-1), eligible(cap))
+        real,                 allocatable :: rmats(:,:,:), shifts(:,:), scores(:), losses(:), phys_losses(:), kw(:)
+        integer,              allocatable :: pos(:), kept(:), states(:)
+        logical,              allocatable :: valid(:)
+        integer  :: i, k, j, nv, nb, nk, nelig, cap, mode_state
+        logical  :: mode_hit, diagnostic
+        real     :: euler(3), temp
+        real(dp) :: u
+        if( .not. self%l_assign_open ) THROW_HARD('continuous view assignment is not open')
+        cap = size(self%view_solves,1)
+        allocate(cands(cap), rmats(3,3,cap), shifts(2,cap), scores(cap), losses(cap), phys_losses(cap), kw(cap), &
+            &pos(cap), kept(cap), states(cap), valid(cap))
         do i = i_first,i_last
             nv = 0
             do k = 1,cap
-                if( .not. self%geom_views(k,i)%evaluated ) cycle
+                if( .not. self%view_solves(k,i)%evaluated ) cycle
                 nv = nv + 1
                 pos(nv) = k
-                euler = self%b_ptr%eulspace%get_euler(self%geom_refs(k,i))
-                euler(3) = modulo(360. - (self%geom_coords(k,i) - 1.) * self%b_ptr%pftc%get_dang(), 360.)
+                states(nv) = self%view_solves(k,i)%state
+                euler = self%b_ptr%eulspace%get_euler(self%ref_proj(self%view_refs(k,i)))
+                euler(3) = modulo(360. - (self%view_coords(k,i) - 1.) * self%b_ptr%pftc%get_dang(), 360.)
                 ! compose the solved tilt in the same chart as strategy3D_srch%view_pose
-                rmats(:,:,nv-1) = euler2m(euler)
-                if( self%geom_views(k,i)%committed ) rmats(:,:,nv-1) = real(matmul( &
-                    &matmul(real(rmats(:,:,nv-1),dp), transpose(self%geom_views(k,i)%rref)), &
-                    &self%b_ptr%pcont%view_frame(self%geom_views(k,i)%rref, self%geom_views(k,i)%x(4:5))))
-                shifts(:,nv-1) = self%b_ptr%spproj_field%get_2Dshift(self%pinds(i)) + self%geom_shifts(:,k,i)
-                scores(nv-1) = self%geom_views(k,i)%score
+                rmats(:,:,nv) = euler2m(euler)
+                if( self%view_solves(k,i)%committed ) rmats(:,:,nv) = real(matmul( &
+                    &matmul(real(rmats(:,:,nv),dp), transpose(self%view_solves(k,i)%rref)), &
+                    &self%b_ptr%pcont%view_frame(self%view_solves(k,i)%rref, self%view_solves(k,i)%x(4:5))))
+                shifts(:,nv) = self%b_ptr%spproj_field%get_2Dshift(self%pinds(i)) + self%view_shifts(:,k,i)
+                scores(nv) = self%view_solves(k,i)%score
             enddo
-            self%geom_nvalid(i) = nv
+            self%view_nvalid(i) = nv
+            if( self%b_ptr%spproj_field%get_state(self%pinds(i)) > 0 .and. .not.(self%temps(i) > 0.) ) &
+                &self%ntemp_missing = self%ntemp_missing + 1
             if( nv == 0 )then
                 self%nkept = self%nkept + 1
                 cycle ! preserve the input pose; never fall back to an exhaustive bank scan
             endif
-            ! Do not report seed entropy as basin entropy: merging changes the draw's distribution.
             temp = temperature_or_argmin(self%temps(i))
-            if( .not. (self%temps(i) > 0.) ) self%ntemp_missing = self%ntemp_missing + 1
-            valid(0:nv-1) = .true.
-            call merge_view_basins(self%insert_cone, 1, self%p_ptr%prob_beta * temp, nv-1, &
-                &rmats(:,:,0:nv-1), shifts(:,0:nv-1), scores(0:nv-1), valid(0:nv-1), 0., &
-                &basin(0:nv-1), nb, wd(0:nv-1), best(0:nv-1))
-            self%geom_nbasins(i) = nb
-            nc = 0
-            do k = 0,nv-1
-                if( .not. best(k) ) cycle
-                nc = nc + 1
-                reps(nc) = k
-                losses(nc) = -log(max(wd(k), 1.e-30))
-            enddo
-            call draw_posterior_row(nc, losses(1:nc), 1., masses, &
-                &rnd_keyed(rnd_draw_key(self%rnd_scope, self%pinds(i), RND_FAM_ASSIGN)), which, dist)
-            if( which == minloc(losses(1:nc),dim=1) ) self%nmode = self%nmode + 1
-            call merge_view_basins(self%insert_cone, 1, temp, nv-1, rmats(:,:,0:nv-1), shifts(:,0:nv-1), &
-                &scores(0:nv-1), valid(0:nv-1), 0., basin(0:nv-1), nbphys, wp(0:nv-1), best(0:nv-1))
-            do j = 1,nc
-                losses(j) = -log(max(wp(reps(j)), 1.e-30))
-            enddo
-            eligible(1:nc) = self%l_extras
-            eligible(which) = .true.
-            call top_posterior_extras(nc, losses(1:nc), 1., eligible(1:nc), which, &
-                &min(cap,self%kmax), PROB_INSERT_WMIN, nk, kept, kw, nelig)
-            self%geom_nkeep(i) = nk
+            u = rnd_keyed(rnd_draw_key(self%rnd_scope, self%pinds(i), RND_FAM_ASSIGN))
+            diagnostic = self%neff%wanted(i) .and. nv >= PROB_NEFF_NMIN
+            if( diagnostic )then
+                call draw_view_basins(self%insert_cone, states(:nv), rmats(:,:,:nv), shifts(:,:nv), scores(:nv), temp, &
+                    &self%p_ptr%prob_beta, u, self%kmax, PROB_INSERT_WMIN, self%l_extras, kept, kw, nk, nelig, nb, &
+                    &mode_hit, losses, phys_losses)
+                if( nb >= PROB_NEFF_NMIN )then
+                    call self%neff%offer(nb, losses(:nb), 1.)
+                    call self%view_neff_phys%offer(nb, phys_losses(:nb), 1.)
+                endif
+            else
+                call draw_view_basins(self%insert_cone, states(:nv), rmats(:,:,:nv), shifts(:,:nv), scores(:nv), temp, &
+                    &self%p_ptr%prob_beta, u, self%kmax, PROB_INSERT_WMIN, self%l_extras, kept, kw, nk, nelig, nb, mode_hit, losses)
+            endif
+            self%view_nbasins(i) = nb
+            if( mode_hit ) self%nmode = self%nmode + 1
+            if( self%nstates > 1 )then
+                mode_state = states(maxloc(scores(:nv),dim=1))
+                call self%state_rd%count_draw(states(kept(1)) == mode_state)
+                if( allocated(self%view_grid_state) )then
+                    self%state_rd%grid_checked = self%state_rd%grid_checked + 1
+                    if( self%view_grid_state(i) /= mode_state ) self%state_rd%grid_flips = self%state_rd%grid_flips + 1
+                endif
+                if( self%neff%wanted(i) )then
+                    losses(:nv) = -log(max(scores(:nv),1.e-30))
+                    valid(:nv) = .true.
+                    call self%state_rd%offer(nv, states(:nv), losses(:nv), valid(:nv), self%temps(i), self%p_ptr%prob_beta)
+                endif
+            endif
+            self%view_nkeep(i) = nk
             do j = 1,nk
-                k = pos(reps(kept(j))+1)
-                self%geom_keep(j,i) = k
-                self%geom_weights(j,i) = kw(j)
-                cands(j)%iref = self%geom_refs(k,i)
-                cands(j)%inpl = self%geom_inpls(k,i)
-                cands(j)%dist = eulprob_dist_switch(self%geom_views(k,i)%score, self%p_ptr%cc_objfun)
-                cands(j)%x = self%geom_shifts(1,k,i)
-                cands(j)%y = self%geom_shifts(2,k,i)
-                cands(j)%has_sh = .true.
+                k = pos(kept(j))
+                self%view_keep(j,i) = k
+                self%view_weights(j,i) = kw(j)
+                cands(j)%iref = self%view_refs(k,i)
+                cands(j)%inpl = self%view_inpls(k,i)
+                cands(j)%dist = eulprob_dist_switch(self%view_solves(k,i)%score, self%p_ptr%cc_objfun)
+                cands(j)%x = self%view_shifts(1,k,i)
+                cands(j)%y = self%view_shifts(2,k,i)
+                cands(j)%sdev = self%view_sdev(k,i)
+                cands(j)%has_sh = self%p_ptr%l_doshift
             enddo
             call self%assign_candidate(i, cands(1))
-            self%assgn_map(i)%frac = 100. * real(count(self%geom_refs(:,i) > 0)) / real(self%p_ptr%nspace)
+            self%assgn_map(i)%frac = 100.
+            if( self%p_ptr%prob_neigh_mode == 'geom' ) &
+                &self%assgn_map(i)%frac = 100. * real(count(self%view_refs(:,i) > 0)) / real(self%nrefs)
             call self%insert_tab%add(i, kw(1), nk-1, cands(2:nk), kw(2:nk), nelig)
         enddo
-    end subroutine assign_geom_views
+    end subroutine assign_batch_views
 
     !> the thread buffers of the batch as the candidate store of the part: the particles outside the batch hold no
     !! candidate; a particle's candidates come in its thread's append order
@@ -1223,8 +1321,14 @@ contains
         if( self%l_extras ) call self%insert_tab%counts(rec%ins_nptcls, rec%ins_npose, rec%ins_wc_sum, rec%ins_nelig, &
             &rec%ins_ncapped, rec%kmax)
         rec%neff_nrows    = self%neff%nkept()
-        rec%neff_sum_draw = self%neff%sum_neff(self%p_ptr%prob_beta)
-        rec%neff_sum_phys = self%neff%sum_neff(1.)
+        if( self%p_ptr%l_cont_view )then
+            rec%neff_sum_draw = self%neff%sum_neff(1.)
+            rec%neff_sum_phys = self%view_neff_phys%sum_neff(1.)
+            call self%view_neff_phys%kill
+        else
+            rec%neff_sum_draw = self%neff%sum_neff(self%p_ptr%prob_beta)
+            rec%neff_sum_phys = self%neff%sum_neff(1.)
+        endif
         rec%states        = self%state_rd
         call self%neff%kill
         call self%state_rd%kill
@@ -1382,8 +1486,6 @@ contains
                     if( l_prior_ins ) dists_c(r_loc,ithr) = insert_pose_loss(dists_c(r_loc,ithr),&
                         &real([self%candidate_store%candidates(pos_c(r_loc,ithr))%x,&
                         &self%candidate_store%candidates(pos_c(r_loc,ithr))%y], dp), prior_w_ins, self%temps(i_loc))
-                    ! under cont_view the view solves decide the basins afterwards (strategy3D_prob): every candidate stays
-                    if( self%p_ptr%l_cont_view ) cycle
                     proj_r = modulo(self%candidate_store%candidates(pos_c(r_loc,ithr))%iref - 1, self%p_ptr%nspace) + 1
                     eligible(r_loc,ithr) = self%insert_cone%within(istate_com, self%assgn_map(i_loc)%iproj, &
                         &self%assgn_map(i_loc)%inpl, [self%assgn_map(i_loc)%x, self%assgn_map(i_loc)%y], proj_r, &
@@ -1841,7 +1943,7 @@ contains
                         &disk_radius=disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box),&
                         &origin_corr=origin_best(eval_slot))
                     dist = eulprob_dist_switch(refined_shift(1), self%p_ptr%cc_objfun)
-                    if( l_cont_refined .or. dist < ew%evaluated_ref_dists(eval_slot,ithr) )then
+                    if( self%p_ptr%l_cont_view .or. l_cont_refined .or. dist < ew%evaluated_ref_dists(eval_slot,ithr) )then
                         call record_sparse_eval(self, i, ithr, ri, dist, irot, refined_shift(2), refined_shift(3), .true.,&
                             &scr_sdev(eval_slot))
                     endif
@@ -1869,7 +1971,7 @@ contains
                     call gso%minimize_in_cell(irot, xy_start, step_win, refined_shift, l_cont_refined,&
                         &origin_corr=origin_best(eval_slot))
                     dist = eulprob_dist_switch(refined_shift(1), self%p_ptr%cc_objfun)
-                    if( l_cont_refined .or. dist < ew%evaluated_ref_dists(eval_slot,ithr) )then
+                    if( self%p_ptr%l_cont_view .or. l_cont_refined .or. dist < ew%evaluated_ref_dists(eval_slot,ithr) )then
                         call record_sparse_eval(self, i, ithr, ri, dist, irot, refined_shift(2), refined_shift(3), .true., sdev)
                     endif
                     cycle
@@ -1913,7 +2015,9 @@ contains
         call self%candidate_store%kill
         if( allocated(self%candidate_fill_counts) ) deallocate(self%candidate_fill_counts)
         if( allocated(self%cell_radius)           ) deallocate(self%cell_radius)
-        call kill_geom_views(self)
+        call kill_batch_views(self)
+        if( allocated(self%view_grid_state) ) deallocate(self%view_grid_state)
+        call self%view_neff_phys%kill
         self%l_direct_stoch_neigh = .false.
         self%nkept = 0
         call self%eul_prob_tab%kill

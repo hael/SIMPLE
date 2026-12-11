@@ -44,7 +44,7 @@ public :: inpl_view_weights, marginal_dist
 public :: candidate_pool_size, JOINT_INPL_SCREEN_QUANTILE
 public :: shift_needs_disk, disk_radius_px, shift_box_radius, next_shift_width, record_shift_state, start_shift_state
 public :: map_prior_weight, insert_pose_loss, update_joint_inpl_screen_best, print_disk_set, insert_cone_from_fsc
-public :: merge_view_basins
+public :: merge_view_basins, draw_view_basins
 private
 #include "simple_local_flags.inc"
 
@@ -106,8 +106,9 @@ end type prob_neff_readout
 !! block's tempered mass on entries the fill did not refine; over every row, the draws in the row mode's state.
 !! Sums and counts, so the parts' records add in part order
 type :: prob_state_readout
-    integer               :: nstates       = 0    !< the requested states (indexed as the particles' labels); 0: no readout
-    integer               :: nrows         = 0    !< rows of the n_eff subsample offered
+    integer               :: nstates = 0          !< the requested states (indexed as the particles' labels); 0: no readout
+    integer               :: nrows   = 0          !< rows of the n_eff subsample offered
+    integer               :: grid_checked  = 0, grid_flips = 0 !< bank vs continuously refined best state
     integer               :: ndraws        = 0    !< draws counted
     integer               :: nmode         = 0    !< draws in the state of the row mode
     real(dp)              :: sum_neff_draw = 0.d0 !< sum over the rows of the state n_eff at the draw's factor
@@ -404,42 +405,45 @@ end type prob_posterior_stat
 ! Cost record of a partition's table fill for the bench file: wall time outside the parallel region,
 ! thread-seconds summed over threads.
 type :: prob_fill_profile
-    real(dp)       :: wall_region        = 0.d0    !< wall time of the parallel region, summed over batches
-    real(dp)       :: ts_seed            = 0.d0    !< thread-seconds in the shift-seed estimation
-    real(dp)       :: ts_score           = 0.d0    !< thread-seconds in the all-reference score loop
-    real(dp)       :: ts_refine          = 0.d0    !< thread-seconds in the refinement of the best references
-    integer        :: nthr               = 1       !< threads of the parallel region
-    integer        :: nrefs              = 0       !< references scored per particle
-    integer        :: projs_ns           = 0       !< references refined per particle (largest over batches)
-    integer(int64) :: nptcls             = 0_int64 !< particles filled
-    integer(int64) :: nrefined           = 0_int64 !< references handed to the shift search
-    integer(int64) :: objective_evals    = 0_int64 !< objective evaluations of the search objects (rotations count nrots)
-    integer(int64) :: gradient_evals     = 0_int64 !< L-BFGS-B gradient evaluations, E
-    integer(int64) :: alternations       = 0_int64 !< L-BFGS-B / in-plane alternations
-    integer(int64) :: grid_points        = 0_int64 !< coarse-grid points scored
-    integer(int64) :: minimize_calls     = 0_int64 !< shift searches started
-    integer        :: nrots              = 0       !< in-plane rotations of one scan
-    integer(int64) :: scans(2)           = 0_int64 !< all-rotation scans of the searches: all, those the optimiser's callback asked for
-    real(dp)       :: scan_times(3)      = 0.d0    !< thread-seconds: the scans, the callback's of them, the optimiser with its callback
-    integer(int64) :: bank_builds        = 0_int64 !< shifted particle memos built
-    integer(int64) :: nscored            = 0_int64 !< references scored, summed over particles (neighbourhood tables; 0 in the full table, which scores nrefs per particle)
-    integer(int64) :: joint_inpl_screens = 0_int64 !< coarse maps over either search domain
-    integer(int64) :: disk_ptcls         = 0_int64 !< particles that searched the disk (shift_sigma > 0, the centring stage)
-    real(dp)       :: map_times(6)       = 0.d0    !< construction, two reserved slots, selection, posterior reduction, setup wall time
-    integer(int64) :: map_counts(8)      = 0_int64
-    integer        :: map_geometry(3,3)  = 0       !< radius/direction/order counts of full/disk/window maps
-    real(dp)       :: rows_times(4)      = 0.d0    !< the joint in-plane screen by rows: copies, products, transforms, reductions (thread-seconds)
-    integer(int64) :: rows_counts(3)     = 0_int64 !< and its copies made, rows reduced, pairs screened
-    integer(int64) :: rows_map_pairs(3)  = 0_int64 !< the pairs screened on the full/disk/window map's lattice
-    integer(int64) :: fit_counts(0:5)    = 0_int64 !< quadratic grid step: (0) fits kept, (1:5) fallbacks per reason; all zero in a single-state table
-    integer(int64) :: tiles              = 0_int64 !< tiles scored on the calculator's device (the tile fill; 0: the block fill)
-    real(dp)       :: tile_times(4)      = 0.d0    !< the submitting thread's seconds: the tiles' rows submits and collects, their joint in-plane screens' submits and collects
+    integer(int64) :: view_improved       = 0_int64 !< view candidates whose solver improved the initial pose
+    real(dp)       :: view_wall           = 0.d0    !< elapsed seconds of continuous candidate refinement
+    real(dp)       :: view_thread_seconds = 0.d0    !< elapsed work summed over particles in the view pass
+    real(dp)       :: wall_region         = 0.d0    !< wall time of the parallel region, summed over batches
+    real(dp)       :: ts_seed             = 0.d0    !< thread-seconds in the shift-seed estimation
+    real(dp)       :: ts_score            = 0.d0    !< thread-seconds in the all-reference score loop
+    real(dp)       :: ts_refine           = 0.d0    !< thread-seconds in the refinement of the best references
+    integer        :: nthr                = 1       !< threads of the parallel region
+    integer        :: nrefs               = 0       !< references scored per particle
+    integer        :: projs_ns            = 0       !< references refined per particle (largest over batches)
+    integer(int64) :: nptcls              = 0_int64 !< particles filled
+    integer(int64) :: nrefined            = 0_int64 !< references handed to the shift search
+    integer(int64) :: objective_evals     = 0_int64 !< objective evaluations of the search objects (rotations count nrots)
+    integer(int64) :: gradient_evals      = 0_int64 !< L-BFGS-B gradient evaluations, E
+    integer(int64) :: alternations        = 0_int64 !< L-BFGS-B / in-plane alternations
+    integer(int64) :: grid_points         = 0_int64 !< coarse-grid points scored
+    integer(int64) :: minimize_calls      = 0_int64 !< shift searches started
+    integer        :: nrots               = 0       !< in-plane rotations of one scan
+    integer(int64) :: scans(2)            = 0_int64 !< all-rotation scans of the searches: all, those the optimiser's callback asked for
+    real(dp)       :: scan_times(3)       = 0.d0    !< thread-seconds: the scans, the callback's of them, the optimiser with its callback
+    integer(int64) :: bank_builds         = 0_int64 !< shifted particle memos built
+    integer(int64) :: nscored             = 0_int64 !< references scored, summed over particles (neighbourhood tables; 0 in the full table, which scores nrefs per particle)
+    integer(int64) :: joint_inpl_screens  = 0_int64 !< coarse maps over either search domain
+    integer(int64) :: disk_ptcls          = 0_int64 !< particles that searched the disk (shift_sigma > 0, the centring stage)
+    real(dp)       :: map_times(6)        = 0.d0    !< construction, two reserved slots, selection, posterior reduction, setup wall time
+    integer(int64) :: map_counts(8)       = 0_int64
+    integer        :: map_geometry(3,3)   = 0       !< radius/direction/order counts of full/disk/window maps
+    real(dp)       :: rows_times(4)       = 0.d0    !< the joint in-plane screen by rows: copies, products, transforms, reductions (thread-seconds)
+    integer(int64) :: rows_counts(3)      = 0_int64 !< and its copies made, rows reduced, pairs screened
+    integer(int64) :: rows_map_pairs(3)   = 0_int64 !< the pairs screened on the full/disk/window map's lattice
+    integer(int64) :: fit_counts(0:5)     = 0_int64 !< quadratic grid step: (0) fits kept, (1:5) fallbacks per reason; all zero in a single-state table
+    integer(int64) :: tiles               = 0_int64 !< tiles scored on the calculator's device (the tile fill; 0: the block fill)
+    real(dp)       :: tile_times(4)       = 0.d0    !< the submitting thread's seconds: the tiles' rows submits and collects, their joint in-plane screens' submits and collects
     !> Is the refinement budget binding? Per particle of the dense fill, the rank in the unrefined row of the entry
     !! that is lowest after the shift refinement: (0) rank 1, the unrefined argmin kept; (1:10) the rank by decile
     !! of the refined count projs_ns (rank 1 is in decile 1); (11) an unrefined entry below every refined one. Mass
     !! in the top deciles says the truth lands near the cap and more refinements would help; mass at rank 1 says
     !! the cap is slack
-    integer(int64) :: rank_counts(0:11)  = 0_int64
+    integer(int64) :: rank_counts(0:11)   = 0_int64
 end type prob_fill_profile
 
 ! Thread-owned append buffer used while candidate counts are not known in advance.
@@ -1119,6 +1123,8 @@ contains
         self%nrows         = self%nrows         + other%nrows
         self%ndraws        = self%ndraws        + other%ndraws
         self%nmode         = self%nmode         + other%nmode
+        self%grid_checked = self%grid_checked + other%grid_checked
+        self%grid_flips   = self%grid_flips   + other%grid_flips
         self%sum_neff_draw = self%sum_neff_draw + other%sum_neff_draw
         self%sum_neff_phys = self%sum_neff_phys + other%sum_neff_phys
         self%sum_maxp      = self%sum_maxp      + other%sum_maxp
@@ -1164,6 +1170,8 @@ contains
         character(len=32) :: s_draw, s_phys, s_pct, s_maxp, s_beta, s_share
         integer           :: s
         if( self%nstates < 2 .or. self%ndraws < 1 ) return
+        if( self%grid_checked > 0 ) write(logfhandle,'(A)') log_item('GRID FLIPS', &
+            &int2str(self%grid_flips)//' of '//int2str(self%grid_checked)//' particles')
         write(s_pct,'(F32.1)') 100. * self%mode_frac()
         if( self%nrows >= PROB_NEFF_MIN_ROWS )then
             write(s_draw,'(F32.2)') self%neff_draw()
@@ -1195,6 +1203,8 @@ contains
         self%nrows   = 0
         self%ndraws  = 0
         self%nmode   = 0
+        self%grid_checked = 0
+        self%grid_flips = 0
         self%sum_neff_draw = 0.d0
         self%sum_neff_phys = 0.d0
         self%sum_maxp      = 0.d0
@@ -1501,6 +1511,7 @@ contains
                 write(funit,'(a,1x,i0)')      'state_unref_n',   rec%states%unref_n(istate)
             enddo
         endif
+        if( rec%states%grid_checked > 0 ) write(funit,'(a,2(1x,i0))') 'grid_flips', rec%states%grid_flips, rec%states%grid_checked
         call fclose(funit)
     end subroutine write_prob_readout
 
@@ -1556,6 +1567,18 @@ contains
                 call read_dp ('state_unref_sum', rec%states%unref_sum(istate))
                 call read_int('state_unref_n',   rec%states%unref_n(istate))
             enddo
+        endif
+        ! Pre-grid-flip publications end here. Only a complete extension can change the defaults.
+        read(funit,'(a)',iostat=io_stat) line_value
+        if( io_stat == 0 )then
+            block
+                character(len=32) :: key
+                read(line_value,*,iostat=io_stat) key, rec%states%grid_flips, rec%states%grid_checked
+                if( io_stat /= 0 ) THROW_HARD('invalid grid flip readout')
+                if( key /= 'grid_flips' ) THROW_HARD('unexpected trailing readout record')
+            end block
+        else if( .not. is_iostat_end(io_stat) )then
+            THROW_HARD('could not read grid flip record')
         endif
         call fclose(funit)
 
@@ -1701,7 +1724,7 @@ contains
                     if( rec%nkept > 0 ) write(logfhandle,'(A,I0,A)') '>>> WARNING: ', rec%nkept, &
                         &' particles without a valid neighbourhood candidate, orientation kept'
                     if( rec%ntemp_missing > 0 ) write(logfhandle,'(A,I0,A)') '>>> WARNING: ', rec%ntemp_missing, &
-                        &' particles without a temperature in the neighbourhood rows, assigned to their argmin'
+                        &' particles without a temperature in the neighbourhood rows'
                 else
                     if( rec%nkept > 0 ) write(logfhandle,'(A,I0,A)') '>>> WARNING: ', rec%nkept, &
                         &' particles without a valid distance, orientation kept'
@@ -1834,7 +1857,7 @@ contains
     !! at any temperature: the posterior, not the balanced rule's lowest-index convention). w is a work
     !! array of size >= n; u is the draw's unit variate in [0,1), the caller's keyed draw (rnd_keyed), so
     !! the selection depends on the row and the key alone.
-    subroutine draw_posterior_row( n, dists, temp, w, u, which, dist )
+    pure subroutine draw_posterior_row( n, dists, temp, w, u, which, dist )
         integer,  intent(in)    :: n
         real,     intent(in)    :: dists(n), temp
         real,     intent(inout) :: w(:)
@@ -1876,7 +1899,7 @@ contains
     !> The posterior weights exp(-temp (d_r - dmin)) of a row's valid distances (finite, below invalid) in single
     !! precision (exp_neg_array): an argument from 80 on and an invalid distance weigh exactly 0. Clamping the
     !! difference at 80/temp before the product keeps it from overflowing (no exception at any temperature)
-    subroutine posterior_weights( n, dists, temp, dmin, invalid, w )
+    pure subroutine posterior_weights( n, dists, temp, dmin, invalid, w )
         integer, intent(in)  :: n
         real,    intent(in)  :: dists(n), temp, dmin, invalid
         real,    intent(out) :: w(n)
@@ -2252,7 +2275,7 @@ contains
 
     !> insert_cone_within for two poses as rotation matrices (the view solves' poses, off the grid) and stored shifts:
     !! whether pose r lies within state istate's cone of pose c
-    logical function insert_cone_within_poses( self, istate, rc, sh_c, rr, sh_r ) result( l_in )
+    pure logical function insert_cone_within_poses( self, istate, rc, sh_c, rr, sh_r ) result( l_in )
         class(prob_insert_cone), intent(in) :: self
         integer,                 intent(in) :: istate
         real,                    intent(in) :: rc(3,3), sh_c(2), rr(3,3), sh_r(2)
@@ -2290,15 +2313,15 @@ contains
 
     !> The basins of one particle's view-refined poses (cont_view, topk > 1):
     !! pose 0 the committed one, poses 1..n its refined extras (rotation matrices, stored shifts, scores exp(-loss),
-    !! validity), linked when within state istate's cone of one another (single linkage: the map resolves them alike),
+    !! validity), linked when within the same state's cone of one another (single linkage: the map resolves them alike),
     !! each basin weighted by the posterior at temperature temp over the losses with its members' weights added; a basin
     !! other than the committed pose's below the share wmin is dropped and the rest renormalised. On return basin(0:n)
     !! each pose's basin (0: invalid or dropped), nbasins, best(0:n) whether the pose is its basin's best (the highest
     !! score; the committed basin's best may be an extra) and w(0:n) the basin's weight on its best, 0 elsewhere. An
     !! invalid committed pose gives no basin
-    subroutine merge_view_basins( cone, istate, temp, n, rmats, shifts, scores, valid, wmin, basin, nbasins, w, best )
+    pure subroutine merge_view_basins( cone, states, temp, n, rmats, shifts, scores, valid, wmin, basin, nbasins, w, best )
         class(prob_insert_cone), intent(in)  :: cone
-        integer,                 intent(in)  :: istate, n
+        integer,                 intent(in)  :: n, states(0:n)
         real,                    intent(in)  :: temp, rmats(3,3,0:n), shifts(2,0:n), scores(0:n), wmin
         logical,                 intent(in)  :: valid(0:n)
         integer,                 intent(out) :: basin(0:n), nbasins
@@ -2326,7 +2349,8 @@ contains
                 do j = 0,n
                     if( label(j) < 0 ) cycle
                     if( label(j) == label(i) ) cycle
-                    if( .not. cone%within_poses(istate, rmats(:,:,j), shifts(:,j), rmats(:,:,i), shifts(:,i)) ) cycle
+                    if( states(i) /= states(j) ) cycle
+                    if( .not. cone%within_poses(states(i), rmats(:,:,j), shifts(:,j), rmats(:,:,i), shifts(:,i)) ) cycle
                     li = label(i)
                     lj = label(j)
                     m  = min(li, lj)
@@ -2405,6 +2429,59 @@ contains
         nbasins = k
     end subroutine merge_view_basins
 
+    !> Draw among all states, then weight the retained representatives within the drawn state.
+    !! Inputs are evaluated members grouped by state. kept(1) is the drawn basin's best member.
+    pure subroutine draw_view_basins( cone, states, rmats, shifts, scores, temp, beta, u, kmax, wmin, extras, &
+        &kept, weights, nk, nelig, nb, mode_hit, draw_losses, phys_losses )
+        class(prob_insert_cone), intent(in)  :: cone
+        integer,                 intent(in)  :: states(:), kmax
+        real,                    intent(in)  :: rmats(:,:,:), shifts(:,:), scores(:), temp, beta, wmin
+        real(dp),                intent(in)  :: u
+        logical,                 intent(in)  :: extras
+        integer,                 intent(out) :: kept(:), nk, nelig, nb
+        real,                    intent(out) :: weights(:), draw_losses(:)
+        real, optional,          intent(out) :: phys_losses(:)
+        logical,                 intent(out) :: mode_hit
+        integer :: basin(size(states)), reps(size(states)), idx(size(states)), which, drawn, n, lo, hi, nphys, j
+        real    :: w(size(states)), losses(size(states)), dist, draw_temp
+        logical :: valid(size(states)), best(size(states)), eligible(size(states))
+        n = size(states)
+        if( n == 0 )then
+            nk = 0
+            nelig = 0
+            nb = 0
+            mode_hit = .false.
+            return
+        endif
+        valid = .true.
+        draw_temp = real(min(real(huge(temp),dp), real(beta,dp)*real(temp,dp)))
+        call merge_view_basins(cone, states, draw_temp, n-1, rmats, shifts, scores, valid, 0., basin, nb, w, best)
+        reps(1:nb) = pack([(j,j=1,n)],best)
+        draw_losses(1:nb) = -log(max(w(reps(1:nb)), 1.e-30))
+        call draw_posterior_row(nb, draw_losses(1:nb), 1., w, u, which, dist)
+        mode_hit = which == minloc(draw_losses(1:nb),dim=1)
+        drawn = reps(which)
+        if( present(phys_losses) )then
+            phys_losses(1:nb) = draw_losses(1:nb)
+            if( beta /= 1. )then
+                call merge_view_basins(cone, states, temp, n-1, rmats, shifts, scores, valid, 0., basin, nphys, w, best)
+                phys_losses(1:nb) = -log(max(w(reps(1:nb)),1.e-30))
+            endif
+        endif
+        ! Rebase within the state so even a weak state drawn at high tempering has well-scaled physical weights.
+        lo = findloc(states,states(drawn),dim=1)
+        hi = findloc(states,states(drawn),dim=1,back=.true.)
+        call merge_view_basins(cone, states(lo:hi), temp, hi-lo, rmats(:,:,lo:hi), shifts(:,lo:hi), scores(lo:hi), &
+            &valid(lo:hi), 0., basin(lo:hi), nphys, w(lo:hi), best(lo:hi))
+        reps(1:nphys) = pack([(j,j=lo,hi)],best(lo:hi))
+        losses(1:nphys) = -log(max(w(reps(1:nphys)),1.e-30))
+        which = findloc(reps(1:nphys),drawn,dim=1)
+        eligible(1:nphys) = extras
+        eligible(which) = .true.
+        call top_posterior_extras(nphys, losses(1:nphys), 1., eligible(1:nphys), which, kmax, wmin, nk, idx, weights, nelig)
+        kept(1:nk) = reps(idx(1:nk))
+    end subroutine draw_view_basins
+
     !> The extra poses of the weighted insertion (topk > 1): the kmax - 1 eligible entries of a row (mask: the refined
     !! ones within the cone) of highest posterior p_r proportional to exp(-temp (dist_r - dist_min)), other than the
     !! committed entry ifirst, with the weights that posterior renormalised over the committed entry and the extras
@@ -2417,7 +2494,7 @@ contains
     !! draw), so topk touches no random stream. On return nkept entries, the committed first and the extras in
     !! descending weight, with their row indices inds and weights w summing to 1, and nelig the eligible entries
     !! with a valid distance other than the committed one: the cone's occupancy, which above kmax - 1 the cap cuts
-    subroutine top_posterior_extras( n, dists, temp, mask, ifirst, kmax, wmin, nkept, inds, w, nelig )
+    pure subroutine top_posterior_extras( n, dists, temp, mask, ifirst, kmax, wmin, nkept, inds, w, nelig )
         integer, intent(in)  :: n, ifirst, kmax
         real,    intent(in)  :: dists(n), temp, wmin
         logical, intent(in)  :: mask(n)
@@ -3026,16 +3103,18 @@ contains
 
     !> At most k nearest cone directions, stable by bank index at equal distance; no image scoring.
     !! Each seed carries the incoming pose's closest symmetry/mirror representative about its selected cell.
-    subroutine nearest_cone_views( eulspace, pgrpsyms, seed, cone, l_mirror, k, refs, eulers, nkept )
+    subroutine nearest_cone_views( eulspace, pgrpsyms, seed, cone, l_mirror, k, refs, eulers, nkept, nearest_if_empty )
         use simple_srch_sort_loc, only: scores2order_stable
         use simple_ori_utils,     only: euler_mirror, euler_about_cell
-        class(oris), intent(in)  :: eulspace
-        class(sym),  intent(in)  :: pgrpsyms
-        real,        intent(in)  :: seed(3), cone
-        logical,     intent(in)  :: l_mirror
-        integer,     intent(in)  :: k
-        integer,     intent(out) :: refs(k), nkept
-        real,        intent(out) :: eulers(3,k)
+        class(oris),       intent(in)  :: eulspace
+        class(sym),        intent(in)  :: pgrpsyms
+        real,              intent(in)  :: seed(3), cone
+        logical,           intent(in)  :: l_mirror
+        integer,           intent(in)  :: k
+        integer,           intent(out) :: refs(k), nkept
+        real,              intent(out) :: eulers(3,k)
+        logical, optional, intent(in)  :: nearest_if_empty
+        logical  :: allow_nearest
         real(dp) :: order_scores(eulspace%get_noris())
         integer  :: order(eulspace%get_noris()), j, r
         real     :: mirrored(3), cell(3), near(3), near_mirr(3), d, dm, dinpl
@@ -3043,16 +3122,19 @@ contains
         eulers = 0.
         nkept = 0
         if( k < 1 .or. .not. all(ieee_is_finite(seed)) ) return
+        allow_nearest = .false.
+        if( present(nearest_if_empty) ) allow_nearest = nearest_if_empty
         call euler_mirror(seed, mirrored)
         do r = 1,eulspace%get_noris()
             d = cone_view_dist(pgrpsyms, seed, mirrored, l_mirror, eulspace%get_euler(r))
             order_scores(r) = -huge(1.d0)
-            if( d <= cone ) order_scores(r) = -real(d,dp)
+            if( ieee_is_finite(d) ) order_scores(r) = -real(d,dp)
         enddo
         order = scores2order_stable(order_scores)
         do j = 1,size(order)
             r = order(j)
             if( order_scores(r) == -huge(1.d0) ) exit
+            if( -order_scores(r) > cone .and. .not.(j == 1 .and. allow_nearest) ) exit
             cell = eulspace%get_euler(r)
             call pgrpsyms%sym_dists(cell, seed, near, d, dinpl)
             if( l_mirror )then

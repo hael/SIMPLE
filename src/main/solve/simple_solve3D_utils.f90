@@ -56,6 +56,11 @@ end type solve3D_addon_ctx
 
 ! In submodule: simple_solve3D_controller.f90
 interface
+    module pure integer function solve3D_stage_nspace( istage, nstates, cavgs ) result( n )
+        integer, intent(in) :: istage, nstates
+        logical, intent(in) :: cavgs
+    end function solve3D_stage_nspace
+
     module function solve3D_rec_fbody() result(fbody)
         character(len=15) :: fbody
     end function solve3D_rec_fbody

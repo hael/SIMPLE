@@ -94,7 +94,7 @@ type(ui_param) :: nrestarts
 type(ui_param) :: nsample
 type(ui_param) :: nsearch
 type(ui_param) :: nsig
-type(ui_param) :: nspace
+type(ui_param) :: nspace, cont_view
 type(ui_param) :: mirr_proj
 type(ui_param) :: mlx
 type(ui_param) :: nstates
@@ -543,6 +543,11 @@ contains
         call nsig%set_param(           'nsig',            'num',    'Number of sigmas for outlier removal', &
                                        'Number of standard deviations threshold for pixel outlier removal{6}', &
                                        '# standard deviations{6}', .false., 6.)
+
+        call cont_view%set_param('cont_view', 'multi', 'Continuous polar view solver', &
+            &'Refine up to topk proposals per active state on polar sections in state or geometric neighborhood search. '//&
+            &'The coarse bank uses nspace directions (default 1000).(no|lbfgsb|lm){no}', &
+            &'', .false., 'no', choices=ui_choices([character(len=6) :: 'no', 'lbfgsb', 'lm']))
 
         call nspace%set_param(         'nspace',          'num',    'Number of projection directions', &
                                        'Number of projection directions used', &

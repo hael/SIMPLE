@@ -36,6 +36,12 @@ contains
         params%fromp = 1
         params%top = 1000
         call matcher_memory_terms(params,50,1000,4,0,fixed,slot_bytes)
+        params%l_cont_view = .true.
+        params%nstates = 3
+        call matcher_memory_terms(params,50,1000,4,0,larger_fixed,larger_slot)
+        call assert_true(larger_fixed-fixed == 6_int64*8*65*128*128, 'view budget includes padded half maps of all three states')
+        call assert_true(larger_slot > slot_bytes, 'view budget includes the per-state solved poses')
+        params%l_cont_view = .false.
         call matcher_memory_terms(params,100,1000,4,0,larger_fixed,larger_slot)
         call assert_true(larger_fixed > fixed, 'more references increase fixed storage')
         call assert_true(larger_slot > slot_bytes, 'more references increase row storage per particle')

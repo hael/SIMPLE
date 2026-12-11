@@ -89,6 +89,8 @@ contains
         call cl%set('lpstop',      6.)
         call cl%set('balance',     'cavg')
         call cl%set('nclust',      12)
+        call cl%set('cont_view',   'lm')
+        call cl%set('nspace',      600)
         call cl%set('sigma2_anneal', 'yes')
         if( present(vol1) )then
             call cl%set('vol1',    vol1)
@@ -555,6 +557,8 @@ contains
         call make_manifest(man, spproj, 2)
         call cl%set('lp', 12.) ! a stale limit the replay drops
         call man%replay(cl)
+        call assert_string_eq('lm', cl%get_carg('cont_view'), 'replay keeps the view solver')
+        call assert_int(600, cl%get_iarg('nspace'), 'replay keeps the continuous bank size')
         call assert_false(manifest_records_input('rec_backend'), 'one reconstruction: no backend is recorded')
         call assert_int(12, cl%get_iarg('nclust'), 'a replayed input keeps its value')
         call assert_string_eq('c3',  cl%get_carg('pgrp'),        'the point group of the solution')

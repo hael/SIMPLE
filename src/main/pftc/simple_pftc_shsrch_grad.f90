@@ -383,8 +383,8 @@ contains
 
     !> The shift prior of the next minimisations: sigma2 the shift variance per axis (pixels^2, from the previous
     !! iteration's shift increments), temp the particle's temperature (posterior_temperature, untempered: the prior
-    !! is part of the loss the tempering acts on). Centred at each minimisation's start as a stored shift
-    !! (minimize and minimize_joint set it: set_prior_centre).
+    !! is part of the loss the tempering acts on). Shift and joint in-plane solves centre on their starting shift.
+    !! View proposals share the particle's stored-shift centre.
     subroutine set_shift_prior( self, sigma2, temp )
         class(pftc_shsrch_grad), intent(inout) :: self
         real,                    intent(in)    :: sigma2, temp
@@ -510,27 +510,21 @@ contains
     end subroutine joint_grad_at_angle
 
     !> The view mode's cost at vec = (shift x, shift y, rotation index, tilt x, tilt y): build%pcont's raw Euclidean
-    !! loss with the joint mode's shift prior (prior_centre_angle), its gradient and optionally its Gauss-Newton matrix
+    !! loss with the particle's shift prior, its gradient and optionally its Gauss-Newton matrix
     subroutine joint_view_terms( self, vec, cost, grad, curv )
         class(pftc_shsrch_grad), intent(inout) :: self
         real(dp),                intent(in)    :: vec(5)
         real(dp),                intent(out)   :: cost, grad(5)
         real(dp), optional,      intent(out)   :: curv(5,5)
-        real(dp) :: c0(2), dc0(2), d(2), dang, jprior(2,5)
         call self%b_ptr%pcont%eval(self%particle, vec, cost, grad, curv)
         if( self%prior_w > 0.d0 )then
-            dang = real(self%b_ptr%pftc%get_dang(),dp)
-            call self%prior_centre_angle((vec(3) - 1.d0) * dang, dang, c0, dc0)
-            d         = vec(1:2) - c0
-            cost      = cost      + self%prior_w * sum(d**2)
-            grad(1:2) = grad(1:2) + 2.d0 * self%prior_w * d
-            grad(3)   = grad(3)   - 2.d0 * self%prior_w * sum(d * dc0)
+            ! Every state proposes increments from the same stored particle shift. Their squared length
+            ! is independent of the in-plane frame, even when the image search seeded a nonzero increment.
+            cost      = cost      + self%prior_w * sum(vec(1:2)**2)
+            grad(1:2) = grad(1:2) + 2.d0 * self%prior_w * vec(1:2)
             if( present(curv) )then
-                jprior      = 0.d0
-                jprior(1,1) = 1.d0
-                jprior(2,2) = 1.d0
-                jprior(:,3) = -dc0
-                curv = curv + 2.d0 * self%prior_w * matmul(transpose(jprior), jprior)
+                curv(1,1) = curv(1,1) + 2.d0 * self%prior_w
+                curv(2,2) = curv(2,2) + 2.d0 * self%prior_w
             endif
         endif
     end subroutine joint_view_terms
@@ -1025,10 +1019,10 @@ contains
         self%ospec%x_8 = dble(self%ospec%x)
         ! the seed, replaced by the solution when the solve improves
         if( present(xsol) ) xsol = self%ospec%x_8(1:size(xsol))
-        ! the prior is centred at the start, the committed shift, kept as the stored shift (xy_in is expressed
-        ! at irot_in)
-        call self%set_prior_centre(self%ospec%x_8(1:2), irot_in)
-        if( present(rotind_seed) ) self%prior_u0 = real(shift_ref2ptcl(xy_in, seed_angle), dp)
+        if( self%search_mode == SHSRCH_JOINT )then
+            call self%set_prior_centre(self%ospec%x_8(1:2), irot_in)
+            if( present(rotind_seed) ) self%prior_u0 = real(shift_ref2ptcl(xy_in, seed_angle), dp)
+        endif
         self%joint_initial_cost = 0.d0
         self%joint_initial_cost_valid = .false.
         ! 'lm': the curvature's shift-independent terms of this reference, once per solve

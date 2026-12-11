@@ -129,6 +129,7 @@ contains
         call cline_sigma%set('which_iter',           max(1, iter))
         call cline_sigma%set('extr_iter',            max(1, iter))
         call cline_sigma%set('nstates',                   nstates)
+        call cline_sigma%delete('cont_view')
         call cline_sigma%delete('update_frac')
         call cline_sigma%delete('nsample')
         call cline_sigma%delete('endit')

@@ -532,7 +532,7 @@ contains
 
     !> The committed pose's view refinement (cont_view): a noiseless KB projection of the phantom at R = Rz(psi) T(w) R_cell,
     !! 3 deg off the nearest of 1,000 cells, 17.3 deg in-plane and (1.4, -0.6) px, refined from the cell, its nearest grid
-    !! rotation and a zero shift through refine_assignment_continuously, assign_ori and commit_view, as the matcher does
+    !! rotation and a zero shift through the candidate solver and the matrix pose commit
     subroutine test_view_recovery()
         character(len=6), parameter :: MODES(3) = [character(len=6) :: 'no', 'lbfgsb', 'lm']
         integer        :: imode
@@ -661,7 +661,12 @@ contains
             inpl = irot
             corr = 0.5
             sh   = 0.
-            call srch%refine_assignment_continuously(VIEW_CELL, inpl, corr, sh, inpl_coord, inpl_valid)
+            if( p%l_cont_view )then
+                call srch%refine_extra_pose_continuously(VIEW_CELL, inpl, corr, sh, inpl_coord, inpl_valid, vs)
+                call srch%set_view(vs)
+            else
+                call srch%refine_assignment_continuously(VIEW_CELL, inpl, corr, sh, inpl_coord, inpl_valid)
+            endif
             call assign_ori(srch, VIEW_CELL, inpl, corr, sh, inpl_coord, inpl_valid)
             call srch%commit_view()
             rcomm  = real(euler2m(b%spproj_field%get_euler(1)), dp)
@@ -708,8 +713,7 @@ contains
                 evaluated = vs%evaluated
                 x         = vs%x
                 call assert_true(evaluated, 'cont_view='//trim(mode)//': the view solve is valid')
-                call assert_true(b%spproj_field%get(1,'cont_inpl_improved') > 0.5, &
-                    &'cont_view='//trim(mode)//': the view solve improved the drawn pose')
+                call assert_true(vs%committed, 'cont_view='//trim(mode)//': the candidate solve improved the starting pose')
                 allocate(contrib(kfromto(1):kfromto(2)), sect(pftsz,kfromto(1):kfromto(2)), &
                     &resid(pftsz,kfromto(1):kfromto(2)), rot(pftsz,kfromto(1):kfromto(2)))
                 call b%pcont%sigma_contrib(1, 1, .true., rcell, x, contrib)

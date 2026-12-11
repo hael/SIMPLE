@@ -193,15 +193,22 @@ contains
     !! cavgs_as_particles|list]
     !! [nthr=<n>] [prob_athres=<deg>]
     module subroutine exec_test_multistate_workflows( self, cline )
-        use simple_ui, only: make_ui
+        use simple_ui,       only: make_ui
+        use simple_bench_io, only: BENCH_DIR
+        use simple_fileio,   only: basename, simple_copy_file
         class(commander_test_multistate_workflows), intent(inout) :: self
         class(cmdline),                             intent(inout) :: cline
         class(parameters), allocatable :: params
         character(len=:),  allocatable :: suite
-        type(test_gate) :: gate
-        type(string)    :: cwd_saved, root, suite_arg
-        integer         :: nthr, status
-        logical         :: all_ok
+        type(test_gate)  :: gate
+        type(string)     :: cwd_saved, root, suite_arg
+        integer          :: nthr, status
+        character(len=6) :: solver
+        logical          :: all_ok
+        type(string), allocatable :: reports(:)
+        integer :: ireport
+        logical :: solver_requested
+        solver_requested = cline%defined('cont_view')
         suite_arg = ''
         if( cline%defined('suite') ) suite_arg = cline%get_carg('suite')
         suite = suite_arg%to_char()
@@ -221,6 +228,7 @@ contains
         allocate(params)
         call params%new(cline)
         nthr = params%nthr
+        solver = params%cont_view
         deallocate(params)
         call gate%new(filepath(cwd_saved, 'metrics.tsv'))
         root = filepath(cwd_saved, 'test_multistate_workflows_'//int2str(get_process_id()))
@@ -228,14 +236,20 @@ contains
         call simple_mkdir(root)
         select case(suite)
             case('assignment')
-                call run_assignment_gate(root, nthr, gate)
+                if( solver_requested )then
+                    call run_assignment_gate(root, nthr, gate, solver)
+                else
+                    call run_assignment_gate(root, nthr, gate)
+                endif
             case('')
                 call run_case(root, 'labels', 'labels', 'compositional', nthr, gate)
                 call run_case(root, 'cavgs',  'cavgs',  'compositional', nthr, gate)
                 call run_case(root, 'shc',    'shc',    'compositional', nthr, gate)
                 call run_case(root, 'states', 'states', 'compositional', nthr, gate)
                 call run_case(root, 'consensus', 'consensus', 'compositional', nthr, gate)
-            case('labels', 'cavgs', 'shc', 'states', 'consensus')
+            case('states')
+                call run_case(root, suite, suite, 'compositional', nthr, gate, solver)
+            case('labels', 'cavgs', 'shc', 'consensus')
                 call run_case(root, suite, suite, 'compositional', nthr, gate)
             case('labels_identical', 'cavgs_identical', 'shc_identical', 'states_identical', 'consensus_identical')
                 call run_case(root, suite, suite(1:index(suite, '_') - 1), 'identical', nthr, gate)
@@ -249,6 +263,14 @@ contains
         call simple_chdir(cwd_saved, status)
         if( status /= 0 ) THROW_HARD('could not return to '//cwd_saved%to_char())
         CWD_GLOB = cwd_saved%to_char()
+        ! Keep per-iteration measurements beside metrics.tsv for explicitly selected profile arms.
+        if( suite == 'states' .and. solver_requested .and. L_BENCH_GLOB )then
+            call simple_list_files(root%to_char()//'/states/'//BENCH_DIR//'/*.txt', reports)
+            call simple_mkdir(BENCH_DIR, verbose=.false.)
+            do ireport = 1,size(reports)
+                call simple_copy_file(reports(ireport), filepath(BENCH_DIR,basename(reports(ireport))))
+            enddo
+        endif
         all_ok = gate%passed()
         call gate%kill
         if( all_ok )then
@@ -263,7 +285,8 @@ contains
     !> The deterministic multi-state assignment gate.  Both executions start from the same planted
     !! poses and labels and fixed distinct reconstructed maps.  The shared run owns the full truth evaluation;
     !! the two-worker run must take the same path, populate every map and return the same labels.
-    subroutine run_assignment_gate( root, nthr, gate )
+    subroutine run_assignment_gate( root, nthr, gate, solver )
+        use simple_defs,                only: CONT_VIEW_NSPACE
         use simple_commanders_rec,      only: commander_rec3D
         use simple_commanders_refine3D, only: commander_refine3D
         use simple_refine3D_fnames,     only: refine3D_state_vol_fname
@@ -273,10 +296,13 @@ contains
         use simple_syslib,              only: simple_abspath
         use simple_oris,                only: oris
         use simple_fileio,              only: simple_copy_file
-        class(string),   intent(in)    :: root
-        integer,         intent(in)    :: nthr
-        type(test_gate), intent(inout) :: gate
-        character(len=*),          parameter   :: RUN_DIRS(2) = [character(len=11) :: 'shared', 'distributed']
+        character(len=*), optional, intent(in)    :: solver
+        class(string),              intent(in)    :: root
+        integer,                    intent(in)    :: nthr
+        type(test_gate),            intent(inout) :: gate
+        character(len=*),          parameter   :: RUN_DIRS(6) = [character(len=18) :: 'shared', 'distributed', &
+            &'lm_shared', 'lm_distributed', 'lbfgsb_shared', 'lbfgsb_distributed']
+        character(len=*),          parameter   :: SOLVERS(3) = [character(len=6) :: 'no', 'lm', 'lbfgsb']
         class(commander_rec3D),    allocatable :: xrec
         class(commander_refine3D), allocatable :: xrefine
         class(sp_project),         allocatable :: baseline, result
@@ -286,7 +312,7 @@ contains
         type(cmdline)       :: cl_sigma
         type(oris)          :: truth
         type(string)        :: dir, here, projfile, vols(NSTATES)
-        integer             :: irun, iptcl, s, status
+        integer             :: irun, iptcl, s, status, isolver, nspace_run
         logical             :: assignments_agree
         write(logfhandle,'(a)') '>>> TEST_MULTISTATE_ASSIGNMENT: fixed maps and planted poses'
         dir = root//'/assignment'
@@ -331,7 +357,11 @@ contains
             vols(s) = simple_abspath(string('start_state'//int2str_pad(s, 2)//'.mrc'))
         enddo
         call simple_getcwd(here)
-        do irun = 1, 2
+        do irun = 1, size(RUN_DIRS)
+            isolver = (irun+1)/2
+            if( present(solver) )then
+                if( solver /= SOLVERS(isolver) ) cycle
+            endif
             call simple_mkdir(trim(RUN_DIRS(irun)))
             call simple_chdir(string(trim(RUN_DIRS(irun))), status)
             if( status /= 0 ) THROW_HARD('could not enter assignment run '//trim(RUN_DIRS(irun)))
@@ -339,37 +369,48 @@ contains
             projfile = simple_abspath(string('assignment.simple'), check_exists=.false.)
             call baseline%write(projfile)
             allocate(xrefine, cl)
-            call configure_assignment_cline(cl, projfile, merge(max(1, nthr / ASSIGNMENT_NPARTS), nthr, irun == 2))
+            call configure_assignment_cline(cl, projfile, merge(max(1, nthr / ASSIGNMENT_NPARTS), nthr, mod(irun,2) == 0))
+            nspace_run = ASSIGNMENT_NSPACE
+            if( isolver > 1 )then
+                nspace_run = CONT_VIEW_NSPACE
+                call cl%set('prob_neigh_mode','state')
+                call cl%set('cont_view', trim(SOLVERS(isolver)))
+                call cl%set('nspace', nspace_run)
+                call cl%set('nspace_sub', nspace_run)
+            endif
             ! The canonical sigma2 identity includes its project layout.  Build the residual estimate in
             ! each isolated run directory so both measured executions receive the same valid input.
             call prepare_residual_sigma2_pass_cline(cl, 1, NSTATES, vols, cl_sigma)
             call set_fixed_seed(fix%seed + 1, propagate=.true.)
             call xrefine%execute(cl_sigma)
             call cl_sigma%kill
-            if( irun == 2 ) call cl%set('nparts', ASSIGNMENT_NPARTS)
+            if( mod(irun,2) == 0 ) call cl%set('nparts', ASSIGNMENT_NPARTS)
             call set_fixed_seed(fix%seed + 3, propagate=.true.)
             call xrefine%execute(cl)
             call cl%kill
             deallocate(xrefine, cl)
             call check_path('assignment_'//trim(RUN_DIRS(irun)), ['sigma     ', 'prob_neigh'], &
-                &[ASSIGNMENT_NSPACE, ASSIGNMENT_NSPACE], &
+                &[nspace_run, nspace_run], &
                 &NSTATES, gate)
             call gate%check('assignment_'//trim(RUN_DIRS(irun))//'_one_map_per_state', &
                 &all([(file_exists(refine3D_state_vol_fname(s)), s = 1, NSTATES)]))
             allocate(result)
             call result%read_segment('ptcl3D', projfile)
-            if( irun == 1 )then
+            if( mod(irun,2) == 1 )then
                 shared_states = nint(result%os_ptcl3D%get_all('state'))
                 do s = 1, NSTATES
                     if( file_exists(refine3D_state_vol_fname(s)) ) call simple_copy_file(refine3D_state_vol_fname(s), &
                         &string('rec_final_state'//int2str_pad(s, 2)//'.mrc'))
                 enddo
-                call evaluate(fix, projfile, 'assignment_shared', .false., gate, gated=.true., &
+                call evaluate(fix, projfile, 'assignment_'//trim(RUN_DIRS(irun)), .false., gate, gated=.true., &
                     &max_rot_err=STATES_MAX_ROT_ERR, max_sh_err=STATES_MAX_SH_ERR, labels_gated=.true.)
             else
                 distributed_states = nint(result%os_ptcl3D%get_all('state'))
-                call gate%check('assignment_distributed_every_state_populated', &
+                call gate%check('assignment_'//trim(RUN_DIRS(irun))//'_every_state_populated', &
                     &all([(count(distributed_states == s) > 0, s = 1, NSTATES)]))
+                assignments_agree = size(shared_states) == size(distributed_states)
+                if( assignments_agree ) assignments_agree = all(shared_states == distributed_states)
+                call gate%check('assignment_'//trim(SOLVERS(isolver))//'_shared_and_two_worker_states_agree', assignments_agree)
             endif
             call result%kill
             deallocate(result)
@@ -377,9 +418,6 @@ contains
             if( status /= 0 ) THROW_HARD('could not return to the assignment directory')
             CWD_GLOB = here%to_char()
         enddo
-        assignments_agree = size(shared_states) == size(distributed_states)
-        if( assignments_agree ) assignments_agree = all(shared_states == distributed_states)
-        call gate%check('assignment_shared_and_two_worker_states_agree', assignments_agree)
         call baseline%kill
         deallocate(baseline)
         call fix%kill
@@ -424,15 +462,17 @@ contains
 
     !> one workflow (route labels, cavgs, shc, states or consensus) in root/<tag> on the betagal states of kind,
     !! and its metrics, named after tag
-    subroutine run_case( root, tag, route, kind, nthr, gate )
+    subroutine run_case( root, tag, route, kind, nthr, gate, solver )
+        use simple_defs,     only: CONT_VIEW_NSPACE
         use simple_bench_io, only: bench_report_fname
-        class(string),    intent(in)    :: root
-        character(len=*), intent(in)    :: tag, route, kind
-        integer,          intent(in)    :: nthr
-        type(test_gate),  intent(inout) :: gate
+        class(string),              intent(in)    :: root
+        character(len=*),           intent(in)    :: tag, route, kind
+        character(len=*), optional, intent(in)    :: solver
+        integer,                    intent(in)    :: nthr
+        type(test_gate),            intent(inout) :: gate
         type(state_fixture) :: fix
         type(string)        :: dir, projfile, bench
-        integer             :: status, nstates_run, nst_fix
+        integer             :: status, nstates_run, nst_fix, nspace_states
         real                :: pops_fix(8), snr_fix
         logical             :: l_control
         write(logfhandle,'(a)') '>>> TEST_MULTISTATE_WORKFLOWS: '//tag
@@ -494,10 +534,12 @@ contains
             case('states')
                 call fix%build
                 projfile = fix%project_fname()
-                call run_states_route(fix, projfile, nstates_run, nthr)
-                ! the neighbourhood stage: prob_neigh over the multi-state cap of 2 500 directions, with
-                ! the states flex_pca delivered (at least two)
-                call check_path(tag, ['prob_neigh'], [2500], -2, gate)
+                call run_states_route(fix, projfile, nstates_run, nthr, solver)
+                nspace_states = 2500
+                if( present(solver) )then
+                    if( solver /= 'no' ) nspace_states = CONT_VIEW_NSPACE
+                endif
+                call check_path(tag, ['prob_neigh'], [nspace_states], -2, gate)
                 call evaluate(fix, projfile, tag, l_control, gate, gated=kind == 'compositional', &
                     &max_rot_err=STATES_MAX_ROT_ERR, max_sh_err=STATES_MAX_SH_ERR, labels_gated=kind == 'compositional')
             case('consensus')
@@ -732,14 +774,15 @@ contains
     !! the project's state 1 map: reconstruct3D with mkdir=no registers nothing), then refine3D_states.
     !! On identical states flex_pca may find fewer than two states and stop the run: run the
     !! states_identical control as a suite of its own
-    subroutine run_states_route( fix, projfile, nstates_run, nthr )
+    subroutine run_states_route( fix, projfile, nstates_run, nthr, solver )
         use simple_commanders_rec,  only: commander_rec3D
         use simple_refine3D_fnames, only: refine3D_state_vol_fname, refine3D_fsc_fname
         use simple_sp_project,      only: sp_project
         use simple_syslib,          only: simple_abspath
-        class(state_fixture), intent(in) :: fix
-        class(string),        intent(in) :: projfile
-        integer,              intent(in) :: nstates_run, nthr
+        character(len=*), optional, intent(in) :: solver
+        class(state_fixture),       intent(in) :: fix
+        class(string),              intent(in) :: projfile
+        integer,                    intent(in) :: nstates_run, nthr
         class(commander_rec3D), allocatable :: xrec
         class(cmdline),         allocatable :: cl
         class(sp_project),      allocatable :: proj
@@ -766,16 +809,17 @@ contains
         call proj%write(projfile)
         call proj%kill
         deallocate(proj, cl)
-        call run_refine3D_states(fix, projfile, nstates_run, nthr)
+        call run_refine3D_states(fix, projfile, nstates_run, nthr, solver)
     end subroutine run_states_route
 
     !> refine3D_states nstates=nstates_run in C1 on the single-state solution of the project; its
     !! particles carry no state labels, so flex_pca initializes the states
-    subroutine run_refine3D_states( fix, projfile, nstates_run, nthr )
+    subroutine run_refine3D_states( fix, projfile, nstates_run, nthr, solver )
         use simple_commanders_refine3D, only: commander_refine3D_states
-        class(state_fixture), intent(in) :: fix
-        class(string),        intent(in) :: projfile
-        integer,              intent(in) :: nstates_run, nthr
+        character(len=*), optional, intent(in) :: solver
+        class(state_fixture),       intent(in) :: fix
+        class(string),              intent(in) :: projfile
+        integer,                    intent(in) :: nstates_run, nthr
         class(commander_refine3D_states), allocatable :: xstates
         class(cmdline),                   allocatable :: cl
         allocate(xstates, cl)
@@ -786,6 +830,7 @@ contains
         call cl%set('pgrp',     'c1')
         call cl%set('mskdiam',  fix%mskdiam())
         call cl%set('nthr',     nthr)
+        if( present(solver) ) call cl%set('cont_view',solver)
         call xstates%execute(cl)
         call cl%kill
         deallocate(xstates, cl)

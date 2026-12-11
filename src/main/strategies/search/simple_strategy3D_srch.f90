@@ -45,7 +45,7 @@ type strategy3D_srch
     type(pftc_shsrch_grad)           :: grad_shsrch_obj2      !<
     type(pftc_shsrch_grad)           :: grad_shsrch_first_obj !< origin shift search object, L-BFGS with gradient, used for initial shift search on previous ref
     type(pftc_shsrch_grad)           :: joint_inpl_optimizer  !< selected-reference joint (sx,sy,rotind_frac) refinement
-    type(pftc_shsrch_grad)           :: view_optimizer        !< the committed pose's joint solve with its view (cont_view)
+    type(pftc_shsrch_grad)           :: view_optimizer        !< continuous solve of a candidate on its state's half-map
     type(shiftmap_srch), allocatable :: smap                  !< the polar shift map under the key (l_map)
     type(ori)                        :: o_prev                !< previous orientation
     type(oris)                       :: opeaks                !< peak orientations to consider for refinement
@@ -82,7 +82,7 @@ type strategy3D_srch
     logical                          :: l_map                    = .false. !< the classic search centres with the polar shift map (shift_sigma)
     logical                          :: continuous_active        = .false. !< selected candidates receive continuous in-plane refinement
     integer                          :: continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED !< final selected-reference route outcome
-    logical                          :: view_active              = .false. !< the committed pose's view is refined (cont_view)
+    logical                          :: view_active              = .false. !< candidate views are refined before the assignment
     type(view_solve)                 :: view                               !< the committed pose's view solve
     real                             :: tilt_bound       = 0.              !< the tilts' bound, two grid spacings
     integer                          :: view_nsolved     = 0               !< the extras given the view solve (cont_view, topk > 1)
@@ -110,7 +110,6 @@ type strategy3D_srch
     procedure          :: view_pose
     procedure          :: get_view_solution
     procedure          :: set_view
-    procedure          :: uses_view_refinement
     procedure          :: set_view_extras_counts
     procedure          :: get_view_extras_counts
     procedure, private :: write_continuous_route_status
@@ -160,7 +159,7 @@ contains
             THROW_HARD('inpl_cont=yes requires a supported Euclidean or cc joint objective')
         endif
         self%continuous_active = trim(self%p_ptr%inpl_cont) == 'yes' .and. &
-            &self%p_ptr%l_doshift .and. &
+            &(self%p_ptr%l_doshift .or. self%p_ptr%l_cont_view) .and. &
             &self%b_ptr%pftc%is_joint_grad_objfun()
         self%continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED
         lims(:,1)          = -self%p_ptr%trs
@@ -199,8 +198,7 @@ contains
             joint_lims(3,:) = [1.-2., real(self%nrots)+2.]
             call self%joint_inpl_optimizer%new_joint(self%b_ptr, joint_lims, self%p_ptr%maxits_sh)
         endif
-        ! the continuous view refinement of the committed pose: tilts within two grid spacings, 2 sqrt(4 pi/nspace);
-        ! the extras keep the joint solve above
+        ! Each view candidate can tilt within two grid spacings of its starting direction.
         self%view_active    = self%p_ptr%l_cont_view .and. self%continuous_active .and. str_has_substr(self%refine, 'prob')
         self%view = view_solve()
         ! a tripwire: the key is validated on its route, so the solve it names is active there
@@ -573,14 +571,12 @@ contains
         real,                   intent(out)   :: inpl_coord
         logical,                intent(out)   :: inpl_valid
         type(view_solve) :: vs
-        call self%refine_assignment_continuously_impl(ref, inpl, corr, sh, inpl_coord, inpl_valid, self%view_active, vs)
-        if( self%view_active ) self%view = vs
+        call self%refine_assignment_continuously_impl(ref, inpl, corr, sh, inpl_coord, inpl_valid, .false., vs)
         call self%write_continuous_route_status
     end subroutine refine_assignment_continuously
 
-    !> The same local solve for one of the weighted insertion's extra poses, from the extra's own cell and shift, with
-    !! the view when the committed pose takes it (cont_view: the extras' basins),
-    !! the solve returned in vs; the particle's route status stays the committed pose's
+    !> Refine a candidate from its own cell and shift. With cont_view, vs carries the
+    !! B-spline section and solved pose through the subsequent draw and insertion.
     subroutine refine_extra_pose_continuously( self, ref, inpl, corr, sh, inpl_coord, inpl_valid, vs, seed_coord )
         class(strategy3D_srch), intent(inout) :: self
         integer,                intent(in)    :: ref
@@ -593,8 +589,8 @@ contains
         call self%refine_assignment_continuously_impl(ref, inpl, corr, sh, inpl_coord, inpl_valid, self%view_active, vs, seed_coord)
     end subroutine refine_extra_pose_continuously
 
-    !> The local solve of a drawn pose from its cell, shift and rotation: the joint (sx, sy, rotind_frac) solve on
-    !! the bank reference or, with l_view (cont_view), the five-variable solve with the drawn reference's two tilts
+    !> The local solve of a candidate from its cell, shift and rotation: the joint (sx, sy, rotind_frac) solve on
+    !! the bank reference or, with l_view (cont_view), the five-variable solve with the candidate reference's two tilts
     !! on the B-spline sections of build%pcont, returned in vs: a valid view solve's point (the seed when it did not
     !! improve) gives the sigma2 residual on its own section, an improving one the pose (view_pose, commit_view)
     subroutine refine_assignment_continuously_impl( self, ref, inpl, corr, sh, inpl_coord, inpl_valid, l_view, vs, seed_coord )
@@ -756,11 +752,6 @@ contains
         type(view_solve),       intent(in)    :: vs
         self%view = vs
     end subroutine set_view
-
-    pure logical function uses_view_refinement( self )
-        class(strategy3D_srch), intent(in) :: self
-        uses_view_refinement = self%view_active
-    end function uses_view_refinement
 
     !> the extras' outcome under cont_view (strategy3D_prob): solved, inserted as basins, merged, the committed basin's weight
     subroutine set_view_extras_counts( self, nsolved, ninserted, nmerged, wc )

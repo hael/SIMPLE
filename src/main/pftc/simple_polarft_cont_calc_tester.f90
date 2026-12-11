@@ -78,9 +78,20 @@ contains
         call test_view_gradient_and_curvature(.true.)
         call test_threads()
         call test_fractional_view_seed()
-        call test_geom_view_pipeline()
+        call test_view_pipeline(1, 'geom', 'lm')
+        call test_view_pipeline(3, 'geom', 'lbfgsb')
+        call test_view_pipeline(3, 'state', 'lm')
         call del_file(PHANTOM_FILE)
     end subroutine run_all_polarft_cont_calc_tests
+
+    module subroutine run_view_fill_tests()
+        call write_phantom()
+        call test_view_pipeline(3, 'state', 'lm')
+        call test_view_pipeline(3, 'state', 'lbfgsb')
+        call test_view_pipeline(3, 'geom', 'lm')
+        call test_view_pipeline(3, 'geom', 'lbfgsb')
+        call del_file(PHANTOM_FILE)
+    end subroutine run_view_fill_tests
 
     ! ---- fixture ---------------------------------------------------------------
 
@@ -109,7 +120,7 @@ contains
 
     !> the unmasked phantom as the KB bank of nspace spiral directions (even half) and as the B-spline references of one
     !! state (both halves), the polar grid of lp, one particle slot (odd: of the odd half, its sigma2 rising), unit sigma2
-    subroutine build_fixture( b, p, pcont, lp, nspace, nthr, odd, nptcls )
+    subroutine build_fixture( b, p, pcont, lp, nspace, nthr, odd, nptcls, nstates )
         class(builder),    target,   intent(inout) :: b
         class(parameters), target,   intent(inout) :: p
         class(polarft_cont_calc),    intent(inout) :: pcont
@@ -117,11 +128,11 @@ contains
         integer,                     intent(in)    :: nspace
         integer,           optional, intent(in)    :: nthr
         logical,           optional, intent(in)    :: odd
-        integer,           optional, intent(in)    :: nptcls
+        integer,           optional, intent(in)    :: nptcls, nstates
         class(cmdline), allocatable :: cline
         real,           allocatable :: rmat(:,:,:)
         logical :: l_odd
-        integer :: k, np
+        integer :: k, np, state
         allocate(cline)
         np = 1
         if( present(nptcls) ) np = nptcls
@@ -141,20 +152,32 @@ contains
         call cline%check
         call b%init_params_and_build_strategy3D_tbox(cline, p)
         call set_bp_range3D(p, b, cline)
-        call b%pftc%new(p, p%nspace, [1,np], p%kfromto)
+        if( present(nstates) ) p%nstates = nstates
+        call b%pftc%new(p, p%nspace*p%nstates, [1,np], p%kfromto)
         call b%vol%read(p%vols(1))
         call b%vol_pad%new([p%box_croppd, p%box_croppd, p%box_croppd], p%smpd_crop, wthreads=.false.)
         call b%vol%pad_fft(b%vol_pad)
         call b%vol_pad%expand_cmat()
-        call vol_pad2ref_pfts_opt(b%pftc, b%vol_pad, b%eulspace, 1, iseven=.true.)
+        do state = 1,p%nstates
+            call vol_pad2ref_pfts_opt(b%pftc, b%vol_pad, b%eulspace, state, iseven=.true.)
+            if( p%nstates > 1 ) call vol_pad2ref_pfts_opt(b%pftc, b%vol_pad, b%eulspace, state, iseven=.false.)
+        enddo
         do k = 1,np
             call b%pftc%set_eo(k, .not. l_odd)
+            if( p%nstates > 1 ) call b%pftc%set_eo(k, mod(k,2) == 0)
         enddo
         call b%pftc%memoize_refs
         rmat = b%vol%get_rmat()
-        call b%cftc%new(1, p%box, 1)
+        call b%cftc%new(p%nstates, p%box, 1)
         call b%cftc%set_ref(1, .true.,  rmat)
         call b%cftc%set_ref(1, .false., rmat)
+        if( p%nstates > 1 )then
+            ! The bank is identical across states. Only the continuous half-map can recover the label:
+            ! state 1 for even particles, the last state for odd particles. Middle states are empty.
+            call b%cftc%set_ref(1, .false., -rmat)
+            call b%cftc%set_ref(p%nstates, .true., -rmat)
+            call b%cftc%set_ref(p%nstates, .false., rmat)
+        endif
         if( allocated(sigma2_fixture) ) deallocate(sigma2_fixture)
         allocate(sigma2_fixture(p%kfromto(1):p%kfromto(2),2), source=1.0_sp)
         ! the odd half's spectrum rises over the shells: the half's column and the shell weights are exercised
@@ -474,6 +497,14 @@ contains
                 call assert_true(norm2(cxy(2:3)-shift_ref2ptcl(real(xr(1:2)),angle)) < 1.e-4, &
                     &'fractional view shift is converted at the returned angle')
             endif
+            call opt%set_shift_prior(2.,1.)
+            call b%pcont%eval(1,xs,f,g)
+            cxy = opt%minimize_joint(irot,xy,sh_rot=.true.,rotind_frac=refined_coord, &
+                &evaluation_valid=valid,initial_cost_out=initial,irot_in=nint(coord),xsol=xr,rotind_seed=coord)
+            call assert_true(abs(initial-f-0.25d0*sum(xs(1:2)**2)) < 1.d-5, &
+                &'nonzero view seeds use the same stored-shift prior across states')
+            call b%pcont%eval(1,xr,f,g)
+            call assert_real(real(exp(-f-0.25d0*sum(xr(1:2)**2))),cxy(1),1.e-4,'view score includes the same prior after solving')
             call opt%kill
         enddo
         call b%pcont%kill
@@ -482,36 +513,45 @@ contains
     end subroutine test_fractional_view_seed
 
     !> The production geometry pipeline: bounded solves, no bank scans, pose/section consistency and team/batch identity.
-    subroutine test_geom_view_pipeline()
+    subroutine test_view_pipeline( nstates, mode, solver )
         use simple_eul_prob_tab_neigh, only: eul_prob_tab_neigh
         use simple_strategy3D_prob,    only: strategy3D_prob
         use simple_strategy3D_srch,    only: strategy3D_spec, view_solve
         use simple_strategy3D_alloc,   only: prep_strategy3D, clean_strategy3D
-        use simple_eul_prob_tab_utils, only: prob_insert_poses, prob_insert_cone
-        integer,                   parameter           :: NP = 6, NS = 20, K = 3, NTEAM = 4
+        use simple_eul_prob_tab_utils, only: prob_insert_poses, prob_insert_cone, PROB_NEFF_NMIN
+        integer,          intent(in) :: nstates
+        character(len=*), intent(in) :: mode, solver
+        integer,                   parameter           :: NS = 20, K = 3, NTEAM = 4
         class(builder),            allocatable, target :: b
         class(parameters),         allocatable, target :: p
         class(eul_prob_tab_neigh), allocatable, target :: tab
         class(strategy3D_prob),    allocatable         :: srch
+        real,                      allocatable         :: serial(:,:), team(:,:), batched(:,:)
+        integer,                   allocatable         :: pinds(:)
+        complex(sp),               allocatable         :: zero_pft(:,:)
         type(prob_insert_poses),   target              :: extras
         type(strategy3D_spec)   :: spec
         type(polarft_cont_calc) :: pcont
         type(prob_insert_cone)  :: cone
         type(view_solve)        :: vs
-        real                    :: serial(9,NP), team(9,NP), batched(9,NP), euls(3), seed_pose(3)
+        real                    :: euls(3), seed_pose(3)
         real(dp)                :: rref(3,3), f, g(5)
-        integer                 :: pinds(NP), i, saved_team
+        integer                 :: np, i, saved_team, pdim(3)
+        np = merge(12, 6, nstates > 1)
+        allocate(serial(9,np), team(9,np), batched(9,np))
         allocate(b, p, tab, srch)
         saved_team = 1
         !$ saved_team = omp_get_max_threads()
-        call build_fixture(b, p, pcont, LP_LOW, NS, nthr=NTEAM, nptcls=NP)
+        call build_fixture(b, p, pcont, LP_LOW, NS, nthr=NTEAM, nptcls=NP, nstates=nstates)
         allocate(b%pcont)
         call b%pcont%new(b%pftc, b%cftc)
         rref = real(b%eulspace%get_mat(NS/2),dp)
         call set_truth_particle(b, b%pcont, rref)
         p%refine = 'prob_neigh'
-        p%prob_neigh_mode = 'geom'
-        p%cont_view = 'lm'
+        p%prob_neigh_mode = mode
+        p%cont_view = solver
+        ! Unit noise on this small phantom gives T near 6e-5. Cool the draw to select the planted state.
+        if( nstates > 1 ) p%prob_beta = 1.e7
         p%l_cont_view = .true.
         p%inpl_cont = 'yes'
         p%l_doshift = .true.
@@ -527,35 +567,81 @@ contains
         pinds = [(i,i=1,NP)]
         seed_pose = b%eulspace%get_euler(NS/2)
         seed_pose(3) = modulo(360. - (real(TRUTH_IROT)-1.+0.37)*b%pftc%get_dang(),360.)
-        call cone%new([8.], MSKDIAM, SMPD)
+        call cone%new([(8.,i=1,nstates)], MSKDIAM, SMPD)
         call reset_particles()
         call prep_strategy3D(p, b)
         call run_pipeline(1, NP, serial)
         call run_pipeline(NTEAM, NP, team)
         call run_pipeline(NTEAM, 2, batched)
-        call assert_true(all(serial == team), 'geometry view pipeline: team results equal serial')
-        call assert_true(all(serial == batched), 'geometry view pipeline: batch size does not change results')
+        call assert_true(all(serial == team), 'view pipeline: '//mode//' team results equal serial')
+        call assert_true(all(serial == batched), 'view pipeline: '//mode//' batch size does not change results')
+        call run_pipeline(NTEAM, 2, batched, parts=3)
+        call assert_true(all(serial == batched), 'view pipeline: '//mode//' three parts agree by global particle')
+        if( mode == 'geom' .and. nstates > 1 ) call check_nonmodal_commit()
         p%topk = 1
         call run_pipeline(1, NP, serial)
         call assert_true(all(serial(7,:) == 1.) .and. all(serial(8,:) == 0.), 'topk=1 commits unit weight without extras')
+        if( nstates > 1 )then
+            p%trs = 0.
+            p%l_doshift = .false.
+            call run_pipeline(1, NP, serial)
+            call assert_true(all(serial(4,:) == 1.2) .and. all(serial(5,:) == -0.7), 'fixed-shift view solves preserve shifts')
+        endif
+        p%prob_neigh_mode = 'geom'
         seed_pose = REF_EULER
-        p%athres_cont = 1.e-6
+        p%athres_cont = 0.
+        p%local_ang_bound = 0.
         call reset_particles()
         call tab%new_neigh_pipeline(p,b,pinds)
         call tab%set_model_from_field
         call tab%open_assignment
         call tab%fill_tab_range(1,NP)
         call tab%assign_batch(1,NP)
-        call assert_true(all(tab%geom_nkeep == 0),'an empty geometric cone has no fabricated assignment')
-        call assert_true(tab%fill_profile%minimize_calls == 0_int64,'an empty cone never falls back to image scoring')
+        call assert_true(all(count(tab%view_refs>0,dim=1)==tab%nstates) .and. all(tab%view_nkeep==1), &
+            &'off-grid zero cone evaluates the nearest cell of every active state')
+        call tab%close_assignment
+        call tab%kill
+        if( nstates > 1 )then
+            p%cont_view = 'no'
+            p%l_cont_view = .false.
+            call tab%new_neigh_pipeline(p,b,pinds)
+            call tab%set_model_from_field
+            call tab%open_assignment
+            call tab%fill_tab_range(1,NP)
+            call assert_int(NP*tab%nstates,int(tab%fill_profile%nscored),'discrete zero cone scores one cell in each state')
+            call tab%assign_batch(1,NP)
+            call assert_true(all(tab%assgn_map%istate>0),'discrete zero cone makes assignments')
+            call tab%close_assignment
+            call tab%kill
+            p%cont_view = solver
+            p%l_cont_view = .true.
+        endif
+        ! Particle-specific mirror cones retain their strict angular cutoff.
+        do i = 1,NP
+            call b%spproj_field%set(i,'cone',1.e-6)
+        enddo
+        pdim = b%pftc%get_pdim_interp()
+        allocate(zero_pft(pdim(1),pdim(2):pdim(3)),source=cmplx(0.,0.,sp))
+        call b%pftc%set_ptcl_pft(1,zero_pft)
+        call b%pftc%memoize_ptcls
+        call b%pftc%memoize_sqsum_ptcl(1)
+        call tab%new_neigh_pipeline(p,b,pinds)
+        call tab%set_model_from_field
+        call tab%open_assignment
+        call tab%fill_tab_range(1,NP)
+        call tab%assign_batch(1,NP)
+        call assert_int(1,tab%ntemp_missing,'zero-power particle counted before fallback')
+        call assert_true(all(tab%view_nkeep == 0),'an empty mirror cone has no fabricated assignment')
         spec%eulprob_obj_part => tab
         nullify(spec%extra_poses)
         spec%iptcl = 1
         spec%iptcl_map = 1
         euls = b%spproj_field%get_euler(1)
+        call b%spproj_field%set(1,'proj',NS)
         call srch%new(p,spec,b)
         call srch%srch(b%spproj_field,1)
         call assert_true(all(euls == b%spproj_field%get_euler(1)),'an empty geometric cone retains the stored pose')
+        call assert_int(NS,b%spproj_field%get_int(1,'proj'),'an empty cone preserves the stored projection index')
         call srch%kill
         call tab%close_assignment
         call tab%kill
@@ -570,60 +656,151 @@ contains
         subroutine reset_particles()
             integer :: ip
             do ip = 1,NP
-                call b%spproj_field%set_state(ip,1)
+                ! Deliberately start every particle in the wrong state for its half.
+                call b%spproj_field%set_state(ip, merge(nstates,1,mod(ip,2) == 0))
                 call b%spproj_field%set_euler(ip,seed_pose)
                 call b%spproj_field%set_shift(ip,[1.2,-0.7])
-                call b%spproj_field%set(ip,'eo',0.)
+                call b%spproj_field%set(ip,'eo',merge(0.,1.,b%pftc%ptcl_iseven(ip)))
                 call b%spproj_field%set(ip,'sampled',1.)
             enddo
         end subroutine reset_particles
 
-        subroutine run_pipeline( nthr, batch, result )
-            integer, intent(in)  :: nthr, batch
-            real,    intent(out) :: result(9,NP)
-            integer :: first, last, ip, iloc
+        ! Send a non-modal basin through the production matcher. The six poses have
+        ! distinguishable shifts and equal directions by state, with known conditional weights.
+        subroutine check_nonmodal_commit()
+            use simple_rnd, only: rnd_draw_key, rnd_keyed, RND_FAM_ASSIGN
+            real, parameter :: SCORES(6) = [.3,.4,.5,.6,.7,.8]
+            real(dp) :: u
+            integer  :: ip, j, picked, group_start, slot, loc, ex, nex
+            integer  :: nonmodal
+            real     :: wsum, shift0(2)
             call reset_particles()
-            !$ call omp_set_num_threads(nthr)
-            call tab%new_neigh_pipeline(p, b, pinds)
+            p%prob_beta = 1.
+            call tab%new_neigh_pipeline(p,b,pinds)
             call tab%set_model_from_field
             call tab%set_insert_cone(cone)
             call tab%open_assignment
-            do first = 1,NP,batch
-                last = min(NP,first+batch-1)
-                call tab%fill_tab_range(first,last)
-                call assert_true(size(tab%geom_views,1) == p%topk, 'geometry solve capacity is exactly topk')
-                call assert_true(all(tab%geom_refs > 0), 'full cone supplies exactly topk geometric proposals')
-                call tab%assign_batch(first,last)
-                call extras%setup_range(tab%insert_tab,pinds,first,last)
-                spec%eulprob_obj_part => tab
-                spec%extra_poses => extras
-                do ip = first,last
-                    call assert_true(tab%geom_nkeep(ip) > 0, 'a valid geometric seed survives the solve')
-                    if( tab%geom_nkeep(ip) < 1 ) cycle
-                    spec%iptcl = ip
-                    spec%iptcl_map = ip
-                    call srch%new(p,spec,b)
-                    call srch%srch(b%spproj_field,1)
-                    call srch%s%get_view_solution(vs)
-                    call b%pcont%set_view_ref(vs%state,.true.,vs%rref)
-                    call b%pcont%eval(ip,vs%x,f,g)
-                    call assert_real(real(exp(-f)), b%spproj_field%get(ip,'corr'), 1.e-4, 'committed score is its final section score')
-                    euls = b%spproj_field%get_euler(ip)
-                    iloc = extras%loc(ip)
-                    result(:,ip) = [euls, b%spproj_field%get_2Dshift(ip), b%spproj_field%get(ip,'corr'), &
-                        &extras%wc(iloc), real(extras%nextra(iloc)), real(tab%assgn_map(ip)%inpl)]
-                    call assert_real(1.,extras%wc(iloc)+sum(extras%w(extras%first(iloc): &
-                        &extras%first(iloc)+extras%nextra(iloc)-1)),1.e-5,'geometry insertion conserves particle weight')
-                    call srch%kill
+            call tab%fill_tab_range(1,NP)
+            do ip = 1,NP
+                tab%temps(ip) = 1.
+                do j = 1,6
+                    tab%view_solves(j,ip)%score = SCORES(j)
+                    tab%view_solves(j,ip)%evaluated = .true.
+                    tab%view_solves(j,ip)%committed = .false.
+                    tab%view_shifts(:,j,ip) = [real(10*j), 0.]
                 enddo
             enddo
-            call assert_true(tab%fill_profile%nscored == 0_int64 .and. tab%fill_profile%grid_points == 0_int64, &
-                &'geometry pipeline performs no bank or shift-grid image scan')
-            call assert_true(tab%fill_profile%minimize_calls <= int(NP*p%topk,int64), 'geometry solves never exceed topk per particle')
+            call tab%assign_batch(1,NP)
+            call extras%setup_range(tab%insert_tab,pinds,1,NP)
+            spec%eulprob_obj_part => tab
+            spec%extra_poses => extras
+            nonmodal = 0
+            do ip = 1,NP
+                u = rnd_keyed(rnd_draw_key(tab%rnd_scope,ip,RND_FAM_ASSIGN))
+                picked = 1
+                do while( picked < 6 )
+                    if( u < sum(SCORES(:picked))/sum(SCORES) ) exit
+                    picked = picked+1
+                enddo
+                group_start = 1 + 3*((picked-1)/3)
+                if( picked /= group_start+2 ) nonmodal = nonmodal+1
+                wsum = sum(SCORES(group_start:group_start+2))
+                shift0 = b%spproj_field%get_2Dshift(ip)
+                spec%iptcl = ip
+                spec%iptcl_map = ip
+                call srch%new(p,spec,b)
+                call srch%srch(b%spproj_field,1)
+                call srch%s%get_view_solution(vs)
+                loc = extras%loc(ip)
+                call assert_int(merge(1,nstates,picked<=3),b%spproj_field%get_state(ip),'keyed draw stores the drawn state')
+                call assert_real(SCORES(picked),vs%score,1.e-6,'residual uses the drawn solution')
+                call assert_true(all(b%spproj_field%get_2Dshift(ip)==shift0+[real(10*picked),0.]),'matcher commits the drawn pose')
+                call assert_real(SCORES(picked)/wsum,extras%wc(loc),1.e-6,'committed pose has its physical share')
+                nex = extras%nextra(loc)
+                call assert_int(2,nex,'both other basins of the drawn state are extras')
+                do j = 1,nex
+                    ex = extras%first(loc)+j-1
+                    slot = nint((extras%shift(1,ex)-shift0(1))/10.)
+                    call assert_true(slot>=group_start .and. slot<=group_start+2 .and. slot/=picked, 'extra pose belongs to drawn state')
+                    if( slot>=1 .and. slot<=6 ) call assert_real(SCORES(slot)/wsum,extras%w(ex),1.e-6,'extra has its physical share')
+                enddo
+                call srch%kill
+            enddo
+            call assert_true(nonmodal>0,'fixture exercises a committed non-modal basin')
             call tab%close_assignment
             call tab%kill
+            p%prob_beta = 1.e7
+        end subroutine check_nonmodal_commit
+
+        subroutine run_pipeline( nthr, batch, result, parts )
+            integer,           intent(in)  :: nthr, batch
+            real,              intent(out) :: result(9,NP)
+            integer, optional, intent(in)  :: parts
+            integer :: first, last, ip, iloc, j, expected, neff_rows, nranks, rank, offset, row, nlocal
+            integer, allocatable :: part_pinds(:)
+            call reset_particles()
+            !$ call omp_set_num_threads(nthr)
+            nranks = 1
+            if( present(parts) ) nranks = parts
+            do rank = 1,nranks
+                offset = (rank-1)*NP/nranks
+                nlocal = rank*NP/nranks-offset
+                part_pinds = pinds(offset+1:offset+nlocal)
+                call tab%new_neigh_pipeline(p, b, part_pinds)
+                call tab%set_model_from_field
+                call tab%set_insert_cone(cone)
+                call tab%open_assignment(nglob=NP, rank0=offset)
+                neff_rows = 0
+                do first = 1,nlocal,batch
+                    last = min(nlocal,first+batch-1)
+                    call tab%fill_tab_range(first,last)
+                    call tab%assign_batch(first,last)
+                    neff_rows = neff_rows + count(tab%view_nbasins >= PROB_NEFF_NMIN)
+                    call assert_true(size(tab%view_solves,1) == tab%nstates*p%topk, 'solve slots bounded by topk per active state')
+                    if( mode == 'geom' ) call assert_true(all(tab%view_refs > 0), 'full cone supplies topk seeds per active state')
+                    call extras%setup_range(tab%insert_tab,part_pinds,first,last)
+                    spec%eulprob_obj_part => tab
+                    spec%extra_poses => extras
+                    do row = first,last
+                        ip = part_pinds(row)
+                        call assert_true(tab%view_nkeep(row) > 0, 'a valid '//mode//' seed survives the solve')
+                        if( tab%view_nkeep(row) < 1 ) cycle
+                        spec%iptcl = ip
+                        spec%iptcl_map = row
+                        call srch%new(p,spec,b)
+                        call srch%srch(b%spproj_field,1)
+                        call srch%s%get_view_solution(vs)
+                        call assert_true((b%spproj_field%get(ip,'cont_inpl_improved')>0.5) .eqv. vs%committed, &
+                            &'matcher records whether the drawn candidate improved')
+                        expected = merge(1,nstates,b%pftc%ptcl_iseven(ip))
+                        call assert_true(b%spproj_field%get_state(ip) == expected .and. vs%state == expected, &
+                            &'draw and committed pose recover the planted half-map state')
+                        do j = 1,tab%view_nkeep(row)
+                            call assert_true(tab%view_solves(tab%view_keep(j,row),row)%state == expected, 'all inserted poses belong to drawn state')
+                        enddo
+                        call b%pcont%set_view_ref(vs%state,b%pftc%ptcl_iseven(ip),vs%rref)
+                        call b%pcont%eval(ip,vs%x,f,g)
+                        call assert_real(real(exp(-f)), b%spproj_field%get(ip,'corr'), 1.e-4, 'committed score is its final section score')
+                        euls = b%spproj_field%get_euler(ip)
+                        iloc = extras%loc(ip)
+                        result(:,ip) = [euls, b%spproj_field%get_2Dshift(ip), b%spproj_field%get(ip,'corr'), &
+                            &extras%wc(iloc), real(extras%nextra(iloc)), real(tab%assgn_map(row)%inpl)]
+                        call assert_real(1.,extras%wc(iloc)+sum(extras%w(extras%first(iloc): &
+                            &extras%first(iloc)+extras%nextra(iloc)-1)),1.e-5,'continuous insertion conserves particle weight')
+                        call srch%kill
+                    enddo
+                enddo
+                if( mode == 'geom' )then
+                    call assert_true(tab%fill_profile%nscored == 0_int64 .and. tab%fill_profile%grid_points == 0_int64, &
+                        &'geometry pipeline performs no bank or shift-grid image scan')
+                    call assert_true(tab%fill_profile%minimize_calls == 0_int64, 'view solves excluded from shift-search counters')
+                endif
+                call tab%close_assignment
+                call assert_int(neff_rows,tab%rec_last%neff_nrows,'posterior diagnostic counts the resolved basins')
+                call tab%kill
+            enddo
         end subroutine run_pipeline
-    end subroutine test_geom_view_pipeline
+    end subroutine test_view_pipeline
 
     ! ---- threads ---------------------------------------------------------------------------------------------------
 

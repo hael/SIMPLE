@@ -452,20 +452,11 @@ contains
                     if( .not. l_local_view .or. cline%get_carg('prob_neigh_mode') /= 'state' ) &
                         THROW_HARD('refine3D_local requires geom, or state with cont_view active')
                 endif
-                ! the continuous view refinement searches the coarse grid itself: nspace_sub = nspace,
-                ! 1,000 directions unless given
-                if( cline%defined('cont_view') )then
-                    if( cline%get_carg('cont_view') /= 'no' )then
-                        if( .not. cline%defined('nspace') ) call cline%set('nspace', 1000)
-                        if( cline%defined('nspace_sub') )then
-                            if( cline%get_iarg('nspace_sub') /= cline%get_iarg('nspace') ) &
-                                THROW_HARD('cont_view searches the bank itself: nspace_sub must equal nspace')
-                        endif
-                        call cline%set('nspace_sub', cline%get_iarg('nspace'))
-                    endif
+                ! The parameter phase resolves the continuous bank and validates any explicit subspace.
+                if( .not. l_local_view )then
+                    if( .not. cline%defined('nspace')     ) call cline%set('nspace', 20000)
+                    if( .not. cline%defined('nspace_sub') ) call cline%set('nspace_sub', 500)
                 endif
-                if( .not. cline%defined('nspace')     ) call cline%set('nspace',     20000)
-                if( .not. cline%defined('nspace_sub') ) call cline%set('nspace_sub', 500)
                 ! the particles come centred (solve3D, a student's registration): a narrow shift prior, so a particle
                 ! without a width searches a disk of 9 A, not 30, and the centred ones keep their window
                 if( .not. cline%defined('shift_sigma') ) call cline%set('shift_sigma', 3.)

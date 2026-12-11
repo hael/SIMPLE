@@ -128,11 +128,21 @@ The implementation-shaped `multivol_mode` and `prob_neigh_mode` controls are
 not public inputs to this workflow; the controller derives them from
 `pose_policy` (`normalize_inputs`).
 
-The `prob_neigh` frequency march searches 2,500 projection directions per
+The discrete `prob_neigh` frequency march searches 2,500 projection directions per
 state (`STAGE2_NSPACE`), the direction cap of multi-state runs (rulings of
 2026-10-15; it ran 5,000 before). The neighbourhood keeps its 500 subspace
 directions (`STAGE2_NSPACE_SUB`). A `local_ang_bound` small enough to ask for
 more subspace directions than that is limited to the 2,500.
+
+With `cont_view=lm|lbfgsb`, the particle march uses one coarse grid of
+`nspace` directions per state (default 1,000). The local route uses
+geometric seeds. An explicit `local_ang_bound` sets the actual geometric cone
+in both discrete and continuous local runs. A sub-cell bound, including zero,
+uses the nearest direction in every active state when the cone contains no grid
+centre. Particle-specific mirror cones keep their own cutoff.
+The global route uses image-scored seeds. Both draw the particle's state
+after solving the view proposals for every active state. The final
+missing-update assignment uses the scheduled greedy search on 2,500 directions per state.
 
 ## 4. Sampling and Frequency Planning
 

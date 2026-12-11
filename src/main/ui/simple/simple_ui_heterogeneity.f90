@@ -215,6 +215,9 @@ contains
         call refine3D_states%add_input(UI_SRCH, 'nsample', 'num', 'Particle sample target', &
             &'Particles sampled per iteration; set 0 to derive the automatic target from the number of states', &
             &'particles (0=automatic)', .false., 0., group='search', visibility=UI_VIS_DEVELOPER, preserve_default=.true.)
+        call refine3D_states%add_input(UI_SRCH, 'nspace', 'num', 'Continuous view bank size', &
+            &'Directions per state when cont_view is active', '# projections', .false., 1000., group='search', visibility=UI_VIS_ADVANCED)
+        call refine3D_states%add_input(UI_SRCH, cont_view, group='search', visibility=UI_VIS_ADVANCED)
         call refine3D_states%add_input(UI_SRCH, 'pose_policy', 'multi', 'Pose-search policy', &
             &'Pose-search policy(local|global){global}. Local uses the current geometric neighborhood; global permits full probabilistic matching', &
             &'local or global', .false., 'global', group='search', &

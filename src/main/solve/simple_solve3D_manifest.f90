@@ -29,13 +29,13 @@ integer,          parameter :: KLEN                  = 24
 !> Keys of the base run's command line, as given at entry (before any default
 !! is injected), that the manifest records: the solution, reconstruction and
 !! search policy plus the entry routes (provenance)
-character(len=KLEN), parameter :: MANIFEST_INPUT_KEYS(36) = [character(len=KLEN) :: &
+character(len=KLEN), parameter :: MANIFEST_INPUT_KEYS(38) = [character(len=KLEN) :: &
     &'pgrp', 'mskdiam', 'nstates', 'nstages', 'maxits_rec', &
     &'maxits_ml', 'filt_mode', 'nu_stage', 'automsk', 'envfsc', 'envmsklp', 'amsklp', 'nu_msk_sig', &
     &'objfun', 'hp', 'lp', 'lpstart', 'lpstop', 'force_lp_range', 'gold_std_stage', 'sigma2_anneal', &
     &'prob_athres', 'shift_prior', 'bfac', 'gauref', 'balance', 'nclust', &
     &'lpstart_ini3D', 'lpstop_ini3D', 'center', 'cenlp', 'cavg_ini', 'cavg_ini_ext', 'pgrp_start', 'vol1', &
-    &'nstarts']
+    &'nstarts', 'cont_view', 'nspace']
 
 !> The subset solve3D_addon replays as given: everything that describes the
 !! model the cohort is aligned to, plus the overridable keys below as the
@@ -45,11 +45,11 @@ character(len=KLEN), parameter :: MANIFEST_INPUT_KEYS(36) = [character(len=KLEN)
 !! the add-on accepts from its own command line are not replayed; neither are
 !! the reconstruction budgets (the add-on runs the defaults). Scoring-noise
 !! annealing is startup provenance only: add-ons use the frozen model's residual sigmas.
-character(len=KLEN), parameter :: MANIFEST_REPLAY_KEYS(23) = [character(len=KLEN) :: &
+character(len=KLEN), parameter :: MANIFEST_REPLAY_KEYS(25) = [character(len=KLEN) :: &
     &'pgrp', 'mskdiam', &
     &'filt_mode', 'nu_stage', 'automsk', 'envfsc', 'envmsklp', 'amsklp', 'nu_msk_sig', 'objfun', 'hp', &
     &'lp', 'lpstart', 'lpstop', 'force_lp_range', 'gold_std_stage', &
-    &'prob_athres', 'bfac', 'gauref', 'balance', 'nclust', 'lpstart_ini3D', 'lpstop_ini3D']
+    &'prob_athres', 'bfac', 'gauref', 'balance', 'nclust', 'lpstart_ini3D', 'lpstop_ini3D', 'cont_view', 'nspace']
 
 !> Replayed keys the add-on may override from its own command line: they
 !! govern how the cohort is sampled (balance, nclust) and masked (mskdiam),

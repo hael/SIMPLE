@@ -96,7 +96,7 @@ contains
         call cline%kill()
     end subroutine test_cont_prior_rejections
 
-    !> cont_view: accepted on the refine3D search of one state with refine=prob_neigh,
+    !> Continuous view solvers on the particle neighborhood routes,
     !! objfun=euclid and nspace_sub = nspace; any other value, band of directions, refinement, state count or objective
     !! stops; another program (the master's children inherit its command line) ignores it
     subroutine test_cont_view()
@@ -140,7 +140,13 @@ contains
         call view_case('PARAMETERS_CONT_VIEW_CONT', FORK_STATUS_FAILED, 'cont_view refuses refine=cont')
         call cline%set('refine', 'prob_neigh')
         call cline%set('nstates', 2)
-        call view_case('PARAMETERS_CONT_VIEW_STATES', FORK_STATUS_FAILED, 'cont_view refuses two states')
+        call view_case('PARAMETERS_CONT_VIEW_STATES', FORK_STATUS_STOPPED, 'image seeds support two states')
+        call cline%set('prob_neigh_mode', 'geom')
+        call cline%delete('nspace_sub')
+        call cline%set('trs', 0.)
+        call view_case('PARAMETERS_CONT_VIEW_LOCAL', FORK_STATUS_STOPPED, 'geometric seeds support two states with fixed shifts')
+        call cline%set('athres_cont', 0.)
+        call view_case('PARAMETERS_CONT_VIEW_ZERO_CONE', FORK_STATUS_STOPPED, 'geom accepts an exact-direction seed cone')
         call cline%delete('nstates')
         call cline%set('objfun', 'cc')
         call view_case('PARAMETERS_CONT_VIEW_CC', FORK_STATUS_FAILED, 'cont_view refuses objfun=cc')

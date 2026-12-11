@@ -65,7 +65,9 @@ real(dp),         parameter :: ROWS_OUTCOME_LOGP                    = 0.01d0    
 contains
 
     module subroutine exec_test_polar_matching_bench( self, cline )
-        !$ use omp_lib, only: omp_get_num_procs
+        use simple_polarft_cont_calc, only: run_view_fill_tests
+        use simple_test_utils,        only: tests_failed
+        !$ use omp_lib,               only: omp_get_num_procs
         class(commander_test_polar_matching_bench), intent(inout) :: self
         class(cmdline),                             intent(inout) :: cline
         integer, parameter   :: NSPACE_ALL(2) = [1000, 2500], NSTATES_ALL(3) = [1, 2, 4]
@@ -177,6 +179,10 @@ contains
         nthrs = [nthr_max]
         if( nthr_max > 3 ) nthrs = [nthrs, nthr_max / 2]
         if( nthr_max > 1 ) nthrs = [nthrs, 1]
+        if( l_fills )then
+            call run_view_fill_tests()
+            if( tests_failed > 0 ) THROW_HARD('continuous view fill identity checks failed')
+        endif
         do ispace = 1,size(nspaces)
             do istate = 1,size(nstates_list)
                 if( l_check )then
