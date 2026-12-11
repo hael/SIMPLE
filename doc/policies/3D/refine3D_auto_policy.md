@@ -45,7 +45,9 @@ It also supplies overridable defaults when the user has not provided them:
 - `nsample=25000`
 - `autoscale=yes`
 - `filt_mode=nonuniform`
-- `automsk=density`
+- `automsk=nu` (2026-12-10; `density` when the user picks a filter other than
+  `nonuniform` or `nonuniform_lpset`, which `nu` requires); `refine3D_local` shares it
+- `envfsc=yes` (2026-12-10) when `automsk` is `density` or `nu`
 - `keepvol=no`
 - `regpass=yes`, `regpass_fsc=0.143` (section 5), with an external `vol1`
 

@@ -415,7 +415,7 @@ contains
         type(string)                       :: pose_cont_arg, refine_arg, init_vol, pose_init_refs(1), pose_init_checkpoint(1)
         integer                            :: maxits_user, nactive
         logical                            :: l_followup, l_have_init_vol, l_external_input, l_maxits_defined
-        logical                            :: l_local_polar, l_local_view
+        logical                            :: l_local_polar, l_local_view, l_automsk_default, l_nu_filt
         integer                            :: box_crop
         real                               :: smpd_crop
         character(len=14)                  :: workflow_label
@@ -536,7 +536,15 @@ contains
         if( .not. cline%defined('prob_inpl')   ) call cline%set('prob_inpl',        'yes')
         if( .not. cline%defined('nsample')     ) call cline%set('nsample',          25000)
         if( .not. cline%defined('filt_mode')   ) call cline%set('filt_mode', 'nonuniform')
-        if( .not. cline%defined('automsk')     ) call cline%set('automsk',          'density') ! automatic density-envelope masking
+        l_automsk_default = .not. cline%defined('automsk')
+        if( .not. cline%defined('automsk')     ) call cline%set('automsk',               'nu')
+        ! the NU evidence envelope needs a nonuniform filter; another filter defaults to the density envelope
+        l_nu_filt = cline%get_carg('filt_mode') == 'nonuniform' .or. cline%get_carg('filt_mode') == 'nonuniform_lpset'
+        if( l_automsk_default .and. .not. l_nu_filt ) call cline%set('automsk', 'density')
+        ! the iteration FSC is corrected in the automsk mask, so only a masked run defaults to it
+        if( cline%get_carg('automsk') == 'density' .or. cline%get_carg('automsk') == 'nu' )then
+            if( .not. cline%defined('envfsc') ) call cline%set('envfsc', 'yes')
+        endif
         if( .not. cline%defined('sigma2_anneal')) call cline%set('sigma2_anneal',    'yes')
 
         ! Explicit maxits also sets minits; otherwise allow at least three
