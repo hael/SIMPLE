@@ -108,8 +108,8 @@ contains
             &fmt_dec(max(lp, 2.*smpd), 2)//' A, no postprocessing: '//vol_out%to_char())
     end subroutine lowpass_class_average
 
-    !> A volume bound by a valid final record in its directory (its average or working map by voxel
-    !! digest) takes the final's display recipe on the record's set, written beside it under the record's state;
+    !> A volume bound by a valid final record in its directory (its average or working map by voxel digest) takes
+    !! the final's display recipe on the record's set, written in the execution directory under the requested state;
     !! a final map beside its state's record that the record does not bind stops. False: the ordinary route follows.
     logical function postprocess_final( volume, box, smpd, params, cline ) result( l_final )
         use simple_final_halfmaps,   only: find_final_record, read_final_record
@@ -152,9 +152,12 @@ contains
             l_explicit = .true.
             bfac_rec   = params%bfac
         endif
-        stem = dir//'/'//FINAL_STATE_FBODY//int2str_pad(rec_state,2)
+        ! the set is the record's, the display the requested state's, in the execution directory: a merged
+        ! parent's state 2 reads a child's state 1 and never writes into the child's directory
+        stem = FINAL_STATE_FBODY//int2str_pad(params%state,2)
         write(logfhandle,'(A)') log_item('POSTPROCESS', 'final record of state '//int2str(rec_state)//' in '//dir%to_char()// &
-            &' binds '//volume%to_char()//': the final display recipe')
+            &' binds '//volume%to_char()//': the final display recipe, written as state '//int2str(params%state)// &
+            &' to the execution directory')
         call write_final_displays(stem, even, odd, mskdiam, fsc, l_explicit, bfac_rec, &
             &.not. cline%defined('mirr') .or. params%mirr /= 'no', bfac, source, fit_from, fit_to)
         call even%kill

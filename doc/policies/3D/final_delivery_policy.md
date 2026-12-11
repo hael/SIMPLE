@@ -81,7 +81,7 @@ Written with `postprocess=yes`, by `write_final_displays` (`simple_vol_pproc_pol
 - These are the only displays (maintainer, 2026-12-09): the NU display of a final (`Q`, `_pproc_nu_unmasked`,
   `_pproc_nu`, its mirror and `_nu_locres`) is removed from the library.
 
-Standalone `postprocess` at the same thread count rewrites them byte for byte.
+Standalone `postprocess` at the same thread count writes them again byte for byte (section 8).
 
 ## 5. The B-factor
 
@@ -135,11 +135,24 @@ through `final_fsc_valid`.
 ## 8. Standalone `postprocess`
 
 A volume bound by a valid record in its directory (its `average_digest` or `working_map_digest` equals the
-volume's voxel digest) takes the recipe of sections 4 and 5 on the record's set, under the record's state
+volume's voxel digest) takes the recipe of sections 4 and 5 on the record's set, read under the record's state
 (in a state sweep the parent's state 2 is a child's state 1), in the sphere of the record's `mskdiam_A`; a
 `mskdiam` on the command line is not read there, a `bfac` is. A `rec_final_stateSS.mrc` beside its state's record that the
 record does not bind stops with an error. A class-average volume takes the low-pass of section 8a. Every other
 input keeps the ordinary route.
+
+Where the displays go (maintainer, 2026-12-11; until then they were rewritten beside the record and the
+execution directory stayed empty):
+
+- Run by itself, `postprocess` makes its own execution directory (`<n>_postprocess/`, its `mkdir=yes` default)
+  and writes its display products there. A workflow that runs it sets `mkdir=no`, and the products are written
+  to the workflow's current directory. This holds for every route.
+- A final's displays are `rec_final_stateSS_pproc.mrc` and its mirror with `SS` the requested state (`state=`),
+  not the record's: on a sweep's merged parent, `state=2` reads the child's `rec_final_state01*` set and writes
+  `rec_final_state02_pproc.mrc`.
+- The delivered set is read and never written: a replay with another `bfac` or with `mirr=no` leaves the
+  final's displays, which the record describes, as they are. Only a run with `mkdir=no` inside the final's own
+  directory, under the record's state, replaces them.
 
 ## 8a. Class-average volumes
 

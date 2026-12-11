@@ -676,8 +676,9 @@ contains
         deallocate(xrefine, cline, input, merged, work)
     end subroutine sweep_states
 
-    !> A7: standalone postprocess on the merged parent with state= alone rewrites the displays of the
-    !! state's child final, its rec_final_state01 set, byte for byte at the sweep's thread count
+    !> A7: standalone postprocess on the merged parent with state= alone writes the displays of the state's
+    !! child final, its rec_final_state01 set, into the execution directory under the parent's state number,
+    !! byte for byte at the sweep's thread count, and nothing into the child's directory
     subroutine replay_sweep_state( merged_projfile, s, child_dir, nthr, tag, gate )
         use simple_postprocess_strategy, only: run_postprocess
         use simple_fileio,               only: files_identical
@@ -687,15 +688,16 @@ contains
         character(len=*), intent(in)    :: tag
         type(test_gate),  intent(inout) :: gate
         type(cmdline) :: cline
-        type(string)  :: stem, names(2)
+        type(string)  :: names(2), delivered(2)
         logical       :: had(2), same
         integer       :: j
-        stem     = child_dir//'/rec_final_state01'
-        names(1) = stem//PPROC_SUFFIX//'.mrc'
-        names(2) = stem//PPROC_SUFFIX//MIRR_SUFFIX//'.mrc'
+        names(1)     = 'rec_final_state'//int2str_pad(s,2)//PPROC_SUFFIX//'.mrc'
+        names(2)     = 'rec_final_state'//int2str_pad(s,2)//PPROC_SUFFIX//MIRR_SUFFIX//'.mrc'
+        delivered(1) = child_dir//'/rec_final_state01'//PPROC_SUFFIX//'.mrc'
+        delivered(2) = child_dir//'/rec_final_state01'//PPROC_SUFFIX//MIRR_SUFFIX//'.mrc'
         do j = 1, size(names)
-            had(j) = file_exists(names(j))
-            if( had(j) ) call simple_rename(names(j), names(j)//'.final')
+            had(j) = file_exists(delivered(j))
+            if( had(j) ) call simple_rename(delivered(j), delivered(j)//'.final')
         enddo
         call gate%check(trim(tag)//': the child final of state '//int2str(s)//' wrote its display', had(1))
         call cline%set('prg',      'postprocess')
@@ -707,14 +709,18 @@ contains
         call cline%kill
         same = .true.
         do j = 1, size(names)
+            ! the delivered set is read only: its displays, moved aside, are not written again
+            if( file_exists(delivered(j)) ) same = .false.
             if( had(j) .neqv. file_exists(names(j)) )then
                 same = .false.
             else if( had(j) )then
-                if( .not. files_identical(names(j), names(j)//'.final') ) same = .false.
-                call del_file(names(j)//'.final')
+                if( .not. files_identical(names(j), delivered(j)//'.final') ) same = .false.
             endif
+            if( file_exists(names(j)) ) call del_file(names(j))
+            if( had(j) ) call simple_rename(delivered(j)//'.final', delivered(j))
         enddo
-        call gate%check(trim(tag)//': postprocess state='//int2str(s)//' rewrites the child final''s displays byte for byte', same)
+        call gate%check(trim(tag)//': postprocess state='//int2str(s)//' writes the child final''s displays byte for byte '// &
+            &'into the execution directory, under its own state', same)
     end subroutine replay_sweep_state
 
     !> The chain: refine3D_local without state= from a sweep's merged parent. Each

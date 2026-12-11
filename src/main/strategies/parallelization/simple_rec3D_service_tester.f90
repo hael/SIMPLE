@@ -1064,9 +1064,9 @@ contains
         call fclose(u)
     end function diag_value
 
-    !> A7: standalone postprocess, given the project and the state alone, rewrites a postprocess=yes
-    !! final's displays byte for byte, with the fitted B and with the record's command-line B and sphere (a
-    !! mskdiam= on the command line changes nothing); a record with another working map digest binds nothing
+    !> A7: standalone postprocess, given the project and the state alone, writes a postprocess=yes final's displays
+    !! byte for byte into its execution directory under the requested state, with the fitted B and with the record's
+    !! command-line B and sphere (a mskdiam= on the command line changes nothing); an altered record binds nothing
     subroutine test_final_replay()
         use simple_parameters,       only: parameters
         use simple_final_rec,        only: calc_final_rec
@@ -1124,6 +1124,8 @@ contains
         call del_file(string('rec_final_state01_raw_lp.mrc'))
         call replay_state(1, 0., 'final at another mskdiam')
         call replay_state(1, 0.6 * FLEX_PHANTOM_MSKDIAM, 'final at another mskdiam, mskdiam= given')
+        call replay_in_exec_dir(1, 1)
+        call replay_in_exec_dir(1, 2)
         ! the control: the same pair in the default sphere gives another display
         allocate(even, odd)
         call read_final_record(string('.'), 1, params%box, params%smpd, even, odd, fsc, record_mskdiam, l_explicit, &
@@ -1209,6 +1211,60 @@ contains
             enddo
             call assert_true(same, 'replay '//label//': postprocess rewrites the final''s displays byte for byte')
         end subroutine replay_state
+
+        ! postprocess run in another directory on the final of state rec_s, as state req_s (another number: the
+        ! volume override): the displays go to that execution directory under req_s, none beside the record
+        subroutine replay_in_exec_dir( rec_s, req_s )
+            use simple_postprocess_strategy, only: run_postprocess
+            use simple_defs,                 only: CWD_GLOB
+            use simple_syslib,               only: simple_getcwd
+            use simple_string_utils,         only: int2str
+            integer, intent(in) :: rec_s, req_s
+            character(len=:), allocatable :: label
+            type(cmdline) :: cline
+            type(string)  :: names(2), delivered(2), final_dir, exec_dir
+            logical       :: had(2), same, untouched
+            integer       :: j
+            label = 'replay elsewhere, state '//int2str(rec_s)//' as '//int2str(req_s)
+            call final_display_names(req_s, names)
+            call final_display_names(rec_s, delivered)
+            call simple_getcwd(final_dir)
+            do j = 1, size(names)
+                delivered(j) = final_dir//'/'//delivered(j)
+                had(j)       = file_exists(delivered(j))
+                if( had(j) ) call simple_rename(delivered(j), delivered(j)//'.final')
+            enddo
+            call assert_true(all(had), label//': the final wrote its display and the mirror')
+            exec_dir = final_dir//'/replay_as_state'//int2str_pad(req_s,2)
+            call simple_mkdir(exec_dir)
+            call simple_chdir(exec_dir)
+            call cline%set('prg', 'postprocess')
+            call cline%set('projfile', final_dir//'/phantom.simple')
+            call cline%set('state', req_s)
+            if( req_s /= rec_s ) call cline%set('vol'//int2str(req_s), final_dir//'/rec_final_state'//int2str_pad(rec_s,2)//'.mrc')
+            call cline%set('mkdir', 'no')
+            call cline%set('nthr', NTHR)
+            call run_postprocess(cline)
+            call cline%kill
+            same      = .true.
+            untouched = .true.
+            do j = 1, size(names)
+                if( file_exists(delivered(j)) ) untouched = .false.
+                if( .not. had(j) ) cycle
+                if( file_exists(names(j)) )then
+                    if( .not. files_identical(names(j), delivered(j)//'.final') ) same = .false.
+                else
+                    same = .false.
+                endif
+            enddo
+            call assert_true(same, label//': the displays are in the execution directory under the requested state')
+            call assert_true(untouched, label//': nothing is written beside the record')
+            call simple_chdir(final_dir)
+            CWD_GLOB = final_dir%to_char()
+            do j = 1, size(names)
+                if( had(j) ) call simple_rename(delivered(j)//'.final', delivered(j))
+            enddo
+        end subroutine replay_in_exec_dir
     end subroutine test_final_replay
 
     !> the display names of a final: the display and its mirror

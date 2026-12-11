@@ -105,10 +105,17 @@ The last all-particle reconstruction of `refine3D`, `refine3D_auto`, `refine3D_l
    multiplies it by $M$.
 
 Standalone `postprocess` on a final map finds the record that binds it and
-rewrites the display from the delivered files, byte for byte at the same thread
-count, in the sphere the record names (a `mskdiam` on the command line is not
-read for a final map); in a state sweep it finds the child's set from the
-parent's state number.
+writes the display again from the delivered files, byte for byte at the same
+thread count, in the sphere the record names (a `mskdiam` on the command line is
+not read for a final map); in a state sweep it finds the child's set from the
+parent's state number. The display goes to the execution directory of
+`postprocess` as `rec_final_stateNN_pproc.mrc` and its mirror, with `NN` the
+state you asked for; the delivered files are read and left as they are.
+
+Run by itself, `postprocess` makes its own execution directory
+(`<n>_postprocess/`) and writes its display products there. With `mkdir=no`,
+which is how another workflow runs it, they are written to the current
+directory.
 
 ## Rationale
 
