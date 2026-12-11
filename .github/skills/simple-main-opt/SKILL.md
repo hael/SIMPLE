@@ -81,6 +81,10 @@ Silent ones first: nothing reports these.
 
 - `simple_opt_spec.f90` (spec, callback interfaces, `eval_*`), `simple_opt_factory.f90`.
   `simple_opt_lbfgsb.f90` is a legacy port (`goto`, state in `isave`/`dsave`): don't copy its style.
+- L-BFGS-B's own work for two variables is about 0.3 µs an evaluation on x86 (its routines, the workspace
+  zeroing, the floating-point state gfortran saves around the callbacks of a module that uses
+  `ieee_arithmetic`), under 5 % of a polar shift search: not a target for speed
+  (`polar_shift_search_host_cost_report.md`).
 - Callers that show the order: `image/simple_ftexp_shsrch.f90` (`ftexp_shsrch_new`),
   `pftc/simple_pftc_shsrch_grad.f90` (pointers set after `specify`), `volume/simple_volpft_symsrch.f90`
   (one spec and optimiser per thread).

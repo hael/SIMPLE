@@ -74,6 +74,9 @@ Silent ones first.
   generator's pinned vectors).
 - `test=polar_matching_bench suite=fills`: each route's pipeline at one thread against the team, in batches and parts,
   compared by particle (`polar_fill_identity.tsv`). Without `suite` it times the kernels.
+- The dense fill's timing record: `fill refinement (thread-s)` holds the candidate pool, the joint in-plane screen
+  and the keep stage beside the shift searches; a search's own seconds are `fill scans (thread-s)` plus
+  `fill solver alone (thread-s)` plus the remainder of `minimize_in_cell`, which is not recorded (about 2 %).
 - Workflows: `simulated_workflow suite=6vxx` (solve2D and solve3D run the probabilistic modes), judged as a profile.
   No unit tester covers the readout records or `merge_prob_readouts`, and no registered entry runs solve3D over
   parts since 2026-11-17: check a change there with a distributed solve3D run by hand.

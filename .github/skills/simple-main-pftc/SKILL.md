@@ -102,6 +102,12 @@ Silent ones first: nothing reports these.
   shift Gauss-Newton matrix is ~23x stiffer than the exact Hessian, on bgal 1.1-1.4x. Judge on a real solve3D.
 - Kernel speed or layout: `test=polar_matching_bench` (timings and identity checks, a dump of the
   production kernels' distance vectors for comparing builds).
+- A dense-table shift search divides, on bgal's cells at one thread on x86, into the all-rotation scans
+  (~41 %), the cost-and-gradient kernel (~39 %), the shift matrix (~14 %), the optimizer with its calls
+  (~4 %) and the rest (~2 %) (`polar_shift_search_host_cost_report.md`). The kernel's code generation
+  decides its last bits: even exact double copies of its operands changed 5 of 8,000 searches, so judge an
+  edit there on `polar_matching_bench suite=shsrch`'s six-thread record file
+  (`polar_matching_shsrch_t6.bin`), not the one-thread one alone.
 - A change in scores moves alignment: run `test=simulated_workflow`. Its map correlation is a
   robustness profile (1-2 misses in 20 runs is normal), so one run shows breakage, not improvement.
 
