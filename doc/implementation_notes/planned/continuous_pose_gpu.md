@@ -58,6 +58,19 @@ On the M2 Ultra, the final host changes passed the complete 1JXY workflow and al
 
 The Release builds with MLX enabled and with `--exclude-mlx` each passed all 15 fast suites in 19.36 s and 18.88 s respectively with the repository’s normal parallelism. The pristine CPU-only Debug build with bounds checks also passed all 15 suites. Its serial run took 224.68 s and triggered the 60 s budget warning. The required-device suite passed 198 assertions. In the two-state PCG phantom, `mlx=auto` selected Metal for both halves and both solve stages. The largest relative L2 map error across ten products was 1.8964e-6 against the frozen limit of 6e-6. In the CPU-only build the automatic route selected the CPU and reproduced every map exactly. The CPU-only `lib_reconstruction`, `rec3D_solve` and `rec3D_frac_update` entries all passed. The first library run lacked Ghostscript for its cFAR PNG checks. The rerun used a temporary Ghostscript installation.
 
+### First divergent LM step at gain 40
+
+On the M2 Ultra, SIMPLE `b706cd601` supplied the host LM and packed CPU calculator. The fused mlx-fortran toy at `f0c2ac2` supplied the Metal terms. Both runs used the same packed seed, odd half, slot 4, unit CTF and noiseless Euclidean observation. Iteration 1 is the first trial after the seed.
+
+| Seed / entry | First different decision | CPU | Metal |
+| --- | --- | --- | --- |
+| 9 / 12 | Iteration 10, accepted-step relative reduction (stop below 3e-5) | 3.0085824e-5, accept and continue | 2.9915713e-5, accept and stop |
+| 11 / 8 | Iteration 7, actual / predicted reduction (accept at 0.25 or above) | 0.2511713, accept and stop | 0.2496882, reject and increase damping |
+
+On seed 9 the first trial pose was identical. Its normalized loss differed by 3.93e-8, and the next trial poses differed by 4.28e-6° and 1.78e-7 px. Both lanes capped iterations 1 and 2 and made the same acceptance and damping decisions through iteration 9. At iteration 10 both steps were uncapped, damping was 0.256, and both acceptance ratios passed (CPU 0.257589, Metal 0.256130). The CPU then rejected trial 11 and accepted trial 12, reproducing the 0.6012° and 0.03413 px endpoint gap.
+
+Evaluating both losses at the **same** accepted and trial poses reproduced the split. On seed 9, Metal minus CPU loss was −1.326e-7 at the accepted pose and +2.914e-8 at the trial. Exchanging the loss and derivative sources in full solves confirmed that the decision followed the loss source in all four combinations on both seeds. These fixtures localize the discrepancy to the measured loss reduction at a decision threshold. The contribution of reference preparation, interpolation and summation to that loss difference remains open.
+
 ## Production phases and exits
 
 | Phase | Change and owner | Exit |
