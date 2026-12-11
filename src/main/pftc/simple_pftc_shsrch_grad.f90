@@ -21,7 +21,7 @@ integer,          parameter :: SHSRCH_SHIFT     = 1, SHSRCH_JOINT = 2, SHSRCH_JO
 ! reasons the quadratic grid step falls back to the L-BFGS-B alternations
 integer,          parameter :: FIT_EDGE           = 1, FIT_CURVATURE = 2, FIT_STEP = 3, FIT_LIMITS = 4, FIT_VALUE = 5, FIT_NREASONS = 5
 real(dp),         parameter :: FIT_MIN_CURV_RATIO    = 0.01d0   ! smallest accepted ratio of the Hessian's eigenvalues
-! the joint route's 'lm' stops (euclid): a step gaining less than this in the draw's log-probability (loss x prob_beta x T)
+! the joint and view routes' 'lm' stops (euclid): a step gaining less than this in the draw's log-probability (loss x prob_beta x T)
 real(dp),         parameter :: SHSRCH_JOINT_LOGP_TOL = 0.01d0
 ! the optimiser of each mode (R6, one per client); testers pass either to the constructors
 character(len=*), parameter :: SHSRCH_SOLVER         = 'lbfgsb' !< the shift mode (alternating and fixed angle)
@@ -1004,10 +1004,11 @@ contains
         ! 'lm': the curvature's shift-independent terms of this reference, once per solve
         if( trim(self%solver) == 'lm' .and. self%search_mode == SHSRCH_JOINT ) &
             &call self%b_ptr%pftc%load_ref_joint_curv_8(self%reference, self%particle)
-        ! 'lm', euclid: both relative stops (factr machine epsilons of |f|, the loss about 1) at the draw's resolution,
-        ! SHSRCH_JOINT_LOGP_TOL over prob_beta x T, at most a tenth of a material gain; GN's slow tail gains below it
+        ! 'lm', euclid, the joint and the view mode: both relative stops (factr machine epsilons of |f|, the loss about 1)
+        ! at the draw's resolution, SHSRCH_JOINT_LOGP_TOL over prob_beta x T, at most a tenth of a material gain; GN's
+        ! slow tail gains below it
         self%ospec%factr = self%factr0
-        if( trim(self%solver) == 'lm' .and. self%search_mode == SHSRCH_JOINT .and. .not. self%joint_cc )then
+        if( trim(self%solver) == 'lm' .and. .not. self%joint_cc )then
             rel_tol   = 0.1d0 * JOINT_IMPROVE_REL_TOL
             beta_temp = real(self%b_ptr%pftc%ptcl_posterior_temp(self%particle), dp)
             if( beta_temp > 0.d0 ) rel_tol = min(rel_tol, SHSRCH_JOINT_LOGP_TOL / beta_temp)

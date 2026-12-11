@@ -1083,7 +1083,11 @@ Gauss-Newton converges linearly here, and the default stop (a relative gain of
 2e-9) took 5-6 more accepted steps that gained below the draw's resolution: in
 a bgal solve3D a solve took 9-10 evaluations (3.0-3.5 with the stop), and the
 steps after the first accepted one moved the pose by 0.02-0.03 px and
-0.03-0.06 deg (medians). cc and the view mode keep the default stops. The
+0.03-0.06 deg (medians). The view mode's `'lm'` solve (`cont_view=lm`) takes
+the same stop since 2026-12-11: on bgal a view solve took about 15 evaluations
+at the default and 6-8 with the stop, at the same final resolution (measured
+with three seeds a state, before the one solve a state). cc keeps the default
+stops. The
 tables' L-BFGS-B shift searches keep theirs. Their first iteration (a gradient
 step, capped at unit length on the bounded problem) gains almost nothing, but
 scaling the cost so that it is a Newton step saved at most 0.8-1.5 evaluations
