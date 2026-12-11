@@ -161,7 +161,7 @@ about 2.3 µs per pair at one thread.
 
 ## What it would take in production
 
-Built on 2026-11-21 by [the probability-table scoring plan](../planned/prob_table_matrix_scoring.md) (its report
+Built on 2026-11-21 by [the probability-table scoring plan](prob_table_matrix_scoring.md) (its report
 beside it). The kernel lives in its own submodule, `simple_polarft_block.f90`, on a memo derived after
 `memoize_refs` rather than built inside it, and runs a product of fixed shape (16 particles by 32 references),
 because the bundled OpenBLAS changes an element's last bits with its column and the call's shape. Its draws are the

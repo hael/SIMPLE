@@ -1056,7 +1056,7 @@ Hans retired the PCG order prior after it failed in the loop. Its order weight a
 
 ## 2026-11-28 — the preconditioner comparison of the float32 run: closed, the preconditioner kept
 
-The run `f32_pcg` (`doc/implementation_notes/planned/float32_kernels_and_pcg_precond.md`, decision 9) asked
+The run `f32_pcg` (`doc/implementation_notes/completed/float32_kernels_and_pcg_precond.md`, decision 9) asked
 whether the sampling-density preconditioner slows the solve it preconditions, as one did in mlx-fortran (there
 its block's condition number was 1.3e6 against 122 without it, and its iterates after two and five iterations
 lay 0.68 and 0.36 from the exact solution against 0.31 and 0.19 without it). It compared three arms of

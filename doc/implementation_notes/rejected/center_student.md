@@ -362,7 +362,7 @@ Defaults taken without a question:
     particles by `map3dshift22d`; fully for c1, along z for Cn, off for other point groups, several states and the
     fractional update) is the existing operation that would put those labels in the map's centre-of-mass frame. A
     constant 3D offset of the origin projects to a different 2D offset in every view.
-  - `planned/pose_student_physical_raw_picks.md` owns the pose student's raw-pick route.
+  - `completed/pose_student_physical_raw_picks.md` owns the pose student's raw-pick route.
 - Import's and injection's centring defaults (setting the sentinel at import would widen R4's scope), solve2D's and
   solve3D's own centring, the stream, the picker, re-extraction (Joe's item) and `center_ptcls` itself. Replacing any
   of them is a later plan, once verdict 13 (f) is in.
@@ -714,5 +714,5 @@ then aligned over the disk as today, against today's route on raw picks.
 
 What stays open, outside this rejection: whether the class student's aligned shifts serve the pose student as well
 as solve2D's (the measurement's M2, not run), which matters for the stream (ruling R7 of
-`planned/pose_student_physical_raw_picks.md`).
+`completed/pose_student_physical_raw_picks.md`).
 

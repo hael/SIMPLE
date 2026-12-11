@@ -88,7 +88,7 @@ Each was missed by a check that met at least one rule of section 2 but not all.
 - **1 - cc from float32 sums of the cross term and the power.** The Gauss-Newton step was accurate to 2e-8, but
   the objective's absolute error of about 1e-8 broke finite-difference checks and LM acceptance near a clean
   optimum. The fix is the residual form. A gate on the step alone could not see it.
-  (`doc/implementation_notes/planned/cont_cc_residual_kernel.md`)
+  (`doc/implementation_notes/completed/cont_cc_residual_kernel.md`)
 - **Normalisation by float32-rounded scales** (the residual form's first version). This gave a coherent
   relative error along the model gradient, which the tangential Gauss-Newton matrix amplified. The fix is the
   exact ratios restored in double.

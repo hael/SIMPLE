@@ -1,6 +1,6 @@
 # select2D: interactive class-average selection with a GTK 3 window, written to the project
 
-Partly superseded, 2026-11-25, by `select2D_viewer.md`: decisions 2 and 4, the `mkdir=yes` of decision 3 and the
+Partly superseded, 2026-11-25, by [the viewer plan](../planned/select2D_viewer.md): decisions 2 and 4, the `mkdir=yes` of decision 3 and the
 executable, router and category of decision 1 are replaced (select2D runs in its own executable `simple_viewer`,
 writes nothing until Save selection, and saves a new project into `<n>_selection/` as `prg=selection` does, without
 `selection.txt`). The rest stands.
@@ -14,7 +14,7 @@ owner on 2026-11-24. Base:
 `b374f51b4` (clean tree). Supersedes: none. Owner: Dibyajyoti Maity. Depends on:
 - GTK 3 and gtk-fortran 3.24.49 in every build (`cmake/Dependencies.cmake`, static library only; validated: yes,
   builds on the Mac and on Oracle Linux 8 per the owner, 2026-11-24); revised 2026-11-30 by
-  `optional_gtk_build.md`: GTK is on by default and `USE_GTK=OFF` builds SIMPLE without it (no `simple_viewer`);
+  [the optional GTK build](../planned/optional_gtk_build.md): GTK is on by default and `USE_GTK=OFF` builds SIMPLE without it (no `simple_viewer`);
 - the platform test `simple_test_exec test=gtk` (`src/main/gtk/simple_gtk_tester.f90`; validated: yes on the
   Mac with a display);
 - `prg=selection oritype=cls2D` as the reference semantics of a class selection (validated: yes, in production).

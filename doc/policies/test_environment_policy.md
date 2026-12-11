@@ -160,7 +160,7 @@ entries: `cont_refine3D_bench` (the `refine=cont` benchmark on simulated 1JYX pa
 timings, work counts and pose errors, no thresholds; owner decision
 2026-10-19, `doc/implementation_notes/completed/cont_lm_acceleration.md`; `suite=calibration` and
 `suite=nu_planted` measure the mask-corrected iteration FSC against the truth and beyond a planted cutoff,
-`doc/implementation_notes/planned/envfsc_mask_corrected_fsc.md`),
+`doc/implementation_notes/completed/envfsc_mask_corrected_fsc.md`),
 `polar_matching_bench` (on synthetic polar data at production sizes: the
 layouts of the dense probability table's euclid scoring, production's cc
 scoring, and with `suite=shiftmap` the dense fill's joint in-plane screen and window shift
@@ -169,7 +169,7 @@ the same candidate pools of 16, 64, 80 and 256 references (thread-seconds of bot
 interleaved; the agreement at whole direction steps, the team identity and the
 refinement's outcome under either screen, each written with its bound from the plan
 and whether it passed to `polar_rows_check.tsv`, without failing the run;
-`doc/implementation_notes/planned/polar_shift_rows_and_patch.md`); with `suite=mlx`
+`doc/implementation_notes/completed/polar_shift_rows_and_patch.md`); with `suite=mlx`
 the polar calculator's device against the host on the dense rows (`polar_mlx_check.tsv`) and
 on the joint in-plane screen with the refinement's outcome under either form of it (`polar_mlx_joint_inpl_screen_check.tsv`),
 failing the run on any rule of `doc/policies/mlx_backend_policy.md`, section 6; timings and
@@ -188,7 +188,7 @@ overfits from about ten, their seconds, the engine's and the true relative
 residuals, the distance to a synthetic system's truth and one preconditioner
 application's seconds, the iterates written for comparing builds at the same
 iteration count (`suite=compare`) and the half pairs' FSC; no thresholds;
-`doc/implementation_notes/planned/float32_kernels_and_pcg_precond.md`,
+`doc/implementation_notes/completed/float32_kernels_and_pcg_precond.md`,
 decision 9),
 `pose_student_bench` (the pose student's HHCNN kernels on synthetic tensors:
 the forward and backward passes, the training step at one thread and at the

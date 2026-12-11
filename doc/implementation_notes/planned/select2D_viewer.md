@@ -2,7 +2,7 @@
 
 Status, 2026-11-25: approved by the owner; Phases 1-3 written, not yet built (Phase 0 and every exit run on the
 owner's Mac). Base: `2750c34ac` (clean tree). Supersedes:
-`select2D.md` decisions 2 and 4, the `mkdir=yes` part of decision 3, and the executable/router/category part of
+[select2D.md](../completed/select2D.md) decisions 2 and 4, the `mkdir=yes` part of decision 3, and the executable/router/category part of
 decision 1 (its banner says so in the same commit). Owner: Dibyajyoti Maity. Depends on:
 - `select2D` as committed in `2750c34ac` (built and run by the owner on the Mac, 2026-11-25; validated: yes);
 - `prg=selection oritype=cls2D` (`exec_selection`, `simple_commanders_project_core.f90`) as the reference
@@ -244,7 +244,7 @@ Stop and report when: a file outside the table needs an edit; 12(c) fails beyond
 | `src/main/ui/simple_ui.f90` | `get_executable_prg` (removed by decision 15); `list_viewer_prgs_in_ui` (decision 16) | 2 |
 | `src/main/simple_cmdline.f90` | the `simple_viewer` case of `parse` (`prg=` required since decision 15) | 2 |
 | `doc/implementation_notes/planned/select2D_viewer.md` | this plan, Progress | all |
-| `doc/implementation_notes/planned/select2D.md` | banner: superseded decisions | 3 |
+| `doc/implementation_notes/completed/select2D.md` | banner: superseded decisions | 3 |
 
 ## Progress
 

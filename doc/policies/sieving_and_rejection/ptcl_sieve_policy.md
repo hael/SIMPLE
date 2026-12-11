@@ -440,7 +440,7 @@ When changing `ptcl_sieve` behavior:
 code, file or sentinel with `ptcl_sieve`: its logic is `ptcl_sieve2`
 ([simple_ptcl_sieve2.f90](../../../src/main/sieve/simple_ptcl_sieve2.f90)), a controller of whole programs,
 behind the thin `commander_sieve_ptcls2`. Its decisions and their reasons are in
-[particle_sieving_2.md](../../implementation_notes/planned/particle_sieving_2.md); this section is the
+[particle_sieving_2.md](../../implementation_notes/completed/particle_sieving_2.md); this section is the
 living description.
 
 The run, in its execution directory:

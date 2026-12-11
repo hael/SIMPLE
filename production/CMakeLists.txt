@@ -380,7 +380,7 @@ if(BUILD_TESTS)
     COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=class_student nthr=8)
   # particle_sieving_2 (a seed solve2D, the CNN fixture's labels, the class student in batches, greedy rounds) on
   # the same particles cut into 20 stacks: its batches, rounds and accepted particles gated, its reads reported
-  # (planned/particle_sieving_2.md)
+  # (completed/particle_sieving_2.md)
   simple_add_test(particle_sieving_2_mini highlevel 1200 8 PROCESSORS 8
     COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=particle_sieving_2_mini nthr=8)
   # the multi-state fixture (its modes, its cache, the point groups of its truths). Its own entry by

@@ -25,7 +25,7 @@ Release 4 of SIMPLE is CPU-only by ruling, and the GPU port belongs to the next 
 - A loop form found in a toy became a SIMPLE plan and a run: the batch-threaded plane insertion
   (`batch_threaded_plane_insertion.md`, run `rec_slabs`).
 - Observations from the toys became a second SIMPLE plan and run: float32 partial sums and the preconditioner
-  comparison (`float32_kernels_and_pcg_precond.md`, run `f32_pcg`).
+  comparison ([float32_kernels_and_pcg_precond.md](../completed/float32_kernels_and_pcg_precond.md), run `f32_pcg`).
 - SIMPLE's own development changes classes the toys model, and the toys must follow.
 - What SIMPLE's runs find comes back: `f32_pcg` showed that one toy observation does not hold in SIMPLE and
   that the toys' CPU baselines plan their transforms differently from SIMPLE's production code.

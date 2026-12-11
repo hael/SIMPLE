@@ -69,7 +69,7 @@ Depends on:
 - the toy's device forms of the dense rows, of the screen as rows and of the patch
   (`mlxf_joint_search_report.md` there; validated: yes on synthetic particles on the M5's GPU, and their replays
   bit for bit on CUDA on the Blackwell card (the third visit); no on real data; no in SIMPLE);
-- `polar_shift_rows_and_patch.md` (run and committed as `de5630b5b`, 2026-12-07; validated: yes on bgal and the
+- [polar_shift_rows_and_patch.md](../completed/polar_shift_rows_and_patch.md) (run and committed as `de5630b5b`, 2026-12-07; validated: yes on bgal and the
   6vxx profile, the read on the M5 made): the rows are production's screen on the CPU route for both maps, and
   this plan's reference of the device's rows (decision 20); its patch was measured on the CPU and dropped;
 - construction errors of the library as statuses (mlx-fortran's rank 2u, `mlxf_checked_construction_report.md`;
@@ -107,7 +107,7 @@ the patch after the screen's read on real data (decision 3). This plan puts the 
 gives the calculator a device state, runs the dense rows and the screen of the map path on the GPU behind a key
 that is off by default, and brings the first real-data comparison of the two routes to the maintainer's read.
 
-Since those numbers, the CPU route itself screens by rows (`de5630b5b`, `polar_shift_rows_and_patch_report.md`):
+Since those numbers, the CPU route itself screens by rows (`de5630b5b`, [polar_shift_rows_and_patch_report.md](../completed/polar_shift_rows_and_patch_report.md)):
 on bgal a screened pair's thread-time fell from 94 to 102 µs to 32.7 µs, the dense fill takes 21 to 27 % fewer
 thread-seconds a particle and iteration, and of its thread-seconds the screen is now 14 % and the searches in the
 cells 47 % (32 % and 39 % before). The toy's gains above were against the maps on the host, so they overstate what

@@ -5,7 +5,7 @@ exits a-d met on the owner's Mac (ON -> OFF -> ON, second Progress entry); Phase
 Progress). Open: the Phase 2 owner-side exits (the nightly `Build_coarray` Linux leg and a plain
 `./compile_csbclust.sh` on the HPC box), both after the change is committed and pushed. Base: `36107a9b7`
 (one untracked file, `doc/implementation_notes/planned/cryosparc_particle_import.md`, not touched). Owner:
-Dibyajyoti Maity. Revises the 2026-11-24 ruling "GTK in every build" (`select2D.md`, context line 15, which
+Dibyajyoti Maity. Revises the 2026-11-24 ruling "GTK in every build" ([select2D.md](../completed/select2D.md), context line 15, which
 points here) into "GTK by default, with an opt-out".
 Nothing is compiled in the agent's sandbox: every build and run below is the owner's (Mac, gfortran 16; the
 HPC box when available).
@@ -189,7 +189,7 @@ Gates no ruling may waive: the ON fast gate and `test=gtk` PASS; the OFF build w
 | `doc/policies/test_environment_policy.md` | `gtk` platform row | 2 |
 | `.github/skills/simple-main-commanders/SKILL.md` | `viewer/` line, only if approved | 2 |
 | `doc/implementation_notes/planned/optional_gtk_build.md` | this plan, Progress | 0-2 |
-| `doc/implementation_notes/planned/select2D.md` | pointer from its "GTK in every build" dependency to this plan (added on the owner's go-ahead) | 2 |
+| `doc/implementation_notes/completed/select2D.md` | pointer from its "GTK in every build" dependency to this plan (added on the owner's go-ahead) | 2 |
 
 ## Progress
 

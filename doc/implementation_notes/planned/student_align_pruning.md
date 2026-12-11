@@ -4,7 +4,7 @@ Status, 2026-11-18: planned, to run on the dell under arun (run `align_prune`). 
 tree's per-thread feature buffers (pinned at launch; byte-identical to the base, checked by hand 2026-11-18).
 Supersedes: none. Depends on: the class student on raw picks with the alignment over its candidate list (validated:
 yes, `completed/class_student_raw_picks.md`); the pose student's alignment over the cone at the 2D shifts (validated:
-yes, ruling R7 of `planned/pose_student_physical_raw_picks.md`).
+yes, ruling R7 of `completed/pose_student_physical_raw_picks.md`).
 
 ## In one paragraph
 
@@ -19,7 +19,7 @@ unseen maps, and adopts the smallest that loses nothing.
 
 ## 1. Why
 
-- The costs above (`completed/class_student_raw_picks_report.md`; `planned/pose_student_physical_raw_picks_report.md`).
+- The costs above (`completed/class_student_raw_picks_report.md`; `completed/pose_student_physical_raw_picks_report.md`).
   Most pose cones reach the 64-direction cap (44 to 100% of particles on the real sets), so the pose student aligns
   against up to 128 references per particle.
 - Pruning ranks candidates by their score at the stored shift. For the pose student under R7 the stored shift is the 2D

@@ -3,7 +3,7 @@
 Status, 2026-11-18: **stopped by Hans after Phase 0 and the first seed of M1; the center student rejected**
 (`rejected/center_student.md`). Run `center_ceiling` on the dell. Base: `a26f57437`. Supersedes: none. Decides the fate of `rejected/center_student.md` (not launched). Depends on: the class
 student on raw picks with the alignment over its shortlist (validated: yes, `completed/class_student_raw_picks.md`);
-the pose student's centring policy (validated: yes, ruling R7 of `planned/pose_student_physical_raw_picks.md`, adopted
+the pose student's centring policy (validated: yes, ruling R7 of `completed/pose_student_physical_raw_picks.md`, adopted
 in `a26f57437`); `validate_class_student`'s read at the reference's shifts (validated: yes).
 
 ## In one paragraph

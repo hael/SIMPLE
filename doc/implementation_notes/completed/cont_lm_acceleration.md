@@ -1501,7 +1501,7 @@ slower on beta-gal (stage 6 record), so it was not adopted.
 the gather note rejects lower precision. Single-precision per-pixel products
 with double accumulation are possible, but they change LM decisions at the
 margin. They are not planned. (Reopened 2026-11-28 for `objfun=euclid` by
-decision 2 of `../planned/float32_kernels_and_pcg_precond.md`; the
+decision 2 of `float32_kernels_and_pcg_precond.md`; the
 correlation objective stays as written here.)
 
 ## 5. Counters (stage 1)

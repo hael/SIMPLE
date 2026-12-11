@@ -509,7 +509,7 @@ contains
             &'<system>_it<k>.mrc and each synthetic system''s truth as <system>_truth.mrc. '//&
             &'A measurement with no thresholds and no CTest entry: rows are appended to ./rec3D_precond_bench.tsv, the '//&
             &'half pairs'' FSC to ./rec_precond_fsc.tsv and the comparisons to ./rec_precond_compare.tsv '//&
-            &'(doc/implementation_notes/planned/float32_kernels_and_pcg_precond.md, decision 9)',&
+            &'(doc/implementation_notes/completed/float32_kernels_and_pcg_precond.md, decision 9)',&
             &'simple_test_exec',& ! executable
             &.false., display_name='PCG Preconditioner Benchmark') ! requires sp_project
         call rec3D_precond_bench%add_input(UI_PARM, 'suite', 'str', 'Suite', &

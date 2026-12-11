@@ -165,7 +165,7 @@ temperature or beyond the bound (`<fname>_rows_header.txt` records the audit).
 The physical teacher replaced the search's tempered rows (`prob_beta` times T):
 with the alignment over the cone, its unseen maps were as good on every set
 measured and finer on one (streptavidin), the maps being the judge
-(`doc/implementation_notes/planned/pose_student_physical_raw_picks.md`,
+(`doc/implementation_notes/completed/pose_student_physical_raw_picks.md`,
 Phase 3).
 
 **The loss** is the cross-entropy against those soft rows, minimised with Adam
@@ -245,7 +245,7 @@ unseen particles' 2D shifts come from the class student's own alignment after
 its prediction. Predicting on raw picks (no 2D shift) was measured and not
 adopted: its unseen map was coarser than the centred route's on streptavidin,
 while the policy's was as good or finer on every set
-(`doc/implementation_notes/planned/pose_student_physical_raw_picks.md`,
+(`doc/implementation_notes/completed/pose_student_physical_raw_picks.md`,
 Phase 4).
 
 **The alignment after prediction.** Given the map (`vol1`), `predict_poses`
@@ -262,7 +262,7 @@ shift plus its increment, with the dynamic centring's state of the next
 search (`shsig`, `shincr`). Aligning over the mode's mirror pair alone (S1)
 costs a fiftieth to a seventieth as much but agrees with the reference far less
 often, on every set measured
-(`doc/implementation_notes/planned/pose_student_physical_raw_picks.md`,
+(`doc/implementation_notes/completed/pose_student_physical_raw_picks.md`,
 Phase 2); it was removed. The particles are prepared as the search
 prepares one whose shift is not yet refined (the box's mask). The map is never re-centred
 (`center=no`, learn's setting: re-centring would move every particle's
