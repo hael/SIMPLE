@@ -1076,7 +1076,7 @@ snapshot itself is taken before the average rewrites the volumes, because the
 reference-set record it validates stores their content digests.
 
 Final outputs use the `rec_final_stateSS` stem. A particle final (solve3D,
-refine3D_auto/local, refine3D_states, classify3D_refs) delivers the set of
+refine3D_auto, refine3D_states, classify3D_refs) delivers the set of
 [final_delivery_policy.md](final_delivery_policy.md), section 6. A class-average final
 (solve3D_cavgs) delivers `rec_final_stateSS.mrc`, `_raw_lp` (the state FSC resolution
 when available, otherwise the planned final cutoff), `_support.txt`, the half maps

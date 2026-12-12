@@ -109,7 +109,7 @@ partial, which is a zero contribution.
 
 `simple_commanders_refine3D.f90` owns the base command entry point and the
 shared iteration loop. It should stay thin. The module also hosts the commanders
-of `refine3D_auto`, `refine3D_local`, `refine3D_states`, `refine3D_states_cavgs`
+of `refine3D_auto`, `refine3D_states`, `refine3D_states_cavgs`
 and `classify3D_refs`.
 
 `simple_refine3D_strategy.f90` owns:
@@ -292,7 +292,7 @@ subsequent reconstruction uses the newly recorded labels without reassigning the
 ### 5.1 Sigma2 bootstrap contract
 
 Euclidean particle matching can opt into `sigma2_anneal=yes` (default `yes` in
-solve3D, refine3D_auto, refine3D_local and refine3D_states; `no` in refine3D, where
+solve3D, refine3D_auto and refine3D_states; `no` in refine3D, where
 the key is internal). The refinement owner saves or verifies the smoothed anchor,
 interpolates `sigma2_weight_start` to `sigma2_weight_end`, and passes the current
 `sigma2_weight` to workers. Negative weights blend the white ceiling into the
@@ -305,7 +305,7 @@ run.
 - A standalone ramp (no `sigma2_weight_end` on the command line) starts at -1
   unless given and reaches 1 at `minits` (the budget's end without `minits`);
   convergence cannot end it before then.
-- refine3D_auto and refine3D_local smooth the committed spectra the run starts
+- all refine3D_auto modes smooth the committed spectra the run starts
   from into the anchor (the fresh bootstrap of auto; the staged model noise of
   local, or the bootstrap when none is staged) and run a standalone ramp from
   0: model noise by `minits` (3, or `maxits` when given). The registration pass
@@ -655,7 +655,7 @@ dense (`process_particle_with_map`) and neighbourhood (`refine_best_neighbors`) 
   prior on the pose's increment at the physical temperature);
 - the sentinel is set by both refine3D masters at a run's first iteration
   (`start_shift_state`), except in a search about the stored poses
-  (`prob_neigh_mode=geom`: `refine3D_local refine=prob_neigh`, `refine3D_states
+  (`prob_neigh_mode=geom`: `refine3D_auto prob_neigh_mode=geom`, `refine3D_states
   pose_policy=local`, the pose student's cones) or under `keep_centring=yes`
   (`refine3D_auto` on a native project, 2026-11-16), which keeps the state the
   workflow before left (2026-11-11). Its never-centred particles keep the sentinel
@@ -1176,7 +1176,7 @@ OpenBLAS on arm64). The per-thread work of the block kernel
 (`matcher_block_kernel_bytes`) is counted by the matcher when the dense table
 or the `state` mode runs. A persistent bin-major copy of every reference
 beside `ft_ref`/`ft_ref2` (2026-11-21 to 2026-11-25) cost 32 bytes per shell,
-bin and reference in every part: 6.6 GiB at refine3D_auto's 20,000
+bin and reference in every part: 6.6 GiB at the former 20,000
 directions.
 
 The per-pair kernels keep every other caller: `gen_posterior_val` the members
@@ -1411,7 +1411,7 @@ spacing. The solver also needs a padded B-spline reference for each state and ha
   particle with no evaluated solution keeps its incoming pose.
 - **Workflows.** Particle `refine3D_states` maps `pose_policy=local` to
   `geom` and `global` to `state`. Particle `solve3D` forwards the solver
-  on eligible neighborhood stages from stage 6. The `refine3D_local` sweep
+  on eligible neighborhood stages from stage 6. The `refine3D_auto` sweep
   refines each state as its own single-state child. Particle search rejects
   `cont_view` with `objfun=cc`, a refinement other than `prob_neigh`, or a
   stochastic neighborhood mode. Outside these particle workflows other
@@ -1613,10 +1613,10 @@ internal name of the continuous followup pass and is refused on the command line
 Tests: `unit_cart_align3D` (`cart calculator`, `pose optimizer`,
 `pose strategy`, `pose statistics`), `lib_cart_align3D` (1 000 simulated 1JYX
 particles through `strategy3D_cont`), and the high-level gate
-`cont_refine3D_1jxy` (shared memory, distributed, `refine3D_local`, auto and the continuous pass),
+`cont_refine3D_1jxy` (shared memory, distributed, `refine3D_auto refine=cont`, auto and the continuous pass),
 all gated on the simulation's ground-truth orientations.
 
-`refine3D_local` is the single-state continuous continuation command. It uses
+`refine3D_auto refine=cont` is the single-state continuous continuation command. It uses
 this `refine=cont` engine; see [refine3D_local_policy.md](refine3D_local_policy.md).
 
 ### Per-state M-estimation
@@ -1719,7 +1719,7 @@ A state sweep folds them back into a copy of the parent (below).
 
 ### State sweep
 
-`refine3D_auto` and `refine3D_local` without `state=` refine a project with more
+All three `refine3D_auto` modes without `state=` refine a project with more
 than one state to refine one state at a time, and merge the results into one
 project (`run_refine3D_state_sweep`, `simple_commanders_refine3D.f90`). The
 sweep adds no scientific behaviour: each state is the ordinary `state=X` run
@@ -1805,7 +1805,7 @@ leaves its copy (labelled by `flex_pca` in a flex-initialized sweep) and the chi
 directories, and is rerun from the input, `flex_pca` included; there is no resume. A rebound child work project is no longer a
 continuation source: continuation is from the merged parent.
 
-**Continuation.** The merged parent is a valid source for `refine3D_local`,
+**Continuation.** The merged parent is a valid source for `refine3D_auto refine=cont`,
 with `state=X` or as a sweep. With default settings a local run rebuilds its
 derived products from the half maps rather than staging them. The final
 reconstruction records its map with `filt_mode=none`, so its
@@ -1990,7 +1990,7 @@ records only the refine3D-side integration contract:
   under ML the replay's window too), under `automsk=nu` the previous iteration's NU envelope verified
   through the reference set of `vol<state>`. The corrected curve is written, certified (`sphere_pcg_v3`
   names its `mask`), used as the ML prior and for `res0143s`, matching and the report; cFAR stays the
-  spherical pair's. The certificate's convention must match the run's at `refine3D_local` staging,
+  spherical pair's. The certificate's convention must match the run's at `refine3D_auto refine=cont` staging,
   distributed continuation and the spherical startup (which also takes its own direct seed). The startup
   child runs with `envfsc=no`. A particle final ignores `envfsc`.
 - **Solve support.** `automsk=density` uses the conservative density

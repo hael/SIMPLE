@@ -1,5 +1,9 @@
 # One Levenberg-Marquardt for the library
 
+The `refine3D_local` commands below describe the recorded build. In the current
+application, Cartesian continuation uses `refine3D_auto refine=cont` and
+polar LM on saved half-maps uses `refine3D_auto prob_neigh_mode=geom`.
+
 Status, 2026-11-18: Phases 0-4 done (run `lm_optimizer`; report `lm_optimizer_report.md`). The polar joint mode and
 `quality_logistic` default to `'lm'`; the real-data reads (R8: Cyril, Hans) are open, so the note stays in `planned/` (R5).
 Planned 2026-11-17; revised the same day to one engine for every LM, then after the design

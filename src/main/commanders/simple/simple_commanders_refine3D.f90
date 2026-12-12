@@ -8,7 +8,7 @@ use simple_external_reference_pose_initialization, only: initialize_poses_agains
 use simple_gui_communicator,                       only: gui_communicator
 implicit none
 private :: exec_refine3D_workflow, prepare_refine3D_state_work_project, refine3D_sweep_states, run_refine3D_state_sweep
-private :: weight_set_member_states
+private :: require_refine3D_value, weight_set_member_states
 private :: configure_refine3D_sampling, configure_refine3D_grid, seed_refine3D_auto_nonuniform_lpset
 #include "simple_local_flags.inc"
 
@@ -16,11 +16,6 @@ type, extends(commander_base) :: commander_refine3D_auto
   contains
     procedure :: execute      => exec_refine3D_auto
 end type commander_refine3D_auto
-
-type, extends(commander_base) :: commander_refine3D_local
-  contains
-    procedure :: execute      => exec_refine3D_local
-end type commander_refine3D_local
 
 type, extends(commander_base) :: commander_refine3D_states
   contains
@@ -53,31 +48,43 @@ contains
         class(commander_refine3D_auto), intent(inout) :: self
         class(cmdline),                 intent(inout) :: cline
         integer, allocatable :: states(:)
-        type(string) :: projfile
-        logical      :: l_flex_init
-        if( .not. cline%defined('autoscale')   ) call cline%set('autoscale', 'yes')
+        type(string) :: projfile, refine, neighborhood
+        logical      :: l_flex_init, l_local
+        if( .not. cline%defined('refine') ) call cline%set('refine', 'prob_neigh')
+        refine = cline%get_carg('refine')
+        call require_refine3D_value(cline, 'pose_cont', 'no')
+        select case(refine%to_char())
+            case('prob_neigh')
+                call require_refine3D_value(cline, 'cont_view', 'lm')
+                call require_refine3D_value(cline, 'cont_prior', 'none')
+                if( .not. cline%defined('cont_view') ) call cline%set('cont_view', 'lm')
+                if( .not. cline%defined('prob_neigh_mode') ) call cline%set('prob_neigh_mode', 'state')
+                neighborhood = cline%get_carg('prob_neigh_mode')
+                select case(neighborhood%to_char())
+                    case('state')
+                        l_local = .false.
+                    case('geom')
+                        l_local = .true.
+                    case DEFAULT
+                        THROW_HARD('refine3D_auto supports prob_neigh_mode=state|geom')
+                end select
+            case('cont')
+                l_local = .true.
+                call require_refine3D_value(cline, 'cont_view', 'no')
+                if( cline%defined('prob_neigh_mode') ) THROW_HARD('prob_neigh_mode requires refine=prob_neigh')
+                if( cline%defined('nspace') .or. cline%defined('nspace_sub') ) THROW_HARD('refine=cont uses no projection grid')
+            case DEFAULT
+                THROW_HARD('refine3D_auto supports refine=prob_neigh|cont')
+        end select
+        if( l_local .and. .not. cline%defined('autoscale') ) call cline%set('autoscale', 'no')
+        if( .not. cline%defined('autoscale') ) call cline%set('autoscale', 'yes')
         call refine3D_sweep_states(cline, states, projfile, l_flex_init)
         if( l_flex_init .or. size(states) > 1 )then
-            call run_refine3D_state_sweep(cline, .false., states, projfile, l_flex_init)
+            call run_refine3D_state_sweep(cline, l_local, states, projfile, l_flex_init)
         else
-            call exec_refine3D_workflow(cline, .false.)
+            call exec_refine3D_workflow(cline, l_local)
         endif
     end subroutine exec_refine3D_auto
-
-    subroutine exec_refine3D_local( self, cline )
-        class(commander_refine3D_local), intent(inout) :: self
-        class(cmdline),                  intent(inout) :: cline
-        integer, allocatable :: states(:)
-        type(string) :: projfile
-        logical      :: l_flex_init
-        if( .not. cline%defined('autoscale')   ) call cline%set('autoscale', 'no')
-        call refine3D_sweep_states(cline, states, projfile, l_flex_init)
-        if( l_flex_init .or. size(states) > 1 )then
-            call run_refine3D_state_sweep(cline, .true., states, projfile, l_flex_init)
-        else
-            call exec_refine3D_workflow(cline, .true.)
-        endif
-    end subroutine exec_refine3D_local
 
     ! The states a state sweep refines, ascending, when the command gives no state= and the project has more than
     ! one to refine: every positive ptcl3D label with particles, or with m_estimator=flex every state of the weight
@@ -209,10 +216,6 @@ contains
         integer                         :: nstates, nparent, nnohalf, k, i, s, funit, status, box
         label = 'REFINE3D_AUTO'
         prg   = 'refine3D_auto'
-        if( l_local )then
-            label = 'REFINE3D_LOCAL'
-            prg   = 'refine3D_local'
-        endif
         if( cline%defined('vol1') ) THROW_HARD(trim(label)//' state sweep: vol1 is one state''s map; give state=')
         if( cline%defined('mkdir') )then
             if( cline%get_carg('mkdir') /= 'yes' ) THROW_HARD(trim(label)//' a state sweep runs in its own directory: mkdir=yes')
@@ -404,6 +407,7 @@ contains
         use simple_error,                        only: simple_exception
         class(cmdline), intent(inout) :: cline
         logical,        intent(in)    :: l_local
+        character(len=*),  parameter   :: workflow_label = 'REFINE3D_AUTO'
         class(parameters), allocatable :: params
         class(sp_project), allocatable :: spproj
         class(cmdline),    allocatable :: cline_boot
@@ -412,108 +416,44 @@ contains
         type(commander_rec3D)              :: xrec3D
         type(commander_calc_pspec)         :: xcalc_pspec
         type(gui_communicator)             :: gui_comm
-        type(string)                       :: pose_cont_arg, refine_arg, init_vol, pose_init_refs(1), pose_init_checkpoint(1)
+        type(string)                       :: init_vol, pose_init_refs(1), pose_init_checkpoint(1)
         integer                            :: maxits_user, nactive
-        logical                            :: l_followup, l_have_init_vol, l_external_input, l_maxits_defined
-        logical                            :: l_local_polar, l_local_view, l_automsk_default, l_nu_filt
+        logical                            :: l_have_init_vol, l_external_input, l_maxits_defined
+        logical                            :: l_automsk_default, l_nu_filt
         integer                            :: box_crop
         real                               :: smpd_crop
-        character(len=14)                  :: workflow_label
 
-        workflow_label = 'REFINE3D_AUTO'
-        if( l_local ) workflow_label = 'REFINE3D_LOCAL'
         l_external_input = cline%defined('vol1')
         l_maxits_defined = cline%defined('maxits')
-        l_followup      = .false.
-        l_local_polar = .false.
+        if( l_local .or. .not. l_external_input )then
+            if( .not. cline%defined('regpass') ) call cline%set('regpass', 'no')
+        endif
         if( l_local )then
-            call cline%set('prg', 'refine3D_local')
-            if( cline%defined('pose_cont') ) THROW_HARD('refine3D_local selects its search with refine; remove pose_cont')
-            ! the local search: continuous (cont) or polar within the same angular bound (prob_neigh, geom)
-            if( cline%defined('refine') )then
-                refine_arg = cline%get_carg('refine')
-                select case(refine_arg%to_char())
-                    case('cont')
-                    case('prob_neigh')
-                        l_local_polar = .true.
-                    case DEFAULT
-                        THROW_HARD('refine3D_local supports refine=cont|prob_neigh')
-                end select
-            endif
-            if( l_local_polar )then
-                if( cline%defined('cont_prior') )then
-                    if( cline%get_carg('cont_prior') /= 'none' ) &
-                        THROW_HARD('Cartesian priors require refine3D_local refine=cont')
-                endif
-                l_local_view = .false.
-                if( cline%defined('cont_view') ) l_local_view = cline%get_carg('cont_view') /= 'no'
-                if( .not. cline%defined('prob_neigh_mode') ) call cline%set('prob_neigh_mode', 'geom')
-                if( cline%get_carg('prob_neigh_mode') /= 'geom' )then
-                    if( .not. l_local_view .or. cline%get_carg('prob_neigh_mode') /= 'state' ) &
-                        THROW_HARD('refine3D_local requires geom, or state with cont_view active')
-                endif
-                ! The parameter phase resolves the continuous bank and validates any explicit subspace.
-                if( .not. l_local_view )then
-                    if( .not. cline%defined('nspace')     ) call cline%set('nspace', 20000)
-                    if( .not. cline%defined('nspace_sub') ) call cline%set('nspace_sub', 500)
-                endif
-                ! the particles come centred (solve3D, a student's registration): a narrow shift prior, so a particle
-                ! without a width searches a disk of 9 A, not 30, and the centred ones keep their window
-                if( .not. cline%defined('shift_sigma') ) call cline%set('shift_sigma', 3.)
-            else
-                if( cline%defined('nspace') .or. cline%defined('nspace_sub') ) &
-                    THROW_HARD('refine3D_local refine=cont uses no projection grid; remove nspace and nspace_sub')
-                if( cline%defined('prob_neigh_mode') ) THROW_HARD('prob_neigh_mode applies to refine3D_local refine=prob_neigh')
-                if( cline%defined('cont_view') )then
-                    if( cline%get_carg('cont_view') /= 'no' ) THROW_HARD('cont_view requires refine3D_local refine=prob_neigh')
-                endif
-            endif
-            call require_refine3D_local_value(cline, 'ref_pose_init', 'none')
-            call require_refine3D_local_value(cline, 'regpass', 'no')
-            call require_refine3D_local_value(cline, 'objfun', 'euclid')
-            call require_refine3D_local_value(cline, 'ml_reg', 'yes')
-            call require_refine3D_local_value(cline, 'center', 'no')
-            call require_refine3D_local_value(cline, 'combine_eo', 'no')
-            if( cline%defined('lp') ) THROW_HARD('refine3D_local requires half-specific references; use lpstop instead of lp')
+            if( cline%get_carg('refine') == 'prob_neigh' .and. .not. cline%defined('shift_sigma') ) call cline%set('shift_sigma', 3.)
+            call require_refine3D_value(cline, 'ref_pose_init', 'none')
+            call require_refine3D_value(cline, 'regpass', 'no')
+            call require_refine3D_value(cline, 'objfun', 'euclid')
+            call require_refine3D_value(cline, 'ml_reg', 'yes')
+            call require_refine3D_value(cline, 'center', 'no')
+            call require_refine3D_value(cline, 'combine_eo', 'no')
+            if( cline%defined('lp') ) THROW_HARD('refine3D_auto local refinement requires half-specific references; use lpstop instead of lp')
             if( cline%defined('filt_mode') )then
                 if( cline%get_carg('filt_mode') == 'nonuniform_lpset' ) &
-                    THROW_HARD('refine3D_local does not support filt_mode=nonuniform_lpset')
+                    THROW_HARD('local refinement does not support filt_mode=nonuniform_lpset')
             endif
             if( cline%defined('nstates') )then
-                if( cline%get_iarg('nstates') /= 1 ) THROW_HARD('refine3D_local refines one state; use state=X')
+                if( cline%get_iarg('nstates') /= 1 ) THROW_HARD('refine3D_auto refines one state; use state=X')
             endif
-            if( cline%defined('trail_seed') ) THROW_HARD('trail_seed is reserved for refine3D_local')
-            call cline%set('regpass', 'no')
-        else
-            if( cline%defined('refine') ) THROW_HARD('The workflow derives refine; remove the refine argument')
-            if( .not. cline%defined('pose_cont') ) call cline%set('pose_cont', 'no')
-            pose_cont_arg = cline%get_carg('pose_cont')
-            select case(pose_cont_arg%to_char())
-                case('no')
-                case('yes')
-                    l_followup = .true.
-                case('only')
-                    THROW_HARD('pose_cont=only is retired; use prg=refine3D_local without pose_cont')
-                case DEFAULT
-                    THROW_HARD('refine3D_auto supports pose_cont=no|yes')
-            end select
-            if( .not. l_external_input )then
-                ! a native project: the stored poses and the centring the workflow before left (solve3D) are trusted,
-                ! so no global registration pass, the narrow shift prior of refine3D_local and the widths kept
-                if( .not. cline%defined('regpass')       ) call cline%set('regpass',       'no')
-                if( .not. cline%defined('shift_sigma')   ) call cline%set('shift_sigma',     3.)
-                if( .not. cline%defined('keep_centring') ) call cline%set('keep_centring', 'yes')
-            endif
+            if( cline%defined('trail_seed') ) THROW_HARD('trail_seed is reserved for local continuation')
+        else if( .not. l_external_input )then
+            ! Start from the project's poses and retain its per-particle centring widths.
+            if( .not. cline%defined('shift_sigma')   ) call cline%set('shift_sigma',     3.)
+            if( .not. cline%defined('keep_centring') ) call cline%set('keep_centring', 'yes')
         endif
 
         ! Set workflow defaults before the single typed parameter construction.
         call cline%set('balance',       'none') ! global lowest-updatecnt sampling, no sampling units
         call cline%set('trail_rec',      'yes') ! trailing average 3D reconstruction
-        if( l_local .and. .not. l_local_polar )then
-            call cline%set('refine',        'cont') ! continuous Cartesian refinement of the stored poses
-        else
-            call cline%set('refine',  'prob_neigh') ! probabilistic neighborhood 3D refinement
-        endif
         call cline%set('ml_reg',         'yes') ! ML regularization is on
         call cline%set('overlap',         0.99) ! discrete convergence if overlap > 99%
         call cline%set('nstates',            1) ! only single-state refinement is supported
@@ -556,9 +496,6 @@ contains
         call controller%preflight(cline)
         allocate(params, spproj, cline_boot)
         call params%new(cline)
-        ! pose_cont is this workflow's switch; children receive the derived refine mode.
-        call cline%delete('pose_cont')
-
         ! Run state selection before this workflow's GUI communicator starts.
         ! The selection child must own the process communicator while it runs.
         if( cline%defined('state') )then
@@ -573,7 +510,7 @@ contains
         ! Check stored poses before any startup particle work.
         if( l_local ) call check_cont_seeds(spproj%os_ptcl3D)
         call configure_refine3D_sampling(params, cline, spproj, workflow_label, l_maxits_defined)
-        call configure_refine3D_grid(params, cline, l_local, box_crop, smpd_crop)
+        call configure_refine3D_grid(params, cline, box_crop, smpd_crop)
         call controller%prepare_startup(params, cline, spproj, init_vol, l_have_init_vol, box_crop, smpd_crop)
         call gui_comm%new(params)
 
@@ -598,6 +535,7 @@ contains
             call cline_boot%set('which_iter', 1)
             call xcalc_pspec%execute(cline_boot)
             cline_boot = cline
+            call strip_refine3D_search_only_args(cline_boot)
             call cline_boot%set('sphere_fsc','yes')
             call cline_boot%set('prg', 'reconstruct3D')
             call cline_boot%delete('trail_rec')
@@ -622,19 +560,6 @@ contains
         ! Global registration against the masked startup references.
         call run_refine3D_registration_pass(params, cline, xrefine3D, workflow_label, box_crop, smpd_crop)
         call cline%set('prg',                   'refine3D')
-        if( l_local .and. .not. l_local_polar )then
-            ! Continuous Cartesian refinement: no projection grid.
-            call cline%set('refine',              'cont')
-        else if( l_local_polar )then
-            ! Polar search of the directions within athres_cont of each stored pose (geom).
-            call cline%set('refine',        'prob_neigh')
-        else
-            ! Neighbourhood refinement uses the main direction set.
-            call cline%set('refine',        'prob_neigh')
-            if( .not. cline%defined('nspace')     ) call cline%set('nspace',     20000)
-            if( .not. cline%defined('nspace_sub') ) call cline%set('nspace_sub', 500)
-            if( l_followup ) call cline%set('pose_cont', 'yes')
-        endif
         call cline%set('maxits',             params%maxits)
         ! scoring-noise annealing: from the smoothed spectra the run starts from to model noise by minits
         if( params%sigma2_anneal == 'yes' )then
@@ -657,14 +582,13 @@ contains
         call gui_comm%kill()
     end subroutine exec_refine3D_workflow
 
-    subroutine configure_refine3D_grid( params, cline, l_local, box_crop, smpd_crop )
+    subroutine configure_refine3D_grid( params, cline, box_crop, smpd_crop )
         use simple_magic_boxes, only: autoscale
         use simple_parameters,  only: parameters
         use simple_cmdline,     only: cmdline
         use simple_defs_conv,   only: AHELIX_WIDTH
         class(parameters), intent(in)    :: params
         class(cmdline),    intent(inout) :: cline
-        logical,           intent(in)    :: l_local
         integer,           intent(out)   :: box_crop
         real,              intent(out)   :: smpd_crop
         logical, parameter :: DEBUG  = .true.
@@ -689,7 +613,7 @@ contains
             l_autoscale = box_crop < params%box
         endif
         trslim = min(8., max(2., AHELIX_WIDTH / smpd_crop))
-        if( l_local .and. cline%defined('trs') ) trslim = params%trs
+        if( cline%defined('trs') ) trslim = params%trs
         if( DEBUG )then
             print *, 'smpd_target: ', smpd_target
             print *, 'box:         ', params%box
@@ -739,7 +663,7 @@ contains
         real                      :: vol_smpd
         character(len=STDLEN)     :: msg
         integer                   :: state, nparent, nwork, i, funit, vol_box, fsc_box, nstates_out
-        logical                   :: l_vol, l_fsc
+        logical                   :: l_vol, l_fsc, l_rename_work
         state = params%state
         if( state < 1 ) THROW_HARD(workflow_label//' state= must be at least 1')
         ! the copy and its single-state set live in this run's own directory, beside a copy of the parent
@@ -755,8 +679,11 @@ contains
         nparent = parent%os_ptcl3D%get_noris()
         if( nparent < 1 .or. parent%is_virgin_field('ptcl3D') ) &
             &THROW_HARD(workflow_label//' state= requires existing ptcl3D orientations')
-        if( file_exists(work_projfile) ) call del_file(work_projfile)
-        call simple_copy_file(src_projfile, work_projfile)
+        ! A continuation may already carry the state work project's name in its new directory.
+        l_rename_work = basename(src_projfile) /= work_projfile
+        if( l_rename_work )then
+            call simple_copy_file(src_projfile, work_projfile)
+        endif
         call cline_sel%set('prg',      'selection')
         call cline_sel%set('projfile', work_projfile)
         call cline_sel%set('projname', work_projname)
@@ -814,7 +741,7 @@ contains
         endif
         ! the run continues on the copy, whose only state is 1; this directory's copy of the parent goes,
         ! so that the work project is the run directory's only project
-        call del_file(src_projfile)
+        if( l_rename_work ) call del_file(src_projfile)
         call cline%set('projfile', work_projfile)
         call cline%set('projname', work_projname)
         params%projfile = simple_abspath(work_projfile)
@@ -939,13 +866,13 @@ contains
         call fsc_fname%kill
     end subroutine seed_refine3D_auto_nonuniform_lpset
 
-    subroutine require_refine3D_local_value( cline, key, expected )
+    subroutine require_refine3D_value( cline, key, expected )
         use simple_error, only: simple_exception
         class(cmdline),   intent(in) :: cline
         character(len=*), intent(in) :: key, expected
         if( .not. cline%defined(key) ) return
-        if( cline%get_carg(key) /= expected ) THROW_HARD('refine3D_local requires '//key//'='//expected)
-    end subroutine require_refine3D_local_value
+        if( cline%get_carg(key) /= expected ) THROW_HARD('refine3D_auto requires '//key//'='//expected)
+    end subroutine require_refine3D_value
 
     ! One global greedy pass over every particle, banded by the startup FSC via lpstop.
     ! Keep the incumbent pose; log direction/shift reassignment fractions.
@@ -963,7 +890,7 @@ contains
         use simple_sp_project,      only: sp_project
         use simple_cmdline,         only: cmdline
         use simple_commander_base,  only: commander_base
-        use simple_defs,            only: TINY, logfhandle
+        use simple_defs,            only: TINY, logfhandle, CONT_VIEW_NSPACE
         use simple_error,           only: simple_exception
         use simple_default_clines,  only: strip_sigma2_anneal_args
         class(parameters),     intent(in)    :: params
@@ -972,8 +899,7 @@ contains
         character(len=*),      intent(in)    :: workflow_label
         integer,               intent(in)    :: box
         real,                  intent(in)    :: smpd
-        integer, parameter   :: REGPASS_NSPACE = 5000
-        real,    allocatable :: fsc(:), res(:)
+        real, allocatable :: fsc(:), res(:)
         type(cmdline)    :: cline_pass
         type(sp_project) :: pass_proj
         type(oris)       :: os_before, os_after
@@ -1001,13 +927,13 @@ contains
         call get_resolution_at_fsc(fsc, res, params%regpass_fsc, res_pass)
         deallocate(fsc, res)
         if( res_pass <= TINY )then
-            write(logfhandle,'(A,F5.2)') '>>> '//workflow_label// &
-                &' REGISTRATION PASS SKIPPED: startup FSC never reaches ', params%regpass_fsc
+            write(logfhandle,'(A,F5.3)') '>>> '//workflow_label// &
+                &' REGISTRATION PASS SKIPPED: first startup FSC shell does not meet regpass_fsc=', params%regpass_fsc
             return
         endif
         write(logfhandle,'(A,F5.3,A,F7.3,A,I0,A)') '>>> '//workflow_label// &
             &' REGISTRATION PASS: refine=greedy (exhaustive, incumbent included), all particles, band-limited at FSC=', &
-            &params%regpass_fsc, ' -> lpstop=', res_pass, ' A, nspace=', REGPASS_NSPACE
+            &params%regpass_fsc, ' -> lpstop=', res_pass, ' A, nspace=', CONT_VIEW_NSPACE
         ! Save the poses before the pass for the reassignment diagnostic.
         call pass_proj%read_segment(params%oritype, params%projfile)
         call os_before%copy(pass_proj%os_ptcl3D)
@@ -1016,8 +942,10 @@ contains
         ! objective has a better pose among the searched candidates.
         cline_pass = cline
         call cline_pass%set('prg',        'refine3D')
+        call cline_pass%delete('cont_view')
+        call cline_pass%delete('prob_neigh_mode')
         call cline_pass%set('refine',     'greedy')
-        call cline_pass%set('nspace',     REGPASS_NSPACE)
+        call cline_pass%set('nspace',     CONT_VIEW_NSPACE)
         call cline_pass%delete('nspace_sub')
         call cline_pass%delete('prob_athres')
         if( l_user_lpstop ) res_pass = max(res_pass, user_lpstop)

@@ -879,7 +879,7 @@ contains
                 ! reported once, by the workflow driver; every subprocess
                 ! applies the same rule silently
                 select case(trim(self%prg%to_char()))
-                    case('refine3D_auto','refine3D_local','solve3D','solve3D_cavgs','refine3D_states','classify3D_refs')
+                    case('refine3D_auto','solve3D','solve3D_cavgs','refine3D_states','classify3D_refs')
                         write(logfhandle,'(A,I0,A,F5.2,A,F6.3,A)') '>>> DENSITY ENVELOPE DILATION: ', binwidth_min, &
                             &' layers (', ENVMSKWIDTH_A_MIN, ' A at ', self%smpd_crop, ' A/pixel)'
                 end select
@@ -899,13 +899,13 @@ contains
             if( self%box_crop > self%box ) THROW_HARD('reconstruct3D box_crop cannot exceed the native box')
         endif
         ! pose_cont: no|yes on refine3D (yes, the scheduled Cartesian followup);
-        ! continuation uses refine3D_local, which derives refine
+        ! continuation uses refine3D_auto refine=cont
         select case(trim(self%pose_cont))
             case('yes','no')
             case('only')
-                THROW_HARD('pose_cont=only is retired; use prg=refine3D_local without pose_cont')
+                THROW_HARD('pose_cont=only is retired; use prg=refine3D_auto refine=cont')
             case DEFAULT
-                THROW_HARD('pose_cont must be no or yes; use refine3D_local for continuous-only refinement')
+                THROW_HARD('pose_cont must be no or yes; use refine3D_auto refine=cont for continuous-only refinement')
         end select
         self%l_dose_weight = cline%defined('total_dose')
         if( self%fraction_dose_target < 0.01 )then
@@ -1059,8 +1059,6 @@ contains
         if( .not. ieee_is_finite(self%cont_prior_shift_sigma) .or. self%cont_prior_shift_sigma < 0. ) &
             &THROW_HARD('cont_prior_shift_sigma must be finite and nonnegative')
         if( trim(self%cont_prior) /= 'none' )then
-            if( trim(self%prg%to_char()) == 'refine3D_auto' ) &
-                &THROW_HARD('Cartesian priors are not supported by refine3D_auto')
             if( trim(self%pose_cont) == 'yes' ) THROW_HARD('Cartesian priors do not support pose_cont=yes')
             if( trim(self%cont_prior) == 'pose' )then
                 if( .not. ieee_is_finite(self%cont_prior_rot_sigma) .or. self%cont_prior_rot_sigma <= 0. ) &
@@ -1068,7 +1066,7 @@ contains
             endif
             if( self%cc_objfun /= OBJFUN_EUCLID ) THROW_HARD('Cartesian prior requires objfun=euclid')
             if( self%nstates /= 1 ) THROW_HARD('Cartesian prior requires one state')
-            if( trim(self%prg%to_char()) == 'refine3D' .and. trim(self%refine) /= 'cont' ) &
+            if( (self%prg == 'refine3D' .or. self%prg == 'refine3D_auto') .and. trim(self%refine) /= 'cont' ) &
                 &THROW_HARD('Cartesian prior requires refine=cont')
         endif
         ! Continuous view proposals use one coarse bank per active state (nspace_sub = nspace).
@@ -1080,7 +1078,7 @@ contains
         self%l_cont_view = trim(self%cont_view) /= 'no'
         if( self%l_cont_view )then
             select case(trim(self%prg%to_char()))
-                case('refine3D_local','refine3D')
+                case('refine3D_auto','refine3D')
                     if( trim(self%refine) /= 'prob_neigh' ) THROW_HARD('cont_view requires refine=prob_neigh')
                     if( self%cc_objfun /= OBJFUN_EUCLID ) THROW_HARD('cont_view requires objfun=euclid')
                     if( trim(self%oritype) /= 'ptcl3D' ) THROW_HARD('cont_view refines 3D particle poses')

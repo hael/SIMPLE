@@ -1,4 +1,4 @@
-!@descr: local-refinement startup rejection checks
+!@descr: refine3D_auto registration skips and local-refinement startup rejection checks
 module simple_refine3D_local_tester
 use, intrinsic :: iso_fortran_env, only: int8
 use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
@@ -7,19 +7,20 @@ use simple_syslib,                 only: simple_mkdir, simple_chdir, simple_list
 use simple_cmdline,                only: cmdline
 use simple_image,                  only: image
 use simple_sp_project,             only: sp_project
-use simple_commanders_refine3D,    only: commander_refine3D_local
+use simple_commanders_refine3D,    only: commander_refine3D_auto
 use simple_test_dispatch,          only: test_dispatcher, test_execution, EXEC_FAILED, proc_available
 use simple_test_utils,             only: assert_true, assert_false, assert_int, enter_fixture, leave_fixture, tests_failed
 implicit none
 private
-public :: run_all_refine3D_local_tests
+public :: run_all_refine3D_local_tests, test_registration_pass_skips
 
 integer,           parameter :: BOX  = 16
 real,              parameter :: SMPD = 1.5
-character(len=24), parameter :: CASES(18) = [character(len=24) :: &
+character(len=24), parameter :: CASES(*) = [character(len=24) :: &
     &'missing_even', 'missing_odd', 'bad_dimensions', 'bad_sampling', 'bad_extent', 'bad_projection', &
     &'bad_angle', 'bad_shift', 'fractional_half', 'unassigned_half', 'one_half', 'no_active', &
-    &'merged_lp', 'merged_nu', 'reference_halves', 'reference_state', 'polar_shift_prior', 'polar_pose_prior']
+    &'merged_lp', 'merged_nu', 'reference_halves', 'reference_state', 'polar_shift_prior', 'polar_pose_prior', &
+    &'discrete_geom', 'cartesian_geom', 'cartesian_grid', 'polar_followup']
 character(len=20), parameter :: INPUTS(4) = [character(len=20) :: &
     &'source.simple', 'reference.mrc', 'reference_even.mrc', 'reference_odd.mrc']
 type :: file_snapshot
@@ -28,6 +29,37 @@ type :: file_snapshot
 end type file_snapshot
 
 contains
+
+    subroutine test_registration_pass_skips()
+        use simple_commanders_refine3D, only: commander_refine3D, run_refine3D_registration_pass
+        use simple_parameters,          only: parameters
+        use simple_refine3D_fnames,     only: refine3D_fsc_fname
+        use simple_fileio,              only: arr2file
+        class(parameters),         allocatable :: params
+        class(cmdline),            allocatable :: cline
+        class(commander_refine3D), allocatable :: refine
+        type(string) :: saved, root
+        real         :: fsc(BOX/2)
+        integer      :: nfail0
+        nfail0 = tests_failed
+        call enter_fixture('registration_skip', saved, root)
+        allocate(params, cline, refine)
+        params%l_regpass = .true.
+        call cline%set('vol1', 'startup.mrc')
+        call cline%set('startit', 1)
+        call run_refine3D_registration_pass(params, cline, refine, 'REFINE3D_AUTO', BOX, SMPD)
+        call assert_true(cline%get_carg('vol1') == 'startup.mrc', 'missing FSC keeps the startup reference')
+        call assert_int(1, cline%get_iarg('startit'), 'missing FSC skips the registration iteration')
+        ! A later shell above the threshold cannot establish the low-frequency registration band.
+        fsc    = 0.9
+        fsc(1) = 0.1
+        call arr2file(fsc, refine3D_fsc_fname(1))
+        call run_refine3D_registration_pass(params, cline, refine, 'REFINE3D_AUTO', BOX, SMPD)
+        call assert_true(cline%get_carg('vol1') == 'startup.mrc', 'below-threshold first shell keeps the startup reference')
+        call assert_int(1, cline%get_iarg('startit'), 'below-threshold first shell skips the registration iteration')
+        call cline%kill
+        call leave_fixture(saved, root, nfail0)
+    end subroutine test_registration_pass_skips
 
     ! Fatal checks run in isolated children; the parent checks exit, reason and source preservation.
     subroutine run_all_refine3D_local_tests()
@@ -100,10 +132,11 @@ contains
     subroutine rejection_route( which, cline )
         character(len=*), intent(in)    :: which
         class(cmdline),   intent(inout) :: cline
-        class(commander_refine3D_local), allocatable :: command
+        class(commander_refine3D_auto), allocatable :: command
         allocate(command)
         call cline%delete('test')
-        call cline%set('prg', 'refine3D_local')
+        call cline%set('prg', 'refine3D_auto')
+        call cline%set('refine', 'cont')
         call cline%set('projfile', 'source.simple')
         call cline%set('vol1', 'reference.mrc')
         call cline%set('mskdiam', 12.)
@@ -113,11 +146,23 @@ contains
         select case(which)
             case('polar_shift_prior', 'polar_pose_prior')
                 call cline%set('refine', 'prob_neigh')
+                call cline%set('prob_neigh_mode', 'geom')
                 call cline%set('cont_prior', 'shift')
                 if( which == 'polar_pose_prior' )then
                     call cline%set('cont_prior', 'pose')
                     call cline%set('cont_prior_rot_sigma', 5.)
                 endif
+            case('discrete_geom')
+                call cline%set('refine', 'prob_neigh')
+                call cline%set('prob_neigh_mode', 'geom')
+                call cline%set('cont_view', 'no')
+            case('cartesian_geom')
+                call cline%set('prob_neigh_mode', 'geom')
+            case('cartesian_grid')
+                call cline%set('nspace', 20000)
+            case('polar_followup')
+                call cline%delete('refine')
+                call cline%set('pose_cont', 'yes')
             case('merged_lp')
                 call cline%set('filt_mode', 'none')
                 call cline%set('lp', 8.)
@@ -215,7 +260,15 @@ contains
         character(len=96) :: reason
         select case(which)
             case('polar_shift_prior', 'polar_pose_prior')
-                reason = 'Cartesian priors require refine3D_local refine=cont'
+                reason = 'refine3D_auto requires cont_prior=none'
+            case('discrete_geom')
+                reason = 'refine3D_auto requires cont_view=lm'
+            case('cartesian_geom')
+                reason = 'prob_neigh_mode requires refine=prob_neigh'
+            case('cartesian_grid')
+                reason = 'refine=cont uses no projection grid'
+            case('polar_followup')
+                reason = 'refine3D_auto requires pose_cont=no'
             case('missing_even')
                 reason = 'Continuous startup requires an existing reference: reference_even.mrc'
             case('missing_odd')
@@ -223,9 +276,9 @@ contains
             case('bad_dimensions', 'bad_sampling', 'bad_extent')
                 reason = 'Continuous startup reference dimensions, sampling, or physical extent are incompatible'
             case('merged_lp')
-                reason = 'refine3D_local requires half-specific references; use lpstop instead of lp'
+                reason = 'refine3D_auto local refinement requires half-specific references; use lpstop instead of lp'
             case('merged_nu')
-                reason = 'refine3D_local does not support filt_mode=nonuniform_lpset'
+                reason = 'local refinement does not support filt_mode=nonuniform_lpset'
             case('reference_halves')
                 reason = 'Continuous startup reference provenance failed: reference half assignments'
             case('reference_state')

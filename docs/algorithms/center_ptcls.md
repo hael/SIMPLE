@@ -32,7 +32,7 @@ Today only a full solve2D centres particles, at about 30 iterations of reading e
    keeps the sentinel, so a later run searches its disk.
 
 A later refine2D or refine3D run then treats the particles as centred. Its dynamic centring searches the
-window about each stored shift and takes the disk only for the particles left not centred. `refine3D_local`
+window about each stored shift and takes the disk only for the particles left not centred. `refine3D_auto prob_neigh_mode=geom`
 keeps that state from the workflow before.
 
 ## What it achieves

@@ -21,7 +21,7 @@ Silent ones first: nothing reports these.
   repair at the start and its products in `publish`: the state weight set, the `flex_embedding`
   entry, hard labels into `ptcl3D` (0 = unassigned), each state's `vol`/`fsc`. The label write
   mutates the live field, so it comes after every stage that reads the selection.
-  `refine3D_states` and the flex-initialized state sweep of refine3D_auto/local run flex with
+  `refine3D_states` and the flex-initialized state sweep of refine3D_auto run flex with
   `mkdir=no` on their own project and read the labels and `vol` entries back
   (`run_refine3D_flex_init`, `simple_refine3D_flex_init.f90`): change both together. This in-place
   write is the design.

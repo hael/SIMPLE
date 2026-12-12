@@ -206,6 +206,7 @@ contains
         class(cmdline), allocatable :: cline
         class(chash),   allocatable :: job
         allocate(cline, job)
+        call cline%set('refine', 'prob_neigh')
         call cline%set('cont_prior', 'shift')
         call cline%set('cont_prior_rot_sigma', 5.)
         call cline%set('cont_prior_shift_sigma', 2.)
@@ -217,6 +218,7 @@ contains
         call assert_true(job%isthere('cont_prior_shift_sigma'), 'matcher worker retains fixed shift prior width')
         call job%kill
         call strip_refine3D_search_only_args(cline)
+        call assert_false(cline%defined('refine'), 'assembly child skips the polar neighbourhood table')
         call assert_false(cline%defined('cont_prior'), 'assembly child removes Cartesian prior')
         call assert_false(cline%defined('cont_prior_rot_sigma'), 'assembly child removes rotation prior width')
         call assert_false(cline%defined('cont_prior_shift_sigma'), 'assembly child removes fixed shift prior width')

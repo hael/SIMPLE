@@ -1,7 +1,7 @@
 # Final Delivery Policy
 
 This document records the current policy for a particle final: the last all-particle reconstruction of
-`refine3D`, `refine3D_auto`, `refine3D_local`, `solve3D` and `solve3D_addon`, run by `calc_final_rec` as one
+`refine3D`, `refine3D_auto`, `solve3D` and `solve3D_addon`, run by `calc_final_rec` as one
 reconstruction command with `final_halfmaps=yes`. The final step follows RELION's postprocessing step for step
 (`relion_postprocess`); section 9 lists what remains SIMPLE's. The decisions and their evidence are in
 [final_delivery_postprocessing.md](../../implementation_notes/completed/final_delivery_postprocessing.md).
@@ -181,7 +181,7 @@ maintainer.
   iteration at half the native box (`nu_envelope`, the mask the resampled iteration envelope, the support the
   density final's `M`, both regularized halves on the recorded curve, the same final under both `envfsc` values),
   the ML final on the sphere and the `nu` final without a recorded envelope.
-- `test=cont_refine3D_1jxy suite=envfsc`: the `nu` final after `refine3D_local`, in shared memory and over two
+- `test=cont_refine3D_1jxy suite=envfsc`: the `nu` final after `refine3D_auto refine=cont`, in shared memory and over two
   parts. `test=solve3D_addon suite=nu_final`: an add-on's final measures in its last refinement's envelope, with
   and without a cropped last stage.
 - `suite=postprocess`: RELION's B fit against a replica, the display recipe on constructed curves.

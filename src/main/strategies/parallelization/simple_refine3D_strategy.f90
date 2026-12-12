@@ -249,7 +249,7 @@ contains
         ! Remove inherited registration so a rejected store cannot bypass the bootstrap gate.
         call project%projinfo%delete_entry(1, 'sigma2_state')
         if( .not. source_sigma_state%is_allocated() )then
-            write(logfhandle,'(A)') '>>> REFINE3D_LOCAL HAS NO COMPATIBLE SOURCE SIGMA2; PARTICLE-POWER BOOTSTRAP WILL RUN'
+            write(logfhandle,'(A)') '>>> REFINE3D_AUTO HAS NO COMPATIBLE SOURCE SIGMA2; PARTICLE-POWER BOOTSTRAP WILL RUN'
             return
         endif
         ! Keep the array-constructor element nonpolymorphic for compiler lowering.
@@ -275,11 +275,11 @@ contains
                 &staged_path, [staged_path], message)
         endif
         if( valid )then
-            write(logfhandle,'(A)') '>>> REFINE3D_LOCAL REUSING A STAGED COMMITTED SIGMA2 STATE'
+            write(logfhandle,'(A)') '>>> REFINE3D_AUTO REUSING A STAGED COMMITTED SIGMA2 STATE'
         else
             call project%projinfo%delete_entry(1, 'sigma2_state')
-            write(logfhandle,'(A)') '>>> REFINE3D_LOCAL SIGMA2 REUSE REJECTED: '//trim(message)
-            write(logfhandle,'(A)') '>>> REFINE3D_LOCAL PARTICLE-POWER BOOTSTRAP WILL RUN'
+            write(logfhandle,'(A)') '>>> REFINE3D_AUTO SIGMA2 REUSE REJECTED: '//trim(message)
+            write(logfhandle,'(A)') '>>> REFINE3D_AUTO PARTICLE-POWER BOOTSTRAP WILL RUN'
         endif
         nullify(os)
         call state_path%kill
@@ -317,7 +317,7 @@ contains
         staged_even = add2fbody(staged_vol, MRC_EXT, '_even')
         staged_odd  = add2fbody(staged_vol, MRC_EXT, '_odd')
         if( .not. file_exists(source_even) .or. .not. file_exists(source_odd) ) &
-            &THROW_HARD('REFINE3D_LOCAL cannot stage an incomplete half-map pair')
+            &THROW_HARD('REFINE3D_AUTO cannot stage an incomplete half-map pair')
         if( simple_abspath(source_vol) /= simple_abspath(staged_vol, check_exists=.false.) )then
             call simple_copy_file(source_vol, staged_vol)
             call simple_copy_file(source_even, staged_even)
@@ -381,10 +381,10 @@ contains
         if( reused_derivatives )then
             call project%os_ptcl3D%set_all2single('lp', align_lp)
             call project%os_ptcl3D%set_all2single('lp_est', align_lp)
-            write(logfhandle,'(A,F8.3)') '>>> REFINE3D_LOCAL STAGED VERIFIED NU REFERENCES; MATCHING LP: ', align_lp
+            write(logfhandle,'(A,F8.3)') '>>> REFINE3D_AUTO STAGED VERIFIED NU REFERENCES; MATCHING LP: ', align_lp
         else
             call simple_touch(local_import_marker(staged_vol))
-            write(logfhandle,'(A)') '>>> REFINE3D_LOCAL BASE-HALF FALLBACK: '//trim(message)
+            write(logfhandle,'(A)') '>>> REFINE3D_AUTO BASE-HALF FALLBACK: '//trim(message)
         endif
         call project%add_vol2os_out(staged_vol, source_smpd, 1, 'vol', box=dims(1))
         call source_even%kill
@@ -425,7 +425,7 @@ contains
                 if( .not. reference%contains_file(refine3D_nu_envmask_fname(s)) ) cycle
                 src = dir//refine3D_nu_envmask_fname(s)
                 if( simple_abspath(src) /= simple_abspath(dst, check_exists=.false.) ) call simple_copy_file(src, dst)
-                write(logfhandle,'(A)') '>>> REFINE3D_LOCAL STAGED THE VERIFIED NU ENVELOPE '//src%to_char()
+                write(logfhandle,'(A)') '>>> REFINE3D_AUTO STAGED THE VERIFIED NU ENVELOPE '//src%to_char()
                 return
             enddo
             if( file_exists(dst) ) call del_file(dst)
@@ -565,7 +565,7 @@ contains
                 files(i+1) = source_dir//basename(components(i))
             enddo
             valid = reuse_provenance_matches(params, project, os, 'chain', src_manifest, files(:ncomponents+1), message)
-            if( .not. valid ) write(logfhandle,'(A)') '>>> REFINE3D_LOCAL CHAIN REUSE REJECTED: '//trim(message)
+            if( .not. valid ) write(logfhandle,'(A)') '>>> REFINE3D_AUTO CHAIN REUSE REJECTED: '//trim(message)
         endif
         if( valid )then
             do i = 1, ncomponents
@@ -621,7 +621,13 @@ contains
     subroutine strip_refine3D_search_only_args( cline )
         use simple_default_clines, only: strip_sigma2_anneal_args
         type(cmdline), intent(inout) :: cline
+        ! A non-matching child would otherwise build the discrete neighbourhood table.
+        if( cline%defined('refine') )then
+            if( cline%get_carg('refine') == 'prob_neigh' ) call cline%delete('refine')
+        endif
         call cline%delete('pose_cont')
+        call cline%delete('cont_view')
+        call cline%delete('prob_neigh_mode')
         call cline%delete('cont_prior')
         call cline%delete('cont_prior_rot_sigma')
         call cline%delete('cont_prior_shift_sigma')

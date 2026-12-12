@@ -58,6 +58,8 @@ contains
         call lpstages_setlims(params%box, 1, params%smpd, lp, lp, &
             &lpinfo_pose_init)
         cline_pose_init = parent_cline
+        call cline_pose_init%delete('cont_view')
+        call cline_pose_init%delete('prob_neigh_mode')
         call cline_pose_init%set('prg',             'refine3D')
         call cline_pose_init%set('mkdir',           'no')
         call cline_pose_init%set('objfun',          'cc')

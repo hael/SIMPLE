@@ -195,7 +195,7 @@ contains
         call cont_refine3D_1jxy%new(&
             &'cont_refine3D_1jxy',& ! name
             &'validate continuous Cartesian pose refinement end to end on simulated 1JYX particles',&
-            &'refine3D refine=cont (euclid, cc, distributed) and refine3D_local on 1 000 simulated 1JYX '//&
+            &'refine3D refine=cont (euclid, cc, distributed) and all three refine3D_auto modes on 1 000 simulated 1JYX '//&
             &'particles from poses perturbed by 15 degrees and 2 pixels, and as the continuation of a polar refine3D_auto, '//&
             &'checked against the simulation truth',&
             &'simple_test_exec',& ! executable

@@ -114,7 +114,7 @@ remains available at its refinement sampling.
 
 The NU evidence envelope has two more readers, both FSC masks and never a window. With `envfsc=yes` the next
 iteration measures its FSC in it: the envelope the reference set of `vol<state>` records (or the one
-`refine3D_local` staged beside a record-less start volume), read before this iteration's NU step replaces it; a
+`refine3D_auto refine=cont` staged beside a record-less start volume), read before this iteration's NU step replaces it; a
 recorded set with a missing or changed constituent stops the run, and without an envelope (a first iteration) the
 direct curve stays. A particle final under `automsk=nu` measures in the last iteration's envelope, which it copies
 to `final_nu_envmask3D_stateNN.mrc` before any of its reconstructions can replace it
@@ -140,7 +140,7 @@ envelope is therefore never drawn from a map an earlier envelope cut, and a
 support can grow back where it was too tight. Before that date the source was
 the prior-free pair on the previous support. A reference moved without its
 `_sphere` average (a stage boundary's start volume) falls back to its
-prior-free pair; `refine3D_local` stages the average with the volume. A base
+prior-free pair; `refine3D_auto refine=cont` stages the average with the volume. A base
 solve without a previous pair bootstraps on the sphere; its current base pair
 then supplies the density envelope for the regularized replay.
 
@@ -180,7 +180,7 @@ the envelope of the prior-free pair in a bootstrap, or the support `W` in a fina
 `automsk=nu`). A
 spherical bootstrap using `automsk=density` with NU filtering writes the
 cutoff envelope even when PCG used only a sphere. The support sidecar records
-the window PCG actually installed. The reference-set record, `refine3D_local`'s
+the window PCG actually installed. The reference-set record, `refine3D_auto refine=cont`'s
 staging and the final reconstruction's `vol_msk` entry read the file.
 Postprocessing does not.
 
@@ -236,7 +236,7 @@ on the `cont` fixture it costs 4.5 % of the iteration's solves (2026-12-10, run 
 leaves every iteration as it was.
 
 The curve's record, `fsc_stateNN.bin.sphere` (`sphere_pcg_v3`), names the mask it was measured in (`none`,
-`density`, `nu`; records of the two earlier versions read as `none`). `refine3D_local` staging, distributed
+`density`, `nu`; records of the two earlier versions read as `none`). `refine3D_auto refine=cont` staging, distributed
 continuation and the spherical startup reuse a curve only on the run's own convention; the startup also takes its
 own direct seed.
 

@@ -5,7 +5,10 @@ evidence are in [the done record](../completed/refine3d_local_cartesian_priors_d
 
 ## 1. The objective
 
-`refine3D_local` can refine a particle's 3D pose two ways:
+The historical comparison used two routes in `refine3D_local`.
+For a current comparison on the same saved half-maps, run
+`refine3D_auto prob_neigh_mode=geom` and `refine3D_auto refine=cont`.
+The historical routes were:
 
 - **the polar route** (`refine=prob_neigh`), which scores a grid of candidate
   poses and picks one from them;

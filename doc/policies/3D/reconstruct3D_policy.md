@@ -129,7 +129,7 @@ never blended. A blend continues the generation count; a re-seed restarts it at
 one. A failed manifest write is a warning, and the next iteration re-seeds.
 A reconstruction that does not trail (the final reconstruction of a refinement)
 leaves the pair and its manifest in place, so an
-in-place continuation (`refine3D_local` on a finished run's project) reuses the
+in-place continuation (`refine3D_auto refine=cont` on a finished run's project) reuses the
 chain after validation and keeps the update history (2026-11-30; until then the
 master deleted the pair there and left the manifest, so the continuation seeded a
 new chain and reset `updatecnt`). The only deletion outside validation is the
@@ -399,7 +399,7 @@ prior's removals into support: what fell below the envelope threshold was
 solved as zero and never came back (PorF cut in half with the retired prior).
 A pair solved on the previous envelope carries that envelope's cut the same
 way, which is why the average on the sphere comes first.
-refine3D_local stages the pair with the halves and the `_sphere` average with
+Local refinement stages the pair with the halves and the `_sphere` average with
 the volume. The global FSC and cFAR are
 calculated directly from the prior-free base halves. The `>>> FSC MODE` line
 in the resolution report identifies their solve support. This is a

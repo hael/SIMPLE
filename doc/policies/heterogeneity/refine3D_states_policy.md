@@ -21,8 +21,7 @@ Primary implementation:
   the flex_pca state initialization, shared with `refine3D_states_cavgs` under
   a typed policy whose defaults are this workflow's behaviour)
 - `src/main/simple_refine3D_flex_init.f90` (the flex_pca run and its output
-  checks, shared with the flex-initialized state sweep of `refine3D_auto` and
-  `refine3D_local`, which keeps soft weights: no population floor)
+  checks, shared with the flex-initialized state sweep of `refine3D_auto`, which keeps soft weights: no population floor)
 - `src/main/simple_refine3D_stage_plan.f90`
 - `src/main/strategies/search/probabilistic/simple_strategy3D_prob.f90`
 
@@ -86,7 +85,7 @@ one at a time by `refine3D_auto m_estimator=flex`: every state without `state=`
 (the state sweep, merged into a copy of the project), or one state with
 `state=X` ("Per-state M-estimation" and "State sweep" in the
 [refine3D policy](../3D/refine3D_policy.md)). On a single-state project the sweep
-can make the weight set itself: `refine3D_auto` or `refine3D_local` with
+can make the weight set itself: `refine3D_auto` with
 `m_estimator=flex nstates=N` runs this workflow's `flex_pca` initialization without
 its population floor (which makes the weights one-hot), keeps the soft weights and
 refines each state with them.

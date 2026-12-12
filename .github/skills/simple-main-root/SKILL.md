@@ -1,6 +1,6 @@
 ---
 name: simple-main-root
-description: Use when working with the root modules directly under SIMPLE's src/main (builder and toolboxes, cmdline and job descriptions, convergence, the shared final reconstruction, refine3D stage plan and startup handoff, refine3D_auto/local and refine3D_states controllers, external-reference pose initialization, class-average work project, simulation) or src/main/solve (solve2D/solve3D stage controllers, run manifest, chunk plans, add-on report, multistate class-average assignment).
+description: Use when working with the root modules directly under SIMPLE's src/main (builder and toolboxes, cmdline and job descriptions, convergence, the shared final reconstruction, refine3D stage plan and startup handoff, refine3D_auto and refine3D_states controllers, external-reference pose initialization, class-average work project, simulation) or src/main/solve (solve2D/solve3D stage controllers, run manifest, chunk plans, add-on report, multistate class-average assignment).
 ---
 
 # `src/main` root modules and `src/main/solve`: builder, command line, convergence, controllers
@@ -15,7 +15,7 @@ controllers may run whole programs through commanders (policy section 4). Not he
 - `simple_final_rec.f90`: `calc_final_rec(_addon)`, the native-sampling final map of solve3D,
   refine3D_auto, refine3D_states and classify3D_refs.
 - `simple_refine3D_*`: `stage_plan` (frequency blocks), `startup` (`trail_seed`, full first
-  update), `workflow_controller` (refine3D_auto/local), `states_controller` (refine3D_states),
+  update), `workflow_controller` (refine3D_auto), `states_controller` (refine3D_states),
   `flex_init` (the in-place flex_pca state initialization of refine3D_states and of the
   `nstates`-initialized state sweep; its policy decides hard labels or kept soft weights).
 - `simple_external_reference_pose_initialization.f90`; `simple_cavgs_work_project.f90` (class

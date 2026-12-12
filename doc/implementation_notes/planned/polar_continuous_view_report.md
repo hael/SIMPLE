@@ -1,6 +1,8 @@
 # Continuous view refinement on polar sections: review report (Phases 0-2)
 
-The L-BFGS-B commands below reproduce the historical comparison on its recorded revision. Current continuous-view runs use `cont_view=lm`. [Current solver and M2 results](continuous_pose_gpu.md)
+The four-arm comparison in section 8 uses the historical build. The current
+`refine3D_auto` uses LM for polar view refinement and offers geometric LM or
+Cartesian alignment on saved half-maps. [Current solver and M2 results](continuous_pose_gpu.md)
 
 Status, 2026-11-19: the run `polar_continuous_view` (arun, FWM-S116118, unattended) carried out Phases 0-2 of
 `polar_continuous_view.md` on base `7e88a551e`, under rulings R1-R4. Phase 3 (the PorF arms and the verdicts) is
@@ -150,7 +152,15 @@ All are recorded in Progress, under each phase.
 
 ## 8. For Hans: the PorF arms and the verdict rule
 
-Run each command twice per arm, on the build of this change, from `PorF_refine3D_local_tests` (the `local4_best`
+For a run on the current application, use
+`simple_exec prg=refine3D_auto pgrp=c1 mskdiam=170 nparts=10 nthr=8 projfile=3_solve3D/tst.simple`
+for state-seeded LM from rebuilt startup maps. Add `prob_neigh_mode=geom`
+to run geometric LM on the saved half-maps. These runs measure the merged workflow.
+
+To reproduce the original A/C/H comparison, use the Phase 2 build
+(`e69777bfa`) for **all four arms**. That build provides the staged-map
+image-posterior route, both discrete controls and both continuous solvers.
+Run each command twice per arm from `PorF_refine3D_local_tests` (the `local4_best`
 command, `~/for_claude/PorF_refine3D_local_tests/local4_best/log_local`):
 
 - **A** (baseline; nspace 20,000, nspace_sub 500 by default):

@@ -75,7 +75,7 @@ runs to Nyquist and the weight tapers it.
 
 ### Final delivery
 
-The last all-particle reconstruction of `refine3D`, `refine3D_auto`, `refine3D_local`,
+The last all-particle reconstruction of `refine3D`, `refine3D_auto`,
 `solve3D` and `solve3D_addon` replaces the steps above by RELION's
 (`relion_postprocess`):
 

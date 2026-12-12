@@ -72,7 +72,7 @@ Silent ones first.
 
 ## Tests
 
-- `build/bin/simple_test_exec test=unit_cart_align3D suite=local_staging` (refine3D_local staging),
+- `build/bin/simple_test_exec test=unit_cart_align3D suite=local_staging` (half-map staging in the local modes of refine3D_auto),
   `unit_reconstruction suite=rec3d_backend`, `unit_motion suite=fraction_dose_metadata`;
   `lib_reconstruction suite=fractional_reconstruction`, `wave_reconstruction`, `fraction_dose_export` (nightly).
 - No tester runs a master step on its own `(params, build)`, nor `merge_prob_readouts` or the readout records'

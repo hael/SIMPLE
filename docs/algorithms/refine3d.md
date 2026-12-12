@@ -13,6 +13,17 @@ schedules that wrap it are in [solve3D](solve3d.md) and
 refinement of stored poses without a projection grid is
 [local 3D refinement](refine3d_local.md).
 
+On a native project, `refine3D_auto` rebuilds the startup half-maps from the stored
+particle poses and retains their centring. It then runs `cont_view=lm prob_neigh_mode=state`.
+Each particle refines a seed drawn from
+image-scored directions. Supplying an external `vol1` or setting `regpass=yes` on a
+native project requests greedy registration over 1,000 directions. If the startup FSC
+is missing at registration time or its first shell falls below `regpass_fsc`
+(default 0.143), refinement proceeds directly to LM. For local continuation,
+`prob_neigh_mode=geom` selects a seed near the stored view, and `refine=cont`
+starts a Cartesian continuous alignment at the stored pose. Both local modes
+use the saved half-maps.
+
 ## Model
 
 By the projection-slice theorem, the 2D Fourier transform of a projection of

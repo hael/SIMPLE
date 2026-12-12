@@ -55,7 +55,7 @@ Silent ones first.
 - The anchor is the companion `<store>.anchor`: each half's spectrum, log-smoothed by a seven-point quadratic
   Savitzky-Golay filter (`prepare_sigma2_anchor`). The refine owner (`ensure_canonical_sigma2`) saves it only while
   the store holds the bootstrap; there a missing companion stops a continuation. Only a refinement controller's start
-  (refine3D_auto/local/states, `prepare_start_sigma_anchor`, `from_current`) smooths the committed spectra of any
+  (refine3D_auto and refine3D_states, `prepare_start_sigma_anchor`, `from_current`) smooths the committed spectra of any
   provenance, replacing the companion. Workers only read it (`read_sigma2_anchor`, checked against the store's grid
   and layout).
 - `form_scoring_sigma2` (from `prep_sigmas_objfun` instead of `memoize_sigma2_weights`) forms the blend in
@@ -84,7 +84,7 @@ Silent ones first.
   sums, command lines, the rebuild entry) and `suite=sigma2_anchor` (smoothing, companion persistence and
   refusals, the log blend, scoring versus reconstruction separation).
 - Workflow: `simulated_workflow` (bootstrap and commits in solve2D and solve3D), `solve3D_addon`;
-  annealing in refine3D_auto/local, Cartesian included: `cont_refine3D_1jxy`; refine3D_states: `multistate_workflows`.
+  annealing in refine3D_auto, Cartesian included: `cont_refine3D_1jxy`; refine3D_states: `multistate_workflows`.
 
 ## See also
 

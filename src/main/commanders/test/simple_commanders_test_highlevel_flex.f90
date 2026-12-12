@@ -3,7 +3,7 @@ submodule (simple_commanders_test_highlevel) simple_commanders_test_highlevel_fl
 use, intrinsic :: iso_fortran_env,    only: real32, real64
 use simple_commanders_denoise,        only: commander_cls_expansion
 use simple_commanders_flex_pca,       only: commander_flex_pca
-use simple_commanders_refine3D,       only: commander_refine3D_auto, commander_refine3D_local, commander_refine3D_states_cavgs
+use simple_commanders_refine3D,       only: commander_refine3D_auto, commander_refine3D_states_cavgs
 use simple_state_weight_set,          only: state_weight_set
 use simple_sigma2_state_file,         only: sigma2_state_digest_file
 use simple_test_flex_phantom_fixture, only: configure_flex_pca_phantom, read_state_weight_table, FLEX_PHANTOM_BOX, &
@@ -424,6 +424,7 @@ contains
         class(commander_refine3D_auto), allocatable :: xrefine
         class(cmdline),                 allocatable :: cline
         class(sp_project),              allocatable :: work
+        class(oris),                    allocatable :: stats
         type(state_weight_set) :: wset
         type(string)           :: work_dir, work_projfile, map, imgkind
         character(len=STDLEN)  :: tag, message
@@ -435,7 +436,7 @@ contains
         call simple_chdir(run_dir, status)
         if( status /= 0 ) THROW_HARD('FLEX_STATE_REFINE FAILED: could not enter run directory')
         CWD_GLOB = run_dir%to_char()
-        allocate(xrefine, cline, work)
+        allocate(xrefine, cline, work, stats)
         call cline%set('prg',         'refine3D_auto')
         call cline%set('projfile',    projfile)
         call cline%set('mkdir',       'yes')
@@ -451,6 +452,12 @@ contains
         endif
         call set_fixed_seed(STATE_REFINE_SEED, propagate=.true.)
         call xrefine%execute(cline)
+        call stats%new(1, is_ptcl=.false.)
+        call stats%read(string(STATS_FILE))
+        call gate%check(trim(tag)//': native refinement starts directly at iteration one', &
+            &nint(stats%get(1, 'ITERATION')) == STATE_REFINE_MAXITS)
+        call stats%kill
+        call gate%check(trim(tag)//': native refinement keeps the incoming centring widths', cline%get_carg('keep_centring') == 'yes')
         ! refine3D_auto ran in its own numbered directory
         call simple_getcwd(work_dir)
         work_projfile = work_dir//'/refine3D_auto_state'//int2str_pad(state,2)//'.simple'
@@ -514,7 +521,7 @@ contains
                 call sweep_states(run_dir, parent, trim(MODES(imode)), nthr, truth_a, truth_b, shared, direct_corr(:,1), gate, &
                     &merged, states, child_dirs, corr_auto)
             endif
-            ! the chain: refine3D_local without state= from the merged parent
+            ! the chain: refine3D_auto refine=cont without state= from the merged parent
             if( file_exists(merged) .and. size(states) > 0 ) call chain_states(run_dir, merged, trim(MODES(imode)), nthr, &
                 &truth_a, truth_b, shared, states, child_dirs, corr_auto, gate)
         enddo
@@ -723,7 +730,7 @@ contains
             &'into the execution directory, under its own state', same)
     end subroutine replay_sweep_state
 
-    !> The chain: refine3D_local without state= from a sweep's merged parent. Each
+    !> The chain: refine3D_auto refine=cont without state= from a sweep's merged parent. Each
     !! state's record, rebound by the sweep, validates against the merged parent as that state, and for states 2 and up
     !! names the state's copy of the child's density envelope, with the bytes of its state-01 original; the local sweep runs every
     !! state; a truth-matched state's local map correlates with its truth at least as well as the auto sweep's map
@@ -741,11 +748,11 @@ contains
         type(string),           intent(in)    :: auto_dirs(:)
         real,                   intent(in)    :: corr_auto(:)
         type(test_gate),        intent(inout) :: gate
-        class(commander_refine3D_local), allocatable :: xlocal
-        class(cmdline),                  allocatable :: cline
-        class(sp_project),               allocatable :: source, merged, work
-        type(string),                    allocatable :: child_dirs(:), work_projfiles(:)
-        integer,                         allocatable :: states(:)
+        class(commander_refine3D_auto), allocatable :: xlocal
+        class(cmdline),                 allocatable :: cline
+        class(sp_project),              allocatable :: source, merged, work
+        type(string),                   allocatable :: child_dirs(:), work_projfiles(:)
+        integer,                        allocatable :: states(:)
         type(refine3D_provenance) :: record
         type(state_weight_set)    :: wset
         type(string)              :: sweep_dir, map, fsc, original, copy
@@ -806,7 +813,8 @@ contains
         call simple_chdir(run_dir, status)
         if( status /= 0 ) THROW_HARD('FLEX_STATE_CHAIN FAILED: could not enter run directory')
         CWD_GLOB = run_dir%to_char()
-        call cline%set('prg',         'refine3D_local')
+        call cline%set('prg', 'refine3D_auto')
+        call cline%set('refine', 'cont')
         call cline%set('projfile',    projfile)
         call cline%set('mkdir',       'yes')
         call cline%set('m_estimator', mode)

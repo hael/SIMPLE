@@ -355,7 +355,7 @@ if(BUILD_TESTS)
   simple_add_test(solve3D_addon highlevel 7200 8 PROCESSORS 11
     COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=solve3D_addon nthr=8)
   # continuous Cartesian pose refinement end to end (refine3D refine=cont under both
-  # objectives and distributed, refine3D_auto pose_cont=only from perturbed poses and as the
+  # objectives and distributed, the refine3D_auto local modes from perturbed poses and as the
   # continuation of a polar refine3D_auto) on simulated 1JYX particles, gated on the simulation
   # truth. Its own entry by owner decision (contract C18 of the pose_cont refactoring,
   # 2026-09-30): a refinement mode independent of the polar workflows the other entries run.

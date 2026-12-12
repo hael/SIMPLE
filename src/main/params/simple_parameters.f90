@@ -96,7 +96,7 @@ type :: parameters
     character(len=3)               :: noise_norm             = 'yes'  !< image normalization based on background/foreground standardization(yes|no){yes}
     character(len=3)               :: norm                   = 'no'   !< do statistical normalisation avg(yes|no){no}
     character(len=3)               :: omit_neg               = 'no'   !< omit negative pixels(yes|no){no}
-    character(len=3)               :: regpass                = 'yes'  !< refine3D_auto: one global registration pass at the FSC=regpass_fsc band before the neighbourhood iterations; the workflow sets no without an external vol1(yes|no){yes}
+    character(len=3)               :: regpass                = 'yes'  !< refine3D_auto: greedy registration at the startup FSC band; defaults to yes only for state mode with external vol1(yes|no){yes}
     character(len=3)               :: outside                = 'no'   !< extract boxes outside the micrograph boundaries(yes|no){no}
     character(len=3)               :: pad                    = 'no'   !< (yes|no){no}
     character(len=3)               :: pdb_bfac               = 'no'   !< simulate_nanoparticle pdbfile=: the B column broadens the element kernels(yes|no){no}

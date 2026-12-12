@@ -6,7 +6,6 @@ implicit none
 type(category_descriptor), parameter :: UI_CATEGORY = category_descriptor('refine3d', 'Refine 3D Workflows', 60)
 type(ui_program),          target    :: refine3D
 type(ui_program),          target    :: refine3D_auto
-type(ui_program),          target    :: refine3D_local
 
 contains
 
@@ -14,7 +13,6 @@ contains
         class(ui_hash), intent(inout) :: prgtab
         call new_refine3D(prgtab)
         call new_refine3D_auto(prgtab)
-        call new_refine3D_local(prgtab)
     end subroutine construct_refine3D_programs
 
     subroutine new_refine3D( prgtab )
@@ -172,6 +170,7 @@ contains
 
     subroutine new_refine3D_auto( prgtab )
         class(ui_hash), intent(inout) :: prgtab
+        type(ui_param) :: trs_auto
         ! PROGRAM SPECIFICATION
         call refine3D_auto%new(&
             &'refine3D_auto',& ! name
@@ -181,33 +180,74 @@ contains
             &.true.,& ! requires sp_project
             &visibility=UI_VIS_STANDARD, display_name='Automated 3D Refinement')
         call add_refine3D_workflow_inputs(refine3D_auto)
-        call refine3D_auto%add_input(UI_SRCH, mirr_proj, group='search', visibility=UI_VIS_ADVANCED)
+        call refine3D_auto%add_input(UI_SRCH, mirr_proj, group='search', visibility=UI_VIS_ADVANCED, &
+            &activation=ui_activation_equals_any('refine', [character(len=10) :: 'prob_neigh']))
         call refine3D_auto%add_input(UI_SRCH, 'ref_pose_init', 'multi', 'External-reference pose initialization', &
             &'When vol1 has independent provenance, run one fixed-reference CC pose-initialization pass at 15 Angstroms &
         &before Euclidean refinement(cc|none){none}', '', .false., 'none', group='search', &
-            &choices=ui_choices([character(len=4) :: 'cc', 'none']), visibility=UI_VIS_ADVANCED)
-        call refine3D_auto%add_input(UI_SRCH, 'pose_cont', 'multi', 'Continuous pose refinement', &
-            &'Run a continuous Cartesian refinement pass after each discrete iteration(no|yes){no}', '', .false., 'no', &
-            &group='search', choices=ui_choices([character(len=3) :: 'no', 'yes']), &
-            &visibility=UI_VIS_ADVANCED)
+            &choices=ui_choices([character(len=4) :: 'cc', 'none']), visibility=UI_VIS_ADVANCED, &
+            &activation=ui_activation_equals_any('prob_neigh_mode', [character(len=5) :: 'state']))
+        call refine3D_auto%add_input(UI_SRCH, 'refine', 'multi', 'Pose refinement', &
+            &'prob_neigh refines a polar seed with continuous LM. cont continues stored poses in Cartesian coordinates'//&
+            &'(prob_neigh|cont){prob_neigh}', '', .false., 'prob_neigh', group='search', &
+            &choices=ui_choices([character(len=10) :: 'prob_neigh', 'cont']), visibility=UI_VIS_STANDARD)
+        call refine3D_auto%add_input(UI_SRCH, 'prob_neigh_mode', 'multi', 'Polar view seed', &
+            &'state seeds LM from the image posterior on a bank of 1000 directions by default. '//&
+            &'geom continues from stored poses and seeds LM from nearby directions(state|geom){state}', '', .false., 'state', &
+            &group='search', choices=ui_choices([character(len=5) :: 'state', 'geom']), visibility=UI_VIS_STANDARD, &
+            &activation=ui_activation_equals_any('refine', [character(len=10) :: 'prob_neigh']))
+        call trs_auto%set_param('trs', 'num', 'Maximum translational shift', &
+            &'Maximum translation search half-width in pixels. Leave blank to derive it from the working sampling.', &
+            &'pixels', .false., 0.)
+        trs_auto%has_default = .false.
+        call trs_auto%set_placeholder('pixels', '4')
+        call refine3D_auto%add_input(UI_SRCH, trs_auto, group='search', visibility=UI_VIS_ADVANCED, preserve_default=.true.)
+        call refine3D_auto%add_input(UI_SRCH, 'cont_prior', 'multi', 'Continuous local refinement prior', &
+            &'Regularize shift or pose updates around each particle seed(none|shift|pose){none}', '', .false., 'none', &
+            &group='search', choices=ui_choices([character(len=5) :: 'none', 'shift', 'pose']), visibility=UI_VIS_ADVANCED, &
+            &activation=ui_activation_equals_any('refine', [character(len=4) :: 'cont']))
+        call refine3D_auto%add_input(UI_SRCH, 'cont_prior_shift_sigma', 'num', 'Fixed shift prior standard deviation', &
+            &'Per-axis standard deviation in A; zero estimates the width from all active stored shift increments', '', .false., 0., &
+            &group='search', visibility=UI_VIS_ADVANCED, &
+            &activation=ui_activation_equals_any('refine', [character(len=4) :: 'cont']))
+        call refine3D_auto%add_input(UI_SRCH, 'cont_prior_rot_sigma', 'num', 'Rotation prior standard deviation', &
+            &'Fixed per-axis standard deviation in degrees; required for cont_prior=pose', '', .false., 0., &
+            &group='search', visibility=UI_VIS_ADVANCED, &
+            &activation=ui_activation_equals_any('refine', [character(len=4) :: 'cont']))
+        call refine3D_auto%add_input(UI_SRCH, 'cont_conv_rot', 'num', 'Continuous pose convergence rotation', &
+            &'A continuous pose (refine=cont) is stable when it moved by at most this rotation since its last pose', &
+            &'in degrees{0.5}', .false., 0.5, group='search', visibility=UI_VIS_ADVANCED, &
+            &activation=ui_activation_equals_any('refine', [character(len=4) :: 'cont']))
+        call refine3D_auto%add_input(UI_SRCH, 'cont_conv_shift', 'num', 'Continuous pose convergence shift', &
+            &'A continuous pose (refine=cont) is stable when it moved by at most this shift since its last pose', &
+            &'in Angstroms{1.0}', .false., 1.0, group='search', visibility=UI_VIS_ADVANCED, &
+            &activation=ui_activation_equals_any('refine', [character(len=4) :: 'cont']))
+        call refine3D_auto%add_input(UI_SRCH, 'cont_conv_frac', 'num', 'Continuous pose convergence fraction', &
+            &'Continuous refinement converges when this fraction of every state is stable, over iterations that '// &
+            &'together sampled this fraction of the particles', '(0,1]{0.9}', .false., 0.9, group='search', &
+            &visibility=UI_VIS_ADVANCED, &
+            &activation=ui_activation_equals_any('refine', [character(len=4) :: 'cont']))
+        call refine3D_auto%add_input(UI_FILT, 'lpstop', 'num', 'Matching resolution cap', &
+            &'Cap the matching band while keeping separate even/odd references', 'resolution in Angstroms', &
+            &.false., 1., group='filter', visibility=UI_VIS_ADVANCED)
         call refine3D_auto%add_input(UI_SRCH, 'center', 'binary', 'Center reference volume(s)', &
             &'Center reference volume(s) by their center of gravity and map shifts back to the particles(yes|no){no}', &
             &'', .false., 'no', group="search", &
             &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
             &visibility=UI_VIS_ADVANCED)
         call refine3D_auto%add_input(UI_SRCH, 'regpass', 'binary', 'Global registration pass', &
-            &'One global (refine=greedy) registration pass of all particles against the masked startup references, &
-        &band-limited at the FSC=regpass_fsc resolution of the startup pair, before the neighbourhood iterations; &
-        &without an external vol1 the workflow sets no, trusting the poses of a native project(yes|no){yes}', &
-            &'', .false., 'yes', group="search", &
-            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-            &visibility=UI_VIS_ADVANCED)
+            &'Register every active particle over 1000 directions at the startup FSC band. Native projects trust their '//&
+            &'poses and centring by default. An external vol1 enables registration in state mode(yes|no){no}', &
+            &'', .false., 'no', group="search", &
+            &choices=ui_choices([character(len=3) :: 'yes', 'no']), visibility=UI_VIS_ADVANCED, &
+            &activation=ui_activation_equals_any('prob_neigh_mode', [character(len=5) :: 'state']))
         call refine3D_auto%add_input(UI_SRCH, 'regpass_fsc', 'num', 'Registration-pass FSC criterion', &
             &'FSC value of the startup pair whose resolution band-limits the registration pass', &
             &'FSC value in (0,1){0.143}', .false., 0.143, group="search", &
-            &visibility=UI_VIS_ADVANCED)
+            &visibility=UI_VIS_ADVANCED, &
+            &activation=ui_activation_equals_any('prob_neigh_mode', [character(len=5) :: 'state']))
         call refine3D_auto%add_input(UI_SRCH, 'autoscale', 'binary', 'Automatic down-scaling', 'Automatic down-scaling of images &
-        &for accelerated computation(yes|no){yes}','', .false., 'yes', group="search", &
+        &for accelerated computation (local continuation defaults to no)(yes|no){yes}','', .false., 'yes', group="search", &
             &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
             &visibility=UI_VIS_ADVANCED)
         call refine3D_auto%add_input(UI_FILT, 'filt_mode', 'multi', 'Filtering mode', &
@@ -218,62 +258,6 @@ contains
             &visibility=UI_VIS_ADVANCED)
         call add_ui_program('refine3D_auto', refine3D_auto, prgtab, UI_CATEGORY)
     end subroutine new_refine3D_auto
-
-    subroutine new_refine3D_local( prgtab )
-        class(ui_hash), intent(inout) :: prgtab
-        call refine3D_local%new(&
-            &'refine3D_local', &
-            &'Continue single-state 3D refinement from stored particle poses', &
-            &'uses bounded continuous Cartesian pose refinement with existing poses and even/odd references, or with '//&
-            &'refine=prob_neigh a polar search of the directions within the same bound', &
-            &'simple_exec', .true., visibility=UI_VIS_STANDARD, display_name='Local 3D Refinement')
-        call add_refine3D_workflow_inputs(refine3D_local)
-        call refine3D_local%add_input(UI_SRCH, 'refine', 'multi', 'Local search', &
-            &'Search about each stored pose: cont refines it continuously; prob_neigh searches the polar references '//&
-            &'within athres_cont of it (geom), or seeds continuous views with an image posterior (state), with continuous in-plane '//&
-            &'refinement(cont|prob_neigh){cont}', '', .false., 'cont', group='search', &
-            &choices=ui_choices([character(len=10) :: 'cont', 'prob_neigh']), visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_SRCH, 'nspace', 'num', 'Number of projection directions', &
-            &'Projection directions of the polar local search (refine=prob_neigh)', '# projections{20000}', &
-            &.false., 20000., group='search', visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_SRCH, trs, group='search', visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_SRCH, 'cont_prior', 'multi', 'Continuous local refinement prior', &
-            &'Regularize shift or pose updates around each particle seed(none|shift|pose){none}', '', .false., 'none', &
-            &group='search', choices=ui_choices([character(len=5) :: 'none', 'shift', 'pose']), visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_SRCH, cont_view, group='search', visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_SRCH, 'prob_neigh_mode', 'multi', 'Polar view seed mode', &
-            &'With cont_view: geom draws its seed among at most topk nearest directions at the stored in-plane pose without an '//&
-            &'image scan; state draws it from the image posterior. Without cont_view only geom applies(geom|state){geom}', &
-            &'', .false., 'geom', group='search', choices=ui_choices([character(len=5) :: 'geom', 'state']), &
-            &visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_SRCH, 'cont_prior_shift_sigma', 'num', 'Fixed shift prior standard deviation', &
-            &'Per-axis standard deviation in A; zero estimates the width from all active stored shift increments', '', .false., 0., &
-            &group='search', visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_SRCH, 'cont_prior_rot_sigma', 'num', 'Rotation prior standard deviation', &
-            &'Fixed per-axis standard deviation in degrees; required for cont_prior=pose', '', .false., 0., &
-            &group='search', visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_SRCH, 'cont_conv_rot', 'num', 'Continuous pose convergence rotation', &
-            &'A continuous pose (refine3D_local) is stable when it moved by at most this rotation since its last pose', &
-            &'in degrees{0.5}', .false., 0.5, group='search', visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_SRCH, 'cont_conv_shift', 'num', 'Continuous pose convergence shift', &
-            &'A continuous pose (refine3D_local) is stable when it moved by at most this shift since its last pose', &
-            &'in Angstroms{1.0}', .false., 1.0, group='search', visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_SRCH, 'cont_conv_frac', 'num', 'Continuous pose convergence fraction', &
-            &'Continuous refinement converges when this fraction of every state is stable, over iterations that '// &
-            &'together sampled this fraction of the particles', '(0,1]{0.9}', .false., 0.9, group='search', &
-            &visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_SRCH, 'autoscale', 'binary', 'Automatic down-scaling', 'Automatic down-scaling of images &
-        &for accelerated computation(yes|no){no}','', .false., 'no', group="search", &
-            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-            &visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_FILT, 'lpstop', 'num', 'Matching resolution cap', &
-            &'Cap the matching band while keeping separate even/odd references', 'resolution in Angstroms', &
-            &.false., 1., group='filter', visibility=UI_VIS_ADVANCED)
-        call refine3D_local%add_input(UI_FILT, 'filt_mode', 'multi', 'Filtering mode', &
-            &'Half-specific filtering mode(none|nonuniform){nonuniform}', '', .false., 'nonuniform', group='filter', &
-            &choices=ui_choices([character(len=10) :: 'none', 'nonuniform']), visibility=UI_VIS_ADVANCED)
-        call add_ui_program('refine3D_local', refine3D_local, prgtab, UI_CATEGORY)
-    end subroutine new_refine3D_local
 
     subroutine add_refine3D_workflow_inputs( prg )
         type(ui_program), intent(inout) :: prg
@@ -316,7 +300,7 @@ contains
             &'Number of particles sampled per refinement iteration', 'number of samples', .false., 25000., &
             &group="search", visibility=UI_VIS_DEVELOPER)
         call prg%add_input(UI_SRCH, 'athres_cont', 'num', 'Local search radius', &
-            &'Halfwidth of the total rotation a continuous Cartesian pose solve (local refinement or pose_cont=yes) may '// &
+            &'Halfwidth of the total rotation a local Cartesian pose solve may '// &
             &'move a particle from its seed, and of the cone of directions the polar local search covers about it', &
             &'in degrees{10}', .false., 10., group='search', visibility=UI_VIS_ADVANCED)
         call prg%add_input(UI_SRCH, pgrp,                                  group="search", visibility=UI_VIS_STANDARD)

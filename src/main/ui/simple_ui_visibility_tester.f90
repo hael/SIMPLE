@@ -5,10 +5,7 @@
 ! choice and placeholder overrides, requirement groups); the registered programs' categories,
 ! requirements and CLI summaries; the registered test programs; and the phase-shift contract
 ! of the five CTF-fitting programs (fit_phshift binary, default no; phshift_min/max/step);
-! N21, the continuous-pose surface: refine3D
-! offers refine=cont and pose_cont=yes|no, refine3D_auto offers pose_cont=no|yes and no
-! refine; refine3D_local selects continuous refinement directly; all offer athres_cont, and pose_cont_route, pose_cont_mode and the program
-! refine3D_pose_cont are gone.
+! Also checks the continuous-pose controls of refine3D and refine3D_auto.
 module simple_ui_visibility_tester
 use simple_test_utils
 use simple_linked_list,         only: linked_list, list_iterator
@@ -311,8 +308,8 @@ contains
 
     !> N21: the continuous-pose surface
     subroutine test_cont_surface_contract()
-        character(len=14), parameter :: REFINE3D_PROGRAMS(3) = &
-            &[character(len=14) :: 'refine3D', 'refine3D_auto', 'refine3D_local']
+        character(len=14), parameter :: REFINE3D_PROGRAMS(2) = &
+            &[character(len=14) :: 'refine3D', 'refine3D_auto']
         type(string)      :: choices
         character(len=16) :: default_value
         logical           :: found
@@ -334,37 +331,26 @@ contains
         call get_prg_ptr(program_name, registered_prg)
         call assert_true(associated(registered_prg), 'refine3D_auto is registered')
         if( associated(registered_prg) )then
-            call find_ui_param(registered_prg%srch_ctrls, 'pose_cont', found, choices)
-            call assert_true(found, 'refine3D_auto offers pose_cont')
-            call assert_char('|no|yes', choices%to_char(), 'refine3D_auto pose_cont choices')
-            call assert_false(program_has_key(registered_prg, 'refine'), 'refine3D_auto does not offer refine')
-        endif
-        call get_ui_default('simple_exec', 'refine3D_auto', 'autoscale', found, default_value)
-        call assert_true(found, 'auto autoscale display default is resolved')
-        call assert_char('yes', trim(default_value), 'auto keeps autoscale=yes')
-        call get_ui_default('simple_exec', 'refine3D_local', 'autoscale', found, default_value)
-        call assert_true(found, 'local autoscale display default is resolved')
-        call assert_char('no', trim(default_value), 'local defaults to native sampling')
-        program_name = 'refine3D_local'
-        call get_prg_ptr(program_name, registered_prg)
-        call assert_true(associated(registered_prg), 'refine3D_local is registered')
-        if( associated(registered_prg) )then
-            call assert_false(program_has_key(registered_prg, 'pose_cont'), 'local selects continuous refinement directly')
+            call assert_false(program_has_key(registered_prg, 'pose_cont'), 'auto selects Cartesian continuation through refine')
+            call assert_ui_param(registered_prg%srch_ctrls, 'refine', 'refine3D_auto', expected_default='prob_neigh')
             call find_ui_param(registered_prg%srch_ctrls, 'refine', found, choices)
-            call assert_true(found, 'local offers the choice of local search')
-            call assert_char('|cont|prob_neigh', choices%to_char(), 'local searches continuously or polar about the stored poses')
-            call assert_true(program_has_key(registered_prg, 'nspace'), 'local offers the polar search''s directions')
-            call assert_false(program_has_key(registered_prg, 'regpass'), 'local offers no registration pass')
-            call assert_false(program_has_key(registered_prg, 'ref_pose_init'), 'local offers no pose acquisition')
-            call find_ui_param(registered_prg%filt_ctrls, 'filt_mode', found, choices)
-            call assert_true(found, 'local offers filtering mode')
-            call assert_true(program_has_key(registered_prg, 'lpstop'), 'local offers a half-specific band cap')
-            call assert_char('|none|nonuniform', choices%to_char(), 'local offers only half-specific filtering modes')
+            call assert_char('|prob_neigh|cont', choices%to_char(), 'auto refinement choices')
+            call assert_ui_param(registered_prg%srch_ctrls, 'prob_neigh_mode', 'refine3D_auto', expected_default='state')
+            call find_ui_param(registered_prg%srch_ctrls, 'prob_neigh_mode', found, choices)
+            call assert_char('|state|geom', choices%to_char(), 'auto polar seeds')
+            call assert_true(program_has_key(registered_prg, 'lpstop'), 'auto offers a matching band cap')
             call assert_true(program_has_key(registered_prg, 'trs'), 'local offers the shift bound')
             call assert_true(program_has_key(registered_prg, 'cont_conv_rot'), 'local offers rotation convergence')
             call assert_true(program_has_key(registered_prg, 'cont_conv_shift'), 'local offers shift convergence')
             call assert_true(program_has_key(registered_prg, 'cont_conv_frac'), 'local offers stable fraction')
         endif
+        call get_ui_default('simple_exec', 'refine3D_auto', 'autoscale', found, default_value)
+        call assert_true(found, 'auto autoscale display default is resolved')
+        call assert_char('yes', trim(default_value), 'auto defaults to autoscaling')
+        call get_ui_default('simple_exec', 'refine3D_auto', 'regpass', found, default_value)
+        call assert_true(found, 'auto registration default is resolved')
+        call assert_char('no', trim(default_value), 'native projects default to their saved poses')
+        call assert_program_not_registered('refine3D_local')
         do i = 1, size(REFINE3D_PROGRAMS)
             program_name = trim(REFINE3D_PROGRAMS(i))
             call get_prg_ptr(program_name, registered_prg)
@@ -398,9 +384,6 @@ contains
             call find_ui_param(registered_prg%srch_ctrls, 'mirr_proj', found, choices)
             call assert_char('|no|yes', choices%to_char(), trim(PROGRAMS(i))//' mirr_proj choices')
         enddo
-        program_name = 'refine3D_local'
-        call get_prg_ptr(program_name, registered_prg)
-        if( associated(registered_prg) ) call assert_false(program_has_key(registered_prg,'mirr_proj'), 'Cartesian local refinement has no projection-mirroring input')
         call choices%kill
     end subroutine test_mirrored_references_contract
 

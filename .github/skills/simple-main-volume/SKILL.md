@@ -61,9 +61,8 @@ Silent ones first: nothing reports these.
   a stale one picks the wrong source. A particle final's
   `rec_final_stateNN` set has no sidecar: its record binds it by voxel digest (`simple_final_halfmaps`).
 - `begin_reference_set` before a state's volumes, `publish_reference_set` after all its products. Its
-  list is exactly what refine3D_local stages (`stage_reference_derivatives`,
-  `simple_refine3D_strategy.f90`), no more: change both together, or refine3D_local stops carrying
-  the product. `<vol>_sphere.mrc` is recorded too and travels with the volume itself
+  list also defines what local continuation in refine3D_auto stages (`stage_reference_derivatives`,
+  `simple_refine3D_strategy.f90`). Update both when adding a staged product. `<vol>_sphere.mrc` is recorded too and travels with the volume itself
   (`stage_refine3D_local_references`): the next PCG support is built from it (`read_support_source`), from
   the prior-free pair only when it is absent.
 - Chains and frozen sets: manifest deleted first, written last; frozen sets are raw PCG reductions,

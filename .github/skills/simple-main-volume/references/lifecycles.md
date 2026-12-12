@@ -55,15 +55,15 @@ Names come from `src/defs/simple_refine3D_fnames.f90`; assembly decides when.
 | artifact | writer | reader |
 | --- | --- | --- |
 | `rec_raw_stateNN_{even,odd}_partPP.bin` | `reconstructor%write_raw_accum` | master `add_raw_accum` |
-| `rec_trail_stateNN_{even,odd}.bin` + `rec_trail_stateNN.txt` | PCG master, `trail_chain_manifest` | PCG master, refine3D_local staging |
+| `rec_trail_stateNN_{even,odd}.bin` + `rec_trail_stateNN.txt` | PCG master, `trail_chain_manifest` | PCG master, local staging in refine3D_auto |
 | `frozen_stateNN_boxBBBB_{even,odd}.bin`, `carried_*` + manifests | `frozen_accum` (`write_set_half`) | `add_set_half`, `import_set` |
 | state volume, halves, `_unfil`, `fsc_stateNN.bin`, `RESOLUTION_STATENN` | assembly through `simple_halfmap_diagnostics` (at a particle final the FSC is `final_measurement`'s corrected curve, no `RESOLUTION_` file) | matchers, postprocess, final rec |
 | `<vol>_support.txt` | `write_support_provenance` | postprocess (the display source by support; no second FSC weight on a regularized map without a record) |
-| `<vol>_sphere.mrc` | PCG master, beside a reference on a density or explicit window: the prior-free average on the sphere; removed otherwise and by a final | the next iteration's density support (`read_support_source`; the prior-free pair when absent), `postprocess` (display replay), refine3D_local staging; named in the reference-set record |
-| `<vol>.provenance` (`.pending` while writing) | `begin_/publish_reference_set` | refine3D_local |
+| `<vol>_sphere.mrc` | PCG master, beside a reference on a density or explicit window: the prior-free average on the sphere; removed otherwise and by a final | the next iteration's density support (`read_support_source`; the prior-free pair when absent), `postprocess` (display replay), local staging in refine3D_auto; named in the reference-set record |
+| `<vol>.provenance` (`.pending` while writing) | `begin_/publish_reference_set` | local modes of refine3D_auto |
 | `<vol>.fsc` and its optional `.sphere` certificate | `preserve_reference_fsc` copies the published curve and certificate before a startup rebuild overwrites the working FSC | The reference record names the preserved curve. `begin_reference_set` deletes both files at the next publication. |
-| `_nu_filt`, `_nu_locres` | `nonuniform_filter_state`, diagnostics (a particle final deletes them, `remove_iteration_nu_products`) | matchers, refine3D_local |
-| `automask3D_stateNN.mrc` | The PCG master writes the installed density window (lag-one envelope, ML bootstrap replay window, or `M` at a final). When a bootstrap solves only on the sphere, NU filtering with `automsk=density` writes the cutoff envelope derived from the prior-free half-map average. | reference-set record, refine3D_local staging, the final's `vol_msk` |
+| `_nu_filt`, `_nu_locres` | `nonuniform_filter_state`, diagnostics (a particle final deletes them, `remove_iteration_nu_products`) | matchers, local modes of refine3D_auto |
+| `automask3D_stateNN.mrc` | The PCG master writes the installed density window (lag-one envelope, ML bootstrap replay window, or `M` at a final). When a bootstrap solves only on the sphere, NU filtering with `automsk=density` writes the cutoff envelope derived from the prior-free half-map average. | reference-set record, local staging in refine3D_auto, the final's `vol_msk` |
 | `rec_final_stateNN{,_even,_odd,_mask,_fsc.tsv,_pproc,_pproc_mirr}` | `final_measurement` (`measure`, `stage`), `write_final_displays`, `remove_stale_final_names` | `final_fsc_valid`, the sweep merge, `postprocess_final` |
 
 None of these is registered in the project here: `add_vol2os_out`/`add_fsc2os_out` are called by

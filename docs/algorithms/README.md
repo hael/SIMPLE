@@ -142,8 +142,8 @@ source pointers confined to the last section.
    initial 3D refinement of the resulting map.
 8. [Refine3D](refine3d.md). One round of 3D alternation: reproject, assign,
    reconstruct, measure the FSC, regularize, filter.
-9. [Local 3D refinement](refine3d_local.md). `refine3D_local`: the five pose
-   parameters of each particle refined continuously from its stored pose, by a
+9. [Local 3D refinement](refine3d_local.md). With `refine3D_auto refine=cont`, each
+   particle’s five pose parameters are refined from its stored pose by a
    bounded Levenberg-Marquardt fit against Cartesian central sections, with no
    projection grid.
 10. [3D reconstruction](reconstruction.md). The fixed-pose inverse problem by

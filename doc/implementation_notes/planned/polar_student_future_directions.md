@@ -95,12 +95,12 @@ student failed. This was raised with Cyril on 2026-11-11.
 ## 5. The continuous machinery after prediction
 
 After the 3D student, the fastest route to a refined map is the continuous pose refinement
-(`refine3D_local refine=cont`) from the student's poses and registered shifts, with no polar search. It
+(`refine3D_auto refine=cont`) from the student's poses and registered shifts, with no polar search. It
 does not yet match the polar machinery's quality; the maintainer is working on it. The same holds in 2D
 for continuous in-plane refinement after the 2D student's assignment.
 
-**First measurement.** The student's poses and shifts into `refine3D_local refine=cont`, against the same
-poses into `refine3D_local refine=prob_neigh`, at equal iterations on bgal.
+**First measurement.** The student's poses and shifts into `refine3D_auto refine=cont`, against the same
+poses into `refine3D_auto prob_neigh_mode=geom`, at equal iterations on bgal.
 
 ## 6. The candidate list as a neighbourhood for the alignment after prediction
 

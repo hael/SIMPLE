@@ -91,7 +91,7 @@ contains
     !  c  stage a distributed over two parts: poses agree with stage a
     !  d  a-c (and e): no polar reprojection model or probability table in the run directory, and
     !     the projection direction no discrete pass would leave alone is the seed's in every particle
-    !  e  refine3D_local from the perturbed project: with no saved chain it makes one full
+    !  e  refine3D_auto refine=cont from the perturbed project: with no saved chain it makes one full
     !     update, then samples nsample particles; it runs no pose initialization or registration pass and reduces
     !     the pose error
     !  f  refine3D refine=neigh against the truth reference with pose_cont=yes and with no, two
@@ -99,12 +99,10 @@ contains
     !     is no worse; the continuous pass refines exactly the sample (corr_cart on the updated particles only,
     !     the others keep their seeds) after the discrete pass's polar in-plane route; the discrete
     !     iteration after a continuous pass scores finite; the last assembly represents the final project's N
-    !  g  refine3D_auto pose_cont=yes from the perturbed project (ref_pose_init=cc as in h):
-    !     completes, the continuous pass follows the last main-loop iteration over its whole sample, and the
-    !     error is no worse than h's polar run without the continuous pass
+    !  g  local geom LM continues the aligned project of e within the pose-recovery tolerance of a-c
     !  h  the normal entry: a polar refine3D_auto from the perturbed project, its poses first
     !     initialized against the independent truth map (ref_pose_init=cc, the polar workflow's path
-    !     for poor input poses), then refine3D_local on its output: the polar run
+    !     for poor input poses), then refine3D_auto refine=cont on its output: the polar run
     !     improves on the seeds (the precondition of the stage), and the continuation accepts its
     !     poses and leaves the pose error no worse. 1JYX is D2-symmetric and the gate runs in c1, so
     !     the global searches of the polar workflow assign any of the four symmetry-related poses;
@@ -122,7 +120,7 @@ contains
         use simple_test_molecule_fixture,  only: betagal_1jyx
         use simple_ui,                     only: make_ui
         use simple_image,                  only: image
-        use simple_commanders_refine3D,    only: commander_refine3D, commander_refine3D_auto, commander_refine3D_local
+        use simple_commanders_refine3D,    only: commander_refine3D, commander_refine3D_auto
         use simple_cartft_pose_opt,        only: right_increment_rotation
         use simple_refine3D_fnames,        only: refine3D_reproj_model_fname, refine3D_rec_trail_manifest_fname
         use simple_trail_chain_manifest,   only: trail_chain_manifest, TRAIL_MANIFEST_OK
@@ -139,14 +137,15 @@ contains
         character(len=*), parameter :: TRUTH_VOL  = '1JYX.mrc'
         character(len=*), parameter :: PTCL_STK   = 'simulated_particles.mrc'
         character(len=*), parameter :: TRUTH_ORIS = 'simulated_oris.txt'
-        character(len=*), parameter :: PROJNAME   = 'cont_gate'
-        integer,          parameter :: BOX        = 144
-        integer,          parameter :: NPTCLS     = 1000
-        real,             parameter :: SMPD       = 1.3
-        real,             parameter :: MSKDIAM    = 120.
-        real,             parameter :: MSKRAD     = 46.        !< pixels, the soft mask of the truth reference (E25)
-        real,             parameter :: SNR        = 1.
-        real,             parameter :: LP         = 8.
+        ! Stage g selects state 1 from a project already bearing its destination name.
+        character(len=*), parameter :: PROJNAME = 'refine3D_auto_state01'
+        integer,          parameter :: BOX      = 144
+        integer,          parameter :: NPTCLS   = 1000
+        real,             parameter :: SMPD     = 1.3
+        real,             parameter :: MSKDIAM  = 120.
+        real,             parameter :: MSKRAD   = 46.          !< pixels, the soft mask of the truth reference (E25)
+        real,             parameter :: SNR      = 1.
+        real,             parameter :: LP       = 8.
         real,             parameter :: TRS                  = 5., ATHRES_CONT = 15. !< the bounds of E25
         real,             parameter :: ROT_ERR           = 15. !< injected rotation (deg)
         real,             parameter :: SH_ERR            = 2.  !< injected shift (pixels)
@@ -173,7 +172,7 @@ contains
         ! Stage h: the continuation leaves the pair pose error no worse than the polar run's, within
         ! 0.1 deg (the rounding-level variation of a 20 000-pair median)
         real, parameter :: MAX_PAIR_GAIN_LOSS = 0.1
-        ! Stages f and g (declared before their first run): the continuous pass leaves the error
+        ! Stage f: the continuous pass leaves the error
         ! (symmetry-aware, over the particles the passes updated) no worse than the same run without
         ! it, within the 0.1 deg of stage h
         ! Profiles of the merged code (2026-10-19: scratch/keep/profiles/phase8/main
@@ -182,7 +181,7 @@ contains
         ! floor rule (8 threads; one thread): stage a/c rotation 0.997 deg from 1.03, shift 0.077 px from
         ! 0.080, basin 0.983 to 0.978 (both); stage b rotation 0.248 from 0.254; stage c against a: 0 deg and
         ! no particle differing by 0.1 deg; stage e rotation 2.22 from 2.39 and 2.38, shift 0.137 from 0.150
-        ! and 0.149; the polar stage h 1.49 and 1.50 deg against its seed; the relative stages f, g and h
+        ! and 0.149; the polar stage h 1.49 and 1.50 deg against its seed; the relative stages f and h
         ! never lost more than their 0.1 deg. Stages i and j and the controls (2026-10-20,
         ! 20 seed offsets at 8 threads, every run passing): i rotation worst 1.009 deg from 1.04,
         ! shift 0.072 px from 0.074, basin 1.000 (both bounds 1.000); j rotation 0.237 deg from 0.239, shift
@@ -197,7 +196,6 @@ contains
         type(commander_new_project)        :: xnew_project
         type(commander_refine3D)           :: xrefine3D
         type(commander_refine3D_auto)      :: xauto
-        type(commander_refine3D_local)     :: xlocal
         type(atoms)                        :: molecule
         type(molecule_data)                :: mol
         type(image)                        :: vol
@@ -208,7 +206,7 @@ contains
         type(string)                       :: root, gate_root, stk_abs, truth_abs, proj_dir
         real                               :: med_rot, med_sh, basin, seed_rot, seed_sh, pair_seed, pair_before, pair_after, frac5
         real                               :: sym_seed, sym_before, sym_after, sym_nofollowup, sym_followup, d2ops(3,3,4), o(3), f(3,3)
-        real                               :: corr_mean
+        real                               :: corr_mean, sym_e
         logical                            :: updated(NPTCLS), l_sample_ok, l_finite
         real                               :: diffs(NPTCLS)
         integer                            :: i, status, fsc_bytes
@@ -343,9 +341,10 @@ contains
         ! a non-finite difference counts as differing
         call gate%metric('c_fraction_differing_by_more_than_0.1deg', real(count(.not. (diffs <= DIFF_LIM)))/real(NPTCLS), &
             &MAX_FRAC_DIFF, real(count(.not. (diffs <= DIFF_LIM)))/real(NPTCLS) <= MAX_FRAC_DIFF, upper=.true.)
-        ! ---- e: refine3D_local from the perturbed project ----
+        ! ---- e: refine3D_auto refine=cont from the perturbed project ----
         call enter_stage('e_auto')
-        call cl%set('prg',       'refine3D_local')
+        call cl%set('prg', 'refine3D_auto')
+        call cl%set('refine', 'cont')
         call cl%set('vol1',      truth_abs)
         call cl%set('projfile',  simple_abspath(string(PROJNAME//'.simple')))
         call cl%set('mkdir',     'no')
@@ -355,7 +354,7 @@ contains
         call cl%set('maxits',    AUTO_MAXITS)
         call cl%set('nthr',      nthr)
         call set_stage_mask(cl)
-        call xlocal%execute(cl)
+        call xauto%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
         call gate%check('e_first_full_update_reached_every_particle', &
@@ -376,6 +375,8 @@ contains
         call gate%metric('e_median_shift_error_px',     med_sh,  MAX_MED_SH_E,  med_sh  <= MAX_MED_SH_E  .and. med_sh  < seed_sh, &
             &upper=.true.)
         call gate%report('e_fraction_in_basin_8A', basin)
+        sym_e = sym_err(run_proj%os_ptcl3D)
+        call gate%report('e_sym_pose_error_deg', sym_e)
         call simple_chdir(gate_root, status)
         ! ---- f: a discrete refine3D with and without the continuous pass ----
         write(logfhandle,'(a)') '>>> CONT_REFINE3D_1JXY STAGE f: pose_cont=no'
@@ -428,13 +429,15 @@ contains
         call xauto%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
+        call gate%check('h_state_refined_every_view', all(run_proj%os_ptcl3D%get_all('cont_inpl_attempted') > 0.5))
         pair_before = pair_pose_error(run_proj%os_ptcl3D, truth, inds, inds, NPAIRS, GATE_SEED, frac5)
         call gate%report('h_polar_pair_pose_error_deg', pair_before)
         sym_before = sym_err(run_proj%os_ptcl3D)
         call gate%metric('h_polar_sym_pose_error_deg', sym_before, sym_seed, sym_before < sym_seed, upper=.true.)
         call pose_errors(run_proj%os_ptcl3D, med_rot, med_sh, basin)
         call gate%report('h_polar_median_rotation_error_deg', med_rot)
-        call cl%set('prg',       'refine3D_local')
+        call cl%set('prg', 'refine3D_auto')
+        call cl%set('refine', 'cont')
         call cl%set('projfile',  simple_abspath(string(PROJNAME//'.simple')))
         call cl%set('mkdir',     'no')
         call cl%set('pgrp',      'c1')
@@ -442,7 +445,7 @@ contains
         call cl%set('maxits',    CONT_MAXITS)
         call cl%set('nthr',      nthr)
         call set_stage_mask(cl)
-        call xlocal%execute(cl)
+        call xauto%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
         pair_after = pair_pose_error(run_proj%os_ptcl3D, truth, inds, inds, NPAIRS, GATE_SEED, frac5)
@@ -454,32 +457,26 @@ contains
         call gate%report('h_continued_median_rotation_error_deg', med_rot)
         call gate%report('h_continued_median_shift_error_px',     med_sh)
         call simple_chdir(gate_root, status)
-        ! ---- g: refine3D_auto pose_cont=yes, as h's polar run with the continuous pass ----
-        write(logfhandle,'(a)') '>>> CONT_REFINE3D_1JXY STAGE g'
-        call enter_stage('g_auto_followup')
-        call cl%set('prg',           'refine3D_auto')
-        call cl%set('projfile',      simple_abspath(string(PROJNAME//'.simple')))
-        call cl%set('mkdir',         'no')
-        call cl%set('vol1',          truth_abs)
-        call cl%set('ref_pose_init', 'cc')
-        call cl%set('pose_cont',     'yes')
-        call cl%set('pgrp',          'c1')
-        call cl%set('mskdiam',       MSKDIAM)
-        call cl%set('nthr',          nthr)
+        ! Continue e's aligned project with its saved half-maps and geometric seeds.
+        write(logfhandle,'(a)') '>>> CONT_REFINE3D_1JXY STAGE g: geometric LM from stage e'
+        call cl%set('prg',             'refine3D_auto')
+        call cl%set('prob_neigh_mode', 'geom')
+        call cl%set('projfile',        filepath(gate_root, 'e_auto/'//PROJNAME//'.simple'))
+        call cl%set('state',           1)
+        call cl%set('pgrp',            'c1')
+        call cl%set('mkdir',           'yes')
+        call cl%set('outdir',          'g_geom')
+        call cl%set('mskdiam',         MSKDIAM)
+        call cl%set('maxits',          1)
+        call cl%set('nthr',            nthr)
         call set_stage_mask(cl)
         call xauto%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
-        call stats%new(1, is_ptcl=.false.)
-        call stats%read(string(STATS_FILE))
-        call gate%check('g_followup_followed_the_last_iteration_over_its_sample', &
-            &nint(stats%get(1, 'POSE_CONT_ATTEMPTS')) == nint(stats%get(1, 'PERCEN_PARTICLES_SAMPLED')*real(NPTCLS)/100.))
-        call gate%report('g_last_followup_improved_pct', stats%get(1, 'POSE_CONT_IMPROVED_PCT'))
-        call stats%kill
-        call gate%check('g_every_particle_refined', all(run_proj%os_ptcl3D%get_all('corr_cart') > 0.))
-        sym_followup = sym_err(run_proj%os_ptcl3D)
-        call gate%metric('g_sym_pose_error_deg', sym_followup, sym_before + MAX_PAIR_GAIN_LOSS, &
-            &sym_followup <= sym_before + MAX_PAIR_GAIN_LOSS, upper=.true.)
+        call gate%check('g_geom_refined_every_view', all(run_proj%os_ptcl3D%get_all('cont_inpl_attempted') > 0.5))
+        sym_after = sym_err(run_proj%os_ptcl3D)
+        call gate%metric('g_geom_sym_pose_error_deg', sym_after, sym_e + MAX_PAIR_GAIN_LOSS, &
+            &sym_after <= sym_e + MAX_PAIR_GAIN_LOSS, upper=.true.)
         call simple_chdir(gate_root, status)
         ! Continue stage e's saved project; the preceding stages leave other projects in run_proj.
         write(logfhandle,'(a)') '>>> CONT_REFINE3D_1JXY STAGE local_inplace'
@@ -487,7 +484,8 @@ contains
         if( status /= 0 ) THROW_HARD('Could not enter the local continuation fixture')
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
         before_updates = nint(run_proj%os_ptcl3D%get_all('updatecnt'))
-        call cl%set('prg',       'refine3D_local')
+        call cl%set('prg', 'refine3D_auto')
+        call cl%set('refine', 'cont')
         call cl%set('projfile',  simple_abspath(string(PROJNAME//'.simple')))
         call cl%set('mkdir',     'no')
         call cl%set('pgrp',      'c1')
@@ -496,7 +494,7 @@ contains
         call cl%set('nsample',   AUTO_NSAMPLE)
         call cl%set('nthr',      nthr)
         call set_stage_mask(cl)
-        call xlocal%execute(cl)
+        call xauto%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
         call gate%check('local_inplace_particle_count', run_proj%os_ptcl3D%get_noris() == NPTCLS)
@@ -593,7 +591,7 @@ contains
             call run_envfsc_refine('nu', 'yes', simple_abspath(refine3D_state_vol_fname(1)), 2, 'nu_msk_sig', '1000000')
             call check_iteration('nu_fallback_', 2, 'nu', 'recorded with recvol_state01.mrc, digest '//trim(digest)//')')
             call simple_chdir(gate_root, status)
-            ! refine3D_local from the seed: the direct FSC is declined, the verified envelope is staged and used
+            ! refine3D_auto refine=cont from the seed: the direct FSC is declined, the verified envelope is staged and used
             call simple_chdir(string('n_seed'), status)
             write(digest,'(I0)') file_digest(envelope)
             call simple_chdir(gate_root, status)
@@ -632,14 +630,15 @@ contains
             call check_modes()
         end subroutine run_envfsc_cases
 
-        !> refine3D_local from the nu seed in a directory of its own (over nparts > 1), one iteration and its final
+        !> refine3D_auto refine=cont from the nu seed in a directory of its own (over nparts > 1), one iteration and its final
         subroutine run_nu_local( dir, nparts )
             character(len=*), intent(in) :: dir
             integer,          intent(in) :: nparts
             call simple_mkdir(dir)
             call simple_chdir(string(dir), status)
             if( status /= 0 ) THROW_HARD('Could not enter '//dir)
-            call cl%set('prg',      'refine3D_local')
+            call cl%set('prg', 'refine3D_auto')
+            call cl%set('refine', 'cont')
             call cl%set('projfile', simple_abspath(filepath(gate_root, 'n_seed/'//PROJNAME//'.simple')))
             call cl%set('automsk',  'nu')
             call cl%set('envfsc',   'yes')
@@ -649,7 +648,7 @@ contains
             call cl%set('maxits',   1)
             call cl%set('nthr',     nthr)
             if( nparts > 1 ) call cl%set('nparts', nparts)
-            call xlocal%execute(cl)
+            call xauto%execute(cl)
             call cl%kill
         end subroutine run_nu_local
 
@@ -1034,7 +1033,8 @@ contains
             call simple_chdir(string(consumer), status)
             if( status /= 0 ) THROW_HARD('Could not enter the NU consumer fixture')
             ! Pass the original project so preflight captures its stores before creating the run directory.
-            call cl%set('prg',       'refine3D_local')
+            call cl%set('prg', 'refine3D_auto')
+            call cl%set('refine', 'cont')
             ! A positive handoff consumes the producer's mask policy and its direct spherical FSC.
             call cl%set('automsk',   automsk)
             call cl%set('envfsc',    'no')
@@ -1045,7 +1045,7 @@ contains
             call cl%set('maxits',    1)
             call cl%set('bfac',      0.)
             call cl%set('nthr',      nthr)
-            call xlocal%execute(cl)
+            call xauto%execute(cl)
             call cl%kill
             call gate%check(prefix//'zero_B_consumer_iteration_display', file_exists(refine3D_iter_vol_fname(1,1,PPROC_SUFFIX)))
             final_bfac = final_record_field(string('.'), 1, 'bfac_A2')

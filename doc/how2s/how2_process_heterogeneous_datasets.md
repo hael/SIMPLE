@@ -435,7 +435,7 @@ changes no state labels.
 
 The file `refine3D_state_sweep.txt` in the run's directory lists each state with
 its directory and work project. The merged project can be continued as a whole:
-`refine3D_local` without `state=` on it refines every state locally in the same
+`refine3D_auto refine=cont` without `state=` on it refines every state locally in the same
 way. Every particle must already have a half (it has after `refine3D_states`). A
 project without halves is refused before anything is written.
 
@@ -526,7 +526,7 @@ state's kernel covers at least `min_neff` effective particles (default 2000): on
 data set of a few thousand particles lower it (to a few percent of the particles),
 or the kernels span the whole set and every particle weighs about the same in
 every state. `flex_pca`
-starts from the project's consensus map. `refine3D_local` takes the same keys
+starts from the project's consensus map. `refine3D_auto refine=cont` takes the same keys
 for a local refinement of the states: use it when the large variations are
 already resolved and the states differ in details. A project that already holds a
 state weight set is refused with `nstates`: leave it out to refine the states of

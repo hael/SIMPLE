@@ -2,14 +2,10 @@
 
 ## Problem
 
-A discrete 3D refinement ([refine3D](refine3d.md), run by [solve3D](solve3d.md)
-or `refine3D_auto`) leaves every particle with a pose: a projection direction
-from a quasi-uniform grid, an in-plane angle and a shift. Its precision is
-bounded by the grid. `nspace = 20000` spaces directions about 1.4 degrees
-apart, and the polar references fix the in-plane sampling. At high resolution
-the pose error has to be well below that spacing.
+A projection grid gives each particle an approximate view. At high resolution
+small errors in the viewing direction, in-plane angle or shift can blur the reconstruction.
 
-`refine3D_local` continues such a refinement without a grid. For one state,
+`refine3D_auto refine=cont` continues from the stored poses without a grid. For one state,
 from the stored poses and the existing half maps, it refines each particle's
 five pose parameters continuously and locally:
 
@@ -191,25 +187,18 @@ The command refuses a projection grid, a fixed `lp`, the LP-set NU mode, more
 than one state, and any setting that changes the Euclidean scoring or merges
 the halves.
 
-### A polar local search, for comparison
+### Local refinement from geometric seeds
 
-With `refine=prob_neigh` the command keeps everything above but the search. In
-place of the transaction, the polar machinery of [refine3D](refine3d.md) runs
-in its `geom` mode: it scores the projection directions within `athres_cont`
-(the same 10 degrees) of each stored pose, every in-plane rotation of each,
-then refines the shift under the shift prior and refines the in-plane angle
-continuously, and commits a draw from the tempered posterior over the scored
-candidates. Directions stay on the grid (`nspace = 20000`, about 1.4 degrees).
-The particles arrive centred, so the shift search starts from the state the
-workflow before left instead of re-centring everyone: a particle solve3D left a
-width searches the window about its stored shift (or the disk while that width
-is above a third of the window), and only a particle never centred takes the
-disk. The disk is three widths of the shift prior, which defaults to
-`shift_sigma = 3` A here (10 A elsewhere): 9 A rather than 30.
-The probabilistic modes have no stable-particle test; the run ends once the
-orientation overlap passes 0.99, or on its iteration budget or the resolution
-exit. Comparisons of the two searches should report the iterations each ran. `lpstop` caps the band without merging them. For a multi-state project,
-`state=X` refines that state on a single-state copy.
+With `prob_neigh_mode=geom`, `refine3D_auto` stages the same half-maps.
+Use this mode when the stored orientations are already close enough for a local fit. It chooses up to `topk` nearby directions from a bank of
+1,000 by default, using the particle's angular bound and symmetry. It draws
+one of these seeds uniformly, expresses the stored in-plane pose about that
+direction, and fits the view and shifts continuously using LM. The shift prior
+defaults to 3 Å. The resulting off-grid pose enters reconstruction.
+
+The geometric search uses the probabilistic convergence rule. The Cartesian
+search uses the stable-particle criterion below. Both accept `lpstop` to cap
+the matching band and `state=X` to continue a selected state.
 
 ## Convergence
 
@@ -261,7 +250,7 @@ alone therefore never counts as convergence. The three thresholds are
 ## Implementation
 
 - Command and defaults: `src/main/commanders/simple/simple_commanders_refine3D.f90`
-  (`exec_refine3D_local`, `exec_refine3D_workflow`); startup preflight and
+  (`exec_refine3D_auto`, `exec_refine3D_workflow`); startup preflight and
   staging: `src/main/simple_refine3D_workflow_controller.f90`.
 - Iteration strategy: `src/main/strategies/parallelization/simple_refine3D_strategy.f90`.
 - Per-particle search: `src/main/strategies/search/simple_strategy3D_cont.f90`.

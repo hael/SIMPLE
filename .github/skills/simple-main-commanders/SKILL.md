@@ -1,6 +1,6 @@
 ---
 name: simple-main-commanders
-description: Use when working in SIMPLE's src/main/commanders subsystem, including the abstract commander_base interface (execute(cline) only), the SIMPLE, SINGLE and test commander families that own CLI program behavior, command-line normalization before params%new and child command lines, controllers that run whole programs as stages (solve3D, solve2D, refine3D_auto/local/states), thin wrappers of strategy routines, worker shells, the unit-suite tables and the high-level test registry of simple_test_exec.
+description: Use when working in SIMPLE's src/main/commanders subsystem, including the abstract commander_base interface (execute(cline) only), the SIMPLE, SINGLE and test commander families that own CLI program behavior, command-line normalization before params%new and child command lines, controllers that run whole programs as stages (solve3D, solve2D, refine3D_auto and refine3D_states), thin wrappers of strategy routines, worker shells, the unit-suite tables and the high-level test registry of simple_test_exec.
 ---
 
 # `src/main/commanders`: the command objects of the CLI programs
@@ -68,7 +68,7 @@ builds with `USE_GTK=OFF`; a new GTK commander goes here, never in `simple/`.
   `test=simulated_workflow suite=6vxx` (solve2D, solve3D; ~1100 s; no registered entry runs solve3D distributed
   since 2026-11-17),
   `test=multistate_workflows suite=<cavgs|shc|states|consensus>`, `test=cont_refine3D_1jxy`
-  (refine3D_auto/local), `test=solve3D_addon`, `test=flex_pca_blobs` (refine3D_states_cavgs, the state
+  (refine3D_auto), `test=solve3D_addon`, `test=flex_pca_blobs` (refine3D_states_cavgs, the state
   sweeps, the `nstates`-initialized weighted sweep).
 - A simulated workflow's map correlation is a robustness profile (1-2 misses in 20 seeds is
   normal): one run shows breakage, not improvement (`test=profile`). A change that must not move

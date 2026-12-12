@@ -6,12 +6,11 @@ in [refine3D_policy.md](refine3D_policy.md).
 
 ## 1. Scope
 
-`refine3D_auto` is a single-state automated refinement workflow. It chooses
-conservative defaults, prepares a starting reference when needed, runs base
-`refine3D`, and then reconstructs a final all-particle map.
-
-It is not a separate matcher implementation. Once startup material is ready,
-the refinement iterations are delegated to `commander_refine3D`.
+`refine3D_auto` refines one state at a time. The default state-seeded LM
+workflow rebuilds the startup half-maps from the particles. The two local
+modes, geometric LM and Cartesian alignment, stage the saved half-maps and
+continue from the stored poses. All three delegate the refinement iterations
+to `commander_refine3D` and reconstruct a final all-particle map.
 
 ## 2. Defaults
 
@@ -19,8 +18,7 @@ the refinement iterations are delegated to `commander_refine3D`.
 
 - `balance=none`
 - `trail_rec=yes`
-- `refine=prob_neigh` (derived from `pose_cont`, section 7; `refine` itself is
-  rejected on the command line)
+- `refine=prob_neigh`, `cont_view=lm`, `prob_neigh_mode=state` by default (local choices in section 7)
 - `ml_reg=yes`
 - `overlap=0.99`
 - `nstates=1`
@@ -43,22 +41,20 @@ It also supplies overridable defaults when the user has not provided them:
 - `combine_eo=no`
 - `prob_inpl=yes`
 - `nsample=25000`
-- `autoscale=yes`
+- `autoscale=yes` for state-seeded LM, `autoscale=no` for both local modes
 - `filt_mode=nonuniform`
 - `automsk=nu` (2026-12-10; `density` when the user picks a filter other than
-  `nonuniform` or `nonuniform_lpset`, which `nu` requires); `refine3D_local` shares it
+  `nonuniform` or `nonuniform_lpset`, which `nu` requires)
 - `envfsc=no`: the mask-corrected iteration FSC is opt-in everywhere (2026-12-11; from 2026-12-10 until then
   `yes` here when `automsk` was `density` or `nu`)
 - `keepvol=no`
-- `regpass=yes`, `regpass_fsc=0.143` (section 5), with an external `vol1`
+- `regpass=yes`, `regpass_fsc=0.143` (section 5) for state-seeded refinement with an external `vol1`
 
-On a native project (no `vol1`; 2026-11-16) the stored poses and the centring
-state the workflow before left (solve3D) are trusted, as in `refine3D_local`:
-the defaults become `regpass=no`, `shift_sigma=3` A and `keep_centring=yes`,
-so the first iteration keeps the particles' shift-prior widths instead of
-sending every sampled particle through the 30 A disk of a fresh start. The
-search stays `prob_neigh_mode=state`. Each remains overridable; `regpass=yes`
-restores the global registration pass of section 5.
+On a native project (no explicit `vol1`), `regpass=no` trusts the saved poses.
+`keep_centring=yes` preserves the incoming per-particle centring widths, and
+`shift_sigma=3` Å supplies the default shift prior. Explicit `regpass=yes` requests
+the 1,000-direction greedy pass before state-seeded LM.
+Local modes use the saved poses and half-maps and skip registration.
 
 With `automsk=density`, the lagged density envelope supports the
 base and regularized PCG solves. It is generated from low-passed density
@@ -84,9 +80,9 @@ Explicit `vol1` takes precedence. If `vol1` is absent, `refine3D_auto` may use
 the project `os_out` state-1 `vol` entry when the file exists and its native
 box and sampling match the current run.
 
-`refine3D_auto` always runs a `reconstruct3D` startup pass, after seeding
+The default workflow runs a `reconstruct3D` startup pass, after seeding
 sigmas from the particle power spectra (`calc_pspec`), and uses its
-`vol_state01.mrc` as the initial reference. A starting volume, when available,
+`recvol_state01.mrc` as the initial reference. A starting volume, when available,
 enters that pass as its `vol1` (the lag-one reference). Each supplied external
 half is normalized and soft-sphere masked on its input grid for a quality
 check. At least one FSC shell must reach 0.9 for the pair to be accepted.
@@ -95,7 +91,7 @@ sphere. Both solves share one particle read and fold when the reference
 uses a density window. Startup reuses that certified FSC for registration. The spherical startup child runs
 with `envfsc=no` and keeps its own direct seed; a certified curve is reused only on the run's mask convention.
 
-With `sigma2_anneal=yes` (the default) refine3D_auto and refine3D_local score
+With `sigma2_anneal=yes` (the default) all three modes score
 against the log-smoothed spectra the refinement starts from and reach
 model-based noise by `minits`; convergence cannot end the run earlier
 (`doc/policies/3D/refine3D_policy.md`, section 5.1).
@@ -130,7 +126,7 @@ not stop the run: the log names the volume and the reason, and the startup
 reconstruction bootstraps on the sphere as for a project without a volume.
 Before this check the PCG master met such a record only under `automsk=nu`
 with `envfsc=yes`, where it stopped after the reconstruction's parts had run.
-`refine3D_local` needs the saved pair and stops on the same record in its
+Local continuation needs the saved pair and stops on the same record in its
 preflight.
 
 ## 4. Autoscaling and Sampling
@@ -139,8 +135,9 @@ With `autoscale=yes`, native boxes larger than the minimum box are downscaled
 toward the default target sampling of 1.3 A. Smaller boxes or `autoscale=no`
 run at native sampling.
 
-The translation search limit is derived from the active cropped sampling and
-clamped to a practical range.
+An explicit `trs` sets the translation search limit in all three modes.
+Otherwise the workflow derives the limit from the working sampling and clamps
+it to 2–8 pixels.
 
 The workflow samples up to `nsample` active particles per iteration. If active
 particles do not exceed `nsample`, update fraction is disabled and each
@@ -157,15 +154,21 @@ iterations, the run stops.
 
 ## 5. Registration Pass, Refinement and Final Reconstruction
 
-After startup, with `regpass=yes` (the default with an external `vol1`), `refine3D_auto` runs one
+After startup, with `regpass=yes` (the default for state-seeded refinement with an external `vol1`), `refine3D_auto` runs one
 global registration pass (2026-09-16): a single `refine3D` iteration with
-`refine=greedy` (exhaustive argmax over `nspace=5000` directions with the
+`refine=greedy` (exhaustive argmax over `nspace=1000` directions with the
 incumbent's direction among them, so a particle moves only when a better
 pose exists under the current objective; `prob` until 2026-09-17, whose
 sampled assignment re-basins particles at random wherever the probability
 table is flat), every active particle regardless of the sampling policy, matched against the masked startup references and
-band-limited at the resolution where the spherical startup FSC falls below
-`regpass_fsc` (default 0.143). The rationale: previous poses are a fixed point
+band-limited using the spherical startup FSC. Starting at the first shell,
+the pass takes consecutive shells with FSC ≥ `regpass_fsc` (default 0.143)
+and uses the resolution of the last qualifying shell. If the FSC file is
+missing at registration time or the first shell fails the threshold, the
+commander logs `REGISTRATION PASS SKIPPED` with the reason and continues
+refinement from the startup references and poses. A curve whose length
+disagrees with the working box is a grid error and stops the run.
+The rationale: previous poses are a fixed point
 of the previous objective at the full band; the solvent-mask constraint on
 the references is a new objective, and a neighbourhood search at the full
 band cannot leave the old basins (aldolase run 16: 0.998 orientation overlap
@@ -175,9 +178,8 @@ the constraint at a band where the reference is trustworthy. The band is
 imposed with `lpstop`, never `lp`: an explicit `lp` sets `l_lpset`, which in
 every non-NU `filt_mode` matches both halves against the merged reference
 and would silently break gold standard. A user `lpstop` caps the pass as
-well (the coarser of the two applies) and is restored for the main run. The
-pass is skipped, logged, when no startup FSC exists or it never reaches
-`regpass_fsc`. It logs `REGISTRATION PASS REASSIGNED`: the fraction of
+well (the coarser of the two applies) and is restored for the main run.
+A completed pass logs `REGISTRATION PASS REASSIGNED`: the fraction of
 directions that moved by more than the orientational basin width at the
 pass band (`res / (mskdiam/2)`), by more than twice it, and the fraction of
 shifts that moved by more than one pixel -- the number that says whether
@@ -195,13 +197,13 @@ registration, and the four-iteration budget recovered only to 4.31/6.61 A
 where the July run, which had no pass, reached 3.61/4.03 A from the same
 poses. At the working band the pass confirms a good registration and
 re-basins only the misregistered particles, at the cost of an exhaustive
-search over 5000 directions at the full band. `regpass_fsc`
+search over 1,000 directions at the full band. `regpass_fsc`
 is the knob for testing other bands.
 
 The main run is base `refine3D` with:
 
 - `prg=refine3D`
-- `refine=prob_neigh`, `nspace=20000`, `nspace_sub=500` unless given
+- `refine=prob_neigh cont_view=lm prob_neigh_mode=state`, with a default bank of 1,000 directions and one direction per subspace
 - trailing reconstruction weighted from realized sampled-update bookkeeping
 - the planned `maxits`, counted from iteration 2 after a registration pass
 - the selected starting `vol1` (the pass output when the pass ran)
@@ -222,7 +224,7 @@ Each `refine3D_auto` refinement is single-state. With `state=X` it refines state
 of a multi-state project on a work project. Without `state=`, a project with more
 than one state to refine is refined as a state sweep: one such `state=X` run per
 state, one after another, merged into a copy of the project in the run's directory,
-where `refine3D_local` can continue every state ([refine3D policy](refine3D_policy.md),
+where either local mode can continue every state ([refine3D policy](refine3D_policy.md),
 "Per-state M-estimation" and "State sweep"). With `m_estimator=flex nstates=N` (N of
 3 or more) on a single-state project, `flex_pca` first makes at most N states with
 soft weights, and the sweep refines them. A search over states, which moves the
@@ -230,21 +232,14 @@ labels, belongs to [refine3D states policy](../heterogeneity/refine3D_states_pol
 the in-development [classify3D_refs_policy.md](classify3D_refs_policy.md), base
 `refine3D`, or `solve3D` with `nstates > 1`.
 
-## 7. Continuous Pose Refinement
+## 7. Local continuation
 
-`pose_cont=no|yes` selects optional continuous Cartesian follow-up. `refine`
-is derived and rejected on the command line.
+| Search arguments | Startup and refinement |
+| --- | --- |
+| Defaults | State-seeded continuous LM from the project poses and centring. With an external `vol1`, run greedy registration over 1,000 directions first. |
+| `prob_neigh_mode=geom` | Stage the saved half-maps and seed continuous LM from directions near each stored pose |
+| `refine=cont` | Stage the saved half-maps and refine each stored pose with the bounded Cartesian solver |
 
-- `no` (default): the discrete workflow above.
-- `yes`: every main-loop iteration is followed by a continuous pass over the
-  same particle sample. Registration, pose initialization and bootstraps run
-  without the follow-up. Each iteration reconstructs once from the refined poses;
-  convergence continues to measure the discrete search.
-
-`pose_cont=only` is retired. Use `prg=refine3D_local` without `pose_cont` for
-continuous continuation from saved poses and existing half references. See
-[refine3D_local_policy.md](refine3D_local_policy.md) for the implemented boundary
-and the startup work that is still retained.
-
-`objfun` stays `euclid`; `objfun=cc` with `refine=cont` is available through
-`refine3D`.
+Both local modes default to native sampling and support state selection and sweeps.
+Cartesian priors and stable-pose convergence belong to `refine=cont`.
+The local startup and half-map checks are specified in the [continuation policy](refine3D_local_policy.md).

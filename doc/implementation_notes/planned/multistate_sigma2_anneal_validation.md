@@ -3,7 +3,7 @@
 Status, 2026-11-20: planned, for the autonomous run `ms_anneal` on dell2. Base: `f9fd7ca21`
 (the commit that adds this plan sits on top; the launch copies the checkout at that commit and
 Phase 0 records the base it got). Supersedes: none. Depends on: `5709265cb` (`sigma2_anneal=yes`
-the default of solve3D, refine3D_auto, refine3D_local and refine3D_states; validated: by the
+the default of solve3D, refine3D_auto and refine3D_states; validated: by the
 `multistate_workflows` entry once, on 3,000 particles at SNR 1; never on the benchmark the
 multi-state work is judged on).
 
@@ -139,7 +139,7 @@ stats_watch.sh, stage_proj_watch.sh, stop_rule_watch.sh); run names `dn_F05_Y_{1
 
 - Locating a base regression among the 23 commits since `4282d58a3` (a STOP, decision 5).
 - The 2D schedule (`solve2D`, default `yes` since 2026-11-14, judged in
-  `sigma2_anchor_anneal_2D.md`), refine3D_auto and refine3D_local (single-state), the anchor
+  `sigma2_anchor_anneal_2D.md`), all single-state modes of refine3D_auto, the anchor
   smoothing, the blend, the stage tables of `nstates = 1`.
 - The SNR 0.01 set (`/data2/multistate_bench`, the 20k subset S and the balanced subset B): a
   stress case of the earlier plan, not run here.

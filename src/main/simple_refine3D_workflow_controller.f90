@@ -1,4 +1,4 @@
-!@descr: shared startup and continuation controller for refine3D_auto and refine3D_local
+!@descr: shared startup and continuation controller for refine3D_auto
 module simple_refine3D_workflow_controller
 use simple_string,              only: string
 use simple_refine3D_provenance, only: refine3D_provenance
@@ -10,7 +10,6 @@ type :: refine3D_workflow_controller
     private
     type(string)              :: source_ref_vol, source_fsc_fname, source_sigma_state
     type(refine3D_provenance) :: source_reference
-    character(len=14)         :: workflow_label            = ''
     logical                   :: l_local                   = .false.
     logical                   :: l_external_input          = .false.
     logical                   :: l_source_support_verified = .false.
@@ -36,8 +35,6 @@ contains
         call self%kill
         self%l_local = l_local
         self%l_external_input = l_external_input
-        self%workflow_label = 'REFINE3D_AUTO'
-        if( l_local ) self%workflow_label = 'REFINE3D_LOCAL'
     end subroutine new
 
     subroutine kill( self )
@@ -47,7 +44,6 @@ contains
         call self%source_ref_vol%kill
         call self%source_fsc_fname%kill
         call self%source_sigma_state%kill
-        self%workflow_label = ''
         self%l_local = .false.
         self%l_external_input = .false.
         self%l_source_support_verified = .false.
@@ -116,7 +112,7 @@ contains
 
         if( self%l_local )then
             if( .not. file_exists(self%source_ref_vol) )then
-                THROW_HARD('REFINE3D_LOCAL starting volume does not exist: '//self%source_ref_vol%to_char())
+                THROW_HARD('REFINE3D_AUTO starting volume does not exist: '//self%source_ref_vol%to_char())
             endif
             call stage_refine3D_local_references(params, spproj, self%source_reference, self%source_fsc_fname, &
                 &self%l_source_support_verified, init_vol, l_reused_derivatives)
@@ -128,16 +124,16 @@ contains
             params%vols_odd(1)  = add2fbody(init_vol, MRC_EXT, '_odd')
             l_have_init_vol = .true.
             call cline%set('vol1', init_vol)
-            write(logfhandle,'(A,1X,A)') '>>> REFINE3D_LOCAL USING STAGED SAVED REFERENCES:', init_vol%to_char()
+            write(logfhandle,'(A,1X,A)') '>>> REFINE3D_AUTO USING STAGED SAVED REFERENCES:', init_vol%to_char()
         else if( cline%defined('vol1') )then
             init_vol = params%vols(1)
             if( .not. file_exists(init_vol) )then
-                THROW_HARD('File: '//init_vol%to_char()//' does not exist! '//self%workflow_label)
+                THROW_HARD('File: '//init_vol%to_char()//' does not exist! REFINE3D_AUTO')
             endif
             call self%prepare_external_init_vol(params, spproj, init_vol)
             l_have_init_vol = .true.
             call cline%delete('vol1') ! because now part of the project
-            write(logfhandle,'(A,1X,A)') '>>> '//self%workflow_label//' USING INPUT VOLUME:', init_vol%to_char()
+            write(logfhandle,'(A,1X,A)') '>>> REFINE3D_AUTO USING INPUT VOLUME:', init_vol%to_char()
             if( trim(params%ref_pose_init) /= 'cc' ) write(logfhandle,'(A)') &
                 &'>>> WARNING: EXTERNAL VOL1 IS TRUSTED WITHOUT CC POSE INITIALIZATION (REF_POSE_INIT=NONE)'
         else
@@ -146,22 +142,22 @@ contains
                 if( file_exists(init_vol) )then
                     if( .not. reference_grid_matches(params, init_box, init_smpd) )then
                         write(logfhandle,'(A,1X,A)') &
-                            &'>>> '//self%workflow_label//' PROJECT VOLUME SAMPLING MISMATCH, RECONSTRUCTING:', init_vol%to_char()
+                            &'>>> REFINE3D_AUTO PROJECT VOLUME SAMPLING MISMATCH, RECONSTRUCTING:', init_vol%to_char()
                         write(logfhandle,'(A,I0,A,F8.4)') '>>> PROJECT VOLUME BOX/SMPD: ', init_box, '/', init_smpd
                         write(logfhandle,'(A,I0,A,F8.4)') '>>> CURRENT RUN BOX/SMPD:    ', params%box, '/', params%smpd
                     else if( reference_set_usable(init_vol, record_message) )then
                         l_have_init_vol = .true.
-                        write(logfhandle,'(A,1X,A)') '>>> '//self%workflow_label//' USING PROJECT VOLUME:', init_vol%to_char()
+                        write(logfhandle,'(A,1X,A)') '>>> REFINE3D_AUTO USING PROJECT VOLUME:', init_vol%to_char()
                         write(logfhandle,'(A,I0,A,F8.4)') '>>> PROJECT VOLUME BOX/SMPD: ', init_box, '/', init_smpd
                     else
                         ! no reference: under automsk=nu the master stops on this record after its parts have run
                         write(logfhandle,'(A,1X,A)') &
-                            &'>>> '//self%workflow_label//' PROJECT VOLUME RECORD REFUSED, RECONSTRUCTING:', init_vol%to_char()
+                            &'>>> REFINE3D_AUTO PROJECT VOLUME RECORD REFUSED, RECONSTRUCTING:', init_vol%to_char()
                         write(logfhandle,'(A)') '>>> PROJECT VOLUME RECORD: '//trim(record_message)
                     endif
                 else
                     write(logfhandle,'(A,1X,A)') &
-                        &'>>> '//self%workflow_label//' PROJECT VOLUME MISSING, RECONSTRUCTING:', init_vol%to_char()
+                        &'>>> REFINE3D_AUTO PROJECT VOLUME MISSING, RECONSTRUCTING:', init_vol%to_char()
                 endif
             endif
         endif
@@ -226,7 +222,7 @@ contains
             allocate(selected(source%os_ptcl3D%get_noris()), source=.true.)
             do i = 1, size(selected)
                 if( source%os_ptcl3D%get_state(i) > 1 )then
-                    THROW_HARD('refine3D_local needs state=X for a multistate project')
+                    THROW_HARD('local refinement needs state=X for a multistate project')
                 endif
             enddo
         endif
@@ -279,10 +275,10 @@ contains
                     &self%l_external_input, validation_message) )then
                     THROW_HARD('Continuous startup reference provenance failed: '//trim(validation_message))
                 endif
-                if( len_trim(validation_message) > 0 ) write(logfhandle,'(A)') '>>> REFINE3D_LOCAL '//trim(validation_message)
-                write(logfhandle,'(A)') '>>> REFINE3D_LOCAL VERIFIED THE SOURCE REFERENCE SET'
+                if( len_trim(validation_message) > 0 ) write(logfhandle,'(A)') '>>> REFINE3D_AUTO '//trim(validation_message)
+                write(logfhandle,'(A)') '>>> REFINE3D_AUTO VERIFIED THE SOURCE REFERENCE SET'
             case(REFSET_LEGACY)
-                write(logfhandle,'(A)') '>>> REFINE3D_LOCAL LEGACY BASE PAIR: REBUILDING UNVERIFIED FSC AND DERIVED PRODUCTS'
+                write(logfhandle,'(A)') '>>> REFINE3D_AUTO LEGACY BASE PAIR: REBUILDING UNVERIFIED FSC AND DERIVED PRODUCTS'
             case default
                 THROW_HARD('Continuous startup reference provenance failed: '//trim(validation_message))
         end select
@@ -316,10 +312,10 @@ contains
         valid = stage_refine3D_local_chain(params, project, source_vol, box_crop, smpd_crop)
         if( valid )then
             call cline%set('trail_seed', 'no')
-            write(logfhandle,'(A)') '>>> REFINE3D_LOCAL REUSING A COMPATIBLE TRAILING ACCUMULATOR CHAIN'
+            write(logfhandle,'(A)') '>>> REFINE3D_AUTO REUSING A COMPATIBLE TRAILING ACCUMULATOR CHAIN'
         else
             call cline%set('trail_seed', 'yes')
-            write(logfhandle,'(A)') '>>> REFINE3D_LOCAL WILL USE A FULL FIRST UPDATE TO SEED THE TRAILING CHAIN'
+            write(logfhandle,'(A)') '>>> REFINE3D_AUTO WILL USE A FULL FIRST UPDATE TO SEED THE TRAILING CHAIN'
         endif
     end subroutine stage_local_trailing_chain
 
@@ -356,7 +352,7 @@ contains
         init_smpd = find_img_smpd(init_vol)
         init_box  = ldim(1)
         if( reference_grid_matches(params, init_box, init_smpd) )then
-            write(logfhandle,'(A,1X,A)') '>>> '//self%workflow_label//' USING E/O INPUT VOLUMES'
+            write(logfhandle,'(A,1X,A)') '>>> REFINE3D_AUTO USING E/O INPUT VOLUMES'
             write(logfhandle,'(A,I0,A,F8.4)') '>>> INPUT VOLUME BOX/SMPD: ', init_box, '/', init_smpd
         else
             THROW_HARD('Input e/o volumes must have same dimensions as image')

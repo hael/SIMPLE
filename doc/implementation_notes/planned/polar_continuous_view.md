@@ -1,6 +1,8 @@
 # Continuous view refinement on polar sections
 
-The solver comparison below records the original design. Current commands accept `cont_view=no|lm`. [Current solver and M2 results](continuous_pose_gpu.md)
+The solver comparison below records the original design. Both polar modes of
+`refine3D_auto` use `cont_view=lm`. The PorF report gives current commands and
+the revision for reproducing the original arms. [PorF commands](polar_continuous_view_report.md#8-for-hans-the-porf-arms-and-the-verdict-rule) · [Current solver and M2 results](continuous_pose_gpu.md)
 
 Status, 2026-11-17: planned. Base: `e94681175`. Depends on: the batch-capacity floor in
 `simple_matcher_memory.f90`, in the working tree (validated: no); LM in the optimizer factory,

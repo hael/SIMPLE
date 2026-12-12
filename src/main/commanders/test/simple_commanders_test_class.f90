@@ -117,7 +117,7 @@ use simple_projector_device_tester,           only: run_all_projector_device_tes
 use simple_compute_route_tester,              only: run_all_compute_route_tests, test_gpu_node
 use simple_gpu_traffic_tester,                only: run_all_gpu_traffic_tests
 use simple_strategy3D_inplane_tester,         only: run_all_strategy3D_inplane_tests
-use simple_refine3D_local_tester,             only: run_all_refine3D_local_tests
+use simple_refine3D_local_tester,             only: run_all_refine3D_local_tests, test_registration_pass_skips
 use simple_refine3D_startup,                  only: run_all_refine3D_startup_tests
 use simple_strategy3D_cont_tester,            only: run_all_strategy3D_cont_tests
 use simple_convergence,                       only: run_all_convergence_tests
@@ -591,6 +591,7 @@ contains
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
         call add_suite(s, n, 'local startup',   run_all_refine3D_local_tests)
+        call add_suite(s, n, 'registration pass', test_registration_pass_skips)
         call add_suite(s, n, 'local staging',   run_all_refine3D_staging_tests)
         call add_suite(s, n, 'startup state', run_all_refine3D_startup_tests)
         call add_suite(s, n, 'Cartesian Fourier', run_all_cartesian_fourier_tests)

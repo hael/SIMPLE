@@ -1,26 +1,13 @@
 # Local 3D Refinement Policy
 
-The command boundary and startup/fractional source paths are implemented.
-Validation evidence and remaining scope are recorded in the linked workflow plan.
+The two local modes of `refine3D_auto` continue a single state from stored poses and independent half references.
 
-`simple_exec prg=refine3D_local projfile=<aligned.simple> mskdiam=<A>`
-continues single-state Euclidean refinement from stored particle poses using
-`refine=cont`. The command replaces `refine3D_auto pose_cont=only`. Auto retains
-`pose_cont=no|yes`; base `refine3D refine=cont` remains available.
+- `refine=cont` uses bounded Cartesian refinement of the five pose coordinates.
+- `prob_neigh_mode=geom` uses `refine=prob_neigh cont_view=lm` and a 1,000-direction bank by default. Each particle draws a seed from nearby directions at its stored in-plane pose and refines continuously from it. The shift prior defaults to 3 Å.
 
-`refine=prob_neigh` (since 2026-11-09) replaces the continuous search with the
-polar one about the same poses, to compare the two: `prob_neigh_mode=geom` (any
-other mode is refused), which scores the projection directions within `athres_cont`
-of each stored pose, the bound of `refine=cont`, with the polar machinery's shift
-prior and continuous in-plane refinement. Its grid defaults to `nspace=20000` and
-`nspace_sub=500`, its shift prior to `shift_sigma=3` A. The run keeps the
-particles' centring state from the workflow before (the geom mode's exception to
-the first-iteration sentinel, `refine3D_policy.md`): centred particles search the
-window about their stored shifts, and only those never centred search the disk. Startup, sampling, references, reconstruction and the final map
-are those of `refine=cont`; the run ends on the probabilistic modes' rules, so give
-both searches the same `maxits` to compare them.
+Both modes use the same reference staging, sampling and final reconstruction. The Cartesian and probabilistic convergence rules differ.
 
-Before parameter initialization, the local command requires an existing merged
+Before parameter initialization, both local modes require an existing merged
 map and its even/odd pair, compatible dimensions/sampling/physical extent,
 valid saved poses and half labels, and selected particles in both half-sets.
 Producer records bind the reference constituents to their project/state,
@@ -36,8 +23,7 @@ establish independent reconstruction or a common coordinate frame.
 Explicit `vol1` takes precedence over the project's registered volume. A
 multistate project is refined with `state=X`, or without `state=` as a state
 sweep: one ordinary `state=X` run per state, merged into a copy of the project
-([refine3D policy](refine3D_policy.md), "State sweep"). The local and auto
-commands share state work-project preparation, including frozen
+([refine3D policy](refine3D_policy.md), "State sweep"). All three modes share state work-project preparation, including frozen
 `m_estimator=flex` row selection. The local preflight checks the same selected
 rows before parameter setup.
 
@@ -49,9 +35,10 @@ settings match (they include `envfsc` when it is `yes`). With defaults they do n
 records `filt_mode=none`, so a local run rebuilds its
 derived products from the half maps (the base-half fallback).
 
-The local command rejects `refine` other than `cont|prob_neigh`, `pose_cont`,
-projection-grid arguments and `prob_neigh_mode` under `refine=cont`, discrete pose
-acquisition and registration, and overrides that change Euclidean
+`refine3D_auto` requires `cont_view=lm` for `prob_neigh_mode=geom` and
+rejects `cont_view=no`. The Cartesian mode rejects projection-grid arguments
+and `prob_neigh_mode`. Both local modes reject `pose_cont=yes`, external
+pose acquisition, global registration, and overrides that change Euclidean
 scoring, ML regularization, fixed reference centering or separate halves.
 Local rejects explicit `lp` and `nonuniform_lpset`; use `lpstop` to cap the band
 without merging reference halves. Local controls include `athres_cont`, `trs`, `cont_conv_rot`, `cont_conv_shift`,
@@ -71,9 +58,7 @@ holds the delivered contract and evidence; the
 [todo record](../../implementation_notes/planned/refine3d_local_cartesian_priors_todo.md)
 holds the attached concerns, response plan and proposed posterior-based coupling.
 
-The commands share startup preparation through `refine3D_workflow_controller`
-and genuinely common UI inputs. Their UI constructors add command-specific
-controls. The commander retains defaults, CLI validation, parameter construction,
+The commander delegates startup preparation to `refine3D_workflow_controller`. The commander retains defaults, CLI validation, parameter construction,
 sampling/grid/low-pass policy, child execution and final reconstruction. It also
 prepares state-specific work projects through the selection child. The controller
 owns source preflight before parameter initialization, ordinary project loading
@@ -101,8 +86,8 @@ iterations use the configured fraction. `refine3D_startup` represents ordinary
 startup, chain reuse or chain seeding and owns the first-update transition for
 both execution strategies. Its temporary sampling settings are restored after
 the seed iteration. The shared `calc_final_rec` ending remains in
-place. Local defaults to `autoscale=no` (native sampling); auto retains
-`autoscale=yes`. Both estimate the maps by PCG on the density automask.
+place. Both local modes default to `autoscale=no` (native sampling).
+State-seeded LM defaults to `autoscale=yes`. All three modes estimate the maps by PCG.
 Explicit settings take precedence.
 
 The current source design, historical evidence and pending Linux checks are in the living
