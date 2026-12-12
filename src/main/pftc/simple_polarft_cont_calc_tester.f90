@@ -5,7 +5,7 @@
 ! gradient against central differences, the Gauss-Newton matrix against the central-difference Hessian at zero residual,
 ! each with a negative control; thread consistency of the per-thread cache; ns per section, B-spline against KB.
 submodule (simple_polarft_cont_calc) simple_polarft_cont_calc_tester
-use simple_core_module_api,         only: DTWOPI, DPI, OSMPL_PAD_FAC, del_file
+use simple_core_module_api,         only: DPI, OSMPL_PAD_FAC, del_file
 use simple_string,                  only: string
 use simple_cmdline,                 only: cmdline
 use simple_parameters,              only: parameters
@@ -17,7 +17,7 @@ use simple_ori_utils,               only: euler2m
 use simple_test_polar_fixture,      only: shift_args, rotate_half_ring
 use simple_test_utils
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-!$ use omp_lib,                    only: omp_set_num_threads, omp_get_num_threads
+!$ use omp_lib,                    only: omp_set_num_threads
 implicit none
 
 ! the phantom of simple_pftc_inplane_tester: box 64 at 1.3 A, four Gaussian blobs
@@ -46,24 +46,30 @@ real(dp),         parameter :: KB_SECT_ERR(2:17) = [5.0326d-02, 6.7328d-02, 5.45
 real(dp),         parameter :: KB_DNV_ERR(2:17)  = [1.2680d-01, 9.8836d-02, 9.3614d-02, 9.8526d-02, 9.7769d-02, &
     &1.0279d-01, 1.0630d-01, 9.7726d-02, 1.0088d-01, 1.1254d-01, 1.0753d-01, 1.0549d-01, 1.0019d-01, 1.0729d-01, &
     &1.1706d-01, 1.1582d-01]
-real(dp),         parameter :: FLOOR_FACTOR      = 2.d0
+real(dp),         parameter :: FLOOR_FACTOR       = 2.d0
 ! Baseline reproduction includes one single-precision epsilon of the strongest judged shell's RMS.
-real(dp),         parameter :: KB_REPRO_RTOL     = 1.d-3
-real(dp),         parameter :: KB_REPRO_ATOL     = real(epsilon(1.0_sp), dp)
+real(dp),         parameter :: KB_REPRO_RTOL      = 1.d-3
+real(dp),         parameter :: KB_REPRO_ATOL      = real(epsilon(1.0_sp), dp)
 ! the central-difference constants of simple_pftc_inplane_tester (T4 names them)
-real(dp),         parameter :: FD_STEP           = 1.d-3
-real(dp),         parameter :: GRAD_FD_RTOL      = 1.d-2
-real(dp),         parameter :: GRAD_FD_AFLOOR    = 3.d-3
-real(dp),         parameter :: PROBE_SHIFTS(2,3) = reshape([0.d0,0.d0, 1.7d0,-2.3d0, -0.6d0,0.4d0], [2,3])
-real(dp),         parameter :: PROBE_ROTOFFS(4)  = [0.37d0, -1.42d0, 0.5d0, 1.93d0]
+real(dp),         parameter :: FD_STEP            = 1.d-3
+real(dp),         parameter :: GRAD_FD_RTOL       = 1.d-2
+real(dp),         parameter :: GRAD_FD_AFLOOR     = 3.d-3
+real(dp),         parameter :: PROBE_SHIFTS(2,3)  = reshape([0.d0,0.d0, 1.7d0,-2.3d0, -0.6d0,0.4d0], [2,3])
+real(dp),         parameter :: PROBE_ROTOFFS(4)   = [0.37d0, -1.42d0, 0.5d0, 1.93d0]
 ! T4's truth pose: the drawn reference, the tilts (rad), a grid rotation index and a shift (px); the probes' tilt offset
-real,             parameter :: REF_EULER(3)      = [47., 63., 0.]
-real(dp),         parameter :: TRUTH_TILT(2)     = [0.06d0, -0.04d0]
-integer,          parameter :: TRUTH_IROT        = 11
-real(dp),         parameter :: TRUTH_SH(2)       = [1.4d0, -0.6d0]
-real(dp),         parameter :: PROBE_DTILT(2)    = [0.025d0, -0.03d0]
+real,             parameter :: REF_EULER(3)       = [47., 63., 0.]
+real(dp),         parameter :: TRUTH_TILT(2)      = [0.06d0, -0.04d0]
+integer,          parameter :: TRUTH_IROT         = 11
+real(dp),         parameter :: TRUTH_SH(2)        = [1.4d0, -0.6d0]
+real(dp),         parameter :: PROBE_DTILT(2)     = [0.025d0, -0.03d0]
 ! the particle is the model at the truth: the loss there is zero up to single-precision rounding
-real(dp),         parameter :: ZERO_RESIDUAL_TOL = 1.d-5
+real(dp),         parameter :: ZERO_RESIDUAL_TOL  = 1.d-5
+! the cost at a grid rotation against the single-precision shell residuals of the section on the grid
+real(dp),         parameter :: GRID_RESIDUAL_RTOL = 1.d-5
+! the device sums in float32: its cost, gradient and matrix against the host's, relative to each one's largest term
+real(dp),         parameter :: DEVICE_RTOL        = 1.d-4
+! the pipeline's committed poses with the device's costs against the host's: degrees, pixels, score
+real,             parameter :: DEVICE_POSE_TOL(3) = [0.05, 0.01, 1.e-3]
 
 ! the pftc keeps a reference to the sigma2 array it is given: module lifetime
 real(sp), allocatable, target :: sigma2_fixture(:,:)
@@ -77,7 +83,9 @@ contains
         call test_view_gradient_and_curvature(.false.)
         call test_view_gradient_and_curvature(.true.)
         call test_threads()
+        call test_view_device()
         call test_fractional_view_seed()
+        call test_view_lane_identity()
         call test_view_pipeline(1, 'geom')
         call test_view_pipeline(3, 'geom')
         call test_view_pipeline(3, 'state')
@@ -376,10 +384,11 @@ contains
         class(parameters), allocatable, target :: p
         type(polarft_cont_calc) :: pcont
         real(dp)                :: rref(3,3), xt(5), x(5), f, g(5), gflip(5), c(5,5), h(5,5), cbad(5,5), l(5,5), eye(5,5)
-        real(dp)                :: err, tol, worst, err_flip, err_c, err_bad, err_blk, flip_ratio
-        integer                 :: ishift, ioff, i
-        integer(int64)          :: nsolves, nsections, nevals
-        logical                 :: all_ok, any_flip_fail, finite, ok
+        real(dp)                :: err, tol, worst, err_flip, err_c, err_bad, err_blk, flip_ratio, fres, err_res, err_off
+        real(sp), allocatable :: contrib(:)
+        integer        :: ishift, ioff, i, k, ih
+        integer(int64) :: nsolves, nsections, nevals
+        logical        :: all_ok, any_flip_fail, finite, ok
         write(*,'(A,L1)') 'test_view_gradient_and_curvature (T4), odd half with rising sigma2: ', l_odd
         allocate(b, p)
         call build_fixture(b, p, pcont, LP_LOW, 2, odd=l_odd)
@@ -418,6 +427,32 @@ contains
         call assert_true(finite, 'T4: the cost is finite at every probe')
         call assert_true(all_ok, 'T4: the analytic gradient matches central differences at 12 probe poses')
         call assert_true(any_flip_fail, 'T4 negative control: a sign-flipped dV/dn fails the gradient check')
+        ! at a grid rotation the cost is the weighted residual of the section cut on the grid and rotated by the index
+        allocate(contrib(pcont%kfromto(1):pcont%kfromto(2)))
+        ih      = merge(2, 1, l_odd)
+        err_res = 0.d0
+        err_off = huge(1.d0)
+        do ioff = 0, 3, 3
+            x = [PROBE_SHIFTS(1,2), PROBE_SHIFTS(2,2), real(TRUTH_IROT + ioff,dp), TRUTH_TILT(1) + PROBE_DTILT(1), &
+                &TRUTH_TILT(2) + PROBE_DTILT(2)]
+            call pcont%sigma_contrib(1, 1, .not. l_odd, rref, x, contrib)
+            fres = 0.d0
+            do k = pcont%kfromto(1), pcont%kfromto(2)
+                fres = fres + real(k,dp) / real(sigma2_fixture(k,ih),dp) * real(contrib(k),dp)
+            enddo
+            fres = fres * real(2*pcont%pftsz,dp) / b%pftc%wsqsum_ptcl_now(1)
+            call pcont%eval(1, x, f, g)
+            err_res = max(err_res, abs(f - fres)/fres)
+            ! negative control: the cost one rotation index away is another residual
+            x(3) = x(3) + 1.d0
+            call pcont%eval(1, x, f, g)
+            err_off = min(err_off, abs(f - fres)/fres)
+        enddo
+        write(*,'(A,ES10.3,A,ES10.3)') '  cost against the grid residual at two grid rotations: max relative difference ', &
+            &err_res, '; one index away, least ', err_off
+        call assert_true(err_res <= GRID_RESIDUAL_RTOL, 'T4: at a grid rotation the cost is the residual of the section on the grid')
+        call assert_true(err_off > GRID_RESIDUAL_RTOL, 'T4 negative control: the cost one rotation index away is not that residual')
+        deallocate(contrib)
         ! the Gauss-Newton matrix at zero residual is the central-difference Hessian of the analytic gradient
         call pcont%eval(1, xt, f, g, c)
         call fd_hessian(pcont, xt, h)
@@ -507,6 +542,109 @@ contains
         call kill_fixture(b,pcont)
     end subroutine test_fractional_view_seed
 
+    !> A view solve driven as a lane, its points evaluated one by one by the host, is the blocking solve bit for bit:
+    !! seeds on and off the grid, with a shift prior (its solution's shift is 0.29), and with a disk inside that shift
+    subroutine test_view_lane_identity()
+        use simple_pftc_shsrch_grad, only: pftc_shsrch_grad
+        use simple_pftc_view_lane,   only: pftc_view_lane
+        use simple_polarft_calc,     only: shift_ptcl2ref
+        class(builder),    allocatable, target :: b
+        class(parameters), allocatable, target :: p
+        integer,           parameter           :: NCASE = 5
+        real,              parameter           :: OFFS(NCASE) = [0.37, -0.8, 1.6, 0., 0.37], DISKS(NCASE) = [0., 0., 0., 0., 0.25]
+        type(polarft_cont_calc) :: pcont
+        type(pftc_shsrch_grad)  :: opt
+        type(pftc_view_lane)    :: lane
+        real                    :: lims(5,2), cxy_b(3), cxy_l(3), coord, xy(2)
+        real(dp)                :: rref(3,3), rr(3,3), x(5), f, g(5), c(5,5), xr_b(5), xr_l(5), rc_b, rc_l
+        integer                 :: icase, irot_b, irot_l, ip, st, nsupplied
+        logical                 :: valid_b, valid_l, impr_b, impr_l, same, any_improved
+        write(*,'(A)') 'test_view_lane_identity'
+        allocate(b,p)
+        call build_fixture(b,p,pcont,LP_LOW,2)
+        allocate(b%pcont)
+        call b%pcont%new(b%pftc,b%cftc)
+        rref = real(euler2m(REF_EULER),dp)
+        call set_truth_particle(b,b%pcont,rref)
+        lims(1:2,1) = -TRS
+        lims(1:2,2) = TRS
+        lims(3,:)   = [1.-2., real(b%pftc%get_nrots())+2.]
+        lims(4:5,1) = -0.2
+        lims(4:5,2) = 0.2
+        call opt%new_joint_view(b,lims,20)
+        call opt%set_indices(1,1)
+        same         = .true.
+        any_improved = .false.
+        nsupplied    = 0
+        do icase = 1, NCASE
+            coord = real(TRUTH_IROT) + OFFS(icase)
+            xy    = shift_ptcl2ref([1.2,-0.7], (coord-1.) * b%pftc%get_dang())
+            if( icase == 3 ) call opt%set_shift_prior(2.,1.)
+            call opt%set_limits(lims)
+            call b%pcont%set_view_ref(1,.true.,rref)
+            cxy_b = opt%minimize_joint(irot_b,xy,sh_rot=.true.,rotind_frac=rc_b,evaluation_valid=valid_b,improved=impr_b, &
+                &irot_in=nint(coord),xsol=xr_b,rotind_seed=coord,disk_radius=DISKS(icase))
+            call opt%set_limits(lims)
+            call opt%begin_view_lane(lane,xy,nint(coord),coord,DISKS(icase),1,rref)
+            do while( lane%is_live() )
+                call lane%get_entry(ip,st,rr,x)
+                call b%pcont%set_view_ref(st,.true.,rr)
+                call b%pcont%eval(ip,x,f,g,c)
+                call lane%supply(f,g,c)
+                nsupplied = nsupplied + 1
+            enddo
+            cxy_l = opt%finish_view_lane(lane,irot_l,.true.,rc_l,valid_l,impr_l,xr_l)
+            same = same .and. all(cxy_b == cxy_l) .and. irot_b == irot_l .and. rc_b == rc_l .and. all(xr_b == xr_l) &
+                &.and. (valid_b .eqv. valid_l) .and. (impr_b .eqv. impr_l)
+            any_improved = any_improved .or. impr_b
+            if( icase == NCASE ) call assert_false(impr_b, 'a disk inside the solution''s shift sends the blocking solve back to its seed')
+        enddo
+        write(*,'(A,I0,A,I0,A)') '  ', nsupplied, ' evaluations supplied to ', NCASE, ' lanes'
+        call assert_true(same, 'a lane evaluated point by point gives the blocking solve''s result bit for bit')
+        call assert_true(any_improved, 'the fixture''s solves improve their seeds')
+        call opt%kill
+        call b%pcont%kill
+        deallocate(b%pcont)
+        call kill_fixture(b,pcont)
+    end subroutine test_view_lane_identity
+
+    !> The view cost's device made and adopted by pcont when this build and node have a usable GPU (adopted says
+    !! so); the budget and the traffic are the caller's and outlive the device
+    subroutine adopt_gpu_view_device( pcont, budget, traffic, adopted )
+        use simple_compute_route,            only: gpu_route_built
+        use simple_gpu_budget,               only: gpu_budget
+        use simple_gpu_device,               only: gpu_device
+        use simple_gpu_traffic,              only: gpu_traffic
+        use simple_pftc_view_device,         only: pftc_view_device
+        use simple_pftc_view_device_factory, only: make_pftc_view_device
+        class(polarft_cont_calc),  intent(inout) :: pcont
+        type(gpu_budget),  target, intent(inout) :: budget
+        type(gpu_traffic), target, intent(inout) :: traffic
+        logical,                   intent(out)   :: adopted
+        class(pftc_view_device), allocatable :: device
+        character(len=:),        allocatable :: message
+        type(gpu_device) :: gpu
+        integer          :: status
+        adopted = .false.
+        if( .not. gpu_route_built() )then
+            write(*,'(A)') '  the device''s checks are skipped, built without MLX'
+            return
+        endif
+        call gpu%new
+        if( .not. gpu%is_usable() )then
+            write(*,'(A)') '  the device''s checks are skipped, '//gpu%why_not()
+            return
+        endif
+        call traffic%new
+        call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), 1)
+        call make_pftc_view_device(budget, traffic, device, status, message)
+        call assert_int(0, status, 'the factory makes the view cost''s device on the GPU')
+        if( status == 0 ) call pcont%adopt_device(device, .true., status, message)
+        call assert_int(0, status, 'the view calculator adopts the device and loads its references')
+        if( status /= 0 ) write(*,'(A)') '  '//message
+        adopted = status == 0
+    end subroutine adopt_gpu_view_device
+
     !> The production geometry pipeline: bounded solves, no bank scans, pose/section consistency and team/batch identity.
     subroutine test_view_pipeline( nstates, mode )
         use simple_eul_prob_tab_neigh, only: eul_prob_tab_neigh
@@ -514,6 +652,8 @@ contains
         use simple_strategy3D_srch,    only: strategy3D_spec, view_solve
         use simple_strategy3D_alloc,   only: prep_strategy3D, clean_strategy3D
         use simple_eul_prob_tab_utils, only: prob_insert_poses, prob_insert_cone, PROB_NEFF_NMIN
+        use simple_gpu_budget,         only: gpu_budget
+        use simple_gpu_traffic,        only: gpu_traffic
         integer,          intent(in) :: nstates
         character(len=*), intent(in) :: mode
         integer,                   parameter           :: NS = 20, K = 3, NTEAM = 4
@@ -529,9 +669,13 @@ contains
         type(polarft_cont_calc) :: pcont
         type(prob_insert_cone)  :: cone
         type(view_solve)        :: vs
-        real                    :: euls(3), seed_pose(3)
-        real(dp)                :: rref(3,3), f, g(5)
-        integer                 :: np, i, saved_team, pdim(3)
+        type(gpu_budget),  target :: budget
+        type(gpu_traffic), target :: traffic
+        real           :: euls(3), seed_pose(3), dpose(3)
+        real(dp)       :: rref(3,3), f, g(5)
+        integer        :: np, i, saved_team, pdim(3)
+        integer(int64) :: counts(3), ndev0, ndev1
+        logical        :: on_gpu
         np = merge(12, 6, nstates > 1)
         allocate(serial(9,np), team(9,np), batched(9,np))
         allocate(b, p, tab, srch)
@@ -571,6 +715,21 @@ contains
         call assert_true(all(serial == batched), 'view pipeline: '//mode//' batch size does not change results')
         call run_pipeline(NTEAM, 2, batched, parts=3)
         call assert_true(all(serial == batched), 'view pipeline: '//mode//' three parts agree by global particle')
+        ! the same batches with the solves as lanes on the device
+        call adopt_gpu_view_device(b%pcont, budget, traffic, on_gpu)
+        if( on_gpu )then
+            call b%pcont%get_counts(counts(1), counts(2), counts(3), ndev0)
+            call run_pipeline(NTEAM, 5, batched)
+            call b%pcont%get_counts(counts(1), counts(2), counts(3), ndev1)
+            call assert_true(ndev1 > ndev0, 'view pipeline: '//mode//' the device evaluates the batches'' solves')
+            dpose(1) = maxval(abs(serial(1:3,:) - batched(1:3,:)))
+            dpose(2) = maxval(abs(serial(4:5,:) - batched(4:5,:)))
+            dpose(3) = maxval(abs(serial(6,:)   - batched(6,:)))
+            write(*,'(A,3ES10.2)') '  view pipeline on the device, largest difference of angles, shifts, score: ', dpose
+            call assert_true(all(dpose <= DEVICE_POSE_TOL) .and. all(serial(7:9,:) == batched(7:9,:)), &
+                &'view pipeline: '//mode//' the device''s committed poses are the host''s within tolerance')
+            call b%pcont%drop_device
+        endif
         if( mode == 'geom' .and. nstates > 1 ) call check_nonmodal_commit()
         p%topk = 1
         call run_pipeline(1, NP, serial)
@@ -794,8 +953,8 @@ contains
 
     ! ---- threads ---------------------------------------------------------------------------------------------------
 
-    !> a team of four evaluates the probe poses, each thread with its own drawn reference and section cache (reused: a
-    !! thread's probes share one tilt), bit for bit as one thread does, which re-cuts at every probe
+    !> a team of four evaluates the probe poses, each thread with its own drawn reference and section buffer, bit for
+    !! bit as one thread does; every evaluation cuts its own section
     subroutine test_threads()
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
@@ -805,7 +964,6 @@ contains
             &ct(5,5,NPROBE)
         integer                 :: i, nthr_prev
         integer(int64)          :: nsolves, nsect_serial, nsect_team, nevals
-        integer                 :: team_size
         write(*,'(A)') 'test_threads'
         nthr_prev = 1
         !$ nthr_prev = omp_get_max_threads()
@@ -824,10 +982,6 @@ contains
         call pcont%get_counts(nsolves, nsect_serial, nevals)
         !$omp parallel num_threads(NTEAM) default(shared) proc_bind(close)
         call pcont%set_view_ref(1, .true., rref)
-        !$omp single
-        team_size = 1
-        !$ team_size = omp_get_num_threads()
-        !$omp end single
         !$omp do private(i) schedule(static,1)
         do i = 1, NPROBE
             call pcont%eval(1, x(:,i), ft(i), gt(:,i), ct(:,:,i))
@@ -838,14 +992,101 @@ contains
         write(*,'(A,I0,A,I0)') '  sections cut: serial ', nsect_serial, ', team ', nsect_team - nsect_serial
         call assert_true(all(fs == ft) .and. all(gs == gt) .and. all(cs == ct), &
             &'a team of four evaluates the cost bit for bit as one thread')
-        ! with a full team each thread's probes share one tilt (a thread limit below four mixes them)
-        if( team_size == NTEAM )then
-            call assert_true(nsect_team - nsect_serial == int(NTEAM,int64), &
-                &'each thread of the team cuts its one tilt once and reuses the section')
-        endif
+        call assert_true(nsect_serial == int(NPROBE,int64) .and. nsect_team - nsect_serial == int(NPROBE,int64), &
+            &'every evaluation cuts one section in its frame, on one thread and on a team')
         call kill_fixture(b, pcont)
         deallocate(b, p)
         !$ call omp_set_num_threads(nthr_prev)
     end subroutine test_threads
+
+    ! ---- the device: many poses in one call against the host's evaluations ------------------------------------------
+
+    !> Three states (the middle one empty), particles of both halves at different scales, poses at and away from the
+    !! particles' reference: eval_many on the GPU agrees with the host's evaluations and not with another entry's
+    subroutine test_view_device()
+        use simple_gpu_budget,  only: gpu_budget
+        use simple_gpu_traffic, only: gpu_traffic
+        class(builder),    allocatable, target :: b
+        class(parameters), allocatable, target :: p
+        complex(sp),       allocatable         :: pft(:,:)
+        integer,           parameter           :: NP = 6, NPOSE = 48, NTIME = 4096, NSTATES = 3
+        type(polarft_cont_calc) :: pcont
+        type(gpu_budget),  target      :: budget
+        type(gpu_traffic), target      :: traffic
+        real(dp),          allocatable :: xs(:,:), rrefs(:,:,:), fh(:), gh(:,:), ch(:,:,:), fd(:), gd(:,:), cd(:,:,:)
+        integer,           allocatable :: iptcls(:), states(:)
+        real(dp)       :: rref(3,3), err_f, err_g, err_c, err_other, scale, t_host, t_dev
+        integer        :: i, j, kfromto(2)
+        integer(int64) :: c0, c1, crate
+        logical        :: on_gpu
+        write(*,'(A)') 'test_view_device'
+        allocate(b, p)
+        call build_fixture(b, p, pcont, LP_FULL, 2, nptcls=NP, nstates=NSTATES)
+        rref = real(euler2m(REF_EULER), dp)
+        call set_truth_particle(b, pcont, rref)
+        ! each particle at its own scale, so that a pose read against another slot shows
+        kfromto = b%pftc%get_kfromto()
+        pft     = b%pftc%allocate_pft()
+        do i = 2, NP
+            pft = cmplx(0., 0., kind=sp)
+            call b%pftc%get_ptcl_pft(i, pft(:,kfromto(1):kfromto(2)))
+            pft = pft * (1. + 0.15 * real(i - 1))
+            call b%pftc%set_ptcl_pft(i, pft)
+        enddo
+        call b%pftc%memoize_ptcls
+        do i = 1, NP
+            call b%pftc%memoize_sqsum_ptcl(i)
+        enddo
+        allocate(xs(5,NTIME), rrefs(3,3,NTIME), iptcls(NTIME), states(NTIME), fh(NTIME), gh(5,NTIME), ch(5,5,NTIME), &
+            &fd(NTIME), gd(5,NTIME), cd(5,5,NTIME))
+        do i = 1, NTIME
+            iptcls(i)    = mod(i - 1, NP) + 1
+            states(i)    = merge(1, NSTATES, mod(i, 3) /= 0)
+            ! every third pose at the particles' reference, the others scattered over the sphere
+            rrefs(:,:,i) = rref
+            if( mod(i, 3) /= 1 ) rrefs(:,:,i) = real(euler2m([mod(real(i)*37.3, 360.), mod(real(i)*11.7, 180.), &
+                &mod(real(i)*53.1, 360.)]), dp)
+            xs(:,i) = [PROBE_SHIFTS(1,mod(i,3)+1), PROBE_SHIFTS(2,mod(i,3)+1), real(TRUTH_IROT,dp) + PROBE_ROTOFFS(mod(i,4)+1), &
+                &TRUTH_TILT(1) + 0.01d0*real(mod(i-1,5),dp), TRUTH_TILT(2) - 0.005d0*real(mod(i-1,7),dp)]
+        enddo
+        ! the host's evaluations, by the team of the fixture
+        call system_clock(c0, crate)
+        call pcont%eval_many(NTIME, iptcls, states, rrefs, xs, fh, gh, ch)
+        call system_clock(c1)
+        t_host = real(c1 - c0, dp) / real(crate, dp)
+        call adopt_gpu_view_device(pcont, budget, traffic, on_gpu)
+        if( on_gpu )then
+            call pcont%load_device_ptcls([(i, i = 1, NP)])
+            call assert_true(pcont%on_device(), 'the device holds the batch''s particles')
+            call pcont%eval_many(NPOSE, iptcls, states, rrefs, xs, fd, gd, cd)
+            call system_clock(c0)
+            call pcont%eval_many(NTIME, iptcls, states, rrefs, xs, fd, gd, cd)
+            call system_clock(c1)
+            t_dev = real(c1 - c0, dp) / real(crate, dp)
+            err_f = 0.d0; err_g = 0.d0; err_c = 0.d0; err_other = 0.d0
+            do i = 1, NTIME
+                scale = max(abs(fh(i)), 1.d-12)
+                err_f = max(err_f, abs(fd(i) - fh(i)) / scale)
+                err_g = max(err_g, maxval(abs(gd(:,i) - gh(:,i))) / maxval(abs(gh(:,i))))
+                err_c = max(err_c, maxval(abs(cd(:,:,i) - ch(:,:,i))) / maxval(abs(ch(:,:,i))))
+                ! the next entry is another particle at another pose
+                j = mod(i, NTIME) + 1
+                err_other = err_other + abs(fd(i) - fh(j)) / scale / real(NTIME, dp)
+            enddo
+            write(*,'(A,3ES10.2,A,ES10.2)') '  device against host, largest relative difference of cost, gradient, matrix: ', &
+                &err_f, err_g, err_c, '; against another entry''s cost on average ', err_other
+            write(*,'(A,I0,A,F9.0,A,F9.0,A,I0,A)') '  ', NTIME, ' evaluations: device ', real(NTIME,dp)/t_dev, ' per s, host ', &
+                &real(NTIME,dp)/t_host, ' per s on ', p%nthr, ' thread(s)'
+            write(*,'(A)') '  '//pcont%describe_device()
+            call assert_true(all(ieee_is_finite(fd)) .and. all(ieee_is_finite(gd)) .and. all(ieee_is_finite(cd)), &
+                &'the device''s cost, gradient and matrix are finite')
+            call assert_true(err_f <= DEVICE_RTOL, 'the device''s cost is the host''s within the float32 tolerance')
+            call assert_true(err_g <= DEVICE_RTOL, 'the device''s gradient is the host''s within the float32 tolerance')
+            call assert_true(err_c <= DEVICE_RTOL, 'the device''s Gauss-Newton matrix is the host''s within the float32 tolerance')
+            call assert_true(err_other > 100.d0 * DEVICE_RTOL, 'and not another entry''s (negative control)')
+        endif
+        call kill_fixture(b, pcont)
+        deallocate(b, p)
+    end subroutine test_view_device
 
 end submodule simple_polarft_cont_calc_tester

@@ -10,7 +10,7 @@ implicit none
 private
 #include "simple_local_flags.inc"
 
-public :: lm_problem, lm_options, lm_outcome, lm_solve, lm_scale_system, lm_state
+public :: lm_problem, lm_box_problem, lm_options, lm_outcome, lm_solve, lm_scale_system, lm_state
 public :: LM_DONE, LM_TRIAL, LM_REFRESH
 public :: LM_ACCEPTED, LM_NO_IMPROVEMENT, LM_NO_RELIABLE_UPDATE, LM_BOUND_REJECTED, LM_INVALID_NUMERICS
 public :: LM_ITERATION_LIMIT
@@ -48,6 +48,20 @@ type, abstract :: lm_problem
     procedure                            :: free            => lm_all_free
     procedure                            :: negligible_step => lm_no_negligible_step
 end type lm_problem
+
+!> A problem whose point lives in a box: the current point x, the trial point and, when bounded, the bounds. A
+!! coordinate on a bound whose gradient points outward is not free and a step is clipped to the box. It has no
+!! evaluator: its driver supplies the terms (lm_state), or an extension evaluates
+type, extends(lm_problem) :: lm_box_problem
+    real(dp), allocatable :: x(:), trial(:), lower(:), upper(:)
+    logical               :: bounded = .false.
+  contains
+    procedure :: eval       => box_eval
+    procedure :: limit_step => box_limit_step
+    procedure :: propose    => box_propose
+    procedure :: accept     => box_accept
+    procedure :: free       => box_free
+end type lm_box_problem
 
 !> maxits, the stops, and per coordinate the scale of the damped system and whether the solve may move it
 type :: lm_options
@@ -170,6 +184,63 @@ contains
     end function lm_no_negligible_step
 
     ! ENGINE
+
+    ! THE BOX
+
+    subroutine box_eval( self, f, g, curv )
+        class(lm_box_problem), intent(inout) :: self
+        real(dp),              intent(out)   :: f, g(:), curv(:,:)
+        f = 0._dp; g = 0._dp; curv = 0._dp
+        THROW_HARD('lm_box_problem has no evaluator: its driver supplies the terms')
+    end subroutine box_eval
+
+    !> a coordinate on a bound whose gradient points outward is frozen this iteration
+    subroutine box_free( self, g, free )
+        class(lm_box_problem), intent(inout) :: self
+        real(dp),              intent(in)    :: g(:)
+        logical,               intent(out)   :: free(:)
+        free = .true.
+        if( .not. self%bounded ) return
+        free = .not. ((self%x <= self%lower .and. g > 0._dp) .or. (self%x >= self%upper .and. g < 0._dp))
+    end subroutine box_free
+
+    !> clip the step to the box
+    subroutine box_limit_step( self, step, bounded )
+        class(lm_box_problem), intent(inout) :: self
+        real(dp),              intent(inout) :: step(:)
+        logical,               intent(out)   :: bounded
+        integer :: i
+        bounded = .false.
+        if( .not. self%bounded ) return
+        do i = 1, size(step)
+            if( self%x(i) + step(i) < self%lower(i) )then
+                step(i) = self%lower(i) - self%x(i)
+                bounded = .true.
+            else if( self%x(i) + step(i) > self%upper(i) )then
+                step(i) = self%upper(i) - self%x(i)
+                bounded = .true.
+            endif
+        end do
+    end subroutine box_limit_step
+
+    !> the trial point, kept in the box against rounding
+    function box_propose( self, step ) result( feasible )
+        class(lm_box_problem), intent(inout) :: self
+        real(dp),              intent(in)    :: step(:)
+        logical :: feasible
+        self%trial = self%x + step
+        if( self%bounded ) self%trial = min(max(self%trial, self%lower), self%upper)
+        feasible = .true.
+    end function box_propose
+
+    !> adopt the trial point; the objective there is the one evaluated
+    function box_accept( self, ratio ) result( changed )
+        class(lm_box_problem), intent(inout) :: self
+        real(dp),              intent(in)    :: ratio
+        logical :: changed
+        self%x  = self%trial
+        changed = .false.
+    end function box_accept
 
     !> Minimise the problem's f (plus its penalty) from its start by scaled, damped Gauss-Newton steps on
     !! the coordinates options%active and free. The seed terms (all or none) are f, g and curv at the start,

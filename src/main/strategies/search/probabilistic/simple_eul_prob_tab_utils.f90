@@ -405,6 +405,8 @@ type :: prob_fill_profile
     integer(int64) :: view_improved       = 0_int64 !< view candidates whose solver improved the initial pose
     real(dp)       :: view_wall           = 0.d0    !< elapsed seconds of continuous candidate refinement
     real(dp)       :: view_thread_seconds = 0.d0    !< elapsed work summed over particles in the view pass
+    real(dp)       :: view_eval_wall      = 0.d0    !< elapsed seconds of the lanes' evaluation calls (the device's route)
+    integer(int64) :: view_rounds         = 0_int64 !< evaluation calls of the lanes' rounds
     real(dp)       :: wall_region         = 0.d0    !< wall time of the parallel region, summed over batches
     real(dp)       :: ts_seed             = 0.d0    !< thread-seconds in the shift-seed estimation
     real(dp)       :: ts_score            = 0.d0    !< thread-seconds in the all-reference score loop

@@ -113,6 +113,9 @@ type :: cartft_calc
     procedure          :: get_ptcl_slot
     ! evaluation
     procedure          :: gather_ref
+    procedure          :: ref_window
+    procedure          :: get_padf
+    procedure          :: get_nstates
     procedure          :: predict
     procedure          :: shift_normal_terms
     procedure          :: pose_normal_terms
@@ -643,6 +646,62 @@ contains
         if( .not. inside ) THROW_HARD('cartft_calc point query outside the wrap table')
         grad = real(self%padf, sp)*grad
     end subroutine gather_ref
+
+    !> One reference's padded lattice on the half window h in 0..lw, k and m in -lw..lw, as gather_ref's taps read
+    !! it (a Friedel mate is the conjugate at the negated point): what a device needs to cut sections out to
+    !! lw/padf - 1 units. Zeros for an absent reference.
+    subroutine ref_window( self, state, iseven, lw, cube )
+        class(cartft_calc), intent(in)  :: self
+        integer,            intent(in)  :: state, lw
+        logical,            intent(in)  :: iseven
+        complex(sp),        intent(out) :: cube(0:lw,-lw:lw,-lw:lw)
+        integer :: h, k, m, hh, kk, mm, ph, pk, pm, ny, nz, ir
+        if( .not. self%ref_exists(state, iseven) )then
+            cube = cmplx(0., 0., kind=sp)
+            return
+        endif
+        if( lbound(self%wrap,1) > -lw .or. ubound(self%wrap,1) < lw ) THROW_HARD('cartft_calc reference window beyond the wrap table')
+        ir = self%ref_index(iseven)
+        ny = size(self%refs(ir,state)%cmat, 2)
+        nz = size(self%refs(ir,state)%cmat, 3)
+        !$omp parallel do default(shared) private(h,k,m,hh,kk,mm,ph,pk,pm) schedule(static) proc_bind(close)
+        do m = -lw, lw
+            do k = -lw, lw
+                do h = 0, lw
+                    hh = self%wrap(h)
+                    kk = self%wrap(k)
+                    mm = self%wrap(m)
+                    if( hh >= 0 )then
+                        ph = hh + 1
+                        pk = kk + 1
+                        pm = mm + 1
+                        if( kk < 0 ) pk = pk + ny
+                        if( mm < 0 ) pm = pm + nz
+                        cube(h,k,m) = self%refs(ir,state)%cmat(ph,pk,pm)
+                    else
+                        ph = -hh + 1
+                        pk = -kk + 1
+                        pm = -mm + 1
+                        if( -kk < 0 ) pk = pk + ny
+                        if( -mm < 0 ) pm = pm + nz
+                        cube(h,k,m) = conjg(self%refs(ir,state)%cmat(ph,pk,pm))
+                    endif
+                end do
+            end do
+        end do
+        !$omp end parallel do
+    end subroutine ref_window
+
+    pure integer function get_nstates( self )
+        class(cartft_calc), intent(in) :: self
+        get_nstates = self%nstates
+    end function get_nstates
+
+    !> the padded lattice's points a unit of a section's coordinate
+    pure integer function get_padf( self )
+        class(cartft_calc), intent(in) :: self
+        get_padf = self%padf
+    end function get_padf
 
     !> Unweighted full-disk prediction S(shift) G(rotmat) V of one reference, the forward
     !! model before CTF and whitening, over the pixels of the objectives' membership for shells

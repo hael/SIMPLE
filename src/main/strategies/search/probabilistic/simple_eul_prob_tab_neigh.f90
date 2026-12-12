@@ -16,6 +16,7 @@ use simple_eul_prob_tab_utils, only: update_joint_inpl_screen_best, eulprob_dist
 use simple_rnd,                only: rnd_keyed, rnd_draw_key, RND_FAM_ASSIGN
 use simple_decay_funs,         only: extremal_decay
 use simple_pftc_shsrch_grad,   only: pftc_shsrch_grad
+use simple_pftc_view_lane,     only: pftc_view_lane
 use simple_eul_prob_tab_utils, only: shift_needs_disk, disk_radius_px, candidate_pool_size, map_prior_weight, insert_pose_loss, &
     &shift_prior_sigma2, cone_view_dist, cone_cell_radii, cone_reachable_cells
 use simple_defs,               only: PROB_INSERT_WMIN
@@ -168,17 +169,19 @@ contains
     end subroutine fill_tab_neigh_range
 
     !> Solve one proposal per active state on the prepared batch, using the particle's own half-map: the seed is one
-    !! keyed draw among the state's up to topk seeds.
+    !! keyed draw among the state's up to topk seeds. With the view cost's device the batch's solves run as lanes:
+    !! begun by the team, evaluated together round by round on the device, ended by the team.
     subroutine fill_batch_views( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
         class(strategy3D_srch), allocatable :: srch(:)
+        type(pftc_view_lane),   allocatable :: lanes(:,:)
         integer,                allocatable :: refs(:,:)
         real,                   allocatable :: seeds(:,:,:), losses(:,:,:)
         type(strategy3D_spec) :: spec
         integer               :: i, iptcl, ithr, nteam, kcap, cap, k, nseed, inpl, si, slot
         real                  :: seed(3), cone, corr, sh(2), coord, refined_coord
-        logical               :: valid_coord, mirror, geom
+        logical               :: valid_coord, mirror, geom, l_lanes, started
         real(dp)              :: t0, temp, sigma2
         real(dp)              :: t_particle, thread_seconds, power
         if( .not. self%l_model_set ) THROW_HARD('continuous view fill requires the iteration model')
@@ -197,9 +200,13 @@ contains
             srch(ithr)%ithr = ithr
         enddo
         t0 = omp_get_wtime()
+        ! the device takes the batch's particles; a refusal leaves the host's solves
+        if( cap > 0 ) call self%b_ptr%pcont%load_device_ptcls(self%pinds(i_first:i_last))
+        l_lanes = self%b_ptr%pcont%on_device()
+        if( l_lanes ) allocate(lanes(cap,i_first:i_last))
         thread_seconds = 0.d0
         !$omp parallel do default(shared) schedule(dynamic) proc_bind(close) reduction(+:thread_seconds) private(t_particle,power) &
-        !$omp private(i,iptcl,ithr,k,si,slot,nseed,inpl,seed,cone,corr,sh,coord,refined_coord,valid_coord,mirror,temp,sigma2)
+        !$omp private(i,iptcl,ithr,k,si,slot,nseed,inpl,seed,cone,corr,sh,coord,refined_coord,valid_coord,mirror,temp,sigma2,started)
         do i = i_first,i_last
             iptcl = self%pinds(i)
             if( self%b_ptr%spproj_field%get_state(iptcl) <= 0 .or. cap == 0 ) cycle
@@ -245,6 +252,13 @@ contains
                 inpl = self%view_inpls(k,i)
                 corr = 0.
                 sh = self%view_shifts(:,k,i)
+                if( l_lanes )then
+                    ! a candidate without a solve is final here; the others keep their seed until their lane ends
+                    call srch(ithr)%begin_view_lane(lanes(k,i), self%view_refs(k,i), inpl, corr, sh, &
+                        &refined_coord, valid_coord, self%view_solves(k,i), coord, started)
+                    if( .not. started ) self%view_coords(k,i) = refined_coord
+                    cycle
+                endif
                 call srch(ithr)%refine_extra_pose_continuously(self%view_refs(k,i), inpl, corr, sh, &
                     &refined_coord, valid_coord, self%view_solves(k,i), seed_coord=coord)
                 self%view_inpls(k,i) = inpl
@@ -254,6 +268,30 @@ contains
             thread_seconds = thread_seconds + (omp_get_wtime() - t_particle)
         enddo
         !$omp end parallel do
+        if( l_lanes )then
+            call solve_view_lanes(self, lanes)
+            !$omp parallel do default(shared) schedule(static) proc_bind(close) reduction(+:thread_seconds) private(t_particle) &
+            !$omp private(i,ithr,k,inpl,corr,sh,coord,refined_coord,valid_coord)
+            do i = i_first,i_last
+                ithr = omp_get_thread_num() + 1
+                t_particle = omp_get_wtime()
+                do k = 1,cap
+                    if( .not. lanes(k,i)%has_solve() ) cycle
+                    coord = self%view_coords(k,i)
+                    inpl  = self%view_inpls(k,i)
+                    corr  = 0.
+                    sh    = self%view_shifts(:,k,i)
+                    call srch(ithr)%finish_view_lane(lanes(k,i), inpl, corr, sh, refined_coord, valid_coord, &
+                        &self%view_solves(k,i), coord)
+                    self%view_inpls(k,i) = inpl
+                    self%view_coords(k,i) = refined_coord
+                    self%view_shifts(:,k,i) = sh
+                enddo
+                thread_seconds = thread_seconds + (omp_get_wtime() - t_particle)
+            enddo
+            !$omp end parallel do
+            deallocate(lanes)
+        endif
         self%fill_profile%view_improved = self%fill_profile%view_improved + count(self%view_solves%committed,kind=int64)
         self%fill_profile%view_wall = self%fill_profile%view_wall + (omp_get_wtime() - t0)
         self%fill_profile%view_thread_seconds = self%fill_profile%view_thread_seconds + thread_seconds
@@ -261,6 +299,45 @@ contains
             call srch(ithr)%kill
         enddo
     end subroutine fill_batch_views
+
+    !> The lanes' solves, round by round: every lane that waits for terms is evaluated in one call of the view
+    !! calculator (its device, or its team when the device failed) and moves to its next point or its end
+    subroutine solve_view_lanes( self, lanes )
+        class(eul_prob_tab_neigh), intent(inout) :: self
+        type(pftc_view_lane),      intent(inout) :: lanes(:,:)
+        integer,  allocatable :: live(:,:), iptcls(:), states(:)
+        real(dp), allocatable :: rrefs(:,:,:), x(:,:), f(:), g(:,:), curv(:,:,:)
+        real(dp) :: t0
+        integer  :: n, j, k, i, nmax
+        nmax = size(lanes)
+        if( nmax == 0 ) return
+        allocate(live(2,nmax), iptcls(nmax), states(nmax), rrefs(3,3,nmax), x(5,nmax), f(nmax), g(5,nmax), curv(5,5,nmax))
+        do
+            n = 0
+            do i = 1, size(lanes,2)
+                do k = 1, size(lanes,1)
+                    if( .not. lanes(k,i)%is_live() ) cycle
+                    n = n + 1
+                    live(:,n) = [k, i]
+                enddo
+            enddo
+            if( n == 0 ) exit
+            !$omp parallel do default(shared) private(j) schedule(static) proc_bind(close)
+            do j = 1, n
+                call lanes(live(1,j),live(2,j))%get_entry(iptcls(j), states(j), rrefs(:,:,j), x(:,j))
+            enddo
+            !$omp end parallel do
+            t0 = omp_get_wtime()
+            call self%b_ptr%pcont%eval_many(n, iptcls, states, rrefs, x, f, g, curv)
+            self%fill_profile%view_eval_wall = self%fill_profile%view_eval_wall + (omp_get_wtime() - t0)
+            self%fill_profile%view_rounds    = self%fill_profile%view_rounds + 1_int64
+            !$omp parallel do default(shared) private(j) schedule(static) proc_bind(close)
+            do j = 1, n
+                call lanes(live(1,j),live(2,j))%supply(f(j), g(:,j), curv(:,:,j))
+            enddo
+            !$omp end parallel do
+        enddo
+    end subroutine solve_view_lanes
 
     !> Rank the image-scored candidates separately in each state's contiguous block of solve slots.
     subroutine select_state_view_seeds( self, i, kcap, losses )

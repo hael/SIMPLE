@@ -81,7 +81,7 @@ contains
         type(compute_route) :: route !< CPU or GPU for the pass's steps that have both
         type(gpu_budget),  target :: gpu_share !< this part's share of the GPU (GPU route)
         type(gpu_traffic), target :: gpu_work  !< what crossed to the GPU and back in this pass
-        logical :: l_gpu_form
+        integer :: gpu_form
         type :: strategy3D_per_ptcl
             class(strategy3D), pointer :: ptr => null()
         end type strategy3D_per_ptcl
@@ -94,7 +94,7 @@ contains
         type(view_solve),  allocatable         :: view_sol(:)
         integer,           allocatable         :: disk_njoint_b(:) !< per particle of the batch: continuous solves the disk demoted
         type(cartft_calc), allocatable, target :: cftc_view        !< the B-spline references of the view refinement (cont_view)
-        integer(int64)      :: view_counts(3) !< view solves, sections cut, cost evaluations
+        integer(int64)      :: view_counts(4) !< view solves, sections cut, cost evaluations, those on the device
         integer(int64)      :: disk_njoint
         type(ori)           :: orientation
         type(refine3D_ctrl) :: ctrl
@@ -217,7 +217,10 @@ contains
         if( .not. p_ptr%l_cart_refine ) call build%pftc%memoize_refs(eulspace=build%eulspace)
         ! a device the references' load refused has been dropped by the calculator (mlx=auto)
         if( route%on_gpu() )then
-            if( build%pftc%on_device() )then
+            if( gpu_form == GPU_FORM_VIEW )then
+                ! the view cost's device loaded its references when it was adopted
+                gpu_resident = gpu_share%resident_bytes()
+            else if( build%pftc%on_device() )then
                 write(logfhandle,'(A)') '>>> GPU DEVICE       '//build%pftc%describe_device()
                 gpu_resident = gpu_share%resident_bytes()
             else
@@ -365,7 +368,8 @@ contains
         call orientation%kill
         call clean_batch_particles3D(b_ptr, ptcl_match_imgs, ptcl_match_imgs_pad)
         if( allocated(b_ptr%pcont) )then
-            call b_ptr%pcont%get_counts(view_counts(1), view_counts(2), view_counts(3))
+            call b_ptr%pcont%get_counts(view_counts(1), view_counts(2), view_counts(3), view_counts(4))
+            if( b_ptr%pcont%on_device() ) write(logfhandle,'(A)') '>>> GPU DEVICE       '//b_ptr%pcont%describe_device()
             call b_ptr%pcont%kill
             deallocate(b_ptr%pcont)
         endif
@@ -466,6 +470,9 @@ contains
                 write(fnr,'(a,i0)') 'match3D view solves                 : ', view_counts(1)
                 write(fnr,'(a,i0)') 'match3D view sections cut           : ', view_counts(2)
                 write(fnr,'(a,i0)') 'match3D view cost evaluations       : ', view_counts(3)
+                write(fnr,'(a,i0)') 'match3D view evaluations on the GPU : ', view_counts(4)
+                write(fnr,'(a,i0)') 'match3D view evaluation rounds      : ', fill_prof%view_rounds
+                write(fnr,'(a,f0.3)') 'match3D view evaluation wall seconds: ', fill_prof%view_eval_wall
                 if( view_counts(1) > 0_int64 )then
                     write(fnr,'(a,f0.3)') 'match3D view improved solve fraction: ', real(fill_prof%view_improved,dp)/real(view_counts(1),dp)
                     write(fnr,'(a,f0.3)') 'match3D view sections per solve     : ', real(view_counts(2),dp)/real(view_counts(1),dp)
@@ -634,10 +641,14 @@ contains
                 endif
             endif
             call prep_sigmas_objfun(p_ptr, b_ptr)
-            ! the GPU form of this pass: the dense table's fill on the map path
-            l_gpu_form = ctrl%do_pipeline .and. trim(ctrl%refine_mode) == 'prob' .and. p_ptr%l_centring .and.&
-                &p_ptr%l_doshift .and. p_ptr%cc_objfun == OBJFUN_EUCLID .and. .not. p_ptr%l_cart_refine
-            call prep_pftc_device(p_ptr, b_ptr, l_gpu_form, route, gpu_share, gpu_work)
+            ! the GPU form of this pass: the dense table's fill on the map path, or the neighbourhood table's
+            ! continuous view solves
+            gpu_form = GPU_FORM_NONE
+            if( ctrl%do_pipeline .and. p_ptr%cc_objfun == OBJFUN_EUCLID .and. .not. p_ptr%l_cart_refine )then
+                if( trim(ctrl%refine_mode) == 'prob' .and. p_ptr%l_centring .and. p_ptr%l_doshift ) gpu_form = GPU_FORM_DENSE
+                if( trim(ctrl%refine_mode) == 'prob_neigh' .and. p_ptr%l_cont_view ) gpu_form = GPU_FORM_VIEW
+            endif
+            call prep_pftc_device(p_ptr, b_ptr, gpu_form, route, gpu_share, gpu_work)
             if( ctrl%do_bench ) rt_prep_refs = toc(t_prep_refs)
             if( ctrl%do_bench ) t_alloc_ptcl_imgs = tic()
             call alloc_ptcl_imgs(p_ptr, b_ptr, ptcl_match_imgs, ptcl_match_imgs_pad, batchsz_max)

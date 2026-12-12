@@ -21,9 +21,11 @@ the best few by searches in the map's cells. The fill has two routes, extensions
 | CPU (the default) | `eul_prob_fill_blocks` | `score_block_posterior`, blocks of 16 particles on the host's threads | `shiftrows_copies`, `shiftrows_joint_inpl_screen` on the host's threads | host's threads |
 | GPU | `eul_prob_fill_tiles` | the calculator's device, a tile of one half's particles at a time | the calculator's device, the tile's candidate pairs, their copies made there | host's threads, the next tile's device work beside the searches |
 
-Only the map path of the dense 3D table has a GPU form (shifts on, `shift_sigma > 0`). Other matching paths stay on the
-CPU route under any key: the seeded path (`shift_sigma = 0`), the neighbourhood (`prob_neigh`) and 2D tables, the
-students' fills, `prob_post_diag`, and the classic strategies. A matching step never mixes routes.
+Two matching steps have a GPU form: the map path of the dense 3D table (shifts on, `shift_sigma > 0`), which this
+note describes up to section 9, and the cost of the neighbourhood table's continuous view solves (`prob_neigh`
+with `cont_view`, section 10). Other matching paths stay on the CPU route under any key: the seeded path
+(`shift_sigma = 0`), the neighbourhood table's own fill, the 2D tables, the students' fills, `prob_post_diag`, and
+the classic strategies. A pass has one GPU form (`GPU_FORM_*`) and a matching step never mixes routes.
 The separate [MLX reconstruction policy](mlx_reconstruction_policy.md) describes the GPU route of the PCG master.
 The [MLX reprojection policy](mlx_reprojection_policy.md) describes the GPU route of the model's polar projection.
 
@@ -115,8 +117,8 @@ The MLX code is apart from the CPU code, by objects:
 - *The general GPU classes* (`src/main/mlx/`): the route, the budget and the traffic compute and record and name no
   library; the look is the one that speaks to it.
 - *The construction site*: the matcher's pass (`refine3D_exec`, `prep_pftc_device` in
-  `simple_matcher_ptcl_batch.f90`) asks the route once and makes both objects that carry it: the calculator's
-  device and the table's fill (`set_fill`). No `if` chooses a route in the table, the fill, a stage or a scoring
+  `simple_matcher_ptcl_batch.f90`) asks the route once and makes the objects that carry it: for the dense table
+  the calculator's device and the table's fill (`set_fill`), for the view solves the view calculator's device. No `if` chooses a route in the table, the fill, a stage or a scoring
   routine.
 - *The stand-in* (`src/main/commanders/test/simple_test_pftc_host_device_fixture.f90`, test code): the port
   implemented on the host with the CPU kernels, so the tile route runs in every build.
@@ -216,8 +218,58 @@ its CPU profile; the fourth run's four final runs end inside the CPU route's ran
 
 ## 9. Not validated
 
+- The view cost's kernel (section 10) has a CUDA source that no NVIDIA node has compiled or run.
+
 - NVIDIA: a CUDA MLX built inside SIMPLE, the device's kernels compiled from their CUDA sources, a card's memory read
   as a budget, and one binary on nodes with and without the driver: the plan's Blackwell visit, steps 1 to 8, none of
   them run yet. Until its steps 1 to 5 pass on an NVIDIA node, `mlx=auto` is not recommended there.
 - The build without MLX on x86 Linux is checked by the maintainer's session before a commit.
 - The searches in the cells on the device (the plan's held Phase 6).
+
+## 10. The continuous view cost
+
+The second GPU form: the cost, gradient and Gauss-Newton matrix of the continuous view solves of `prob_neigh`
+(`cont_view=lm`, `objfun=euclid`), which `polarft_cont_calc` (`build%pcont`) evaluates on the host by cutting one
+section of the reference transform an evaluation (`refine3D_policy.md`, continuous solves).
+
+- *The port* (`src/main/pftc/simple_pftc_view_device.f90`): `load_refs` (every state's two half references of an
+  iteration, as the Hermitian half of `cartft_calc`'s padded lattice inside the band, `cartft_calc%ref_window`),
+  `load_ptcls` (a batch's polar transforms and transfer functions), `eval` (entries of particle slot, reference
+  and 19 geometry numbers: the frame, the two tilt directions, the in-plane angle, the shift; 21 sums a shell
+  back), `capacity`, `describe`, `kill`. The factory is `simple_pftc_view_device_factory.f90`, the device
+  `src/main/pftc/mlx/simple_pftc_view_device_mlx.f90`: one custom kernel, a thread a shell and entry, which gathers
+  the section with the host's 27-tap B-spline, turns the particle's sample by the shift and sums over the ring
+  in float32. The host weights the shells by sigma2 and reduces in double.
+- *The calculator* holds `class(pftc_view_device), allocatable :: device`. `adopt_device` loads the references
+  (after the reference volumes are read), `load_device_ptcls` a batch's particles, `eval_many` evaluates a set of
+  poses on the device or, without one, on the team. A refusal after the route is taken falls back to the host
+  with a warning under `mlx=auto` and stops under `mlx=yes`.
+- *The lanes.* A device evaluates many poses a call, so the batch's solves advance together:
+  `pftc_view_lane` holds one solve's box, Levenberg-Marquardt state and seed; `fill_batch_views` begins the lanes on
+  the team, `solve_view_lanes` evaluates every waiting lane's point in one `eval_many` a round, and the team ends
+  them. The library is called from the primary thread outside parallel regions. Solves do not interact: a lane's
+  result depends on no other lane, batch, thread or part.
+- *Tests* (`unit_pftc_align2D3D`, suite `continuous in-plane`; the device's checks are skipped without a usable
+  GPU): the device's cost, gradient and matrix within 1e-4 of the host's relative to each one's largest term
+  (measured 3e-7, 4e-6, 3e-7); a lane evaluated point by point by the host is the blocking solve bit for bit;
+  the batch pipeline on the device commits the host's poses within 0.05 degrees, 0.01 pixels and 1e-3 of the
+  score (measured 1.5e-5 degrees, 2e-7 pixels, 0).
+- *Budget and records.* The references are resident (281 MB a part on bgal at box 162, padding 2); a batch's
+  particles are the tile's. The BENCH record adds the evaluations on the GPU, the rounds, the evaluation calls'
+  wall seconds and the bytes of the fetched sums.
+
+Measured on the M5 Ultra (2026-12-12, seed 1, 3 parts of 10 threads, `mlx=yes` against the host):
+
+| | bgal host | bgal GPU | strep host | strep GPU |
+| --- | --- | --- | --- | --- |
+| view pass, slowest part, s a run | 26.6 | 4.1 | 20.0 | 4.4 |
+| of which the evaluation calls, s | | 3.4 | | 3.2 |
+| `solve3D` wall, s | 244 | 235 | 317 | 298 |
+| resolution at FSC 0.143, Å | 3.98 | 4.03 | 3.12 | 3.12 |
+
+A second bgal run, after the fetch was cut to a call's entries (a part's last pass fetches 49 MB of sums
+instead of 420 MB): 236 s, the view pass 3.9 s, 3.89 Å, MLX's peak 354 MB a part.
+
+At bgal's size (81 shells, 182 samples a ring) the device evaluates about 290,000 poses a second, the host
+13,100 on 30 threads and 5,100 on 10. In a run the rounds are small (about 70 poses on bgal, 120 on strep), so
+the device's call overhead, not its kernel, is what is left of the view pass.

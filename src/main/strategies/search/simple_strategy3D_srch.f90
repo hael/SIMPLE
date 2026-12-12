@@ -9,6 +9,7 @@ use simple_eul_prob_tab,       only: eul_prob_tab
 use simple_eul_prob_tab_utils, only: posterior_temperature, prob_insert_poses, record_shift_state, shift_box_radius, shift_needs_disk
 use simple_parameters,         only: parameters
 use simple_pftc_shsrch_grad,   only: pftc_shsrch_grad
+use simple_pftc_view_lane,     only: pftc_view_lane
 use simple_polarft_calc,       only: shift_ptcl2ref
 use simple_shiftmap_srch,      only: shiftmap_srch
 use simple_ori_utils,          only: euler_about_cell, euler2m, m2euler
@@ -101,6 +102,10 @@ type strategy3D_srch
     procedure          :: refine_extra_pose_continuously
     procedure, private :: refine_selected_continuously_impl
     procedure, private :: refine_assignment_continuously_impl
+    procedure          :: begin_view_lane
+    procedure          :: finish_view_lane
+    procedure, private :: continuous_setup
+    procedure, private :: continuous_outcome
     procedure          :: commit_view
     procedure          :: view_pose
     procedure          :: get_view_solution
@@ -594,11 +599,84 @@ contains
         logical,                intent(in)    :: l_view
         type(view_solve),       intent(out)   :: vs
         real, optional,         intent(in)    :: seed_coord
-        real     :: cxy(3), lims(5,2), xy_ref(2), rbox, rdisk, seed_angle
+        real     :: cxy(3), lims(5,2), xy_ref(2), rdisk
         real(dp) :: rotind_frac, xsol(5)
-        integer  :: refined_inpl, iproj, state
-        logical  :: evaluation_valid, improved
+        integer  :: refined_inpl
+        logical  :: evaluation_valid, improved, started
+        call self%continuous_setup(ref, inpl, corr, sh, inpl_coord, inpl_valid, l_view, vs, started, xy_ref, lims, rdisk, seed_coord)
+        if( .not. started ) return
+        if( l_view )then
+            call self%view_optimizer%set_indices(ref, self%iptcl)
+            call self%view_optimizer%set_limits(lims)
+            cxy = self%view_optimizer%minimize_joint(refined_inpl, xy_ref, sh_rot=.true., rotind_frac=rotind_frac, &
+                &evaluation_valid=evaluation_valid, improved=improved, irot_in=inpl, xsol=xsol, rotind_seed=seed_coord, disk_radius=rdisk)
+        else
+            call self%joint_inpl_optimizer%set_indices(ref, self%iptcl)
+            call self%joint_inpl_optimizer%set_limits(lims(1:3,:))
+            cxy = self%joint_inpl_optimizer%minimize_joint(refined_inpl, xy_ref, sh_rot=.true., rotind_frac=rotind_frac, &
+                &evaluation_valid=evaluation_valid, improved=improved, irot_in=inpl, disk_radius=rdisk)
+        endif
+        call self%continuous_outcome(cxy, refined_inpl, rotind_frac, evaluation_valid, improved, xsol, l_view, inpl, corr, sh, &
+            &inpl_coord, inpl_valid, vs, seed_coord)
+    end subroutine refine_assignment_continuously_impl
 
+    !> refine_extra_pose_continuously's view solve as a lane, evaluated by a driver with those of other solves and
+    !! ended by finish_view_lane. started false: the candidate has no solve and the outputs are final.
+    subroutine begin_view_lane( self, lane, ref, inpl, corr, sh, inpl_coord, inpl_valid, vs, seed_coord, started )
+        class(strategy3D_srch), intent(inout) :: self
+        type(pftc_view_lane),   intent(inout) :: lane
+        integer,                intent(in)    :: ref, inpl
+        real,                   intent(in)    :: corr, sh(2), seed_coord
+        real,                   intent(out)   :: inpl_coord
+        logical,                intent(out)   :: inpl_valid, started
+        type(view_solve),       intent(out)   :: vs
+        real :: lims(5,2), xy_ref(2), rdisk
+        call self%continuous_setup(ref, inpl, corr, sh, inpl_coord, inpl_valid, .true., vs, started, xy_ref, lims, rdisk, seed_coord)
+        if( .not. started ) return
+        call self%view_optimizer%set_indices(ref, self%iptcl)
+        call self%view_optimizer%set_limits(lims)
+        call self%view_optimizer%begin_view_lane(lane, xy_ref, inpl, seed_coord, rdisk, vs%state, vs%rref)
+    end subroutine begin_view_lane
+
+    !> the result of a lane that ran to its end, as refine_extra_pose_continuously returns it
+    subroutine finish_view_lane( self, lane, inpl, corr, sh, inpl_coord, inpl_valid, vs, seed_coord )
+        class(strategy3D_srch), intent(inout) :: self
+        type(pftc_view_lane),   intent(in)    :: lane
+        integer,                intent(inout) :: inpl
+        real,                   intent(inout) :: corr, sh(2)
+        real,                   intent(out)   :: inpl_coord
+        logical,                intent(out)   :: inpl_valid
+        type(view_solve),       intent(inout) :: vs
+        real,                   intent(in)    :: seed_coord
+        real     :: cxy(3)
+        real(dp) :: rotind_frac, xsol(5)
+        integer  :: refined_inpl
+        logical  :: evaluation_valid, improved
+        inpl_coord = real(inpl)
+        inpl_valid = .false.
+        cxy = self%view_optimizer%finish_view_lane(lane, refined_inpl, .true., rotind_frac, evaluation_valid, improved, xsol)
+        call self%continuous_outcome(cxy, refined_inpl, rotind_frac, evaluation_valid, improved, xsol, .true., inpl, corr, sh, &
+            &inpl_coord, inpl_valid, vs, seed_coord)
+    end subroutine finish_view_lane
+
+    !> A candidate's local solve, before the optimiser: whether it has one (started), its shift in the reference's
+    !! frame, its domain and disk and, with l_view, the drawn reference's state and rotation in vs
+    subroutine continuous_setup( self, ref, inpl, corr, sh, inpl_coord, inpl_valid, l_view, vs, started, xy_ref, lims, rdisk, seed_coord )
+        class(strategy3D_srch), intent(inout) :: self
+        integer,                intent(in)    :: ref, inpl
+        real,                   intent(in)    :: corr, sh(2)
+        real,                   intent(out)   :: inpl_coord
+        logical,                intent(out)   :: inpl_valid, started
+        logical,                intent(in)    :: l_view
+        type(view_solve),       intent(out)   :: vs
+        real,                   intent(out)   :: xy_ref(2), lims(5,2), rdisk
+        real, optional,         intent(in)    :: seed_coord
+        real    :: rbox, seed_angle
+        integer :: iproj, state
+        started = .false.
+        xy_ref  = 0.
+        lims    = 0.
+        rdisk   = 0.
         inpl_coord = real(inpl)
         inpl_valid = .false.
         vs         = view_solve()
@@ -657,16 +735,25 @@ contains
             vs%state = state
             vs%rref  = real(self%b_ptr%eulspace%get_mat(iproj), dp)
             call self%b_ptr%pcont%set_view_ref(state, self%b_ptr%pftc%ptcl_iseven(self%iptcl), vs%rref)
-            call self%view_optimizer%set_indices(ref, self%iptcl)
-            call self%view_optimizer%set_limits(lims)
-            cxy = self%view_optimizer%minimize_joint(refined_inpl, xy_ref, sh_rot=.true., rotind_frac=rotind_frac, &
-                &evaluation_valid=evaluation_valid, improved=improved, irot_in=inpl, xsol=xsol, rotind_seed=seed_coord, disk_radius=rdisk)
-        else
-            call self%joint_inpl_optimizer%set_indices(ref, self%iptcl)
-            call self%joint_inpl_optimizer%set_limits(lims(1:3,:))
-            cxy = self%joint_inpl_optimizer%minimize_joint(refined_inpl, xy_ref, sh_rot=.true., rotind_frac=rotind_frac, &
-                &evaluation_valid=evaluation_valid, improved=improved, irot_in=inpl, disk_radius=rdisk)
         endif
+        started = .true.
+    end subroutine continuous_setup
+
+    !> A candidate's local solve, after the optimiser: an invalid one keeps the incoming assignment, a non-improving
+    !! one the incoming cell re-scored at its own shift, an improving one the solution
+    subroutine continuous_outcome( self, cxy, refined_inpl, rotind_frac, evaluation_valid, improved, xsol, l_view, inpl, corr, sh, &
+        &inpl_coord, inpl_valid, vs, seed_coord )
+        class(strategy3D_srch), intent(inout) :: self
+        real,                   intent(in)    :: cxy(3)
+        integer,                intent(in)    :: refined_inpl
+        real(dp),               intent(in)    :: rotind_frac, xsol(5)
+        logical,                intent(in)    :: evaluation_valid, improved, l_view
+        integer,                intent(inout) :: inpl
+        real,                   intent(inout) :: corr, sh(2)
+        real,                   intent(inout) :: inpl_coord
+        logical,                intent(inout) :: inpl_valid
+        type(view_solve),       intent(inout) :: vs
+        real, optional,         intent(in)    :: seed_coord
         if( .not. evaluation_valid )then
             ! retain the incoming assignment untouched
             self%continuous_route_outcome = CONT_ROUTE_INVALID
@@ -704,7 +791,7 @@ contains
         inpl_valid = .true.
         vs%committed = l_view
         self%continuous_route_outcome = CONT_ROUTE_IMPROVED
-    end subroutine refine_assignment_continuously_impl
+    end subroutine continuous_outcome
 
     !> After assign_ori wrote the drawn cell's pose: an improving view solve's pose (view_pose) and proj the grid
     !! direction nearest to it. Nothing without an improving view solve.

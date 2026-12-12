@@ -1379,6 +1379,25 @@ spacing. The solver also needs a padded B-spline reference for each state and ha
   Each tilt component is bounded by `2 sqrt(4 pi/nspace)` radians. A fixed
   shift (`trs=0`) stays fixed. Valid solutions are scored on the B-spline
   section, including a valid seed when the optimizer produces no improvement.
+  The cost is the weighted residual summed over the polar samples, with the
+  section cut at the ring positions turned by the in-plane rotation: each
+  sample meets the particle's own sample and nothing is interpolated along
+  the ring (`polarft_cont_calc%eval`, `gen_sect_euclid_inframe`; one cut an
+  evaluation, no transform). Until 2026-12-12 the section was cut on the grid
+  and rotated through ring Fourier series, whose minimum lay off the pose
+  that made the data (up to 3e-2 pixels and cells on planted sections); the
+  direct sum took the view pass of a beta-galactosidase `solve3D` from 42 to
+  27 s and streptavidin's from 36 to 20 s (slowest of three parts), at 3.98
+  against 4.03 A and at 3.12 A both. The committed pose's sigma2 residual is
+  still taken on the grid section at the nearest grid rotation.
+  On the GPU route (`mlx=yes` or `auto`, `objfun=euclid`) the cost's sums are
+  computed on the device and the batch's solves run as *lanes*
+  (`pftc_view_lane`): the team begins every solve, each round evaluates the
+  points all unfinished solves wait for in one call (`polarft_cont_calc%eval_many`),
+  the team ends them. A lane is the blocking solve stepped between
+  evaluations (`lm_state`), bit for bit with the host's cost; the device's
+  float32 sums move a committed pose by about 1e-5 degrees
+  ([MLX backend policy](../mlx_backend_policy.md), section 10).
   The shift prior for every candidate is centred on the same stored particle shift.
 - **Draw and reconstruction.** One particle-keyed draw over the states'
   solutions at `prob_beta * temperature` selects the particle's stored state,

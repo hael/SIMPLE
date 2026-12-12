@@ -8,7 +8,7 @@ module simple_opt_lm
 use simple_core_module_api
 use simple_optimizer, only: optimizer
 use simple_opt_spec,  only: opt_spec
-use simple_lm_solver, only: lm_problem, lm_options, lm_outcome, lm_solve
+use simple_lm_solver, only: lm_box_problem, lm_options, lm_outcome, lm_solve
 implicit none
 
 public :: opt_lm
@@ -25,17 +25,12 @@ type, extends(optimizer) :: opt_lm
 end type opt_lm
 
 !> the spec's cost over its box; spec and fun_self are valid during minimize only
-type, extends(lm_problem) :: spec_problem
-    class(opt_spec), pointer     :: spec     => null()
-    class(*),        pointer     :: fun_self => null()
-    real(dp),        allocatable :: x(:), trial(:), lower(:), upper(:)
-    logical                      :: bounded = .false.
+type, extends(lm_box_problem) :: spec_problem
+    class(opt_spec), pointer :: spec     => null()
+    class(*),        pointer :: fun_self => null()
   contains
-    procedure :: eval       => spec_problem_eval
-    procedure :: limit_step => spec_problem_limit_step
-    procedure :: propose    => spec_problem_propose
-    procedure :: accept     => spec_problem_accept
-    procedure :: free       => spec_problem_free
+    procedure :: eval   => spec_problem_eval
+    procedure :: accept => spec_problem_accept
 end type spec_problem
 
 contains
@@ -111,45 +106,6 @@ contains
         real(dp),            intent(out)   :: f, g(:), curv(:,:)
         call self%spec%eval_fdfcurv_8(self%fun_self, self%trial, f, g, curv)
     end subroutine spec_problem_eval
-
-    !> a coordinate on a bound whose gradient points outward is frozen this iteration
-    subroutine spec_problem_free( self, g, free )
-        class(spec_problem), intent(inout) :: self
-        real(dp),            intent(in)    :: g(:)
-        logical,             intent(out)   :: free(:)
-        free = .true.
-        if( .not. self%bounded ) return
-        free = .not. ((self%x <= self%lower .and. g > 0._dp) .or. (self%x >= self%upper .and. g < 0._dp))
-    end subroutine spec_problem_free
-
-    !> clip the step to the box
-    subroutine spec_problem_limit_step( self, step, bounded )
-        class(spec_problem), intent(inout) :: self
-        real(dp),            intent(inout) :: step(:)
-        logical,             intent(out)   :: bounded
-        integer :: i
-        bounded = .false.
-        if( .not. self%bounded ) return
-        do i = 1, size(step)
-            if( self%x(i) + step(i) < self%lower(i) )then
-                step(i) = self%lower(i) - self%x(i)
-                bounded = .true.
-            else if( self%x(i) + step(i) > self%upper(i) )then
-                step(i) = self%upper(i) - self%x(i)
-                bounded = .true.
-            endif
-        end do
-    end subroutine spec_problem_limit_step
-
-    !> the trial point, kept in the box against rounding
-    function spec_problem_propose( self, step ) result( feasible )
-        class(spec_problem), intent(inout) :: self
-        real(dp),            intent(in)    :: step(:)
-        logical :: feasible
-        self%trial = self%x + step
-        if( self%bounded ) self%trial = min(max(self%trial, self%lower), self%upper)
-        feasible = .true.
-    end function spec_problem_propose
 
     !> adopt the trial point; a callback may change the objective, which is then evaluated again unless the callback
     !! cleared the spec's callback_changed

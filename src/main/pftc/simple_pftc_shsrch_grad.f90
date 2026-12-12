@@ -3,10 +3,11 @@ module simple_pftc_shsrch_grad
 use iso_fortran_env,               only: int64
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_core_module_api
-use simple_opt_spec,     only: opt_spec
-use simple_optimizer,    only: optimizer
-use simple_builder,      only: builder
-use simple_polarft_calc, only: shift_ptcl2ref, shift_ref2ptcl
+use simple_opt_spec,       only: opt_spec
+use simple_optimizer,      only: optimizer
+use simple_builder,        only: builder
+use simple_polarft_calc,   only: shift_ptcl2ref, shift_ref2ptcl
+use simple_pftc_view_lane, only: pftc_view_lane, view_prior_terms
 implicit none
 
 public :: pftc_shsrch_grad
@@ -23,6 +24,11 @@ integer,          parameter :: FIT_EDGE           = 1, FIT_CURVATURE = 2, FIT_ST
 real(dp),         parameter :: FIT_MIN_CURV_RATIO    = 0.01d0   ! smallest accepted ratio of the Hessian's eigenvalues
 ! the joint and view routes' 'lm' stops (euclid): a step gaining less than this in the draw's log-probability (loss x prob_beta x T)
 real(dp),         parameter :: SHSRCH_JOINT_LOGP_TOL = 0.01d0
+! a joint solve's judgement: a final cost this far outside its physical range is a series artifact (invalid solve), a
+! gain must be material and not solver noise, and a solution this near a bound (of its range) never displaces the start
+real(dp),         parameter :: JOINT_NEG_COST_TOL    = 1.d-2
+real(dp),         parameter :: JOINT_IMPROVE_REL_TOL = 1.d-4
+real(dp),         parameter :: JOINT_BOUND_TOL       = 1.d-3
 ! the optimiser of each mode (R6, one per client); testers pass either to the constructors
 character(len=*), parameter :: SHSRCH_SOLVER         = 'lbfgsb' !< the shift mode (alternating and fixed angle)
 character(len=*), parameter :: SHSRCH_JOINT_SOLVER   = 'lbfgsb' !< the joint shift and in-plane mode
@@ -107,6 +113,8 @@ type :: pftc_shsrch_grad
     procedure          :: set_indices          => grad_shsrch_set_indices
     procedure          :: minimize             => grad_shsrch_minimize
     procedure          :: minimize_joint       => grad_shsrch_minimize_joint
+    procedure          :: begin_view_lane
+    procedure          :: finish_view_lane
     procedure          :: select_best_discrete_angle
     procedure          :: kill                 => grad_shsrch_kill
     procedure          :: does_opt_angle
@@ -512,14 +520,7 @@ contains
         real(dp),                intent(out)   :: cost, grad(5)
         real(dp),                intent(out)   :: curv(5,5)
         call self%b_ptr%pcont%eval(self%particle, vec, cost, grad, curv)
-        if( self%prior_w > 0.d0 )then
-            ! Every state proposes increments from the same stored particle shift. Their squared length
-            ! is independent of the in-plane frame, even when the image search seeded a nonzero increment.
-            cost      = cost      + self%prior_w * sum(vec(1:2)**2)
-            grad(1:2) = grad(1:2) + 2.d0 * self%prior_w * vec(1:2)
-            curv(1,1) = curv(1,1) + 2.d0 * self%prior_w
-            curv(2,2) = curv(2,2) + 2.d0 * self%prior_w
-        endif
+        call view_prior_terms(self%prior_w, vec, cost, grad, curv)
     end subroutine joint_view_terms
 
     ! Map a joint cost to the matcher score: exp(-loss) in [0,1] for
@@ -944,17 +945,81 @@ contains
         real(dp), optional,      intent(out)   :: xsol(:)     !< the result's point: the solution when improved, else the seed (shift in the reference frame, rotation index[, tilts])
         real,     optional,      intent(in)    :: rotind_seed !< geometric proposal's exact stored in-plane coordinate
         real,     optional,      intent(in)    :: disk_radius !< positive: a solution pinned at this disk about the stored shift is not an improvement
-        ! a final cost this far outside its physical range is a series artifact: invalid solve
-        real(dp), parameter :: JOINT_NEG_COST_TOL = 1.d-2
-        ! a gain must be material, not solver noise
-        real(dp), parameter :: JOINT_IMPROVE_REL_TOL = 1.d-4
-        ! bound-pinned solutions never displace the seed
-        real(dp), parameter :: JOINT_BOUND_TOL = 1.d-3
-        real     :: cxy(3), rotmat(2,2), lowest_cost, seed_corr, joint_lims(5,2), seed_coord, seed_angle
-        real(dp) :: initial_cost, final_cost, improve_tol, coordinate_tol(5), brange, beta_temp, rel_tol
-        integer  :: idim, ndim
-        logical  :: valid_result, improved_result, valid_coordinates
+        real :: cxy(3), lowest_cost
+        call joint_setup(self, xy_in, irot_in, rotind_seed)
+        ! the seed, replaced by the solution when the solve improves
+        if( present(xsol) ) xsol = self%ospec%x_8(1:size(xsol))
+        call self%run_optimizer(lowest_cost)
+        cxy = joint_outcome(self, lowest_cost, irot, xy_in, sh_rot, rotind_frac, irot_in, evaluation_valid, improved, &
+            &initial_cost_out, xsol, rotind_seed, disk_radius)
+    end function grad_shsrch_minimize_joint
 
+    !> minimize_joint's start in the view mode as a lane a driver evaluates with those of other solves: the object's
+    !! indices, limits and shift prior as set for this solve, the drawn reference's state and rotation
+    subroutine begin_view_lane( self, lane, xy_in, irot_in, rotind_seed, disk_radius, state, rref )
+        class(pftc_shsrch_grad), intent(inout) :: self
+        type(pftc_view_lane),    intent(inout) :: lane
+        real,                    intent(in)    :: xy_in(2), rotind_seed, disk_radius
+        integer,                 intent(in)    :: irot_in, state
+        real(dp),                intent(in)    :: rref(3,3)
+        if( self%search_mode /= SHSRCH_JOINT_VIEW ) THROW_HARD('a view lane begins on a view search object')
+        call joint_setup(self, xy_in, irot_in, rotind_seed)
+        call lane%begin(self%particle, self%reference, state, rref, self%ospec%x, self%ospec%limits, self%prior_w, &
+            &self%ospec%maxits, self%ospec%factr, self%ospec%pgtol, irot_in, xy_in, rotind_seed, disk_radius)
+    end subroutine begin_view_lane
+
+    !> minimize_joint's result of a lane that ran to its end, judged as the blocking solve's
+    function finish_view_lane( self, lane, irot, sh_rot, rotind_frac, evaluation_valid, improved, xsol ) result( cxy )
+        class(pftc_shsrch_grad), intent(inout) :: self
+        type(pftc_view_lane),    intent(in)    :: lane
+        integer,                 intent(out)   :: irot
+        logical,                 intent(in)    :: sh_rot
+        real(dp),                intent(out)   :: rotind_frac
+        logical,                 intent(out)   :: evaluation_valid, improved
+        real(dp),                intent(out)   :: xsol(5)
+        real     :: cxy(3), xy_in(2), seed_coord, disk_radius, lims(5,2)
+        real(dp) :: x(5), f
+        integer  :: irot_in, nevals
+        if( self%search_mode /= SHSRCH_JOINT_VIEW ) THROW_HARD('a view lane ends on a view search object')
+        if( lane%is_live() ) THROW_HARD('a view lane is judged after its last evaluation')
+        call lane%get_seed(self%particle, self%reference, irot_in, xy_in, seed_coord, disk_radius, lims)
+        call lane%get_solution(x, f, nevals, self%joint_initial_cost, self%joint_initial_cost_valid)
+        call self%set_limits(lims)
+        self%cur_inpl_idx    = irot_in
+        self%cur_inpl_rotind = seed_coord
+        ! the start, replaced by the solution when the solve improves
+        xsol           = real([xy_in, seed_coord, 0., 0.], dp)
+        self%ospec%x_8 = x
+        self%ospec%x   = real(x)
+        self%profile_objective_evals = self%profile_objective_evals + int(nevals, int64)
+        self%profile_gradient_evals  = self%profile_gradient_evals  + int(nevals, int64)
+        cxy = joint_outcome(self, real(f), irot, xy_in, sh_rot, rotind_frac, irot_in, evaluation_valid, improved, &
+            &xsol=xsol, rotind_seed=seed_coord, disk_radius=disk_radius)
+    end function finish_view_lane
+
+    !> the start's rotation index and angle: the caller's cell, or the exact stored coordinate when it gives one
+    subroutine joint_seed( self, irot_in, rotind_seed, seed_coord, seed_angle )
+        class(pftc_shsrch_grad), intent(in)  :: self
+        integer,                 intent(in)  :: irot_in
+        real, optional,          intent(in)  :: rotind_seed
+        real,                    intent(out) :: seed_coord, seed_angle
+        seed_coord = real(irot_in)
+        seed_angle = self%b_ptr%pftc%get_rot(irot_in)
+        if( present(rotind_seed) )then
+            seed_coord = rotind_seed
+            seed_angle = (seed_coord - 1.) * self%b_ptr%pftc%get_dang()
+        endif
+    end subroutine joint_seed
+
+    !> A joint solve's start: the rotation's window about the caller's cell, the point, the prior's centre, the stops
+    subroutine joint_setup( self, xy_in, irot_in, rotind_seed )
+        class(pftc_shsrch_grad), intent(inout) :: self
+        real,                    intent(in)    :: xy_in(2)
+        integer,                 intent(in)    :: irot_in
+        real, optional,          intent(in)    :: rotind_seed
+        real     :: joint_lims(5,2), seed_coord, seed_angle
+        real(dp) :: beta_temp, rel_tol
+        integer  :: ndim
         if( self%search_mode /= SHSRCH_JOINT .and. self%search_mode /= SHSRCH_JOINT_VIEW )then
             THROW_HARD('joint minimization requested from a non-joint search object')
         endif
@@ -965,17 +1030,9 @@ contains
         if( irot_in < 1 .or. irot_in > self%nrots )then
             THROW_HARD('minimize_joint requires the selected in-plane cell as irot_in seed')
         endif
-        ! seed at the caller's authoritative assignment, never rescan; its
-        ! score at xy_in is recovered from the solver's initial cost below
-        irot      = irot_in
-        seed_corr = 0.0
-        seed_coord = real(irot)
-        seed_angle = self%b_ptr%pftc%get_rot(irot)
-        if( present(rotind_seed) )then
-            seed_coord = rotind_seed
-            seed_angle = (seed_coord - 1.) * self%b_ptr%pftc%get_dang()
-        endif
-        self%cur_inpl_idx    = irot
+        ! seed at the caller's authoritative assignment, never rescan
+        call joint_seed(self, irot_in, rotind_seed, seed_coord, seed_angle)
+        self%cur_inpl_idx    = irot_in
         self%cur_inpl_rotind = seed_coord
         joint_lims(1:ndim,:) = self%ospec%limits
         ! A collapsed angular domain explicitly requests translation-only refinement.
@@ -993,8 +1050,6 @@ contains
             self%ospec%x = [xy_in, seed_coord]
         endif
         self%ospec%x_8 = dble(self%ospec%x)
-        ! the seed, replaced by the solution when the solve improves
-        if( present(xsol) ) xsol = self%ospec%x_8(1:size(xsol))
         if( self%search_mode == SHSRCH_JOINT )then
             call self%set_prior_centre(self%ospec%x_8(1:2), irot_in)
             if( present(rotind_seed) ) self%prior_u0 = real(shift_ref2ptcl(xy_in, seed_angle), dp)
@@ -1014,7 +1069,33 @@ contains
             if( beta_temp > 0.d0 ) rel_tol = min(rel_tol, SHSRCH_JOINT_LOGP_TOL / beta_temp)
             self%ospec%factr = max(self%factr0, rel_tol / epsilon(1.d0))
         endif
-        call self%run_optimizer(lowest_cost)
+    end subroutine joint_setup
+
+    !> A joint solve's result from the optimiser's point (ospec%x) and lowest cost: the solution when it is valid,
+    !! materially better than the start and off every bound, else the start's cell re-scored at xy_in
+    function joint_outcome( self, lowest_cost, irot, xy_in, sh_rot, rotind_frac, irot_in, evaluation_valid, improved, &
+        &initial_cost_out, xsol, rotind_seed, disk_radius ) result( cxy )
+        class(pftc_shsrch_grad), intent(inout) :: self
+        real,                    intent(in)    :: lowest_cost
+        integer,                 intent(out)   :: irot
+        real,                    intent(in)    :: xy_in(2)
+        logical,                 intent(in)    :: sh_rot
+        real(dp),                intent(out)   :: rotind_frac
+        integer,                 intent(in)    :: irot_in
+        logical,  optional,      intent(out)   :: evaluation_valid, improved
+        real(dp), optional,      intent(out)   :: initial_cost_out
+        real(dp), optional,      intent(inout) :: xsol(:)
+        real,     optional,      intent(in)    :: rotind_seed
+        real,     optional,      intent(in)    :: disk_radius
+        real     :: cxy(3), rotmat(2,2), seed_corr, seed_coord, seed_angle
+        real(dp) :: initial_cost, final_cost, improve_tol, coordinate_tol(5), brange
+        integer  :: idim, ndim
+        logical  :: valid_result, improved_result, valid_coordinates
+        ndim = self%ospec%ndim
+        ! the start's cell is what an invalid or non-material solve returns, scored by the start's cost at xy_in
+        irot      = irot_in
+        seed_corr = 0.0
+        call joint_seed(self, irot_in, rotind_seed, seed_coord, seed_angle)
         initial_cost = self%joint_initial_cost
         final_cost = real(lowest_cost,dp)
         if( present(initial_cost_out) ) initial_cost_out = initial_cost
@@ -1123,7 +1204,7 @@ contains
             call rotmat2d(grad_shsrch_get_angle(self), rotmat)
             cxy(2:) = matmul(cxy(2:), rotmat)
         endif
-    end function grad_shsrch_minimize_joint
+    end function joint_outcome
 
     subroutine coarse_search(self, lowest_cost, init_xy)
         class(pftc_shsrch_grad), intent(inout) :: self
