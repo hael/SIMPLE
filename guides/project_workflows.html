@@ -1,0 +1,2749 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation for the SIMPLE cryo-EM image processing and reconstruction platform.">
+      
+      
+      
+        <link rel="canonical" href="https://hael.github.io/SIMPLE/guides/project_workflows.html">
+      
+      
+        <link rel="prev" href="index.html">
+      
+      
+        <link rel="next" href="relocating_project_data.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/SIMPLE_favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Project workflows - SIMPLE</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#project-workflows" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="SIMPLE" class="md-header__button md-logo" aria-label="SIMPLE" data-md-component="logo">
+      
+  <img src="../assets/images/SIMPLE_logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            SIMPLE
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Project workflows
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/hael/SIMPLE" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    hael/SIMPLE
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="SIMPLE" class="md-nav__button md-logo" aria-label="SIMPLE" data-md-component="logo">
+      
+  <img src="../assets/images/SIMPLE_logo.png" alt="logo">
+
+    </a>
+    SIMPLE
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/hael/SIMPLE" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    hael/SIMPLE
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIMPLE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Algorithms
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Algorithms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIMPLE: the algorithms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/automasking.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Automasking in 3D refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/automatic_gain_flip.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Automatic Gain-Reference Flip Detection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/center_ptcls.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Centring Particles at Scale
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/class_student.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Class Student
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/continuous_inplane_refinement_solve2D.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Continuous In-Plane Refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/ctf_estimation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CTF Modeling and Estimation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/dose_filter3D.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dose-Series Accumulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/fractionate_model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fractionate Model: Particle Re-extraction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/motion_correction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference-free Motion Correction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/nonuniform_filtering.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nonuniform Filtering
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/particle_picking.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Particle Picking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/pose_student.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Pose Student
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/postprocessing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Map postprocessing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/reconstruction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cartesian 3D Reconstruction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/refine2d_class_averaging.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refine2D and CTF-Aware Class Averaging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/refine3d.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Iterative 3D Refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/refine3d_local.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local 3D Refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/sampling_and_fractional_updates.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling and Fractional Updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/solve2d.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solve2D: De Novo 2D Class-Average Determination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/solve3d.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solve3D: De Novo 3D Map Determination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/streaming_pipeline.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Online Streaming Pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_23" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_23" id="__nav_3_23_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heterogeneity analysis
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_23_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_23">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Heterogeneity analysis
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/heterogeneity_analysis/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heterogeneity Analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/heterogeneity_analysis/classify3d_refs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference-Guided 3D Classification (classify3D_refs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/heterogeneity_analysis/flex_pca.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projection-Aware Flex PCA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/heterogeneity_analysis/refine3d_states.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformational State Refinement (refine3D_states)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/heterogeneity_analysis/refine3d_states_cavgs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Class-Average State Refinement (refine3D_states_cavgs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_24" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_24" id="__nav_3_24_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_24_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_24">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Single
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/single/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SINGLE: atomic models of nanoparticles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/single/atomic_density_model.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The species-agnostic atomic density model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/single/atomicity_prior.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Atomicity prior in PCG reconstruction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project workflows
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="project_workflows.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#workflow-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Workflow Guides
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#creating-a-new-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating a New Project
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#print-the-project-information" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Print the Project Information
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#create-a-list-of-absolute-paths-to-em-movies-in-moviestxt-from-the-directory-movies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create a list of absolute paths to EM movies in movies.txt from the directory ../movies/
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#import-em-movies-in-tiff-format-into-the-project-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Import EM movies in .tiff format into the project file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#motion-correction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Motion Correction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#estimate-ctf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Estimate CTF
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#create-a-list-of-absolute-paths-to-mrc-files-in-filetabtxt-from-motion-corrected-micrographs-2_motion_correct" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create a list of absolute paths to .mrc files in filetab.txt from motion corrected micrographs (./2_motion_correct)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mini_stream-and-solve2d-are-similar-workflows-the-former-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mini_stream and solve2d are similar workflows the former is
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-the-file-4_mini_streamcavgs_iter0_rankedmrc-last-iteration-using-e2displaypy-from-eman2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open the file 4_mini_stream/cavgs_iter0*_ranked.mrc (last iteration) using e2display.py from EMAN2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#convert-the-spi-to-mrc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Convert the spi to mrc
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2d-automasking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2D Automasking
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-solve2d-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run Solve2D workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-the-file-7_solve2dcavgs_iter0_rankedmrc-last-iteration-using-e2displaypy-from-eman2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open the file 7_solve2D/cavgs_iter0*_ranked.mrc (last iteration) using e2display.py from EMAN2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#map-class-average-selection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Map class average selection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-solve3d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run Solve3D
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#select-a-micrograph-subset-from-an-oriented-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Select a micrograph subset from an oriented project
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#select-a-direction-balanced-particle-subset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Select a direction-balanced particle subset
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exchanging-particles-with-relion-star-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exchanging particles with RELION (STAR files)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nice-new-interface-for-cryoem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NICE (New Interface for CryoEM)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="relocating_project_data.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relocating project data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="simulated_workflows.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulated Validation Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/reconstruct3D_wave.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    reconstruct3D_wave — Reconstruct Under a Wave Model of the Image
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/reproject.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    reproject — Generate Projections from a Volume
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/simulate_movie.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    simulate_movie — Simulate a Movie and Micrograph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/simulate_particles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    simulate_particles — Simulate Boxed Particle Images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/simulate_scattering.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    simulate_scattering — Simulate Wave-Scattering Images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/update_project.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    update_project
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Release notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release_notes/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Betagal
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Betagal
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/betagal/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SIMPLE tutorial: from movies to a 3D map
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#workflow-guides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Workflow Guides
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#creating-a-new-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating a New Project
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#print-the-project-information" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Print the Project Information
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#create-a-list-of-absolute-paths-to-em-movies-in-moviestxt-from-the-directory-movies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create a list of absolute paths to EM movies in movies.txt from the directory ../movies/
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#import-em-movies-in-tiff-format-into-the-project-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Import EM movies in .tiff format into the project file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#motion-correction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Motion Correction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#estimate-ctf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Estimate CTF
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#create-a-list-of-absolute-paths-to-mrc-files-in-filetabtxt-from-motion-corrected-micrographs-2_motion_correct" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create a list of absolute paths to .mrc files in filetab.txt from motion corrected micrographs (./2_motion_correct)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mini_stream-and-solve2d-are-similar-workflows-the-former-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mini_stream and solve2d are similar workflows the former is
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-the-file-4_mini_streamcavgs_iter0_rankedmrc-last-iteration-using-e2displaypy-from-eman2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open the file 4_mini_stream/cavgs_iter0*_ranked.mrc (last iteration) using e2display.py from EMAN2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#convert-the-spi-to-mrc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Convert the spi to mrc
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2d-automasking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2D Automasking
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-solve2d-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run Solve2D workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-the-file-7_solve2dcavgs_iter0_rankedmrc-last-iteration-using-e2displaypy-from-eman2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open the file 7_solve2D/cavgs_iter0*_ranked.mrc (last iteration) using e2display.py from EMAN2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#map-class-average-selection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Map class average selection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-solve3d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run Solve3D
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#select-a-micrograph-subset-from-an-oriented-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Select a micrograph subset from an oriented project
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#select-a-direction-balanced-particle-subset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Select a direction-balanced particle subset
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exchanging-particles-with-relion-star-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exchanging particles with RELION (STAR files)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nice-new-interface-for-cryoem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NICE (New Interface for CryoEM)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="project-workflows">Project workflows<a class="headerlink" href="#project-workflows" title="Permanent link">&para;</a></h1>
+<p><code>simple_exec</code> is the key SIMPLE executable, which has various 'commanders' to accomplish different tasks and run workflows available via the <code>prg=</code> keyword. The list of all commanders in the SIMPLE can be inspected with:
+<div class="highlight"><pre><span></span><code>simple_exec<span class="w"> </span><span class="nv">prg</span><span class="o">=</span>list
+</code></pre></div></p>
+<h2 id="workflow-guides">Workflow Guides<a class="headerlink" href="#workflow-guides" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../tutorials/betagal/index.html">Beta-galactosidase tutorial</a> — process movies,
+  select 2D classes, and determine 3D maps from particles or class averages.</li>
+<li><a href="relocating_project_data.html">Relocating project data</a> — update project paths
+  after moving dataset files.</li>
+<li><a href="https://github.com/hael/SIMPLE/blob/master/doc/policies/tseries_tracking_external_gui_contract.md">SINGLE–Nanotation tracking handoff</a> —
+  prepare display images and project metadata for the external
+  <a href="https://github.com/cyrilreboul/nanotation">Nanotation GUI</a>, with the annotation
+  format and current SINGLE re-entry status.</li>
+<li><a href="../reference/reproject.html">reproject</a> — generate projections from a volume.</li>
+<li><a href="../reference/simulate_movie.html">simulate_movie</a> — generate a movie and its aligned
+  average micrograph from a projection stack, with a PDB-to-movie tutorial.</li>
+<li><a href="../reference/simulate_particles.html">simulate_particles</a> — generate boxed particle
+  images and their simulation metadata from a volume.</li>
+<li><a href="../reference/simulate_scattering.html">simulate_scattering</a> — generate boxed detector
+  intensities under a wave model (projection, first Born, Rytov or multislice)
+  from a PDB or electrostatic potential.</li>
+<li><a href="../reference/reconstruct3D_wave.html">reconstruct3D_wave</a> — reconstruct half maps from
+  oriented particles under a wave model of the image (Ewald-sphere curvature,
+  strong phase, multiple scattering).</li>
+<li><a href="simulated_workflows.html">Simulated validation workflows</a> — run the
+  built-in molecular workflows and quantitative checks with <code>simple_test_exec</code>.</li>
+</ul>
+<h2 id="creating-a-new-project">Creating a New Project<a class="headerlink" href="#creating-a-new-project" title="Permanent link">&para;</a></h2>
+<p><div class="highlight"><pre><span></span><code>simple_exec prg=new_project projname=my_proj
+</code></pre></div>
+This creates a my_proj directory and places a new SIMPLE binary file with the name my_proj.simple in the directory.</p>
+<p>To create SIMPLE project file in the current directory use
+<div class="highlight"><pre><span></span><code>simple_exec prg=new_project projname=my_proj dir=.
+</code></pre></div></p>
+<p>Similarly, to place the SIMPLE project file in a specific directory use the following:
+<div class="highlight"><pre><span></span><code>mkdir my_dir
+simple_exec prg=new_project projname=my_proj dir=path/to/directory
+</code></pre></div>
+Note that the path to the dictory must exist, otherwise SIMPLE with raise an error that the directory does not exist.</p>
+<h2 id="print-the-project-information">Print the Project Information<a class="headerlink" href="#print-the-project-information" title="Permanent link">&para;</a></h2>
+<p><div class="highlight"><pre><span></span><code>simple_exec prg=print_project_info projfile=my_proj.simple
+</code></pre></div>
+<code>projfile</code> is required; this command does not automatically select a project.
+To inspect a project in a numbered execution directory, provide its path:</p>
+<div class="highlight"><pre><span></span><code>simple_exec<span class="w"> </span><span class="nv">prg</span><span class="o">=</span>print_project_info<span class="w"> </span><span class="nv">projfile</span><span class="o">=</span>1_import_particles/my_proj.simple
+</code></pre></div>
+<h2 id="create-a-list-of-absolute-paths-to-em-movies-in-moviestxt-from-the-directory-movies">Create a list of absolute paths to EM movies in movies.txt from the directory ../movies/<a class="headerlink" href="#create-a-list-of-absolute-paths-to-em-movies-in-moviestxt-from-the-directory-movies" title="Permanent link">&para;</a></h2>
+<p>filetab_movs.pl ../movies/</p>
+<h2 id="import-em-movies-in-tiff-format-into-the-project-file">Import  EM movies in .tiff format into the project file<a class="headerlink" href="#import-em-movies-in-tiff-format-into-the-project-file" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>simple_exec prg=import_movies cs=2.8 fraca=0.1 kv=200 smpd=0.885 filetab=movies.txt
+</code></pre></div>
+<h2 id="motion-correction">Motion Correction<a class="headerlink" href="#motion-correction" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>simple_exec prg=motion_correct total_dose=52 nparts=2 nthr=20
+</code></pre></div>
+<h2 id="estimate-ctf">Estimate CTF<a class="headerlink" href="#estimate-ctf" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>simple_exec prg=ctf_estimate nparts=2 nthr=40
+</code></pre></div>
+<h2 id="create-a-list-of-absolute-paths-to-mrc-files-in-filetabtxt-from-motion-corrected-micrographs-2_motion_correct">Create a list of absolute paths to .mrc files in filetab.txt from motion corrected micrographs (./2_motion_correct)<a class="headerlink" href="#create-a-list-of-absolute-paths-to-mrc-files-in-filetabtxt-from-motion-corrected-micrographs-2_motion_correct" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>filetab_mrc.pl 2_motion_correct/
+simple_exec prg=mini_stream cs=2.8 fraca=0.1 kv=200 smpd=0.885 nthr=36 filetab=filetab.txt
+</code></pre></div>
+<h2 id="mini_stream-and-solve2d-are-similar-workflows-the-former-is">mini_stream and solve2d are similar workflows the former is<a class="headerlink" href="#mini_stream-and-solve2d-are-similar-workflows-the-former-is" title="Permanent link">&para;</a></h2>
+<h2 id="open-the-file-4_mini_streamcavgs_iter0_rankedmrc-last-iteration-using-e2displaypy-from-eman2">Open the file 4_mini_stream/cavgs_iter0*_ranked.mrc (last iteration) using e2display.py from EMAN2<a class="headerlink" href="#open-the-file-4_mini_streamcavgs_iter0_rankedmrc-last-iteration-using-e2displaypy-from-eman2" title="Permanent link">&para;</a></h2>
+<p>cd 4_mini_stream
+E2display.py</p>
+<p>Click the middle mouse button to open up a popup in e2display
+Select "Del" button in the popup window. Then select all the images that should be removed. Next click "Save" top open the save window and save the remaining images into a file named "selected.spi"</p>
+<h2 id="convert-the-spi-to-mrc">Convert the spi to mrc<a class="headerlink" href="#convert-the-spi-to-mrc" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>simple_exec prg=convert stk=4_mini_stream/selected.spi outstk=selected.mrc smpd=0.885
+</code></pre></div>
+<h2 id="2d-automasking">2D Automasking<a class="headerlink" href="#2d-automasking" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>simple_exec prg=pick pickrefs=selected.mrc nparts=2 nthr=32
+</code></pre></div>
+<h2 id="run-solve2d-workflow">Run Solve2D workflow<a class="headerlink" href="#run-solve2d-workflow" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>simple_exec prg=solve2D ncls=100 mskdiam=180 nthr=36
+</code></pre></div>
+<h2 id="open-the-file-7_solve2dcavgs_iter0_rankedmrc-last-iteration-using-e2displaypy-from-eman2">Open the file 7_solve2D/cavgs_iter0*_ranked.mrc (last iteration) using e2display.py from EMAN2<a class="headerlink" href="#open-the-file-7_solve2dcavgs_iter0_rankedmrc-last-iteration-using-e2displaypy-from-eman2" title="Permanent link">&para;</a></h2>
+<p>cd 4_mini_stream
+E2display.py</p>
+<p>Click the middle mouse button to open up a popup in e2display
+Select "Del" button in the popup window. Then select all the images that should be removed.</p>
+<p>Next click the middle mouse button to bring up the popup again and click "Save" save the remaining images into a file named "selected.spi"</p>
+<h2 id="map-class-average-selection">Map class average selection<a class="headerlink" href="#map-class-average-selection" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>simple_exec prg=map_cavgs_selection stk2=./7_solve2D/selected.spi prune=yes
+</code></pre></div>
+<h2 id="run-solve3d">Run Solve3D<a class="headerlink" href="#run-solve3d" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>simple_exec prg=solve3D pgrp=c1 mskdiam=180 nthr=40
+</code></pre></div>
+<h2 id="select-a-micrograph-subset-from-an-oriented-project">Select a micrograph subset from an oriented project<a class="headerlink" href="#select-a-micrograph-subset-from-an-oriented-project" title="Permanent link">&para;</a></h2>
+<p>Select exactly 100 micrographs using existing 3D particle scores and angular
+coverage:</p>
+<div class="highlight"><pre><span></span><code>simple_exec<span class="w"> </span><span class="nv">prg</span><span class="o">=</span>select_micrographs<span class="w"> </span><span class="nv">projfile</span><span class="o">=</span>my_project.simple<span class="w"> </span><span class="nv">nmics</span><span class="o">=</span><span class="m">100</span><span class="w"> </span><span class="nv">pgrp</span><span class="o">=</span>c1
+</code></pre></div>
+<p>The command uses active particles in structural <code>state=1</code> by default. Change
+<code>state=</code> to select another state. The default <code>subset_score=corr</code> uses the
+last polar alignment score; <code>subset_score=corr_cart</code> selects the Cartesian
+score instead. These scores are separate ranking proxies, not calibrated
+probabilities. <code>subset_score=none</code> gives each eligible particle unit support.
+Coverage selection requires updated particles with finite orientations and
+complete existing project half-set provenance. It never creates a new split.</p>
+<p>The particle recommendation target is the eligible particle count multiplied
+by <span class="arithmatex">\(\mathrm{nmics}/\text{eligible micrographs}\)</span>, rounded to the nearest integer, with at least
+one recommendation per populated half. The unchanged particle selector ranks
+particles separately within each existing half. Unavailable half quotas are
+redistributed. The derived target appears in the log and micrograph report;
+it does not set the final particle count.</p>
+<p>The default output is <code>my_project_mic_subset.simple</code> beside the input. Use
+<code>outfile=another_subset.simple</code> for a different destination. The input and
+image stacks are not modified. Output keeps original row indices and retained
+particle poses, structural labels and halves; excluded rows are deselected.
+Inherited output products, state weights and registered sigma state are
+cleared, so reconstruct the selected particles before assessing map quality.</p>
+<p>The output project has accompanying <code>.micrographs.csv</code> and <code>.coverage.csv</code>
+reports containing selected micrographs, eligible particle counts, direction
+coordinates and recommendation support before/after selection. <code>nspace=64</code> controls the
+symmetry-aware direction grid and must be even. Set the correct molecular
+symmetry with <code>pgrp=</code>.</p>
+<p>The optimizer balances quality-weighted engine recommendations across separate
+direction/half cells using a logarithmic objective. All eligible particles in
+selected micrographs are retained, including those outside the recommendations.
+Micrographs with no recommendations can fill unused places to keep exactly
+<code>nmics</code>; ties use original micrograph order. It starts with a deterministic greedy subset,
+then searches globally. <code>subset_max_nodes=100000</code> limits search work. The log
+and micrograph report explicitly say whether the optimum of this objective
+was proved; otherwise the subset is the best solution found within that
+budget. This score does not guarantee an improved reconstructed volume.
+This operation uses <code>mkdir=no</code>; choose an output path instead of an execution
+directory. Existing output projects or reports are never overwritten.</p>
+<p>To maximize accepted particle count without using orientations or scores:</p>
+<div class="highlight"><pre><span></span><code>simple_exec<span class="w"> </span><span class="nv">prg</span><span class="o">=</span>select_micrographs<span class="w"> </span><span class="nv">projfile</span><span class="o">=</span>my_project.simple<span class="w"> </span><span class="nv">nmics</span><span class="o">=</span><span class="m">100</span><span class="w"> </span><span class="nv">subset_mode</span><span class="o">=</span>particles
+</code></pre></div>
+<h2 id="select-a-direction-balanced-particle-subset">Select a direction-balanced particle subset<a class="headerlink" href="#select-a-direction-balanced-particle-subset" title="Permanent link">&para;</a></h2>
+<p>Select exactly 100000 refined particles using the best score within each
+symmetry-aware viewing-direction group:</p>
+<div class="highlight"><pre><span></span><code>simple_exec<span class="w"> </span><span class="nv">prg</span><span class="o">=</span>select_particles<span class="w"> </span><span class="nv">projfile</span><span class="o">=</span>my_project.simple<span class="w"> </span><span class="nv">nsample</span><span class="o">=</span><span class="m">100000</span><span class="w"> </span><span class="nv">nspace</span><span class="o">=</span><span class="m">64</span><span class="w"> </span><span class="nv">pgrp</span><span class="o">=</span>c1
+</code></pre></div>
+<p>Use the reconstruction's symmetry in <code>pgrp</code>. <code>nspace</code> must be positive and
+even. The default <code>state=1</code> restricts selection to that structural state.
+The default <code>subset_score=corr</code> ranks the last polar alignment scores;
+use <code>subset_score=corr_cart</code> for the scores of the Cartesian pass (<code>refine=cont</code> or the <code>pose_cont</code> follow-up).
+Higher scores rank first. Use comparable final-pass scores; this command
+does not rescore particles, and fractional updates can leave older scores.</p>
+<p>Quotas are equal across occupied direction bins until small bins are
+exhausted, then redistributed. The final partial quota round retains the
+highest available scores, giving exactly <code>nsample</code> particles. The command
+rejects requests exceeding the eligible population. Inactive particles,
+other states, unrefined rows and nonfinite poses or scores are excluded.
+Complete existing half-set provenance is required. Half labels are rebalanced
+by default; use <code>eo_rebalance=no</code> to preserve the existing labels.</p>
+<p>The command requires <code>mkdir=yes</code> and creates a numbered execution directory
+containing the modified copy of the input project, <code>selected_particles.mrc</code>,
+and <code>selected_particles.txt</code>. The project copy is pruned: project particle
+row N, stack image N and text row N describe the same retained particle.
+Logical stack rows retain their microscope metadata but all reference the
+single generated stack. Original <code>pind</code>, poses, shifts and states are
+preserved. The source project and input image stacks are unchanged.</p>
+<p>The default <code>eo_rebalance=yes</code> creates a new particle-level split balanced
+by direction and score. Within every viewing bin, adjacent
+score-ranked particles are paired into opposite halves, and unpaired
+particles balance the total counts. Each bin and the total population
+differ by at most one particle between halves. Pair orientation greedily
+balances score sums within the bin. Both project particle segments and
+the exported table receive the new labels; stack provenance records a
+per-particle split so later processing preserves them.</p>
+<p>Rebalancing splits micrograph groups and mixes the previously
+refined halves. It does not preserve the original gold-standard
+independence. Do not reuse the old half-maps or FSC as validation of the
+new partition, and be aware that correlated neighbouring picks can now
+fall in opposite halves. The source project's half tags are unchanged.</p>
+<p>The text file uses native SIMPLE <code>key=value</code> orientation records, including
+Euler angles, shifts, defocus, astigmatism, phase shift, voltage, Cs,
+amplitude contrast and sampling. Units remain native: shifts in pixels,
+defocus in micrometres, Euler/astigmatism angles in degrees, phase in radians,
+voltage in kV, Cs in mm, and sampling in Angstroms per pixel.
+Inherited map outputs and registered sigma state are cleared from the
+subset project. Reconstruct the subset before judging map quality; score
+selection alone does not guarantee improved resolution.</p>
+<h2 id="exchanging-particles-with-relion-star-files">Exchanging particles with RELION (STAR files)<a class="headerlink" href="#exchanging-particles-with-relion-star-files" title="Permanent link">&para;</a></h2>
+<p>SIMPLE stores a particle's shift (<code>x</code>, <code>y</code>) in pixels of the stack its image
+lives in; RELION stores it as <code>rlnOriginXAngst</code>, <code>rlnOriginYAngst</code> in
+Angstroms. Every STAR import divides by the pixel size of the particle's stack,
+every export multiplies by it, once per particle. Euler angles map one to one
+(<code>e1</code>, <code>e2</code>, <code>e3</code> are <code>rlnAngleRot</code>, <code>rlnAngleTilt</code>, <code>rlnAnglePsi</code>); defocus is
+in micrometres in SIMPLE and Angstroms in STAR, the phase shift in radians in
+SIMPLE and degrees in STAR. A particle whose stack has no pixel size stops a
+conversion of a nonzero shift with a message naming the particle and stack.</p>
+<p>Only RELION 3.1 or later files are read: a STAR file without a <code>data_optics</code>
+block (the RELION 3.0 layout) is refused with a message that says so; convert
+it with RELION first.</p>
+<ul>
+<li><code>import_particles starfile=particles.star</code> reads the 3D field (rotation,
+  tilt, psi, origins, CTF) and copies it to the 2D field without rotation and
+  tilt.</li>
+<li><code>import_starproject import_type=ptcl3D</code> reads the same into the 3D field;
+  <code>import_type=ptcl2D</code> reads psi and the origins into the 2D field;
+  <code>import_type=mic</code> reads micrographs.</li>
+<li><code>export_starproject</code> writes <code>micrographs.star</code> and, for a project with
+  micrographs, <code>particles2D.star</code>: image and micrograph names, coordinates,
+  CTF, optics group, psi and the origins in Angstroms.</li>
+<li><code>export_relion</code> writes RELION 3.1 files (optics and particles blocks) with
+  image names, coordinates and CTF, and the poses: rotation, tilt, psi and the
+  origins in Angstroms from the 3D field when it holds 3D poses, otherwise psi
+  and the origins from the 2D field.</li>
+<li>The streaming pipeline's particle export writes its origins in Angstroms the
+  same way.</li>
+</ul>
+<h2 id="nice-new-interface-for-cryoem">NICE (New Interface for CryoEM)<a class="headerlink" href="#nice-new-interface-for-cryoem" title="Permanent link">&para;</a></h2>
+<p>Launch the Graphical User Interface (GUI) with:
+<div class="highlight"><pre><span></span><code>nice_local
+</code></pre></div></p>
+<p>Start the SERVER – username and password are in the log to window</p>
+<p>Coming Soon ...</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": [], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+      
+    
+  </body>
+</html>
