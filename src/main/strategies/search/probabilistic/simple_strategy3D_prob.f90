@@ -101,18 +101,18 @@ contains
         endif
     end subroutine srch_prob
 
-    !> Commit the batch's already solved basin draw and resolved extras; write only this particle's in-memory row.
+    !> Commit the batch's drawn view solution; write only this particle's in-memory row.
     subroutine commit_batch_view( self )
         class(strategy3D_prob), intent(inout) :: self
         type(view_solve) :: vs
-        real             :: sh(2), euler(3), shvec(2), frac
-        integer          :: i, k, j, inpl, iloc, ipose, ninserted
+        real             :: sh(2), frac
+        integer          :: i, k, inpl
         i = self%s%iptcl_map
         select type( tab => self%spec%eulprob_obj_part )
             type is(eul_prob_tab_neigh)
-                if( tab%view_nkeep(i) < 1 ) return
+                k = tab%view_pick(i)
+                if( k < 1 ) return
                 call self%s%prep4prob
-                k = tab%view_keep(1,i)
                 vs = tab%view_solves(k,i)
                 sh = tab%view_shifts(:,k,i)
                 inpl = tab%view_inpls(k,i)
@@ -120,25 +120,6 @@ contains
                 call assign_ori(self%s, tab%view_refs(k,i), inpl, vs%score, sh, tab%view_coords(k,i), .true.)
                 call self%s%set_view(vs)
                 call self%s%commit_view
-                ninserted = 0
-                if( associated(self%spec%extra_poses) )then
-                    if( self%spec%extra_poses%has(self%s%iptcl) )then
-                        iloc = self%spec%extra_poses%loc(self%s%iptcl)
-                        self%spec%extra_poses%wc(iloc) = tab%view_weights(1,i)
-                        do j = 2,tab%view_nkeep(i)
-                            k = tab%view_keep(j,i)
-                            inpl = tab%view_inpls(k,i)
-                            call candidate_pose(self%s, tab%view_refs(k,i), inpl, tab%view_shifts(:,k,i), euler, shvec)
-                            euler(3) = resolve_inplane_e3(inpl, tab%view_coords(k,i), .true., .true., self%s%b_ptr%pftc%get_dang())
-                            if( tab%view_solves(k,i)%committed ) euler = self%s%view_pose(euler, tab%view_solves(k,i))
-                            ipose = self%spec%extra_poses%first(iloc) + j - 2
-                            self%spec%extra_poses%euler(:,ipose) = euler
-                            self%spec%extra_poses%shift(:,ipose) = shvec
-                            self%spec%extra_poses%w(ipose) = tab%view_weights(j,i)
-                            ninserted = ninserted + 1
-                        enddo
-                    endif
-                endif
                 if( self%s%p_ptr%l_centring ) call record_shift_state(self%s%b_ptr%spproj_field, self%s%iptcl, norm2(sh), &
                     &tab%assgn_map(i)%sdev, self%s%p_ptr%shift_sigma, self%s%p_ptr%smpd, self%s%p_ptr%box, &
                     &self%s%p_ptr%trs, self%s%b_ptr%pftc%get_kfromto())
@@ -146,8 +127,6 @@ contains
                 call self%s%b_ptr%spproj_field%set(self%s%iptcl, 'frac', frac)
                 call self%s%b_ptr%spproj_field%set(self%s%iptcl, 'cont_inpl_attempted', 1.)
                 call self%s%b_ptr%spproj_field%set(self%s%iptcl, 'cont_inpl_improved', merge(1.,0.,vs%committed))
-                call self%s%set_view_extras_counts(max(0,tab%view_nvalid(i)-1), ninserted, &
-                    &tab%view_nvalid(i)-tab%view_nbasins(i), tab%view_weights(1,i))
                 self%assignment_valid = .true.
         end select
     end subroutine commit_batch_view

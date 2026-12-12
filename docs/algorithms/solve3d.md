@@ -93,10 +93,18 @@ the tempered posterior over the references it scored
 ([sampling](sampling_and_fractional_updates.md)). Stages 1 and 2 score the
 stochastic direct neighborhood (a random subset of directions up to the
 first that beats the current pose, the current pose among the candidates);
-stages 3 to 5 score the full probabilistic table; stages 6 to 8 restrict
-the table to pooled coarse-peak neighborhoods so the late search is local
-and exhaustive within it. The coarse subspace is rescaled with `nspace` so
-its granularity stays constant. Independent multi-state runs use plain
+stages 3 to 5 score the full probabilistic table; stages 6 to 8 search a
+particle's neighborhood on a bank of `nspace` directions per state (default
+1 000) and refine it continuously (`cont_view=lm`, the default): for each
+state one seed, drawn among its best `topk` candidates, is refined by a
+bounded Levenberg-Marquardt fit of five parameters (the shift, the in-plane
+angle and two tilts of the direction) against sections cut from the reference
+volume, and the pose drawn from the states' solutions enters the
+reconstruction with the particle's whole weight. With `cont_view=no` these
+stages restrict the table to pooled coarse-peak neighborhoods instead, a
+local search that is exhaustive within them, on a coarse subspace rescaled
+with `nspace` so its granularity stays constant. Independent multi-state runs
+end at stage 5 by default and use plain
 first-improvement hill climbing for the first two stages. Every stage
 searches at `prob_beta` (not a user input). The last stage
 anneals its draws to the physical posterior once its resolution stops

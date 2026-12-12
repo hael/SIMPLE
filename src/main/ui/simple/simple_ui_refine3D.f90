@@ -242,8 +242,8 @@ contains
             &group='search', choices=ui_choices([character(len=5) :: 'none', 'shift', 'pose']), visibility=UI_VIS_ADVANCED)
         call refine3D_local%add_input(UI_SRCH, cont_view, group='search', visibility=UI_VIS_ADVANCED)
         call refine3D_local%add_input(UI_SRCH, 'prob_neigh_mode', 'multi', 'Polar view seed mode', &
-            &'With cont_view: geom refines at most topk nearest directions from the stored in-plane pose without an '//&
-            &'image scan, then draws a basin; state seeds from the image posterior. Without cont_view only geom applies(geom|state){geom}', &
+            &'With cont_view: geom draws its seed among at most topk nearest directions at the stored in-plane pose without an '//&
+            &'image scan; state draws it from the image posterior. Without cont_view only geom applies(geom|state){geom}', &
             &'', .false., 'geom', group='search', choices=ui_choices([character(len=5) :: 'geom', 'state']), &
             &visibility=UI_VIS_ADVANCED)
         call refine3D_local%add_input(UI_SRCH, 'cont_prior_shift_sigma', 'num', 'Fixed shift prior standard deviation', &

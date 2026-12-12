@@ -548,7 +548,6 @@ contains
         ! Unit noise on this small phantom gives T near 6e-5. Cool the draw to select the planted state.
         if( nstates > 1 ) p%prob_beta = 1.e7
         p%l_cont_view = .true.
-        p%inpl_cont = 'yes'
         p%l_doshift = .true.
         p%l_shift_prior = .false.
         p%l_centring = .false.
@@ -592,7 +591,7 @@ contains
         call tab%open_assignment
         call tab%fill_tab_range(1,NP)
         call tab%assign_batch(1,NP)
-        call assert_true(all(count(tab%view_refs>0,dim=1)==tab%nstates) .and. all(tab%view_nkeep==1), &
+        call assert_true(all(count(tab%view_refs>0,dim=1)==tab%nstates) .and. all(tab%view_pick>0), &
             &'off-grid zero cone evaluates the nearest cell of every active state')
         call tab%close_assignment
         call tab%kill
@@ -626,7 +625,7 @@ contains
         call tab%fill_tab_range(1,NP)
         call tab%assign_batch(1,NP)
         call assert_int(1,tab%ntemp_missing,'zero-power particle counted before fallback')
-        call assert_true(all(tab%view_nkeep == 0),'an empty mirror cone has no fabricated assignment')
+        call assert_true(all(tab%view_pick == 0),'an empty mirror cone has no fabricated assignment')
         spec%eulprob_obj_part => tab
         nullify(spec%extra_poses)
         spec%iptcl = 1
@@ -660,15 +659,14 @@ contains
             enddo
         end subroutine reset_particles
 
-        ! Send a non-modal basin through the production matcher. The six poses have
-        ! distinguishable shifts and equal directions by state, with known conditional weights.
+        ! Send a non-modal state draw through the production matcher. Each active state's one solve gets a
+        ! distinguishable shift and a known score.
         subroutine check_nonmodal_commit()
             use simple_rnd, only: rnd_draw_key, rnd_keyed, RND_FAM_ASSIGN
-            real, parameter :: SCORES(6) = [.3,.4,.5,.6,.7,.8]
+            real, parameter :: SCORES(2) = [.4,.6]
             real(dp) :: u
-            integer  :: ip, j, picked, group_start, slot, loc, ex, nex
-            integer  :: nonmodal
-            real     :: wsum, shift0(2)
+            integer  :: ip, j, picked, loc, ns, nonmodal
+            real     :: shift0(2)
             call reset_particles()
             p%prob_beta = 1.
             call tab%new_neigh_pipeline(p,b,pinds)
@@ -678,12 +676,17 @@ contains
             call tab%fill_tab_range(1,NP)
             do ip = 1,NP
                 tab%temps(ip) = 1.
-                do j = 1,6
-                    tab%view_solves(j,ip)%score = SCORES(j)
+                ns = 0
+                do j = 1,size(tab%view_refs,1)
+                    if( tab%view_refs(j,ip) == 0 ) cycle
+                    ns = ns+1
+                    if( ns > 2 ) exit
+                    tab%view_solves(j,ip)%score = SCORES(ns)
                     tab%view_solves(j,ip)%evaluated = .true.
                     tab%view_solves(j,ip)%committed = .false.
-                    tab%view_shifts(:,j,ip) = [real(10*j), 0.]
+                    tab%view_shifts(:,j,ip) = [real(10*ns), 0.]
                 enddo
+                call assert_int(2,ns,'fixture has one solve in each of two active states')
             enddo
             call tab%assign_batch(1,NP)
             call extras%setup_range(tab%insert_tab,pinds,1,NP)
@@ -692,14 +695,8 @@ contains
             nonmodal = 0
             do ip = 1,NP
                 u = rnd_keyed(rnd_draw_key(tab%rnd_scope,ip,RND_FAM_ASSIGN))
-                picked = 1
-                do while( picked < 6 )
-                    if( u < sum(SCORES(:picked))/sum(SCORES) ) exit
-                    picked = picked+1
-                enddo
-                group_start = 1 + 3*((picked-1)/3)
-                if( picked /= group_start+2 ) nonmodal = nonmodal+1
-                wsum = sum(SCORES(group_start:group_start+2))
+                picked = merge(1,2,u < SCORES(1)/sum(SCORES))
+                if( picked /= 2 ) nonmodal = nonmodal+1
                 shift0 = b%spproj_field%get_2Dshift(ip)
                 spec%iptcl = ip
                 spec%iptcl_map = ip
@@ -707,21 +704,13 @@ contains
                 call srch%srch(b%spproj_field,1)
                 call srch%s%get_view_solution(vs)
                 loc = extras%loc(ip)
-                call assert_int(merge(1,nstates,picked<=3),b%spproj_field%get_state(ip),'keyed draw stores the drawn state')
+                call assert_int(merge(1,nstates,picked==1),b%spproj_field%get_state(ip),'keyed draw stores the drawn state')
                 call assert_real(SCORES(picked),vs%score,1.e-6,'residual uses the drawn solution')
                 call assert_true(all(b%spproj_field%get_2Dshift(ip)==shift0+[real(10*picked),0.]),'matcher commits the drawn pose')
-                call assert_real(SCORES(picked)/wsum,extras%wc(loc),1.e-6,'committed pose has its physical share')
-                nex = extras%nextra(loc)
-                call assert_int(2,nex,'both other basins of the drawn state are extras')
-                do j = 1,nex
-                    ex = extras%first(loc)+j-1
-                    slot = nint((extras%shift(1,ex)-shift0(1))/10.)
-                    call assert_true(slot>=group_start .and. slot<=group_start+2 .and. slot/=picked, 'extra pose belongs to drawn state')
-                    if( slot>=1 .and. slot<=6 ) call assert_real(SCORES(slot)/wsum,extras%w(ex),1.e-6,'extra has its physical share')
-                enddo
+                call assert_true(extras%wc(loc) == 1. .and. extras%nextra(loc) == 0, 'the drawn pose carries the whole weight')
                 call srch%kill
             enddo
-            call assert_true(nonmodal>0,'fixture exercises a committed non-modal basin')
+            call assert_true(nonmodal>0,'fixture exercises a committed non-modal state')
             call tab%close_assignment
             call tab%kill
             p%prob_beta = 1.e7
@@ -731,7 +720,7 @@ contains
             integer,           intent(in)  :: nthr, batch
             real,              intent(out) :: result(9,NP)
             integer, optional, intent(in)  :: parts
-            integer :: first, last, ip, iloc, j, expected, neff_rows, nranks, rank, offset, row, nlocal
+            integer :: first, last, ip, iloc, j, expected, neff_rows, nranks, rank, offset, row, nlocal, nseed
             integer, allocatable :: part_pinds(:)
             call reset_particles()
             !$ call omp_set_num_threads(nthr)
@@ -750,16 +739,24 @@ contains
                     last = min(nlocal,first+batch-1)
                     call tab%fill_tab_range(first,last)
                     call tab%assign_batch(first,last)
-                    neff_rows = neff_rows + count(tab%view_nbasins >= PROB_NEFF_NMIN)
-                    call assert_true(size(tab%view_solves,1) == tab%nstates*p%topk, 'solve slots bounded by topk per active state')
-                    if( mode == 'geom' ) call assert_true(all(tab%view_refs > 0), 'full cone supplies topk seeds per active state')
+                    do row = first,last
+                        if( count(tab%view_solves(:,row)%evaluated) >= PROB_NEFF_NMIN ) neff_rows = neff_rows + 1
+                    enddo
+                    call assert_true(size(tab%view_solves,1) == tab%nstates*p%topk, 'seed slots bounded by topk per active state')
+                    do row = first,last
+                        do j = 1,tab%nstates
+                            nseed = count(tab%view_refs((j-1)*p%topk+1:j*p%topk,row) > 0)
+                            call assert_true(nseed <= 1, 'one drawn seed at most is solved per active state')
+                            if( mode == 'geom' ) call assert_int(1, nseed, 'full cone gives every active state its solve')
+                        enddo
+                    enddo
                     call extras%setup_range(tab%insert_tab,part_pinds,first,last)
                     spec%eulprob_obj_part => tab
                     spec%extra_poses => extras
                     do row = first,last
                         ip = part_pinds(row)
-                        call assert_true(tab%view_nkeep(row) > 0, 'a valid '//mode//' seed survives the solve')
-                        if( tab%view_nkeep(row) < 1 ) cycle
+                        call assert_true(tab%view_pick(row) > 0, 'a valid '//mode//' seed survives the solve')
+                        if( tab%view_pick(row) < 1 ) cycle
                         spec%iptcl = ip
                         spec%iptcl_map = row
                         call srch%new(p,spec,b)
@@ -770,9 +767,7 @@ contains
                         expected = merge(1,nstates,b%pftc%ptcl_iseven(ip))
                         call assert_true(b%spproj_field%get_state(ip) == expected .and. vs%state == expected, &
                             &'draw and committed pose recover the planted half-map state')
-                        do j = 1,tab%view_nkeep(row)
-                            call assert_true(tab%view_solves(tab%view_keep(j,row),row)%state == expected, 'all inserted poses belong to drawn state')
-                        enddo
+                        call assert_true(tab%view_solves(tab%view_pick(row),row)%state == expected, 'the committed solve belongs to the drawn state')
                         call b%pcont%set_view_ref(vs%state,b%pftc%ptcl_iseven(ip),vs%rref)
                         call b%pcont%eval(ip,vs%x,f,g)
                         call assert_real(real(exp(-f)), b%spproj_field%get(ip,'corr'), 1.e-4, 'committed score is its final section score')
@@ -780,8 +775,8 @@ contains
                         iloc = extras%loc(ip)
                         result(:,ip) = [euls, b%spproj_field%get_2Dshift(ip), b%spproj_field%get(ip,'corr'), &
                             &extras%wc(iloc), real(extras%nextra(iloc)), real(tab%assgn_map(row)%inpl)]
-                        call assert_real(1.,extras%wc(iloc)+sum(extras%w(extras%first(iloc): &
-                            &extras%first(iloc)+extras%nextra(iloc)-1)),1.e-5,'continuous insertion conserves particle weight')
+                        call assert_true(extras%wc(iloc) == 1. .and. extras%nextra(iloc) == 0, &
+                            &'the solved pose carries the whole particle weight')
                         call srch%kill
                     enddo
                 enddo
@@ -791,7 +786,7 @@ contains
                     call assert_true(tab%fill_profile%minimize_calls == 0_int64, 'view solves excluded from shift-search counters')
                 endif
                 call tab%close_assignment
-                call assert_int(neff_rows,tab%rec_last%neff_nrows,'posterior diagnostic counts the resolved basins')
+                call assert_int(neff_rows,tab%rec_last%neff_nrows,'posterior diagnostic counts the particles with a solve in several states')
                 call tab%kill
             enddo
         end subroutine run_pipeline

@@ -25,6 +25,7 @@ Only the map path of the dense 3D table has a GPU form (shifts on, `shift_sigma 
 CPU route under any key: the seeded path (`shift_sigma = 0`), the neighbourhood (`prob_neigh`) and 2D tables, the
 students' fills, `prob_post_diag`, and the classic strategies. A matching step never mixes routes.
 The separate [MLX reconstruction policy](mlx_reconstruction_policy.md) describes the GPU route of the PCG master.
+The [MLX reprojection policy](mlx_reprojection_policy.md) describes the GPU route of the model's polar projection.
 
 The CPU route is the definition: the device's rows are float32-close to `score_block_posterior`'s, its draws use the
 host's keyed variates, and its joint in-plane screen reproduces `simple_polarft_shiftrows.f90` within the
@@ -160,7 +161,7 @@ count as particle terms, the maps' phases as reference terms.
 | --- | --- | --- |
 | `unit_pftc_align2D3D`, suites `polar device` and `fill tiles` | fast gate, every build | the device's lifecycle and contract on the stand-in (and the GPU where usable); one case of the tile fill on the stand-in against the block fill, byte for byte |
 | `mlx_seam` check; the checker of handle lifetimes | fast gate (the checker in builds with MLX) | section 4's rules |
-| `test=gpu_route mlx=auto` or `mlx=yes` | CTest platform entry `mlx`, registered only with `USE_MLX=ON` | the route's table, the traffic, the device on the GPU (rows; the joint in-plane screen's acceptance in suite `polar device joint inpl screen`), the node's look |
+| `test=gpu_route mlx=auto` or `mlx=yes` | CTest platform entry `mlx`, registered only with `USE_MLX=ON` | the route's table, the traffic, the device on the GPU (rows; the joint in-plane screen's acceptance in suite `polar device joint inpl screen`), the projector's device (suite `projector device`), the node's look |
 | `test=lib_polar_matching` | nightly library entry, every build | the stand-in's matrix (one, two, four states; capacities 1, 7, a half; one thread and a team) with the rows and the joint in-plane screen through the port, byte for byte; with a usable GPU the tile fill on it: repeatable, the same at one thread and a team, within the changed-draw rule and the width bound of the CPU fill |
 | `test=polar_matching_bench suite=mlx` | by hand | the dense and joint in-plane screen acceptance at the benchmark's sizes (1,000 and 2,500 directions, one, two and four states) |
 | `solve3D mlx=yes` on the real-data sets | by hand | every dense record on the GPU route, the memory rule in every record, the final resolution inside the CPU route's range (streptavidin's outcome is bimodal on both routes: a ten-seed range does not judge a rounding change) |

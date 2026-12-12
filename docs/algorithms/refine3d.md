@@ -108,9 +108,9 @@ One iteration:
    There is no state-only mode: a consensus refinement becomes a multi-state
    one through `refine3D_states`, whose [flex PCA](heterogeneity_analysis/flex_pca.md)
    initializer assigns the first states at fixed poses.
-   In the discrete modes, shifts are then refined by L-BFGS-B within `trs`, and optionally the
-   committed `(sx, sy, theta)` is refined jointly with continuous angle
-   ([continuous in-plane refinement](continuous_inplane_refinement_solve2D.md)).
+   In the discrete modes, shifts are then refined by L-BFGS-B within `trs`; the joint refinement of the
+   committed `(sx, sy, theta)` with a continuous angle
+   ([continuous in-plane refinement](continuous_inplane_refinement_solve2D.md)) is off by default.
    Multi-state search never reuses a shift seed from one state to rank
    another.
 4. **Noise update.** Accumulate per-shell residual power at the committed

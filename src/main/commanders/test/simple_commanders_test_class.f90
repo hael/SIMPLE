@@ -113,6 +113,7 @@ use simple_wave_projector,                    only: run_all_wave_projector_tests
 use simple_simulator_tester,                  only: run_all_simulator_tests
 use simple_pftc_inplane_tester,               only: run_all_pftc_inplane_tests
 use simple_polarft_mlx_tester,                only: run_all_polarft_mlx_tests, run_all_polarft_mlx_joint_inpl_screen_tests
+use simple_projector_device_tester,           only: run_all_projector_device_tests
 use simple_compute_route_tester,              only: run_all_compute_route_tests, test_gpu_node
 use simple_gpu_traffic_tester,                only: run_all_gpu_traffic_tests
 use simple_strategy3D_inplane_tester,         only: run_all_strategy3D_inplane_tests
@@ -1018,7 +1019,7 @@ contains
     subroutine exec_test_gpu_route( self, cline )
         class(commander_test_gpu_route), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
-        type(unit_suite) :: s(6)
+        type(unit_suite) :: s(7)
         type(string)     :: key
         integer          :: n
         key = 'auto'
@@ -1028,6 +1029,7 @@ contains
         call add_suite(s, n, 'GPU traffic',   run_all_gpu_traffic_tests)
         call add_suite(s, n, 'polar device',  run_all_polarft_mlx_tests)
         call add_suite(s, n, 'polar device joint inpl screen', run_all_polarft_mlx_joint_inpl_screen_tests)
+        call add_suite(s, n, 'projector device', run_all_projector_device_tests)
         if( key /= 'auto' .and. key /= 'yes' ) THROW_HARD('mlx must be yes or auto; test=gpu_route')
         call add_suite(s, n, 'PCG reconstruction', with_arg=test_rec_gpu)
         call add_suite(s, n, 'GPU node',           with_arg=test_gpu_node)

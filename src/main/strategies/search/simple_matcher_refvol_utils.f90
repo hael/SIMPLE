@@ -1,12 +1,13 @@
 !@descr: shared helpers for reading, filtering and reprojecting reference volumes
 module simple_matcher_refvol_utils
 use simple_core_module_api
-use simple_builder,         only: builder
-use simple_parameters,      only: parameters
-use simple_cmdline,         only: cmdline
-use simple_image,           only: image
-!$ use omp_lib,             only: omp_get_max_threads
-use simple_refine3D_fnames, only: refine3D_reproj_model_fname, refine3D_cart_refvols_fname, &
+use simple_builder,          only: builder
+use simple_parameters,       only: parameters
+use simple_cmdline,          only: cmdline
+use simple_image,            only: image
+use simple_projector_device, only: projector_device
+!$ use omp_lib,              only: omp_get_max_threads
+use simple_refine3D_fnames,  only: refine3D_reproj_model_fname, refine3D_cart_refvols_fname, &
     &refine3D_reproj_model_diag_fname
 implicit none
 
@@ -238,14 +239,16 @@ contains
     !! the pass is Cartesian (l_cart_refine), and the prepared Cartesian reference volumes of
     !! every state and half when a Cartesian pass reads them (l_cart_refine or the in-matcher
     !! follow-up pose_cont=yes), with the band limit of the iteration in their header (6.6).
-    subroutine materialize_reprojection_model_from_volumes( params, build, cline, cleanup_pftc )
-        class(parameters), intent(inout) :: params
-        class(builder),    intent(inout) :: build
-        class(cmdline),    intent(in)    :: cline
-        logical, optional, intent(in)    :: cleanup_pftc
+    !! A device, when handed one, interpolates the polar model's sections.
+    subroutine materialize_reprojection_model_from_volumes( params, build, cline, cleanup_pftc, device )
+        class(parameters),                 intent(inout) :: params
+        class(builder),                    intent(inout) :: build
+        class(cmdline),                    intent(in)    :: cline
+        logical,                 optional, intent(in)    :: cleanup_pftc
+        class(projector_device), optional, intent(inout) :: device
         logical      :: l_cleanup
         type(string) :: refs_even, refs_odd
-        call read_filter_reproject_refvols(params, build, cline, map_shift=.true.)
+        call read_filter_reproject_refvols(params, build, cline, map_shift=.true., device=device)
         ! Replace the derived files only after their in-memory successors have been
         ! prepared successfully.
         call remove_ref_section_files
@@ -257,7 +260,7 @@ contains
             if( params%l_prob_post_diag )then
                 ! the pose-posterior diagnostic's model of the real halves, prepared like the
                 ! matcher's but from the independent even/odd maps, never the merged one
-                call read_filter_reproject_refvols(params, build, cline, map_shift=.false., diag_halves=.true.)
+                call read_filter_reproject_refvols(params, build, cline, map_shift=.false., diag_halves=.true., device=device)
                 refs_even = refine3D_reproj_model_diag_fname('even')
                 refs_odd  = refine3D_reproj_model_diag_fname('odd')
                 call build%pftc%write_ref_pfts(refs_even, .true.)
@@ -579,13 +582,15 @@ contains
     !! With diag_halves (after the matcher's model of the iteration has been prepared) the polar
     !! object is made again from the independent even/odd maps (read_filter_refvols) for the
     !! pose-posterior diagnostic: no band-limit estimation, no shift mapping, no Cartesian volumes.
-    subroutine read_filter_reproject_refvols( params, build, cline, map_shift, diag_halves )
+    !! A device, when handed one, interpolates the polar sections in place of the host's loop.
+    subroutine read_filter_reproject_refvols( params, build, cline, map_shift, diag_halves, device )
         use simple_polarft_calc, only: vol_pad2ref_pfts_opt
-        class(parameters), intent(inout) :: params
-        class(builder),    intent(inout) :: build
-        class(cmdline),    intent(in)    :: cline
-        logical, optional, intent(in)    :: map_shift
-        logical, optional, intent(in)    :: diag_halves
+        class(parameters),                 intent(inout) :: params
+        class(builder),                    intent(inout) :: build
+        class(cmdline),                    intent(in)    :: cline
+        logical,                 optional, intent(in)    :: map_shift
+        logical,                 optional, intent(in)    :: diag_halves
+        class(projector_device), optional, intent(inout) :: device
         real    :: xyz(3)
         integer :: s, nrefs, state
         logical :: do_center, l_map_shift, l_cartesian_only, l_cart_refs, l_diag_halves
@@ -639,7 +644,7 @@ contains
                     &params%smpd_crop, wthreads=.true.)
                 call build%vol%pad_fft(build%vol_pad)
                 call build%vol_pad%expand_cmat()
-                call vol_pad2ref_pfts_opt(build%pftc, build%vol_pad, build%eulspace, s, .true.)
+                call vol_pad2ref_pfts_opt(build%pftc, build%vol_pad, build%eulspace, s, .true., device)
                 call build%vol_pad%kill
                 call build%vol_pad%kill_expanded
             endif
@@ -654,7 +659,7 @@ contains
                     &params%smpd_crop, wthreads=.true.)
                 call build%vol_odd%pad_fft(build%vol_odd_pad)
                 call build%vol_odd_pad%expand_cmat()
-                call vol_pad2ref_pfts_opt(build%pftc, build%vol_odd_pad, build%eulspace, s, .false.)
+                call vol_pad2ref_pfts_opt(build%pftc, build%vol_odd_pad, build%eulspace, s, .false., device)
                 call build%vol_odd_pad%kill
                 call build%vol_odd_pad%kill_expanded
             endif

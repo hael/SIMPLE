@@ -941,6 +941,7 @@ contains
         ! The real 2D caller supplies the disk only for a disk search, independently of the accumulated shift.
         p%ncls = p%nspace
         p%trs = RADIUS
+        p%inpl_cont = 'yes'
         p%shift_sigma = RADIUS * p%smpd / 3.
         p%l_prob_align_mode = .true.
         p%l_centring = .true.

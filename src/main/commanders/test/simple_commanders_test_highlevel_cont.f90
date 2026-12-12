@@ -401,10 +401,8 @@ contains
             endif
         enddo
         call gate%check('f_followup_refines_exactly_the_sample', l_sample_ok)
-        ! the discrete pass before the continuous pass ran its polar in-plane route (inpl_cont=yes); the
-        ! continuous pass runs with inpl_cont=no and leaves cont_inpl_attempted as the discrete pass set it
-        call gate%check('f_discrete_pass_ran_the_polar_inplane_route', &
-            &any(out_f%os_ptcl3D%get_all('cont_inpl_attempted') > 0.5 .and. updated))
+        ! neither the discrete pass nor the continuous pass after it runs the polar joint in-plane route
+        call gate%check('f_no_polar_inplane_route', all(out_f%os_ptcl3D%get_all('cont_inpl_attempted') <= 0.5))
         ! the discrete iteration after a continuous pass ran and scored its particles
         l_finite  = .true.
         corr_mean = 0.

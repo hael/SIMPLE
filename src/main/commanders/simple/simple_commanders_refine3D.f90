@@ -532,10 +532,6 @@ contains
         ! the NU evidence envelope needs a nonuniform filter; another filter defaults to the density envelope
         l_nu_filt = cline%get_carg('filt_mode') == 'nonuniform' .or. cline%get_carg('filt_mode') == 'nonuniform_lpset'
         if( l_automsk_default .and. .not. l_nu_filt ) call cline%set('automsk', 'density')
-        ! the iteration FSC is corrected in the automsk mask, so only a masked run defaults to it
-        if( cline%get_carg('automsk') == 'density' .or. cline%get_carg('automsk') == 'nu' )then
-            if( .not. cline%defined('envfsc') ) call cline%set('envfsc', 'yes')
-        endif
         if( .not. cline%defined('sigma2_anneal')) call cline%set('sigma2_anneal',    'yes')
 
         ! Explicit maxits also sets minits; otherwise allow at least three

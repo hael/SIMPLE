@@ -156,13 +156,18 @@ Stage policy includes:
   "In-plane posterior insertion: removed from 3D"); every stage inserts each pose at its own angle with
   the table's pose weights
 
-Particle runs can set `cont_view=lm` to benchmark the neighborhood
-stages from stage 6 on a single coarse grid of `nspace` directions per state
-(default 1,000). The controller chooses the neighborhood mode from the stage
-schedule. The key requires a Euclidean particle search reaching stage 6.
-Specify `nstages=6` or higher for an independent multi-state run, whose
-default is five stages. Class-average initialization runs its own schedule.
-The manifest records the solver and bank size for add-on replay.
+Since 2026-12-11 particle runs search the neighborhood stages from stage 6 with
+the continuous view solve, `cont_view=lm` (refine3D policy), on a single coarse
+grid of `nspace` directions per state (default 1,000); `cont_view=no` gives the
+discrete neighborhood search back. The controller chooses the neighborhood mode
+from the stage schedule. `exec_solve3D` sets the default and withdraws it from a
+run without such a stage: `nstages` below 6 (the five-stage default of an
+independent multi-state run included), a `refine` other than `prob_neigh`, or a
+`prob_neigh_mode` other than `state` or `geom`. A `cont_view=lm` given on the
+command line stops on those instead. Class-average initialization runs its own
+schedule without it. The manifest records the solver the run used and the bank
+size; `solve3D_addon` takes the solver from the manifest only, so an add-on to a
+base run without the record searches discretely, as that run did.
 
 The downscaled particle cache is a 2D-only feature: `solve3D` rejects
 `cache=yes`, and each stage uses its own crop from the low-pass/downscaling

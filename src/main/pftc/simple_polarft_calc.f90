@@ -554,13 +554,15 @@ interface
         integer(int64), optional, target,    intent(inout) :: spectra_gen
     end subroutine assign_sigma2_noise
 
-    module subroutine vol_pad2ref_pfts_opt(self, vol_pad, eulspace, state, iseven)
-        use simple_projector, only: projector
-        class(polarft_calc), intent(inout) :: self
-        class(projector),    intent(in)    :: vol_pad
-        class(oris),         intent(in)    :: eulspace
-        integer,             intent(in)    :: state
-        logical,             intent(in)    :: iseven
+    module subroutine vol_pad2ref_pfts_opt(self, vol_pad, eulspace, state, iseven, device)
+        use simple_projector,        only: projector
+        use simple_projector_device, only: projector_device
+        class(polarft_calc),               intent(inout) :: self
+        class(projector),                  intent(in)    :: vol_pad
+        class(oris),                       intent(in)    :: eulspace
+        integer,                           intent(in)    :: state
+        logical,                           intent(in)    :: iseven
+        class(projector_device), optional, intent(inout) :: device
     end subroutine vol_pad2ref_pfts_opt
 
     pure module function shift_ptcl2ref( u, rot ) result( s )

@@ -6,11 +6,12 @@ A large discrete `nspace` buys angular resolution by storing more reference dire
 
 ## Search contract
 
-- In `state`, the ordinary image search ranks coarse candidates independently for each active state. Up to `topk` shift-refined candidates per state seed the solver. With `trs=0`, the ranked image candidates seed it directly. Each seed carries its in-plane angle and shift.
-- In `geom`, each active state starts at the nearest coarse directions in the incoming pose's cone, up to `topk`. The geometry includes symmetry, the particle's mirror cone where present, and its fractional in-plane angle about each direction.
-- Each proposal uses the particle's own half-map for that state. A valid seed retains its B-spline score when the solve does not improve it. All proposals share the stored particle shift as their prior centre. Fixed shifts stay fixed.
-- Solutions that are indistinguishable within the insertion cone form a basin within their state. One particle-keyed draw selects a basin across all active states, using summed member masses at `prob_beta * temperature`. The basin's best member supplies the stored state, pose and sigma2 residual. The drawn basin and eligible extras share unit reconstruction weight within that state, using physical-temperature masses. Empty states contribute no candidates. A particle with no evaluated solution keeps its input pose.
-- The matcher retains at most `topk` solved proposals per active state and particle in the current batch. Its memory estimate includes the padded B-spline references for both halves of each requested state. Each coarse direction maps to its own cell, so building the direction map takes linear space.
+- In `state`, the ordinary image search ranks coarse candidates independently for each active state. The seeds of a state are up to `topk` of its shift-refined candidates. With `trs=0`, they are the ranked image candidates. Each seed carries its in-plane angle and shift.
+- In `geom`, the seeds are the nearest coarse directions in the incoming pose's cone, up to `topk`, for every active state. The geometry includes symmetry, the particle's mirror cone where present, and its fractional in-plane angle about each direction.
+- One seed per active state is solved (changed 2026-12-11; before, every seed was). It is a keyed draw among the state's seeds from the posterior of their table distances at `prob_beta * temperature`; the geometric seeds carry no image score and are drawn uniformly. The draw restarts the solve from a different direction between iterations.
+- The solve uses the particle's own half-map for that state. A valid seed retains its B-spline score when the solve does not improve it. All solves share the stored particle shift as their prior centre. Fixed shifts stay fixed.
+- One particle-keyed draw over the states' solutions at `prob_beta * temperature` supplies the stored state, pose and sigma2 residual. The pose enters the reconstruction with the particle's whole weight: under `cont_view` no extra pose is inserted, no insertion cone is opened and nothing is merged. Empty states contribute no candidates. A particle with no evaluated solution keeps its input pose.
+- The matcher retains one solved proposal per active state and particle in the current batch. Its memory estimate includes the padded B-spline references for both halves of each requested state. Each coarse direction maps to its own cell, so building the direction map takes linear space.
 
 ## Running a comparison
 
@@ -31,11 +32,11 @@ Read `match3D peak RSS (GiB)` and `match3D total time` from each worker's `BENCH
 | --- | --- |
 | 1. Route | December scope extends both `state` and `geom` to any number of active particle states. The original restriction on `geom` is superseded. |
 | 2. Bank | `state` scores every active state's coarse bank. Each direction is its own subspace. |
-| 3. Seeds | Keep up to `topk` per state from the ordinary shift search. Fixed-shift runs use image-ranked seeds. In `geom`, use directions nearest the incoming pose. |
-| 4. Solve order | Solve each seed on its own half-map before sampling. A valid initial B-spline score survives a non-improving solve. |
-| 5. Basin identity | Merge by the insertion cone within each state. |
-| 6. Draw | One keyed draw over all basin masses. Store the best member of the basin actually drawn, including a non-modal draw, and use its section for sigma2. |
-| 7. Weights | Renormalize physical-temperature masses over the drawn basin and retained extras in that state. |
+| 3. Seeds | Keep up to `topk` per state from the ordinary shift search. Fixed-shift runs use image-ranked seeds. In `geom`, use directions nearest the incoming pose. Since 2026-12-11 one of them is drawn per state and only it is solved. |
+| 4. Solve order | Solve the drawn seed on its own half-map before sampling across states. A valid initial B-spline score survives a non-improving solve. |
+| 5. Basin identity | Removed 2026-12-11 with the other seeds' solves: one solution per state has nothing to merge with. |
+| 6. Draw | One keyed draw over the states' solutions. Store the solution actually drawn, including a non-modal draw, and use its section for sigma2. |
+| 7. Weights | The drawn solution carries the particle's whole weight. |
 | 8. Fallbacks | Empty states supply no seeds. With a valid local pose and an empty ordinary cone, seed the nearest cell. Mirror cones retain their cutoff. A particle with no valid solve retains its pose. A zero or non-finite temperature from particle power is counted here because the normalized section residual needs finite nonzero power. |
 | 9. Single state | Both modes solve before sampling. The previous post-draw view route is retired. |
 | 10. Readout | Count draws in the refined mode state and grid flips from the exhaustive bank's best state. Distributed workers publish counts for the master to sum. BENCH reports the view pass separately from the shift search. |
@@ -48,7 +49,9 @@ The common shift prior required a change in `simple_pftc_shsrch_grad` outside th
 
 | Phase | Evidence or remaining work |
 | --- | --- |
-| Draw law (U1) | The production draw runs against a six-basin, three-state oracle over 4,000 fixed keys. State and basin frequencies use four binomial standard deviations. The test checks argmin, representative identity, first insertion, within-state extras and weights to 1e-6. The controls rebase each state separately and force the best basin of the drawn state. A matcher test also carries a known non-modal draw through the stored state, shift, residual solution and insertion weights. |
+| One solve per state (2026-12-11) | Three solves per particle cost three times the view pass, and 96 % of the extra solves of a beta-galactosidase `solve3D` (1,500 particles a pass, 3 parts of 10 threads on the M5) merged into the committed one. With one drawn seed that run fell from 370 to 283 s at FSC 0.143 of 3.89 Å against 4.03 Å, and streptavidin (5,000 a pass) from 428 to 334 s at 3.12 Å both ways; the discrete runs took 227 and 339 s. The basin merge, the basin draw, the extras counters and their readout fields were removed. `unit_pftc_align2D3D` and `polar_matching_bench suite=fills` pass. |
+| solve3D default (2026-12-11) | `solve3D` sets `cont_view=lm` for its particle neighborhood stages when the key is not given and withdraws it from a run without one (`nstages` below 6, a `refine` other than `prob_neigh`, a `prob_neigh_mode` other than `state` or `geom`); `solve3D_addon` takes the solver from the manifest. The view solve no longer needs `inpl_cont`, whose default became `no` the same day. On the M5 (3 parts of 10 threads, seed 1, GPU route) beta-galactosidase ran in 269 s at FSC 0.143 of 4.03 Å (3.63 Å corrected) and streptavidin in 326 s at 3.12 Å (2.80 Å corrected), both without the key on the command line. |
+| Draw law (U1), until 2026-12-11 | The test was removed with the basin draw; the draw across states is now `draw_posterior_row`, which has its own tests, and the matcher test below it still carries a non-modal state draw. As it was: the production draw runs against a six-basin, three-state oracle over 4,000 fixed keys. State and basin frequencies use four binomial standard deviations. The test checks argmin, representative identity, first insertion, within-state extras and weights to 1e-6. The controls rebase each state separately and force the best basin of the drawn state. A matcher test also carries a known non-modal draw through the stored state, shift, residual solution and insertion weights. |
 | Search, partition and identity | The macOS Release build passed all 15 fast suites, including `unit_pftc_align2D3D`. The `polar_matching_bench suite=fills` gate passed for both solvers and both modes across thread counts, batch sizes and three parts. The `multistate_workflows suite=assignment` gate passed in shared memory and with two workers. The discrete geom arm and both continuous state solvers each retained all 1,500 planted labels and reproduced the shared labels with two workers. The fixture checks the occupied states around an empty middle state, fixed shifts and the zero-cone fallback. |
 | Workflow handoffs | A three-state `solve3D nstages=6 cont_view=lm` run with `nsample=150` switched from stage-6 geom to state for its final draw at `topk=1 prob_beta=1`. It solved 4,500 candidates over all 1,500 rows and reconstructed all three states with populations 750/450/300. The default-mode run with `nsample=60` also completed, although two states had emptied before the final draw. Its single-state counterpart reached the final with 180 rows missing, searched 2,500 directions and finished at 1,500/1,500. Two-worker local marches with `local_ang_bound=0` completed in discrete and continuous mode. The continuous local and global marches restored the 2,500-direction greedy bank for catch-up. |
 | Original grid-bias experiment (U2) | Deferred under the December memory-replacement scope. The half-map fixture distinguishes states and checks the saved pose and residual under both solvers. The separate 1,000-cell off-grid discrimination experiment, in which the discrete winner changes state after solving, has no verdict. |
@@ -80,6 +83,10 @@ All configurations retained the planted state on all 150 updated particles. The 
 These measurements describe local precision and memory starting at planted poses and labels. State recovery, convergence and run-to-run variation require different starts and repeated runs.
 
 ### Remaining comparison
+
+Profile M below is taken over by the run `ms_cont_view` on dell2
+([plan](multistate_cont_view_states_validation.md), 2026-12-11), which replaces its five seeds and its
+one-spread rule with 20 seeds a cell under both pose policies. Profile S stays as written here.
 
 Use a fresh directory per arm and seed. Run the base first at seed offsets 0 through 4 to freeze its median and standard deviation per metric. Run the LM arm on the same offsets. Hold the thread count fixed within each profile. The 6VXX workflow sets one thread internally. The test front door applies `seed_offset` to the fixture and internal workflow seeds. For example, the LM arm at offset zero uses:
 

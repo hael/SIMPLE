@@ -19,12 +19,12 @@ use simple_pftc_shsrch_grad,   only: pftc_shsrch_grad
 use simple_eul_prob_tab_utils, only: shift_needs_disk, disk_radius_px, candidate_pool_size, map_prior_weight, insert_pose_loss, &
     &shift_prior_sigma2, cone_view_dist, cone_cell_radii, cone_reachable_cells
 use simple_defs,               only: PROB_INSERT_WMIN
+use simple_defs_pftc,          only: PFTC_DIST_INVALID
 use simple_polarft_calc,       only: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, shift_ptcl2ref, shift_ref2ptcl, PFTC_BLOCK_NB
 use simple_ori,                only: ori
 use simple_ori_utils,          only: euler_mirror, euler_about_cell
 use simple_strategy3D_srch,    only: strategy3D_srch, strategy3D_spec, view_solve
-use simple_eul_prob_tab_utils, only: nearest_cone_views, draw_view_basins
-use simple_ori_utils,          only: euler2m
+use simple_eul_prob_tab_utils, only: nearest_cone_views
 implicit none
 
 public :: eul_prob_tab_neigh
@@ -38,14 +38,14 @@ integer, parameter :: MIN_STOCH_FINE_REFS = 5
 
 type, extends(eul_prob_tab) :: eul_prob_tab_neigh
     type(prob_candidate_store)               :: candidate_store
-    type(prob_neff_readout)                  :: view_neff_phys           !< physical basin masses; tempering precedes merging
     type(prob_candidate_buffer), allocatable :: candidate_buffers(:)     !< per thread; the batch's store at the assignment
     integer,                     allocatable :: candidate_fill_counts(:)
     real,                        allocatable :: cell_radius(:)           !< geom: degrees from each subspace's representative to its farthest member
-    type(view_solve),            allocatable :: view_solves(:,:)         !< up to topk solved proposals per active state and batch particle
-    integer,                     allocatable :: view_refs(:,:), view_inpls(:,:), view_keep(:,:), view_nkeep(:), view_nvalid(:), view_nbasins(:)
+    type(view_solve),            allocatable :: view_solves(:,:)         !< the solve of each active state's drawn seed, in the seed's slot
+    integer,                     allocatable :: view_refs(:,:), view_inpls(:,:)
+    integer,                     allocatable :: view_pick(:)             !< the committed solve's slot, 0 when the particle keeps its pose
     integer,                     allocatable :: view_grid_state(:)
-    real,                        allocatable :: view_coords(:,:), view_shifts(:,:,:), view_weights(:,:), view_sdev(:,:)
+    real,                        allocatable :: view_coords(:,:), view_shifts(:,:,:), view_sdev(:,:)
     logical                                  :: l_direct_stoch_neigh = .false.
     integer                                  :: nkept                = 0 !< particles without a valid candidate, orientation kept (the assignment's count)
   contains
@@ -167,13 +167,14 @@ contains
         end select
     end subroutine fill_tab_neigh_range
 
-    !> Solve up to topk proposals per active state on the prepared batch, using the particle's own half-map.
+    !> Solve one proposal per active state on the prepared batch, using the particle's own half-map: the seed is one
+    !! keyed draw among the state's up to topk seeds.
     subroutine fill_batch_views( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
         class(strategy3D_srch), allocatable :: srch(:)
         integer,                allocatable :: refs(:,:)
-        real,                   allocatable :: seeds(:,:,:)
+        real,                   allocatable :: seeds(:,:,:), losses(:,:,:)
         type(strategy3D_spec) :: spec
         integer               :: i, iptcl, ithr, nteam, kcap, cap, k, nseed, inpl, si, slot
         real                  :: seed(3), cone, corr, sh(2), coord, refined_coord
@@ -187,13 +188,10 @@ contains
         nteam = omp_get_max_threads()
         call kill_batch_views(self)
         allocate(self%view_solves(cap,i_first:i_last))
-        allocate(self%view_refs(cap,i_first:i_last), self%view_inpls(cap,i_first:i_last), &
-            &self%view_keep(kcap,i_first:i_last), self%view_nkeep(i_first:i_last), &
-            &self%view_nvalid(i_first:i_last), self%view_nbasins(i_first:i_last), source=0)
-        allocate(self%view_coords(cap,i_first:i_last), self%view_shifts(2,cap,i_first:i_last), &
-            &self%view_weights(kcap,i_first:i_last), source=0.)
+        allocate(self%view_refs(cap,i_first:i_last), self%view_inpls(cap,i_first:i_last), self%view_pick(i_first:i_last), source=0)
+        allocate(self%view_coords(cap,i_first:i_last), self%view_shifts(2,cap,i_first:i_last), source=0.)
         allocate(self%view_sdev(cap,i_first:i_last), source=-1.)
-        allocate(srch(nteam), refs(kcap,nteam), seeds(3,kcap,nteam))
+        allocate(srch(nteam), refs(kcap,nteam), seeds(3,kcap,nteam), losses(kcap,self%nstates,nteam))
         do ithr = 1,nteam
             call srch(ithr)%new(self%p_ptr, spec, self%b_ptr)
             srch(ithr)%ithr = ithr
@@ -230,9 +228,13 @@ contains
                         self%view_inpls(slot,i) = self%b_ptr%pftc%get_roind(360. - seeds(3,k,ithr))
                     enddo
                 enddo
+                ! no image score ranks a cone's directions: the draw among them is uniform
+                losses(:,:,ithr) = PFTC_DIST_INVALID
+                losses(:nseed,:,ithr) = 0.
             else
-                call select_state_view_seeds(self, i, kcap)
+                call select_state_view_seeds(self, i, kcap, losses(:,:,ithr))
             endif
+            call draw_state_view_seeds(self, i, kcap, losses(:,:,ithr), self%p_ptr%prob_beta * real(temp))
             srch(ithr)%iptcl = iptcl
             sigma2 = real(self%sigma2_prior_model,dp)
             if( self%p_ptr%l_centring ) sigma2 = (real(self%p_ptr%shift_sigma,dp) / real(self%p_ptr%smpd,dp))**2
@@ -261,13 +263,13 @@ contains
     end subroutine fill_batch_views
 
     !> Rank the image-scored candidates separately in each state's contiguous block of solve slots.
-    subroutine select_state_view_seeds( self, i, kcap )
+    subroutine select_state_view_seeds( self, i, kcap, losses )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i, kcap
+        real,                      intent(out)   :: losses(kcap,self%nstates)
         type(prob_candidate) :: cand
-        real                 :: losses(kcap,self%nstates)
         integer              :: pos, ri, si, worst, slot
-        losses = huge(1.)
+        losses = PFTC_DIST_INVALID
         do pos = int(self%candidate_store%offsets(i)),int(self%candidate_store%offsets(i+1))-1
             cand = self%candidate_store%candidates(pos)
             if( self%p_ptr%l_doshift .and. .not. cand%has_sh ) cycle
@@ -287,11 +289,27 @@ contains
         enddo
     end subroutine select_state_view_seeds
 
+    !> One keyed draw per state among its seeds, from the posterior of their losses at temperature temp (equal
+    !! losses draw uniformly). The seeds not drawn are cleared, so each state gets one solve.
+    subroutine draw_state_view_seeds( self, i, kcap, losses, temp )
+        class(eul_prob_tab_neigh), intent(inout) :: self
+        integer,                   intent(in)    :: i, kcap
+        real,                      intent(in)    :: losses(kcap,self%nstates), temp
+        real    :: w(kcap), dist
+        integer :: si, k, which
+        do si = 1,self%nstates
+            call draw_posterior_row(kcap, losses(:,si), temp, w, &
+                &rnd_keyed(rnd_draw_key(self%rnd_scope, self%pinds(i), RND_FAM_ASSIGN, ordinal=si)), which, dist)
+            do k = 1,kcap
+                if( k /= which ) self%view_refs((si-1)*kcap + k,i) = 0
+            enddo
+        enddo
+    end subroutine draw_state_view_seeds
+
     subroutine kill_batch_views( self )
         class(eul_prob_tab_neigh), intent(inout) :: self
         if( allocated(self%view_solves) ) deallocate(self%view_solves, self%view_refs, self%view_inpls, &
-            &self%view_keep, self%view_nkeep, self%view_nvalid, self%view_nbasins, self%view_coords, &
-            &self%view_shifts, self%view_weights, self%view_sdev)
+            &self%view_pick, self%view_coords, self%view_shifts, self%view_sdev)
     end subroutine kill_batch_views
 
     ! STOCHASTIC NEIGHBORHOOD BRANCH
@@ -1129,6 +1147,8 @@ contains
         ! modes whose candidates are shift-refined (state, geom); the shc/snhc neighbourhoods of the early
         ! stages insert the committed pose alone, their candidates being the hill climb's unrefined proposals
         self%kmax = max(1, self%p_ptr%topk)
+        ! the continuous view solve commits one pose with the particle's whole weight
+        if( self%p_ptr%l_cont_view ) self%kmax = 1
         select case(trim(self%p_ptr%prob_neigh_mode))
             case('shc','snhc')
                 self%l_extras = .false.
@@ -1144,7 +1164,6 @@ contains
         endif
         call self%insert_tab%new(self%nptcls, self%pinds, merge(self%kmax, 1, self%l_extras))
         call self%neff%new(nglob_here, PROB_NEFF_ROWS, PROB_NEFF_NMIN, rank0=rank0_here)
-        if( self%p_ptr%l_cont_view ) call self%view_neff_phys%new(nglob_here, PROB_NEFF_ROWS, PROB_NEFF_NMIN, rank0=rank0_here)
         call self%state_rd%kill
         if( self%nstates > 1 ) call self%state_rd%new(self%p_ptr%nstates)
         ! the keyed draws of the assignment: the fallback's in-plane draw on the calculator, the draw per particle
@@ -1175,94 +1194,67 @@ contains
         call self%candidate_store%kill
     end subroutine assign_batch_neigh
 
-    !> Merge solved proposals, draw at the tempered basin mass and insert at the physical mass.
+    !> One keyed draw per particle over its states' solutions, from their posterior at the tempered temperature. The
+    !! drawn solution is committed with the particle's whole weight; a particle without a solution keeps its pose.
     subroutine assign_batch_views( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
-        type(prob_candidate), allocatable :: cands(:)
-        real,                 allocatable :: rmats(:,:,:), shifts(:,:), scores(:), losses(:), phys_losses(:), kw(:)
-        integer,              allocatable :: pos(:), kept(:), states(:)
-        logical,              allocatable :: valid(:)
-        integer  :: i, k, j, nv, nb, nk, nelig, cap, mode_state
-        logical  :: mode_hit, diagnostic
-        real     :: euler(3), temp
-        real(dp) :: u
+        type(prob_candidate) :: cand
+        real,    allocatable :: losses(:), w(:)
+        integer, allocatable :: pos(:), states(:)
+        logical, allocatable :: valid(:)
+        integer :: i, k, nv, cap, which, imode
+        real    :: temp, dist
         if( .not. self%l_assign_open ) THROW_HARD('continuous view assignment is not open')
         cap = size(self%view_solves,1)
-        allocate(cands(cap), rmats(3,3,cap), shifts(2,cap), scores(cap), losses(cap), phys_losses(cap), kw(cap), &
-            &pos(cap), kept(cap), states(cap), valid(cap))
+        allocate(losses(cap), w(cap), pos(cap), states(cap), valid(cap))
         do i = i_first,i_last
             nv = 0
             do k = 1,cap
                 if( .not. self%view_solves(k,i)%evaluated ) cycle
                 nv = nv + 1
-                pos(nv) = k
+                pos(nv)    = k
                 states(nv) = self%view_solves(k,i)%state
-                euler = self%b_ptr%eulspace%get_euler(self%ref_proj(self%view_refs(k,i)))
-                euler(3) = modulo(360. - (self%view_coords(k,i) - 1.) * self%b_ptr%pftc%get_dang(), 360.)
-                ! compose the solved tilt in the same chart as strategy3D_srch%view_pose
-                rmats(:,:,nv) = euler2m(euler)
-                if( self%view_solves(k,i)%committed ) rmats(:,:,nv) = real(matmul( &
-                    &matmul(real(rmats(:,:,nv),dp), transpose(self%view_solves(k,i)%rref)), &
-                    &self%b_ptr%pcont%view_frame(self%view_solves(k,i)%rref, self%view_solves(k,i)%x(4:5))))
-                shifts(:,nv) = self%b_ptr%spproj_field%get_2Dshift(self%pinds(i)) + self%view_shifts(:,k,i)
-                scores(nv) = self%view_solves(k,i)%score
+                losses(nv) = -log(max(self%view_solves(k,i)%score, 1.e-30))
             enddo
-            self%view_nvalid(i) = nv
             if( self%b_ptr%spproj_field%get_state(self%pinds(i)) > 0 .and. .not.(self%temps(i) > 0.) ) &
                 &self%ntemp_missing = self%ntemp_missing + 1
             if( nv == 0 )then
                 self%nkept = self%nkept + 1
                 cycle ! preserve the input pose; never fall back to an exhaustive bank scan
             endif
+            if( self%neff%wanted(i) ) call self%neff%offer(nv, losses(:nv), self%temps(i))
             temp = temperature_or_argmin(self%temps(i))
-            u = rnd_keyed(rnd_draw_key(self%rnd_scope, self%pinds(i), RND_FAM_ASSIGN))
-            diagnostic = self%neff%wanted(i) .and. nv >= PROB_NEFF_NMIN
-            if( diagnostic )then
-                call draw_view_basins(self%insert_cone, states(:nv), rmats(:,:,:nv), shifts(:,:nv), scores(:nv), temp, &
-                    &self%p_ptr%prob_beta, u, self%kmax, PROB_INSERT_WMIN, self%l_extras, kept, kw, nk, nelig, nb, &
-                    &mode_hit, losses, phys_losses)
-                if( nb >= PROB_NEFF_NMIN )then
-                    call self%neff%offer(nb, losses(:nb), 1.)
-                    call self%view_neff_phys%offer(nb, phys_losses(:nb), 1.)
-                endif
-            else
-                call draw_view_basins(self%insert_cone, states(:nv), rmats(:,:,:nv), shifts(:,:nv), scores(:nv), temp, &
-                    &self%p_ptr%prob_beta, u, self%kmax, PROB_INSERT_WMIN, self%l_extras, kept, kw, nk, nelig, nb, mode_hit, losses)
-            endif
-            self%view_nbasins(i) = nb
-            if( mode_hit ) self%nmode = self%nmode + 1
+            temp = real(min(real(huge(temp),dp), real(self%p_ptr%prob_beta,dp) * real(temp,dp)))
+            call draw_posterior_row(nv, losses(:nv), temp, w, &
+                &rnd_keyed(rnd_draw_key(self%rnd_scope, self%pinds(i), RND_FAM_ASSIGN)), which, dist)
+            imode = minloc(losses(:nv), dim=1)
+            if( which < 1 ) which = imode
+            if( which == imode ) self%nmode = self%nmode + 1
             if( self%nstates > 1 )then
-                mode_state = states(maxloc(scores(:nv),dim=1))
-                call self%state_rd%count_draw(states(kept(1)) == mode_state)
+                call self%state_rd%count_draw(states(which) == states(imode))
                 if( allocated(self%view_grid_state) )then
                     self%state_rd%grid_checked = self%state_rd%grid_checked + 1
-                    if( self%view_grid_state(i) /= mode_state ) self%state_rd%grid_flips = self%state_rd%grid_flips + 1
+                    if( self%view_grid_state(i) /= states(imode) ) self%state_rd%grid_flips = self%state_rd%grid_flips + 1
                 endif
                 if( self%neff%wanted(i) )then
-                    losses(:nv) = -log(max(scores(:nv),1.e-30))
                     valid(:nv) = .true.
                     call self%state_rd%offer(nv, states(:nv), losses(:nv), valid(:nv), self%temps(i), self%p_ptr%prob_beta)
                 endif
             endif
-            self%view_nkeep(i) = nk
-            do j = 1,nk
-                k = pos(kept(j))
-                self%view_keep(j,i) = k
-                self%view_weights(j,i) = kw(j)
-                cands(j)%iref = self%view_refs(k,i)
-                cands(j)%inpl = self%view_inpls(k,i)
-                cands(j)%dist = eulprob_dist_switch(self%view_solves(k,i)%score, self%p_ptr%cc_objfun)
-                cands(j)%x = self%view_shifts(1,k,i)
-                cands(j)%y = self%view_shifts(2,k,i)
-                cands(j)%sdev = self%view_sdev(k,i)
-                cands(j)%has_sh = self%p_ptr%l_doshift
-            enddo
-            call self%assign_candidate(i, cands(1))
+            k = pos(which)
+            self%view_pick(i) = k
+            cand%iref   = self%view_refs(k,i)
+            cand%inpl   = self%view_inpls(k,i)
+            cand%dist   = eulprob_dist_switch(self%view_solves(k,i)%score, self%p_ptr%cc_objfun)
+            cand%x      = self%view_shifts(1,k,i)
+            cand%y      = self%view_shifts(2,k,i)
+            cand%sdev   = self%view_sdev(k,i)
+            cand%has_sh = self%p_ptr%l_doshift
+            call self%assign_candidate(i, cand)
             self%assgn_map(i)%frac = 100.
             if( self%p_ptr%prob_neigh_mode == 'geom' ) &
                 &self%assgn_map(i)%frac = 100. * real(count(self%view_refs(:,i) > 0)) / real(self%nrefs)
-            call self%insert_tab%add(i, kw(1), nk-1, cands(2:nk), kw(2:nk), nelig)
         enddo
     end subroutine assign_batch_views
 
@@ -1312,23 +1304,13 @@ contains
         rec%nkept         = self%nkept
         rec%kmax          = self%kmax
         rec%l_extras      = self%l_extras
-        rec%view_nptcls   = self%view_nptcls
-        rec%view_npose    = self%view_npose
-        rec%view_nmerged  = self%view_nmerged
-        rec%view_wc_sum   = self%view_wc_sum
         call self%put_disk_readout(rec)
         if( .not. self%l_extras .and. self%insert_cone%is_open() ) rec%kmax = 1
         if( self%l_extras ) call self%insert_tab%counts(rec%ins_nptcls, rec%ins_npose, rec%ins_wc_sum, rec%ins_nelig, &
             &rec%ins_ncapped, rec%kmax)
         rec%neff_nrows    = self%neff%nkept()
-        if( self%p_ptr%l_cont_view )then
-            rec%neff_sum_draw = self%neff%sum_neff(1.)
-            rec%neff_sum_phys = self%view_neff_phys%sum_neff(1.)
-            call self%view_neff_phys%kill
-        else
-            rec%neff_sum_draw = self%neff%sum_neff(self%p_ptr%prob_beta)
-            rec%neff_sum_phys = self%neff%sum_neff(1.)
-        endif
+        rec%neff_sum_draw = self%neff%sum_neff(self%p_ptr%prob_beta)
+        rec%neff_sum_phys = self%neff%sum_neff(1.)
         rec%states        = self%state_rd
         call self%neff%kill
         call self%state_rd%kill
@@ -1338,10 +1320,6 @@ contains
             call report_prob_readout(rec, self%p_ptr%prob_beta)
         endif
         self%rec_last      = rec
-        self%view_nptcls   = 0
-        self%view_npose    = 0
-        self%view_nmerged  = 0
-        self%view_wc_sum   = 0.d0
         self%l_assign_open = .false.
     end subroutine close_assignment_neigh
 
@@ -2017,7 +1995,6 @@ contains
         if( allocated(self%cell_radius)           ) deallocate(self%cell_radius)
         call kill_batch_views(self)
         if( allocated(self%view_grid_state) ) deallocate(self%view_grid_state)
-        call self%view_neff_phys%kill
         self%l_direct_stoch_neigh = .false.
         self%nkept = 0
         call self%eul_prob_tab%kill

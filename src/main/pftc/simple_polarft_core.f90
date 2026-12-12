@@ -395,14 +395,16 @@ contains
         call self%memoize_sigma2_weights
     end subroutine assign_sigma2_noise
 
-    module subroutine vol_pad2ref_pfts_opt(self, vol_pad, eulspace, state, iseven)
+    module subroutine vol_pad2ref_pfts_opt(self, vol_pad, eulspace, state, iseven, device)
         use simple_projector,           only: projector
+        use simple_projector_device,    only: projector_device
         use simple_projector_pft_batch, only: fproject_polar_batch_opt
-        class(polarft_calc), intent(inout) :: self
-        class(projector),    intent(in)    :: vol_pad
-        class(oris),         intent(in)    :: eulspace
-        integer,             intent(in)    :: state
-        logical,             intent(in)    :: iseven
+        class(polarft_calc),               intent(inout) :: self
+        class(projector),                  intent(in)    :: vol_pad
+        class(oris),                       intent(in)    :: eulspace
+        integer,                           intent(in)    :: state
+        logical,                           intent(in)    :: iseven
+        class(projector_device), optional, intent(inout) :: device
         integer :: iref_from, iref_to, kproj(2), ieo
         if( state < 1 .or. state > self%p_ptr%nstates ) THROW_HARD('state out of range in vol_pad2ref_pfts_opt')
         if( trim(self%p_ptr%mirr_proj) == 'yes' )then
@@ -415,7 +417,7 @@ contains
         ieo       = merge(REF_EVEN, REF_ODD, iseven)
         if( iref_to > self%nrefs ) THROW_HARD('reference range exceeds allocated bank in vol_pad2ref_pfts_opt')
         call fproject_polar_batch_opt(vol_pad, eulspace, self%p_ptr%nspace, self, &
-            &self%pfts_refs(:, kproj(1):kproj(2), iref_from:iref_to, ieo), trim(self%p_ptr%mirr_proj)=='yes')
+            &self%pfts_refs(:, kproj(1):kproj(2), iref_from:iref_to, ieo), trim(self%p_ptr%mirr_proj)=='yes', device)
     end subroutine vol_pad2ref_pfts_opt
 
 end submodule simple_polarft_core

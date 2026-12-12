@@ -68,8 +68,6 @@ type :: eul_prob_tab
     type(prob_neff_readout)                :: neff
     type(prob_state_readout)               :: state_rd                       !< the state readout of the joint draw (more than one active state)
     type(prob_readout)                     :: rec_last                       !< the last closed assignment's readout record (get_readout)
-    integer                                :: view_nptcls   = 0, view_npose = 0, view_nmerged = 0 !< the extras after the view solves (set_view_readout)
-    real(dp)                               :: view_wc_sum   = 0.d0
     integer(int64)                         :: disk_ntable   = 0_int64        !< table cell refinements the disk rejected (the fills)
     integer(int64)                         :: disk_njoint   = 0_int64        !< continuous solves the disk demoted (set_disk_readout)
     logical                                :: l_assign_open = .false.
@@ -102,7 +100,6 @@ type :: eul_prob_tab
     procedure          :: get_readout
     ! GLOBAL PROCEDURES (used only by the global eul_prob_tab object)
     procedure          :: set_insert_cone
-    procedure          :: set_view_readout
     procedure          :: set_disk_readout
     procedure          :: put_disk_readout
     ! REFERENCE INDEX MAPPING
@@ -519,10 +516,6 @@ contains
         rec%nbad  = self%nbad
         rec%nflat = self%nflat
         rec%nkept = self%nbad ! a row without a valid distance commits nothing: its particle keeps its pose
-        rec%view_nptcls  = self%view_nptcls
-        rec%view_npose   = self%view_npose
-        rec%view_nmerged = self%view_nmerged
-        rec%view_wc_sum  = self%view_wc_sum
         call self%put_disk_readout(rec)
         if( self%l_extras ) call self%insert_tab%counts(rec%ins_nptcls, rec%ins_npose, rec%ins_wc_sum, rec%ins_nelig, &
             &rec%ins_ncapped, rec%kmax)
@@ -539,10 +532,6 @@ contains
         endif
         self%rec_last      = rec
         self%l_assign_open = .false.
-        self%view_nptcls   = 0
-        self%view_npose    = 0
-        self%view_nmerged  = 0
-        self%view_wc_sum   = 0.d0
     end subroutine close_assignment
 
     !> the selection over the rows i_first..i_last of the batch: per particle one draw from the tempered posterior
@@ -800,18 +789,6 @@ contains
         self%insert_cone = cone
     end subroutine set_insert_cone
 
-    !> the extras' outcome after the view solves (cont_view; the matcher, before close_assignment): the particles whose
-    !! extras were resolved, the basins inserted, the extras merged and the committed basins' weights' sum
-    subroutine set_view_readout( self, nptcls, npose, nmerged, wc_sum )
-        class(eul_prob_tab), intent(inout) :: self
-        integer,             intent(in)    :: nptcls, npose, nmerged
-        real(dp),            intent(in)    :: wc_sum
-        self%view_nptcls  = nptcls
-        self%view_npose   = npose
-        self%view_nmerged = nmerged
-        self%view_wc_sum  = wc_sum
-    end subroutine set_view_readout
-
     !> the continuous solves the disk demoted over the assignment's particles (the matcher, before close_assignment)
     subroutine set_disk_readout( self, njoint )
         class(eul_prob_tab), intent(inout) :: self
@@ -869,10 +846,6 @@ contains
         self%l_assign_open = .false.
         self%l_extras      = .false.
         self%kmax          = 1
-        self%view_nptcls   = 0
-        self%view_npose    = 0
-        self%view_nmerged  = 0
-        self%view_wc_sum   = 0.d0
         self%nmode         = 0
         self%ntemp_missing = 0
         self%nbad          = 0

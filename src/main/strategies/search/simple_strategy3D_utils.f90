@@ -78,7 +78,7 @@ contains
             inpl_coord = continuous_coord
             inpl_valid = continuous_valid
             euler(3)   = resolve_inplane_e3(inpl, inpl_coord, inpl_valid, &
-                &s%continuous_active, s%b_ptr%pftc%get_dang())
+                &s%continuous_active .or. s%view_active, s%b_ptr%pftc%get_dang())
         endif
         ! Translation-only refinement must not round-trip the stored Euler angles.
         if( s%refine /= 'shift' ) call s%b_ptr%spproj_field%set_euler(s%iptcl, euler)

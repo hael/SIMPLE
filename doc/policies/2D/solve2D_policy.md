@@ -729,10 +729,12 @@ The restoration model is class-local: each class carries forward its previous su
 ### Continuous in-plane policy
 
 `inpl_cont` is internal since release 4 (2026-10-03): it is not a
-command-line key, and every `refine2D` child (probabilistic staged calls, the
-final staged invocation, and the terminal dense all-particle refresh) runs
-with the default `yes`. The historical alternating shift/discrete-angle
-callback route (`no`) is no longer selectable in 2D. `yes` replaces every callback-based angle/shift optimization with the
+command-line key. Since 2026-12-11 its default is `no` (maintainer's ruling), so
+every `refine2D` child (probabilistic staged calls, the final staged invocation,
+and the terminal dense all-particle refresh) runs the alternating
+shift/discrete-angle callback route and commits grid in-plane angles. No
+production path sets `yes`; only testers do, and the rest of this section
+describes that route: `yes` replaces every callback-based angle/shift optimization with the
 joint raw-Euclidean `(sx,sy,rotind_frac)` optimizer.
 
 During candidate profiling, each joint invocation keeps the selected class
@@ -908,7 +910,7 @@ For any `solve2D` or `refine2D` change, check:
 - When staged updates are sampled, does terminal dense greedy assignment refresh all active
   particles before final class-average generation?
 - Does the change preserve Cartesian-only `solve2D`?
-- Does `inpl_cont=yes`, the value every 2D run uses, avoid the callback route
+- Does `inpl_cont=yes` (testers only since 2026-12-11) avoid the callback route
   throughout deterministic and probabilistic search?
 - Does candidate profiling reselect its discrete seed at the supplied shift
   (no previous `inpl`, fractional restart coordinate, or 5-by-5 shift scan),

@@ -84,14 +84,9 @@ type strategy3D_srch
     integer                          :: continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED !< final selected-reference route outcome
     logical                          :: view_active              = .false. !< candidate views are refined before the assignment
     type(view_solve)                 :: view                               !< the committed pose's view solve
-    real                             :: tilt_bound       = 0.              !< the tilts' bound, two grid spacings
-    integer                          :: view_nsolved     = 0               !< the extras given the view solve (cont_view, topk > 1)
-    integer                          :: view_ninserted   = 0               !< of them inserted as basins of their own after the merge
-    integer                          :: view_nmerged     = 0               !< merged into another basin
-    real                             :: view_wc          = 1.              !< the committed basin's weight after the merge
-    logical                          :: view_extras_done = .false.         !< the extras were resolved with the view
-    logical                          :: doshift          = .true.          !< 2 indicate whether 2 serch shifts
-    logical                          :: exists           = .false.         !< 2 indicate existence
+    real                             :: tilt_bound = 0.                    !< the tilts' bound, two grid spacings
+    logical                          :: doshift    = .true.                !< 2 indicate whether 2 serch shifts
+    logical                          :: exists     = .false.               !< 2 indicate existence
   contains
     procedure          :: new
     procedure          :: prep4srch
@@ -110,8 +105,6 @@ type strategy3D_srch
     procedure          :: view_pose
     procedure          :: get_view_solution
     procedure          :: set_view
-    procedure          :: set_view_extras_counts
-    procedure          :: get_view_extras_counts
     procedure, private :: write_continuous_route_status
     procedure          :: store_solution
     procedure          :: note_origin_best
@@ -158,8 +151,7 @@ contains
             &(.not. self%b_ptr%pftc%is_joint_grad_objfun()) )then
             THROW_HARD('inpl_cont=yes requires a supported Euclidean or cc joint objective')
         endif
-        self%continuous_active = trim(self%p_ptr%inpl_cont) == 'yes' .and. &
-            &(self%p_ptr%l_doshift .or. self%p_ptr%l_cont_view) .and. &
+        self%continuous_active = trim(self%p_ptr%inpl_cont) == 'yes' .and. self%p_ptr%l_doshift .and. &
             &self%b_ptr%pftc%is_joint_grad_objfun()
         self%continuous_route_outcome = CONT_ROUTE_NOT_ATTEMPTED
         lims(:,1)          = -self%p_ptr%trs
@@ -199,11 +191,10 @@ contains
             call self%joint_inpl_optimizer%new_joint(self%b_ptr, joint_lims, self%p_ptr%maxits_sh)
         endif
         ! Each view candidate can tilt within two grid spacings of its starting direction.
-        self%view_active    = self%p_ptr%l_cont_view .and. self%continuous_active .and. str_has_substr(self%refine, 'prob')
+        self%view_active    = self%p_ptr%l_cont_view .and. str_has_substr(self%refine, 'prob')
         self%view = view_solve()
-        ! a tripwire: the key is validated on its route, so the solve it names is active there
-        if( self%p_ptr%l_cont_view .and. str_has_substr(self%refine, 'prob') .and. .not. self%continuous_active ) &
-            &THROW_HARD('cont_view without the continuous in-plane solve of the committed pose')
+        if( self%view_active .and. .not. self%b_ptr%pftc%is_joint_grad_objfun() ) &
+            &THROW_HARD('cont_view requires a supported Euclidean or cc joint objective')
         if( self%view_active )then
             self%tilt_bound     = 2. * sqrt(4. * PI / real(self%nprojs))
             view_lims(1:2,:)    = lims
@@ -233,8 +224,8 @@ contains
         self%ntrs_eval  = 0
         self%prev_corr  = 0.
         ! the shift prior on the refinement of the committed pose, at the particle's temperature, as in the tables
-        if( self%p_ptr%l_shift_prior .and. self%continuous_active .and. s3D%shift_prior_sigma2 > 0. )then
-            call self%joint_inpl_optimizer%set_shift_prior(s3D%shift_prior_sigma2, &
+        if( self%p_ptr%l_shift_prior .and. s3D%shift_prior_sigma2 > 0. )then
+            if( self%continuous_active ) call self%joint_inpl_optimizer%set_shift_prior(s3D%shift_prior_sigma2, &
                 &posterior_temperature(self%b_ptr%pftc%wsqsum_ptcl_now(self%iptcl), self%b_ptr%pftc%get_pftsz()))
             if( self%view_active ) call self%view_optimizer%set_shift_prior(s3D%shift_prior_sigma2, &
                 &posterior_temperature(self%b_ptr%pftc%wsqsum_ptcl_now(self%iptcl), self%b_ptr%pftc%get_pftsz()))
@@ -611,7 +602,11 @@ contains
         inpl_coord = real(inpl)
         inpl_valid = .false.
         vs         = view_solve()
-        if( .not. self%continuous_active ) return
+        if( l_view )then
+            if( .not. self%view_active ) return
+        else
+            if( .not. self%continuous_active ) return
+        endif
         if( ref < 1 .or. ref > self%nrefs )then
             self%continuous_route_outcome = CONT_ROUTE_INVALID
             return
@@ -746,36 +741,12 @@ contains
         vs = self%view
     end subroutine get_view_solution
 
-    !> the committed pose's view solve replaced (strategy3D_prob: the committed basin's best member)
+    !> the committed pose's view solve replaced (strategy3D_prob: the drawn solution)
     subroutine set_view( self, vs )
         class(strategy3D_srch), intent(inout) :: self
         type(view_solve),       intent(in)    :: vs
         self%view = vs
     end subroutine set_view
-
-    !> the extras' outcome under cont_view (strategy3D_prob): solved, inserted as basins, merged, the committed basin's weight
-    subroutine set_view_extras_counts( self, nsolved, ninserted, nmerged, wc )
-        class(strategy3D_srch), intent(inout) :: self
-        integer,                intent(in)    :: nsolved, ninserted, nmerged
-        real,                   intent(in)    :: wc
-        self%view_nsolved     = nsolved
-        self%view_ninserted   = ninserted
-        self%view_nmerged     = nmerged
-        self%view_wc          = wc
-        self%view_extras_done = .true.
-    end subroutine set_view_extras_counts
-
-    subroutine get_view_extras_counts( self, done, nsolved, ninserted, nmerged, wc )
-        class(strategy3D_srch), intent(in)  :: self
-        logical,                intent(out) :: done
-        integer,                intent(out) :: nsolved, ninserted, nmerged
-        real,                   intent(out) :: wc
-        done      = self%view_extras_done
-        nsolved   = self%view_nsolved
-        ninserted = self%view_ninserted
-        nmerged   = self%view_nmerged
-        wc        = self%view_wc
-    end subroutine get_view_extras_counts
 
     !> Commit an already accepted joint result without changing its selected
     !! state or projection reference.
@@ -855,11 +826,6 @@ contains
         self%view_active      = .false.
         self%view             = view_solve()
         self%tilt_bound       = 0.
-        self%view_nsolved     = 0
-        self%view_ninserted   = 0
-        self%view_nmerged     = 0
-        self%view_wc          = 1.
-        self%view_extras_done = .false.
         if( allocated(self%smap) )then
             call self%smap%kill
             deallocate(self%smap)

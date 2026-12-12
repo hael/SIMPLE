@@ -545,8 +545,8 @@ contains
                                        '# standard deviations{6}', .false., 6.)
 
         call cont_view%set_param('cont_view', 'multi', 'Continuous polar view solver', &
-            &'Refine up to topk proposals per active state on polar sections in state or geometric neighborhood search. '//&
-            &'The coarse bank uses nspace directions (default 1000).(no|lm){no}', &
+            &'Solve one view per active state on polar sections, from a seed drawn among up to topk proposals of the '//&
+            &'state or geometric neighborhood search. The coarse bank uses nspace directions (default 1000).(no|lm){no}', &
             &'', .false., 'no', choices=ui_choices([character(len=2) :: 'no', 'lm']))
 
         call nspace%set_param(         'nspace',          'num',    'Number of projection directions', &

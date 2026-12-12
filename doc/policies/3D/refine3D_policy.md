@@ -1227,11 +1227,14 @@ still be checked when an actual backend is integrated.
 ### Continuous in-plane policy
 
 `inpl_cont` is internal since release 4 (2026-10-03), not a command-line key.
-It is `yes` everywhere except under `refine=cont`, which sets it to `no` (the
-Cartesian pass solves the in-plane angle itself); `no` is the historical
-alternating search: continuous shift optimization with the discrete in-plane
-angle callback. The convergence output keeps reporting the continuous in-plane
-runs. `yes` follows the **refine-only
+Its default is `no` since 2026-12-11 (maintainer's ruling: the continuous view
+solve of `cont_view` and the Cartesian pass solve the in-plane angle
+themselves); it was `yes` everywhere except under `refine=cont` before. `no`
+is the alternating search: continuous shift optimization with the discrete
+in-plane angle callback. No production path sets `yes` now; only testers do,
+and the rest of this section describes that route. The continuous view solve
+does not depend on the key. The convergence output reports the continuous
+in-plane runs when there were any. `yes` follows the **refine-only
 principle**: continuous refinement changes pose *precision*, never search
 *behavior*. Selection sees exactly what the legacy route sees -- candidate
 scoring, probability-table profiling, shift-seed estimation, and multi-peak
@@ -1337,7 +1340,9 @@ The downscaled particle cache is a 2D-only feature: `refine3D` rejects
 ### Continuous view refinement on polar sections (`cont_view`)
 
 Particle `refine3D refine=prob_neigh objfun=euclid` accepts `cont_view=lm` for any
-number of active states. The default is `no`. Existing commands that selected
+number of active states. The default is `no`; `solve3D` sets `lm` for its
+particle neighborhood stages (2026-12-11, solve3D policy). The solve does not
+need `inpl_cont`. Existing commands that selected
 `cont_view=lbfgsb` must select `cont_view=lm` to run this five-parameter search.
 The continuous search keeps a coarse bank of `nspace` directions per requested
 state (default 1,000). Each direction is its own subspace. An explicit
@@ -1346,33 +1351,41 @@ spacing. The solver also needs a padded B-spline reference for each state and ha
 
 - **Geometric seeds.** `prob_neigh_mode=geom` chooses up to `topk` nearest
   directions inside the incoming pose's cone, using the point group and the
-  particle's mirror cone when present. In each active state, every selected
-  direction starts at the incoming in-plane pose expressed about that cell,
-  with zero shift increment. When a local angular bound contains no grid
-  direction, its nearest direction seeds the solve in each state. A
+  particle's mirror cone when present. Each selected direction is a seed at
+  the incoming in-plane pose expressed about that cell, with zero shift
+  increment; the same seeds serve every active state. When a local angular bound contains no grid
+  direction, its nearest direction is the one seed. A
   particle-specific mirror cone keeps its strict cutoff.
 - **Image-scored seeds.** `prob_neigh_mode=state` scores the coarse bank and
-  uses the ordinary per-state neighborhood and shift search. Up to `topk`
-  of the best shift-refined entries in each active state seed the view solver.
-  With fixed shifts it uses the best image-scored entries directly.
-- **Continuous solves.** Each seed uses its state's reference for the particle's
+  uses the ordinary per-state neighborhood and shift search. The seeds of an
+  active state are up to `topk` of its best shift-refined entries; with fixed
+  shifts, its best image-scored entries.
+- **One solve per state.** One seed per active state is solved. It is a keyed
+  draw (`RND_FAM_ASSIGN`, the state as ordinal) among the state's seeds, from
+  the posterior of their table distances at `prob_beta * temperature`; the
+  geometric seeds carry no image score and are drawn uniformly. The draw
+  restarts the solve from a different direction between iterations. Until
+  2026-12-11 every seed was solved and solutions within the insertion cone
+  were merged into basins: 96 % of the extra solves of a beta-galactosidase
+  `solve3D` merged into the committed one, at three times the view pass. With
+  one solve that run fell from 370 to 283 s and streptavidin from 428 to
+  334 s, at the same or better resolution.
+- **Continuous solves.** The solve uses its state's reference for the particle's
   half. The solver varies two tilts, in-plane rotation and two shifts.
   Each tilt component is bounded by `2 sqrt(4 pi/nspace)` radians. A fixed
   shift (`trs=0`) stays fixed. Valid solutions are scored on the B-spline
   section, including a valid seed when the optimizer produces no improvement.
   The shift prior for every candidate is centred on the same stored particle shift.
-- **Draw and reconstruction.** Solutions within the insertion cone of one
-  another form basins by single linkage within each state. One particle-keyed
-  draw uses the summed basin masses across all active states at
-  `prob_beta * temperature`. The highest-scoring member of the drawn basin
-  supplies the particle's stored state, pose and sigma2 residual. `view_pose`
+- **Draw and reconstruction.** One particle-keyed draw over the states'
+  solutions at `prob_beta * temperature` selects the particle's stored state,
+  pose and sigma2 residual; with one state it is that state's solution. `view_pose`
   composes the solved tilt and in-plane rotation as matrices. The stored `proj`
   is the nearest grid direction. A subsequent search reads an off-grid pose
-  about its nearest cell using `euler_about_cell`. Weighted
-  insertion keeps this representative first and up to `topk - 1` eligible
-  extra basins of the same state. Their masses use the physical temperature
-  and sum to one after selection. A particle with no evaluated solution
-  keeps its incoming pose.
+  about its nearest cell using `euler_about_cell`. The pose enters the
+  reconstruction with the particle's whole weight: under `cont_view` no extra
+  pose is inserted, whatever `topk`: the table's pose count is 1, the matcher
+  opens no insertion cone and the log has no `POSES INSERTED` line. A
+  particle with no evaluated solution keeps its incoming pose.
 - **Workflows.** Particle `refine3D_states` maps `pose_policy=local` to
   `geom` and `global` to `state`. Particle `solve3D` forwards the solver
   on eligible neighborhood stages from stage 6. The `refine3D_local` sweep
@@ -1497,7 +1510,7 @@ the capture range for wrongly assigned orientations); `athres` and
 joint five-parameter Levenberg-Marquardt stage alone, about a third faster than
 a shift-only stage before it (the former `shift_then_joint` route, retired in
 `lm_optimizer.md`); repeated passes supply what one joint pass misses.
-`inpl_cont` is overridden to `no` (the in-plane angle is part of the solve).
+`inpl_cont` is `no` (the in-plane angle is part of the solve).
 
 Steps and stopping (`cartft_pose_opt` on `simple_lm_solver`). The engine owns
 the step control: the system scaled by (`rotation_scale` x3, 1, 1) and masked to
@@ -2225,8 +2238,7 @@ committed store is registered, in `projinfo`.
   its rounded in-plane cell and never perform a second global angle selection.
 - Keep probabilistic in-plane artifacts rounded and run durable fractional
   refinement only after final hard assignment.
-- Keep `inpl_cont` internal: no UI input, no command-line key, `no` only under
-  `refine=cont`.
+- Keep `inpl_cont` internal: no UI input, no command-line key, default `no`.
 - Keep state weights out of alignment and sampling: they enter only
   reconstruction, its mass bookkeeping and its population gates, and no
   refinement step recomputes or changes them.

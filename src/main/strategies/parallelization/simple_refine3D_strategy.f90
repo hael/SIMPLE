@@ -23,6 +23,8 @@ use simple_syslib,              only: get_peak_rss_bytes
 use simple_strategy3D_cont,     only: check_cont_seeds
 use simple_refine3D_startup,    only: refine3D_startup
 use simple_string_utils,        only: log_item
+use simple_gpu_traffic,         only: gpu_traffic
+use simple_projector_device,    only: projector_device
 implicit none
 
 public :: refine3D_strategy, refine3D_inmem_strategy, refine3D_distr_strategy
@@ -1029,9 +1031,63 @@ contains
         type(parameters), intent(inout) :: params
         type(cmdline),    intent(inout) :: cline
         type(builder),    intent(inout) :: build
+        class(projector_device), allocatable :: device
+        type(gpu_traffic),       target      :: traffic
         call set_bp_range3D(params, build, cline)
-        call materialize_reprojection_model_from_volumes(params, build, cline, cleanup_pftc=.true.)
+        call open_model_projector(params, traffic, device)
+        ! a device that was not made is an absent argument: the host's loop projects
+        call materialize_reprojection_model_from_volumes(params, build, cline, cleanup_pftc=.true., device=device)
+        call close_model_projector(traffic, device)
     end subroutine materialize_reprojection_model
+
+    !> The device that interpolates an iteration's polar model, made when the key mlx asks for the GPU and this node
+    !! has one; none on the CPU route, where no call of the GPU library is made. A required route that cannot be
+    !! had stops. traffic must live until close_model_projector.
+    subroutine open_model_projector( params, traffic, device )
+        use simple_compute_route,            only: compute_route, gpu_route_built
+        use simple_gpu_device,               only: gpu_device
+        use simple_projector_device,         only: PROJECTOR_DEVICE_TILE_BYTES
+        use simple_projector_device_factory, only: make_projector_device
+        type(parameters),                     intent(in)    :: params
+        type(gpu_traffic),       target,      intent(inout) :: traffic
+        class(projector_device), allocatable, intent(out)   :: device
+        character(len=:), allocatable :: message
+        type(compute_route) :: route
+        type(gpu_device)    :: gpu
+        integer             :: status
+        call traffic%new
+        call route%new(trim(params%mlx), gpu_route_built())
+        if( route%needs_look() )then
+            if( params%l_cart_refine )then
+                call route%no_gpu_form('a Cartesian pass''s model')
+            else
+                call gpu%new
+                ! the projection on the device is one custom kernel
+                call route%look(gpu%is_usable(), gpu%has_kernels(), .true., gpu%why_not())
+                if( route%on_gpu() )then
+                    call make_projector_device(KBWINSZ, KBALPHA, PROJECTOR_DEVICE_TILE_BYTES, gpu%largest_buffer_bytes(),&
+                        &traffic, device, status, message)
+                    if( status /= 0 ) call route%fall_back(message)
+                endif
+                call gpu%kill
+            endif
+        endif
+        if( route%refused() ) THROW_HARD(route%why())
+        write(logfhandle,'(A)') '>>> REPROJECTION COMPUTE ROUTE '//route%describe()
+        call route%kill
+    end subroutine open_model_projector
+
+    !> Logs what the model's device did and releases it and its memory on the GPU.
+    subroutine close_model_projector( traffic, device )
+        type(gpu_traffic),                    intent(inout) :: traffic
+        class(projector_device), allocatable, intent(inout) :: device
+        if( allocated(device) )then
+            write(logfhandle,'(A)') '>>> REPROJECTION DEVICE '//device%describe()
+            call device%kill
+            deallocate(device)
+        endif
+        call traffic%kill
+    end subroutine close_model_projector
 
     !> The distributed master's reprojection model on its own builder: the general toolbox is made at the first
     !! iteration (crop, directions and masks are fixed for one refine3D run), its volumes made again on later ones;
@@ -1044,6 +1100,8 @@ contains
         type(parameters),               intent(inout) :: params
         type(cmdline),                  intent(inout) :: cline
         type(builder),                  intent(inout) :: build
+        class(projector_device), allocatable :: device
+        type(gpu_traffic),       target      :: traffic
         type(cmdline) :: cline_ref
         cline_ref = cline
         call cline_ref%set('nthr', self%nthr_master)
@@ -1066,7 +1124,10 @@ contains
         if( params%l_nonuniform_lpset .and. params%l_lpset .and. cline_ref%defined('lp') )then
             call cline%set('lp', params%lp)
         endif
-        call materialize_reprojection_model_from_volumes(params, build, cline_ref, cleanup_pftc=.true.)
+        call open_model_projector(params, traffic, device)
+        ! a device that was not made is an absent argument: the host's loop projects
+        call materialize_reprojection_model_from_volumes(params, build, cline_ref, cleanup_pftc=.true., device=device)
+        call close_model_projector(traffic, device)
         call cline_ref%kill
     end subroutine materialize_reprojection_model_master
 
@@ -1803,9 +1864,10 @@ contains
             call sample_ptcls4prob3D(params, build, nptcls_smpl, pinds_smpl)
             call build%spproj%write_segment_inside(params%oritype)
             if( allocated(pinds_smpl) ) deallocate(pinds_smpl)
-            if( params%topk > 1 )then
+            if( params%topk > 1 .and. .not. params%l_cont_view )then
                 ! the weighted insertion's cone of the iteration, reported here: the parts open the same cone from
-                ! the same FSC files, bounded by the command line's limit, into logs the next schedule wipes
+                ! the same FSC files, bounded by the command line's limit, into logs the next schedule wipes; the
+                ! continuous view solve inserts one pose and opens none
                 lp_cone = 0.
                 if( cline%defined('lp') ) lp_cone = cline%get_rarg('lp')
                 insert_cone = insert_cone_from_fsc(params, lp_cone)

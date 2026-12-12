@@ -1096,8 +1096,8 @@ contains
         endif
         self%l_cont_followup = .false.
         if( self%l_cart_refine )then
-            ! a Cartesian pass refines the stored ptcl3D poses: the polar in-plane refinement is
-            ! part of its five-parameter solve (the internal inpl_cont=yes default is overridden)
+            ! a Cartesian pass refines the stored ptcl3D poses: the in-plane angle is part of its
+            ! five-parameter solve, so it never runs the polar joint in-plane refinement
             ! (children of a refine3D run, assembly and postprocessing on other segments, inherit
             ! refine with the command line; the matcher's strategy checks its segment as well)
             if( trim(self%prg%to_char()) == 'refine3D' .and. trim(self%oritype) /= 'ptcl3D' ) &

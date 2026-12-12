@@ -8,17 +8,21 @@ use, intrinsic :: iso_fortran_env, only: int64, real64
 implicit none
 
 public :: gpu_traffic
-public :: GPU_SENT_REFS, GPU_SENT_PTCLS, GPU_SENT_PAIRS, GPU_SENT_VARIATES, GPU_FETCHED_DENSE, GPU_FETCHED_JOINT_INPL_SCREEN
+public :: GPU_SENT_REFS, GPU_SENT_PTCLS, GPU_SENT_PAIRS, GPU_SENT_VARIATES, GPU_SENT_VOLUMES
+public :: GPU_FETCHED_DENSE, GPU_FETCHED_JOINT_INPL_SCREEN, GPU_FETCHED_BANKS
 public :: GPU_START_LOOK, GPU_START_DEVICE, GPU_START_REFS
 private
 
-! what is sent: reference terms, particle terms, candidate pairs, variates; what is fetched: dense and joint in-plane screen results
-integer,          parameter :: GPU_SENT_REFS = 1, GPU_SENT_PTCLS = 2, GPU_SENT_PAIRS = 3, GPU_SENT_VARIATES = 4, NSENT = 4
-integer,          parameter :: GPU_FETCHED_DENSE = 1, GPU_FETCHED_JOINT_INPL_SCREEN = 2, NFETCHED = 2
+! what is sent: reference terms, particle terms, candidate pairs, variates, the volumes a projection reads; what is
+! fetched: dense and joint in-plane screen results, the banks a projection makes
+integer,          parameter :: GPU_SENT_REFS = 1, GPU_SENT_PTCLS = 2, GPU_SENT_PAIRS = 3, GPU_SENT_VARIATES = 4
+integer,          parameter :: GPU_SENT_VOLUMES = 5, NSENT = 5
+integer,          parameter :: GPU_FETCHED_DENSE = 1, GPU_FETCHED_JOINT_INPL_SCREEN = 2, GPU_FETCHED_BANKS = 3, NFETCHED = 3
 ! a part's start-up on the GPU: the look at the node, the device's construction, the references' load
 integer,          parameter :: GPU_START_LOOK = 1, GPU_START_DEVICE = 2, GPU_START_REFS = 3, NSTART = 3
-character(len=*), parameter :: SENT_NAMES(NSENT)       = [character(len=15) :: 'reference terms', 'particle terms', 'candidate pairs', 'variates']
-character(len=*), parameter :: FETCHED_NAMES(NFETCHED) = [character(len=20) :: 'dense results', 'joint screen results']
+character(len=*), parameter :: SENT_NAMES(NSENT)       = [character(len=15) :: 'reference terms', 'particle terms', 'candidate pairs', 'variates',&
+    &'volumes']
+character(len=*), parameter :: FETCHED_NAMES(NFETCHED) = [character(len=20) :: 'dense results', 'joint screen results', 'projected banks']
 character(len=*), parameter :: START_NAMES(NSTART)     = [character(len=15) :: 'look at the GPU', 'device', 'references']
 
 type :: gpu_traffic

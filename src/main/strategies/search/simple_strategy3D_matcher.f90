@@ -91,17 +91,11 @@ contains
         integer,                   allocatable :: batches(:,:), cnt_greedy(:), cnt_all(:), pinds(:)
         real,                      allocatable :: incr_shifts(:,:)
         ! the committed poses' view solves (cont_view): a valid solve's point gives the sigma2 residual on its own section;
-        ! the extras' outcome per particle (topk > 1) for the bench and the readout
         type(view_solve),  allocatable         :: view_sol(:)
-        integer,           allocatable         :: view_nsolved(:), view_nins(:), view_nmerged(:)
-        real,              allocatable         :: view_wc(:)
-        logical,           allocatable         :: view_counted(:)
         integer,           allocatable         :: disk_njoint_b(:) !< per particle of the batch: continuous solves the disk demoted
         type(cartft_calc), allocatable, target :: cftc_view        !< the B-spline references of the view refinement (cont_view)
-        integer(int64)      :: view_counts(6) !< view solves, sections cut, cost evaluations, extras solved, inserted, merged
-        integer             :: view_nptcls_ins
+        integer(int64)      :: view_counts(3) !< view solves, sections cut, cost evaluations
         integer(int64)      :: disk_njoint
-        real(dp)            :: view_wc_sum
         type(ori)           :: orientation
         type(refine3D_ctrl) :: ctrl
         real                :: frac_greedy
@@ -254,20 +248,15 @@ contains
         allocate(cont_work(nthr_team), ts_thr(nthr_team))
         ts_thr      = 0._dp
         wall_search = 0._dp
-        if( trim(p_ptr%inpl_cont) == 'yes' )then
+        if( .not. p_ptr%l_cart_refine )then
             call b_ptr%spproj_field%set_all2single('cont_inpl_attempted', 0.)
             call b_ptr%spproj_field%set_all2single('cont_inpl_improved',  0.)
         endif
         allocate(incr_shifts(2,batchsz_max), source=0.0)
         allocate(view_sol(batchsz_max))
-        allocate(view_nsolved(batchsz_max), view_nins(batchsz_max), view_nmerged(batchsz_max), source=0)
-        allocate(view_wc(batchsz_max), source=1.)
-        allocate(view_counted(batchsz_max), source=.false.)
         allocate(disk_njoint_b(batchsz_max), source=0)
         disk_njoint     = 0_int64
         view_counts     = 0_int64
-        view_nptcls_ins = 0
-        view_wc_sum     = 0.d0
         call reads%new(p_ptr)
         call reads%expect(pinds(1:nptcls2update))
         ! the share read once into the particle buffer, for the batches and the reconstruction below; a cropped
@@ -332,15 +321,6 @@ contains
             enddo
             !$omp end parallel do
             disk_njoint = disk_njoint + int(sum(disk_njoint_b(1:batchsz)),int64)
-            ! the extras' outcome under cont_view, summed over the batch for the bench and the readout
-            do iptcl_batch = 1,batchsz
-                if( .not. view_counted(iptcl_batch) ) cycle
-                view_nptcls_ins = view_nptcls_ins + 1
-                view_counts(4)  = view_counts(4) + int(view_nsolved(iptcl_batch),int64)
-                view_counts(5)  = view_counts(5) + int(view_nins(iptcl_batch),int64)
-                view_counts(6)  = view_counts(6) + int(view_nmerged(iptcl_batch),int64)
-                view_wc_sum     = view_wc_sum + real(view_wc(iptcl_batch),dp)
-            enddo
             wall_search = wall_search + (omp_get_wtime() - t_region)
             if( ctrl%do_bench ) rt_align = rt_align + toc(t_align)
         enddo
@@ -349,9 +329,6 @@ contains
             call cont_work_sum%add(cont_work(ithr))
         enddo
         if( ctrl%do_pipeline )then
-            ! the extras' outcome after the view solves (cont_view) goes into the record the table writes or reports
-            if( p_ptr%l_cont_view ) call eulprob_obj_part%set_view_readout(view_nptcls_ins, int(view_counts(5)), &
-                &int(view_counts(6)), view_wc_sum)
             call eulprob_obj_part%set_disk_readout(disk_njoint)
             call eulprob_obj_part%close_assignment
             if( present(readout) ) readout = eulprob_obj_part%get_readout()
@@ -493,11 +470,6 @@ contains
                     write(fnr,'(a,f0.3)') 'match3D view improved solve fraction: ', real(fill_prof%view_improved,dp)/real(view_counts(1),dp)
                     write(fnr,'(a,f0.3)') 'match3D view sections per solve     : ', real(view_counts(2),dp)/real(view_counts(1),dp)
                     write(fnr,'(a,f0.3)') 'match3D view evaluations per solve  : ', real(view_counts(3),dp)/real(view_counts(1),dp)
-                endif
-                if( p_ptr%topk > 1 )then
-                    write(fnr,'(a,i0)') 'match3D view extras solved          : ', view_counts(4)
-                    write(fnr,'(a,i0)') 'match3D view extra basins inserted  : ', view_counts(5)
-                    write(fnr,'(a,i0)') 'match3D view extras merged          : ', view_counts(6)
                 endif
             endif
             write(fnr,'(a)') ''
@@ -698,7 +670,7 @@ contains
                 endif
             endif
             call eulprob_obj_part%set_model_from_field
-            if( p_ptr%topk > 1 ) call eulprob_obj_part%set_insert_cone(insert_cone_from_fsc(p_ptr, lp_cone, l_report=.not. p_ptr%l_distr_worker))
+            if( p_ptr%topk > 1 .and. .not. p_ptr%l_cont_view ) call eulprob_obj_part%set_insert_cone(insert_cone_from_fsc(p_ptr, lp_cone, l_report=.not. p_ptr%l_distr_worker))
             call eulprob_obj_part%open_assignment(nglob=neff_nglob, rank0=neff_rank0)
             if( pipeline_bytes > pipeline_budget )then
                 write(logfhandle,'(A,I0,A,I0,A)') 'WARNING: the alignment context (', pipeline_bytes, &
@@ -716,7 +688,7 @@ contains
                 t_assign    = tic()
             endif
             call eulprob_obj_part%assign_batch(batch_start, batch_end)
-            if( p_ptr%topk > 1 ) call extra_poses%setup_range(eulprob_obj_part%insert_tab, pinds, batch_start, batch_end)
+            if( p_ptr%topk > 1 .and. .not. p_ptr%l_cont_view ) call extra_poses%setup_range(eulprob_obj_part%insert_tab, pinds, batch_start, batch_end)
             if( ctrl%do_bench ) rt_assign = rt_assign + toc(t_assign)
         end subroutine pipeline_batch
 
@@ -782,9 +754,8 @@ contains
                 ! update needs (the shift the polar search object records as its previous shift)
                 shift_before = b_ptr%spproj_field%get_2Dshift(iptcl)
                 call strategy3Dsrch(iptcl_batch)%ptr%srch(b_ptr%spproj_field, ithr)
-                ! the committed pose's view solve (cont_view): its point for the sigma2 residual; the extras' outcome
+                ! the committed pose's view solve (cont_view): its point for the sigma2 residual
                 view_sol(iptcl_batch)     = view_solve()
-                view_counted(iptcl_batch) = .false.
                 select type( prob_srch => strategy3Dsrch(iptcl_batch)%ptr )
                     type is( strategy3D_prob )
                         disk_njoint_b(iptcl_batch) = prob_srch%s%get_disk_rejects()
@@ -793,8 +764,6 @@ contains
                     select type( prob_srch => strategy3Dsrch(iptcl_batch)%ptr )
                         type is( strategy3D_prob )
                             call prob_srch%s%get_view_solution(view_sol(iptcl_batch))
-                            call prob_srch%s%get_view_extras_counts(view_counted(iptcl_batch), view_nsolved(iptcl_batch), &
-                                &view_nins(iptcl_batch), view_nmerged(iptcl_batch), view_wc(iptcl_batch))
                     end select
                 endif
                 ! cont_inpl_attempted/_improved are written by the search object that ran the

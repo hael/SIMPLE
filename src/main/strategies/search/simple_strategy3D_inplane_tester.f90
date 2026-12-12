@@ -1,8 +1,8 @@
 !@descr: unit tests for the continuous in-plane state of the refine3D search (simple_strategy3D_srch, _alloc, _utils)
 ! The search-state contract behind inpl_cont: the grid seed of a continuous candidate, candidate
 ! storage with and without the continuous arrays, the joint and discrete-seed routes, the invalid
-! joint-evaluation predicate, resolve_inplane_e3, the inpl_cont policy (internal, default yes, no
-! under refine=cont, never a command-line key) and the stored shift as the search's previous
+! joint-evaluation predicate, resolve_inplane_e3, the inpl_cont policy (internal, default no,
+! never a command-line key) and the stored shift as the search's previous
 ! shift (N10; a small phantom written to the run directory and removed).
 module simple_strategy3D_inplane_tester
 use simple_core_module_api,         only: sp, dp, PI, DPI
@@ -332,14 +332,14 @@ contains
             &'the first grid angle maps to e3 = 0 in continuous mode')
     end subroutine test_resolve_inplane_e3
 
-    !> inpl_cont: internal, default yes (refine=cont turns it off), not a command-line key
+    !> inpl_cont: internal, default no, not a command-line key
     !! since release 4, so no refine program exposes it; pose_cont is stripped from a
     !! child command line as a matcher-only option
     subroutine test_inpl_cont_policy()
         type(cmdline)    :: cline, child_cline
         type(parameters) :: defaults
         write(*,'(A)') 'test_inpl_cont_policy'
-        call assert_char('yes', trim(defaults%inpl_cont), 'inpl_cont defaults to yes')
+        call assert_char('no', trim(defaults%inpl_cont), 'inpl_cont defaults to no')
         call make_ui
         call assert_false(has_search_input('refine3D',        'inpl_cont'), 'refine3D does not expose inpl_cont')
         call assert_false(has_search_input('refine3D_auto',   'inpl_cont'), 'refine3D_auto does not expose inpl_cont')
@@ -356,7 +356,7 @@ contains
         call cline%kill
     end subroutine test_inpl_cont_policy
 
-    !> the phase derivation: refine=cont turns inpl_cont off and is a Cartesian pass, the follow-up
+    !> the phase derivation: refine=cont runs with inpl_cont off and is a Cartesian pass, the follow-up
     !! with pose_cont=yes; a discrete mode keeps the internal default
     subroutine test_inpl_cont_derivation()
         class(parameters), allocatable :: params
@@ -383,7 +383,7 @@ contains
         call cline%set('refine', 'shc')
         allocate(params)
         call params%new(cline)
-        call assert_char('yes', trim(params%inpl_cont), 'a discrete mode keeps inpl_cont=yes')
+        call assert_char('no', trim(params%inpl_cont), 'a discrete mode keeps inpl_cont=no')
         call assert_false(params%l_cart_refine .or. params%l_cont_followup, 'a discrete mode is not a Cartesian pass')
         deallocate(params)
         call cline%kill
@@ -651,6 +651,8 @@ contains
             ! the switch as parameters derive it on the route (the tester's command line names no program)
             p%cont_view   = mode
             p%l_cont_view = trim(mode) /= 'no'
+            ! the arm without the view solve refines the committed pose by the joint in-plane solve
+            if( .not. p%l_cont_view ) p%inpl_cont = 'yes'
             call prep_strategy3D(p, b)
             spec%iptcl     = 1
             spec%iptcl_map = 1
@@ -848,6 +850,8 @@ contains
         if( present(mskdiam) )  call cline%set('mskdiam',  mskdiam)
         call cline%check
         call b%init_params_and_build_strategy3D_tbox(cline, p)
+        ! the fixture's search runs the joint in-plane refinement of the committed pose
+        p%inpl_cont = 'yes'
         call set_bp_range3D(p, b, cline)
         call b%pftc%new(p, p%nspace, [1,1], p%kfromto)
         call b%spproj_field%set_euler(1, [31., 57., 113.])

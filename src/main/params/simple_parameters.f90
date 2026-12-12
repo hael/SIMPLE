@@ -288,7 +288,7 @@ type :: parameters
     character(len=STDLEN)          :: mcconvention     = 'simple'    !< which frame of reference convention to use for motion correction(simple|unblur|relion){simple}
     character(len=STDLEN)          :: multi_moldiams   = ''          !< list of molecular diameters to be used for multiple gaussian pick
     character(len=7)               :: objfun           = 'euclid'    !< objective function(euclid|cc){euclid}
-    character(len=3)               :: inpl_cont        = 'yes'       !< joint continuous in-plane refinement; internal, not a command-line key (no only under refine=cont)
+    character(len=3)               :: inpl_cont        = 'no'        !< joint continuous in-plane refinement of the committed pose; internal, not a command-line key
     character(len=4)               :: pose_cont        = 'no'        !< continuous Cartesian pose refinement(no|yes){no}
     character(len=STDLEN)          :: oritype          = 'ptcl3D'    !< SIMPLE project orientation type(stk|ptcl2D|cls2D|cls3D|ptcl3D)
     character(len=STDLEN)          :: m_estimator      = 'no'        !< reconstruction M-estimator: flex weighs particles by the project's state weight set(no|flex){no}

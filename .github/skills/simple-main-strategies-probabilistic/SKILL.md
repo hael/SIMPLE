@@ -49,7 +49,9 @@ Silent ones first.
 - `topk > 1`: the matcher sets the insertion cone from the states' FSC files (`insert_cone_from_fsc`; a state without
   one gets no cone; the master, not the parts, reports it); `open_assignment` stops without the direction space; the
   extras go per batch into `prob_insert_poses` (`setup_range`), resolved by `strategy3D_prob` and inserted by the
-  partial reconstruction.
+  partial reconstruction. Not under `cont_view`: there each active state gets one view solve from a keyed draw among
+  its up to `topk` seeds (`RND_FAM_ASSIGN`, the state as ordinal; `draw_state_view_seeds`), one draw across the
+  states' solutions commits a pose at weight 1, and no cone or extras are set up (`assign_batch_views`).
 - 3D has no in-plane insertion since 2026-11-17 (removed by the maintainer; `refine3D_policy.md`): each pose enters
   at its own angle with the table's weight. 2D keeps it (`strategy2D_prob%insert_inplane`).
 - The draw's and the quadrature's weights come from `posterior_weights` through `exp_neg_array`

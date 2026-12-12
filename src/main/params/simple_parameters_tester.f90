@@ -176,7 +176,7 @@ contains
         call cline%set('trs', 3.)
         call params%new(cline, silent=.true.)
         call assert_true(params%l_doshift, 'translation-only refinement searches shifts')
-        call assert_char('yes', trim(params%inpl_cont), 'translation-only refinement uses the joint objective')
+        call assert_char('no', trim(params%inpl_cont), 'translation-only refinement keeps the internal in-plane default')
         call cline%set('trs', 0.)
         call child%start(name=string('SHIFT_ONLY_ZERO_BOUND'), cline=cline)
         call child%await_final_status()

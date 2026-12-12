@@ -904,11 +904,13 @@ contains
         integer                :: nstates_in_project, last_stage, pose_init_iter
         logical                :: l_cavg_ini_ext, l_vol_ini_ext, l_user_nstages, l_user_lpstop, l_run_final_rec
         logical                :: l_state_continue
+        logical                :: l_cont_view_default !< cont_view was not given: the run takes the default
+        logical                :: l_view_stage        !< the run has a state or geom neighborhood stage
         logical                :: l_force_full_sampling
-        logical                :: l_sticky_prev !< the previous stage refined a sticky subset (release_sticky_subset)
-        logical                :: l_starts      !< stage 1 runs from several random starts (nstarts > 1)
-        logical                :: l_no2D        !< the project carries no usable 2D solution (no classes, class averages or class FRCs): balance=none only
-        logical                :: l_virgin2D    !< ptcl2D never searched: no 2D shifts to transfer
+        logical                :: l_sticky_prev       !< the previous stage refined a sticky subset (release_sticky_subset)
+        logical                :: l_starts            !< stage 1 runs from several random starts (nstarts > 1)
+        logical                :: l_no2D              !< the project carries no usable 2D solution (no classes, class averages or class FRCs): balance=none only
+        logical                :: l_virgin2D          !< ptcl2D never searched: no 2D shifts to transfer
         type(string)           :: frcs_probe
         integer                :: nthr_view
         integer                :: automsk_last_stage
@@ -960,6 +962,9 @@ contains
                 endif
             endif
         endif
+        ! the continuous view solve is the search of the particle neighborhood stages
+        l_cont_view_default = .not. cline%defined('cont_view')
+        if( .not. cline%defined('cont_view') ) call cline%set('cont_view', 'lm')
         cline_entry = cline
         l_addon = cline%defined('addon_manifest')
         l_cohort_chain_seeded = .false.
@@ -1010,7 +1015,25 @@ contains
             if( .not. l_user_nstages ) call cline%set('nstages', solve3D_independent_nstages_default())
             if( .not. l_user_lpstop  ) call cline%set('lpstop',  solve3D_independent_lpstop_default())
         endif
-        if( cline%defined('cont_view') .and. cline%defined('nstages') )then
+        ! the default yields to a run without a state or geom neighborhood stage; the add-on follows its manifest
+        if( l_cont_view_default )then
+            l_view_stage = .not. l_addon
+            if( cline%defined('nstages') )then
+                if( cline%get_iarg('nstages') < PROB_NEIGH_REFINE_STAGE ) l_view_stage = .false.
+            endif
+            if( cline%defined('refine') )then
+                if( cline%get_carg('refine') /= 'prob_neigh' ) l_view_stage = .false.
+            endif
+            if( cline%defined('prob_neigh_mode') )then
+                if( cline%get_carg('prob_neigh_mode') /= 'state' .and. cline%get_carg('prob_neigh_mode') /= 'geom' ) &
+                    &l_view_stage = .false.
+            endif
+            if( .not. l_view_stage )then
+                call cline%set('cont_view', 'no')
+                call cline_entry%set('cont_view', 'no') ! the manifest records what the run did
+            endif
+        endif
+        if( cline%defined('nstages') )then
             if( cline%get_carg('cont_view') /= 'no' .and. cline%get_iarg('nstages') < PROB_NEIGH_REFINE_STAGE ) &
                 &THROW_HARD('solve3D cont_view needs a particle neighborhood stage: set nstages >= '//int2str(PROB_NEIGH_REFINE_STAGE))
         endif

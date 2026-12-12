@@ -12,15 +12,18 @@ contains
 
     !> Fully fused oversampled projection of one state's full reference bank.
     !> refs_state is indexed (irot, k_local, iproj) where k_local = k-kfromto(1)+1.
-    subroutine fproject_polar_batch_opt( vol_pad, eulspace, nspace, pftc, refs_state, mirr_proj )
-        use simple_kbinterpol,   only: apod_fast_device
-        use simple_polarft_calc, only: polarft_calc
-        class(projector),    intent(in)    :: vol_pad
-        class(oris),         intent(in)    :: eulspace
-        integer,             intent(in)    :: nspace
-        class(polarft_calc), intent(inout) :: pftc
-        complex(sp),         intent(inout) :: refs_state(:,:,:)
-        logical,             intent(in)    :: mirr_proj
+    !> A device, when handed one, interpolates in place of the host's loop; a failure of it stops.
+    subroutine fproject_polar_batch_opt( vol_pad, eulspace, nspace, pftc, refs_state, mirr_proj, device )
+        use simple_kbinterpol,       only: apod_fast_device
+        use simple_polarft_calc,     only: polarft_calc
+        use simple_projector_device, only: projector_device
+        class(projector),                  intent(in)    :: vol_pad
+        class(oris),                       intent(in)    :: eulspace
+        integer,                           intent(in)    :: nspace
+        class(polarft_calc),               intent(inout) :: pftc
+        complex(sp),                       intent(inout) :: refs_state(:,:,:)
+        logical,                           intent(in)    :: mirr_proj
+        class(projector_device), optional, intent(inout) :: device
         integer, parameter   :: PAD_FAC         = OSMPL_PAD_FAC
         real,    parameter   :: PAD_FAC_SCALING = real(PAD_FAC**3)
         real,    allocatable :: rotmats(:,:,:),hkcoords(:,:,:), tmp(:,:)
@@ -29,7 +32,8 @@ contains
         type(kbinterpol) :: kb
         real             :: rotmat(3,3)
         integer          :: clb(3), cub(3), cdim(3), kfromto(2)
-        integer          :: kfrom, kto, iproj, pftsz, noris, iwinsz, wdim, nk, nproj
+        integer          :: kfrom, kto, iproj, pftsz, noris, iwinsz, wdim, nk, nproj, device_status
+        character(len=:), allocatable :: device_message
         ! Dimensions and boundaries
         pftsz   = pftc%get_pftsz()
         kfromto = pftc%get_kfromto()
@@ -73,7 +77,13 @@ contains
         cub  = ubound(vol_pad%cmat_exp)
         cdim = cub - clb + 1
         ! Interpolation kernel
-        call fproject_polar_batch_opt_kernel(vol_pad%cmat_exp, refs_state)
+        if( present(device) )then
+            call device%project(clb, cub, vol_pad%cmat_exp, kb%get_winsz(), kb%get_alpha(), pftsz, nk, hkcoords, nproj, rotmats,&
+                &refs_state, device_status, device_message)
+            if( device_status /= 0 ) THROW_HARD('the projector''s device failed: '//device_message)
+        else
+            call fproject_polar_batch_opt_kernel(vol_pad%cmat_exp, refs_state)
+        endif
         if( mirr_proj ) call pftc%mirror_ref_bank(refs_state, partners, frame_angles)
         ! cleanup
         deallocate(rotmats, hkcoords)

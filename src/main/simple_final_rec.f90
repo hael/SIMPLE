@@ -352,6 +352,8 @@ contains
         endif
         if( cline_refine%defined('bfac') ) call child_cline%set('bfac',cline_refine%get_rarg('bfac'))
         if( cline_refine%defined('mirr') ) call child_cline%set('mirr',cline_refine%get_carg('mirr'))
+        ! the final's PCG master takes the compute route of the refinement it continues from
+        if( cline_refine%defined('mlx') ) call child_cline%set('mlx', cline_refine%get_carg('mlx'))
         if( cline_refine%defined('mskfile') ) call child_cline%set('mskfile',cline_refine%get_carg('mskfile'))
         if( .not. l_postprocess .or. params%postprocess == 'no' )then
             call child_cline%set('postprocess', 'no')

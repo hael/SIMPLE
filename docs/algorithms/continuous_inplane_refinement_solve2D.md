@@ -62,7 +62,10 @@ derivative $\bigl(N^{\prime}-ND^{\prime}/(2D)\bigr)/\sqrt{DC}$.
 
 ## Algorithm
 
-With `inpl_cont=yes`, the search runs unchanged until a class (or state and
+The refinement is off by default (`inpl_cont=no`, an internal setting no
+command line changes): the searches commit grid angles, and the late stages
+of [solve3D](solve3d.md) fit the in-plane angle in their continuous view
+solve. With `inpl_cont=yes`, the search runs unchanged until a class (or state and
 direction) and an integer rotation index have been committed. Then one
 bounded joint solve refines the pose:
 

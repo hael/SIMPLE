@@ -14,7 +14,7 @@ use simple_eul_prob_tab_neigh,     only: eul_prob_tab_neigh
 use simple_eul_prob_tab_utils,     only: record_seed_shift, cone_view_dist, cone_cell_radii, cone_reachable_cells, &
     &sample_bounded_dists, sample_power_dists, prob_candidate, prob_dense_entry, prob_refined_entry, &
     &posterior_temperature, posterior_row_stats, draw_posterior_row, top_posterior_extras, prob_beta_at, prob_neff_readout, &
-    &prob_insert_table, prob_insert_poses, prob_insert_pose, prob_insert_cone, merge_view_basins, draw_view_basins, &
+    &prob_insert_table, prob_insert_poses, prob_insert_pose, prob_insert_cone, &
     &PROB_NEFF_MIN_ROWS, map_prior_weight, insert_pose_loss, update_joint_inpl_screen_best, start_shift_state, &
     &prob_readout, write_prob_readout, read_prob_readout, add_prob_readout, inpl_quadrature, inpl_view_weights, &
     &PROB_READOUT_3D_DENSE, PROB_READOUT_2D_DENSE, report_prob_readout, prob_row_marginal, prob_row_record, prob_row_file, &
@@ -78,8 +78,6 @@ contains
         call test_start_shift_state()
         write(*,'(A)') 'test_insert_cone'
         call test_insert_cone()
-        call test_merge_view_basins()
-        call test_view_draw_law()
         write(*,'(A)') 'test_insert_table'
         call test_insert_table()
         write(*,'(A)') 'test_insert_extras_multistate'
@@ -2066,155 +2064,6 @@ contains
     !! in psi, yet half a turn apart as rotations, so not within; with the second's in-plane angle a half-turn away
     !! they are 2 degrees apart as rotations, so within. Modulo C4, equatorial azimuths 1 and 89 degrees are 2
     !! degrees apart and pass a 3-degree cone that C1 rejects
-    subroutine test_merge_view_basins()
-        type(prob_insert_cone) :: cone
-        type(oris)             :: eul
-        type(sym)              :: se
-        real                   :: rmats(3,3,0:3), shifts(2,0:3), scores(0:3), w(0:3), temp, wexp
-        integer                :: basin(0:3), nbasins
-        logical                :: valid(0:3), best(0:3)
-        write(*,'(A)') 'test_merge_view_basins'
-        call se%new('c1')
-        call eul%new(2, is_ptcl=.false.)
-        call eul%set_euler(1, [10., 60., 0.])
-        call eul%set_euler(2, [10., 90., 0.])
-        ! 11.46 degrees at equal shifts
-        call cone%new([10.,10.], 100., 1.)
-        call cone%set_space(eul, se, 36)
-        ! pose 0 the committed one; 1 and 2 eight degrees apart in a chain (2 is 16 from 0: single linkage); 3 far
-        rmats(:,:,0) = euler2m([10., 60., 20.])
-        rmats(:,:,1) = euler2m([10., 68., 20.])
-        rmats(:,:,2) = euler2m([10., 76., 20.])
-        rmats(:,:,3) = euler2m([10., 90., 20.])
-        shifts = 0.
-        temp   = 1.
-        scores = exp(-[1.0, 0.5, 2.0, 1.5])
-        valid  = .true.
-        ! zero extras still require one basin, numbered 1, for pose 0
-        call merge_view_basins(cone, [1], temp, 0, rmats(:,:,0:0), shifts(:,0:0), scores(0:0), valid(0:0), 0.01, &
-            &basin(0:0), nbasins, w(0:0), best(0:0))
-        call assert_int(1, nbasins, 'merge: a committed pose without extras forms one basin')
-        call assert_true(basin(0) == 1 .and. best(0), 'merge: the lone committed pose is its basin''s best')
-        call assert_real(1., w(0), 1.e-5, 'merge: the lone committed pose carries unit weight')
-        call merge_view_basins(cone, [1,1,1,1], temp, 3, rmats, shifts, scores, valid, 0.01, basin, nbasins, w, best)
-        call assert_int(2, nbasins, 'merge: the chained poses are one basin, the far one another')
-        call assert_true(basin(0) == 1 .and. basin(1) == 1 .and. basin(2) == 1 .and. basin(3) == 2, 'merge: the basins, the committed first')
-        call assert_true(best(1) .and. .not. best(0) .and. .not. best(2) .and. best(3), 'merge: each basin''s best member, an extra beating the committed pose')
-        call assert_real(1., w(1) + w(3), 1.e-5, 'merge: the basin weights sum to one')
-        call assert_true(w(0) == 0. .and. w(2) == 0., 'merge: only the best member carries its basin''s weight')
-        wexp = real((exp(-1.d0) + exp(-0.5d0) + exp(-2.d0)) / (exp(-1.d0) + exp(-0.5d0) + exp(-2.d0) + exp(-1.5d0)))
-        call assert_real(wexp, w(1), 1.e-5, 'merge: the members'' posterior weights add')
-        ! a far basin below the minimum share is dropped and the committed basin takes all the weight
-        scores(3) = exp(-8.)
-        call merge_view_basins(cone, [1,1,1,1], temp, 3, rmats, shifts, scores, valid, 0.01, basin, nbasins, w, best)
-        call assert_int(1, nbasins, 'merge: a basin below the minimum share is dropped')
-        call assert_true(basin(3) == 0 .and. w(1) == 1., 'merge: the committed basin takes all the weight')
-        ! an invalid extra is left out, which breaks the chain
-        scores(3) = exp(-1.5)
-        valid(1)  = .false.
-        call merge_view_basins(cone, [1,1,1,1], temp, 3, rmats, shifts, scores, valid, 0.01, basin, nbasins, w, best)
-        call assert_true(basin(1) == 0 .and. nbasins == 3 .and. best(0) .and. best(2) .and. best(3), 'merge: an invalid extra is left out')
-        ! without a valid committed pose there is no basin
-        valid(0) = .false.
-        call merge_view_basins(cone, [1,1,1,1], temp, 3, rmats, shifts, scores, valid, 0.01, basin, nbasins, w, best)
-        call assert_int(0, nbasins, 'merge: without a valid committed pose there is no basin')
-        ! every pose can form a distinct basin: four poses need basin indices 1..4
-        valid = .true.
-        scores = exp(-1.)
-        shifts(1,:) = [0., 20., 40., 60.]
-        call merge_view_basins(cone, [1,1,1,1], temp, 3, rmats, shifts, scores, valid, 0.01, basin, nbasins, w, best)
-        call assert_int(4, nbasins, 'merge: four separated poses form four basins')
-        call assert_true(all(basin == [1,2,3,4]) .and. all(best), 'merge: every separated pose is its basin''s best')
-        call assert_true(all(abs(w - 0.25) < 1.e-5), 'merge: equally scored separated poses carry equal posterior shares')
-        ! Identical poses merge within each state. At T=2 the four masses are 1, 1, 1/4, 1/4.
-        shifts = 0.
-        rmats(:,:,1:3) = spread(rmats(:,:,0),3,3)
-        scores = [1.,1.,0.5,0.5]
-        call merge_view_basins(cone, [1,1,2,2], 2., 3, rmats, shifts, scores, valid, 0., basin, nbasins, w, best)
-        call assert_true(nbasins == 2 .and. all(basin == [1,1,2,2]), 'coincident poses in distinct states stay separate')
-        call assert_real(0.8, w(0), 1.e-6, 'state 1 has four fifths of the global tempered mass')
-        call assert_real(0.2, w(2), 1.e-6, 'state 2 has one fifth of the global tempered mass')
-        call cone%kill
-        call eul%kill
-    end subroutine test_merge_view_basins
-
-    !> Independent six-basin oracle. The first basin has two members and its best member is second.
-    subroutine test_view_draw_law()
-        integer, parameter :: N = 4000, ST(7) = [1,1,1,2,2,3,3], REP(6) = [2,3,4,5,6,7], GROUP(6) = [1,1,2,2,3,3]
-        real,    parameter :: S(7) = [.5,.9,.7,.35,.6,.25,.18], T = 1., BETA = 2.
-        type(prob_insert_cone) :: cone
-        type(oris)             :: bank
-        type(sym)              :: symm
-        type(rnd_key)          :: key
-        real                   :: r(3,3,7), sh(2,7), w(7), losses(7), expected(6), physical(6), bad(6), state_p, wrong_p
-        real(dp)               :: u
-        integer                :: kept(7), nk, nelig, nb, j, i, k, ib, is, truth, counts(6), nonmode
-        logical                :: hit, valid, rejected
-        call symm%new('c1')
-        call bank%new(1,is_ptcl=.false.)
-        call bank%set_euler(1,[0.,0.,0.])
-        call cone%new([1.,1.,1.],100.,1.)
-        call cone%set_space(bank,symm,36)
-        do j=1,7
-            r(:,:,j) = euler2m([0.,0.,0.])
-            sh(:,j) = [real(5*max(0,j-2)),0.]
-        enddo
-        physical = [S(1)+S(2), S(3:7)]
-        expected = [S(1)**2+S(2)**2, S(3:7)**2]
-        bad = expected
-        do is=1,3
-            where( GROUP == is ) bad = bad / maxval(S,mask=ST==is)**2
-        enddo
-        expected = expected / sum(expected)
-        bad = bad / sum(bad)
-        counts = 0
-        nonmode = 0
-        valid = .true.
-        key%seed = 20261130_int64
-        key%family = RND_FAM_ASSIGN
-        do i=1,N
-            key%ordinal = i
-            u = rnd_keyed(key)
-            call draw_view_basins(cone, ST, r, sh, S, T, BETA, u, 3, 0.01, .true., kept, w, nk, nelig, nb, hit, losses)
-            truth = 1
-            do while( truth < 6 )
-                if( u < sum(expected(1:truth)) ) exit
-                truth = truth + 1
-            enddo
-            valid = valid .and. nb == 6 .and. nk == 2 .and. kept(1) == REP(truth)
-            ib = findloc(REP,kept(1),dim=1)
-            if( ib == 0 ) cycle
-            counts(ib) = counts(ib) + 1
-            is = GROUP(ib)
-            if( REP(truth) /= maxloc(S,mask=ST==is,dim=1) ) nonmode = nonmode + 1
-            do j=1,nk
-                k = findloc(REP,kept(j),dim=1)
-                if( k == 0 )then
-                    valid = .false.
-                    cycle
-                endif
-                valid = valid .and. GROUP(k)==is .and. abs(w(j)-physical(k)/sum(physical,mask=GROUP==is))<=1.e-6
-            enddo
-        enddo
-        call assert_true(valid,'U1 drawn representative committed first, same-state extras at physical weights')
-        call assert_true(all(abs(counts-N*expected) <= 4.*sqrt(N*expected*(1.-expected))), 'U1 basin frequencies over 4000 keys')
-        rejected = .false.
-        do is=1,3
-            state_p = sum(expected,mask=GROUP==is)
-            wrong_p = sum(bad,mask=GROUP==is)
-            k = sum(counts,mask=GROUP==is)
-            call assert_true(abs(k-N*state_p)<=4.*sqrt(N*state_p*(1.-state_p)), 'U1 state marginal')
-            rejected = rejected .or. abs(k-N*wrong_p)>4.*sqrt(N*wrong_p*(1.-wrong_p))
-        enddo
-        call assert_true(rejected,'U1 frequency gate rejects rebasing every state separately')
-        call assert_true(nonmode>0,'U1 committed-pose oracle rejects always committing the best pose of the drawn state')
-        call draw_view_basins(cone, ST, r, sh, S, 1.e7, 1., .99d0, 1, .01, .false., kept, w, nk, nelig, nb, hit, losses)
-        call assert_true(kept(1)==2 .and. nk==1 .and. w(1)==1., 'U1 cold draw commits global argmin')
-        call cone%kill
-        call bank%kill
-        call symm%kill
-    end subroutine test_view_draw_law
-
     subroutine test_insert_cone()
         type(prob_insert_cone) :: cone
         type(oris)             :: eul, eul2
