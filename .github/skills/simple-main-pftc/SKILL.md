@@ -1,6 +1,6 @@
 ---
 name: simple-main-pftc
-description: Use when working in SIMPLE's src/main/pftc subsystem, including the polarft_calc type (polar Fourier references and particles, memoised FFT terms, cc and Euclidean objectives and their shift gradients, the rotation samplers and keyed posterior draws of the probabilistic searches, per-thread work buffers, reference I/O), the polar shift maps, and the gradient shift search pftc_shsrch_grad used by the 2D and 3D alignment workflows.
+description: Use when working in SIMPLE's src/main/pftc subsystem, including the polarft_calc type (polar Fourier references and particles, memoised FFT terms, cc and Euclidean objectives and their shift gradients, the rotation samplers and keyed posterior draws of the probabilistic searches, per-thread work buffers, reference I/O), the polar shift maps, the gradient shift search pftc_shsrch_grad used by the 2D and 3D alignment workflows, and the continuous view cost polarft_cont_calc with its GPU device (pftc_view_device) and the lockstep view solves (pftc_view_lane).
 ---
 
 # `src/main/pftc`: the polar Fourier calculator
@@ -67,12 +67,24 @@ Silent ones first: nothing reports these.
   `strategies/search/probabilistic/simple_eul_prob_tab_utils.f90`, used by the classic `*_smpl` and
   `neigh` routes) take distance arrays filled in the thread's buffers and draw from the thread's `ran3`
   stream.
-- `gen_sect_euclid_grad_at_angle` is `gen_raw_euclid_grad_at_angle` against a supplied section and its two
-  view derivatives (`polarft_cont_calc`), with the gradient and the Gauss-Newton matrix in (shift x, shift y,
-  rotation index, tilt x, tilt y); it reuses the thread's FFT buffers and `heap_vars%view_coeffs`.
-  `gen_sigma_contrib_sect` is `gen_sigma_contrib` against a supplied section. `polarft_cont_calc`
+- `gen_sect_euclid_inframe` is the view cost of `polarft_cont_calc%eval`: the raw Euclidean loss of a section
+  cut in the particle's frame (at the ring positions turned by the rotation index, so nothing is interpolated
+  along the ring), with the gradient and the Gauss-Newton matrix in (shift x, shift y, rotation index, tilt x,
+  tilt y). Every evaluation cuts its own section; the thread's cached grid section serves only `sigma_contrib`
+  (`gen_sigma_contrib_sect`, which is `gen_sigma_contrib` against a supplied section). `polarft_cont_calc`
   (`build%pcont`) holds pointers to `pftc` and a `cartft_calc`: renew it with `pftc`, build its calculator on
   `pftc`'s box, and call `set_view_ref` before a solve, on the solving thread.
+- The view cost's GPU form: `polarft_cont_calc` holds `class(pftc_view_device), allocatable :: device`
+  (allocated, it is the GPU route). Order: `adopt_device` after the reference volumes are read (it loads them,
+  `cartft_calc%ref_window`) -> `load_device_ptcls` for each prepared batch -> `eval_many`, outside any
+  parallel region (the library is called from the primary thread; without a device it runs its own team).
+  The host cost is the definition: the device sums a shell in float32 and the host reduces in double, so a
+  committed pose moves by about 1e-5 degrees. A refusal after adoption warns and drops the device, or stops
+  when the route is required.
+- A view solve has two drivers that must stay one: the blocking `pftc_shsrch_grad%minimize_joint` and the
+  lane (`begin_view_lane`, `pftc_view_lane%supply` a round, `finish_view_lane`), which share `joint_setup`,
+  `joint_outcome` and the shift prior (`view_prior_terms`). Change them together: `test_view_lane_identity`
+  holds a lane evaluated by the host bit for bit against the blocking solve.
 
 ## Where to start
 
@@ -80,12 +92,15 @@ Silent ones first: nothing reports these.
   `_core` (new/kill, setters), `_memo` (memoised transforms, sigma2 weights, shifted-particle bank),
   `_corr` (objectives, gradients, samplers, `_aln` evaluators), `_geom` (shift matrices, rotation,
   mirroring), `_shiftmap` (a pair's shift maps over every rotation), `_access`, `_ctf`, `_ops_io`.
-- `simple_polarft_cont_calc.f90`: B-spline sections and their normal derivative at a tilted view, the per-thread
-  section cache, the tilt chart and the 5-variable cost of the continuous view refinement (`cont_view`).
+- `simple_polarft_cont_calc.f90`: B-spline sections cut in the particle's frame with their pose derivatives, the
+  tilt chart and the 5-variable cost of the continuous view refinement (`cont_view`), on the host or its device.
+- `simple_pftc_view_device.f90` (the port), `simple_pftc_view_device_factory.f90`,
+  `mlx/simple_pftc_view_device_mlx.f90` (the kernel): the view cost on the GPU. `simple_pftc_view_lane.f90`: one
+  view solve stepped between evaluations (`lm_state`), so a batch's solves share a device call a round.
 - `simple_polar_shiftmap.f90`: one pair's shift-dependent cross term over a disk of shifts
   (Fourier-Bessel tables, driven by `_shiftmap`).
-- `simple_pftc_shsrch_grad.f90`: the L-BFGS-B shift (or joint shift and in-plane) search of one pair;
-  its `kill` deallocates the optimiser.
+- `simple_pftc_shsrch_grad.f90`: the L-BFGS-B shift (or joint shift and in-plane) search of one pair and the
+  Levenberg-Marquardt view solve (`minimize_joint` in view mode, or as a lane); its `kill` deallocates the optimiser.
 - Callers that show the order: `strategies/search/simple_matcher_pftc_prep.f90` (2D references),
   `simple_matcher_ptcl_batch.f90` (particle batches, sigma2 weights), `simple_shiftmap_srch.f90`.
 
@@ -95,7 +110,8 @@ Silent ones first: nothing reports these.
   correlation, polar shift map (the mechanics), polar shift map kernel (the calculator's
   kernel, a submodule tester of `simple_polarft_calc`), continuous in-plane, refine3D in-plane state, the 2D and 3D
   probability tables, sigma2 state and bootstrap, ...). The testers are here and in `strategies/search`; the polar
-  continuous view tests run in the continuous in-plane suite.
+  continuous view tests run in the continuous in-plane suite, the view device's among them (against the host's
+  cost and through the batch pipeline; skipped without MLX or a usable GPU).
 - New OpenMP code: repeated runs at many threads, not only the one-thread identity; for the tables'
   draws `test=polar_matching_bench suite=fills` (threads, batches and parts give identical entries).
 - Never judge a step, scale or stop rule of the shift searches on the fills' synthetic particles: there the
@@ -114,5 +130,6 @@ Silent ones first: nothing reports these.
 ## See also
 
 `doc/policies/3D/refine3D_policy.md` (shift search of the tables, continuous in-plane),
+`doc/policies/mlx_backend_policy.md` (the seam; section 10, the view cost's GPU route),
 `doc/policies/2D/solve2D_policy.md`, `doc/refactoring_notes/completed/polar_shift_search_performance_refactoring.md`;
 skills `simple-refine3d`, `simple-solve2d`.
