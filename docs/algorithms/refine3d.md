@@ -189,8 +189,9 @@ rather than after it.
 
 ## Automasking and nonuniform filtering
 
-[Nonuniform filtering](nonuniform_filtering.md) varies the cutoff across
-the reference volume.
+[Nonuniform filtering](nonuniform_filtering.md) varies the cutoff across the
+reference volume. For the four combinations of `automsk` and `envfsc`, see
+[Automasking in 3D refinement](automasking.md).
 
 Support enters refinement in one place, the reconstruction. With
 `automsk=density`, the PCG estimator uses the conservative density envelope of
