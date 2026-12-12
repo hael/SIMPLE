@@ -50,7 +50,8 @@ Silent ones first.
   one gets no cone; the master, not the parts, reports it); `open_assignment` stops without the direction space; the
   extras go per batch into `prob_insert_poses` (`setup_range`), resolved by `strategy3D_prob` and inserted by the
   partial reconstruction. Not under `cont_view`: there each active state gets one view solve from a keyed draw among
-  its up to `topk` seeds (`RND_FAM_ASSIGN`, the state as ordinal; `draw_state_view_seeds`), one draw across the
+  its up to `topk` seeds (`RND_FAM_ASSIGN` ordinal 1, one variate shared by every state over its seeds ranked by
+  distance; `draw_state_view_seeds`), one draw across the
   states' solutions commits a pose at weight 1, and no cone or extras are set up (`assign_batch_views`).
 - 3D has no in-plane insertion since 2026-11-17 (removed by the maintainer; `refine3D_policy.md`): each pose enters
   at its own angle with the table's weight. 2D keeps it (`strategy2D_prob%insert_inplane`).

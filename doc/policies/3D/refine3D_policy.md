@@ -1344,8 +1344,9 @@ The downscaled particle cache is a 2D-only feature: `refine3D` rejects
 ### Continuous view refinement on polar sections (`cont_view`)
 
 Particle `refine3D refine=prob_neigh objfun=euclid` accepts `cont_view=lm` for any
-number of active states. The default is `no`; `solve3D` sets `lm` for its
-particle neighborhood stages (2026-12-11, solve3D policy). The solve does not
+number of active states. Direct `refine3D` defaults to `no`. Particle
+`refine3D_states` and the particle neighborhood stages of `solve3D` default to
+`lm`. The solve does not
 need `inpl_cont`. Existing commands that selected
 `cont_view=lbfgsb` must select `cont_view=lm` to run this five-parameter search.
 The continuous search keeps a coarse bank of `nspace` directions per requested
@@ -1365,10 +1366,16 @@ spacing. The solver also needs a padded B-spline reference for each state and ha
   active state are up to `topk` of its best shift-refined entries; with fixed
   shifts, its best image-scored entries.
 - **One solve per state.** One seed per active state is solved. It is a keyed
-  draw (`RND_FAM_ASSIGN`, the state as ordinal) among the state's seeds, from
-  the posterior of their table distances at `prob_beta * temperature`; the
-  geometric seeds carry no image score and are drawn uniformly. The draw
-  restarts the solve from a different direction between iterations. Until
+  draw among the state's seeds, from the posterior of their table distances at
+  `prob_beta * temperature`; the geometric seeds carry no image score and are
+  drawn uniformly. Every state draws with the particle's one variate
+  (`RND_FAM_ASSIGN`, ordinal 1) over its seeds ranked by distance, so states
+  whose seeds rank alike start from seeds of the same rank, and in `geom` every
+  state starts from the same seed. With a variate per state (until 2026-12-12)
+  one state could draw its good basin and another a poor one, and the state draw
+  followed that luck: in a two-state example with one poor seed in three, the
+  true state's probability fell from 0.70 to 0.63. The draw restarts the solve
+  from a different direction between iterations. Until
   2026-12-11 every seed was solved and solutions within the insertion cone
   were merged into basins: 96 % of the extra solves of a beta-galactosidase
   `solve3D` merged into the committed one, at three times the view pass. With

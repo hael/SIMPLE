@@ -41,7 +41,9 @@
 ! suite=<route> runs one, suite=<route>_identical a route on identical states, suite=hard_<route>
 ! on the conformational states (a chain rotated by 10 degrees, low SNR, a small second state), a
 ! robustness profile. labels_identical reports the populations and the mutual correlations of the
-! maps (nothing to recover); every labels variant reports them.
+! maps (nothing to recover); every labels variant reports them. cont_view= and pose_policy= given to the
+! test reach refine3D_states in every form of the states and consensus routes; without them it runs its
+! defaults (the continuous view solve, the global policy).
 submodule (simple_commanders_test_highlevel) simple_commanders_test_highlevel_msworkflows
 use simple_test_gate,          only: test_gate
 use simple_test_state_fixture, only: state_fixture, FIX_SEARCH, FIX_KNOWN
@@ -177,6 +179,7 @@ integer,          parameter :: ASSIGNMENT_MAXITS     = 1
 integer,          parameter :: ASSIGNMENT_NPARTS     = 2
 real,             parameter :: ASSIGNMENT_SNR        = 2.0
 real,             parameter :: ASSIGNMENT_LP         = 8.0
+integer,          parameter :: STATES_NSPACE         = 2500  !< directions a state of refine3D_states' discrete march (cont_view=no)
 character(len=*), parameter :: SUITES = 'assignment, labels, cavgs, shc, states, consensus, labels_identical, '//&
     &'cavgs_identical, shc_identical, states_identical, consensus_identical, hard_labels, hard_cavgs, hard_shc, '//&
     &'hard_states, hard_consensus, cavgs_single, cavgs_as_particles'
@@ -185,7 +188,11 @@ character(len=*), parameter :: SUITES = 'assignment, labels, cavgs, shc, states,
 !! passed on (prob_athres=90 is the earlier default, 10 the present one).
 !! suite=cavgs_as_particles (by hand, a control): the same simulated
 !! halves imported as 2*NCAVGS particles and solved by particle solve3D nstates=3
-real :: cavgs_prob_athres = 0.
+real             :: cavgs_prob_athres  = 0.
+!> cont_view= and pose_policy= passed to the test are passed on to refine3D_states by every form of the states and
+!! consensus routes (blank: not given, refine3D_states takes its own default)
+character(len=6) :: states_cont_view   = ''
+character(len=6) :: states_pose_policy = ''
 
 contains
 
@@ -229,6 +236,8 @@ contains
         call params%new(cline)
         nthr = params%nthr
         solver = params%cont_view
+        if( cline%defined('cont_view')   ) states_cont_view   = trim(params%cont_view)
+        if( cline%defined('pose_policy') ) states_pose_policy = trim(params%pose_policy)
         deallocate(params)
         call gate%new(filepath(cwd_saved, 'metrics.tsv'))
         root = filepath(cwd_saved, 'test_multistate_workflows_'//int2str(get_process_id()))
@@ -247,9 +256,7 @@ contains
                 call run_case(root, 'shc',    'shc',    'compositional', nthr, gate)
                 call run_case(root, 'states', 'states', 'compositional', nthr, gate)
                 call run_case(root, 'consensus', 'consensus', 'compositional', nthr, gate)
-            case('states')
-                call run_case(root, suite, suite, 'compositional', nthr, gate, solver)
-            case('labels', 'cavgs', 'shc', 'consensus')
+            case('labels', 'cavgs', 'shc', 'states', 'consensus')
                 call run_case(root, suite, suite, 'compositional', nthr, gate)
             case('labels_identical', 'cavgs_identical', 'shc_identical', 'states_identical', 'consensus_identical')
                 call run_case(root, suite, suite(1:index(suite, '_') - 1), 'identical', nthr, gate)
@@ -263,9 +270,10 @@ contains
         call simple_chdir(cwd_saved, status)
         if( status /= 0 ) THROW_HARD('could not return to '//cwd_saved%to_char())
         CWD_GLOB = cwd_saved%to_char()
-        ! Keep per-iteration measurements beside metrics.tsv for explicitly selected profile arms.
-        if( suite == 'states' .and. solver_requested .and. L_BENCH_GLOB )then
-            call simple_list_files(root%to_char()//'/states/'//BENCH_DIR//'/*.txt', reports)
+        ! Keep per-iteration measurements beside metrics.tsv for explicitly selected profile arms of the routes that
+        ! run refine3D_states.
+        if( (index(suite, 'states') > 0 .or. index(suite, 'consensus') > 0) .and. solver_requested .and. L_BENCH_GLOB )then
+            call simple_list_files(root%to_char()//'/'//suite//'/'//BENCH_DIR//'/*.txt', reports)
             call simple_mkdir(BENCH_DIR, verbose=.false.)
             do ireport = 1,size(reports)
                 call simple_copy_file(reports(ireport), filepath(BENCH_DIR,basename(reports(ireport))))
@@ -462,17 +470,15 @@ contains
 
     !> one workflow (route labels, cavgs, shc, states or consensus) in root/<tag> on the betagal states of kind,
     !! and its metrics, named after tag
-    subroutine run_case( root, tag, route, kind, nthr, gate, solver )
-        use simple_defs,     only: CONT_VIEW_NSPACE
+    subroutine run_case( root, tag, route, kind, nthr, gate )
         use simple_bench_io, only: bench_report_fname
-        class(string),              intent(in)    :: root
-        character(len=*),           intent(in)    :: tag, route, kind
-        character(len=*), optional, intent(in)    :: solver
-        integer,                    intent(in)    :: nthr
-        type(test_gate),            intent(inout) :: gate
+        class(string),    intent(in)    :: root
+        character(len=*), intent(in)    :: tag, route, kind
+        integer,          intent(in)    :: nthr
+        type(test_gate),  intent(inout) :: gate
         type(state_fixture) :: fix
         type(string)        :: dir, projfile, bench
-        integer             :: status, nstates_run, nst_fix, nspace_states
+        integer             :: status, nstates_run, nst_fix
         real                :: pops_fix(8), snr_fix
         logical             :: l_control
         write(logfhandle,'(a)') '>>> TEST_MULTISTATE_WORKFLOWS: '//tag
@@ -534,12 +540,8 @@ contains
             case('states')
                 call fix%build
                 projfile = fix%project_fname()
-                call run_states_route(fix, projfile, nstates_run, nthr, solver)
-                nspace_states = 2500
-                if( present(solver) )then
-                    if( solver /= 'no' ) nspace_states = CONT_VIEW_NSPACE
-                endif
-                call check_path(tag, ['prob_neigh'], [nspace_states], -2, gate)
+                call run_states_route(fix, projfile, nstates_run, nthr)
+                call check_path(tag, ['prob_neigh'], [states_march_nspace()], -2, gate)
                 call evaluate(fix, projfile, tag, l_control, gate, gated=kind == 'compositional', &
                     &max_rot_err=STATES_MAX_ROT_ERR, max_sh_err=STATES_MAX_SH_ERR, labels_gated=kind == 'compositional')
             case('consensus')
@@ -553,7 +555,7 @@ contains
                 if( file_exists(bench) ) call simple_rename(bench%to_char(), bench%to_char()//'.solve3D')
                 call run_refine3D_states(fix, projfile, nstates_run, nthr)
                 ! the neighbourhood stage of refine3D_states, with the states flex_pca delivered (at least two)
-                call check_path(tag, ['prob_neigh'], [2500], -2, gate)
+                call check_path(tag, ['prob_neigh'], [states_march_nspace()], -2, gate)
                 call evaluate(fix, projfile, tag, l_control, gate, gated=kind == 'compositional', &
                     &max_rot_err=CONSENSUS_MAX_ROT_ERR, max_sh_err=CONSENSUS_MAX_SH_ERR, &
                     &labels_gated=kind == 'compositional', label_floors=CONSENSUS_LABEL_FLOORS)
@@ -774,15 +776,14 @@ contains
     !! the project's state 1 map: reconstruct3D with mkdir=no registers nothing), then refine3D_states.
     !! On identical states flex_pca may find fewer than two states and stop the run: run the
     !! states_identical control as a suite of its own
-    subroutine run_states_route( fix, projfile, nstates_run, nthr, solver )
+    subroutine run_states_route( fix, projfile, nstates_run, nthr )
         use simple_commanders_rec,  only: commander_rec3D
         use simple_refine3D_fnames, only: refine3D_state_vol_fname, refine3D_fsc_fname
         use simple_sp_project,      only: sp_project
         use simple_syslib,          only: simple_abspath
-        character(len=*), optional, intent(in) :: solver
-        class(state_fixture),       intent(in) :: fix
-        class(string),              intent(in) :: projfile
-        integer,                    intent(in) :: nstates_run, nthr
+        class(state_fixture), intent(in) :: fix
+        class(string),        intent(in) :: projfile
+        integer,              intent(in) :: nstates_run, nthr
         class(commander_rec3D), allocatable :: xrec
         class(cmdline),         allocatable :: cl
         class(sp_project),      allocatable :: proj
@@ -809,17 +810,17 @@ contains
         call proj%write(projfile)
         call proj%kill
         deallocate(proj, cl)
-        call run_refine3D_states(fix, projfile, nstates_run, nthr, solver)
+        call run_refine3D_states(fix, projfile, nstates_run, nthr)
     end subroutine run_states_route
 
     !> refine3D_states nstates=nstates_run in C1 on the single-state solution of the project; its
-    !! particles carry no state labels, so flex_pca initializes the states
-    subroutine run_refine3D_states( fix, projfile, nstates_run, nthr, solver )
+    !! particles carry no state labels, so flex_pca initializes the states. The test's cont_view and
+    !! pose_policy are passed on when it was given them
+    subroutine run_refine3D_states( fix, projfile, nstates_run, nthr )
         use simple_commanders_refine3D, only: commander_refine3D_states
-        character(len=*), optional, intent(in) :: solver
-        class(state_fixture),       intent(in) :: fix
-        class(string),              intent(in) :: projfile
-        integer,                    intent(in) :: nstates_run, nthr
+        class(state_fixture), intent(in) :: fix
+        class(string),        intent(in) :: projfile
+        integer,              intent(in) :: nstates_run, nthr
         class(commander_refine3D_states), allocatable :: xstates
         class(cmdline),                   allocatable :: cl
         allocate(xstates, cl)
@@ -830,11 +831,20 @@ contains
         call cl%set('pgrp',     'c1')
         call cl%set('mskdiam',  fix%mskdiam())
         call cl%set('nthr',     nthr)
-        if( present(solver) ) call cl%set('cont_view',solver)
+        if( len_trim(states_cont_view)   > 0 ) call cl%set('cont_view',   trim(states_cont_view))
+        if( len_trim(states_pose_policy) > 0 ) call cl%set('pose_policy', trim(states_pose_policy))
         call xstates%execute(cl)
         call cl%kill
         deallocate(xstates, cl)
     end subroutine run_refine3D_states
+
+    !> the directions a state of the refine3D_states march searches: the discrete march's without the
+    !! continuous solver, the solver's bank otherwise (refine3D_states' default)
+    integer function states_march_nspace() result( nspace )
+        use simple_defs, only: CONT_VIEW_NSPACE
+        nspace = CONT_VIEW_NSPACE
+        if( states_cont_view == 'no' ) nspace = STATES_NSPACE
+    end function states_march_nspace
 
     !> The label-recovery route on the true poses: the uniform labelling of refine3D's fresh multi-state
     !! start drawn here (the shared-memory refine3D draws it only together with given maps, which must be

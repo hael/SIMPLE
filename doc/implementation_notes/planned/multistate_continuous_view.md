@@ -8,7 +8,7 @@ A large discrete `nspace` buys angular resolution by storing more reference dire
 
 - In `state`, the ordinary image search ranks coarse candidates independently for each active state. The seeds of a state are up to `topk` of its shift-refined candidates. With `trs=0`, they are the ranked image candidates. Each seed carries its in-plane angle and shift.
 - In `geom`, the seeds are the nearest coarse directions in the incoming pose's cone, up to `topk`, for every active state. The geometry includes symmetry, the particle's mirror cone where present, and its fractional in-plane angle about each direction.
-- One seed per active state is solved (changed 2026-12-11; before, every seed was). It is a keyed draw among the state's seeds from the posterior of their table distances at `prob_beta * temperature`; the geometric seeds carry no image score and are drawn uniformly. The draw restarts the solve from a different direction between iterations.
+- One seed per active state is solved (changed 2026-12-11; before, every seed was). It is a keyed draw among the state's seeds from the posterior of their table distances at `prob_beta * temperature`; the geometric seeds carry no image score and are drawn uniformly. Since 2026-12-12 every state draws with the particle's one variate over its seeds ranked by distance (common random numbers), so the states' seeds are of the same rank; before, each state had its own variate. The draw restarts the solve from a different direction between iterations.
 - The solve uses the particle's own half-map for that state. A valid seed retains its B-spline score when the solve does not improve it. All solves share the stored particle shift as their prior centre. Fixed shifts stay fixed.
 - One particle-keyed draw over the states' solutions at `prob_beta * temperature` supplies the stored state, pose and sigma2 residual. The pose enters the reconstruction with the particle's whole weight: under `cont_view` no extra pose is inserted, no insertion cone is opened and nothing is merged. Empty states contribute no candidates. A particle with no evaluated solution keeps its input pose.
 - The matcher retains one solved proposal per active state and particle in the current batch. Its memory estimate includes the padded B-spline references for both halves of each requested state. Each coarse direction maps to its own cell, so building the direction map takes linear space.
@@ -84,8 +84,8 @@ These measurements describe local precision and memory starting at planted poses
 
 ### Remaining comparison
 
-Profile M below is taken over by the run `ms_cont_view` on dell2
-([plan](multistate_cont_view_states_validation.md), 2026-12-11), which replaces its five seeds and its
+Profile M below is taken over by the plan [refine3D_states_cont_view_validation.md](refine3D_states_cont_view_validation.md)
+(2026-12-12; it supersedes the stopped run `ms_cont_view`), which replaces its five seeds and its
 one-spread rule with 20 seeds a cell under both pose policies. Profile S stays as written here.
 
 Use a fresh directory per arm and seed. Run the base first at seed offsets 0 through 4 to freeze its median and standard deviation per metric. Run the LM arm on the same offsets. Hold the thread count fixed within each profile. The 6VXX workflow sets one thread internally. The test front door applies `seed_offset` to the fixture and internal workflow seeds. For example, the LM arm at offset zero uses:

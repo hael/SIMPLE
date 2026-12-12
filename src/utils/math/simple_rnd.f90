@@ -86,7 +86,7 @@ integer,        parameter :: RND_FAM_SAMPLE    = 1 !< the sample (the project ow
 integer,        parameter :: RND_FAM_INPL      = 2 !< the in-plane draw per scored reference (keyed on the reference)
 integer,        parameter :: RND_FAM_DISK      = 3 !< the polar shift map's disk draw (the joint in-plane screen's ordinal)
 integer,        parameter :: RND_FAM_CAND      = 4 !< the sparse fills' candidate picks (the swap's ordinal of the keyed permutation)
-integer,        parameter :: RND_FAM_ASSIGN    = 5 !< the assignment draw (ordinal 0); a state's view seed draw (the active state's index)
+integer,        parameter :: RND_FAM_ASSIGN    = 5 !< the assignment draw (ordinal 0); the view seed draw every state shares (ordinal 1)
 integer,        parameter :: RND_FAM_DIAG      = 6 !< the diagnostics' draws (their own ordinals)
 integer,        parameter :: RND_FAM_INPLQ     = 7 !< the phase of a particle's in-plane quadrature (the 2D class sums; the 3D insertion, per inserted pose with its reference)
 ! the scope of a logical pass: the program and the pass kind, packed by rnd_scope

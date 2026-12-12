@@ -892,7 +892,7 @@ contains
             integer,           intent(in)  :: nthr, batch
             real,              intent(out) :: result(9,NP)
             integer, optional, intent(in)  :: parts
-            integer :: first, last, ip, iloc, j, expected, neff_rows, nranks, rank, offset, row, nlocal, nseed
+            integer :: first, last, ip, iloc, j, expected, neff_rows, nranks, rank, offset, row, nlocal, nseed, kseed
             integer, allocatable :: part_pinds(:)
             call reset_particles()
             !$ call omp_set_num_threads(nthr)
@@ -921,6 +921,14 @@ contains
                             call assert_true(nseed <= 1, 'one drawn seed at most is solved per active state')
                             if( mode == 'geom' ) call assert_int(1, nseed, 'full cone gives every active state its solve')
                         enddo
+                        ! the cone's seeds are the same in every state and the states share the seed draw's variate
+                        if( mode == 'geom' )then
+                            kseed = findloc(tab%view_refs(1:p%topk,row) > 0, .true., dim=1)
+                            do j = 2,tab%nstates
+                                call assert_int(kseed, findloc(tab%view_refs((j-1)*p%topk+1:j*p%topk,row) > 0, .true., &
+                                    &dim=1), 'every active state solves the same geometric seed')
+                            enddo
+                        endif
                     enddo
                     call extras%setup_range(tab%insert_tab,part_pinds,first,last)
                     spec%eulprob_obj_part => tab

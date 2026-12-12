@@ -1044,6 +1044,7 @@ contains
         call cline%set('lplim_crit',       0.5)
         call cline%set('incrreslim',      'no')
         ! overridable defaults
+        if( .not. cline%defined('cont_view')       ) call cline%set('cont_view',          'lm')
         if( .not. cline%defined('combine_eo')      ) call cline%set('combine_eo',        'no')
         if( .not. cline%defined('mkdir')           ) call cline%set('mkdir',            'yes')
         if( .not. cline%defined('center')          ) call cline%set('center',            'no')
@@ -1128,6 +1129,7 @@ contains
         policy%flex%l_shmem            = .true.
         policy%l_full_batch            = .true.
         policy%l_gui_stages            = .false.
+        policy%l_final_assignment      = .false.
         call states_ctrl%new(policy)
         call states_ctrl%normalize_inputs(cline)
         ! fixed settings of the class-average route

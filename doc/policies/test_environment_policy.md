@@ -1331,6 +1331,10 @@ Mac yet; the Mac's values of 2026-10-17 are recorded in the plan's Phase 8 entry
   0.99, population error 0.01, discrimination 0.40; `consensus`: adjusted Rand index 0.40, accuracy
   0.70 and population error 0.30, with its recall and legacy discrimination margin reported and the
   sign of its pairwise map-difference correlation checked).
+- Solver: the `states` and `consensus` routes (every form) pass `cont_view` and `pose_policy` given to the
+  test on to `refine3D_states`; without them it runs its defaults, `cont_view=lm` (since 2026-12-12) and
+  `pose_policy=global`, and the path check follows the solver's directions (1,000, or 2,500 with
+  `cont_view=no`). The floors and profiles of this row were measured on the discrete march.
 - Successes (ruling of 2026-10-18): the de novo routes `shc` and `cavgs` start from random labels and
   their first (`shc`) stages take the best-scoring state outright (the `prob` stages after draw it
   from the posterior), so whether every true state is resolved is decided early and

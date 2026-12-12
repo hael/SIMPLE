@@ -367,16 +367,32 @@ contains
     end subroutine select_state_view_seeds
 
     !> One keyed draw per state among its seeds, from the posterior of their losses at temperature temp (equal
-    !! losses draw uniformly). The seeds not drawn are cleared, so each state gets one solve.
+    !! losses draw uniformly). Every state draws with the particle's one variate over its seeds ranked by loss
+    !! (ties in slot order): states whose seeds rank alike start from seeds of the same rank, so the state draw
+    !! that follows weighs the states rather than the luck of independent seed draws. Each state's own seed law
+    !! is unchanged. The seeds not drawn are cleared, so each state gets one solve.
     subroutine draw_state_view_seeds( self, i, kcap, losses, temp )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i, kcap
         real,                      intent(in)    :: losses(kcap,self%nstates), temp
-        real    :: w(kcap), dist
-        integer :: si, k, which
+        real     :: w(kcap), dist
+        real(dp) :: u
+        integer  :: si, k, j, which, order(kcap), tmp
+        ! ordinal 1: the assignment's draw over the states takes ordinal 0 of the family
+        u = rnd_keyed(rnd_draw_key(self%rnd_scope, self%pinds(i), RND_FAM_ASSIGN, ordinal=1))
         do si = 1,self%nstates
-            call draw_posterior_row(kcap, losses(:,si), temp, w, &
-                &rnd_keyed(rnd_draw_key(self%rnd_scope, self%pinds(i), RND_FAM_ASSIGN, ordinal=si)), which, dist)
+            ! a stable insertion sort of the state's (at most topk) slots by loss
+            order = [(k, k=1,kcap)]
+            do k = 2,kcap
+                do j = k,2,-1
+                    if( .not. (losses(order(j),si) < losses(order(j-1),si)) ) exit
+                    tmp        = order(j)
+                    order(j)   = order(j-1)
+                    order(j-1) = tmp
+                enddo
+            enddo
+            call draw_posterior_row(kcap, losses(order,si), temp, w, u, which, dist)
+            if( which > 0 ) which = order(which)
             do k = 1,kcap
                 if( k /= which ) self%view_refs((si-1)*kcap + k,i) = 0
             enddo

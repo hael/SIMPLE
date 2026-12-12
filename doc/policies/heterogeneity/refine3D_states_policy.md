@@ -104,15 +104,14 @@ populated.
 | Policy | Scientific meaning | Internal search mapping |
 | --- | --- | --- |
 | `local` | Search state, projection direction, in-plane angle, and translations inside the current geometric neighborhood | `refine=prob_neigh`, `prob_neigh_mode=geom` |
-| `global` | Search every pose degree of freedom through full state-pooled probabilistic matching | `refine=prob_neigh`, `prob_neigh_mode=state` |
+| `global` | Search every pose degree of freedom through full probabilistic matching in every state | `refine=prob_neigh`, `prob_neigh_mode=state` |
 
-Under both policies the state is part of the neighbourhood table's draw: one
-draw from the particle's tempered posterior over its valid candidates of every
-state together. The weighted insertion's extras come from the drawn state's
-candidates alone, so the labels stay hard (since 2026-11-05;
-[refine3D policy](../3D/refine3D_policy.md), "Neighbourhood-table assignment").
-Before, the state was that of the particle's closest candidate, and the draw ran
-within it.
+Both policies default to `cont_view=lm`. Each active state refines one
+drawn seed against its own half-map. The particle draws its state from
+the refined scores and contributes at that pose with its full weight.
+With `cont_view=no`, the discrete neighbourhood table draws from the pooled
+candidates of all active states. Any extra insertion poses come from the
+drawn state. See the [refine3D policy](../3D/refine3D_policy.md).
 
 Fixed-pose classification (keeping every projection direction and choosing
 only the state) is not a pose policy: it is what `flex_pca` does when it
@@ -121,7 +120,8 @@ initializes the states.
 For `local`, the angular and shift bounds are automatic. Advanced
 `local_ang_bound` and `local_shift_bound` values override only the
 corresponding automatic bound and are rejected for other policies. The
-in-plane search has no bound: the tables draw the rotation from the posterior.
+continuous local search starts at the incoming in-plane angle expressed about
+the selected direction.
 
 The implementation-shaped `multivol_mode` and `prob_neigh_mode` controls are
 not public inputs to this workflow; the controller derives them from
@@ -139,9 +139,8 @@ geometric seeds. An explicit `local_ang_bound` sets the actual geometric cone
 in both discrete and continuous local runs. A sub-cell bound, including zero,
 uses the nearest direction in every active state when the cone contains no grid
 centre. Particle-specific mirror cones keep their own cutoff.
-The global route uses image-scored seeds. Both draw the particle's state
-after solving the view proposals for every active state. The final
-missing-update assignment uses the scheduled greedy search on 2,500 directions per state.
+The global route uses image-scored seeds. The final assignment keeps the last
+block's route, direction bank, band, crop, and shift bounds under either solver.
 
 ## 4. Sampling and Frequency Planning
 
@@ -170,10 +169,7 @@ particle set per block, and `% PARTICLES UPDATED SO FAR` grows only at block
 boundaries. A full visit therefore takes `sweep` blocks. Before the first stage
 the wrapper prints the unit table with the expected visits per particle over
 the planned blocks and warns when the least-visited unit falls below one visit
-or the most-visited exceeds ten times the target; neither `nsample` nor the
-frequency march is adjusted, and the terminal missing-update pass labels any
-particle the march did not reach. The missing-update pass draws every
-active particle that has not been updated. Holding one sticky subset for `k` iterations of trailing
+or the most-visited exceeds ten times the target. Holding one sticky subset for `k` iterations of trailing
 reconstruction gives it a cumulative map coefficient `1 − (1−u)^k`; the
 quota biases the composition of each partial reconstruction towards
 about `min(pop, quota)` particles per class, which moves with `nsample`
@@ -192,8 +188,8 @@ state-overlap diagnostics do not terminate the march at an earlier bandwidth.
 
 With `sigma2_anneal=yes` (the default) the march scores against the
 log-smoothed spectra it starts from and ramps to model-based noise over its
-last three planned iterations, whose blocks run their whole budgets; the
-missing-update pass scores with measured noise (`doc/policies/3D/refine3D_policy.md`, section 5.1).
+last three planned iterations. The final assignment uses the latest measured
+spectra, the weight-1 endpoint (refine3D policy, section 5.1).
 
 ## 5. Relation to `solve3D`
 
@@ -212,11 +208,11 @@ is enabled until the matcher can enforce this separation.
 
 ## 7. Completion and Outputs
 
-Before final reconstruction, every active particle must have `updatecnt > 0`.
-A missing-update pass (`refine=greedy`) fills remaining assignments without
-intermediate volume reconstruction. Final state maps are then produced by the shared ending
-`calc_final_rec` (module `simple_final_rec`), the same routine that closes
-`solve3D`, `refine3D_auto`, and `classify3D_refs`. It reconstructs all active
+One alignment-only pass draws a state and pose for every active row at the
+physical posterior (`prob_beta=1`, `topk=1`). The readout counts changed states,
+viewing directions moved more than one grid spacing (`sqrt(4*pi/nspace)` radians,
+modulo point-group symmetry), and active rows. Coverage must show zero missing.
+The shared ending `calc_final_rec` reconstructs all active
 particles at native project sampling and preserves the last matching sigma2
 estimate. The workflow writes normal state
 volumes, half maps, FSC/resolution records, diagnostic low-pass outputs, and

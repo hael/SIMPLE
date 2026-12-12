@@ -17,24 +17,29 @@ Supplied reference volumes are not accepted; that input belongs to
 
 ## Algorithm
 
-`pose_policy` controls how much of the pose may move while states are decided:
+The frequency march defaults to continuous view refinement (`cont_view=lm`)
+on a grid of 1,000 starting directions per state. The pose policy determines
+how it chooses a starting orientation for each active state.
 
-- `local` permits the direction to move within the coarse Voronoi cell of its
-  previous value. The bound $\alpha$ in degrees sets the number of cells
-  to match the cone's solid angle.
+- `pose_policy=global` (the default) draws a seed from image-scored directions
+  after searching the full grid.
+- `pose_policy=local` draws a seed from nearby grid directions around the
+  particle's incoming view.
 
-    $$
-    \mathrm{nspace}_{\mathrm{sub}}=\min\left(5000,\max\left(2,\frac{2}{1-\cos\alpha}\right)\right).
-    $$
-
-- `global` (the default) performs a full coarse peak search across all
-  directions and states in every iteration.
+Each state refines its seed against the particle's corresponding half-map.
+The particle then draws one state from the refined scores and enters that
+state's reconstruction at the selected pose. Set `cont_view=no` to use the
+discrete neighbourhood search.
 
 The workflow samples 10,000 particles per state, capped at 100,000 overall,
 and balances the sample over projection-direction bins so every view
 contributes to the state decision. State and pose assignments then follow the
 common likelihood-ratio and probabilistic-assignment rules before each state is
 reconstructed from its members.
+
+After the march, every active particle draws its final state and pose at the
+physical posterior (`prob_beta=1`, `topk=1`) using the last block's pose policy
+and direction grid. These assignments determine the final state maps.
 
 ## Rationale
 

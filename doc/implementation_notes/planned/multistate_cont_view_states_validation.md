@@ -1,5 +1,9 @@
 # Multi-state continuous view refinement in refine3D_states: validation on dell2
 
+Stopped 2026-12-12 by the maintainer before it reported: `refine3D_states` took `cont_view=lm` as its default
+and the seed draw changed that day. Superseded by
+[refine3D_states_cont_view_validation.md](refine3D_states_cont_view_validation.md).
+
 Status, 2026-12-11: launched as the unattended run `ms_cont_view` on dell2. Base: `6d958e41b` with the working
 tree's uncommitted changes of 2026-12-11 22:31 EST, as one snapshot commit of a launch clone ("The launch"
 below); its `src` tree is `d1eaf1f7b868655a32b0b020e841e6ff04c6ac2c`, and Phase 0 records the base it got. The
