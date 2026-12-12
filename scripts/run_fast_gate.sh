@@ -33,7 +33,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="${1:-$ROOT/build}"
 case "$BUILD" in /*) ;; *) BUILD="$ROOT/$BUILD" ;; esac
 [ -f "$BUILD/CTestTestfile.cmake" ] || { echo "run_fast_gate: no CTest configuration in $BUILD (built with --exclude-tests? rebuild without it)" >&2; exit 2; }
-if command -v nproc >/dev/null 2>&1; then ncpu=$(nproc); else ncpu=$(sysctl -n hw.ncpu); fi
+# nproc answers with OMP_NUM_THREADS or OMP_THREAD_LIMIT when the caller exports them; the workers are processes, so count the cores.
+if command -v nproc >/dev/null 2>&1; then ncpu=$(env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc); else ncpu=$(sysctl -n hw.ncpu); fi
 # Round up so the standard three-core GitHub macOS runner gets two workers
 # instead of serializing the gate and missing the 60 s wall-time budget.
 jobs=$(( (ncpu + 1) / 2 )); [ "$jobs" -lt 1 ] && jobs=1

@@ -46,7 +46,8 @@ PROFDIR_BASE="$ROOT/build_profile"
 
 now() { python3 -c 'import time; print("%.3f" % time.monotonic())'; }
 ncpu() {
-    if command -v nproc >/dev/null 2>&1; then nproc
+    # nproc answers with OMP_NUM_THREADS or OMP_THREAD_LIMIT when the caller exports them; the jobs are processes, so count the cores.
+    if command -v nproc >/dev/null 2>&1; then env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc
     else sysctl -n hw.ncpu
     fi
 }
