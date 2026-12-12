@@ -8,7 +8,7 @@ module simple_pftc_view_device_mlx
 use, intrinsic :: iso_c_binding,   only: c_loc, c_f_pointer
 use, intrinsic :: iso_fortran_env, only: int32, int64, real32, real64
 use omp_lib,                       only: omp_get_wtime
-use mlxf,                          only: mlx_array, mlx_custom_kernel, mlx_custom_kernel_spec, mlx_from, mlx_to, mlx_eval, &
+use mlxf,                          only: mlx_array, mlx_custom_kernel, mlx_custom_kernel_spec, mlx_from_checked, mlx_to, mlx_eval, &
     &mlx_set_default_device, mlx_default_device, mlx_set_cache_limit, mlx_active_memory, mlx_synchronize, mlx_last_error, &
     &mlx_slice, mlx_peak_memory, mlx_reset_peak_memory, MLX_DEVICES, MLX_DTYPES
 use simple_pftc_view_device,       only: pftc_view_device, VIEW_NGEOM, VIEW_NSUMS
@@ -195,6 +195,7 @@ type, extends(pftc_view_device) :: pftc_view_device_mlx
     logical                        :: exists          = .false.
   contains
     procedure :: new
+    procedure :: check_refs
     procedure :: load_refs
     procedure :: load_ptcls
     procedure :: capacity
@@ -313,6 +314,40 @@ contains
         self%nptcls     = 0
     end subroutine drop_ptcls
 
+    subroutine check_refs( self, lw, nrefs, padf, status, message )
+        class(pftc_view_device_mlx),   intent(in)  :: self
+        integer,                       intent(in)  :: lw, nrefs, padf
+        integer,                       intent(out) :: status
+        character(len=:), allocatable, intent(out) :: message
+        integer(int64) :: side, max_plane, nbytes
+        status  = 1
+        message = ''
+        if( .not. self%exists )then
+            message = 'the device was not made'
+            return
+        endif
+        if( lw < 2 .or. nrefs < 1 .or. padf < 1 )then
+            message = 'the references'' lattice needs a window, a reference and a positive padding'
+            return
+        endif
+        side = 2_int64 * lw + 1_int64
+        max_plane = INDEX_MAX / (2_int64 * nrefs) / (int(lw,int64) + 1_int64)
+        if( side > max_plane / side )then
+            message = 'the references do not fit the kernel''s 32-bit index'
+            return
+        endif
+        nbytes = 8_int64 * (int(lw,int64) + 1_int64) * side**2 * nrefs
+        if( self%budget%largest_buffer() >= 0_int64 .and. nbytes > self%budget%largest_buffer() )then
+            message = 'the references are larger than the device''s largest buffer'
+            return
+        endif
+        if( nbytes > self%budget%share_bytes() - self%budget%tile_bytes() - (self%budget%resident_bytes() - self%ref_bytes) )then
+            message = 'the references do not fit this part''s share of the device'
+            return
+        endif
+        status = 0
+    end subroutine check_refs
+
     subroutine load_refs( self, lw, nrefs, cube, padf, status, message )
         class(pftc_view_device_mlx),   intent(inout) :: self
         integer,                       intent(in)    :: lw, nrefs, padf
@@ -320,38 +355,20 @@ contains
         integer,                       intent(out)   :: status
         character(len=:), allocatable, intent(out)   :: message
         real(real32), pointer, contiguous :: parts(:,:,:,:,:)
-        integer(int64) :: nvox, nbytes
+        integer(int64) :: nbytes
         real(real64)   :: t0
-        status  = 1
-        message = ''
-        if( .not. self%exists )then
-            message = 'the device was not made'
-            return
-        endif
+        call self%check_refs(lw, nrefs, padf, status, message)
         call self%drop_refs
-        if( lw < 2 .or. nrefs < 1 .or. padf < 1 )then
-            message = 'the references'' lattice needs a window, a reference and a positive padding'
-            return
-        endif
-        nvox   = int(lw + 1, int64) * int(2*lw + 1, int64)**2 * int(nrefs, int64)
-        nbytes = 8_int64 * nvox
-        if( 2_int64 * nvox > INDEX_MAX )then
-            message = 'the references do not fit the kernel''s 32-bit index'
-            return
-        endif
-        if( self%budget%largest_buffer() >= 0_int64 .and. nbytes > self%budget%largest_buffer() )then
-            message = 'the references are larger than the device''s largest buffer'
-            return
-        endif
-        if( nbytes > self%budget%share_bytes() - self%budget%tile_bytes() - self%budget%resident_bytes() )then
-            message = 'the references do not fit this part''s share of the device'
-            return
-        endif
+        if( status /= 0 ) return
+        nbytes = 8_int64 * size(cube, kind=int64)
         t0 = omp_get_wtime()
         call c_f_pointer(c_loc(cube), parts, [2, lw + 1, 2*lw + 1, 2*lw + 1, nrefs])
-        self%cube = mlx_from(parts)
-        call mlx_eval(self%cube, status=status)
-        call self%traffic%called(2)
+        call mlx_from_checked(parts, self%cube, status)
+        call self%traffic%called(1)
+        if( status == 0 )then
+            call mlx_eval(self%cube, status=status)
+            call self%traffic%called(1)
+        endif
         if( status /= 0 )then
             message = 'the upload of the references failed: '//mlx_last_error()
             call self%cube%kill()
@@ -402,11 +419,20 @@ contains
         endif
         t0 = omp_get_wtime()
         call c_f_pointer(c_loc(pfts), parts, [2, pftsz, nk, n])
-        self%ptcl = mlx_from(parts)
-        self%ctf  = mlx_from(ctfs)
-        self%ring = mlx_from(ring)
-        call mlx_eval([self%ptcl, self%ctf, self%ring], status=status)
-        call self%traffic%called(4)
+        call mlx_from_checked(parts, self%ptcl, status)
+        call self%traffic%called(1)
+        if( status == 0 )then
+            call mlx_from_checked(ctfs, self%ctf, status)
+            call self%traffic%called(1)
+        endif
+        if( status == 0 )then
+            call mlx_from_checked(ring, self%ring, status)
+            call self%traffic%called(1)
+        endif
+        if( status == 0 )then
+            call mlx_eval([self%ptcl, self%ctf, self%ring], status=status)
+            call self%traffic%called(1)
+        endif
         if( status /= 0 )then
             message = 'the upload of the batch''s particles failed: '//mlx_last_error()
             call self%drop_ptcls
@@ -489,17 +515,29 @@ contains
             self%idx_tile(2,1:tn)   = int(refs(e0:e0+tn-1) - 1, int32)
             self%idx_tile(:,tn+1:)  = 0_int32
             self%par(7)             = real(tn, real32)
-            g   = mlx_from(self%geom_tile)
-            ix  = mlx_from(self%idx_tile)
-            par = mlx_from(self%par)
-            call self%kernel%apply([self%cube, self%ptcl, self%ctf, self%ring, g, ix, par], outs, status)
-            ! only the call's entries are fetched
-            if( status == 0 ) part = mlx_slice(outs(1), 3, 1, tn)
-            if( status == 0 ) call mlx_eval(part, status=status)
-            call self%traffic%called(6)
-            t1 = omp_get_wtime()
-            if( status == 0 ) call mlx_to(self%sums_tile(:,:,1:tn), part, status=status)
-            call self%traffic%called(1)
+            evaluate_tile: block
+                call self%traffic%called(1)
+                call mlx_from_checked(self%geom_tile, g, status)
+                if( status /= 0 ) exit evaluate_tile
+                call self%traffic%called(1)
+                call mlx_from_checked(self%idx_tile, ix, status)
+                if( status /= 0 ) exit evaluate_tile
+                call self%traffic%called(1)
+                call mlx_from_checked(self%par, par, status)
+                if( status /= 0 ) exit evaluate_tile
+                call self%traffic%called(1)
+                call self%kernel%apply([self%cube, self%ptcl, self%ctf, self%ring, g, ix, par], outs, status)
+                if( status /= 0 ) exit evaluate_tile
+                ! only the call's entries are fetched
+                call self%traffic%called(2)
+                part = mlx_slice(outs(1), 3, 1, tn)
+                call mlx_eval(part, status=status)
+                if( status /= 0 ) exit evaluate_tile
+                t1 = omp_get_wtime()
+                call self%traffic%called(1)
+                call mlx_to(self%sums_tile(:,:,1:tn), part, status=status)
+            end block evaluate_tile
+            if( status /= 0 ) message = 'the evaluation of a tile of view entries failed: '//mlx_last_error()
             call part%kill()
             call g%kill()
             call ix%kill()
@@ -510,10 +548,7 @@ contains
                 end do
                 deallocate(outs)
             endif
-            if( status /= 0 )then
-                message = 'the evaluation of a tile of view entries failed: '//mlx_last_error()
-                return
-            endif
+            if( status /= 0 ) return
             sums(:,:,e0:e0+tn-1) = self%sums_tile(:,:,1:tn)
             self%seconds(2) = self%seconds(2) + (t1 - t0)
             self%seconds(3) = self%seconds(3) + (omp_get_wtime() - t1)

@@ -3,8 +3,8 @@
 Scope: the GPU route that SIMPLE's polar Fourier calculator (`polarft_calc`, `src/main/pftc`) takes through
 mlx-fortran for the dense probability table of `refine=prob`; the build option that brings the library in, the
 run-time key that chooses the route, the seam between host and device code, the budget, and the tests. Status:
-measured on Apple silicon (the M5 Ultra) only. Not validated on NVIDIA cards or with a CUDA MLX inside SIMPLE
-(section 9). The plans and their records are `doc/implementation_notes/planned/mlx_backend_polar_matching.md`
+workflow timings on Apple silicon (the M5 Ultra). Section 9 records the scope of the Blackwell run.
+The plans and their records are `doc/implementation_notes/planned/mlx_backend_polar_matching.md`
 (contract, architecture, decisions) with its report, and `mlx_backend_tile_pipeline.md` beside it (the copies made
 on the device, the device beside the team's searches) with its report (the measurements of section 7).
 
@@ -163,7 +163,7 @@ count as particle terms, the maps' phases as reference terms.
 | --- | --- | --- |
 | `unit_pftc_align2D3D`, suites `polar device` and `fill tiles` | fast gate, every build | the device's lifecycle and contract on the stand-in (and the GPU where usable); one case of the tile fill on the stand-in against the block fill, byte for byte |
 | `mlx_seam` check; the checker of handle lifetimes | fast gate (the checker in builds with MLX) | section 4's rules |
-| `test=gpu_route mlx=auto` or `mlx=yes` | CTest platform entry `mlx`, registered only with `USE_MLX=ON` | the route's table, the traffic, the device on the GPU (rows; the joint in-plane screen's acceptance in suite `polar device joint inpl screen`), the projector's device (suite `projector device`), the node's look |
+| `test=gpu_route mlx=auto` or `mlx=yes` | CTest platform entry `mlx`, registered only with `USE_MLX=ON` | route selection, traffic, dense rows, joint in-plane screen, projector, continuous view, PCG reconstruction and node capability |
 | `test=lib_polar_matching` | nightly library entry, every build | the stand-in's matrix (one, two, four states; capacities 1, 7, a half; one thread and a team) with the rows and the joint in-plane screen through the port, byte for byte; with a usable GPU the tile fill on it: repeatable, the same at one thread and a team, within the changed-draw rule and the width bound of the CPU fill |
 | `test=polar_matching_bench suite=mlx` | by hand | the dense and joint in-plane screen acceptance at the benchmark's sizes (1,000 and 2,500 directions, one, two and four states) |
 | `solve3D mlx=yes` on the real-data sets | by hand | every dense record on the GPU route, the memory rule in every record, the final resolution inside the CPU route's range (streptavidin's outcome is bimodal on both routes: a ten-seed range does not judge a rounding change) |
@@ -220,9 +220,9 @@ its CPU profile; the fourth run's four final runs end inside the CPU route's ran
 
 - The view cost's kernel (section 10) has a CUDA source that no NVIDIA node has compiled or run.
 
-- NVIDIA: a CUDA MLX built inside SIMPLE, the device's kernels compiled from their CUDA sources, a card's memory read
-  as a budget, and one binary on nodes with and without the driver: the plan's Blackwell visit, steps 1 to 8, none of
-  them run yet. Until its steps 1 to 5 pass on an NVIDIA node, `mlx=auto` is not recommended there.
+- The [Blackwell handoff](../for_developers/guides/blackwell_test_handoff.md) records an earlier CUDA pass of the
+  dense polar and PCG suites on binary `f4976e71`. The updated automatic PCG route, reprojection, continuous view,
+  real-data performance and loading the same binary on a node without a driver still need separate validation.
 - The build without MLX on x86 Linux is checked by the maintainer's session before a commit.
 - The searches in the cells on the device (the plan's held Phase 6).
 
@@ -249,12 +249,15 @@ section of the reference transform an evaluation (`refine3D_policy.md`, continuo
   the team, `solve_view_lanes` evaluates every waiting lane's point in one `eval_many` a round, and the team ends
   them. The library is called from the primary thread outside parallel regions. Solves do not interact: a lane's
   result depends on no other lane, batch, thread or part.
-- *Tests* (`unit_pftc_align2D3D`, suite `continuous in-plane`; the device's checks are skipped without a usable
-  GPU): the device's cost, gradient and matrix within 1e-4 of the host's relative to each one's largest term
+- *Tests.* `test=gpu_route suite=continuous_view mlx=yes` requires a device with custom kernels. The fast suite
+  `unit_pftc_align2D3D` also runs these comparisons where the device is available. The device's cost, gradient and
+  matrix are within 1e-4 of the host's under the fixture's relative-error checks
   (measured 3e-7, 4e-6, 3e-7); a lane evaluated point by point by the host is the blocking solve bit for bit;
   the batch pipeline on the device commits the host's poses within 0.05 degrees, 0.01 pixels and 1e-3 of the
   score (measured 1.5e-5 degrees, 2e-7 pixels, 0).
-- *Budget and records.* The references are resident (281 MB a part on bgal at box 162, padding 2); a batch's
+- *Budget and records.* The device checks the bank's dimensions, largest buffer and remaining budget before the
+  calculator packs the host copy. The host allocation and device uploads return refusal through the route.
+  The references are resident (281 MB a part on bgal at box 162, padding 2); a batch's
   particles are the tile's. The BENCH record adds the evaluations on the GPU, the rounds, the evaluation calls'
   wall seconds and the bytes of the fetched sums.
 

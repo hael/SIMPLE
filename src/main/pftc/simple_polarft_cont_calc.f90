@@ -15,7 +15,7 @@ use simple_pftc_view_device,       only: pftc_view_device, VIEW_NGEOM, VIEW_NSUM
 implicit none
 private
 public :: polarft_cont_calc
-public :: run_all_polarft_cont_calc_tests, run_view_fill_tests
+public :: run_all_polarft_cont_calc_tests, run_view_fill_tests, run_gpu_view_tests
 
 #include "simple_local_flags.inc"
 
@@ -78,6 +78,10 @@ interface
 
     module subroutine run_view_fill_tests()
     end subroutine run_view_fill_tests
+
+    module subroutine run_gpu_view_tests(key)
+        character(len=*), intent(in) :: key
+    end subroutine run_gpu_view_tests
 end interface
 
 contains
@@ -206,13 +210,18 @@ contains
         nstates = self%cftc%get_nstates()
         ! a tap lies within one lattice point of a sample's nearest one
         lw      = padf * self%kfromto(2) + 1
-        allocate(cube(0:lw,-lw:lw,-lw:lw,2*nstates))
-        do state = 1, nstates
-            call self%cftc%ref_window(state, .true.,  lw, cube(:,:,:,2*state-1))
-            call self%cftc%ref_window(state, .false., lw, cube(:,:,:,2*state))
-        enddo
-        call device%load_refs(lw, 2*nstates, cube, padf, status, message)
-        deallocate(cube)
+        call device%check_refs(lw, 2*nstates, padf, status, message)
+        if( status == 0 )then
+            allocate(cube(0:lw,-lw:lw,-lw:lw,2*nstates), stat=status)
+            if( status /= 0 ) message = 'cannot allocate the host buffer for the view references'
+        endif
+        if( status == 0 )then
+            do state = 1, nstates
+                call self%cftc%ref_window(state, .true.,  lw, cube(:,:,:,2*state-1))
+                call self%cftc%ref_window(state, .false., lw, cube(:,:,:,2*state))
+            enddo
+            call device%load_refs(lw, 2*nstates, cube, padf, status, message)
+        endif
         if( status /= 0 )then
             call device%kill
             deallocate(device)

@@ -99,6 +99,15 @@ contains
         call del_file(PHANTOM_FILE)
     end subroutine run_view_fill_tests
 
+    module subroutine run_gpu_view_tests(key)
+        character(len=*), intent(in) :: key
+        call write_phantom()
+        call test_view_device(require_gpu=key == 'yes')
+        call test_view_pipeline(3, 'geom', require_gpu=key == 'yes')
+        call test_view_pipeline(3, 'state', require_gpu=key == 'yes')
+        call del_file(PHANTOM_FILE)
+    end subroutine run_gpu_view_tests
+
     ! ---- fixture ---------------------------------------------------------------
 
     subroutine write_phantom()
@@ -610,28 +619,31 @@ contains
 
     !> The view cost's device made and adopted by pcont when this build and node have a usable GPU (adopted says
     !! so); the budget and the traffic are the caller's and outlive the device
-    subroutine adopt_gpu_view_device( pcont, budget, traffic, adopted )
+    subroutine adopt_gpu_view_device( pcont, budget, traffic, adopted, require_gpu )
         use simple_compute_route,            only: gpu_route_built
         use simple_gpu_budget,               only: gpu_budget
         use simple_gpu_device,               only: gpu_device
         use simple_gpu_traffic,              only: gpu_traffic
         use simple_pftc_view_device,         only: pftc_view_device
         use simple_pftc_view_device_factory, only: make_pftc_view_device
-        class(polarft_cont_calc),  intent(inout) :: pcont
-        type(gpu_budget),  target, intent(inout) :: budget
-        type(gpu_traffic), target, intent(inout) :: traffic
-        logical,                   intent(out)   :: adopted
+        class(polarft_cont_calc),    intent(inout) :: pcont
+        type(gpu_budget),  target,   intent(inout) :: budget
+        type(gpu_traffic), target,   intent(inout) :: traffic
+        logical,                     intent(out)   :: adopted
+        logical,           optional, intent(in)    :: require_gpu
         class(pftc_view_device), allocatable :: device
         character(len=:),        allocatable :: message
         type(gpu_device) :: gpu
         integer          :: status
         adopted = .false.
         if( .not. gpu_route_built() )then
+            if( present(require_gpu) ) call assert_false(require_gpu, 'the required continuous view device needs an MLX build')
             write(*,'(A)') '  the device''s checks are skipped, built without MLX'
             return
         endif
         call gpu%new
-        if( .not. gpu%is_usable() )then
+        if( .not. gpu%is_usable() .or. .not. gpu%has_kernels() )then
+            if( present(require_gpu) ) call assert_false(require_gpu, 'the required continuous view device: '//gpu%why_not())
             write(*,'(A)') '  the device''s checks are skipped, '//gpu%why_not()
             return
         endif
@@ -646,7 +658,7 @@ contains
     end subroutine adopt_gpu_view_device
 
     !> The production geometry pipeline: bounded solves, no bank scans, pose/section consistency and team/batch identity.
-    subroutine test_view_pipeline( nstates, mode )
+    subroutine test_view_pipeline( nstates, mode, require_gpu )
         use simple_eul_prob_tab_neigh, only: eul_prob_tab_neigh
         use simple_strategy3D_prob,    only: strategy3D_prob
         use simple_strategy3D_srch,    only: strategy3D_spec, view_solve
@@ -654,8 +666,9 @@ contains
         use simple_eul_prob_tab_utils, only: prob_insert_poses, prob_insert_cone, PROB_NEFF_NMIN
         use simple_gpu_budget,         only: gpu_budget
         use simple_gpu_traffic,        only: gpu_traffic
-        integer,          intent(in) :: nstates
-        character(len=*), intent(in) :: mode
+        integer,           intent(in) :: nstates
+        character(len=*),  intent(in) :: mode
+        logical, optional, intent(in) :: require_gpu
         integer,                   parameter           :: NS = 20, K = 3, NTEAM = 4
         class(builder),            allocatable, target :: b
         class(parameters),         allocatable, target :: p
@@ -716,7 +729,7 @@ contains
         call run_pipeline(NTEAM, 2, batched, parts=3)
         call assert_true(all(serial == batched), 'view pipeline: '//mode//' three parts agree by global particle')
         ! the same batches with the solves as lanes on the device
-        call adopt_gpu_view_device(b%pcont, budget, traffic, on_gpu)
+        call adopt_gpu_view_device(b%pcont, budget, traffic, on_gpu, require_gpu)
         if( on_gpu )then
             call b%pcont%get_counts(counts(1), counts(2), counts(3), ndev0)
             call run_pipeline(NTEAM, 5, batched)
@@ -1003,9 +1016,10 @@ contains
 
     !> Three states (the middle one empty), particles of both halves at different scales, poses at and away from the
     !! particles' reference: eval_many on the GPU agrees with the host's evaluations and not with another entry's
-    subroutine test_view_device()
+    subroutine test_view_device(require_gpu)
         use simple_gpu_budget,  only: gpu_budget
         use simple_gpu_traffic, only: gpu_traffic
+        logical, optional, intent(in) :: require_gpu
         class(builder),    allocatable, target :: b
         class(parameters), allocatable, target :: p
         complex(sp),       allocatable         :: pft(:,:)
@@ -1054,7 +1068,7 @@ contains
         call pcont%eval_many(NTIME, iptcls, states, rrefs, xs, fh, gh, ch)
         call system_clock(c1)
         t_host = real(c1 - c0, dp) / real(crate, dp)
-        call adopt_gpu_view_device(pcont, budget, traffic, on_gpu)
+        call adopt_gpu_view_device(pcont, budget, traffic, on_gpu, require_gpu)
         if( on_gpu )then
             call pcont%load_device_ptcls([(i, i = 1, NP)])
             call assert_true(pcont%on_device(), 'the device holds the batch''s particles')
@@ -1084,9 +1098,52 @@ contains
             call assert_true(err_g <= DEVICE_RTOL, 'the device''s gradient is the host''s within the float32 tolerance')
             call assert_true(err_c <= DEVICE_RTOL, 'the device''s Gauss-Newton matrix is the host''s within the float32 tolerance')
             call assert_true(err_other > 100.d0 * DEVICE_RTOL, 'and not another entry''s (negative control)')
+            call pcont%drop_device
+            call test_view_ref_refusal(pcont)
+            call pcont%eval_many(NPOSE, iptcls, states, rrefs, xs, fd, gd, cd)
+            call assert_true(all(fd(:NPOSE) == fh(:NPOSE)) .and. all(gd(:,:NPOSE) == gh(:,:NPOSE)) .and. &
+                &all(cd(:,:,:NPOSE) == ch(:,:,:NPOSE)), 'after a reference refusal the host reproduces its pose terms')
         endif
         call kill_fixture(b, pcont)
         deallocate(b, p)
     end subroutine test_view_device
+
+    subroutine test_view_ref_refusal(pcont)
+        use simple_compute_route,            only: compute_route
+        use simple_gpu_budget,               only: gpu_budget
+        use simple_gpu_traffic,              only: gpu_traffic, GPU_SENT_VOLUMES
+        use simple_pftc_view_device_factory, only: make_pftc_view_device
+        class(polarft_cont_calc), intent(inout) :: pcont
+        type(gpu_budget),  target :: budget
+        type(gpu_traffic), target :: traffic
+        type(compute_route) :: route
+        class(pftc_view_device), allocatable :: device
+        character(len=:),        allocatable :: message
+        character(len=4),        parameter   :: keys(2) = ['auto','yes ']
+        integer(int64) :: trial_bytes
+        integer        :: status, i, last_shell
+        do i = 1, size(keys)
+            call route%new(trim(keys(i)), .true.)
+            call route%look(.true., .true., .true., '')
+            ! The startup trial fits a 16 KiB buffer; the fixture's reference bank exceeds it.
+            call budget%new(8_int64 * 1024**3, 16384_int64, 1)
+            call traffic%new
+            call make_pftc_view_device(budget, traffic, device, status, message)
+            call assert_int(0, status, 'the startup trial fits the test budget')
+            if( status /= 0 ) return
+            trial_bytes = traffic%bytes_sent(GPU_SENT_VOLUMES)
+            ! Packing this synthetic bank would exceed the host wrap table; its size must be refused first.
+            last_shell = pcont%kfromto(2)
+            pcont%kfromto(2) = pcont%cftc%get_box() + 1
+            call pcont%adopt_device(device, route%required(), status, message)
+            pcont%kfromto(2) = last_shell
+            call assert_true(status /= 0 .and. index(message, 'largest buffer') > 0, 'reference preflight reports the buffer limit')
+            if( status /= 0 ) call route%fall_back(message)
+            call assert_true(route%refused() .eqv. (keys(i) == 'yes'), 'reference refusal follows mlx='//trim(keys(i)))
+            call assert_false(pcont%on_device() .or. allocated(device), 'the refused device is released')
+            call assert_true(budget%resident_bytes() == 0_int64 .and. traffic%bytes_sent(GPU_SENT_VOLUMES) == trial_bytes, &
+                &'reference refusal keeps no resident bytes and uploads no bank')
+        enddo
+    end subroutine test_view_ref_refusal
 
 end submodule simple_polarft_cont_calc_tester

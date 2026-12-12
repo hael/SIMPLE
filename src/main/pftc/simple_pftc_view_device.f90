@@ -17,6 +17,7 @@ integer, parameter :: VIEW_NSUMS = 21
 
 type, abstract :: pftc_view_device
   contains
+    procedure(check_refs_port), deferred :: check_refs
     procedure(load_refs_port),  deferred :: load_refs
     procedure(load_ptcls_port), deferred :: load_ptcls
     procedure(capacity_port),   deferred :: capacity
@@ -26,6 +27,15 @@ type, abstract :: pftc_view_device
 end type pftc_view_device
 
 abstract interface
+
+    !> Check a replacement reference bank before the caller allocates its host copy.
+    subroutine check_refs_port( self, lw, nrefs, padf, status, message )
+        import :: pftc_view_device
+        class(pftc_view_device),       intent(in)  :: self
+        integer,                       intent(in)  :: lw, nrefs, padf
+        integer,                       intent(out) :: status
+        character(len=:), allocatable, intent(out) :: message
+    end subroutine check_refs_port
 
     !> The references' lattices replace what the device holds: cube(h,k,m,r) is reference r at the lattice point
     !! (h,k,m) of the padded transform, h >= 0, its Friedel mates left out; padf is the lattice's points a unit of
