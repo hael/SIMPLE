@@ -6,18 +6,19 @@ implicit none
 
 contains
 
-    module subroutine setup_nu_dmats( vol_even, vol_odd, mskdiam, aux_resolutions, aux_even, aux_odd, fsc_res )
-        class(image),          intent(in) :: vol_even, vol_odd
-        real,                  intent(in) :: mskdiam
-        real,                  intent(in) :: aux_resolutions(:)
-        type(image), optional, intent(in) :: aux_even(:), aux_odd(:)
-        real,        optional, intent(in) :: fsc_res
+    module subroutine setup_nu_dmats( vol_even, vol_odd, mskdiam, aux_resolutions, aux_even, aux_odd, fsc_res, filtered )
+        class(image),                       intent(in)    :: vol_even, vol_odd
+        real,                               intent(in)    :: mskdiam
+        real,                               intent(in)    :: aux_resolutions(:)
+        type(image),              optional, intent(in)    :: aux_even(:), aux_odd(:)
+        real,                     optional, intent(in)    :: fsc_res
+        type(nu_filtered_halves), optional, intent(inout) :: filtered
         real,    allocatable :: dmat_tmp(:,:,:), dmat_cand(:,:,:)
         real,    allocatable :: bwfilters_tmp(:,:)
         integer, allocatable :: cutoff_finds_tmp(:)
         type(image)             :: vol_even_filt, vol_odd_filt, vol_support, vol_even_ft, vol_odd_ft
         real                    :: noise_scale, finest_lp
-        integer                 :: i, n_candidates, aux_replacement_idx, aux_find
+        integer                 :: i, k, n_candidates, aux_replacement_idx, aux_find
         real                    :: x
         integer(timer_int_kind) :: t0
         call init_nu_filter(vol_even, vol_odd, fsc_res)
@@ -104,13 +105,19 @@ contains
         allocate(norms_mask(n_nu_mask,n_candidates), source=0.)
         allocate(dmat_tmp(ldim(1),ldim(2),ldim(3)),  source=0.)
         allocate(dmat_cand(ldim(1),ldim(2),ldim(3)), source=huge(x))
+        if( present(filtered) ) call filtered%new(n_candidates)
         do i = 1, size(cutoff_finds)
             if( L_BENCH_GLOB ) t0 = tic()
-            dmat_cand = huge(x)
+            !$omp parallel do schedule(static) default(shared) private(k) proc_bind(close)
+            do k = 1, ldim(3)
+                dmat_cand(:,:,k) = huge(x)
+            end do
+            !$omp end parallel do
             if( nu_label_is_aux_replacement(i) )then
                 call vol_even%nu_objective(aux_even_bank(1), vol_odd, aux_odd_bank(1), dmat_cand, nu_lmask, noise_scale)
             else
                 call filter_nu_candidate(i, vol_even_ft, vol_odd_ft, vol_even_filt, vol_odd_filt)
+                if( present(filtered) ) call keep_filtered_candidate(filtered, i, vol_even_filt, vol_odd_filt)
                 if( L_BENCH_GLOB )then
                     nu_rt_filtering = nu_rt_filtering + toc(t0)
                     t0 = tic()
@@ -131,6 +138,50 @@ contains
         deallocate(dmat_tmp, dmat_cand)
         call release_nu_smooth_norm()
     end subroutine setup_nu_dmats
+
+    !> room for ncand candidates, the auxiliary pair among them when it was admitted (it is never filtered)
+    module subroutine new_nu_filtered_halves( self, ncand )
+        class(nu_filtered_halves), intent(inout) :: self
+        integer,                   intent(in)    :: ncand
+        integer :: nrung
+        call self%kill
+        nrung = ncand
+        if( nu_aux_replacement_label > 0 ) nrung = ncand - 1
+        allocate(self%coarse(ldim(1),ldim(2),ldim(3),2), self%packed(n_nu_mask,2:nrung,2))
+    end subroutine new_nu_filtered_halves
+
+    module subroutine kill_nu_filtered_halves( self )
+        class(nu_filtered_halves), intent(inout) :: self
+        if( allocated(self%coarse) ) deallocate(self%coarse)
+        if( allocated(self%packed) ) deallocate(self%packed)
+    end subroutine kill_nu_filtered_halves
+
+    !> candidate i's filtered halves, as the composition would filter them again: the coarsest whole, the others at
+    !! the support's voxels
+    subroutine keep_filtered_candidate( filtered, i, filt_even, filt_odd )
+        type(nu_filtered_halves), intent(inout) :: filtered
+        integer,                  intent(in)    :: i
+        type(image), target,      intent(in)    :: filt_even, filt_odd
+        real(kind=c_float), pointer :: re(:,:,:), ro(:,:,:)
+        integer :: imask, k
+        call filt_even%get_rmat_ptr(re)
+        call filt_odd%get_rmat_ptr(ro)
+        if( i == 1 )then
+            !$omp parallel do schedule(static) default(shared) private(k) proc_bind(close)
+            do k = 1, ldim(3)
+                filtered%coarse(:,:,k,1) = re(:ldim(1),:ldim(2),k)
+                filtered%coarse(:,:,k,2) = ro(:ldim(1),:ldim(2),k)
+            end do
+            !$omp end parallel do
+            return
+        endif
+        !$omp parallel do schedule(static) default(shared) private(imask) proc_bind(close)
+        do imask = 1, n_nu_mask
+            filtered%packed(imask,i,1) = re(nu_mask_vox(1,imask),nu_mask_vox(2,imask),nu_mask_vox(3,imask))
+            filtered%packed(imask,i,2) = ro(nu_mask_vox(1,imask),nu_mask_vox(2,imask),nu_mask_vox(3,imask))
+        end do
+        !$omp end parallel do
+    end subroutine keep_filtered_candidate
 
     module subroutine setup_nu_candidate_coords( n_candidates )
         integer, intent(in) :: n_candidates

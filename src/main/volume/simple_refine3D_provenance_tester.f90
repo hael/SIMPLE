@@ -22,6 +22,26 @@ contains
         call leave_fixture(saved, root, nfail0)
     end subroutine run_all_refine3D_provenance_tests
 
+    !> the two files hold the same bytes
+    logical function same_file_bytes( fname1, fname2 ) result( l_same )
+        character(len=*), intent(in) :: fname1, fname2
+        character(len=1), allocatable :: b1(:), b2(:)
+        integer(int64) :: n1, n2
+        integer        :: u1, u2
+        l_same = .false.
+        inquire(file=fname1, size=n1)
+        inquire(file=fname2, size=n2)
+        if( n1 <= 0 .or. n1 /= n2 ) return
+        allocate(b1(n1), b2(n2))
+        open(newunit=u1, file=fname1, access='stream', form='unformatted', status='old', action='read')
+        read(u1) b1
+        close(u1)
+        open(newunit=u2, file=fname2, access='stream', form='unformatted', status='old', action='read')
+        read(u2) b2
+        close(u2)
+        l_same = all(b1 == b2)
+    end function same_file_bytes
+
     !> A state sweep child's record (its work project's state 1) rebound to state 2 of the merged project: it
     !! validates against the merged project, names the state-02 copy of its density envelope (same bytes) and keeps the
     !! child's settings digest and matching LP; a pending record is refused and a missing one stays legacy
@@ -286,6 +306,7 @@ contains
         class(parameters), allocatable :: params
         class(image),      allocatable :: volume
         type(refine3D_provenance) :: reference_record
+        type(provenance_stamp)    :: stamp
         type(string)              :: sigma, chain, files(3), halves(2), merged, fsc, checked_fsc, record
         character(len=256)        :: message
         integer                   :: i, status, unit
@@ -354,6 +375,20 @@ contains
         call publish_reuse_provenance(params, project, project%os_ptcl3D, 'chain', chain, files)
         valid = reuse_provenance_matches(params, project, project%os_ptcl3D, 'chain', chain, files, message)
         call assert_true(valid, 'provenance: unchanged chain producer identity')
+        ! a record stamped now and written after the producer moved on is the record written now
+        record = provenance_file(chain)
+        call simple_copy_file(record, string('provenance_chain_record_now.txt'))
+        call stamp_reuse_provenance(params, project, project%os_ptcl3D, 'chain', stamp)
+        call project%os_ptcl3D%set_euler(2, [9.,20.,30.])
+        params%which_iter = params%which_iter + 3
+        call publish_stamped_provenance(stamp, chain, files)
+        call assert_true(same_file_bytes('provenance_chain_record_now.txt', record%to_char()), &
+            &'provenance: a stamped record is the record of its stamping time')
+        call project%os_ptcl3D%set_euler(2, [2.,20.,30.])
+        params%which_iter = params%which_iter - 3
+        call stamp%kill
+        valid = reuse_provenance_matches(params, project, project%os_ptcl3D, 'chain', chain, files, message)
+        call assert_true(valid, 'provenance: a stamped chain record validates')
         call project%os_ptcl3D%set(1, 'updatecnt', 0)
         valid = reuse_provenance_matches(params, project, project%os_ptcl3D, 'chain', chain, files, message)
         call assert_false(valid, 'provenance: changed represented population')

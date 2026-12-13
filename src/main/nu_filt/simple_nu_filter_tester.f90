@@ -30,6 +30,7 @@ contains
         call test_ranking_scale_free()
         call test_coarser_region()
         call test_composition_per_label()
+        call test_composition_kept()
         call test_aux_member()
         call test_nu_evidence_nulls()
         call test_soft_cutoffs()
@@ -786,5 +787,76 @@ contains
         call aux_even(1)%kill
         call aux_odd(1)%kill
     end subroutine test_aux_member
+
+    !> the composition from the candidates setup_nu_dmats kept is the composition that filters the halves again, word
+    !! for word: hard labels, and soft cutoffs beside the auxiliary member; by a team of up to four and by one thread
+    subroutine test_composition_kept()
+        integer, parameter :: MID = BOX/2
+        type(nu_filtered_halves) :: kept
+        type(image)              :: even, odd, aux_e(1), aux_o(1), envelope, ref_e, ref_o, kept_e, kept_o
+        real(kind=c_float), pointer :: w(:,:,:)
+        integer :: icase, iteam, nthr_prev, nthr_test
+        logical :: l_same, l_soft(2)
+        write(logfhandle,'(A)') '-- test_composition_kept'
+        nthr_prev = 1
+        nthr_test = 1
+        !$ nthr_prev = omp_get_max_threads()
+        !$ nthr_test = min(4,omp_get_num_procs())
+        call set_nu_filter_report(.false.)
+        l_same = .true.
+        do icase = 1, 2
+            call make_pair(.true., even, odd)
+            if( icase == 1 )then
+                call setup_nu_dmats(even, odd, MSKDIAM, [real ::], filtered=kept)
+                call optimize_nu_cutoff_finds()
+            else
+                call aux_e(1)%copy(even)
+                call aux_o(1)%copy(odd)
+                call aux_e(1)%mul(0.75)
+                call aux_o(1)%mul(0.5)
+                call setup_nu_dmats(even, odd, MSKDIAM, [4.], aux_e, aux_o, filtered=kept)
+                call optimize_nu_cutoff_finds()
+                where( nu_lmask ) filtmap = int(size(cutoff_finds), kind=NU_LABEL_KIND)
+                call envelope%new([BOX,BOX,BOX], SMPD)
+                call envelope%get_rmat_ptr(w)
+                w = 0.
+                w(MID+1:MID+5,MID,MID) = [0., 0.0625, 0.5, 0.9375, 1.]
+                call assert_int(size(cutoff_finds), nu_aux_replacement_label, 'the kept-composition fixture admits the ML member')
+                call taper_nu_cutoffs(envelope)
+                call envelope%kill
+                call aux_e(1)%kill
+                call aux_o(1)%kill
+            endif
+            l_soft(icase) = allocated(soft_labels)
+            call nu_filter_vols(ref_e, ref_o, even, odd)
+            do iteam = 1, 2
+                !$ call omp_set_num_threads(merge(nthr_test, 1, iteam == 1))
+                call nu_filter_vols(kept_e, kept_o, even, odd, kept)
+                !$ call omp_set_num_threads(nthr_prev)
+                if( .not. same_words(ref_e, kept_e) ) l_same = .false.
+                if( .not. same_words(ref_o, kept_o) ) l_same = .false.
+                call kept_e%kill
+                call kept_o%kill
+            enddo
+            call kept%kill
+            call cleanup_nu_filter()
+            call even%kill
+            call odd%kill
+            call ref_e%kill
+            call ref_o%kill
+        enddo
+        call set_nu_filter_report(.true.)
+        call assert_true((.not. l_soft(1)) .and. l_soft(2), 'the kept candidates are composed by hard and by soft labels')
+        call assert_true(l_same, 'composition from the kept candidates = composition filtering again, word for word')
+    contains
+        logical function same_words( a, b )
+            type(image), intent(in) :: a, b
+            real, allocatable :: ra(:,:,:), rb(:,:,:)
+            ra = a%get_rmat()
+            rb = b%get_rmat()
+            same_words = all(shape(ra) == shape(rb))
+            if( same_words ) same_words = all(transfer(ra, [0]) == transfer(rb, [0]))
+        end function same_words
+    end subroutine test_composition_kept
 
 end submodule simple_nu_filter_tester

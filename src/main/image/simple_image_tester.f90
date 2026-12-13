@@ -47,6 +47,7 @@ contains
     subroutine run_all_image_tests()
         write(*,'(A)') '**** running all image tests ****'
         call test_construct_and_access()
+        call test_conical_fsc_reference()
         call test_copy_and_inplace_threading()
         call test_checkups_and_stats()
         call test_fft_roundtrip_and_nyquist()
@@ -1656,5 +1657,127 @@ contains
         mb = sum(real(b,dp)) / real(size(b),dp)
         pearson = real(sum((a-ma)*(b-mb)) / sqrt(sum((a-ma)**2) * sum((b-mb)**2)))
     end function pearson
+
+    !> conical FSC against the scan of every voxel of the half-volume for each direction, word for word, by a team of
+    !! four and by one thread; the directions include the axes, the cone's critical tilt and either side of it
+    subroutine test_conical_fsc_reference()
+        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        integer, parameter :: NDIRS = 24, BOXES(3) = [24, 26, 64]
+        real,    parameter :: ANGLES(4) = [5., 20., 45., 70.]
+        type(image) :: v1, v2
+        real        :: dirs(3,NDIRS), c, r(3)
+        real,    allocatable :: corrs(:,:), ref_corrs(:,:)
+        integer, allocatable :: counts(:,:), ref_counts(:,:)
+        integer :: ibox, ia, i, n, nthr0, iteam
+        logical :: l_same
+        write(*,'(A)') 'test_conical_fsc_reference'
+        l_same = .true.
+        nthr0  = 1
+        !$ nthr0 = omp_get_max_threads()
+        do ibox = 1, size(BOXES)
+            call v1%new([BOXES(ibox),BOXES(ibox),BOXES(ibox)], 1.)
+            call v2%new([BOXES(ibox),BOXES(ibox),BOXES(ibox)], 1.)
+            call v1%ran()
+            call v2%ran()
+            call v1%fft()
+            call v2%fft()
+            n = v1%get_filtsz()
+            allocate(corrs(n,NDIRS), ref_corrs(n,NDIRS), counts(n,NDIRS), ref_counts(n,NDIRS))
+            do ia = 1, size(ANGLES)
+                c = cos(ANGLES(ia) * PI / 180.)
+                dirs(:,1) = [0., 0., 1.]
+                dirs(:,2) = [0., 0., -1.]
+                dirs(:,3) = [1., 0., 0.]
+                dirs(:,4) = [0., 1., 0.]
+                dirs(:,5) = [sqrt(1. - c*c), 0., c]
+                dirs(:,6) = [0., -sqrt(1. - (c+1.e-4)**2), c + 1.e-4]
+                dirs(:,7) = [sqrt(0.5*(1. - (c-1.e-4)**2)), sqrt(0.5*(1. - (c-1.e-4)**2)), c - 1.e-4]
+                dirs(:,8) = [sqrt(0.5), -sqrt(0.5), 0.]
+                ! d3**2 - c**2 a little beyond the degenerate band on either side: the root ranges at their least exact
+                dirs(:,9)  = tilted(c*c + 1.5e-3, 0.3)
+                dirs(:,10) = tilted(c*c - 1.5e-3, 1.1)
+                dirs(:,11) = tilted(c*c + 5.e-3, 2.0)
+                dirs(:,12) = tilted(c*c - 5.e-3, 4.0)
+                do i = 13, NDIRS
+                    call random_number(r)
+                    r = 2. * r - 1.
+                    dirs(:,i) = r / max(1.e-6, sqrt(sum(r*r)))
+                enddo
+                call conical_fsc_reference(v1, v2, dirs, ANGLES(ia), ref_corrs, ref_counts)
+                do iteam = 1, 2
+                    !$ call omp_set_num_threads(merge(4, 1, iteam == 1))
+                    call v1%conical_fsc(v2, dirs, ANGLES(ia), 1, corrs, counts)
+                    !$ call omp_set_num_threads(nthr0)
+                    if( any(counts /= ref_counts) ) l_same = .false.
+                    if( any(transfer(corrs, 0, size(corrs)) /= transfer(ref_corrs, 0, size(ref_corrs))) ) l_same = .false.
+                enddo
+            enddo
+            deallocate(corrs, ref_corrs, counts, ref_counts)
+            call v1%kill
+            call v2%kill
+        enddo
+        call assert_true(l_same, 'conical FSC equals the full scan word for word (team of 4 and one thread)')
+    contains
+        !> the unit direction of d3**2 = d3sq (clamped to [0,1]) at azimuth phi
+        function tilted( d3sq, phi ) result( d )
+            real, intent(in) :: d3sq, phi
+            real :: d(3), d3, rho
+            d3  = sqrt(min(1., max(0., d3sq)))
+            rho = sqrt(max(0., 1. - d3*d3))
+            d   = [rho*cos(phi), rho*sin(phi), d3]
+        end function tilted
+    end subroutine test_conical_fsc_reference
+
+    !> every voxel of the half-volume tested for each direction, in k, h, l order (min_count 1)
+    subroutine conical_fsc_reference( v1, v2, dirs, angle, corrs, counts )
+        use simple_linalg,  only: deg2rad
+        use simple_math_ft, only: csq
+        class(image), intent(in)  :: v1, v2
+        real,         intent(in)  :: dirs(:,:), angle
+        real,         intent(out) :: corrs(:,:)
+        integer,      intent(out) :: counts(:,:)
+        complex(dp), allocatable :: nums(:)
+        real(dp),    allocatable :: sumasq(:), sumbsq(:)
+        complex(dp) :: comp1, comp2
+        real(dp)    :: cos_half, dot, norm, dir(3)
+        integer     :: n, lims(3,2), phys(3), sh, h, k, l, idir
+        n        = v1%get_filtsz()
+        lims     = v1%loop_lims(2)
+        cos_half = cos(deg2rad(real(angle, kind=dp)))
+        allocate(nums(n), sumasq(n), sumbsq(n))
+        do idir = 1, size(dirs,2)
+            nums   = cmplx(0.d0, 0.d0, kind=dp)
+            sumasq = 0.d0
+            sumbsq = 0.d0
+            counts(:,idir) = 0
+            dir = real(dirs(:,idir), kind=dp)
+            do k = lims(2,1), lims(2,2)
+                do h = lims(1,1), lims(1,2)
+                    do l = lims(3,1), lims(3,2)
+                        sh = nint(hyp(h,k,l))
+                        if( sh == 0 .or. sh > n ) cycle
+                        norm = sqrt(real(h*h + k*k + l*l, kind=dp))
+                        if( norm <= 0.d0 ) cycle
+                        dot = abs((real(h,kind=dp)*dir(1) + real(k,kind=dp)*dir(2) + real(l,kind=dp)*dir(3)) / norm)
+                        if( dot < cos_half ) cycle
+                        phys  = v1%comp_addr_phys(h,k,l)
+                        comp1 = v1%get_cmat_at(phys(1),phys(2),phys(3))
+                        comp2 = v2%get_cmat_at(phys(1),phys(2),phys(3))
+                        nums(sh)   = nums(sh)   + comp1 * conjg(comp2)
+                        sumasq(sh) = sumasq(sh) + csq(comp1)
+                        sumbsq(sh) = sumbsq(sh) + csq(comp2)
+                        counts(sh,idir) = counts(sh,idir) + 1
+                    end do
+                end do
+            end do
+            do sh = 1, n
+                if( counts(sh,idir) >= 1 .and. sumasq(sh) > 0.d0 .and. sumbsq(sh) > 0.d0 )then
+                    corrs(sh,idir) = real(real(nums(sh), kind=dp) / sqrt(sumasq(sh) * sumbsq(sh)))
+                else
+                    corrs(sh,idir) = 0.
+                endif
+            end do
+        end do
+    end subroutine conical_fsc_reference
 
 end module simple_image_tester

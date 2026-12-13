@@ -79,6 +79,10 @@ to avoid GNU Fortran's unit lookup race ([GCC PR118935](https://gnu.googlesource
 Only after the complete state/half reduction does the master fold the RHS,
 calculate rho floors, finalize `Khat`, or solve. Empty partitions publish a valid header-only artifact so the
 association order and completeness check do not depend on particle balance.
+Handing the parts' Fourier planes to a master that accumulates them instead was
+measured on bgal (2026-12-12) and not adopted: the accumulation moved to the
+master without shortening the run (`resident_volume_assembly_report.md` in
+`doc/refactoring_notes/planned/`).
 
 On the CPU route, when both halves are ready and the master has at least two threads, the two
 PCG solves run concurrently with `floor(master_threads / 2)` threads each.
@@ -135,6 +139,25 @@ master deleted the pair there and left the manifest, so the continuation seeded 
 new chain and reset `updatecnt`). The only deletion outside validation is the
 symmetry-axis step of `solve3D` (`discard_trailing_chains`), since
 a chain from before the re-orientation is in another frame.
+
+Within one `refine3D` run (each `solve3D` stage is one) the master keeps the
+chain in memory (2026-12-12). Both refine3D strategies own a `rec_trail_store`
+(`simple_rec_trail_store`) for a trailing run, made in `initialize`, written in
+`finalize_run` and killed in `cleanup`, and pass it to `rec3D_master_exec`. The
+master looks a state's pair up there first; a held pair that no longer matches
+the crop, sampling, chain identity or weight set is dropped and re-seeded, like
+a stale pair on disk. It blends from the store with the file path's arithmetic
+(`add_raw_records`, slice by slice through `add_raw_slice`) and puts the blended
+pair back as the records a chain file holds (`pack_raw_records`), with the
+manifest's numbers and a provenance stamp taken at publication
+(`stamp_reuse_provenance`). `finalize_run` writes each pair with the bytes the
+last trailing iteration that published it would have written, then the
+manifest, then the provenance record, so the files at a run's end, and every
+stage-boundary reader, are those of a run that wrote every iteration. The first
+half put in a run deletes the manifest on disk: a run that dies before its end
+leaves no valid chain, and its continuation re-seeds. The stage-boundary seeds,
+`run_rec3D`, the final reconstructions and every caller without a store use the
+files as above.
 
 Each chain half is written at the full population of its state half: the rows
 of that half that belong to the state (by label, or by weight above the

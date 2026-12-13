@@ -18,7 +18,7 @@ use simple_matcher_3Drec,        only: write_rec3D_bench, count_inserted_poses
 use simple_image,                only: image
 use simple_imgarr_utils,         only: alloc_imgarr, dealloc_imgarr
 use simple_refine3D_provenance,  only: begin_reference_set, preserve_reference_fsc, publish_reference_set, &
-    &publish_reuse_provenance
+    &publish_reuse_provenance, provenance_stamp, stamp_reuse_provenance
 use simple_halfmap_diagnostics,  only: halfmap_diagnostics_result, evaluate_halfmap_pair, write_halfmap_diagnostics, &
     &write_support_provenance, certify_spherical_fsc, correct_iteration_fsc
 use simple_image_msk,            only: image_msk
@@ -28,6 +28,7 @@ use simple_refine3D_fnames,      only: refine3D_iter_vol_fname, refine3D_state_h
     &refine3D_fsc_fname, refine3D_resolution_txt_fbody, refine3D_rec_raw_accum_fname, &
     &refine3D_rec_trail_accum_fname, refine3D_rec_trail_manifest_fname
 use simple_trail_chain_manifest, only: trail_chain_manifest, TRAIL_MANIFEST_OK
+use simple_rec_trail_store,      only: rec_trail_store
 use simple_oris,                 only: population_blend_weights
 use simple_state_weight_set,     only: state_weight_set, STATE_WEIGHT_FLOOR
 use simple_rec_atomic_prior,     only: rec_atomic_prior, rec_atomic_prior_stats
@@ -61,6 +62,12 @@ type :: rec_assemble_bench
     real(dp)                      :: rt_fsc             = 0._dp, rt_map_output = 0._dp, rt_nu_filter = 0._dp
     real(dp)                      :: rt_fsc_correct     = 0._dp !< the iteration's mask-corrected FSC: mask, draw, curves
     real(dp)                      :: rt_proj_write      = 0._dp, rt_cleanup = 0._dp, rt_nu_handoff = 0._dp, rt_tot = 0._dp
+    real(dp)                      :: rt_chain_check     = 0._dp !< stale-chain check, chain lookup and blend weights
+    real(dp)                      :: rt_display_clear   = 0._dp, rt_display = 0._dp, rt_support_write = 0._dp
+    real(dp)                      :: rt_pair_avg        = 0._dp !< the half-map averages of the shipped and sphere maps
+    real(dp)                      :: rt_refset          = 0._dp, rt_out_diag = 0._dp, rt_state_close = 0._dp
+    real(dp)                      :: rt_final_measure   = 0._dp !< a final's mask, measurement and record staging
+    real(dp)                      :: rt_final_snapshot  = 0._dp !< a final's full-box raw snapshot write
     real(dp)                      :: rt_half_solve(2,2) = 0._dp !< (even/odd, kind): each half's own solve time
     type(nu_state_filter_timings) :: nu
     integer(int64)                :: final_pair_scratch_bytes = 0_int64
@@ -619,7 +626,7 @@ contains
     !! concurrently (the solves with disjoint thread budgets).
     !! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
     !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
-    subroutine rec3D_master_exec( params, build, cline, nu_align_lps, bench, refinement, deliver_display )
+    subroutine rec3D_master_exec( params, build, cline, bench, deliver_display, nu_align_lps, refinement, trail_store )
         use simple_rec_device_factory,   only: make_rec_device
         use simple_compute_route,        only: compute_route
         use simple_final_halfmaps,       only: final_measurement, build_final_mask, final_window_on_mask, fsc_curve_digest
@@ -627,13 +634,14 @@ contains
         use simple_postprocess_strategy, only: write_state_display
         use simple_vol_pproc_policy,     only: remove_display_products, state_envelope_fname
         use simple_refine3D_fnames,      only: SPHERE_AVG_SUFFIX, refine3D_nu_envmask_fname
-        type(parameters),         target,   intent(inout) :: params
-        type(builder),                      intent(inout) :: build
-        class(cmdline),                     intent(inout) :: cline
-        real,                     optional, intent(out)   :: nu_align_lps(:)
-        type(rec_assemble_bench), optional, intent(inout) :: bench
-        logical,                  optional, intent(in)    :: refinement
-        logical,                            intent(in)    :: deliver_display
+        type(parameters),       target,   intent(inout) :: params
+        type(builder),                    intent(inout) :: build
+        class(cmdline),                   intent(inout) :: cline
+        type(rec_assemble_bench),         intent(inout) :: bench
+        logical,                          intent(in)    :: deliver_display
+        real,                   optional, intent(out)   :: nu_align_lps(:)
+        logical,                optional, intent(in)    :: refinement
+        class(rec_trail_store), optional, intent(inout) :: trail_store !< a refine3D run's chain, held for the run
         real,              allocatable :: fsc(:), fsc_base(:), res0143s(:), res05s(:), cfars(:), align_lps(:)
         real,              allocatable :: realized_fractions(:), update_weights(:), chain_weights(:), current_scales(:)
         integer,           allocatable :: nrep(:), nsmp(:), rep_rows(:), smp_rows(:), rec_rows(:)
@@ -671,6 +679,7 @@ contains
         logical :: l_final_snapshot
         logical :: l_state_support, l_base_support_constrained
         logical :: l_has_updates, l_sample_seed, l_chain_carry, l_even_chain, l_odd_chain
+        logical :: l_store, l_chain_in_store !< the run's store is in use; it holds this state's pair
         logical :: l_shipped_support_constrained, l_final_halfmaps
         ! atm_prior=yes: the prior shared by both half operators, its strength and the products of the current state
         type(rec_atomic_prior), target      :: atm_prior
@@ -680,7 +689,7 @@ contains
         integer                  :: atm_amp_nits(2), atm_nits(2)
         logical                  :: l_atm_resolved, l_refinement
         character(len=16)        :: state_support_kind, base_support_kind, shipped_support_kind
-        integer(timer_int_kind)  :: t_state_phase, t_bench
+        integer(timer_int_kind)  :: t_state_phase, t_bench, t_extra
         real(dp)                 :: time_map_output, time_fsc_output, time_nu_filter
         type(rec_assemble_bench) :: bt !< this assembly's phases, handed to bench
         ! the iteration's mask-corrected FSC: its time in this state, the part of it inside the FSC phase, the raw crossing
@@ -704,6 +713,9 @@ contains
             &(params%automsk == 'density' .or. params%automsk == 'nu')
         l_display = deliver_display .and. params%postprocess == 'yes'
         call validate_rec_common(params)
+        l_store = .false.
+        if( present(trail_store) ) l_store = params%l_trail_rec
+        l_chain_in_store = .false.
         ! m_estimator=flex: masses come from the state weight set (its members)
         l_weighted = params%l_m_estimator_flex
         wset_id    = 0_int64
@@ -819,9 +831,9 @@ contains
             if( state_empty(state) )then
                 l_even_chain = .false.
                 if( params%l_trail_rec )then
-                    call discard_stale_trail_chain_pair(state)
-                    raw_fname    = refine3D_rec_trail_accum_fname(state, 'even')
-                    l_even_chain = file_exists(raw_fname)
+                    if( L_BENCH_GLOB ) t_extra = tic()
+                    call find_chain_pair(state, l_even_chain, l_odd_chain)
+                    if( L_BENCH_GLOB ) bt%rt_chain_check = bt%rt_chain_check + toc(t_extra)
                 endif
                 if( .not. l_even_chain )then
                     if( .not. previous_state_maps_exist(state) )then
@@ -838,8 +850,10 @@ contains
             ! a rebuilt state gets a new display; a dropped state above keeps the one carried with its maps.
             ! keepvol=yes keeps the earlier iterations' displays.
             if( l_refinement )then
+                if( L_BENCH_GLOB ) t_extra = tic()
                 if( params%keepvol == 'no' ) call remove_iteration_displays(state)
                 call remove_display_products(display_stem)
+                if( L_BENCH_GLOB ) bt%rt_display_clear = bt%rt_display_clear + toc(t_extra)
             endif
             ! l_sample_seed: no chain yet, so the chain is seeded from the current
             ! sample at full mass and this iteration ships the current sample's map;
@@ -850,11 +864,9 @@ contains
             chain_gen_prev = 0
             if( params%l_trail_rec )then
                 ! a chain pair of another identity is discarded and re-seeded
-                call discard_stale_trail_chain_pair(state)
-                raw_fname = refine3D_rec_trail_accum_fname(state, 'even')
-                l_even_chain = file_exists(raw_fname)
-                raw_fname = refine3D_rec_trail_accum_fname(state, 'odd')
-                l_odd_chain = file_exists(raw_fname)
+                if( L_BENCH_GLOB ) t_extra = tic()
+                call find_chain_pair(state, l_even_chain, l_odd_chain)
+                if( L_BENCH_GLOB ) bt%rt_chain_check = bt%rt_chain_check + toc(t_extra)
                 if( l_even_chain .neqv. l_odd_chain ) THROW_HARD('PCG trailing chain pair is incomplete')
                 l_sample_seed = .not. l_even_chain
                 n_active_state  = rnrep(state)
@@ -880,7 +892,9 @@ contains
                         THROW_HARD(errmsg)
                     endif
                 else if( .not. l_sample_seed )then
+                    if( L_BENCH_GLOB ) t_extra = tic()
                     call set_chain_blend_weights(state)
+                    if( L_BENCH_GLOB ) bt%rt_chain_check = bt%rt_chain_check + toc(t_extra)
                 endif
                 if( l_sample_seed .and. n_sampled_state > 0 )then
                     write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state)//&
@@ -984,6 +998,7 @@ contains
                 state_written(state) = .true.
                 call prior_free_even%kill
                 call prior_free_odd%kill
+                if( L_BENCH_GLOB ) bt%rt_fsc = bt%rt_fsc + real(toc(t_state_phase),dp) - time_fsc_excluded
                 cycle
             endif
             if( .not. l_final_halfmaps )then
@@ -992,17 +1007,24 @@ contains
                 call fname_restxt%kill
             endif
             time_fsc_output = real(toc(t_state_phase),dp) - time_fsc_excluded
-            if( deliver_display .and. .not. l_refinement ) call remove_display_products(display_stem)
+            if( deliver_display .and. .not. l_refinement )then
+                if( L_BENCH_GLOB ) t_extra = tic()
+                call remove_display_products(display_stem)
+                if( L_BENCH_GLOB ) bt%rt_display_clear = bt%rt_display_clear + toc(t_extra)
+            endif
             fname_even = refine3D_state_halfvol_fname(state, 'even')
             fname_odd  = refine3D_state_halfvol_fname(state, 'odd')
             fname_vol  = refine3D_state_vol_fname(state)
+            if( L_BENCH_GLOB ) t_extra = tic()
             call merged%copy(prior_free_even)
             call merged%add(prior_free_odd)
             call merged%mul(0.5)
             ! a prior-free pair on the sphere is the display's source itself; else the spherical replay left it
             if( .not. l_final_halfmaps .and. .not. l_base_support_constrained ) call sphere_avg%copy(merged)
+            if( L_BENCH_GLOB ) bt%rt_pair_avg = bt%rt_pair_avg + toc(t_extra)
             if( l_final_halfmaps )then
                 ! the working set's density mask is its support (absent without a usable one, and under automsk=no)
+                if( L_BENCH_GLOB ) t_extra = tic()
                 if( rec_density_support_enabled(params) .and. final_meas%has_support() )then
                     call final_meas%get_support(density_mask)
                     call density_mask%write(state_envelope_fname(state), del_if_exists=.true.)
@@ -1010,6 +1032,7 @@ contains
                 else
                     call del_file(state_envelope_fname(state))
                 endif
+                if( L_BENCH_GLOB ) bt%rt_support_write = bt%rt_support_write + toc(t_extra)
             else if( rec_density_support_enabled(params) )then
                 if( params%l_ml_reg .and. .not. l_state_support )then
                     ! bootstrap: the pair solved on the sphere supplies the density window of its regularized replay
@@ -1020,11 +1043,13 @@ contains
                     state_support_kind = 'density'
                 endif
                 ! the density window PCG installed on this state's reference, beside its maps for inspection
+                if( L_BENCH_GLOB ) t_extra = tic()
                 if( l_state_support )then
                     call state_support_msk%write(state_envelope_fname(state), del_if_exists=.true.)
                 else
                     call del_file(state_envelope_fname(state))
                 endif
+                if( L_BENCH_GLOB ) bt%rt_support_write = bt%rt_support_write + toc(t_extra)
             endif
             time_map_output = 0.0_dp
             time_nu_filter  = 0.0_dp
@@ -1041,10 +1066,12 @@ contains
                 ! a final's regularized pair takes its recorded curve too, on whichever window it is solved
                 call reduce_solve_state_pair(state, regularized_even, regularized_odd, n_even, n_odd, 'ml', fsc, &
                     &prior_free_even, prior_free_odd)
+                if( L_BENCH_GLOB ) t_extra = tic()
                 call merged%kill
                 call merged%copy(regularized_even)
                 call merged%add(regularized_odd)
                 call merged%mul(0.5)
+                if( L_BENCH_GLOB ) bt%rt_pair_avg = bt%rt_pair_avg + toc(t_extra)
             endif
             t_state_phase = tic()
             l_shipped_support_constrained = merge(l_state_support, l_base_support_constrained, params%l_ml_reg)
@@ -1100,16 +1127,25 @@ contains
                 time_nu_filter = real(toc(t_state_phase),dp)
             endif
             ! A final keeps the last matching envelope for inspection at its refinement sampling.
+            if( L_BENCH_GLOB ) t_extra = tic()
             if( .not. l_final_halfmaps .and. params%automsk /= 'nu' ) call del_file(refine3D_nu_envmask_fname(state))
             if( certify_curve .and. align_lps(state) > TINY ) &
                 &call certify_spherical_fsc(fname_fsc,state,params%box_crop,params%smpd_crop,params%mskdiam, &
                     &params%which_iter,params%msk_crop,hm_diag%fsc_mask,align_lps(state))
             call hm_diag%kill
+            if( L_BENCH_GLOB )then
+                bt%rt_fsc = bt%rt_fsc + toc(t_extra)
+                t_extra   = tic()
+            endif
             eonames(1) = fname_even
             eonames(2) = fname_odd
             if( l_final_halfmaps ) call remove_iteration_nu_products()
             call publish_reference_set(params, build%spproj, build%spproj_field, state, fname_vol, &
                 &eonames, fname_fsc, align_lps(state))
+            if( L_BENCH_GLOB )then
+                bt%rt_refset = bt%rt_refset + toc(t_extra)
+                t_extra      = tic()
+            endif
             if( l_display )then
                 if( l_final_halfmaps )then
                     call write_final_state_displays()
@@ -1122,10 +1158,18 @@ contains
                         &trim(base_support_kind)//' window was solved without a pair on the sphere')
                 endif
             endif
+            if( L_BENCH_GLOB )then
+                bt%rt_display = bt%rt_display + toc(t_extra)
+                t_extra       = tic()
+            endif
             ! the record binds the products above: staged last
             if( l_final_halfmaps )then
                 call final_meas%stage(fname_vol, merged)
                 call final_meas%kill
+            endif
+            if( L_BENCH_GLOB )then
+                bt%rt_final_measure = bt%rt_final_measure + toc(t_extra)
+                t_extra             = tic()
             endif
             if( l_correct_fsc )then
                 call write_output_diagnostics(state, 'distributed', time_map_output, time_fsc_output, time_nu_filter, &
@@ -1134,10 +1178,12 @@ contains
                 call write_output_diagnostics(state, 'distributed', time_map_output, time_fsc_output, time_nu_filter)
             endif
             if( L_BENCH_GLOB )then
+                bt%rt_out_diag    = bt%rt_out_diag   + toc(t_extra)
                 bt%rt_map_output  = bt%rt_map_output + time_map_output
                 bt%rt_fsc         = bt%rt_fsc        + time_fsc_output
                 bt%rt_nu_filter   = bt%rt_nu_filter  + time_nu_filter
                 bt%nstates_solved = bt%nstates_solved + 1
+                t_extra           = tic()
             endif
             params%vols(state)      = fname_vol
             params%vols_even(state) = fname_even
@@ -1165,6 +1211,7 @@ contains
             call fname_vol%kill
             call fname_fsc%kill
             if( allocated(fsc) ) deallocate(fsc)
+            if( L_BENCH_GLOB ) bt%rt_state_close = bt%rt_state_close + toc(t_extra)
         enddo
         if( present(nu_align_lps) ) nu_align_lps = align_lps
         if( .not. any(state_written .or. state_carried) ) THROW_HARD('distributed PCG produced no populated states')
@@ -1218,7 +1265,7 @@ contains
         !$ call omp_set_num_threads(params%nthr)
         if( L_BENCH_GLOB ) bt%rt_cleanup = toc(t_bench)
         if( allocated(device) ) call device%kill()
-        if( present(bench) ) bench = bt
+        bench = bt
 
     contains
 
@@ -1243,13 +1290,15 @@ contains
         !! snapshot on that window. No particle is read again.
         subroutine solve_final_pairs()
             use simple_final_halfmaps, only: read_final_nu_envelope
-            type(image)       :: full_even, full_odd, avg, support, nu_mask
-            type(string)      :: nu_source
-            character(len=16) :: support_origin
-            integer           :: ne, no
-            logical           :: l_nu
+            type(image)             :: full_even, full_odd, avg, support, nu_mask
+            type(string)            :: nu_source
+            character(len=16)       :: support_origin
+            integer(timer_int_kind) :: t_measure
+            integer                 :: ne, no
+            logical                 :: l_nu
             call reduce_solve_state_pair(state, full_even, full_odd, ne, no, 'fullbox')
             if( ne /= n_even .or. no /= n_odd ) THROW_HARD('full-box final pair populations differ from the reduction')
+            if( L_BENCH_GLOB ) t_measure = tic()
             call avg%copy(full_even)
             call avg%add(full_odd)
             call avg%mul(0.5)
@@ -1286,6 +1335,7 @@ contains
             base_support_kind = state_support_kind
             write(logfhandle,'(A)') log_item('FINAL PCG SUPPORT', 'state '//int2str(state)//', '// &
                 &trim(state_support_kind)//' window for the base and regularized pairs')
+            if( L_BENCH_GLOB ) bt%rt_final_measure = bt%rt_final_measure + toc(t_measure)
             call reduce_solve_state_pair(state, prior_free_even, prior_free_odd, n_even, n_odd, 'base', &
                 &atm_even=atm_even, atm_odd=atm_odd)
             call del_file(final_raw_file(state,'even'))
@@ -1313,6 +1363,39 @@ contains
             fname = refine3D_state_vol_fbody(s)//'_final_'//trim(half)//'.raw'
         end function final_raw_file
 
+        !> the state's chain pair, held by the run's store (dropped there when it no longer matches) or on disk, where
+        !! a pair of another identity is discarded; chain_gen_prev becomes the held pair's generation
+        subroutine find_chain_pair( state_here, l_even_here, l_odd_here )
+            integer, intent(in)  :: state_here
+            logical, intent(out) :: l_even_here, l_odd_here
+            type(string) :: fname
+            l_chain_in_store = .false.
+            if( l_store )then
+                if( trail_store%holds(state_here) )then
+                    if( trail_store%compatible(state_here, params%box_crop, params%smpd_crop, chain_provenance, wset_id, &
+                        &params%nstates) )then
+                        l_chain_in_store = .true.
+                        chain_gen_prev   = trail_store%get_gen(state_here)
+                    else
+                        call trail_store%drop(state_here)
+                        write(logfhandle,'(A)') log_item('PCG', 'state '//int2str(state_here)//&
+                            &', stale trailing chain discarded (geometry or identity change); re-seeding from the current sample')
+                    endif
+                endif
+            endif
+            if( l_chain_in_store )then
+                l_even_here = .true.
+                l_odd_here  = .true.
+                return
+            endif
+            call discard_stale_trail_chain_pair(state_here)
+            fname       = refine3D_rec_trail_accum_fname(state_here, 'even')
+            l_even_here = file_exists(fname)
+            fname       = refine3D_rec_trail_accum_fname(state_here, 'odd')
+            l_odd_here  = file_exists(fname)
+            call fname%kill
+        end subroutine find_chain_pair
+
         !> Population-rule weights of one state's chain pair. The chain's represented
         !! population M(s) is read from the pair's manifest (a mass under a state
         !! weight set); with N(s) active
@@ -1326,13 +1409,18 @@ contains
             type(string)               :: manifest
             real                       :: mnew, mrep
             integer                    :: status, nnew
-            ! M: the mass the chain pair represents, from its manifest (validated by discard_stale_trail_chain_pair)
-            manifest = refine3D_rec_trail_manifest_fname(state_here)
-            call man%read(manifest, status)
-            if( status /= TRAIL_MANIFEST_OK ) THROW_HARD('unreadable PCG trailing chain manifest')
-            mrep = man%get_mrep()
-            call man%kill
-            call manifest%kill
+            ! M: the mass the chain pair represents, held with the pair or read from its manifest (validated by
+            ! discard_stale_trail_chain_pair)
+            if( l_chain_in_store )then
+                mrep = trail_store%get_mrep(state_here)
+            else
+                manifest = refine3D_rec_trail_manifest_fname(state_here)
+                call man%read(manifest, status)
+                if( status /= TRAIL_MANIFEST_OK ) THROW_HARD('unreadable PCG trailing chain manifest')
+                mrep = man%get_mrep()
+                call man%kill
+                call manifest%kill
+            endif
             call population_blend_weights(rnrep(state_here), rnsmp(state_here), mrep, &
                 &current_scales(state_here), chain_weights(state_here), mnew, ufrac=update_weights(state_here))
             nnew = count_first_time(state_here)
@@ -1488,7 +1576,11 @@ contains
                 call manifest%kill
             endif
             call full_state_half(state_here, eo_here, n, mass)
-            call recop%write_raw_accum(fname, state_here, eo_here, 1, 1, n, chain_provenance, mass=mass, wset_id=wset_id)
+            if( l_store )then
+                call trail_store%put_half(state_here, eo_here, recop, n, mass, wset_id, chain_provenance)
+            else
+                call recop%write_raw_accum(fname, state_here, eo_here, 1, 1, n, chain_provenance, mass=mass, wset_id=wset_id)
+            endif
             chain_written(eo_here+1) = .true.
             chain_contrib(eo_here+1) = n
             chain_mass(eo_here+1)    = mass
@@ -1498,11 +1590,22 @@ contains
         subroutine write_chain_manifest( state_here )
             integer, intent(in) :: state_here
             type(trail_chain_manifest) :: man
+            type(provenance_stamp)     :: stamp
             type(string)               :: manifest, half_fname, files(3)
             integer(int64)             :: sizes(4)
             integer                    :: io_stat, gen
             integer(timer_int_kind)    :: t_manifest
             if( L_BENCH_GLOB ) t_manifest = tic()
+            if( l_store )then
+                ! the run's end writes the pair, this manifest and this record from the store
+                call stamp_reuse_provenance(params, build%spproj, build%spproj_field, 'chain', stamp)
+                call trail_store%publish(state_here, chain_gen_prev + 1, params%box_crop, params%smpd_crop, &
+                    &build%spproj_field%get_noris(), params%nstates, real(sum(chain_mass)), sum(chain_contrib), wset_id, &
+                    &stamp)
+                call stamp%kill
+                if( L_BENCH_GLOB ) bt%rt_chain = bt%rt_chain + toc(t_manifest)
+                return
+            endif
             sizes = 0_int64
             half_fname = refine3D_rec_trail_accum_fname(state_here, 'even')
             inquire(file=half_fname%to_char(), size=sizes(1))
@@ -2240,7 +2343,10 @@ contains
             job%raw_bytes = 0_int64
             job%nraw      = 0
             t_phase = clock_count()
-            if( params%l_trail_rec .and. l_chain_carry )then
+            if( params%l_trail_rec .and. l_chain_carry .and. l_chain_in_store )then
+                ! a carried chain is the whole of this iteration's data
+                call trail_store%add_half(job%state, job%eo, job%recop, 1.0, job%nptcls, mass=job%mass, rt_sum=job%time_sum)
+            else if( params%l_trail_rec .and. l_chain_carry )then
                 ! a carried chain is the whole of this iteration's data
                 !$omp critical(rec_raw_file_access)
                 fname = refine3D_rec_trail_accum_fname(job%state, job%half)
@@ -2300,7 +2406,11 @@ contains
                         &THROW_HARD('PCG current half population exceeds its full population')
                 endif
                 fname = refine3D_rec_trail_accum_fname(state_here, job%half)
-                l_chain_exists = file_exists(fname)
+                if( l_chain_in_store )then
+                    l_chain_exists = .true.
+                else
+                    l_chain_exists = file_exists(fname)
+                endif
                 if( params%l_trail_rec )then
                     if( realized_fraction <= 0.0 ) &
                         &THROW_HARD('PCG trailing update has zero realized state fraction')
@@ -2308,8 +2418,12 @@ contains
                         ! population rule: set_chain_blend_weights
                         current_scale = current_scales(state_here)
                         call job%recop%scale_raw_accum(current_scale)
-                        call job%recop%add_raw_accum_weighted(fname, state_here, eo_here, 1, 1, &
-                            &chain_provenance, chain_weights(state_here), n_part)
+                        if( l_chain_in_store )then
+                            call trail_store%add_half(state_here, eo_here, job%recop, chain_weights(state_here), n_part)
+                        else
+                            call job%recop%add_raw_accum_weighted(fname, state_here, eo_here, 1, 1, &
+                                &chain_provenance, chain_weights(state_here), n_part)
+                        endif
                     else
                         current_scale = 1.0 / realized_fraction
                         call job%recop%scale_raw_accum(current_scale)
@@ -2345,9 +2459,11 @@ contains
             endif
 
             if( l_final_halfmaps .and. job%solve_kind == 'base' )then
+                if( L_BENCH_GLOB ) t_bench_half = tic()
                 call job%recop%write_raw_accum(final_raw_file(state_here,job%half),state_here,eo_here,1,1,&
                     &job%nptcls + job%nfrozen,provenance,mass=job%mass + job%mass_frozen,wset_id=wset_id)
                 call job%recop%kill
+                if( L_BENCH_GLOB ) bt%rt_final_snapshot = bt%rt_final_snapshot + toc(t_bench_half)
                 return
             endif
             call finalize_cold_half(job, params%l_ml_reg)
@@ -2781,7 +2897,10 @@ contains
         if( bench%rt_tot > TINY ) rt_accounted = 100._dp * (bench%rt_init + bench%rt_support + bench%rt_op_setup + &
             &bench%rt_read + bench%rt_sum + bench%rt_chain + sum(bench%rt_finalize) + sum(bench%rt_solve) + &
             &bench%rt_prior_resolve + bench%rt_finish + bench%rt_fsc + bench%rt_fsc_correct + bench%rt_map_output + &
-            &bench%rt_nu_filter + bench%rt_proj_write + bench%rt_cleanup + bench%rt_nu_handoff) / bench%rt_tot
+            &bench%rt_nu_filter + bench%rt_proj_write + bench%rt_cleanup + bench%rt_nu_handoff + &
+            &bench%rt_chain_check + bench%rt_display_clear + bench%rt_display + bench%rt_support_write + &
+            &bench%rt_pair_avg + bench%rt_refset + bench%rt_out_diag + bench%rt_state_close + &
+            &bench%rt_final_measure + bench%rt_final_snapshot) / bench%rt_tot
         call open_bench_report(fnr, 'REC_ASSEMBLE', iter=params%which_iter)
         write(fnr,'(a)') '*** BENCHMARK CONTEXT ***'
         write(fnr,'(a)')    'rec_assemble execution mode             : distributed'
@@ -2827,6 +2946,16 @@ contains
         write(fnr,'(a,1x,f0.3)') 'rec_assemble project write              :', bench%rt_proj_write
         write(fnr,'(a,1x,f0.3)') 'rec_assemble cleanup                    :', bench%rt_cleanup
         write(fnr,'(a,1x,f0.3)') 'rec_assemble nu lp handoff              :', bench%rt_nu_handoff
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble trailing chain check       :', bench%rt_chain_check
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble display removal            :', bench%rt_display_clear
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble display                    :', bench%rt_display
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble support write              :', bench%rt_support_write
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble pair averages              :', bench%rt_pair_avg
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble reference set publish      :', bench%rt_refset
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble output diagnostics         :', bench%rt_out_diag
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble state teardown             :', bench%rt_state_close
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble final measurement          :', bench%rt_final_measure
+        write(fnr,'(a,1x,f0.3)') 'rec_assemble final snapshot write       :', bench%rt_final_snapshot
         write(fnr,'(a,1x,f0.3)') 'rec_assemble total time                 :', bench%rt_tot
         write(fnr,'(a,1x,f0.2)') 'rec_assemble % accounted for            :', rt_accounted
         write(fnr,'(a)') ''
@@ -2842,7 +2971,7 @@ contains
         write(fnr,'(a,1x,f0.3)') 'rec_assemble nu filter optimisation     :', bench%nu%optimise
         write(fnr,'(a,1x,f0.3)') 'rec_assemble nu filter composition      :', bench%nu%compose
         write(fnr,'(a,1x,f0.3)') 'rec_assemble nu filter envelope         :', bench%nu%envmask
-        call write_rec3D_assembly_common(fnr, bench%rt_read + bench%rt_sum, bench%rt_chain, &
+        call write_rec3D_assembly_common(fnr, bench%rt_read + bench%rt_sum, bench%rt_chain + bench%rt_chain_check, &
             &bench%rt_support + bench%rt_op_setup + sum(bench%rt_finalize) + sum(bench%rt_solve) + &
             &bench%rt_prior_resolve + bench%rt_finish + bench%rt_fsc + bench%rt_map_output, &
             &bench%rt_nu_filter + bench%rt_nu_handoff, bench%rt_proj_write, bench%rt_tot)

@@ -260,13 +260,13 @@ contains
         if( L_BENCH_GLOB ) t_tot = tic()
         if( params%l_nonuniform )then
             allocate(nu_align_lps(params%nstates), source=0.0)
-            call rec3D_master_exec(params, build, cline, nu_align_lps=nu_align_lps, bench=bench, deliver_display=delivered)
+            call rec3D_master_exec(params, build, cline, bench, delivered, nu_align_lps=nu_align_lps)
             if( L_BENCH_GLOB ) t_handoff = tic()
             call filter_rec_nonuniform_maps(params, build, nu_align_lps)
             if( L_BENCH_GLOB ) bench%rt_nu_handoff = toc(t_handoff)
             deallocate(nu_align_lps)
         else
-            call rec3D_master_exec(params, build, cline, bench=bench, deliver_display=delivered)
+            call rec3D_master_exec(params, build, cline, bench, delivered)
         endif
         if( L_BENCH_GLOB )then
             bench%rt_tot = toc(t_tot)

@@ -17,6 +17,7 @@ use simple_strategy_sigma2,     only: prepare_canonical_sigma_update, prepare_ca
     &report_sigma2_anchor, read_sigma2_bench_counts, commit_sigma2_exec
 use simple_rec3D_exec,          only: rec3D_master_exec, rec3D_master_nthr, &
     &rec_assemble_bench, write_rec_assemble_bench, remove_rec_raw_files
+use simple_rec_trail_store,     only: rec_trail_store
 use simple_halfmap_diagnostics, only: rename_support_provenance, spherical_fsc_valid, iteration_fsc_convention, &
     &fsc_conventions_match
 use simple_syslib,              only: get_peak_rss_bytes
@@ -42,7 +43,8 @@ integer, parameter :: PROB_MULTISTATE_MIN_POP = 5
 
 !> Minimal strategy interface - only divergent operations
 type, abstract :: refine3D_strategy
-    type(refine3D_startup), private :: startup
+    type(refine3D_startup), private              :: startup
+    type(rec_trail_store),  allocatable, private :: trail_store !< the run's trailing chain, written by finalize_run
   contains
     procedure(init_interface),          deferred :: initialize
     procedure(exec_iter_interface),     deferred :: execute_iteration
@@ -731,20 +733,22 @@ contains
         call strategy%startup%read_cline(cline)
     end function create_refine3D_strategy
 
-    !> write: the NU matching low-pass handoff goes to the project file as well{.true.}
-    subroutine assemble_refine3D_rec( cline, params, build, write )
+    !> write: the NU matching low-pass handoff goes to the project file as well{.true.}; trail_store: the run's
+    !! trailing chain, blended in memory
+    subroutine assemble_refine3D_rec( cline, params, build, write, trail_store )
         use simple_rec3D_exec, only: filter_rec_nonuniform_maps
-        type(cmdline),     intent(inout) :: cline
-        type(parameters),  intent(inout) :: params
-        type(builder),     intent(inout) :: build
-        logical, optional, intent(in)    :: write
+        type(cmdline),                    intent(inout) :: cline
+        type(parameters),                 intent(inout) :: params
+        type(builder),                    intent(inout) :: build
+        logical,                optional, intent(in)    :: write
+        class(rec_trail_store), optional, intent(inout) :: trail_store
         type(rec_assemble_bench) :: bench
         integer(timer_int_kind)  :: t_tot, t_handoff
         real                     :: nu_align_lps(params%nstates)
         if( L_BENCH_GLOB ) t_tot = tic()
         ! the PCG master runs the assembly-owned NU competition and hands off the matching low-pass
-        call rec3D_master_exec(params, build, cline, nu_align_lps=nu_align_lps, bench=bench, &
-            &refinement=.true., deliver_display=.true.)
+        call rec3D_master_exec(params, build, cline, bench, .true., nu_align_lps=nu_align_lps, &
+            &refinement=.true., trail_store=trail_store)
         if( L_BENCH_GLOB ) t_handoff = tic()
         call filter_rec_nonuniform_maps(params, build, nu_align_lps, write=write)
         if( L_BENCH_GLOB )then
@@ -945,7 +949,12 @@ contains
             enddo
             l_complete = file_exists(prev_refine_path//chain_files(1)) .and. &
                 &file_exists(prev_refine_path//chain_files(2)) .and. file_exists(prev_refine_path//manifest)
-            if( .not. l_complete ) THROW_HARD('continued refinement requires complete even/odd accumulator chains')
+            if( .not. l_complete )then
+                ! a run that ended before writing its chain leaves no manifest: re-seeded from the first sample
+                write(logfhandle,'(A)') log_item('PCG TRAIL', 'state '//int2str(state)//&
+                    &', no complete trailing chain to continue from; it is re-seeded')
+                cycle
+            endif
             call simple_copy_file(prev_refine_path//chain_files(1), chain_files(1))
             call simple_copy_file(prev_refine_path//chain_files(2), chain_files(2))
             if( file_exists(prev_refine_path//record) ) call simple_copy_file(prev_refine_path//record, record)
@@ -1337,6 +1346,7 @@ contains
         params%which_iter = params%startit
         if( .not.cline%defined('extr_iter') ) params%extr_iter = params%startit
         params%outfile    = 'algndoc'//METADATA_EXT
+        call start_trail_store(self, params)
     end subroutine inmem_initialize
 
     subroutine inmem_execute_iteration(self, params, build, cline, converged)
@@ -1460,7 +1470,7 @@ contains
         endif
         if( l_write_partial_recs )then
             t_recphase = tic()
-            call assemble_refine3D_rec(cline, params, build)
+            call assemble_refine3D_rec(cline, params, build, trail_store=self%trail_store)
             call report_rec_master_phase(params, t_recphase, params%nthr)
             if( trim(params%volrec) .eq. 'yes' )then
                 do state = 1, params%nstates
@@ -1516,6 +1526,7 @@ contains
         integer, allocatable :: state_pops(:)
         type(string) :: fsc_file, vol, vol_iter
         integer      :: state
+        call write_trail_store(self)
         ! report last iteration
         call cline%delete( 'startit' )
         call cline%set('endit', real(params%which_iter))
@@ -1591,7 +1602,31 @@ contains
         type(parameters),               intent(in)    :: params
         if( allocated(self%params_followup) ) deallocate(self%params_followup)
         call self%startup%kill
+        call kill_trail_store(self)
     end subroutine inmem_cleanup
+
+    !> the run's trailing chain is held from its first trailing assembly to finalize_run
+    subroutine start_trail_store( self, params )
+        class(refine3D_strategy), intent(inout) :: self
+        class(parameters),        intent(in)    :: params
+        call kill_trail_store(self)
+        if( .not. params%l_trail_rec ) return
+        allocate(self%trail_store)
+        call self%trail_store%new(params%nstates)
+    end subroutine start_trail_store
+
+    !> the chain pairs the run holds, written as the iteration that last published each would have left it
+    subroutine write_trail_store( self )
+        class(refine3D_strategy), intent(inout) :: self
+        if( allocated(self%trail_store) ) call self%trail_store%write
+    end subroutine write_trail_store
+
+    subroutine kill_trail_store( self )
+        class(refine3D_strategy), intent(inout) :: self
+        if( .not. allocated(self%trail_store) ) return
+        call self%trail_store%kill
+        deallocate(self%trail_store)
+    end subroutine kill_trail_store
 
     ! ======================================================================
     ! DISTRIBUTED STRATEGY METHODS
@@ -1608,7 +1643,7 @@ contains
         type(cmdline),                  intent(inout) :: cline
         type(commander_rec3D) :: xrec3D
         type(cmdline)         :: cline_tmp
-        type(string)          :: prev_refine_path, fname_vol, vol, fsc_file, chain_files(2)
+        type(string)          :: prev_refine_path, fname_vol, vol, fsc_file, chain_files(2), manifest
         real                  :: smpd
         integer               :: state, box
         logical               :: fall_over, vol_defined
@@ -1683,8 +1718,12 @@ contains
                     do state = 1, params%nstates
                         chain_files(1) = refine3D_rec_trail_accum_fname(state, 'even')
                         chain_files(2) = refine3D_rec_trail_accum_fname(state, 'odd')
-                        if( .not. file_exists(chain_files(1)) .or. .not. file_exists(chain_files(2)) )then
-                            THROW_HARD('continued refinement requires complete even/odd accumulator chains')
+                        ! a run that ended before writing its chain left none, or no manifest: re-seeded from the first sample
+                        manifest = refine3D_rec_trail_manifest_fname(state)
+                        if( .not. file_exists(chain_files(1)) .or. .not. file_exists(chain_files(2)) .or. &
+                            &.not. file_exists(manifest) )then
+                            write(logfhandle,'(A)') log_item('PCG TRAIL', 'state '//int2str(state)//&
+                                &', no complete trailing chain to continue from; it is re-seeded')
                         endif
                         call chain_files(1)%kill
                         call chain_files(2)%kill
@@ -1789,6 +1828,7 @@ contains
         call self%job_descr%set('prg', 'refine3D')
         ! Keep consistent iteration counters
         if( .not.cline%defined('extr_iter') ) params%extr_iter = params%startit
+        call start_trail_store(self, params)
         call prev_refine_path%kill
         call fname_vol%kill
         call vol%kill
@@ -1963,7 +2003,7 @@ contains
                 case DEFAULT
                     ! one wall-clock line per iteration for the master-side reconstruction phase
                     t_recphase = tic()
-                    call assemble_refine3D_rec(cline, params, build, write=.false.)
+                    call assemble_refine3D_rec(cline, params, build, write=.false., trail_store=self%trail_store)
                     call report_rec_master_phase(params, t_recphase, rec3D_master_nthr(params, self%nthr_master))
                     if( trim(params%volrec).eq.'yes' )then
                         ! rename & add volumes to project & update job_descr
@@ -2121,6 +2161,7 @@ contains
         type(parameters),               intent(in)    :: params
         type(builder),                  intent(inout) :: build
         type(cmdline),                  intent(inout) :: cline
+        call write_trail_store(self)
         if( trim(params%refine) == 'sigma' )then
             ! a residual-only sigma2 pass (refine=sigma) leaves the orientation
             ! field as it found it: the field on disk replaces the master's
@@ -2144,6 +2185,7 @@ contains
         call self%job_descr%kill
         self%l_master_tbox = .false.
         call self%startup%kill
+        call kill_trail_store(self)
     end subroutine distr_cleanup
 
     !> one line per iteration with the master reconstruction wall time, its

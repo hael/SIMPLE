@@ -20,10 +20,12 @@ Silent ones first: nothing reports these.
   `prepare_nu_reference_envelope` under `automsk=density` or `nu`, `nu_filter_vols`, then the statistics, `_nu_locres` and handoff getters, then `cleanup_nu_filter`.
 - `cleanup_nu_filter` after every sequence, on every path: the bank, the label field and the stashed
   auxiliary pair are module state and stay allocated until it runs. The getters read them, so it comes last.
-- The source pair of `nu_filter_vols` stays alive and unchanged from setup to composition: it is
-  filtered again per label, and the composed voxels must be the candidates scored. Keep
-  `prepare_nu_candidate_fts`/`filter_nu_candidate` and `compose_nu_labels_from_volume` on one taper,
-  transform and Butterworth filter.
+- The source pair of `nu_filter_vols` stays alive and unchanged from setup to composition, and the
+  composed voxels must be the candidates scored. Assembly (`nonuniform_filter_state`) passes a
+  `nu_filtered_halves` to `setup_nu_dmats`, which keeps the bank's filtered halves for
+  `compose_nu_labels_from_kept`; without one (`nu_filt3D`) `compose_nu_labels_from_volume` filters the
+  pair again. Both paths give the same words (`test_composition_kept`): keep them on one taper,
+  transform and Butterworth filter, and one label order.
 - Label index runs coarse to fine; an auxiliary pair is appended last, only at or beyond the finest
   retained rung, at that rung's Potts coordinate. The level loop, the Potts cap (a voxel only moves
   coarser) and the handoff (`get_nu_filter_bank_finest_lp`, the last label) depend on that order.

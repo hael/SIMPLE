@@ -65,7 +65,13 @@ Then inspect the current code in this order:
 - For `trail_rec=yes`, the previous artifact is the per-state accumulator chain
   (`rec_trail_stateNN_{even,odd}.bin` + `rec_trail_stateNN.txt` manifest):
   blended raw e/o PCG accumulators at the mass `M` of the population they
-  represent. With `N`/`n` the state's
+  represent. Within one refine3D run the master holds the chain in memory
+  (`rec_trail_store`, owned by the refine3D strategy, blended and replaced each
+  iteration with the file path's arithmetic) and writes the files, manifest and
+  provenance once, first in `finalize_run` (`PCG TRAIL STORE`); the files are
+  what a stage start, `continue=yes` and `refine3D_local` read. A run that dies
+  leaves no manifest for its chain, and the next run re-seeds ("no complete
+  trailing chain to continue from"). With `N`/`n` the state's
   updated and sampled populations (`get_group_update_counts`), `f = n/N` the
   realized fraction and `u` the applied weight (`ufrac_trec` for a single
   state when given, else `f`), the population rule

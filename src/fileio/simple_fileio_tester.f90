@@ -474,7 +474,101 @@ contains
         call assert_true(file_digest(fname) == int(z'21F8418BD44D49FE',int64), 'file digest preserves archived provenance')
         call del_file(fname)
         call assert_true(file_digest(fname) == 0_int64, 'missing file has no digest')
+        call test_file_digest_words()
+        call test_files_digest()
     end subroutine test_file_digest
+
+    !> a file of many words and a signed tail against the FNV computed byte by byte, field by field
+    subroutine test_file_digest_words()
+        use simple_file_digest,            only: file_digest
+        use, intrinsic :: iso_fortran_env, only: int8, int64
+        integer,        parameter   :: NWORDS = 200001
+        integer(int64), parameter   :: P      = int(z'00000100000001B3', int64)
+        integer(int64), allocatable :: words(:)
+        real(dp),       allocatable :: r(:)
+        integer(int8)  :: tail(5)
+        integer(int64) :: h
+        type(string)   :: fname
+        integer        :: unit, j
+        allocate(r(NWORDS))
+        call random_number(r)
+        words = transfer(r, [0_int64], NWORDS)
+        words(1) = -1_int64
+        words(2) = 0_int64
+        tail = int([-128, -1, 0, 1, 127], int8)
+        fname = 'tmp_file_digest_words.dat'
+        call fopen(unit,file=fname,status='replace',action='write',access='stream')
+        write(unit) words, tail
+        call fclose(unit)
+        h = int(z'CBF29CE484222325', int64)
+        do j = 1, NWORDS
+            call fnv8(h, ibits(words(j), 0, 31))
+            call fnv8(h, ibits(words(j), 31, 31))
+            call fnv8(h, ibits(words(j), 62, 2))
+        enddo
+        do j = 1, size(tail)
+            call fnv8(h, int(tail(j), int64))
+        enddo
+        call fnv8(h, int(8*NWORDS + size(tail), int64))
+        call assert_true(file_digest(fname) == h, 'file digest of many words equals the byte-wise FNV')
+        call del_file(fname)
+    contains
+        subroutine fnv8( hash, value )
+            integer(int64), intent(inout) :: hash
+            integer(int64), intent(in)    :: value
+            integer :: k
+            do k = 0, 7
+                hash = ieor(hash, ibits(value, 8*k, 8)) * P
+            enddo
+        end subroutine fnv8
+    end subroutine test_file_digest_words
+
+    !> files digested concurrently, by a team of four and by one thread, equal each file's own digest
+    subroutine test_files_digest()
+        use simple_file_digest,            only: file_digest, files_digest
+        use, intrinsic :: iso_fortran_env, only: int8, int64
+        !$ use omp_lib,                    only: omp_get_max_threads, omp_set_num_threads
+        integer, parameter :: NFILES       = 6
+        integer, parameter :: LENS(NFILES) = [0, 3, 8, 70001, 131072, 9]
+        type(string)   :: fnames(NFILES), dupl(4)
+        integer(int64) :: digests(NFILES), single(NFILES)
+        integer(int8), allocatable :: bytes(:)
+        integer :: unit, i, k, nthr0
+        do i = 1, NFILES
+            fnames(i) = 'tmp_files_digest_'//int2str(i)//'.dat'
+            if( i == NFILES ) cycle
+            allocate(bytes(LENS(i)))
+            bytes = int(mod([(37*(i+k), k=1,LENS(i))], 256) - 128, int8)
+            call fopen(unit,file=fnames(i),status='replace',action='write',access='stream')
+            write(unit) bytes
+            call fclose(unit)
+            deallocate(bytes)
+        enddo
+        do i = 1, NFILES
+            single(i) = file_digest(fnames(i))
+        enddo
+        nthr0 = 1
+        !$ nthr0 = omp_get_max_threads()
+        !$ call omp_set_num_threads(4)
+        call files_digest(fnames, digests)
+        !$ call omp_set_num_threads(nthr0)
+        call assert_true(all(digests == single), 'files digested by a team of four equal their own digests')
+        call assert_true(digests(NFILES) == 0_int64 .and. all(digests(1:NFILES-1) /= 0_int64), &
+            &'files digest: a missing file has none, an empty one has one')
+        !$ call omp_set_num_threads(1)
+        call files_digest(fnames, digests)
+        !$ call omp_set_num_threads(nthr0)
+        call assert_true(all(digests == single), 'files digested by one thread equal their own digests')
+        dupl = [fnames(4), fnames(2), fnames(4), fnames(4)]
+        !$ call omp_set_num_threads(4)
+        call files_digest(dupl, digests(1:4))
+        !$ call omp_set_num_threads(nthr0)
+        call assert_true(all(digests(1:4) == [single(4), single(2), single(4), single(4)]), &
+            &'files digest: a name given more than once has its digest each time')
+        do i = 1, NFILES-1
+            call del_file(fnames(i))
+        enddo
+    end subroutine test_files_digest
 
     subroutine test_files_identical()
         type(string) :: f1, f2, f3, f4, missing

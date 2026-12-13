@@ -552,7 +552,16 @@ and makes `u` the restored current-map coefficient, preserving the historical
 - one PCG solve of the blended accumulators gives the trailed halves; the FSC
   is estimated post-blend and describes the on-disk artifact
 
-The chain is written before the solve (`end_accum` consumes the accumulators).
+The blended chain is kept before the solve (`end_accum` consumes the accumulators).
+Within one `refine3D` run (each `solve3D` stage is one) it is kept in the PCG
+master's memory, not on disk: the run's strategy owns a `rec_trail_store`
+(`simple_rec_trail_store`), the master blends from it and puts the blended pair
+back into it as the records of the chain files, and `finalize_run` writes each
+state's pair, then its manifest, then its provenance record, with the bytes the
+last trailing iteration that published the pair would have written. A chain on
+disk is read once, at the run's first trailing assembly. Reconstructions outside
+a run's iterations (stage-boundary seeds, nested and final reconstructions)
+hold no store and read and write the files.
 Every blend happens in the accumulator domain; solved (finished) half maps
 are never blended. When a blend is due but the chain does not exist yet, the
 iteration does not blend: the PCG master seeds the chain with the current partials
@@ -595,7 +604,12 @@ component size matches, and the grid is not larger than the current one with
 the same physical extent; smaller grids are zero-padded on read (downsampling
 ramp). Any validation failure discards the complete set and re-seeds.
 Cross-directory continuation carries chains over as complete sets only,
-manifest last.
+manifest last. Because a run's first trailing assembly deletes the manifest
+on disk and the run writes the chain only at its end, a run that dies first
+leaves the halves without a manifest: `continue=yes` carries nothing, logs
+that there is no complete chain to continue from, and the continued run
+re-seeds from its first sample. A normal end, a convergence stop and the end
+of `maxits` all write the chain.
 
 Neither class-average restoration nor volume assembly should make new particle
 sampling decisions. If a restoration or assembly change requires a different

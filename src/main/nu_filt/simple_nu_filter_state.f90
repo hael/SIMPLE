@@ -110,7 +110,11 @@ contains
         if( .not.allocated(raw_dmats_mask) ) THROW_HARD('raw_dmats_mask not allocated; unpack_nu_raw_candidate')
         if( any(shape(dmat_full) /= ldim) ) THROW_HARD('dmat shape mismatch; unpack_nu_raw_candidate')
         if( icand < 1 .or. icand > size(raw_dmats_mask,2) ) THROW_HARD('candidate index out of range; unpack_nu_raw_candidate')
-        dmat_full = 0.
+        !$omp parallel do schedule(static) default(shared) private(k) proc_bind(close)
+        do k = 1, size(dmat_full,3)
+            dmat_full(:,:,k) = 0.
+        end do
+        !$omp end parallel do
         !$omp parallel do schedule(static) default(shared) private(imask,i,j,k) proc_bind(close)
         do imask = 1, n_nu_mask
             i = nu_mask_vox(1,imask)

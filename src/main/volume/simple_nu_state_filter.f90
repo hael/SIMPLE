@@ -10,7 +10,7 @@ use simple_string_utils, only: fmt_dec, log_item
 use simple_nu_filter,    only: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, &
     &cleanup_nu_filter, print_nu_filtmap_lowpass_stats, analyze_filtmap_neighbor_continuity, &
     &NU_DEV_OUTPUT, get_nu_filtmap_finest_selected_lp, NU_ALIGN_LP_MIN_POPULATED_PCT, &
-    &get_nu_filter_bank_finest_lp, write_nu_local_resolution_map, get_nu_filter_timings
+    &get_nu_filter_bank_finest_lp, write_nu_local_resolution_map, get_nu_filter_timings, nu_filtered_halves
 implicit none
 
 public :: prepare_nu_reference_envelope
@@ -124,9 +124,10 @@ contains
         type(nu_state_filter_timings), optional, intent(inout) :: timings
         class(image),                  optional, intent(in)    :: density_window
         type(image), allocatable :: nu_aux_even(:), nu_aux_odd(:)
-        type(image)             :: vol_even_nu, vol_odd_nu
-        type(string)            :: envelope_name
-        integer(timer_int_kind) :: t_filter, t_envmask
+        type(image)              :: vol_even_nu, vol_odd_nu
+        type(nu_filtered_halves) :: filtered
+        type(string)             :: envelope_name
+        integer(timer_int_kind)  :: t_filter, t_envmask
         align_lp = 0.
         if( L_BENCH_GLOB ) t_filter = tic()
         ! candidate bank from the base pair (the static ladder cut at
@@ -138,10 +139,10 @@ contains
             call nu_aux_even(1)%copy(vol_aux_even)
             call nu_aux_odd(1)%copy(vol_aux_odd)
             call setup_nu_dmats(vol_base_even, vol_base_odd, params%mskdiam, [res0143], &
-                &nu_aux_even, nu_aux_odd, fsc_res=res0143)
+                &nu_aux_even, nu_aux_odd, fsc_res=res0143, filtered=filtered)
         else
             call setup_nu_dmats(vol_base_even, vol_base_odd, params%mskdiam, [real ::], &
-                &fsc_res=res0143)
+                &fsc_res=res0143, filtered=filtered)
         endif
         ! the auxiliary inputs are copied into the bank; release them
         call cleanup_nu_aux_images()
@@ -158,8 +159,9 @@ contains
             call prepare_nu_reference_envelope(params, vol_base_even, vol_base_odd, envelope_name, density_window)
             if( L_BENCH_GLOB .and. present(timings) ) timings%envmask = timings%envmask + toc(t_envmask)
         endif
-        call nu_filter_vols(vol_even_nu, vol_odd_nu, vol_base_even, vol_base_odd)
-        ! the base pair is filtered again by the composition: released only now
+        ! composed from the candidates the bank kept, not filtered again
+        call nu_filter_vols(vol_even_nu, vol_odd_nu, vol_base_even, vol_base_odd, filtered)
+        call filtered%kill
         call vol_base_even%kill
         call vol_base_odd%kill
         call print_nu_filtmap_lowpass_stats()

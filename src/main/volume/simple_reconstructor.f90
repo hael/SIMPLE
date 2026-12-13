@@ -27,7 +27,7 @@ implicit none
 
 public :: reconstructor, pcg_solver_outcome
 public :: REC_OP_MATRIXFREE, REC_OP_KERNEL
-public :: rec_raw_accum_compatible, read_rec_raw_accum_header
+public :: rec_raw_accum_compatible, read_rec_raw_accum_header, write_raw_records
 public :: measure_closed_form_agreement, handle_cold_restart_outcome, report_rec_solve, report_closed_form_agreement
 public :: write_closed_form_diagnostics, validate_solved_map
 public :: run_all_reconstructor_tests, test_rec_device_operators
@@ -154,6 +154,8 @@ type, extends(rec_lattice) :: reconstructor
     procedure          :: add_raw_accum
     procedure          :: add_raw_accum_weighted
     procedure          :: scale_raw_accum
+    procedure          :: pack_raw_records
+    procedure          :: add_raw_records
     procedure, private :: pack_raw_slice
     procedure, private :: add_raw_slice
     procedure, private :: read_add_raw_payload
@@ -1215,40 +1217,17 @@ contains
         complex, allocatable :: bpack(:)
         real,    allocatable :: dpack(:)
         integer, allocatable :: lens(:)
-        type(string)                    :: tmpfname
-        character(len=REC_RAW_PROV_LEN) :: prov_fixed
-        integer                         :: funit, ierr, m, ntot
-        integer(int64)                  :: file_size, id(2)
-        real(dp)                        :: mass_here
-        if( state < 1 .or. eo < 0 .or. eo > 1 ) THROW_HARD('invalid raw PCG state or half')
-        if( part < 1 .or. nparts < part ) THROW_HARD('invalid raw PCG part index')
-        if( nptcls < 0 ) THROW_HARD('invalid raw PCG particle count')
+        type(string)   :: tmpfname
+        integer        :: funit, ierr, m, ntot
+        integer(int64) :: id(2)
+        real(dp)       :: mass_here
         if( nptcls > 0 .and. .not. self%l_accum ) THROW_HARD('raw PCG accumulator is not open')
         mass_here = real(nptcls, dp)
         if( present(mass) ) mass_here = mass
         id = 0_int64
         if( present(wset_id) ) id = wset_id
-        if( mass_here < 0._dp ) THROW_HARD('invalid raw PCG applied mass')
-        prov_fixed = ' '
-        if( len_trim(provenance) > 0 )then
-            prov_fixed(1:min(len_trim(provenance),REC_RAW_PROV_LEN)) = &
-                &provenance(1:min(len_trim(provenance),REC_RAW_PROV_LEN))
-        endif
-        tmpfname = fname//'.tmp'
-        call del_file(tmpfname)
-        call fopen(funit, file=tmpfname, status='REPLACE', action='WRITE', &
-            &access='STREAM', iostat=ierr)
-        call fileiochk('write_raw_accum opening temporary artifact', ierr)
-        write(funit, iostat=ierr) REC_RAW_ACCUM_MAGIC, REC_RAW_ACCUM_VERSION
-        call fileiochk('write_raw_accum writing magic', ierr)
-        write(funit, iostat=ierr) state, eo, part, nparts, nptcls
-        call fileiochk('write_raw_accum writing identity', ierr)
-        write(funit, iostat=ierr) mass_here, id
-        call fileiochk('write_raw_accum writing applied mass', ierr)
-        write(funit, iostat=ierr) self%box, self%boxpd, self%padf, self%lims3, self%smpd
-        call fileiochk('write_raw_accum writing geometry', ierr)
-        write(funit, iostat=ierr) prov_fixed
-        call fileiochk('write_raw_accum writing provenance', ierr)
+        call open_raw_artifact(fname, tmpfname, funit, state, eo, part, nparts, nptcls, provenance, mass_here, id, &
+            &self%box, self%boxpd, self%padf, self%lims3, self%smpd)
         if( nptcls > 0 )then
             allocate(lens(self%lims3(2,1):self%lims3(2,2)))
             allocate(bpack(size(lens) * (self%lims3(1,2) + 1)), dpack(size(lens) * (self%lims3(1,2) + 1)))
@@ -1260,13 +1239,92 @@ contains
             call fileiochk('write_raw_accum writing B and D', ierr)
             deallocate(lens, bpack, dpack)
         endif
+        call close_raw_artifact(fname, tmpfname, funit)
+    end subroutine write_raw_accum
+
+    !> writes records of pack_raw_records' layout with its geometry as write_raw_accum writes the open accumulators
+    !! they were packed from: the same header and payload, byte for byte, published the same way
+    subroutine write_raw_records( fname, state, eo, part, nparts, nptcls, provenance, mass, wset_id, box, boxpd, padf, &
+        &lims, smpd, lens, bpack, dpack )
+        class(string),    intent(in) :: fname
+        integer,          intent(in) :: state, eo, part, nparts, nptcls, box, boxpd, padf, lims(3,2)
+        character(len=*), intent(in) :: provenance
+        real(dp),         intent(in) :: mass
+        integer(int64),   intent(in) :: wset_id(2)
+        real,             intent(in) :: smpd
+        integer,          intent(in) :: lens(lims(2,1):lims(2,2),lims(3,1):lims(3,2))
+        complex,          intent(in) :: bpack(:)
+        real,             intent(in) :: dpack(:)
+        type(string) :: tmpfname
+        integer      :: funit, ierr, m, n, ntot
+        call open_raw_artifact(fname, tmpfname, funit, state, eo, part, nparts, nptcls, provenance, mass, wset_id, &
+            &box, boxpd, padf, lims, smpd)
+        if( nptcls > 0 )then
+            n = 0
+            do m = lims(3,1), lims(3,2)
+                ntot = sum(lens(:,m))
+                write(funit, iostat=ierr) lens(:,m), bpack(n+1:n+ntot), dpack(n+1:n+ntot)
+                if( ierr /= 0 ) exit
+                n = n + ntot
+            end do
+            call fileiochk('write_raw_records writing B and D', ierr)
+        endif
+        call close_raw_artifact(fname, tmpfname, funit)
+    end subroutine write_raw_records
+
+    !> a raw artifact's temporary (fname.tmp) opened and its header written: magic, identity, applied mass and
+    !! weight set, geometry, provenance; the payload follows, then close_raw_artifact publishes it
+    subroutine open_raw_artifact( fname, tmpfname, funit, state, eo, part, nparts, nptcls, provenance, mass, wset_id, &
+        &box, boxpd, padf, lims, smpd )
+        class(string),    intent(in)    :: fname
+        type(string),     intent(inout) :: tmpfname
+        integer,          intent(out)   :: funit
+        integer,          intent(in)    :: state, eo, part, nparts, nptcls, box, boxpd, padf, lims(3,2)
+        character(len=*), intent(in)    :: provenance
+        real(dp),         intent(in)    :: mass
+        integer(int64),   intent(in)    :: wset_id(2)
+        real,             intent(in)    :: smpd
+        character(len=REC_RAW_PROV_LEN) :: prov_fixed
+        integer                         :: ierr
+        if( state < 1 .or. eo < 0 .or. eo > 1 ) THROW_HARD('invalid raw PCG state or half')
+        if( part < 1 .or. nparts < part ) THROW_HARD('invalid raw PCG part index')
+        if( nptcls < 0 ) THROW_HARD('invalid raw PCG particle count')
+        if( mass < 0._dp ) THROW_HARD('invalid raw PCG applied mass')
+        prov_fixed = ' '
+        if( len_trim(provenance) > 0 )then
+            prov_fixed(1:min(len_trim(provenance),REC_RAW_PROV_LEN)) = &
+                &provenance(1:min(len_trim(provenance),REC_RAW_PROV_LEN))
+        endif
+        tmpfname = fname//'.tmp'
+        call del_file(tmpfname)
+        call fopen(funit, file=tmpfname, status='REPLACE', action='WRITE', &
+            &access='STREAM', iostat=ierr)
+        call fileiochk('raw PCG artifact opening its temporary', ierr)
+        write(funit, iostat=ierr) REC_RAW_ACCUM_MAGIC, REC_RAW_ACCUM_VERSION
+        call fileiochk('raw PCG artifact writing magic', ierr)
+        write(funit, iostat=ierr) state, eo, part, nparts, nptcls
+        call fileiochk('raw PCG artifact writing identity', ierr)
+        write(funit, iostat=ierr) mass, wset_id
+        call fileiochk('raw PCG artifact writing applied mass', ierr)
+        write(funit, iostat=ierr) box, boxpd, padf, lims, smpd
+        call fileiochk('raw PCG artifact writing geometry', ierr)
+        write(funit, iostat=ierr) prov_fixed
+        call fileiochk('raw PCG artifact writing provenance', ierr)
+    end subroutine open_raw_artifact
+
+    !> closes a raw artifact's temporary and promotes it to fname
+    subroutine close_raw_artifact( fname, tmpfname, funit )
+        class(string), intent(in)    :: fname
+        type(string),  intent(inout) :: tmpfname
+        integer,       intent(in)    :: funit
+        integer(int64) :: file_size
         call fclose(funit)
         file_size = -1_int64
         inquire(file=tmpfname%to_char(), size=file_size)
         if( file_size <= 0_int64 ) THROW_HARD('raw PCG artifact write produced an empty file')
         call simple_rename(tmpfname, fname)
         call tmpfname%kill
-    end subroutine write_raw_accum
+    end subroutine close_raw_artifact
 
     ! gfortran's filename lookup can race with an OPEN or CLOSE on another unit (PR118935).
     ! Share this lock with the master's filename inquiries and deletions. Stream reads use separate units.
@@ -1448,6 +1506,65 @@ contains
         call fileiochk('reading the raw PCG accumulator payload', ierr)
         deallocate(lens, bpack, dpack)
     end subroutine read_add_raw_payload
+
+    !> the open accumulators as the records write_raw_accum persists: lens(k,m) the kept row lengths of m-slice m
+    !! of lattice lims, bpack and dpack the slices' entries in order, and the geometry of the record's header
+    subroutine pack_raw_records( self, lims, lens, bpack, dpack, box, boxpd, padf, smpd )
+        class(reconstructor), intent(in)  :: self
+        integer,              intent(out) :: lims(3,2), box, boxpd, padf
+        integer, allocatable, intent(out) :: lens(:,:)
+        complex, allocatable, intent(out) :: bpack(:)
+        real,    allocatable, intent(out) :: dpack(:)
+        real,                 intent(out) :: smpd
+        complex, allocatable :: bslice(:)
+        real,    allocatable :: dslice(:)
+        integer :: m, ntot, n
+        if( .not. self%l_accum ) THROW_HARD('raw PCG accumulator is not open; pack_raw_records')
+        lims  = self%lims3
+        box   = self%box
+        boxpd = self%boxpd
+        padf  = self%padf
+        smpd  = self%smpd
+        allocate(lens(lims(2,1):lims(2,2),lims(3,1):lims(3,2)))
+        allocate(bslice(size(lens,1) * (lims(1,2) + 1)), dslice(size(lens,1) * (lims(1,2) + 1)))
+        ! the row lengths first, so the records take exactly their size
+        n = 0
+        do m = lims(3,1), lims(3,2)
+            call self%pack_raw_slice(m, lens(:,m), bslice, dslice, ntot)
+            n = n + ntot
+        end do
+        deallocate(bslice, dslice)
+        allocate(bpack(n), dpack(n))
+        n = 0
+        do m = lims(3,1), lims(3,2)
+            call self%pack_raw_slice(m, lens(:,m), bpack(n+1:), dpack(n+1:), ntot)
+            n = n + ntot
+        end do
+    end subroutine pack_raw_records
+
+    !> adds weight times records of pack_raw_records' layout (lattice lims, nested in the current one) into the open
+    !! accumulators, slice by slice as add_raw_accum_weighted adds a raw artifact's payload; weight 0 adds nothing
+    subroutine add_raw_records( self, lims, lens, bpack, dpack, weight )
+        class(reconstructor), intent(inout) :: self
+        integer,              intent(in)    :: lims(3,2)
+        integer,              intent(in)    :: lens(lims(2,1):lims(2,2),lims(3,1):lims(3,2))
+        complex,              intent(in)    :: bpack(:)
+        real,                 intent(in)    :: dpack(:)
+        real,                 intent(in)    :: weight
+        integer :: m, n, ntot
+        if( .not. self%l_accum ) THROW_HARD('raw PCG accumulator is not open; add_raw_records')
+        if( .not. ieee_is_finite(weight) .or. weight < 0.0 ) THROW_HARD('invalid weighted raw PCG contribution')
+        if( any(lims(:,1) < self%lims3(:,1)) .or. any(lims(:,2) > self%lims3(:,2)) )then
+            THROW_HARD('raw PCG records lattice is not nested in the current one')
+        endif
+        if( .not. weight > 0.0 ) return
+        n = 0
+        do m = lims(3,1), lims(3,2)
+            ntot = sum(lens(:,m))
+            call self%add_raw_slice(m, weight, lims, lens(:,m), bpack(n+1:n+ntot), dpack(n+1:n+ntot))
+            n = n + ntot
+        end do
+    end subroutine add_raw_records
 
     !> scales an open raw accumulator: the only valid place for the u/f and (1-u)
     !! continuation weights (finalized kernels and maps are not additive)

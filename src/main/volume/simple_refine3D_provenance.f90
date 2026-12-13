@@ -21,6 +21,7 @@ implicit none
 private
 public :: begin_reference_set, publish_reference_set, rebind_reference_set, preserve_reference_fsc, refine3D_provenance
 public :: publish_reuse_provenance, reuse_provenance_matches, provenance_file, provenance_pending_file
+public :: provenance_stamp, stamp_reuse_provenance, publish_stamped_provenance
 public :: local_import_marker, reference_set_usable
 public :: REFSET_OK, REFSET_LEGACY
 public :: run_all_refine3D_provenance_tests
@@ -57,6 +58,20 @@ type :: refine3D_provenance
     procedure, private :: read_record
     procedure, private :: reuse_matches
 end type refine3D_provenance
+
+!> what a record states about its producer, taken when the handoff is made; its files are digested when it is written
+type :: provenance_stamp
+    private
+    character(len=:), allocatable :: kind, pgrp, filt_mode, automsk
+    character(len=3)              :: ml_reg = '', noise_norm = ''
+    type(string)                  :: projfile
+    integer(int64)                :: identity(6) = 0_int64, settings = 0_int64
+    integer                       :: state = 0, iteration = 0, box = 0, nrows = 0, binwidth = 0, edge = 0
+    real                          :: smpd = 0., mskdiam = 0., tau = 0., envmsklp = 0., align_lp = 0.
+    logical                       :: l_record = .false.
+  contains
+    procedure :: kill => kill_stamp
+end type provenance_stamp
 
 interface publish_reference_set
     module procedure publish_pcg_reference_set, publish_reference_files
@@ -508,6 +523,35 @@ contains
         call write_record(params, project, particles, kind, anchor, files, 0, 0.)
     end subroutine publish_reuse_provenance
 
+    !> the producer's part of the record publish_reuse_provenance would write now, for publish_stamped_provenance
+    !! to write later beside the files as they are then
+    subroutine stamp_reuse_provenance( params, project, particles, kind, stamp )
+        class(parameters),      intent(in)    :: params
+        class(sp_project),      intent(in)    :: project
+        class(oris),            intent(in)    :: particles
+        character(len=*),       intent(in)    :: kind
+        type(provenance_stamp), intent(inout) :: stamp
+        call take_stamp(params, project, particles, kind, 0, 0., stamp)
+    end subroutine stamp_reuse_provenance
+
+    subroutine publish_stamped_provenance( stamp, anchor, files )
+        type(provenance_stamp), intent(in) :: stamp
+        class(string),          intent(in) :: anchor, files(:)
+        call write_stamped(stamp, anchor, files)
+    end subroutine publish_stamped_provenance
+
+    subroutine kill_stamp( self )
+        class(provenance_stamp), intent(inout) :: self
+        if( allocated(self%kind)      ) deallocate(self%kind)
+        if( allocated(self%pgrp)      ) deallocate(self%pgrp)
+        if( allocated(self%filt_mode) ) deallocate(self%filt_mode)
+        if( allocated(self%automsk)   ) deallocate(self%automsk)
+        call self%projfile%kill
+        self%identity = 0_int64
+        self%settings = 0_int64
+        self%l_record = .false.
+    end subroutine kill_stamp
+
     logical function reuse_provenance_matches( params, project, particles, kind, anchor, expected, message ) result(valid)
         class(parameters), intent(in)  :: params
         class(sp_project), intent(in)  :: project
@@ -650,36 +694,81 @@ contains
         class(string),     intent(in) :: anchor, files(:)
         integer,           intent(in) :: state
         real,              intent(in) :: align_lp
-        type(string)              :: record, pending, name
-        integer(int64)            :: sizes(size(files)), digests(size(files)), settings
+        type(provenance_stamp) :: stamp
+        call take_stamp(params, project, particles, kind, state, align_lp, stamp)
+        call write_stamped(stamp, anchor, files)
+        call stamp%kill
+    end subroutine write_record
+
+    !> the producer's identity, settings and the values the record writes, as they are now
+    subroutine take_stamp( params, project, particles, kind, state, align_lp, stamp )
+        class(parameters),      intent(in)    :: params
+        class(sp_project),      intent(in)    :: project
+        class(oris),            intent(in)    :: particles
+        character(len=*),       intent(in)    :: kind
+        integer,                intent(in)    :: state
+        real,                   intent(in)    :: align_lp
+        type(provenance_stamp), intent(inout) :: stamp
         type(refine3D_provenance) :: identity
-        integer                   :: unit, status, i
-        if( params%oritype /= 'ptcl3D' ) return
+        call stamp%kill
+        stamp%l_record = params%oritype == 'ptcl3D'
+        if( .not. stamp%l_record ) return
+        call particle_identity(project, particles, kind, identity)
+        stamp%identity   = [identity%layout_digest, identity%half_digest, identity%population_digest, &
+            &identity%pose_digest, identity%observation_digest, identity%lineage_digest]
+        stamp%settings   = settings_identity(params, kind)
+        stamp%kind       = kind
+        stamp%state      = state
+        stamp%iteration  = params%which_iter
+        stamp%box        = params%box_crop
+        stamp%smpd       = params%smpd_crop
+        stamp%nrows      = particles%get_noris()
+        stamp%projfile   = simple_abspath(params%projfile, check_exists=.false.)
+        stamp%pgrp       = trim(params%pgrp)
+        stamp%filt_mode  = trim(params%filt_mode)
+        stamp%ml_reg     = params%ml_reg
+        stamp%automsk    = trim(params%automsk)
+        stamp%noise_norm = params%noise_norm
+        stamp%mskdiam    = params%mskdiam
+        stamp%tau        = params%tau
+        stamp%envmsklp   = params%envmsklp
+        stamp%binwidth   = params%binwidth
+        stamp%edge       = params%edge
+        stamp%align_lp   = align_lp
+        call identity%kill
+    end subroutine take_stamp
+
+    !> the record of a stamp beside its files as they are now: their sizes and digests
+    subroutine write_stamped( stamp, anchor, files )
+        use simple_file_digest, only: files_digest
+        type(provenance_stamp), intent(in) :: stamp
+        class(string),          intent(in) :: anchor, files(:)
+        type(string)   :: record, pending, name
+        integer(int64) :: sizes(size(files)), digests(size(files))
+        integer        :: unit, status, i
+        if( .not. stamp%l_record ) return
         record = provenance_file(anchor)
         pending = provenance_pending_file(anchor)
         call simple_touch(pending)
-        call particle_identity(project, particles, kind, identity)
-        settings = settings_identity(params, kind)
         do i = 1,size(files)
             sizes(i) = -1_int64
             if( file_exists(files(i)) ) inquire(file=files(i)%to_char(), size=sizes(i))
-            digests(i) = sigma2_state_digest_file(files(i))
+        enddo
+        call files_digest(files, digests)
+        do i = 1,size(files)
             if( sizes(i) <= 0 .or. digests(i) == 0_int64 )then
                 THROW_HARD('Cannot publish an incomplete refinement handoff')
             endif
         enddo
         call fopen(unit, file=record, status='replace', action='write', iostat=status)
         if( status /= 0 ) THROW_HARD('Cannot open refinement handoff provenance')
-        write(unit,*,iostat=status) VERSION, kind, size(files), state, params%which_iter, &
-            &params%box_crop, params%smpd_crop, particles%get_noris(), &
-            &identity%layout_digest, identity%half_digest, identity%population_digest, identity%pose_digest, &
-            &identity%observation_digest, identity%lineage_digest, settings
-        name = simple_abspath(params%projfile, check_exists=.false.)
-        if( status == 0 ) write(unit,'(A)',iostat=status) name%to_char()
-        if( status == 0 ) write(unit,*,iostat=status) trim(params%pgrp), ' ', &
-            &trim(params%filt_mode), ' ', params%ml_reg, ' ', trim(params%automsk), ' ', params%noise_norm, &
-            &params%mskdiam, params%tau, params%envmsklp, params%binwidth, params%edge
-        if( status == 0 ) write(unit,*,iostat=status) align_lp
+        write(unit,*,iostat=status) VERSION, stamp%kind, size(files), stamp%state, stamp%iteration, &
+            &stamp%box, stamp%smpd, stamp%nrows, stamp%identity, stamp%settings
+        if( status == 0 ) write(unit,'(A)',iostat=status) stamp%projfile%to_char()
+        if( status == 0 ) write(unit,*,iostat=status) stamp%pgrp, ' ', &
+            &stamp%filt_mode, ' ', stamp%ml_reg, ' ', stamp%automsk, ' ', stamp%noise_norm, &
+            &stamp%mskdiam, stamp%tau, stamp%envmsklp, stamp%binwidth, stamp%edge
+        if( status == 0 ) write(unit,*,iostat=status) stamp%align_lp
         do i = 1,size(files)
             name = basename(files(i))
             if( status == 0 ) write(unit,'(A)',iostat=status) name%to_char()
@@ -688,7 +777,7 @@ contains
         call fclose(unit)
         if( status /= 0 ) THROW_HARD('Cannot finish refinement handoff provenance')
         call del_file(pending)
-    end subroutine write_record
+    end subroutine write_stamped
 
     logical function read_record( self, message ) result(valid)
         class(refine3D_provenance), intent(inout) :: self

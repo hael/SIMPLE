@@ -325,8 +325,8 @@ contains
         real(dp),    allocatable :: sumasq(:), sumbsq(:)
         integer,     allocatable :: cnt(:)
         complex(dp) :: comp1, comp2
-        real(dp)    :: cos_half, dot, norm, dir(3)
-        integer     :: n, ndirs, lims(3,2), phys(3), sh, h, k, l, idir, min_count_eff
+        real(dp)    :: cos_half, dot, norm, dir(3), slack
+        integer     :: n, ndirs, lims(3,2), phys(3), sh, h, k, l, idir, min_count_eff, lrng(2,2), nrng, irng, llims(2)
         if( .not. (self1 .eqdims. self2) ) THROW_HARD('non-equal dimensions; conical_fsc')
         if( .not. self1%ft .or. .not. self2%ft ) THROW_HARD('input images must be Fourier transformed; conical_fsc')
         n     = self1%get_filtsz()
@@ -336,10 +336,14 @@ contains
         if( size(counts,1) /= n .or. size(counts,2) /= ndirs ) THROW_HARD('counts has wrong shape; conical_fsc')
         min_count_eff = max(1, min_count)
         lims          = self1%fit%loop_lims(2)
+        llims         = lims(3,:)
         cos_half      = cos(deg2rad(real(cone_half_angle_deg, kind=dp)))
+        ! the squared cone test is relaxed by slack, far above the rounding of the exact test below
+        slack         = 1.d-9 * real(maxval(lims(1,:)**2) + maxval(lims(2,:)**2) + maxval(lims(3,:)**2), kind=dp)
         corrs         = 0.
         counts        = 0
-        !$omp parallel default(shared) private(idir,h,k,l,phys,sh,comp1,comp2,dot,norm,dir,nums,sumasq,sumbsq,cnt) proc_bind(close)
+        !$omp parallel default(shared) private(idir,h,k,l,phys,sh,comp1,comp2,dot,norm,dir,nums,sumasq,sumbsq,cnt,&
+        !$omp lrng,nrng,irng) proc_bind(close)
         allocate(nums(n), sumasq(n), sumbsq(n), cnt(n))
         !$omp do schedule(dynamic)
         do idir = 1, ndirs
@@ -350,20 +354,24 @@ contains
             dir    = real(dirs(:,idir), kind=dp)
             do k = lims(2,1), lims(2,2)
                 do h = lims(1,1), lims(1,2)
-                    do l = lims(3,1), lims(3,2)
-                        sh = nint(hyp(h,k,l))
-                        if( sh == 0 .or. sh > n ) cycle
-                        norm = sqrt(real(h*h + k*k + l*l, kind=dp))
-                        if( norm <= 0.d0 ) cycle
-                        dot = abs((real(h,kind=dp)*dir(1) + real(k,kind=dp)*dir(2) + real(l,kind=dp)*dir(3)) / norm)
-                        if( dot < cos_half ) cycle
-                        phys  = self1%fit%comp_addr_phys(h,k,l)
-                        comp1 = self1%cmat(phys(1),phys(2),phys(3))
-                        comp2 = self2%cmat(phys(1),phys(2),phys(3))
-                        nums(sh)   = nums(sh)   + comp1 * conjg(comp2)
-                        sumasq(sh) = sumasq(sh) + csq(comp1)
-                        sumbsq(sh) = sumbsq(sh) + csq(comp2)
-                        cnt(sh)    = cnt(sh)    + 1
+                    ! the exact test runs on the l of the row the cone can reach, in ascending l
+                    call cone_l_ranges(h, k, dir, cos_half, slack, llims, lrng, nrng)
+                    do irng = 1, nrng
+                        do l = lrng(1,irng), lrng(2,irng)
+                            sh = nint(hyp(h,k,l))
+                            if( sh == 0 .or. sh > n ) cycle
+                            norm = sqrt(real(h*h + k*k + l*l, kind=dp))
+                            if( norm <= 0.d0 ) cycle
+                            dot = abs((real(h,kind=dp)*dir(1) + real(k,kind=dp)*dir(2) + real(l,kind=dp)*dir(3)) / norm)
+                            if( dot < cos_half ) cycle
+                            phys  = self1%fit%comp_addr_phys(h,k,l)
+                            comp1 = self1%cmat(phys(1),phys(2),phys(3))
+                            comp2 = self2%cmat(phys(1),phys(2),phys(3))
+                            nums(sh)   = nums(sh)   + comp1 * conjg(comp2)
+                            sumasq(sh) = sumasq(sh) + csq(comp1)
+                            sumbsq(sh) = sumbsq(sh) + csq(comp2)
+                            cnt(sh)    = cnt(sh)    + 1
+                        end do
                     end do
                 end do
             end do
@@ -380,6 +388,62 @@ contains
         deallocate(nums, sumasq, sumbsq, cnt)
         !$omp end parallel
     end subroutine conical_fsc
+
+    !> the l of row (h,k) within llims where (h*d1 + k*d2 + l*d3)**2 >= c**2 * (h*h + k*k + l*l) - slack can hold: none,
+    !! one or two ranges in ascending order, each a voxel wider than the roots so that rounding cannot drop one; the
+    !! whole row when the quadratic in l is close to degenerate or the cone is not narrower than a half-space
+    pure subroutine cone_l_ranges( h, k, dir, cos_half, slack, llims, lrng, nrng )
+        integer,  intent(in)  :: h, k, llims(2)
+        real(dp), intent(in)  :: dir(3), cos_half, slack
+        integer,  intent(out) :: lrng(2,2), nrng
+        real(dp), parameter :: QA_MIN = 1.d-3
+        real(dp) :: a, qa, qb, qc, disc, s, rlo, rhi, lmin, lmax
+        integer  :: lo, hi
+        nrng      = 1
+        lrng(:,1) = llims
+        lrng(:,2) = llims
+        if( cos_half <= 0.d0 ) return
+        a  = real(h,kind=dp)*dir(1) + real(k,kind=dp)*dir(2)
+        qa = dir(3)*dir(3) - cos_half*cos_half
+        if( abs(qa) <= QA_MIN ) return
+        qb   = a * dir(3)
+        qc   = a*a - cos_half*cos_half*real(h*h + k*k, kind=dp) + slack
+        disc = qb*qb - qa*qc
+        lmin = real(llims(1),kind=dp) - 2.d0
+        lmax = real(llims(2),kind=dp) + 2.d0
+        if( qa < 0.d0 )then
+            ! the relaxed test holds between the roots
+            nrng = 0
+            if( disc < 0.d0 ) return
+            s   = sqrt(disc)
+            rlo = max(lmin, min((-qb + s) / qa, (-qb - s) / qa))
+            rhi = min(lmax, max((-qb + s) / qa, (-qb - s) / qa))
+            if( rlo > rhi ) return
+            lo = max(llims(1), floor(rlo) - 1)
+            hi = min(llims(2), ceiling(rhi) + 1)
+            if( lo > hi ) return
+            nrng      = 1
+            lrng(:,1) = [lo, hi]
+        else
+            ! the relaxed test fails strictly between the roots: skip the l at least a voxel inside them
+            if( disc <= 0.d0 ) return
+            s   = sqrt(disc)
+            rlo = max(lmin, (-qb - s) / qa)
+            rhi = min(lmax, (-qb + s) / qa)
+            lo  = ceiling(rlo) + 1
+            hi  = floor(rhi) - 1
+            if( lo > hi ) return
+            nrng = 0
+            if( lo - 1 >= llims(1) )then
+                nrng = nrng + 1
+                lrng(:,nrng) = [llims(1), min(lo - 1, llims(2))]
+            endif
+            if( hi + 1 <= llims(2) )then
+                nrng = nrng + 1
+                lrng(:,nrng) = [max(hi + 1, llims(1)), llims(2)]
+            endif
+        endif
+    end subroutine cone_l_ranges
 
     ! Calculates the un-normalized Fourier shell variance
     module subroutine fsvar( self, sz, vars )

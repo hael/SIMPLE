@@ -16,6 +16,7 @@ use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_nu_filter_vars
 implicit none
 
+public :: nu_filtered_halves
 public :: setup_nu_dmats, optimize_nu_cutoff_finds, nu_filter_vols, cleanup_nu_filter, &
           calc_filtmap_lowpass_stats, print_nu_filtmap_lowpass_stats, calc_filtmap_lowpass_histogram,&
           print_filtmap_lowpass_histogram, analyze_filtmap_neighbor_continuity,&
@@ -68,6 +69,17 @@ real,    parameter :: NU_ALIGN_LP_MIN_POPULATED_PCT    = 1.0
 ! Opt-in diagnostics for NU-filter development. Keep normal runs concise; this
 ! flag restores the detailed candidate, smoothing, and continuity logs.
 logical :: NU_DEV_OUTPUT = .false.
+
+!> the candidates' filtered halves setup_nu_dmats keeps for nu_filter_vols, which then composes without filtering
+!! again: the coarsest candidate whole, the finer rungs at the support's voxels (the auxiliary pair is its own volume)
+type :: nu_filtered_halves
+    private
+    real, allocatable :: coarse(:,:,:,:) !< the coarsest candidate's even and odd volumes
+    real, allocatable :: packed(:,:,:)   !< (support voxel, rung 2 to the finest rung, half)
+  contains
+    procedure :: new  => new_nu_filtered_halves
+    procedure :: kill => kill_nu_filtered_halves
+end type nu_filtered_halves
 
 interface
 
@@ -180,13 +192,23 @@ interface
     end subroutine filter_nu_candidate
 
     ! In submodule: simple_nu_filter_bank.f90
-    module subroutine setup_nu_dmats( vol_even, vol_odd, mskdiam, aux_resolutions, aux_even, aux_odd, fsc_res )
-        class(image),          intent(in) :: vol_even, vol_odd
-        real,                  intent(in) :: mskdiam
-        real,                  intent(in) :: aux_resolutions(:)
-        type(image), optional, intent(in) :: aux_even(:), aux_odd(:)
-        real,        optional, intent(in) :: fsc_res !< pair FSC=0.143 resolution in A; caps the bank
+    module subroutine setup_nu_dmats( vol_even, vol_odd, mskdiam, aux_resolutions, aux_even, aux_odd, fsc_res, filtered )
+        class(image),                       intent(in)    :: vol_even, vol_odd
+        real,                               intent(in)    :: mskdiam
+        real,                               intent(in)    :: aux_resolutions(:)
+        type(image),              optional, intent(in)    :: aux_even(:), aux_odd(:)
+        real,                     optional, intent(in)    :: fsc_res  !< pair FSC=0.143 resolution in A; caps the bank
+        type(nu_filtered_halves), optional, intent(inout) :: filtered !< the candidates kept for nu_filter_vols
     end subroutine setup_nu_dmats
+
+    module subroutine new_nu_filtered_halves( self, ncand )
+        class(nu_filtered_halves), intent(inout) :: self
+        integer,                   intent(in)    :: ncand
+    end subroutine new_nu_filtered_halves
+
+    module subroutine kill_nu_filtered_halves( self )
+        class(nu_filtered_halves), intent(inout) :: self
+    end subroutine kill_nu_filtered_halves
 
     module subroutine setup_nu_candidate_coords( n_candidates )
         integer, intent(in) :: n_candidates
@@ -262,10 +284,11 @@ interface
 
     ! In submodule: simple_nu_filter_apply.f90
     !> Filtered even/odd references from the competition pair and current label field;
-    !! the auxiliary label comes from the auxiliary pair.
-    module subroutine nu_filter_vols( vol_even, vol_odd, vol_src_even, vol_src_odd )
-        class(image), intent(out) :: vol_even, vol_odd
-        class(image), intent(in)  :: vol_src_even, vol_src_odd
+    !! the auxiliary label comes from the auxiliary pair; with filtered, composed from the candidates setup_nu_dmats kept
+    module subroutine nu_filter_vols( vol_even, vol_odd, vol_src_even, vol_src_odd, filtered )
+        class(image),                       intent(out) :: vol_even, vol_odd
+        class(image),                       intent(in)  :: vol_src_even, vol_src_odd
+        type(nu_filtered_halves), optional, intent(in)  :: filtered
     end subroutine nu_filter_vols
 
     ! In submodule: simple_nu_filter_stats.f90
