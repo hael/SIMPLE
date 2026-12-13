@@ -166,6 +166,7 @@ contains
         call bench%run_fill(1, NPTCLS, 1, ref)
         call assert_int(ntiles0, host_tiles_opened(), 'the block fill opens no tile')
         call assert_true(ref%nentries == NPTCLS * NSPACE * nstates, 'the block fill fills every row')
+        call assert_true(ref%ncentring > 0_int64, 'the particles not yet centred are screened on the centring disk first')
         do iteam = 1, size(teams)
             do icap = 1, size(caps)
                 write(what,'(I0,A,I0,A,I0,A)') nstates, ' state(s), capacity ', caps(icap), ', ', teams(iteam), ' thread(s)'
@@ -176,6 +177,7 @@ contains
                 call compare_fill_results(ref, res, ndiff)
                 if( any(ndiff /= 0) ) write(*,'(A,7(1X,I0))') 'differing (dists inpls shifts temps seeds assignment extras):', ndiff
                 call assert_true(all(ndiff == 0), 'the tile fill gives the block fill''s table: '//trim(what))
+                call assert_true(res%ncentring == ref%ncentring, 'the tile fill screens the same pairs on the centring disk: '//trim(what))
                 ! each half's particles in tiles of the capacity
                 call assert_int(2 * ((NPTCLS/2 + caps(icap) - 1) / caps(icap)), ntiles, 'the tiles are cut by the capacity: '//trim(what))
             end do

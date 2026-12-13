@@ -294,7 +294,7 @@ contains
     end subroutine run_all_polarft_mlx_joint_inpl_screen_tests
 
     !> The joint in-plane screen on the GPU, nstates states: every particle's candidate pool of JOINT_INPL_SCREEN_NCANDIDATES references screened through the
-    !! calculator's device (odd particles on the disk, even ones on the window) against the host's rows on the same
+    !! calculator's device (odd particles on the disk, even ones on the window, every fourth about a centre under the prior) against the host's rows on the same
     !! pairs: a mode's loss within JOINT_INPL_SCREEN_LOSS_TOL of max(1, the loss) and its width within JOINT_INPL_SCREEN_SDEV_TOL pixels,
     !! the same bytes again and in tiles of one particle, MLX's peak less the resident references within the budget's
     !! tile; the changed modes are reported
@@ -374,7 +374,8 @@ contains
             geo = 0._sp
             xys = 0._sp
             fetched0 = traffic%bytes_fetched(GPU_FETCHED_JOINT_INPL_SCREEN)
-            call tile%submit_joint_inpl_screen(2, [1,3], [1,1], [1._sp,1._sp], reshape([1.d0,0.d0,1.d0,1.d0,0.d0,1.d0], [3,2]), 3,&
+            call tile%submit_joint_inpl_screen(2, [1,3], [1,1], [1._sp,1._sp], reshape([1.d0,0.d0,1.d0,1.d0,0.d0,1.d0], [3,2]),&
+                &reshape([0._sp,0._sp,0._sp,0._sp], [2,2]), 3,&
                 &[1,2,2], [260,260,1], NKB, pftsz, shared, ptcl_ctf, [(-2._sp, i=1,NKB)], 1, 1, [1], phases, geo, 2*pftsz, xys)
             call tile%collect_joint_inpl_screen(3, sirot, sxy, sloss, ssdev)
             call assert_true(sirot(1) >= 1 .and. ieee_is_finite(sloss(1)), 'a pair with finite rows has a mode')

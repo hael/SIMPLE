@@ -232,21 +232,22 @@ contains
     !! of them: its particles' shared rows and transforms, the half's weights and each map's shift phases and measures,
     !! uploaded once. A chunk uploads each pair's labels and parameters; its copies are made, summed, transformed and
     !! reduced on the device, and the chunk is evaluated before the next one is made, which is what chunk_bytes counted
-    subroutine submit_joint_inpl_screen( self, nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, pftsz, shared,&
+    subroutine submit_joint_inpl_screen( self, nptcls, iptcls, imaps, rnorms, temps, centres, npairs, pair_ptcl, irefs, nkb, pftsz, shared,&
         &ptcl_ctf, weights, nsh_max, nmaps, nshs, phases, geo, nrots, xys )
         class(pftc_tile_mlx), intent(inout) :: self
         integer,              intent(in)    :: nptcls, npairs, nkb, pftsz, nsh_max, nmaps, nrots
         integer,              intent(in)    :: iptcls(nptcls), imaps(nptcls), pair_ptcl(npairs), irefs(npairs)
         integer,              intent(in)    :: nshs(nmaps)
         real,                 intent(in)    :: rnorms(nptcls), weights(nkb), geo(5,nsh_max,nmaps), xys(2,nrots,nsh_max,nmaps)
+        real,                 intent(in)    :: centres(2,nptcls)
         double precision,     intent(in)    :: temps(3,nptcls)
         complex,              intent(in)    :: shared(nkb,pftsz+1,nptcls), ptcl_ctf(pftsz,nkb,nptcls)
         complex,              intent(in)    :: phases(pftsz,nkb,nsh_max,nmaps)
-        real(real32),    allocatable :: sh(:,:,:,:), tp(:,:,:,:), shp(:,:,:,:), pw(:), pt(:), pp(:), ph(:)
+        real(real32),    allocatable :: sh(:,:,:,:), tp(:,:,:,:), shp(:,:,:,:), pw(:), pt(:), pp(:), ph(:), pc(:,:)
         integer(int32),  allocatable :: gb(:), gq0(:), gnp(:), pref(:)
         integer,         allocatable :: firstc(:), mapc(:), npc(:)
         type(mlx_array), allocatable :: ashp(:), agm(:)
-        type(mlx_array) :: g, ash, atp, awb, agb, agq0, agnp, apref, apw, apt, app, aph
+        type(mlx_array) :: g, ash, atp, awb, agb, agq0, agnp, apref, apw, apt, app, aph, apc
         character(len=:), allocatable :: failure
         integer(int64) :: room
         integer        :: imap, q, j, nc, c, np, ncp, nsh, b, bprev, m, p, k, st, ncalls, jfirst, ng, nsh_tile
@@ -377,7 +378,7 @@ contains
                 if( b /= bprev ) ng = ng + 1
                 bprev = b
             end do
-            allocate(gb(ng), gq0(ng), gnp(ng), pref(np), pw(np), pt(np), pp(np), ph(np))
+            allocate(gb(ng), gq0(ng), gnp(ng), pref(np), pw(np), pt(np), pp(np), ph(np), pc(2,np))
             ng    = 0
             bprev = 0
             do j = 1, np
@@ -397,6 +398,7 @@ contains
                 pt(j)   = real(temps(1,b), real32)
                 pp(j)   = real(temps(2,b), real32)
                 ph(j)   = real(temps(3,b), real32)
+                pc(:,j) = real(centres(:,b), real32)
             end do
             agb   = mlx_from(gb)
             agq0  = mlx_from(gq0)
@@ -406,10 +408,11 @@ contains
             apt   = mlx_from(pt)
             app   = mlx_from(pp)
             aph   = mlx_from(ph)
-            call self%traffic%add_sent(GPU_SENT_PAIRS, 20_int64 * int(np, int64) + 12_int64 * int(ng, int64))
+            apc   = mlx_from(pc)
+            call self%traffic%add_sent(GPU_SENT_PAIRS, 28_int64 * int(np, int64) + 12_int64 * int(ng, int64))
             call self%joint_inpl_screen%joint_inpl_screen(np, nsh, ng, int(maxval(gnp)), ash, atp, ashp(imap), awb, agb, agq0, agnp, apref, g,&
-                &apw, apt, app, aph, agm(imap), self%smode(c), self%sirot(c), self%sloss(c), self%ssdev(c), st)
-            deallocate(gb, gq0, gnp, pref, pw, pt, pp, ph)
+                &apw, apt, app, aph, apc, agm(imap), self%smode(c), self%sirot(c), self%sloss(c), self%ssdev(c), st)
+            deallocate(gb, gq0, gnp, pref, pw, pt, pp, ph, pc)
             ! one chunk in evaluation at a time: what chunk_bytes counted
             if( st == 0 ) call mlx_eval([self%smode(c), self%sirot(c), self%sloss(c), self%ssdev(c)], status=st)
             if( st /= 0 )then
@@ -425,10 +428,11 @@ contains
             call apt%kill()
             call app%kill()
             call aph%kill()
+            call apc%kill()
             ! the device has released the chunk before the next is made, however busy the host's cores are: the
             ! releases lag behind the evaluation when every core is taken, and two chunks would be alive at once
             call mlx_synchronize()
-            ncalls = ncalls + 41
+            ncalls = ncalls + 43
         end do
         do imap = 1, nmaps
             call ashp(imap)%kill()

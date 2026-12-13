@@ -110,9 +110,11 @@ abstract interface
     !! by the half's weights. rnorms is a particle's rows' normalisation, temps its mode's temperature, the map's
     !! prior weight and the physical temperature. A map's copies carry phases (pftsz, nkb), geo (log measure, log
     !! multiplicity, squared radius, the shift in the particle's axes) and xys, each copy's shift in the reference's
-    !! frame at every rotation. At least one pair: the calculator submits
+    !! frame at every rotation. A particle's copies may lie about a centre, its shift in the particle's axes:
+    !! ptcl_ctf is then the particle moved there and the prior is taken at the centre plus the copy's shift; the
+    !! shifts collected stay the copies', from the centre. At least one pair: the calculator submits
     !! no empty joint in-plane screen. As for the rows, a caller plans no host work before collect
-    subroutine submit_joint_inpl_screen_port( self, nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, pftsz,&
+    subroutine submit_joint_inpl_screen_port( self, nptcls, iptcls, imaps, rnorms, temps, centres, npairs, pair_ptcl, irefs, nkb, pftsz,&
         &shared, ptcl_ctf, weights, nsh_max, nmaps, nshs, phases, geo, nrots, xys )
         import :: pftc_tile
         class(pftc_tile), intent(inout) :: self
@@ -120,6 +122,7 @@ abstract interface
         integer,          intent(in)    :: iptcls(nptcls), imaps(nptcls), pair_ptcl(npairs), irefs(npairs)
         integer,          intent(in)    :: nshs(nmaps)
         real,             intent(in)    :: rnorms(nptcls), weights(nkb), geo(5,nsh_max,nmaps), xys(2,nrots,nsh_max,nmaps)
+        real,             intent(in)    :: centres(2,nptcls)
         double precision, intent(in)    :: temps(3,nptcls)
         complex,          intent(in)    :: shared(nkb,pftsz+1,nptcls), ptcl_ctf(pftsz,nkb,nptcls)
         complex,          intent(in)    :: phases(pftsz,nkb,nsh_max,nmaps)

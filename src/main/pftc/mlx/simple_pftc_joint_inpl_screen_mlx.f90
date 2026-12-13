@@ -11,7 +11,7 @@
 module simple_pftc_joint_inpl_screen_mlx
 use, intrinsic :: iso_fortran_env, only: int32, int64, real32
 use mlxf,                          only: mlx_array, mlx_custom_kernel, mlx_custom_kernel_spec, mlx_from, mlx_fft, mlx_ifft,&
-    &mlx_eval, mlx_last_error, cmplx, real, aimag, MLX_DTYPES
+    &mlx_eval, mlx_last_error, MLX_DTYPES
 use simple_defs,                   only: EXP_NEG_XCUT
 use simple_defs_pftc,              only: PFTC_JOINT_INPL_SCREEN_CUT
 implicit none
@@ -23,21 +23,25 @@ integer,          parameter :: THREADGROUP = 64
 integer,          parameter :: REDUCE_TG   = 64 !< threads a pair in the reduction (a power of two)
 character(len=1), parameter :: NL          = achar(10)
 
-! Each backend's spellings: the fused multiply-add, the exponential, the smaller and larger of two, the square root
-! and the finite test; and the grid's thread
+! Each backend's spellings: the fused multiply-add, the exponential, the smaller and larger of two, the square root,
+! the finite test, and a complex buffer's element written (CSET) and its parts read (CRE, CIM); and the grid's thread
 character(len=*), parameter :: METAL_MATH = '#define FMA(x, y, z) metal::fma(x, y, z)'//NL//&
     &'#define EXPF(x) metal::precise::exp(x)'//NL//'#define MINF(x, y) metal::min(x, y)'//NL//&
     &'#define MAXF(x, y) metal::max(x, y)'//NL//'#define SQRTF(x) metal::precise::sqrt(x)'//NL//&
-    &'#define FINITE(x) metal::isfinite(x)'//NL
+    &'#define FINITE(x) metal::isfinite(x)'//NL//'#define CSET(a, o, r, i) a[o] = complex64_t(r, i)'//NL//&
+    &'#define CRE(a, o) a[o].real'//NL//'#define CIM(a, o) a[o].imag'//NL
 character(len=*), parameter :: CUDA_MATH  = 'typedef unsigned int uint;'//NL//'#define FMA(x, y, z) fmaf(x, y, z)'//NL//&
     &'#define EXPF(x) expf(x)'//NL//'#define MINF(x, y) fminf(x, y)'//NL//'#define MAXF(x, y) fmaxf(x, y)'//NL//&
-    &'#define SQRTF(x) sqrtf(x)'//NL//'#define FINITE(x) isfinite(x)'//NL
+    &'#define SQRTF(x) sqrtf(x)'//NL//'#define FINITE(x) isfinite(x)'//NL//&
+    &'#define CSET(a, o, r, i) { ((float*)(a))[2 * (o)] = (r); ((float*)(a))[2 * (o) + 1] = (i); }'//NL//&
+    &'#define CRE(a, o) ((const float*)(a))[2 * (o)]'//NL//'#define CIM(a, o) ((const float*)(a))[2 * (o) + 1]'//NL
 character(len=*), parameter :: METAL_E = 'uint e = thread_position_in_grid.x;'//NL
 character(len=*), parameter :: CUDA_E  = 'uint e = blockIdx.x * blockDim.x + threadIdx.x;'//NL
 ! The copies' transforms before the rotations' transform: tp (nt, pftsz, nkb, 2) the tile's particles' transforms on
 ! the band, shp (nsh, pftsz, nkb, 2) the map's shift phases a copy, gb a group's particle (MLX's orders). A thread
 ! takes one copy, band row and rotation of the first half turn: the particle's value times the conjugate of the
-! copy's phase, and its conjugate half a turn on: xr and xi (ncp, nkb, 2 pftsz), copy c0 + m of group b at b nsh + m
+! copy's phase, and its conjugate half a turn on: xc (ncp, nkb, 2 pftsz), complex, the forward transform's input, copy
+! m of group b at b nsh + m
 character(len=*), parameter :: SRC_COPIES = &
     &'uint pftsz = tp_shape[1];'//NL// &
     &'uint nkb = tp_shape[2];'//NL// &
@@ -57,10 +61,8 @@ character(len=*), parameter :: SRC_COPIES = &
     &'float vr = tr * sr + ti * si;'//NL// &
     &'float vi = ti * sr - tr * si;'//NL// &
     &'uint o = ((b * nsh + m) * nkb + kk) * 2 * pftsz + p;'//NL// &
-    &'xr[o] = vr;'//NL// &
-    &'xi[o] = vi;'//NL// &
-    &'xr[o + pftsz] = vr;'//NL// &
-    &'xi[o + pftsz] = -vi;'//NL
+    &'CSET(xc, o, vr, vi);'//NL// &
+    &'CSET(xc, o + pftsz, vr, -vi);'//NL
 ! The shared sums: sh (n1, nt, nkb, 2) the band rows a particle's copies share, a group the pairs of one particle
 ! (gb its particle, gq0 its first pair, gnp its pairs), pref a pair's reference in g (ntiles, n1, 2 rt, 4nk), the
 ! resident references of one half, dm the copies a pair and the largest group (MLX's orders). A thread sums a block
@@ -111,19 +113,19 @@ character(len=*), parameter :: SRC_SHARED = &
     &'  sre[o] = ar[j];'//NL// &
     &'  sim[o] = ai[j];'//NL// &
     &'}'//NL
-! The sums: fr and fi (ncp, nkb, 2 pftsz) the copies' transforms over the rotations, of which the first n1 bins are
+! The sums: fc (ncp, nkb, 2 pftsz) the copies' complex transforms over the rotations, of which the first n1 bins are
 ! read, wb the half's weight a band row, sre and sim the pairs' shared sums, the groups, pref, g and dm as above. A
 ! thread sums a block of 4 copies by 4 pairs of one group and one bin against their references: each sum starts at
 ! the pair's shared sum and adds the copy's nkb weighted rows in order with fused multiply-adds. It writes the bins
-! weighted as the half spectrum counts them in the real transform: re and im (np, nsh, n1), the pairs' conjugated
-! sums as the host's rows transform them. Neighbouring threads take neighbouring blocks of copies: they read the
+! weighted as the half spectrum counts them in the real transform, and zeros past them: hs (np, nsh, 2 pftsz), complex,
+! the inverse transform's input, the pairs' conjugated sums as the host's rows transform them. Neighbouring threads take neighbouring blocks of copies: they read the
 ! same references and adjacent copies
 character(len=*), parameter :: SRC_SUMS = &
     &'uint nsh = uint(dm[0]);'//NL// &
     &'uint npmax = uint(dm[1]);'//NL// &
     &'uint n1 = sre_shape[1];'//NL// &
-    &'uint nkb = fr_shape[1];'//NL// &
-    &'uint nrots = fr_shape[2];'//NL// &
+    &'uint nkb = fc_shape[1];'//NL// &
+    &'uint nrots = fc_shape[2];'//NL// &
     &'uint ng = gq0_shape[0];'//NL// &
     &'uint nmb = (nsh + 3) / 4;'//NL// &
     &'uint nrb = (npmax + 3) / 4;'//NL// &
@@ -157,7 +159,7 @@ character(len=*), parameter :: SRC_SUMS = &
     &'  float w = wb[kk];'//NL// &
     &'  float cr[4]; float ci[4]; float gr[4]; float gi[4];'//NL// &
     &'  for (uint i = 0; i < 4; ++i) {'//NL// &
-    &'    cr[i] = w * fr[ia[i] + kk * nrots]; ci[i] = w * fi[ia[i] + kk * nrots];'//NL// &
+    &'    cr[i] = w * CRE(fc, ia[i] + kk * nrots); ci[i] = w * CIM(fc, ia[i] + kk * nrots);'//NL// &
     &'    gr[i] = g[ib[i] + k]; gi[i] = g[ib[i] + 2 * nk + k];'//NL// &
     &'  }'//NL// &
     &'  for (uint i = 0; i < 4; ++i) for (uint j = 0; j < 4; ++j) {'//NL// &
@@ -174,18 +176,18 @@ character(len=*), parameter :: SRC_SUMS = &
     &'  for (uint j = 0; j < 4; ++j) {'//NL// &
     &'    uint r = rb * 4 + j;'//NL// &
     &'    if (r >= npb) break;'//NL// &
-    &'    uint o = ((q0 + r) * nsh + m) * n1 + p;'//NL// &
-    &'    re[o] = hw * ar[i][j];'//NL// &
-    &'    im[o] = hw * ai[i][j];'//NL// &
+    &'    uint o = ((q0 + r) * nsh + m) * nrots + p;'//NL// &
+    &'    CSET(hs, o, hw * ar[i][j], hw * ai[i][j]);'//NL// &
+    &'    if (p > 0 && p < n1 - 1) CSET(hs, o + n1 - 1, 0.0f, 0.0f);'//NL// &
     &'  }'//NL// &
     &'}'//NL
-! The reduction of a pair's rows raw (np, nsh, nrots), MLX's order, by a threadgroup of TG threads a pair, a
-! thread a share of its copies: a row's loss at a rotation is 1 + raw w, w the pair's normalisation; the mode is the
+! The reduction of a pair's rows, the real parts of the inverse transform raw (np, nsh, nrots), MLX's order, by a
+! threadgroup of TG threads a pair, a thread a share of its copies: a row's loss at a rotation is 1 + raw w, w the pair's normalisation; the mode is the
 ! largest of a copy's measure less the temperature times its row's least loss, the first copy and the first
 ! rotation of it; the width is the physical posterior's spread of the copies' shifts, its moments about the
 ! physical peak's copy, each row's points weighed as the host's rows weigh them. The threads' parts are combined in
 ! a fixed order (the larger value, the first copy on a tie; the sums pairwise), so a pair's result has the same bits
-! whatever its neighbours
+! whatever its neighbours. A copy's measure takes the prior at the pair's centre pc plus the copy's shift
 character(len=*), parameter :: METAL_GROUP = 'uint lane = thread_position_in_threadgroup.x;'//NL//&
     &'uint q = threadgroup_position_in_grid.x;'//NL//'#define SHARED threadgroup'//NL//&
     &'#define BARRIER() threadgroup_barrier(metal::mem_flags::mem_threadgroup)'//NL
@@ -197,6 +199,8 @@ character(len=*), parameter :: SRC_REDUCE = &
     &'float w = pw[q];'//NL// &
     &'float tmp = pt[q];'//NL// &
     &'float pri = pp[q];'//NL// &
+    &'float ccx = pc[2 * q];'//NL// &
+    &'float ccy = pc[2 * q + 1];'//NL// &
     &'float tph = ph[q];'//NL// &
     &'float wcut = par[0];'//NL// &
     &'float xcut = par[1];'//NL// &
@@ -222,12 +226,12 @@ character(len=*), parameter :: SRC_REDUCE = &
     &'  uint pm = 0;'//NL// &
     &'  bool got = false;'//NL// &
     &'  for (uint p = 0; p < nr; ++p) {'//NL// &
-    &'    float v = raw[base + p];'//NL// &
+    &'    float v = CRE(raw, base + p);'//NL// &
     &'    if (FINITE(v) && (!got || v < om)) { om = v; pm = p; got = true; }'//NL// &
     &'  }'//NL// &
     &'  if (!got) continue;'//NL// &
     &'  float lm = FMA(om, w, 1.0f);'//NL// &
-    &'  float ct = geo[m * 5] - pri * geo[m * 5 + 2];'//NL// &
+    &'  float ct = geo[m * 5] - pri * (geo[m * 5 + 2] + ccx * (2.0f * geo[m * 5 + 3] + ccx) + ccy * (2.0f * geo[m * 5 + 4] + ccy));'//NL// &
     &'  float lw = ct - tmp * lm;'//NL// &
     &'  if (mb < 0 || lw > best) { best = lw; mb = int(m); pb = pm; lb = lm; }'//NL// &
     &'  float lph = ct - tph * lm;'//NL// &
@@ -264,17 +268,17 @@ character(len=*), parameter :: SRC_REDUCE = &
     &'  float om = 0.0f;'//NL// &
     &'  bool got = false;'//NL// &
     &'  for (uint p = 0; p < nr; ++p) {'//NL// &
-    &'    float v = raw[base + p];'//NL// &
+    &'    float v = CRE(raw, base + p);'//NL// &
     &'    if (FINITE(v) && (!got || v < om)) { om = v; got = true; }'//NL// &
     &'  }'//NL// &
     &'  if (!got) continue;'//NL// &
     &'  float lm = FMA(om, w, 1.0f);'//NL// &
-    &'  float ct = geo[m * 5] - pri * geo[m * 5 + 2];'//NL// &
+    &'  float ct = geo[m * 5] - pri * (geo[m * 5 + 2] + ccx * (2.0f * geo[m * 5 + 3] + ccx) + ccy * (2.0f * geo[m * 5 + 4] + ccy));'//NL// &
     &'  float lph = ct - tph * lm;'//NL// &
     &'  if (!(lph > pk - wcut)) continue;'//NL// &
     &'  float srow = 0.0f, crow = 0.0f;'//NL// &
     &'  for (uint p = 0; p < nr; ++p) {'//NL// &
-    &'    float a = MINF(xcut, tph * (FMA(raw[base + p], w, 1.0f) - lm));'//NL// &
+    &'    float a = MINF(xcut, tph * (FMA(CRE(raw, base + p), w, 1.0f) - lm));'//NL// &
     &'    if (!(a < wcut)) continue;'//NL// &
     &'    float y = EXPF(-a) - crow;'//NL// &
     &'    float tt = srow + y;'//NL// &
@@ -352,7 +356,7 @@ contains
         integer,                           intent(out)   :: status, ncalls
         character(len=:), allocatable,     intent(out)   :: message
         real(real32), allocatable :: shared(:,:,:,:), terms(:,:,:,:), geo(:,:)
-        type(mlx_array) :: sh, tp, shp, wb, gb, gq0, gnp, pref, pw, pt, pp, ph, gm, mode, irot, loss, sdev
+        type(mlx_array) :: sh, tp, shp, wb, gb, gq0, gnp, pref, pw, pt, pp, ph, pc, gm, mode, irot, loss, sdev
         message = ''
         allocate(shared(2,1,1,self%pftsz+1), terms(2,1,self%pftsz,1), geo(5,1), source=0._real32)
         sh   = mlx_from(shared)
@@ -367,12 +371,13 @@ contains
         pt   = mlx_from([0._real32])
         pp   = mlx_from([0._real32])
         ph   = mlx_from([0._real32])
+        pc   = mlx_from([0._real32, 0._real32])
         gm   = mlx_from(geo)
         deallocate(shared, terms, geo)
-        call self%joint_inpl_screen(1, 1, 1, 1, sh, tp, shp, wb, gb, gq0, gnp, pref, g, pw, pt, pp, ph, gm, mode, irot, loss, sdev, status)
+        call self%joint_inpl_screen(1, 1, 1, 1, sh, tp, shp, wb, gb, gq0, gnp, pref, g, pw, pt, pp, ph, pc, gm, mode, irot, loss, sdev, status)
         if( status == 0 ) call mlx_eval([mode, irot, loss, sdev], status=status)
         if( status /= 0 ) message = 'the joint in-plane screen''s kernels do not compile or run: '//mlx_last_error()
-        ncalls = 34
+        ncalls = 35
         call sh%kill()
         call tp%kill()
         call shp%kill()
@@ -385,6 +390,7 @@ contains
         call pt%kill()
         call pp%kill()
         call ph%kill()
+        call pc%kill()
         call gm%kill()
         call mode%kill()
         call irot%kill()
@@ -398,18 +404,18 @@ contains
     !! squared radius and shift (5, nsh). Of the chunk: its groups of one particle's pairs (gb a group's particle, gq0
     !! its first pair, gnp its pairs, all 0-based; npmax the largest group), pref a pair's reference in the resident
     !! half g, pw its rows' normalisation times the rotations, pt, pp and ph its mode's temperature, the map's prior
-    !! weight and the physical temperature. Each result is (np): the mode's copy and rotation (1-based; 0 for a pair
+    !! weight and the physical temperature, pc (2, np) the centre of its particle's copies. Each result is (np): the mode's copy and rotation (1-based; 0 for a pair
     !! without a finite loss), its loss and the pair's physical width
-    subroutine joint_inpl_screen( self, np, nsh, ng, npmax, sh, tp, shp, wb, gb, gq0, gnp, pref, g, pw, pt, pp, ph, gm, mode, irot, loss, sdev, status )
+    subroutine joint_inpl_screen( self, np, nsh, ng, npmax, sh, tp, shp, wb, gb, gq0, gnp, pref, g, pw, pt, pp, ph, pc, gm, mode, irot, loss, sdev, status )
         class(pftc_joint_inpl_screen_mlx), intent(inout) :: self
         integer,                           intent(in)    :: np, nsh, ng, npmax
-        type(mlx_array),                   intent(in)    :: sh, tp, shp, wb, gb, gq0, gnp, pref, g, pw, pt, pp, ph, gm
+        type(mlx_array),                   intent(in)    :: sh, tp, shp, wb, gb, gq0, gnp, pref, g, pw, pt, pp, ph, pc, gm
         type(mlx_array),                   intent(inout) :: mode, irot, loss, sdev
         integer,                           intent(out)   :: status
         type(mlx_custom_kernel)      :: kcopies, kshared, ksums, kreduce
         type(mlx_custom_kernel_spec) :: spec
         type(mlx_array), allocatable :: couts(:), houts(:), souts(:), routs(:)
-        type(mlx_array) :: dm, xc, fc, fr, fi, cplx, full, raw
+        type(mlx_array) :: dm, fc, full
         integer         :: n1, nkb, ncopies, nshared, nsums
         integer, allocatable :: tshape(:)
         n1      = self%pftsz + 1
@@ -423,20 +429,17 @@ contains
         spec%source        = METAL_MATH//METAL_E//SRC_COPIES
         spec%cuda_source   = CUDA_MATH//CUDA_E//SRC_COPIES
         spec%input_names   = [character(len=3) :: 'tp', 'shp', 'gb']
-        spec%output_names  = [character(len=2) :: 'xr', 'xi']
+        spec%output_names  = [character(len=2) :: 'xc']
         spec%grid          = [ncopies, 1, 1]
         spec%threadgroup   = [min(THREADGROUP, ncopies), 1, 1]
-        spec%output_shapes = [self%nrots, nkb, ng * nsh, self%nrots, nkb, ng * nsh]
-        spec%output_ranks  = [3, 3]
-        spec%output_dtypes = [MLX_DTYPES%float32, MLX_DTYPES%float32]
+        spec%output_shapes = [self%nrots, nkb, ng * nsh]
+        spec%output_ranks  = [3]
+        spec%output_dtypes = [MLX_DTYPES%complex64]
         call kcopies%new(spec, status=status)
         if( status == 0 ) call kcopies%apply([tp, shp, gb], couts, status)
         if( status == 0 )then
             ! each copy's shifted rows: the forward transform along the rotations, as the host's shifted memo takes it
-            xc = cmplx(couts(1), couts(2))
-            fc = mlx_fft(xc, 1)
-            fr = real(fc)
-            fi = aimag(fc)
+            fc = mlx_fft(couts(1), 1)
             spec%name          = 'simple_pftc_joint_inpl_screen_shared'
             spec%source        = METAL_MATH//METAL_E//SRC_SHARED
             spec%cuda_source   = CUDA_MATH//CUDA_E//SRC_SHARED
@@ -454,25 +457,23 @@ contains
             spec%name          = 'simple_pftc_joint_inpl_screen_sums'
             spec%source        = METAL_MATH//METAL_E//SRC_SUMS
             spec%cuda_source   = CUDA_MATH//CUDA_E//SRC_SUMS
-            spec%input_names   = [character(len=4) :: 'fr', 'fi', 'wb', 'sre', 'sim', 'gq0', 'gnp', 'pref', 'g', 'dm']
-            spec%output_names  = [character(len=2) :: 're', 'im']
+            spec%input_names   = [character(len=4) :: 'fc', 'wb', 'sre', 'sim', 'gq0', 'gnp', 'pref', 'g', 'dm']
+            spec%output_names  = [character(len=2) :: 'hs']
             spec%grid          = [nsums, 1, 1]
             spec%threadgroup   = [min(THREADGROUP, nsums), 1, 1]
-            spec%output_shapes = [n1, nsh, np, n1, nsh, np]
-            spec%output_ranks  = [3, 3]
-            spec%output_dtypes = [MLX_DTYPES%float32, MLX_DTYPES%float32]
+            spec%output_shapes = [self%nrots, nsh, np]
+            spec%output_ranks  = [3]
+            spec%output_dtypes = [MLX_DTYPES%complex64]
             call ksums%new(spec, status=status)
         endif
-        if( status == 0 ) call ksums%apply([fr, fi, wb, houts(1), houts(2), gq0, gnp, pref, g, dm], souts, status)
+        if( status == 0 ) call ksums%apply([fc, wb, houts(1), houts(2), gq0, gnp, pref, g, dm], souts, status)
         if( status == 0 )then
             ! each copy's row over the rotations: the complex inverse transform of its weighted half spectrum, padded
-            cplx = cmplx(souts(1), souts(2))
-            full = mlx_ifft(cplx, 1, n=self%nrots)
-            raw  = real(full)
+            full = mlx_ifft(souts(1), 1)
             spec%name          = 'simple_pftc_joint_inpl_screen_reduce'
             spec%source        = reduce_defs(METAL_MATH, METAL_GROUP)//SRC_REDUCE
             spec%cuda_source   = reduce_defs(CUDA_MATH, CUDA_GROUP)//SRC_REDUCE
-            spec%input_names   = [character(len=3) :: 'raw', 'pw', 'pt', 'pp', 'ph', 'geo', 'par']
+            spec%input_names   = [character(len=3) :: 'raw', 'pw', 'pt', 'pp', 'ph', 'pc', 'geo', 'par']
             spec%output_names  = [character(len=4) :: 'mode', 'irot', 'loss', 'sdev']
             spec%grid          = [np * REDUCE_TG, 1, 1]
             spec%threadgroup   = [REDUCE_TG, 1, 1]
@@ -480,7 +481,7 @@ contains
             spec%output_ranks  = [1, 1, 1, 1]
             spec%output_dtypes = [MLX_DTYPES%int32, MLX_DTYPES%int32, MLX_DTYPES%float32, MLX_DTYPES%float32]
             call kreduce%new(spec, status=status)
-            if( status == 0 ) call kreduce%apply([raw, pw, pt, pp, ph, gm, self%par], routs, status)
+            if( status == 0 ) call kreduce%apply([full, pw, pt, pp, ph, pc, gm, self%par], routs, status)
             if( status == 0 )then
                 mode = routs(1)
                 irot = routs(2)
@@ -489,13 +490,8 @@ contains
             endif
         endif
         call dm%kill()
-        call xc%kill()
         call fc%kill()
-        call fr%kill()
-        call fi%kill()
-        call cplx%kill()
         call full%kill()
-        call raw%kill()
         call kcopies%kill()
         call kshared%kill()
         call ksums%kill()
@@ -527,20 +523,19 @@ contains
     end function reduce_defs
 
     !> the bytes a chunk of np pairs of nsh copies in ng groups and ncp copies of nkb band rows may hold on the
-    !! device while it is evaluated, every array counted as if all were alive at once. A copy's band row over the
-    !! rotations: its two parts before the transform, their complex form, the transform's output and two buffers of
-    !! its own for a length that is no power of two, the output's two parts and a contiguous copy of them (64 a
-    !! rotation). A pair: its shared sums and a contiguous copy (16 a bin); a copy's sums (8 a bin), their complex
-    !! bins and a contiguous copy (16 a bin), the inverse transform's padded input, its output and two buffers (32 a
-    !! rotation), its real part and a contiguous copy (8 a rotation); its parameters and results (36). A group's
-    !! labels (16)
+    !! device while it is evaluated, every array counted as if all were alive at once, with a margin. A copy's band
+    !! row over the rotations: its complex form, the transform's output and two buffers of its own for a length that
+    !! is no power of two, and a contiguous copy of each side (48 a rotation), counted as 64. A pair: its shared sums
+    !! and a contiguous copy (16 a bin); a copy's padded half spectrum, the inverse transform's output and two
+    !! buffers, and a contiguous copy (40 a rotation), counted with 24 a bin more; its parameters and results (44).
+    !! A group's labels (16)
     pure integer(int64) function chunk_bytes( self, np, nsh, ng, ncp, nkb )
         class(pftc_joint_inpl_screen_mlx), intent(in) :: self
         integer,                           intent(in) :: np, nsh, ng, ncp, nkb
         integer(int64) :: n1
         n1 = int(self%pftsz + 1, int64)
         chunk_bytes = 64_int64 * int(nkb, int64) * int(self%nrots, int64) * int(ncp, int64) +&
-            &int(np, int64) * (int(nsh, int64) * (24_int64 * n1 + 40_int64 * int(self%nrots, int64)) + 16_int64 * n1 + 36_int64) +&
+            &int(np, int64) * (int(nsh, int64) * (24_int64 * n1 + 40_int64 * int(self%nrots, int64)) + 16_int64 * n1 + 44_int64) +&
             &16_int64 * int(ng, int64)
     end function chunk_bytes
 

@@ -430,10 +430,10 @@ type :: prob_fill_profile
     integer(int64) :: disk_ptcls          = 0_int64 !< particles that searched the disk (shift_sigma > 0, the centring stage)
     real(dp)       :: map_times(6)        = 0.d0    !< construction, two reserved slots, selection, posterior reduction, setup wall time
     integer(int64) :: map_counts(8)       = 0_int64
-    integer        :: map_geometry(3,3)   = 0       !< radius/direction/order counts of full/disk/window maps
+    integer        :: map_geometry(3,4)   = 0       !< radius/direction/order counts of full/disk/window/centring maps
     real(dp)       :: rows_times(4)       = 0.d0    !< the joint in-plane screen by rows: copies, products, transforms, reductions (thread-seconds)
     integer(int64) :: rows_counts(3)      = 0_int64 !< and its copies made, rows reduced, pairs screened
-    integer(int64) :: rows_map_pairs(3)   = 0_int64 !< the pairs screened on the full/disk/window map's lattice
+    integer(int64) :: rows_map_pairs(4)   = 0_int64 !< the pairs screened on the full/disk/window/centring map's lattice
     integer(int64) :: fit_counts(0:5)     = 0_int64 !< quadratic grid step: (0) fits kept, (1:5) fallbacks per reason; all zero in a single-state table
     integer(int64) :: tiles               = 0_int64 !< tiles scored on the calculator's device (the tile fill; 0: the block fill)
     real(dp)       :: lane_beside         = 0.d0    !< the seconds of the tiles' device lanes that ran beside the team's searches
@@ -1342,6 +1342,7 @@ contains
             ! the joint in-plane screen by rows of shifted particles: the pairs of each map's lattice, the copies and rows it took
             write(fnr,'(a,i0)') key('fill rows disk pairs'),   fill%rows_map_pairs(2)
             write(fnr,'(a,i0)') key('fill rows window pairs'), fill%rows_map_pairs(3)
+            write(fnr,'(a,i0)') key('fill rows centring pairs'), fill%rows_map_pairs(4)
             write(fnr,'(a,i0)') key('fill rows copies'), fill%rows_counts(1)
             write(fnr,'(a,i0)') key('fill rows reduced'), fill%rows_counts(2)
         endif
@@ -1350,6 +1351,7 @@ contains
             write(fnr,'(a,i0)') key('fill map geometry reuses'), fill%map_counts(8)
             write(fnr,'(a,3(1x,i0))') key('fill disk grid radii dirs order'), fill%map_geometry(:,2)
             write(fnr,'(a,3(1x,i0))') key('fill window grid radii dirs order'), fill%map_geometry(:,3)
+            write(fnr,'(a,3(1x,i0))') key('fill centring grid radii dirs order'), fill%map_geometry(:,4)
         endif
         write(fnr,'(a,i0)') key('fill alternations'), fill%alternations
         write(fnr,'(a,i0)') key('fill grid evaluations'), fill%grid_points

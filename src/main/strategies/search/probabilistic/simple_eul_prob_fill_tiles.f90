@@ -155,8 +155,7 @@ contains
                 &self%l_disk(j-t0+1,k), self%l_prior(j-t0+1,k))
         enddo
         !$omp end parallel do
-        call self%submit_joint_inpl_screen(tab, self%tile, self%candidates(:,k), t0, t1)
-        call self%collect_joint_inpl_screen(tab, self%tile, self%candidates(:,k), t0, t1)
+        call self%joint_inpl_screen_tile(tab, self%tile, self%candidates(:,k), t0, t1)
         call self%tile%kill
         deallocate(self%tile)
     end subroutine device_lane

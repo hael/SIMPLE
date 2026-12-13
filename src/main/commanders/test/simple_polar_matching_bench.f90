@@ -10,7 +10,8 @@ use, intrinsic :: iso_fortran_env, only: int64
 use simple_defs,                   only: sp, dp, SHC_INPL_TRSHWDTH
 use simple_error,                  only: simple_exception
 use simple_parameters,             only: parameters
-use simple_polarft_calc,           only: polarft_calc, PFTC_BLOCK_NB, PFTC_BLOCK_NR, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, NSHIFTMAPS
+use simple_polarft_calc,           only: polarft_calc, PFTC_BLOCK_NB, PFTC_BLOCK_NR, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, SHIFTMAP_CENTRE,&
+    &NSHIFTMAPS
 use simple_linalg,                 only: cgemm
 use simple_builder,                only: builder
 use simple_gpu_budget,             only: gpu_budget
@@ -97,18 +98,19 @@ character(len=*), parameter :: PMB_DIFF_NAMES(PMB_NDIFF) = [character(len=10) ::
 !> the outputs of one fill-and-select run (run_fill), by particle and full reference identity ((state-1)*nspace+proj
 !! in 3D, the class in 2D); huge, zero or false where a row holds no entry (the sparse routes' candidate lists)
 type :: pmb_fill_result
-    real(sp), allocatable :: dists(:,:)       !< (nrefs, nptcls) the rows' distances
-    integer,  allocatable :: inpls(:,:)       !< (nrefs, nptcls) the drawn in-plane indices
-    real(sp), allocatable :: shifts(:,:,:)    !< (2, nrefs, nptcls) the refined entries' shifts
-    real(sp), allocatable :: temps(:)         !< (nptcls) the particle temperatures, which no draw enters
-    real(sp), allocatable :: seed_shifts(:,:) !< (2, nptcls) the seeded shifts
-    logical,  allocatable :: seed_has_sh(:)   !< (nptcls) their flags
-    integer,  allocatable :: assign_ref(:)    !< (nptcls) the assigned reference
-    integer,  allocatable :: assign_inpl(:)   !< (nptcls) its in-plane index
-    real(sp), allocatable :: assign_vals(:,:) !< (4, nptcls) its distance, shift and posterior shift width
-    real(sp), allocatable :: extras(:,:,:)    !< (5, topk, nptcls) the insertion's extras: reference, in-plane, shift, weight (3D)
+    real(sp), allocatable :: dists(:,:)          !< (nrefs, nptcls) the rows' distances
+    integer,  allocatable :: inpls(:,:)          !< (nrefs, nptcls) the drawn in-plane indices
+    real(sp), allocatable :: shifts(:,:,:)       !< (2, nrefs, nptcls) the refined entries' shifts
+    real(sp), allocatable :: temps(:)            !< (nptcls) the particle temperatures, which no draw enters
+    real(sp), allocatable :: seed_shifts(:,:)    !< (2, nptcls) the seeded shifts
+    logical,  allocatable :: seed_has_sh(:)      !< (nptcls) their flags
+    integer,  allocatable :: assign_ref(:)       !< (nptcls) the assigned reference
+    integer,  allocatable :: assign_inpl(:)      !< (nptcls) its in-plane index
+    real(sp), allocatable :: assign_vals(:,:)    !< (4, nptcls) its distance, shift and posterior shift width
+    real(sp), allocatable :: extras(:,:,:)       !< (5, topk, nptcls) the insertion's extras: reference, in-plane, shift, weight (3D)
     integer               :: nptcls   = 0, nrefs = 0, nentries = 0 !< the rows' entries (dense: references x particles; sparse: candidates)
-    integer               :: projs_ns = 0     !< the dense 3D fill's refined-reference budget (the iteration's model)
+    integer               :: projs_ns  = 0       !< the dense 3D fill's refined-reference budget (the iteration's model)
+    integer(int64)        :: ncentring = 0_int64 !< the pairs the fill screened on the centring disk
 end type pmb_fill_result
 
 !> How two fills' tables agree as numbers (fill_results_closeness): identities counted apart from values, a value's
@@ -783,7 +785,7 @@ contains
     !> The joint in-plane screen through the harness's calculator's device (compare_device_joint_inpl_screen) against the host's rows, per half,
     !! on the fill's maps: each particle's candidate pool of ncandidates references of smallest distance at the stored shift (each
     !! state's block with several states), the disk under the map's prior for the odd particles, the window for the
-    !! even ones, at the fill's temperatures. In tiles of the device's capacity; whether a second run gives the same
+    !! even ones (every fourth particle's about a centre, under the prior), at the fill's temperatures. In tiles of the device's capacity; whether a second run gives the same
     !! bytes; whether tiles of tile2 particles do. us_host and us_dev are wall microseconds a pair of the host's rows
     !! at the full team and of the device's tiles (rows and joint in-plane screen); over_refs and tile_b as check_device_rows'. Each half
     !! also submits a tile without a candidate pair, which returns
@@ -801,7 +803,7 @@ contains
         type(device_joint_inpl_screen_agreement) :: other
         integer,  allocatable :: iptcls(:), irefs(:), imaps(:), candidate_pools(:,:), loc(:), di(:,:), di2(:,:), irots_b(:,:), hi(:,:)
         real(sp), allocatable :: dists(:,:), irows(:,:), dxy(:,:,:), dl(:,:), ds(:,:), dxy2(:,:,:), dl2(:,:), ds2(:,:)
-        real(sp), allocatable :: temps_po(:), hxy(:,:,:), hl(:,:), hs(:,:)
+        real(sp), allocatable :: temps_po(:), hxy(:,:,:), hl(:,:), hs(:,:), centres(:,:)
         real(dp), allocatable :: temps(:,:)
         real(dp) :: sigma_px, radius_disk, prior_w, beta, t0, t_host, t_dev, secs
         integer  :: k_joint_inpl_screen, ih, i, b, nh, n, nblk, si, capacity, npairs, b0, b1
@@ -855,7 +857,7 @@ contains
             l_repeat(ih) = .true.
             l_tile(ih)   = .true.
             if( nh < 1 ) cycle
-            allocate(imaps(nh), temps(3,nh), candidate_pools(n,nh), di(n,nh), dxy(2,n,nh), dl(n,nh), ds(n,nh), di2(n,nh),&
+            allocate(imaps(nh), temps(3,nh), centres(2,nh), candidate_pools(n,nh), di(n,nh), dxy(2,n,nh), dl(n,nh), ds(n,nh), di2(n,nh),&
                 &dxy2(2,n,nh), dl2(n,nh), ds2(n,nh), hi(n,nh), hxy(2,n,nh), hl(n,nh), hs(n,nh))
             do b = 1, nh
                 i = iptcls(b)
@@ -872,15 +874,21 @@ contains
                 temps(1,b) = beta * real(posterior_temperature(self%build%pftc%wsqsum_ptcl_band(i, k_joint_inpl_screen), self%pftsz), dp)
                 temps(2,b) = merge(prior_w, 0._dp, imaps(b) == SHIFTMAP_JOINT_INPL_SCREEN)
                 temps(3,b) = temps(1,b) / beta
+                centres(:,b) = 0.
+                if( mod(i,4) == 0 )then
+                    ! a window about a centre inside the disk, under the prior, as a particle takes it after its centring
+                    centres(:,b) = 0.3 * real(radius_disk) * [cos(real(i)), sin(real(i))]
+                    temps(2,b)   = prior_w
+                endif
             enddo
             call compare_device_joint_inpl_screen(self%build%pftc, ih == 1, nh, iptcls, imaps, temps, n, candidate_pools, capacity, agree(ih),&
-                &di, dxy, dl, ds, secs)
+                &di, dxy, dl, ds, secs, centres)
             t_dev = t_dev + secs
             call compare_device_joint_inpl_screen(self%build%pftc, ih == 1, nh, iptcls, imaps, temps, n, candidate_pools, capacity, other,&
-                &di2, dxy2, dl2, ds2, secs)
+                &di2, dxy2, dl2, ds2, secs, centres)
             l_repeat(ih) = all(di2 == di) .and. all(dxy2 == dxy) .and. all(dl2 == dl) .and. all(ds2 == ds)
             call compare_device_joint_inpl_screen(self%build%pftc, ih == 1, nh, iptcls, imaps, temps, n, candidate_pools, tile2, other,&
-                &di2, dxy2, dl2, ds2, secs)
+                &di2, dxy2, dl2, ds2, secs, centres)
             l_tile(ih) = all(di2 == di) .and. all(dxy2 == dxy) .and. all(dl2 == dl) .and. all(ds2 == ds)
             ! a tile without a candidate pair asks nothing of the device and stops nothing
             call device_empty_joint_inpl_screen(self%build%pftc, ih == 1, iptcls(1))
@@ -888,14 +896,14 @@ contains
             t0 = omp_get_wtime()
             !$omp parallel do default(shared) private(b) proc_bind(close) schedule(dynamic)
             do b = 1, nh
-                call self%build%pftc%shiftrows_copies(imaps(b), iptcls(b))
+                call self%build%pftc%shiftrows_copies(imaps(b), iptcls(b), centres(:,b))
                 call self%build%pftc%shiftrows_joint_inpl_screen(imaps(b), iptcls(b), n, candidate_pools(:,b), temps(1,b), temps(2,b), temps(3,b),&
                     &hi(:,b), hxy(:,:,b), hl(:,b), hs(:,b))
             enddo
             !$omp end parallel do
             t_host = t_host + (omp_get_wtime() - t0)
             npairs = npairs + nh * n
-            deallocate(imaps, temps, candidate_pools, di, dxy, dl, ds, di2, dxy2, dl2, ds2, hi, hxy, hl, hs, iptcls)
+            deallocate(imaps, temps, centres, candidate_pools, di, dxy, dl, ds, di2, dxy2, dl2, ds2, hi, hxy, hl, hs, iptcls)
         enddo
         us_host   = 1.e6_dp * t_host / real(max(1,npairs), dp)
         us_dev    = 1.e6_dp * t_dev  / real(max(1,npairs), dp)
@@ -2139,6 +2147,8 @@ contains
         integer                :: ipart, nloc, first, last, i, ioff, projs_ns_model
         real                   :: sigma2_model
         logical                :: l_pert
+        real(dp)               :: rows_times(4)
+        integer(int64)         :: rows_counts(3), rows_pairs(NSHIFTMAPS), ncentring0
         l_pert = .false.
         if( present(l_perturb) ) l_pert = l_perturb
         if( self%fill_route < 1 ) THROW_HARD('polar_matching_bench: no fill harness (new with fills_route)')
@@ -2170,6 +2180,8 @@ contains
         call cone%new([(PMB_RES05, i=1,self%nstates)], PMB_MSKDIAM, PMB_SMPD)
         call alloc_result
         res%projs_ns = projs_ns_model
+        call self%build%pftc%get_shiftrows_profile(rows_times, rows_counts, rows_pairs)
+        ncentring0 = rows_pairs(SHIFTMAP_CENTRE)
         do ipart = 1,nparts
             pinds = [(i, i=parts(ipart,1),parts(ipart,2))]
             nloc  = size(pinds)
@@ -2232,6 +2244,8 @@ contains
             end select
             if( l_pert ) call perturb_committed(parts(ipart,1), parts(ipart,2))
         enddo
+        call self%build%pftc%get_shiftrows_profile(rows_times, rows_counts, rows_pairs)
+        res%ncentring = rows_pairs(SHIFTMAP_CENTRE) - ncentring0
         if( l_pert ) call self%build%spproj_field%copy(field_saved, .true.)
         call cone%kill
         !$ call omp_set_num_threads(self%nthr_max)

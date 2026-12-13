@@ -98,14 +98,16 @@ contains
     !! (of the tile's half) on map imaps(b) at temps(:,b) (the mode's temperature, the map's prior weight, the physical
     !! temperature), pairs grouped by particle. No copy is made here: the tile gets what the shifted memo makes a
     !! copy from (the rows that do not depend on the shift, the particle's transform under its transfer function, the
-    !! half's weights and each map's shift phases). A tile without a candidate pair takes the step and asks nothing
-    !! of the device
-    module subroutine submit_tile_joint_inpl_screen( self, tile, nptcls, iptcls, imaps, temps, npairs, pair_ptcl, irefs )
+    !! half's weights and each map's shift phases). centres(:,b) moves the particle's lattice to that shift in its
+    !! axes (zero: the map's own). A tile takes the stage again after a collect: the centring disk first, then the
+    !! boxes. A tile without a candidate pair takes the step and asks nothing of the device
+    module subroutine submit_tile_joint_inpl_screen( self, tile, nptcls, iptcls, imaps, temps, centres, npairs, pair_ptcl, irefs )
         class(polarft_calc), target, intent(inout) :: self
         class(pftc_tile),            intent(inout) :: tile
         integer,                     intent(in)    :: nptcls, npairs
         integer,                     intent(in)    :: iptcls(nptcls), imaps(nptcls), pair_ptcl(npairs), irefs(npairs)
         real(dp),                    intent(in)    :: temps(3,nptcls)
+        real(sp),                    intent(in)    :: centres(2,nptcls)
         complex(sp), allocatable :: shared(:,:,:), ptcl_ctf(:,:,:), phases(:,:,:,:)
         real(sp),    allocatable :: rnorms(:), weights(:), geo(:,:,:), xys(:,:,:,:)
         complex(sp), pointer     :: shmat(:,:)
@@ -146,7 +148,12 @@ contains
         if( nptcls > 0 )then
             if( any(nshs(imaps) < 1) ) THROW_HARD('no rows of a particle''s map; submit_tile_joint_inpl_screen')
         endif
-        if( .not. tile%step(TILE_ROWS_COLLECTED, TILE_JOINT_INPL_SCREEN_SUBMITTED) ) THROW_HARD('the tile''s rows were not collected; submit_tile_joint_inpl_screen')
+        if( .not. tile%step(TILE_ROWS_COLLECTED, TILE_JOINT_INPL_SCREEN_SUBMITTED) )then
+            ! or its screen was, and it is screened again
+            if( .not. tile%step(TILE_JOINT_INPL_SCREEN_COLLECTED, TILE_JOINT_INPL_SCREEN_SUBMITTED) )then
+                THROW_HARD('the tile''s rows were not collected; submit_tile_joint_inpl_screen')
+            endif
+        endif
         if( npairs < 1 ) return
         nsh_max = max(1, maxval(nshs))
         k0 = self%kfromto(1)
@@ -155,7 +162,7 @@ contains
         weights = -2._sp * self%sigma2_wk(k0:k0+nkb-1,merge(1, 2, tile%is_even()))
         nbad = 0
         ! each particle's rows that do not depend on a shift, and its transform under its transfer function
-        !$omp parallel do default(shared) private(b,i,k,kb) proc_bind(close) schedule(static) reduction(+:nbad)
+        !$omp parallel do default(shared) private(b,i,k,kb,ithr,shmat) proc_bind(close) schedule(static) reduction(+:nbad)
         do b = 1, nptcls
             i = self%pinds(iptcls(b))
             if( self%iseven(i) .neqv. tile%is_even() ) nbad = nbad + 1
@@ -167,6 +174,15 @@ contains
                     ptcl_ctf(:,k,b) = self%pfts_ptcls(:,k0+k-1,i)
                 endif
             enddo
+            if( any(centres(:,b) /= 0.) )then
+                ! the particle moved to its centre, as a copy is moved to its shift
+                ithr  =  omp_get_thread_num() + 1
+                shmat => self%heap_vars(ithr)%shmat
+                call self%gen_shmat4aln(ithr, centres(:,b), shmat)
+                do k = 1, nkb
+                    ptcl_ctf(:,k,b) = ptcl_ctf(:,k,b) * conjg(shmat(:,k0+k-1))
+                enddo
+            endif
             kb        = self%shiftmap(imaps(b))%get_kfromto()
             rnorms(b) = real(1.d0 / (self%wsqsum_ptcl_band(iptcls(b), kb(2)) * real(2 * self%nrots, dp)), sp)
         enddo
@@ -203,13 +219,13 @@ contains
                 enddo
             enddo
         enddo
-        call tile%submit_joint_inpl_screen(nptcls, iptcls, imaps, rnorms, temps, npairs, pair_ptcl, irefs, nkb, self%pftsz, shared,&
+        call tile%submit_joint_inpl_screen(nptcls, iptcls, imaps, rnorms, temps, centres, npairs, pair_ptcl, irefs, nkb, self%pftsz, shared,&
             &ptcl_ctf, weights, nsh_max, NSHIFTMAPS, nshs, phases, geo, self%nrots, xys)
         deallocate(shared, ptcl_ctf, weights, phases, rnorms, geo, xys)
     end subroutine submit_tile_joint_inpl_screen
 
     !> fetches each screened pair's mode (rotation, shift in the reference's frame, loss) and physical width; a pair
-    !! without a finite loss stops, as the host's joint in-plane screen does
+    !! without a finite loss stops, as the host's joint in-plane screen does. The shift is the copy's, from its particle's centre
     module subroutine collect_tile_joint_inpl_screen( self, tile, npairs, irots, xys, losses, sdevs )
         class(polarft_calc), intent(inout) :: self
         class(pftc_tile),    intent(inout) :: tile

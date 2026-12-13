@@ -17,7 +17,7 @@ use simple_ori,                    only: ori
 use simple_pftc_device,            only: pftc_tile
 use simple_ori_utils,              only: euler_about_cell
 use simple_pftc_shsrch_grad,       only: pftc_shsrch_grad
-use simple_polarft_calc,           only: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, NSHIFTMAPS, shift_ptcl2ref, shift_ref2ptcl,&
+use simple_polarft_calc,           only: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, SHIFTMAP_CENTRE, NSHIFTMAPS, shift_ptcl2ref, shift_ref2ptcl,&
     &PFTC_BLOCK_NB
 use simple_srch_sort_loc,          only: minnloc
 use simple_type_defs,              only: OBJFUN_EUCLID
@@ -34,6 +34,7 @@ type :: eul_prob_candidates
     integer,  allocatable :: rw_ref(:), rw_ri(:), rw_irot(:)    !< the candidate pool's calculator and table references, the rows' modes' rotations
     real(sp), allocatable :: rw_xy(:,:), rw_loss(:), rw_sdev(:) !< and their shifts, losses and widths, in the candidate pool's order
     real(dp)              :: temp_s = 0.d0, prior_w_map = 0.d0
+    real(sp)              :: centre(2) = 0.                     !< the shift its window lies about, in the particle's axes
     integer               :: imap = 0, ncandidates = 0, nblk = 0, nrw = 0
     logical               :: l_live = .false.                   !< the particle's row has a valid distance
   contains
@@ -96,6 +97,7 @@ type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     real(dp)                               :: prior_w = 0.d0, radius_disk = 0.d0
     real                                   :: step_map(NSHIFTMAPS) = 0.
     integer                                :: k_joint_inpl_screen  = 0
+    integer                                :: k_centre             = 0 !< the centring disk's last shell, 0 without one
     logical                                :: l_map                = .false.
   contains
     procedure          :: new
@@ -112,8 +114,7 @@ type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     procedure          :: collect_tile
     procedure          :: candidate_pool
     procedure          :: joint_inpl_screen
-    procedure          :: submit_joint_inpl_screen
-    procedure          :: collect_joint_inpl_screen
+    procedure          :: joint_inpl_screen_tile
     procedure          :: keep
     procedure          :: refine
     procedure          :: refine_seeded
@@ -121,6 +122,9 @@ type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     procedure          :: temper
     procedure, private :: seed_particle
     procedure, private :: seed_particle_map
+    procedure, private :: window_about_centre
+    procedure, private :: submit_joint_inpl_screen
+    procedure, private :: collect_joint_inpl_screen
     procedure, private :: get_particle_context
     procedure, private :: estimate_shift_seed
     procedure, private :: refine_best_refs
@@ -258,14 +262,17 @@ contains
             ! rows of the particle's shifted copies) at its likely references, the refinement at full resolution from its
             ! optimum. The box is the disk of three sigma under the prior for a
             ! particle not yet centred in this workflow or whose prior width exceeds a third of the window (the
-            ! dynamic centring: shift_needs_disk), the window of trs for the others
+            ! dynamic centring: shift_needs_disk), the window of trs for the others. A particle not yet centred
+            ! takes the disk on the centring band first, where there is one, then the window about its optimum
             if( self%l_map )then
                 if( .not. (tab%p_ptr%prob_beta > 0.) ) THROW_HARD('the shift map draws at prob_beta x T: prob_beta must be positive')
                 if( self%l_post ) THROW_HARD('prob_post_diag=yes is not implemented for the polar shift map (shift_sigma)')
                 sigma_px         = real(tab%p_ptr%shift_sigma, dp) / real(tab%p_ptr%smpd, dp)
                 self%radius_disk = real(disk_radius_px(tab%p_ptr%shift_sigma, tab%p_ptr%smpd, tab%p_ptr%box), dp)
-                call tab%b_ptr%pftc%setup_shiftmaps(sigma_px, self%radius_disk, real(tab%p_ptr%trs, dp), self%prior_w, self%k_joint_inpl_screen)
-                ! the joint in-plane screen of both maps as rows of the particle's shifted copies
+                call tab%b_ptr%pftc%setup_shiftmaps(sigma_px, self%radius_disk, real(tab%p_ptr%trs, dp), self%prior_w, self%k_joint_inpl_screen,&
+                    &self%k_centre)
+                ! the joint in-plane screen of the maps as rows of the particle's shifted copies
+                if( self%k_centre > 0 ) call tab%b_ptr%pftc%setup_shiftrows(SHIFTMAP_CENTRE)
                 call tab%b_ptr%pftc%setup_shiftrows(SHIFTMAP_JOINT_INPL_SCREEN)
                 call tab%b_ptr%pftc%setup_shiftrows(SHIFTMAP_WINDOW)
                 ! each map's radial step: the box the refinement starts in and stays in, about the coarse optimum
@@ -519,7 +526,8 @@ contains
 
     !> Stage candidate pool of the map's path, after the scores: the references holding JOINT_INPL_SCREEN_QUANTILE of the posterior at the
     !! origin, at least twice the refined count, split over the active states; the disk (l_disk, under the map's
-    !! prior when l_prior) or the window. A particle without a valid distance is not live: no later stage touches it
+    !! prior when l_prior: the centring disk where there is one) or the window. A particle without a valid distance
+    !! is not live: no later stage touches it
     subroutine candidate_pool( self, tab, slot, candidates, i_loc, iptcl_loc, ithr_loc, l_disk, l_prior )
         class(eul_prob_fill),      intent(inout) :: self
         class(eul_prob_tab),       intent(inout) :: tab
@@ -528,20 +536,28 @@ contains
         integer,                   intent(in)    :: i_loc, iptcl_loc, ithr_loc
         logical,                   intent(in)    :: l_disk, l_prior
         real(dp) :: t0, temp_i
-        integer  :: ri_loc, k_loc, si_loc
+        integer  :: ri_loc, k_loc, si_loc, k_band
         candidates%nrw    = 0
         candidates%l_live = any(ieee_is_finite(self%rows_batch(:,i_loc)%dist) .and. self%rows_batch(:,i_loc)%dist < PFTC_DIST_VALID_BELOW)
         if( .not. candidates%l_live ) return
         candidates%imap        = SHIFTMAP_WINDOW
         candidates%prior_w_map = 0.d0
+        candidates%centre      = 0.
+        k_band                 = self%k_joint_inpl_screen
         if( l_disk )then
-            candidates%imap        = SHIFTMAP_JOINT_INPL_SCREEN
-            if( l_prior ) candidates%prior_w_map = self%prior_w
+            candidates%imap = SHIFTMAP_JOINT_INPL_SCREEN
+            if( l_prior )then
+                candidates%prior_w_map = self%prior_w
+                if( self%k_centre > 0 )then
+                    candidates%imap = SHIFTMAP_CENTRE
+                    k_band          = self%k_centre
+                endif
+            endif
             self%ndisk_thr(ithr_loc) = self%ndisk_thr(ithr_loc) + 1_int64
         endif
         temp_i        = real(tab%p_ptr%prob_beta, dp) * real(tab%temps(i_loc), dp)
         candidates%temp_s = real(tab%p_ptr%prob_beta, dp) * real(posterior_temperature(&
-            &tab%b_ptr%pftc%wsqsum_ptcl_band(iptcl_loc, self%k_joint_inpl_screen), tab%b_ptr%pftc%get_pftsz()), dp)
+            &tab%b_ptr%pftc%wsqsum_ptcl_band(iptcl_loc, k_band), tab%b_ptr%pftc%get_pftsz()), dp)
         t0 = omp_get_wtime()
         ! the joint in-plane screen's candidate pool: the origin's best references
         slot%scr_dist(:) = self%rows_batch(:,i_loc)%dist
@@ -572,7 +588,8 @@ contains
         self%ts_refine(ithr_loc) = self%ts_refine(ithr_loc) + (omp_get_wtime() - t0)
     end subroutine candidate_pool
 
-    !> stage joint in-plane screen: every candidate pair's mode and physical width from the rows of the particle's copies
+    !> stage joint in-plane screen: every candidate pair's mode and physical width from the rows of the particle's copies;
+    !! a particle on the centring disk is screened there, then over the window about its optimum
     subroutine joint_inpl_screen( self, tab, candidates, iptcl_loc, ithr_loc )
         class(eul_prob_fill),      intent(inout) :: self
         class(eul_prob_tab),       intent(inout) :: tab
@@ -583,37 +600,110 @@ contains
         t0 = omp_get_wtime()
         if( candidates%nrw > 0 )then
             call tab%b_ptr%pftc%shiftrows_copies(candidates%imap, iptcl_loc)
+            call screen_rows
+            if( candidates%imap == SHIFTMAP_CENTRE )then
+                call self%window_about_centre(tab, candidates, iptcl_loc)
+                call tab%b_ptr%pftc%shiftrows_copies(candidates%imap, iptcl_loc, candidates%centre)
+                call screen_rows
+                call add_centre(tab, candidates)
+            endif
+        endif
+        self%ts_refine(ithr_loc) = self%ts_refine(ithr_loc) + (omp_get_wtime() - t0)
+
+    contains
+
+        subroutine screen_rows
             call tab%b_ptr%pftc%shiftrows_joint_inpl_screen(candidates%imap, iptcl_loc, candidates%nrw, candidates%rw_ref(1:candidates%nrw), candidates%temp_s,&
                 &candidates%prior_w_map, candidates%temp_s / real(tab%p_ptr%prob_beta, dp), candidates%rw_irot(1:candidates%nrw),&
                 &candidates%rw_xy(:,1:candidates%nrw), candidates%rw_loss(1:candidates%nrw), candidates%rw_sdev(1:candidates%nrw))
-        endif
-        self%ts_refine(ithr_loc) = self%ts_refine(ithr_loc) + (omp_get_wtime() - t0)
+        end subroutine screen_rows
+
     end subroutine joint_inpl_screen
 
-    !> Stage joint in-plane screen of one tile on the calculator's device, porder(j0:j1) with their records pooled(1:j1-j0+1): every
-    !! live particle's candidate pairs, a particle after the other in the candidate pool's order. One thread, as for
-    !! submit_tile; the results stay on the device until collect_joint_inpl_screen
-    subroutine submit_joint_inpl_screen( self, tab, tile, candidates, j0, j1 )
+    !> A particle screened on the centring disk moves to the window: its centre is the best pair's shift, in the
+    !! particle's axes, drawn in so far that the window stays in the disk, and its temperature is the window band's
+    subroutine window_about_centre( self, tab, candidates, iptcl_loc )
+        class(eul_prob_fill),      intent(in)    :: self
+        class(eul_prob_tab),       intent(in)    :: tab
+        type(eul_prob_candidates), intent(inout) :: candidates
+        integer,                   intent(in)    :: iptcl_loc
+        real(sp) :: cmax, cnorm
+        integer  :: kbest
+        kbest             = minloc(candidates%rw_loss(1:candidates%nrw), 1)
+        candidates%centre = shift_ref2ptcl(candidates%rw_xy(:,kbest), tab%b_ptr%pftc%get_rot(candidates%rw_irot(kbest)))
+        cmax              = max(0., real(self%radius_disk) - tab%p_ptr%trs)
+        cnorm             = norm2(candidates%centre)
+        if( cnorm > cmax ) candidates%centre = candidates%centre * (cmax / cnorm)
+        candidates%imap   = SHIFTMAP_WINDOW
+        candidates%temp_s = real(tab%p_ptr%prob_beta, dp) * real(posterior_temperature(&
+            &tab%b_ptr%pftc%wsqsum_ptcl_band(iptcl_loc, self%k_joint_inpl_screen), tab%b_ptr%pftc%get_pftsz()), dp)
+    end subroutine window_about_centre
+
+    !> the window's shifts, screened from the particle's centre, counted from its stored shift
+    subroutine add_centre( tab, candidates )
+        class(eul_prob_tab),       intent(in)    :: tab
+        type(eul_prob_candidates), intent(inout) :: candidates
+        integer :: k
+        if( all(candidates%centre == 0.) ) return
+        do k = 1, candidates%nrw
+            candidates%rw_xy(:,k) = candidates%rw_xy(:,k) + shift_ptcl2ref(candidates%centre, tab%b_ptr%pftc%get_rot(candidates%rw_irot(k)))
+        enddo
+    end subroutine add_centre
+
+    !> Stage joint in-plane screen of one tile on the calculator's device, porder(j0:j1) with their records
+    !! candidates(1:j1-j0+1): the particles on the centring disk first, where there are any, each then moved to the
+    !! window about its optimum; then every live particle's box. One thread, as for submit_tile
+    subroutine joint_inpl_screen_tile( self, tab, tile, candidates, j0, j1 )
+        class(eul_prob_fill),      intent(inout) :: self
+        class(eul_prob_tab),       intent(inout) :: tab
+        class(pftc_tile),          intent(inout) :: tile
+        type(eul_prob_candidates), intent(inout) :: candidates(:)
+        integer,                   intent(in)    :: j0, j1
+        integer :: b
+        if( any(candidates(1:j1-j0+1)%l_live .and. candidates(1:j1-j0+1)%nrw > 0 .and. candidates(1:j1-j0+1)%imap == SHIFTMAP_CENTRE) )then
+            call self%submit_joint_inpl_screen(tab, tile, candidates, j0, j1, .true.)
+            call self%collect_joint_inpl_screen(tab, tile, candidates, j0, j1, .true.)
+            do b = 1, j1 - j0 + 1
+                if( .not. candidates(b)%l_live .or. candidates(b)%nrw < 1 ) cycle
+                if( candidates(b)%imap == SHIFTMAP_CENTRE ) call self%window_about_centre(tab, candidates(b), tab%pinds(self%porder(j0+b-1)))
+            enddo
+        endif
+        call self%submit_joint_inpl_screen(tab, tile, candidates, j0, j1, .false.)
+        call self%collect_joint_inpl_screen(tab, tile, candidates, j0, j1, .false.)
+        do b = 1, j1 - j0 + 1
+            if( candidates(b)%l_live ) call add_centre(tab, candidates(b))
+        enddo
+    end subroutine joint_inpl_screen_tile
+
+    !> One screen of the tile submitted: every live particle's candidate pairs, a particle after the other in the
+    !! candidate pool's order, or only those of the particles on the centring disk (l_centring). The results stay
+    !! on the device until collect_joint_inpl_screen
+    subroutine submit_joint_inpl_screen( self, tab, tile, candidates, j0, j1, l_centring )
         class(eul_prob_fill),      intent(inout) :: self
         class(eul_prob_tab),       intent(inout) :: tab
         class(pftc_tile),          intent(inout) :: tile
         type(eul_prob_candidates), intent(in)    :: candidates(:)
         integer,                   intent(in)    :: j0, j1
+        logical,                   intent(in)    :: l_centring
         integer,  allocatable :: iptcls(:), imaps(:), pair_ptcl(:), irefs(:)
         real(dp), allocatable :: temps(:,:)
+        real(sp), allocatable :: centres(:,:)
+        logical,  allocatable :: l_take(:)
         real(dp) :: t0
         integer  :: b, n, np, k
         t0 = omp_get_wtime()
-        n  = count(candidates(1:j1-j0+1)%l_live .and. candidates(1:j1-j0+1)%nrw > 0)
-        np = sum(candidates(1:j1-j0+1)%nrw, mask=candidates(1:j1-j0+1)%l_live)
-        allocate(iptcls(n), imaps(n), temps(3,n), pair_ptcl(np), irefs(np))
+        l_take = screened_now(candidates(1:j1-j0+1), l_centring)
+        n  = count(l_take)
+        np = sum(candidates(1:j1-j0+1)%nrw, mask=l_take)
+        allocate(iptcls(n), imaps(n), temps(3,n), centres(2,n), pair_ptcl(np), irefs(np))
         n  = 0
         np = 0
         do b = 1, j1 - j0 + 1
-            if( .not. candidates(b)%l_live .or. candidates(b)%nrw < 1 ) cycle
+            if( .not. l_take(b) ) cycle
             n = n + 1
-            iptcls(n)  = tab%pinds(self%porder(j0+b-1))
-            imaps(n)   = candidates(b)%imap
+            iptcls(n)    = tab%pinds(self%porder(j0+b-1))
+            imaps(n)     = candidates(b)%imap
+            centres(:,n) = candidates(b)%centre
             temps(:,n) = [candidates(b)%temp_s, candidates(b)%prior_w_map, candidates(b)%temp_s / real(tab%p_ptr%prob_beta, dp)]
             do k = 1, candidates(b)%nrw
                 np = np + 1
@@ -621,30 +711,33 @@ contains
                 irefs(np)     = candidates(b)%rw_ref(k)
             enddo
         enddo
-        call tab%b_ptr%pftc%submit_tile_joint_inpl_screen(tile, n, iptcls, imaps, temps, np, pair_ptcl, irefs)
-        deallocate(iptcls, imaps, temps, pair_ptcl, irefs)
+        call tab%b_ptr%pftc%submit_tile_joint_inpl_screen(tile, n, iptcls, imaps, temps, centres, np, pair_ptcl, irefs)
+        deallocate(iptcls, imaps, temps, centres, pair_ptcl, irefs, l_take)
         tab%fill_profile%tile_times(3) = tab%fill_profile%tile_times(3) + (omp_get_wtime() - t0)
         self%ts_refine(1) = self%ts_refine(1) + (omp_get_wtime() - t0)
     end subroutine submit_joint_inpl_screen
 
-    !> the tile's screened pairs fetched from the device into the records of its particles, in the order submitted
-    subroutine collect_joint_inpl_screen( self, tab, tile, candidates, j0, j1 )
+    !> the submitted screen's pairs fetched from the device into the records of its particles, in the order submitted
+    subroutine collect_joint_inpl_screen( self, tab, tile, candidates, j0, j1, l_centring )
         class(eul_prob_fill),      intent(inout) :: self
         class(eul_prob_tab),       intent(inout) :: tab
         class(pftc_tile),          intent(inout) :: tile
         type(eul_prob_candidates), intent(inout) :: candidates(:)
         integer,                   intent(in)    :: j0, j1
+        logical,                   intent(in)    :: l_centring
         integer,  allocatable :: irots(:)
         real(sp), allocatable :: xys(:,:), losses(:), sdevs(:)
+        logical,  allocatable :: l_take(:)
         real(dp) :: t0
         integer  :: b, np, q, nr
         t0 = omp_get_wtime()
-        np = sum(candidates(1:j1-j0+1)%nrw, mask=candidates(1:j1-j0+1)%l_live)
+        l_take = screened_now(candidates(1:j1-j0+1), l_centring)
+        np = sum(candidates(1:j1-j0+1)%nrw, mask=l_take)
         allocate(irots(np), xys(2,np), losses(np), sdevs(np))
         call tab%b_ptr%pftc%collect_tile_joint_inpl_screen(tile, np, irots, xys, losses, sdevs)
         q = 0
         do b = 1, j1 - j0 + 1
-            if( .not. candidates(b)%l_live .or. candidates(b)%nrw < 1 ) cycle
+            if( .not. l_take(b) ) cycle
             nr = candidates(b)%nrw
             candidates(b)%rw_irot(1:nr) = irots(q+1:q+nr)
             candidates(b)%rw_xy(:,1:nr) = xys(:,q+1:q+nr)
@@ -652,10 +745,20 @@ contains
             candidates(b)%rw_sdev(1:nr) = sdevs(q+1:q+nr)
             q = q + nr
         enddo
-        deallocate(irots, xys, losses, sdevs)
+        deallocate(irots, xys, losses, sdevs, l_take)
         tab%fill_profile%tile_times(4) = tab%fill_profile%tile_times(4) + (omp_get_wtime() - t0)
         self%ts_refine(1) = self%ts_refine(1) + (omp_get_wtime() - t0)
     end subroutine collect_joint_inpl_screen
+
+    !> the particles a screen of the tile takes: the live ones with candidate pairs, of them only those on the
+    !! centring disk when l_centring
+    pure function screened_now( candidates, l_centring ) result( l_take )
+        type(eul_prob_candidates), intent(in) :: candidates(:)
+        logical,                   intent(in) :: l_centring
+        logical :: l_take(size(candidates))
+        l_take = candidates%l_live .and. candidates%nrw > 0
+        if( l_centring ) l_take = l_take .and. candidates%imap == SHIFTMAP_CENTRE
+    end function screened_now
 
     !> stage keep: the joint in-plane screen's records by table reference, a width kept only for a loss within its state's budget
     !! of best losses so far, in the candidate pool's order

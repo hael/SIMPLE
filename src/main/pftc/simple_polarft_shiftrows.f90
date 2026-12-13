@@ -124,13 +124,16 @@ contains
     end subroutine kill_one_shiftrows
 
     !> The particle's copies at every distinct shift of map imap's lattice into the calling thread's work: the origin's
-    !! the memoised terms, the others memoize_shifted_ptcl's, each kept on the band's rows
-    module subroutine shiftrows_copies( self, imap, iptcl )
-        class(polarft_calc), target, intent(inout) :: self
-        integer,                     intent(in)    :: imap, iptcl
+    !! the memoised terms, the others memoize_shifted_ptcl's, each kept on the band's rows. With a centre (a shift in
+    !! the particle's axes) the lattice is moved to it: the screen that follows is over the map's box about the centre,
+    !! its shifts counted from there
+    module subroutine shiftrows_copies( self, imap, iptcl, centre )
+        class(polarft_calc), target,   intent(inout) :: self
+        integer,                       intent(in)    :: imap, iptcl
+        real(sp),            optional, intent(in)    :: centre(2)
         type(shiftrows_work), pointer :: wk
         real(dp) :: t0
-        integer  :: ithr, i, j, m, nkb, n1
+        integer  :: ithr, i, j, m, m0, nkb, n1
         call check_shiftrows(self, imap)
         call self%check_ptcl_memo
         call self%check_euclid_weights
@@ -140,12 +143,19 @@ contains
         nkb  =  self%srgeom(imap)%nkb
         n1   =  self%pftsz + 1
         t0   =  omp_get_wtime()
-        do j = 1, n1
-            wk%copies(1:nkb,1,j)       = self%ft_ptcl_wterms(1:nkb,j,i)
-            wk%copies(nkb+1:2*nkb,1,j) = self%ft_ptcl_wterms(self%nk+1:self%nk+nkb,j,i)
-        enddo
-        do m = 2, self%srgeom(imap)%nsh
-            call self%memoize_shifted_ptcl(iptcl, self%srgeom(imap)%sh(:,m), wk%bank)
+        wk%centre = 0.
+        if( present(centre) ) wk%centre = centre
+        ! the lattice's origin is the particle as memoised unless the lattice is moved
+        m0 = 1
+        if( all(wk%centre == 0.) )then
+            do j = 1, n1
+                wk%copies(1:nkb,1,j)       = self%ft_ptcl_wterms(1:nkb,j,i)
+                wk%copies(nkb+1:2*nkb,1,j) = self%ft_ptcl_wterms(self%nk+1:self%nk+nkb,j,i)
+            enddo
+            m0 = 2
+        endif
+        do m = m0, self%srgeom(imap)%nsh
+            call self%memoize_shifted_ptcl(iptcl, self%srgeom(imap)%sh(:,m) + wk%centre, wk%bank)
             do j = 1, n1
                 wk%copies(1:nkb,m,j)       = wk%bank(1:nkb,j)
                 wk%copies(nkb+1:2*nkb,m,j) = wk%bank(self%nk+1:self%nk+nkb,j)
@@ -160,7 +170,8 @@ contains
 
     !> The joint in-plane screen of nr references for the particle whose copies the thread holds: per pair the tempered mode over map
     !! imap's (shift, rotation) cells under the prior prior_w (irot, xy in the reference's frame at irot as shiftmap_shift
-    !! gives a cell's, loss) and the shift's width at temp_phys; a pair's values depend on its column, not its neighbours
+    !! gives a cell's, loss) and the shift's width at temp_phys; a pair's values depend on its column, not its neighbours.
+    !! Copies made about a centre: the prior is taken at the centre plus the copy's shift, xy stays the copy's
     module subroutine shiftrows_joint_inpl_screen( self, imap, iptcl, nr, irefs, temp, prior_w, temp_phys, irot, xy, loss, sdev )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap, iptcl, nr
@@ -375,12 +386,14 @@ contains
         integer,                     intent(in)    :: irefs(nt)
         real(sp),                    intent(in)    :: rnorm
         real(dp),                    intent(in)    :: temp, prior_w, temp_phys
-        real(dp) :: t0, ct
+        real(dp) :: t0, ct, cx, cy
         integer  :: c0, nb, b, m, ir, icol
         t0 = omp_get_wtime()
         call gather_tile(self, imap, ithr, ieo, nt, irefs)
         self%sr_times(2,ithr) = self%sr_times(2,ithr) + (omp_get_wtime() - t0)
         associate( wk => self%srwork(ithr,imap), geo => self%srgeom(imap), bw => self%bwork(ithr) )
+            cx = real(wk%centre(1), dp)
+            cy = real(wk%centre(2), dp)
             do ir = 1, nt
                 wk%acc(:,ir) = 0.d0
                 wk%acc(1,ir) = -huge(1.d0)
@@ -392,7 +405,9 @@ contains
                 t0 = omp_get_wtime()
                 do b = 1, nb
                     m  = c0 + b - 1
-                    ct = geo%logarea(m) - prior_w * geo%rho2(m)
+                    ! the prior at the copy's shift from the particle's stored one; the moments stay about the lattice's origin
+                    ct = geo%logarea(m) - prior_w * (geo%rho2(m) + cx * (2.d0 * real(geo%sh(1,m), dp) + cx) +&
+                        &cy * (2.d0 * real(geo%sh(2,m), dp) + cy))
                     do ir = 1, nt
                         icol = (b - 1) * PFTC_BLOCK_NR + ir
                         call reduce_row(self%nrots, bw%out(:,icol), rnorm, ct, temp, temp_phys, geo%logmult(m),&

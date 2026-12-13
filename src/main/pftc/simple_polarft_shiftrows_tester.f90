@@ -126,23 +126,25 @@ contains
 
     !> The joint in-plane screen against every (copy, rotation) loss over the map's band in double precision from the polar data: the
     !! same mode (copy and rotation, the shift in the reference's frame), its loss within 1e-5 and the physical width
-    !! within 1e-3 relative, with and without the prior, at a broad and a sharp temperature
+    !! within 1e-3 relative, with and without the prior, at a broad and a sharp temperature, on the lattice as
+    !! built and moved to a centre
     subroutine test_rows_oracle()
         real(dp),            parameter           :: RHOS(4) = [0.d0, 1.d0, 2.5d0, 4.d0]
         real(dp),            parameter           :: TPHYS(2) = [4.d0, 60.d0], PRIORS(2) = [0.d0, 0.1d0]
+        real(dp),            parameter           :: CENTRES(2,2) = reshape([0.d0, 0.d0, 2.2d0, -1.3d0], [2,2])
         integer,             parameter           :: NALPHA = 10, KSTOP = 7
         class(parameters),   allocatable, target :: p
         class(polarft_calc), allocatable         :: pftc
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:), rot(:,:)
         real(sp),            allocatable         :: ctfs(:,:,:)
-        real(dp),            allocatable         :: ax(:,:), ay(:,:), oracle(:,:), osh(:,:), ologa(:), omult(:), orho2(:)
+        real(dp),            allocatable         :: ax(:,:), ay(:,:), oracle(:,:), osh(:,:), ologa(:), omult(:), orho2(:), opri2(:)
         complex(dp) :: obs
         real(dp)    :: num, den, wk, arg, lw, lwmax, lph, lphmax, wsum, wx, wy, wr2, w, sd
         real(dp)    :: maxloss, maxwidth
         real(sp)    :: xy(2), loss(1), sdev(1), xyo(2)
         integer     :: kb(2), ip, ieo, ih, nsh, m, r, k, j, nrots, it, ipr, irot(1), mo, ro
-        integer     :: nmode, ir, ia
+        integer     :: nmode, ir, ia, ic
         write(*,'(A)') 'test_rows_oracle'
         allocate(p, pftc)
         call make_rows_calc(p, pftc, 1, 2, 2, sigma2, refs, ptcls, ctfs, kb)
@@ -154,7 +156,7 @@ contains
         call shift_args(48, kb, 64, ax, ay)
         ! the lattice's distinct shifts and their cells from the map's grid, independently of the rows: the origin
         ! holds the NALPHA cells of the zero magnitude
-        allocate(osh(2,nsh), ologa(nsh), omult(nsh), orho2(nsh))
+        allocate(osh(2,nsh), ologa(nsh), omult(nsh), orho2(nsh), opri2(nsh))
         osh(:,1) = 0.d0
         ologa(1) = pftc%shiftmap(SHIFTMAP_WINDOW)%get_log_area(1)
         omult(1) = log(real(NALPHA,dp))
@@ -181,66 +183,74 @@ contains
                 wk  = real(k,dp) / real(sigma2(k,ih),dp)
                 den = den + wk * sum(abs(cmplx(ptcls(:,k,ip),kind=dp))**2)
             enddo
-            do r = 1, nrots
-                call rotate_half_ring(48, KSTOP-kb(1)+1, refs(:,kb(1):KSTOP,1,ieo), r, rot)
-                do m = 1, nsh
-                    num = 0.d0
-                    do k = kb(1), KSTOP
-                        wk = real(k,dp) / real(sigma2(k,ih),dp)
-                        do j = 1, 48
-                            arg = ax(j,k) * osh(1,m) + ay(j,k) * osh(2,m)
-                            obs = cmplx(ptcls(j,k,ip),kind=dp) * cmplx(cos(arg), -sin(arg), kind=dp)
-                            num = num + wk * abs(obs - real(ctfs(j,k,ip),dp) * cmplx(rot(j,k),kind=dp))**2
+            ! the lattice as built, then moved to a centre: the copies' shifts and the prior from the particle's own
+            do ic = 1, 2
+                opri2 = (osh(1,:) + CENTRES(1,ic))**2 + (osh(2,:) + CENTRES(2,ic))**2
+                do r = 1, nrots
+                    call rotate_half_ring(48, KSTOP-kb(1)+1, refs(:,kb(1):KSTOP,1,ieo), r, rot)
+                    do m = 1, nsh
+                        num = 0.d0
+                        do k = kb(1), KSTOP
+                            wk = real(k,dp) / real(sigma2(k,ih),dp)
+                            do j = 1, 48
+                                arg = ax(j,k) * (osh(1,m) + CENTRES(1,ic)) + ay(j,k) * (osh(2,m) + CENTRES(2,ic))
+                                obs = cmplx(ptcls(j,k,ip),kind=dp) * cmplx(cos(arg), -sin(arg), kind=dp)
+                                num = num + wk * abs(obs - real(ctfs(j,k,ip),dp) * cmplx(rot(j,k),kind=dp))**2
+                            enddo
                         enddo
+                        oracle(r,m) = num / den
                     enddo
-                    oracle(r,m) = num / den
                 enddo
-            enddo
-            call pftc%shiftrows_copies(SHIFTMAP_WINDOW, ip)
-            do it = 1, 2
-                do ipr = 1, 2
-                    lwmax  = -huge(1.d0)
-                    lphmax = -huge(1.d0)
-                    mo = 1
-                    ro = 1
-                    do m = 1, nsh
-                        do r = 1, nrots
-                            lw = ologa(m) - PRIORS(ipr) * orho2(m) - 0.3d0 * TPHYS(it) * oracle(r,m)
-                            if( lw > lwmax )then
-                                lwmax = lw
-                                mo = m
-                                ro = r
-                            endif
-                            lphmax = max(lphmax, ologa(m) - PRIORS(ipr) * orho2(m) - TPHYS(it) * oracle(r,m))
+                if( ic == 1 )then
+                    call pftc%shiftrows_copies(SHIFTMAP_WINDOW, ip)
+                else
+                    call pftc%shiftrows_copies(SHIFTMAP_WINDOW, ip, real(CENTRES(:,ic), sp))
+                endif
+                do it = 1, 2
+                    do ipr = 1, 2
+                        lwmax  = -huge(1.d0)
+                        lphmax = -huge(1.d0)
+                        mo = 1
+                        ro = 1
+                        do m = 1, nsh
+                            do r = 1, nrots
+                                lw = ologa(m) - PRIORS(ipr) * opri2(m) - 0.3d0 * TPHYS(it) * oracle(r,m)
+                                if( lw > lwmax )then
+                                    lwmax = lw
+                                    mo = m
+                                    ro = r
+                                endif
+                                lphmax = max(lphmax, ologa(m) - PRIORS(ipr) * opri2(m) - TPHYS(it) * oracle(r,m))
+                            enddo
                         enddo
-                    enddo
-                    wsum = 0.d0
-                    wx   = 0.d0
-                    wy   = 0.d0
-                    wr2  = 0.d0
-                    do m = 1, nsh
-                        do r = 1, nrots
-                            lph = ologa(m) - PRIORS(ipr) * orho2(m) - TPHYS(it) * oracle(r,m)
-                            w   = exp(lph - lphmax + omult(m))
-                            wsum = wsum + w
-                            wx   = wx  + w * osh(1,m)
-                            wy   = wy  + w * osh(2,m)
-                            wr2  = wr2 + w * orho2(m)
+                        wsum = 0.d0
+                        wx   = 0.d0
+                        wy   = 0.d0
+                        wr2  = 0.d0
+                        do m = 1, nsh
+                            do r = 1, nrots
+                                lph = ologa(m) - PRIORS(ipr) * opri2(m) - TPHYS(it) * oracle(r,m)
+                                w   = exp(lph - lphmax + omult(m))
+                                wsum = wsum + w
+                                wx   = wx  + w * osh(1,m)
+                                wy   = wy  + w * osh(2,m)
+                                wr2  = wr2 + w * orho2(m)
+                            enddo
                         enddo
+                        sd = sqrt(max(0.d0, wr2 / wsum - (wx / wsum)**2 - (wy / wsum)**2))
+                        call pftc%shiftrows_joint_inpl_screen(SHIFTMAP_WINDOW, ip, 1, [1], 0.3d0 * TPHYS(it), PRIORS(ipr), TPHYS(it),&
+                            &irot, xy, loss, sdev)
+                        xyo = shift_ptcl2ref(real(osh(:,mo),sp), pftc%get_rot(ro))
+                        if( irot(1) == ro .and. all(abs(xy - xyo) < 1.e-5) ) nmode = nmode + 1
+                        maxloss  = max(maxloss,  abs(real(loss(1),dp) - oracle(ro,mo)))
+                        maxwidth = max(maxwidth, abs(real(sdev(1),dp) - sd) / max(sd, 1.d-2))
                     enddo
-                    sd = sqrt(max(0.d0, wr2 / wsum - (wx / wsum)**2 - (wy / wsum)**2))
-                    call pftc%shiftrows_joint_inpl_screen(SHIFTMAP_WINDOW, ip, 1, [1], 0.3d0 * TPHYS(it), PRIORS(ipr), TPHYS(it),&
-                        &irot, xy, loss, sdev)
-                    xyo = shift_ptcl2ref(real(osh(:,mo),sp), pftc%get_rot(ro))
-                    if( irot(1) == ro .and. all(abs(xy - xyo) < 1.e-5) ) nmode = nmode + 1
-                    maxloss  = max(maxloss,  abs(real(loss(1),dp) - oracle(ro,mo)))
-                    maxwidth = max(maxwidth, abs(real(sdev(1),dp) - sd) / max(sd, 1.d-2))
                 enddo
             enddo
         enddo
-        write(*,'(A,I0,A,ES10.3,A,ES10.3)') '  modes found ', nmode, ' of 8; largest loss error ', maxloss,&
+        write(*,'(A,I0,A,ES10.3,A,ES10.3)') '  modes found ', nmode, ' of 16; largest loss error ', maxloss,&
             &', largest relative width error ', maxwidth
-        call assert_int(8, nmode, 'the joint in-plane screen''s mode is the oracle''s (copy and rotation, the shift in the reference''s frame)')
+        call assert_int(16, nmode, 'the joint in-plane screen''s mode is the oracle''s (copy and rotation, the copy''s shift in the reference''s frame)')
         call assert_true(maxloss <= 1.d-5, 'the mode''s loss is the oracle''s')
         call assert_true(maxwidth <= 1.d-3, 'the physical width is the oracle''s')
         call pftc%kill

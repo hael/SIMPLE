@@ -120,19 +120,18 @@ contains
         self%sm_setup_time = self%sm_setup_time + omp_get_wtime() - t0
     end subroutine new_shiftmap
 
-    !> The two maps of the probability tables for a prior of width sigma_px (pixels of the shift matrices): the
-    !! full band's and the joint in-plane screen's over the lower half of the band (k_joint_inpl_screen, at least two shells), each with
-    !! magnitudes a quarter of its band's wavelength apart out to the disk of three sigma and an FFT-friendly
-    !! direction count resolving its ring at the outer magnitude; prior_w is the prior's weight 1 / (2 sigma^2)
     !> The tables' coarse maps (shift_sigma > 0): the joint in-plane screen over the disk of radius_px (the centring stage's,
     !! under the prior of width sigma_px) and the window map of radius_win (the box of the refinement everywhere else),
-    !! both on the coarse band ending at k_joint_inpl_screen; prior_w the prior's weight on the squared displacement
-    module subroutine setup_shiftmaps( self, sigma_px, radius_px, radius_win, prior_w, k_joint_inpl_screen )
+    !! both on the coarse band ending at k_joint_inpl_screen; prior_w the prior's weight on the squared displacement.
+    !! On request the centring disk too: the disk on the band whose lattice step is the window's radius (k_centre, 0 and
+    !! no map when that band is not below the screen's), so the window about its optimum holds the screen's
+    module subroutine setup_shiftmaps( self, sigma_px, radius_px, radius_win, prior_w, k_joint_inpl_screen, k_centre )
         use simple_polar_shiftmap, only: shiftmap_ndirections
         class(polarft_calc), intent(inout) :: self
         real(dp),            intent(in)    :: sigma_px, radius_px, radius_win
         real(dp),            intent(out)   :: prior_w
         integer,             intent(out)   :: k_joint_inpl_screen
+        integer, optional,   intent(out)   :: k_centre
         if( .not. (sigma_px   > 0.d0) ) THROW_HARD('the prior needs a positive width; setup_shiftmaps')
         if( .not. (radius_px  > 0.d0) ) THROW_HARD('the disk needs a positive radius; setup_shiftmaps')
         if( .not. (radius_win > 0.d0) ) THROW_HARD('the window needs a positive radius; setup_shiftmaps')
@@ -140,6 +139,16 @@ contains
         k_joint_inpl_screen = max(self%kfromto(1) + 1, self%kfromto(2) / 2)
         call build_map(SHIFTMAP_JOINT_INPL_SCREEN, k_joint_inpl_screen, radius_px)
         call build_map(SHIFTMAP_WINDOW, k_joint_inpl_screen, radius_win)
+        if( present(k_centre) )then
+            ! a quarter of the band's wavelength is the lattice's step: the band whose step the window's radius covers
+            k_centre = max(self%kfromto(1) + 1, ceiling(real(self%ldim(1), dp) / (4.d0 * radius_win)))
+            if( k_centre < k_joint_inpl_screen )then
+                call build_map(SHIFTMAP_CENTRE, k_centre, radius_px)
+            else
+                k_centre = 0
+                call self%kill_one_shiftmap(SHIFTMAP_CENTRE)
+            endif
+        endif
 
     contains
 
