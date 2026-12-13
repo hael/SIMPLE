@@ -242,7 +242,7 @@ Stop and report when: a file outside the table needs an edit; 12(c) fails beyond
 | `src/main/ui/simple/simple_ui_cavgproc.f90` | `select2D` removed | 2 |
 | `src/main/ui/simple_ui_simple_group.f90` | constructs the new category | 2 |
 | `src/main/ui/simple_ui.f90` | `get_executable_prg` (removed by decision 15); `list_viewer_prgs_in_ui` (decision 16) | 2 |
-| `src/main/simple_cmdline.f90` | the `simple_viewer` case of `parse` (`prg=` required since decision 15) | 2 |
+| `src/main/params/simple_cmdline.f90` | the `simple_viewer` case of `parse` (`prg=` required since decision 15) | 2 |
 | `doc/implementation_notes/planned/select2D_viewer.md` | this plan, Progress | all |
 | `doc/implementation_notes/completed/select2D.md` | banner: superseded decisions | 3 |
 

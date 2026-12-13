@@ -14,11 +14,11 @@ Primary implementation:
 - `src/main/exec/simple_exec_refine3D.f90`
 - `src/main/commanders/simple/simple_commanders_refine3D.f90`
   (`exec_refine3D_states_cavgs`)
-- `src/main/simple_refine3D_states_controller.f90` (the `flex_pca` state
+- `src/main/refine3D/simple_refine3D_states_controller.f90` (the `flex_pca` state
   initialization and the frequency march, shared with `refine3D_states`)
-- `src/main/simple_cavgs_work_project.f90` (the work project and the even/odd
+- `src/main/project/simple_cavgs_work_project.f90` (the work project and the even/odd
   diagnostics)
-- `src/main/simple_external_reference_pose_initialization.f90` (pose seeding)
+- `src/main/refine3D/simple_external_reference_pose_initialization.f90` (pose seeding)
 - `src/main/project/simple_sp_project_ptcl.f90` (`map_cls3D_states2ptcls`)
 
 ## 1. Scope

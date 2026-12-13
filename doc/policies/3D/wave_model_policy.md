@@ -73,7 +73,7 @@ domain module imports a strategy.
 | `src/main/strategies/search/simple_matcher_ptcl_io.f90` | the observation-batch frame of reconstruction (`rec_state_half`, `rec_obs_oris`, `read_rec_obs_batch`), one copy shared by the PCG worker and the wave objective |
 | `src/main/strategies/parallelization/simple_rec3D_wave_strategy.f90` | `exec_rec3D_wave(params, build)`, the program body, and `rec3D_wave_objective extends nlcg_objective`, whose passes run on the caller's `params` and `build` |
 | `src/main/commanders/simple/simple_commanders_rec.f90` | `commander_rec3D_wave`: defaults and refusals on `cline`, one `params` and builder, the strategy call |
-| `src/main/simple_simulator.f90` | `simimg_wave`, the detector and the particle units of `simulate_particles`' wave mode (section 11) |
+| `src/main/image_processing/simple_simulator.f90` | `simimg_wave`, the detector and the particle units of `simulate_particles`' wave mode (section 11) |
 | `src/main/commanders/simple/simple_commanders_sim.f90` | `simulate_scattering` and the wave mode of `simulate_particles` on `wave_projector` |
 | `src/main/ui/simple/simple_ui_reconstruct3D.f90`, `simple_ui_sim.f90`, `simple_ui_params_common.f90` | the descriptors and the shared metadata of `wave_model` and `ewald` |
 

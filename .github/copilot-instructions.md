@@ -11,6 +11,7 @@ Select the narrowest applicable skill before editing code:
 
 - `simple-architecture`: broad repository orientation and cross-cutting workflows.
 - `simple-modern-fortran`: Fortran style, lifecycle, generated-source, and module guidance.
+- `simple-utils`: ownership of shared utility modules and test support in `src/utils/`.
 - `simple-solve2d`: solve2D orchestration, refine2D stages (the public program and its private worker), 2D probabilistic tables, class sums in the 2D matcher, class-average restoration and convergence in the 2D strategy, distributed class-average assembly, and even/odd conventions.
 - `simple-refine3d`: probabilistic 3D refinement, the thin commanders and the strategy routines they wrap (volume assembly, `prob_align`, the sigma2 commit), the distributed master as project owner, matcher I/O and the particle buffer, automasking, nonuniform filtering, and multi-state 3D behavior.
 - `simple-solve3d-importance-sampling`: solve3D `nsample`/`update_frac` and the full-sampling switch, stage-wise sampling, `prob_align` sampling reuse and the master's draw, `sampled`/`updatecnt`, and the realized update fraction trailing reconstruction consumes.
@@ -18,7 +19,7 @@ Select the narrowest applicable skill before editing code:
 - `simple-nonuniform-regularization`: `filt_mode=nonuniform|nonuniform_lpset`, `_nu_filt`/`_nu_locres` products, spherical NU support, the NU matching low-pass handoff, ML-regularized auxiliary coupling, and the `simple_nu_filter` lifecycle.
 - `simple-cluster-cavgs-quality`: `model_cavgs_rejection` and the class-average quality backend.
 - `simple-docs-site`: the published MkDocs site in `docs/` (algorithm chapters, guides, command reference, tutorials): where a page goes, links out of `docs/`, math and code-span style, keeping pages current when code is renamed, and the site checks.
-- `simple-main-*`: subsystem guidance for `src/main` areas such as `ui`, `root`,
+- `simple-main-*`: subsystem guidance for `src/main` areas such as `ui`, `builder`, `solve`,
   `commanders`, `strategies`, `project`, `ori`, `pftc`, `image`, `params`,
   `nu_filt`, `volume`, and related modules.
 
@@ -103,7 +104,9 @@ not follow it yet; do not add to that list.
 - `src/main/`: application and domain logic.
 - `src/defs`, `src/fileio`, `src/utils`: shared infrastructure.
 - `src/main/ui`: command and parameter metadata exposed to CLI/NICE.
-- `src/main/params`: typed `parameters` object, parsing, derived settings, and validation.
+- `src/main/params`: command-line parsing and job descriptions, typed parameters, derived settings and validation.
+- `src/main/builder`: project and toolbox construction.
+- `src/main/refine3D`: 3D refinement controllers, startup and the final reconstruction shared with solve3D.
 - `src/main/exec`: execution routers.
 - `src/main/commanders`: high-level workflow command objects; `commanders/stream` holds the
   stream pipeline's (the p00 master and p01-p07), driving the stage types of

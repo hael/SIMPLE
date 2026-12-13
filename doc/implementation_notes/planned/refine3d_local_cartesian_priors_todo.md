@@ -484,7 +484,7 @@ before comparing.
 | `src/main/strategies/search/probabilistic/simple_eul_prob_tab_utils.f90` | reused posterior, temperature, top-k and readout helpers; keep Cartesian policy out of the polar table module as it grows |
 | `src/main/strategies/search/simple_matcher_3Drec.f90` | 6.3 weighted multi-pose insertion |
 | `src/main/strategies/parallelization/simple_refine3D_strategy.f90`, matcher | pass lifecycle, part-to-master handoff, deterministic merge |
-| `src/main/simple_convergence.f90`, tester | stopping rule, coverage, natural-convergence diagnostics |
+| `src/main/strategies/parallelization/simple_convergence.f90`, tester | stopping rule, coverage, natural-convergence diagnostics |
 | `src/main/params`, `src/main/ui/simple/simple_ui_refine3D.f90`, policies | controls, units, help text |
 
 Keep numerical terms in `cftc`, configuration and batching in the search

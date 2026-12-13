@@ -294,6 +294,6 @@ by construction visits little, from looking converged.
   annealing constants in `src/utils/math/simple_decay_funs.f90`.
 - Accumulation and restoration: `src/main/class/simple_classaverager*.f90`;
   FRCs in `src/main/class/simple_class_frcs.f90`.
-- Convergence: `src/main/simple_convergence.f90`, limits in
+- Convergence: `src/main/strategies/parallelization/simple_convergence.f90`, limits in
   `src/defs/simple_defs_conv.f90`.
 - Iteration driver: `src/main/strategies/parallelization/simple_refine2D_strategy.f90`.

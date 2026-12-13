@@ -13,7 +13,8 @@ SIMPLE is a scientific application platform, not a narrow library.
 
 - `production/` contains thin executable entrypoints: `simple_exec`, `single_exec`, `simple_stream`, `simple_test_exec`, `simple_private_exec` (worker steps, dispatched in `simple_private_exec_driver.f90`) and `simple_persistent_worker`.
 - `src/` builds one large static core library (no CMake targets for subsets of the sources).
-- `src/main/` contains most application/domain logic; `src/main/solve/` holds the `solve2D`/`solve3D` controllers.
+- `src/main/` groups application and domain sources by owner. The `solve/` and `refine3D/`
+  folders hold their workflow controllers.
 - `src/fileio/`, `src/utils/`, and `src/defs/` provide shared infrastructure.
 - `doc/` contains architecture and policy notes that are often more useful than comments in code.
 - `doc/glossary.md` names the recurring concepts and their code names (even/odd half, state 0, `box_crop`,
@@ -26,11 +27,11 @@ Read these first for end-to-end flow:
 
 1. `production/simple_exec.f90`
 2. `src/main/apis/simple_exec_api.f90`
-3. `src/main/simple_cmdline.f90`
+3. `src/main/params/simple_cmdline.f90`
 4. `src/main/ui/simple_ui.f90`
 5. `src/main/exec/simple_exec_<topic>.f90`
 6. `src/main/params/simple_parameters.f90`
-7. `src/main/simple_builder.f90`
+7. `src/main/builder/simple_builder.f90`
 
 The common pattern is:
 

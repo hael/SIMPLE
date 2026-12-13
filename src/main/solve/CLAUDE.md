@@ -1,5 +1,4 @@
-The guide to this folder is the simple-main-root skill, with its stage contract, imported here so it loads
-whenever a file in this folder is read.
+The solve guide and stage contracts cover the solve2D and solve3D controllers.
 
-@../../../.github/skills/simple-main-root/SKILL.md
-@../../../.github/skills/simple-main-root/references/solve_controllers.md
+@../../../.github/skills/simple-main-solve/SKILL.md
+@../../../.github/skills/simple-main-solve/references/solve_controllers.md

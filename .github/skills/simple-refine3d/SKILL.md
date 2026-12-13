@@ -30,6 +30,13 @@ For deeper navigation, read:
 
 ## Ownership Map
 
+- `src/main/refine3D/` holds the `refine3D_auto` workflow controller, the `refine3D_states`
+  controller, the frequency-stage plan and the in-place FLEX state initialization. The latter
+  also serves the `nstates`-initialized state sweep and its hard-label or soft-weight policy.
+  The external-reference pose initialization and final reconstruction are shared with solve3D.
+- The startup handoff lives beside the controllers. If `refine3D_startup%begin_iteration` sets
+  a full first update in `params` and `cline`, every iteration path must call `finish_iteration`
+  to restore the requested sampling. Run `test=unit_cart_align3D suite=startup_state`.
 - UI/CLI contract: `ui`, `exec`, `simple_cmdline`, `src/main/params/simple_parameters.f90`
 - Top-level command: `simple_commanders_refine3D.f90` (thin; `create_refine3D_strategy`)
 - Iteration, execution mode, reprojection model: `simple_refine3D_strategy.f90`
@@ -37,7 +44,10 @@ For deeper navigation, read:
 - Probabilistic alignment: the batch pipeline in `refine3D_exec` (`begin_pipeline`, `pipeline_batch`; tables `search/probabilistic/simple_eul_prob_tab.f90`, `simple_eul_prob_tab_neigh.f90`); the sample is the project owner's (`sample_ptcls4prob3D`)
 - Volume assembly: the PCG master `rec3D_master_exec` (`simple_rec3D_exec.f90`), called through `assemble_refine3D_rec`
 - Sigma2 commit: `commit_sigma2_exec` (`simple_strategy_sigma2.f90`)
-- Final reconstruction ending shared by all 3D workflows: `simple_final_rec.f90` (`calc_final_rec`)
+- `simple_final_rec.f90` owns the native-sampling final reconstruction and its add-on variant.
+  Save pending project edits before `calc_final_rec` rereads the project into the caller's
+  `spproj` and writes the `out` segment. `prep_final_rec_cline` constructs a fresh child
+  command line, so forward settings the final needs there. A particle final sets `filt_mode=none`.
 
 ## Strategy Routines And The Project Owner
 

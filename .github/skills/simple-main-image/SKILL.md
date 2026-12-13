@@ -57,6 +57,8 @@ Silent ones first: nothing reports these.
 
 ## Where to start
 
+- `image_processing/simple_simulator.f90` applies CTF and detector effects to simulated particles.
+  `simimg_wave` converts the wave model's relative intensity to particle units.
 - `simple_image.f90`: the type, every binding (grouped under the name of its submodule) and interface.
 - `simple_ftiter.f90` (addressing, loop limits); `simple_image_tester.f90` (the conventions as assertions).
 - Callers that show the order: `strategies/search/simple_matcher_refvol_utils.f90` (projector),
@@ -66,7 +68,7 @@ Silent ones first: nothing reports these.
 
 - `build/bin/simple_test_exec test=unit_image` (about 1 s; `suite=` image, masks, binary_image,
   fourier_iterator, ctf, segmentation, ...). Elsewhere: `unit_numerics suite=shift_search` (ft_expanded),
-  `unit_reconstruction suite=wave_field`, `wave_imaging`, `observation_noise`.
+  `unit_reconstruction suite=wave_field`, `wave_imaging`, `observation_noise`, `wave_simulation`.
 - Polarizer or projector: `unit_pftc_align2D3D suite=polar_correlation`, `unit_cart_align3D
   suite=cart_calculator`, `test=simulate_particles` (11 s; images against their reprojections).
 - Alignment or maps move: `test=simulated_workflow`, a robustness profile (one run shows breakage, not

@@ -64,8 +64,8 @@ renumbering lets particle `refine3D_states` start from the labels directly.
 
 - Workflow: `exec_refine3D_states_cavgs` in
   `src/main/commanders/simple/simple_commanders_refine3D.f90`; flex
-  initialization and the march in `src/main/simple_refine3D_states_controller.f90`.
-- Work project and even/odd diagnostics: `src/main/simple_cavgs_work_project.f90`.
-- Pose seeding: `src/main/simple_external_reference_pose_initialization.f90`.
+  initialization and the march in `src/main/refine3D/simple_refine3D_states_controller.f90`.
+- Work project and even/odd diagnostics: `src/main/project/simple_cavgs_work_project.f90`.
+- Pose seeding: `src/main/refine3D/simple_external_reference_pose_initialization.f90`.
 - Hand-back: `map_cls3D_states2ptcls` in `src/main/project/simple_sp_project_ptcl.f90`.
 - Policy: `doc/policies/heterogeneity/refine3D_states_cavgs_policy.md`.

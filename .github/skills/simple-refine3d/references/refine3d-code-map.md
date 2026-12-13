@@ -104,7 +104,7 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
 
 ### Reconstruction/Postprocessing
 
-- `src/main/simple_final_rec.f90`
+- `src/main/refine3D/simple_final_rec.f90`
   The shared ending of `solve3D`, `refine3D_auto`, `refine3D_states`, and
   `classify3D_refs`. `calc_final_rec` runs the final all-particle
   reconstruction at native sampling from the refinement command line it is

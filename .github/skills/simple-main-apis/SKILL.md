@@ -18,7 +18,7 @@ to many importers and are not to grow. What a router or commander does is in `ex
   (`doc/policies/compile_time_policy.md`): each module-level `use` is a build-order edge for every
   importer. The umbrellas and their importers: `simple_core_module_api` (file
   `simple_core_api.f90`, about 280 modules), `simple_commanders_api` (about 60: commanders,
-  strategies, `solve/`, root), `simple_pftc_srch_api` (about 30, mostly `strategies/search`),
+  strategies, `solve/`, `refine3D/`), `simple_pftc_srch_api` (about 30, mostly `strategies/search`),
   `simple_ori_api` (the `ori/` modules), `simple_stream_api` (`sieve/simple_ptcl_sieve_utils.f90`),
   `simple_pftc_api` (`pftc/simple_polarft_calc.f90`), `simple_gui_metadata_api` (three testers),
   and `simple_ui_modules` in `ui/`. New code imports what it uses with `use <module>, only:`.

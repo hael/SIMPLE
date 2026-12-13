@@ -455,7 +455,7 @@ command is explicitly a repair/migration command.
 
 ### 10.1 Existing routines to reuse and strengthen
 
-- `src/utils/simple_test_utils.f90` provides the shared assertion counter and
+- `src/utils/testing/simple_test_utils.f90` provides the shared assertion counter and
   typed scalar assertions. New tests should use it instead of private ad hoc
   pass/fail flags where practical.
 - `src/main/ori/simple_ori_tester.f90` and `src/main/ori/simple_oris_tester.f90`
