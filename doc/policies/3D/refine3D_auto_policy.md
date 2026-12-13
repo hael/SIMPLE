@@ -98,12 +98,11 @@ model-based noise by `minits`; convergence cannot end the run earlier
 
 For an explicit external `vol1`, `ref_pose_init=cc` selects the shared
 external-reference transition. Before its fixed-reference CC pass, the service
-runs the normal native-grid particle-image sigma2 bootstrap. In the initialized
-cohort, the CC pass then replaces active matching shells with
-reference-conditioned residuals and consolidates the resulting spectra for the
-first Euclidean iteration.
-Particles outside the capped cohort retain image-bootstrap records until they
-are updated by refinement. `ref_pose_init=none` trusts the supplied reference
+runs the normal native-grid particle-image sigma2 bootstrap. The CC pass's
+commit then replaces the active matching shells of each half's spectrum with the
+mean of the cohort's reference-conditioned residuals, which the first Euclidean
+iteration scores against; shells outside that band keep the image-power
+bootstrap until a pass measures them. `ref_pose_init=none` trusts the supplied reference
 and does not invoke this wrapper-owned transition.
 
 With NU filtering active, the startup pass generates fresh `_nu_filt`

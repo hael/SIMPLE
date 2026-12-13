@@ -298,7 +298,11 @@ interpolates `sigma2_weight_start` to `sigma2_weight_end`, and passes the curren
 `sigma2_weight` to workers. Negative weights blend the white ceiling into the
 anchor; nonnegative weights blend the anchor into current residual spectra. The
 last iteration of a ramp reaches its endpoint exactly, including a one-iteration
-run.
+run. The measured spectra (weight 1) are each half's mean over the residuals of
+the particles the last committed pass aligned, over that pass's band; shells
+outside it keep the earlier commit, the bootstrap until a pass measures them.
+They follow the sample without lag: a pass that aligns a subset gives that
+subset's residual, whatever the rest of the field last saw.
 
 - A solve3D stage gets its bounds from the controller, ramps over its budget and
   exits on convergence like any stage (see the solve3D policy).

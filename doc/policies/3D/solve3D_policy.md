@@ -238,7 +238,7 @@ convergence exits: a stage that converges before its weight reaches the end of
 its ramp stops there, and the next stage starts at its own planned weight.
 Annealing adds no mandatory iterations; the changed search trajectory can
 still change when a stage converges. Each iteration logs the weight and the
-shells' mean log ratio of measured to bootstrap noise (`SIGMA2 ANNEAL`), read
+shells' mean log ratio of measured noise to the anchor (`SIGMA2 ANNEAL`), read
 before the iteration's residual update.
 The residual-only sigma pass after a stage prints no annealing readout: it
 updates measured noise without scoring or refining poses.
@@ -267,6 +267,13 @@ Effective-pose counts describe the search and are not a universal acceptance
 target. The supplied Nov24 export-gate R10 log ends during stage 5, so its
 4.38 A estimate is not a documented final result.
 
+All of this evidence predates `e1f431a25`. Before it, the measured spectra were
+each half's mean over every particle's stored record; in the sticky window
+the records outside the subset kept the image-power bootstrap, so measured noise
+stayed within a few percent of the anchor through stage 4 and caught up only as
+the free sampling of stage 5 refreshed the records. The stages that score with
+measured noise have not been judged again since.
+
 Full-sampling and multi-state particle runs follow the same stage schedule.
 Short or late-entry runs reserve the last two executed stages for model-based
 noise and compress the ramps into the preceding stages. With one preceding
@@ -276,7 +283,10 @@ ordinary eight-stage schedule reaches the bootstrap spectrum during stage 4.
 
 This reuses the 2D scoring-only blend: weights -1, 0 and 1 denote the white
 ceiling over the matching band, the log-Savitzky–Golay smoothed bootstrap, and
-the current measured residual spectrum. Residual
+the current measured residual spectrum: each half's mean over the residuals of
+the particles the previous iteration aligned, in the sticky window the subset's
+own. A subset drawn best-first holds the better particles, so the first
+iteration of stage 5 scores the free sample against their noise. Residual
 updates always use measured spectra; reconstruction uses no spectrum
 (`reconstruct3D_policy.md`, section 8). Bootstrap publication saves the anchor
 before an external-reference CC pose-initialization pass can replace the

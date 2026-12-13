@@ -159,7 +159,11 @@ stage ramps the measured-sigma log-blend weight from 0 to 0.5; the final stage r
 omitted. A one-iteration stage uses its endpoint, and coverage extensions
 hold it. With two stages the first is already the 0 to 0.5 ramp; a single
 stage ramps from 0.5 to 1, so the bootstrap is never used alone. The terminal
-greedy pass uses measured sigmas. The white start uses weights in [-1, 0),
+greedy pass uses measured sigmas. Measured noise is each half's mean over the
+residuals of the particles the previous iteration aligned. The schedule was set
+(the SLC run of the annealing note) when it was the mean over every particle's
+stored record, which lagged the sample by up to a sweep of the update
+fraction; it has not been judged again since `e1f431a25`. The white start uses weights in [-1, 0),
 where `exp(-w log flat + (1+w) log anchor)` blends each half's flat ceiling
 (the anchor's largest variance over
 the pass's matching band, on every shell) into the anchor. Stages 1-3
