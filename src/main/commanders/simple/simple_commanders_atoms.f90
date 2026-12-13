@@ -573,7 +573,7 @@ contains
         call molecule%new(params%pdbfile)
         sim_vol_file     = get_fbody(params%pdbfile,'pdb')//'_sim_vol.mrc'
         pdbout           = get_fbody(params%pdbfile,'pdb')//'_centered.pdb'
-        call molecule%pdb2mrc( params%pdbfile, sim_vol_file, smpd_new, pdb_out=pdbout, vol_dim=ldim_new)
+        call molecule%pdb2mrc(smpd_new, params%pdbfile, sim_vol_file, pdb_out=pdbout, vol_dim=ldim_new)
         call sim_vol%new([box_new, box_new, box_new], smpd_new)
         call sim_vol%read(sim_vol_file)
         call exp_vol%read_and_crop(params%vols(1), params%smpd, box_new, smpd_new)
@@ -614,15 +614,18 @@ contains
         if( cline%defined('vol_dim') ) vol_dims(:) = params%vol_dim
         if( cline%defined('vol_dim') )then  
             if( params%center_pdb .eq. 'yes' )then
-                call molecule%pdb2mrc(params%pdbfile, params%outvol, params%smpd, center_pdb=.true., pdb_out=params%pdbout, vol_dim=vol_dims)
+                call molecule%pdb2mrc(params%smpd, params%pdbfile, params%outvol, center_pdb=.true.,&
+                    &pdb_out=params%pdbout, vol_dim=vol_dims)
             else
-                call molecule%pdb2mrc(params%pdbfile, params%outvol, params%smpd, pdb_out=params%pdbout, vol_dim=vol_dims)
+                call molecule%pdb2mrc(params%smpd, params%pdbfile, params%outvol, pdb_out=params%pdbout,&
+                    &vol_dim=vol_dims)
             endif
         else
             if( params%center_pdb .eq. 'yes' )then
-                call molecule%pdb2mrc(params%pdbfile, params%outvol, params%smpd, center_pdb=.true., pdb_out=params%pdbout)
+                call molecule%pdb2mrc(params%smpd, params%pdbfile, params%outvol, center_pdb=.true.,&
+                    &pdb_out=params%pdbout)
             else
-                call molecule%pdb2mrc(params%pdbfile, params%outvol, params%smpd, pdb_out=params%pdbout)
+                call molecule%pdb2mrc(params%smpd, params%pdbfile, params%outvol, pdb_out=params%pdbout)
             endif
         endif
         call molecule%kill

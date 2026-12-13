@@ -35,7 +35,7 @@ contains
 
     !> Contrast-aware MAP embedding (supplement S.E, eqs S.14-S.15).
     subroutine embed_latents_with_contrast( params, build, plane_store, model, sel, latent, rounds, &
-        &stats_only, from_parts, l_zhalf )
+        &l_zhalf, stats_only, from_parts )
         type(flex_fit_model), intent(inout) :: model
         type(flex_selection), intent(in)    :: sel
         type(flex_latent),    intent(inout) :: latent !< z, contrast, precision, residual energies, comp_rho (and zhalf when l_zhalf) written

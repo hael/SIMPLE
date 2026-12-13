@@ -171,7 +171,8 @@ contains
         logical,          optional, intent(in)    :: grid_fit  !< quadratic step from the coarse grid, needs coarse_init
         logical,          optional, intent(in)    :: grid_ptcl !< particle-frame coarse grid, needs coarse_init
         character(len=*), optional, intent(in)    :: solver    !< testers only: 'lbfgsb' or 'lm'
-        call grad_shsrch_new_mode(self, build, lims, lims_init, maxits, .true., coarse_init, grid_fit, grid_ptcl, solver)
+        call grad_shsrch_new_mode(self, build, lims, .true., lims_init, maxits, coarse_init, grid_fit, grid_ptcl,&
+            &solver)
     end subroutine grad_shsrch_new_alternating
 
     subroutine grad_shsrch_new_fixed( self, build, lims, lims_init, maxits, coarse_init, solver )
@@ -182,17 +183,17 @@ contains
         integer,          optional, intent(in)    :: maxits
         logical,          optional, intent(in)    :: coarse_init
         character(len=*), optional, intent(in)    :: solver !< testers only: 'lbfgsb' or 'lm'
-        call grad_shsrch_new_mode(self, build, lims, lims_init, maxits, .false., coarse_init, solver=solver)
+        call grad_shsrch_new_mode(self, build, lims, .false., lims_init, maxits, coarse_init, solver=solver)
     end subroutine grad_shsrch_new_fixed
 
-    subroutine grad_shsrch_new_mode( self, build, lims, lims_init, maxits, opt_angle, coarse_init, grid_fit, grid_ptcl, solver )
+    subroutine grad_shsrch_new_mode( self, build, lims, opt_angle, lims_init, maxits, coarse_init, grid_fit, grid_ptcl, solver )
         use simple_opt_factory, only: opt_factory
         class(pftc_shsrch_grad),    intent(inout) :: self           !< instance
         class(builder),   target,   intent(in)    :: build          !< builder object for pftc access
         real,                       intent(in)    :: lims(:,:)      !< limits for barrier constraint
+        logical,                    intent(in)    :: opt_angle      !< alternate discrete in-plane and shift optimization
         real,             optional, intent(in)    :: lims_init(:,:) !< limits for simplex initialisation by randomised bounds
         integer,          optional, intent(in)    :: maxits         !< maximum iterations
-        logical,                    intent(in)    :: opt_angle      !< alternate discrete in-plane and shift optimization
         logical,          optional, intent(in)    :: coarse_init    !< coarse inital search
         logical,          optional, intent(in)    :: grid_fit       !< quadratic step from the coarse grid
         logical,          optional, intent(in)    :: grid_ptcl      !< particle-frame coarse grid
@@ -374,10 +375,10 @@ contains
 
     !> A shift within rel_tol of the disk's diameter from its rim, or beyond it, is pinned by the disk as a box bound
     !! pins a coordinate; absent or zero radius pins nothing.
-    pure logical function shift_pinned_at_disk( xy, radius, rel_tol ) result( pinned )
+    pure logical function shift_pinned_at_disk( xy, rel_tol, radius ) result( pinned )
         real,           intent(in) :: xy(2)
-        real, optional, intent(in) :: radius
         real(dp),       intent(in) :: rel_tol
+        real, optional, intent(in) :: radius
         pinned = .false.
         if( .not. present(radius) ) return
         if( radius <= 0. ) return
@@ -932,16 +933,16 @@ contains
     !> Refine the caller's pose over (sx,sy,rotind_frac) within +/-2 cells of irot_in (euclid, cc);
     !! irot_in is authoritative, there is no all-angle rescan. An invalid or non-material solve returns the
     !! seed cell re-scored at xy_in (irot never 0, always committable); evaluation_valid/improved say which.
-    function grad_shsrch_minimize_joint( self, irot, xy_in, sh_rot, rotind_frac, &
-        &evaluation_valid, improved, initial_cost_out, irot_in, xsol, rotind_seed, disk_radius ) result(cxy)
+    function grad_shsrch_minimize_joint( self, irot, xy_in, sh_rot, rotind_frac, irot_in, &
+        &evaluation_valid, improved, initial_cost_out, xsol, rotind_seed, disk_radius ) result(cxy)
         class(pftc_shsrch_grad), intent(inout) :: self
         integer,                 intent(out)   :: irot
         real,                    intent(in)    :: xy_in(2)
         logical,                 intent(in)    :: sh_rot
         real(dp),                intent(out)   :: rotind_frac
+        integer,                 intent(in)    :: irot_in
         logical,  optional,      intent(out)   :: evaluation_valid, improved
         real(dp), optional,      intent(out)   :: initial_cost_out
-        integer,                 intent(in)    :: irot_in
         real(dp), optional,      intent(out)   :: xsol(:)     !< the result's point: the solution when improved, else the seed (shift in the reference frame, rotation index[, tilts])
         real,     optional,      intent(in)    :: rotind_seed !< geometric proposal's exact stored in-plane coordinate
         real,     optional,      intent(in)    :: disk_radius !< positive: a solution pinned at this disk about the stored shift is not an improvement
@@ -998,11 +999,11 @@ contains
     end function finish_view_lane
 
     !> the start's rotation index and angle: the caller's cell, or the exact stored coordinate when it gives one
-    subroutine joint_seed( self, irot_in, rotind_seed, seed_coord, seed_angle )
+    subroutine joint_seed( self, irot_in, seed_coord, seed_angle, rotind_seed )
         class(pftc_shsrch_grad), intent(in)  :: self
         integer,                 intent(in)  :: irot_in
-        real, optional,          intent(in)  :: rotind_seed
         real,                    intent(out) :: seed_coord, seed_angle
+        real, optional,          intent(in)  :: rotind_seed
         seed_coord = real(irot_in)
         seed_angle = self%b_ptr%pftc%get_rot(irot_in)
         if( present(rotind_seed) )then
@@ -1031,7 +1032,7 @@ contains
             THROW_HARD('minimize_joint requires the selected in-plane cell as irot_in seed')
         endif
         ! seed at the caller's authoritative assignment, never rescan
-        call joint_seed(self, irot_in, rotind_seed, seed_coord, seed_angle)
+        call joint_seed(self, irot_in, seed_coord, seed_angle, rotind_seed)
         self%cur_inpl_idx    = irot_in
         self%cur_inpl_rotind = seed_coord
         joint_lims(1:ndim,:) = self%ospec%limits
@@ -1095,7 +1096,7 @@ contains
         ! the start's cell is what an invalid or non-material solve returns, scored by the start's cost at xy_in
         irot      = irot_in
         seed_corr = 0.0
-        call joint_seed(self, irot_in, rotind_seed, seed_coord, seed_angle)
+        call joint_seed(self, irot_in, seed_coord, seed_angle, rotind_seed)
         initial_cost = self%joint_initial_cost
         final_cost = real(lowest_cost,dp)
         if( present(initial_cost_out) ) initial_cost_out = initial_cost
@@ -1161,7 +1162,7 @@ contains
         endif
         ! the disk is a bound like the box's: a solution at or beyond its rim is demoted to the seed
         if( improved_result )then
-            if( shift_pinned_at_disk(self%ospec%x(1:2), disk_radius, JOINT_BOUND_TOL) )then
+            if( shift_pinned_at_disk(self%ospec%x(1:2), JOINT_BOUND_TOL, disk_radius) )then
                 improved_result = .false.
                 self%profile_disk_rejects = self%profile_disk_rejects + 1_int64
             endif

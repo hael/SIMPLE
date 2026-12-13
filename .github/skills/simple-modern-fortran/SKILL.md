@@ -46,6 +46,9 @@ Follow the local style instead of introducing foreign patterns.
 - Keep child command lines sparse. Set only values that change behavior or
   preserve execution mode rather than restating defaults already supplied by the
   child commander or `parameters`.
+- Optional dummy arguments come last: every required dummy precedes the first
+  optional one in the argument list. A required dummy after an optional forces
+  keyword calls and lets a positional actual bind to the wrong dummy. `scripts/simple_check.py optional_last` (fast gate) finds it.
 - An `optional` dummy argument must be present at some calls and absent at
   others. When every caller supplies it, make it required; when none does,
   delete it with the code that reads it. Update all callers together.

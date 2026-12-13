@@ -236,8 +236,8 @@ interface
         class(string), intent(in) :: fname
     end subroutine close_probe_part_read
 
-    module subroutine probe_subspace_iteration( params, build, plane_store, rec_env, model, sel, niters, it_glob, &
-        &niters_glob, fprefix, meta_fname, rounds )
+    module subroutine probe_subspace_iteration( params, build, plane_store, rec_env, model, sel, niters, rounds, &
+        &it_glob, niters_glob, fprefix, meta_fname )
         class(flex_pca_rounds),          intent(inout)         :: rounds
         class(parameters),               intent(inout)         :: params
         type(builder),                   intent(inout)         :: build

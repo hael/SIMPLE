@@ -92,7 +92,7 @@ contains
     !> Self-estimate the amplitude scale of the consensus mean map relative to the whitened data, which
     !! carry SIMPLE's non-unitary transform convention. A smoothed, clamped per-shell scale is applied to
     !! the mean so that y - T*mu is a residual rather than a difference of two amplitude conventions.
-    subroutine estimate_mean_scale( params, build, plane_store, mean_vol, pinds, nptcls, cache_fname , rounds)
+    subroutine estimate_mean_scale( params, build, plane_store, mean_vol, pinds, nptcls, rounds, cache_fname )
         class(flex_pca_rounds),    intent(inout) :: rounds
         class(parameters),         intent(inout) :: params
         type(builder),             intent(inout) :: build
@@ -406,7 +406,7 @@ contains
     !> Data-free EM start: lowest-|k| band lattice points (col_sep apart) realised as masked cos/sin
     !! pairs and orthonormalised; deterministic. One capped data pass calibrates sig2 and Gamma^0;
     !! the master also writes the initial eigenvolumes and the it000 copies the paired merge deflates against.
-    subroutine init_basis_datafree( params, build, env, model, sel, col_sep, neigs_req, fprefix, rounds )
+    subroutine init_basis_datafree( params, build, env, model, sel, col_sep, neigs_req, rounds, fprefix )
         type(flex_fit_model),            intent(inout) :: model !< mean in; basis, prior variances, rank, noise level out
         type(flex_selection),            intent(in)    :: sel
         class(flex_pca_rounds),          intent(inout) :: rounds

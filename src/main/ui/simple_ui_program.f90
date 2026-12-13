@@ -121,12 +121,12 @@ end type ui_program
 
 contains
 
-    subroutine new( self, name, summary, help, executable, sp_required, visibility, display_name )
+    subroutine new( self, name, summary, help, executable, sp_required, display_name, visibility )
         class(ui_program), intent(inout) :: self
         character(len=*),  intent(in)    :: name, summary, help, executable
         logical,           intent(in)    :: sp_required
-        integer, optional, intent(in)    :: visibility
         character(len=*),  intent(in)    :: display_name
+        integer, optional, intent(in)    :: visibility
         call self%kill
         self%name        = trim(name)
         if( len_trim(summary) > UI_SUMMARY_MAX_LEN )then

@@ -1353,11 +1353,11 @@ contains
         call self%pdb2mrc(pdbfile=pdbfile, volfile=volfile, smpd=smpd) 
     end subroutine cif2mrc
 
-    subroutine pdb2mrc( self, pdbfile, volfile, smpd, center_pdb, pdb_out, vol_dim, mol )
+    subroutine pdb2mrc( self, smpd, pdbfile, volfile, center_pdb, pdb_out, vol_dim, mol )
         use simple_image, only: image
         class(atoms),                  intent(inout) :: self
-        type(string),        optional, intent(in)    :: pdbfile, volfile
         real,                          intent(in)    :: smpd
+        type(string),        optional, intent(in)    :: pdbfile, volfile
         class(string),       optional, intent(in)    :: pdb_out
         logical,             optional, intent(in)    :: center_pdb
         integer,             optional, intent(in)    :: vol_dim(3)

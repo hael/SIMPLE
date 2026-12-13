@@ -303,8 +303,8 @@ contains
     !! orthonormalize the refined probe volumes into the next basis. The single-fit entry: the
     !! caller's mean and basis handles are hoisted into one fit, iterated by the shared engine
     !! (fit_engine_iterate), and handed back.
-    module subroutine probe_subspace_iteration( params, build, plane_store, rec_env, model, sel, niters, it_glob, &
-        &niters_glob, fprefix, meta_fname, rounds )
+    module subroutine probe_subspace_iteration( params, build, plane_store, rec_env, model, sel, niters, rounds, &
+        &it_glob, niters_glob, fprefix, meta_fname )
         type(flex_fit_model),            intent(inout), target :: model !< mean in; basis, prior variances, rank refined in place
         type(flex_selection),            intent(in)            :: sel
         class(flex_pca_rounds),          intent(inout)         :: rounds

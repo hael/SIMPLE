@@ -583,7 +583,7 @@ contains
     !! prior on the increment, or its mode (l_greedy). With temp_phys and sdev, the posterior's width at
     !! the physical temperature is measured alongside: the standard deviation of the shift (the square root of the
     !! trace of its covariance, in the particle's axes, about the mean), the dynamic centring's state
-    module subroutine shiftmap_draw( self, imap, temp, prior_w, lse_prior, l_greedy, logz, irot, irho, ialpha, loss,&
+    module subroutine shiftmap_draw( self, imap, temp, prior_w, lse_prior, l_greedy, irot, irho, ialpha, loss, logz,&
         &temp_phys, sdev, width_cutoff, ordinal )
         use simple_rnd,  only: rnd_keyed, rnd_draw_key, RND_FAM_DISK
         use simple_math, only: rotmat2d
@@ -591,9 +591,9 @@ contains
         integer,                       intent(in)    :: imap
         real(dp),                      intent(in)    :: temp, prior_w, lse_prior
         logical,                       intent(in)    :: l_greedy
-        real(dp),            optional, intent(out)   :: logz
         integer,                       intent(out)   :: irot, irho, ialpha
         real(sp),                      intent(out)   :: loss
+        real(dp),            optional, intent(out)   :: logz
         real(dp),            optional, intent(in)    :: temp_phys
         real(sp),            optional, intent(out)   :: sdev
         real(sp),            optional, intent(in)    :: width_cutoff

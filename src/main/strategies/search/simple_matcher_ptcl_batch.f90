@@ -409,17 +409,17 @@ contains
     !>  ptcl_imgs receives the images class-average restoration sums, which only callers that restore class
     !!  averages need; omit it to skip both the buffer and the copy. They are the full-size originals, or the
     !!  Fourier-cropped particles when crop_sums asks for them (sized box_crop by the caller).
-    subroutine build_batch_particles2D( params, build, nptcls_here, pinds, reads, ptcl_imgs, ptcl_match_imgs, &
-        &ptcl_match_imgs_pad, crop_sums )
+    subroutine build_batch_particles2D( params, build, nptcls_here, pinds, reads, ptcl_match_imgs, &
+        &ptcl_match_imgs_pad, ptcl_imgs, crop_sums )
         use simple_imgarr_utils, only: alloc_imgarr, dealloc_imgarr
         class(parameters),        intent(in)    :: params
         class(builder),           intent(inout) :: build
         integer,                  intent(in)    :: nptcls_here
         integer,                  intent(in)    :: pinds(nptcls_here)
         class(ptcl_read_session), intent(inout) :: reads     !< the read session of the pass
-        class(image), optional,   intent(inout) :: ptcl_imgs(nptcls_here)
         class(image),             intent(inout) :: ptcl_match_imgs(:)
         class(image),             intent(inout) :: ptcl_match_imgs_pad(:)
+        class(image), optional,   intent(inout) :: ptcl_imgs(nptcls_here)
         logical,      optional,   intent(in)    :: crop_sums !< cropped particles, made in memory (crop_particles2D)
         type(image), allocatable :: crop_work(:)
         integer :: iptcl_batch, iptcl, ithr, pdim_interp(3), nthr_team, ihalf

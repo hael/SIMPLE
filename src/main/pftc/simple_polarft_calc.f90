@@ -1326,15 +1326,15 @@ interface
         real(dp),            intent(out) :: lse_prior, logp0
     end subroutine shiftmap_prior
 
-    module subroutine shiftmap_draw( self, imap, temp, prior_w, lse_prior, l_greedy, logz, irot, irho, ialpha, loss,&
+    module subroutine shiftmap_draw( self, imap, temp, prior_w, lse_prior, l_greedy, irot, irho, ialpha, loss, logz,&
         &temp_phys, sdev, width_cutoff, ordinal )
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: imap
         real(dp),                      intent(in)    :: temp, prior_w, lse_prior
         logical,                       intent(in)    :: l_greedy
-        real(dp),            optional, intent(out)   :: logz
         integer,                       intent(out)   :: irot, irho, ialpha
         real(sp),                      intent(out)   :: loss
+        real(dp),            optional, intent(out)   :: logz
         real(dp),            optional, intent(in)    :: temp_phys
         real(sp),            optional, intent(out)   :: sdev
         real(sp),            optional, intent(in)    :: width_cutoff

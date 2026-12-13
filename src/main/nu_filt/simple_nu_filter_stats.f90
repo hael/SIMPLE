@@ -50,7 +50,7 @@ contains
         if( .not.allocated(cutoff_finds)            ) THROW_HARD('cutoff_finds not allocated; run setup_nu_dmats before calc_filtmap_lowpass_histogram')
         if( size(counts) /= size(cutoff_finds)      ) THROW_HARD('counts size mismatch in calc_filtmap_lowpass_histogram')
         if( size(percentages) /= size(cutoff_finds) ) THROW_HARD('percentages size mismatch in calc_filtmap_lowpass_histogram')
-        call require_valid_stats_mask(mask, 'calc_filtmap_lowpass_histogram')
+        call require_valid_stats_mask('calc_filtmap_lowpass_histogram', mask)
         nselected = count_active_nu_mask(mask)
         counts       = 0
         percentages  = 0.
@@ -61,7 +61,7 @@ contains
             do k = 1, ldim(3)
                 do j = 1, ldim(2)
                     do i = 1, ldim(1)
-                        if( .not.active_nu_mask_at(mask, i, j, k) ) cycle
+                        if( .not.active_nu_mask_at(i, j, k, mask) ) cycle
                         icut = int(filtmap(i,j,k))
                         if( icut < 1 .or. icut > size(cutoff_finds) ) cycle
                         counts(icut) = counts(icut) + 1
@@ -103,7 +103,7 @@ contains
         if( .not.allocated(cutoff_finds) )then
             THROW_HARD('cutoff_finds not allocated; run setup_nu_dmats before get_nu_filtmap_finest_selected_lp')
         endif
-        call require_valid_stats_mask(mask, 'get_nu_filtmap_finest_selected_lp')
+        call require_valid_stats_mask('get_nu_filtmap_finest_selected_lp', mask)
         get_nu_filtmap_finest_selected_lp = 0.
         allocate(counts(size(cutoff_finds)), percentages(size(cutoff_finds)))
         call calc_filtmap_lowpass_histogram(counts, percentages, mask)
@@ -204,7 +204,7 @@ contains
         logical :: l_count_pair
         if( .not.allocated(filtmap)      ) THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before analyze_filtmap_neighbor_continuity')
         if( .not.allocated(cutoff_finds) ) THROW_HARD('cutoff_finds not allocated; run setup_nu_dmats before analyze_filtmap_neighbor_continuity')
-        call require_valid_stats_mask(mask, 'analyze_filtmap_neighbor_continuity')
+        call require_valid_stats_mask('analyze_filtmap_neighbor_continuity', mask)
         thresh = DISCONT_STEP_THRESH
         nx = ldim(1)
         ny = ldim(2)
@@ -225,7 +225,7 @@ contains
         do k = 1, nz
             do j = 1, ny
                 do i = 1, nx
-                    if( .not.active_nu_mask_at(mask, i, j, k) ) cycle
+                    if( .not.active_nu_mask_at(i, j, k, mask) ) cycle
                     lp_i = int(filtmap(i,j,k))
                     coord_i = nu_candidate_coord_for_label(lp_i)
                     n_penalized_neighbors = 0
@@ -239,7 +239,7 @@ contains
                                 if( ni < 1 .or. ni > nx ) cycle
                                 if( nj < 1 .or. nj > ny ) cycle
                                 if( nk < 1 .or. nk > nz ) cycle
-                                if( .not.active_nu_mask_at(mask, ni, nj, nk) ) cycle
+                                if( .not.active_nu_mask_at(ni, nj, nk, mask) ) cycle
                                 lp_j = int(filtmap(ni,nj,nk))
                                 coord_j = nu_candidate_coord_for_label(lp_j)
                                 step_diff = nint(abs(coord_i - coord_j))
@@ -380,7 +380,7 @@ contains
                 &THROW_HARD('filtmap not allocated; run optimize_nu_cutoff_finds before write_nu_local_resolution_map')
             if( .not.allocated(cutoff_finds) ) &
                 &THROW_HARD('cutoff_finds not allocated; run setup_nu_dmats before write_nu_local_resolution_map')
-            call require_valid_stats_mask(mask, 'write_nu_local_resolution_map')
+            call require_valid_stats_mask('write_nu_local_resolution_map', mask)
             call resmap%new(ldim, smpd, wthreads=.false.)
             call resmap%get_rmat_ptr(rmat)
             rmat(:ldim(1),:ldim(2),:ldim(3)) = 0.
@@ -389,7 +389,7 @@ contains
             do k = 1, ldim(3)
                 do j = 1, ldim(2)
                     do i = 1, ldim(1)
-                        if( .not.active_nu_mask_at(mask, i, j, k) ) cycle
+                        if( .not.active_nu_mask_at(i, j, k, mask) ) cycle
                         ilabel = int(filtmap(i,j,k))
                         if( ilabel < 1 .or. ilabel > size(cutoff_finds) ) cycle
                         lp_angstrom = nu_label_lowpass_limit(ilabel)
@@ -413,9 +413,9 @@ contains
         endif
     end subroutine write_nu_local_resolution_map
 
-    subroutine require_valid_stats_mask( mask, caller )
-        logical, optional, intent(in) :: mask(:,:,:)
+    subroutine require_valid_stats_mask( caller, mask )
         character(len=*),  intent(in) :: caller
+        logical, optional, intent(in) :: mask(:,:,:)
         if( present(mask) )then
             if( .not.allocated(filtmap) ) THROW_HARD('filtmap not allocated; '//caller)
             if( any(shape(mask) /= shape(filtmap)) ) THROW_HARD('mask shape mismatch in '//caller)
@@ -426,9 +426,9 @@ contains
         endif
     end subroutine require_valid_stats_mask
 
-    logical function active_nu_mask_at( mask, i, j, k )
-        logical, optional, intent(in) :: mask(:,:,:)
+    logical function active_nu_mask_at( i, j, k, mask )
         integer,           intent(in) :: i, j, k
+        logical, optional, intent(in) :: mask(:,:,:)
         if( present(mask) )then
             active_nu_mask_at = mask(i,j,k)
             if( allocated(nu_lmask) ) active_nu_mask_at = active_nu_mask_at .and. nu_lmask(i,j,k)
@@ -446,7 +446,7 @@ contains
             do k = 1, ldim(3)
                 do j = 1, ldim(2)
                     do i = 1, ldim(1)
-                        if( .not.active_nu_mask_at(mask, i, j, k) ) cycle
+                        if( .not.active_nu_mask_at(i, j, k, mask) ) cycle
                         nactive = nactive + 1
                     end do
                 end do

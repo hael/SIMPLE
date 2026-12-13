@@ -435,8 +435,8 @@ contains
 
         subroutine build_batch_particles_local()
             if( ctrl%do_bench ) t_build_batch_particles2D = tic()
-            call build_batch_particles2D(p_ptr, b_ptr, batchsz, pinds(batch_start:batch_end), reads, &
-                ptcl_imgs, ptcl_match_imgs, ptcl_match_imgs_pad, crop_sums=ctrl%l_crop_sums)
+            call build_batch_particles2D(p_ptr, b_ptr, batchsz, pinds(batch_start:batch_end), reads,&
+                &ptcl_match_imgs, ptcl_match_imgs_pad, ptcl_imgs, crop_sums=ctrl%l_crop_sums)
             if( ctrl%do_bench ) rt_build_batch_particles2D = rt_build_batch_particles2D + toc(t_build_batch_particles2D)
         end subroutine build_batch_particles_local
 

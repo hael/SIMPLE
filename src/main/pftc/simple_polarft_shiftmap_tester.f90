@@ -259,7 +259,8 @@ contains
                         enddo
                     enddo
                     call assert_true(all(reference_mode == [7,4]), 'the scalar reference resolves the planted mode')
-                    call calc%shiftmap_draw(SHIFTMAP_FULL, TEMP, 0.d0, 0.d0, .true., logz, irot, irho, ialpha, loss, temp_phys=temp, sdev=width)
+                    call calc%shiftmap_draw(SHIFTMAP_FULL, TEMP, 0.d0, 0.d0, .true., irot, irho, ialpha, loss,&
+                        &logz, temp_phys=temp, sdev=width)
                     actual = exp(real(wk%lw(:,:,1),dp)-maxval(real(wk%lw(:,:,1),dp)))
                     actual = actual/sum(actual)
                     tv = 0.5d0*sum(abs(actual-expected))
@@ -1076,8 +1077,8 @@ contains
         disc_mean = disc_mean / wsum
         mean_rho  = 0.d0
         do idraw = 1, NDRAWS
-            call pftc%shiftmap_draw(SHIFTMAP_FULL, 0.d0, prior_w, lse_prior, .false., logz, irot, irho, ialpha, loss,&
-                &ordinal=idraw)
+            call pftc%shiftmap_draw(SHIFTMAP_FULL, 0.d0, prior_w, lse_prior, .false., irot, irho, ialpha, loss,&
+                &logz, ordinal=idraw)
             mean_rho = mean_rho + rhos(irho)
             if( idraw == 1 ) call assert_true(abs(logz) <= 1.d-6, 'at temperature 0 the evidence is 0: the prior is normalised')
         enddo
@@ -1122,7 +1123,7 @@ contains
             enddo
         enddo
         lse = lmax + log(s) - lse_prior
-        call pftc%shiftmap_draw(SHIFTMAP_FULL, temp, prior_w, lse_prior, .true., logz, irot, irho, ialpha, loss)
+        call pftc%shiftmap_draw(SHIFTMAP_FULL, temp, prior_w, lse_prior, .true., irot, irho, ialpha, loss, logz)
         write(*,'(A,ES10.2,A,F10.4)') '  |evidence - direct sum| ', abs(logz - lse), ' at log Z ', lse
         call assert_true(abs(logz - lse) <= 1.d-3 * max(1.d0, abs(lse)), 'the evidence is the log-sum-exp over the grid')
         call assert_int(imax(1), ialpha, 'the greedy draw is the cell of the largest mass (direction)')
@@ -1177,8 +1178,8 @@ contains
                 call pftc%gen_shiftmap(SHIFTMAP_FULL, 1, ip)
                 call pftc%shiftmap_objfun_grid(SHIFTMAP_FULL, vals)
                 expected = direct_shift_width(pftc, RHOS, vals, tphys, prior_w)
-                call pftc%shiftmap_draw(SHIFTMAP_FULL, temp, prior_w, lse_prior, .true., &
-                    &logz, irot, irho, ialpha, loss, temp_phys=tphys, sdev=width)
+                call pftc%shiftmap_draw(SHIFTMAP_FULL, temp, prior_w, lse_prior, .true., irot, irho, ialpha,&
+                    &loss, logz, temp_phys=tphys, sdev=width)
                 call assert_true(abs(real(width,dp) - expected) <= 5.d-5 * max(1.d0, expected), &
                     &'physical posterior width agrees with independent grid moments')
                 call pftc%shiftmap_mode(SHIFTMAP_FULL, temp, prior_w, mr, mh, ma, mode_loss, &
@@ -1513,8 +1514,8 @@ contains
                 temp = real(posterior_temperature(pftc%wsqsum_ptcl_now(1), pftc%get_pftsz()), dp)
                 t0 = tic()
                 do irep = 1, nrep
-                    call pftc%shiftmap_draw(SHIFTMAP_FULL, temp, 1.d0 / (2.d0 * (10.d0 / SMPD)**2), lse_prior, .false.,&
-                        &logz, irot, irho, ialpha, loss, ordinal=irep)
+                    call pftc%shiftmap_draw(SHIFTMAP_FULL, temp, 1.d0 / (2.d0 * (10.d0 / SMPD)**2), lse_prior,&
+                        &.false., irot, irho, ialpha, loss, logz, ordinal=irep)
                 enddo
                 t_draw = 1.d3 * real(toc(t0),dp) / real(nrep,dp)
                 write(*,'(A,I3,A,I4,A,F9.3,A,F9.3)') '           disk grid ', nrho, ' x ', nalpha, ' | disk ', t_disk,&

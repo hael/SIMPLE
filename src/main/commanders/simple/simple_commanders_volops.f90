@@ -240,9 +240,10 @@ contains
         call pdb%new(params%pdbfile)
         if( pdb%check_center() .or. params%center_pdb .eq. 'yes' )then
             pdbout_fname = get_fbody(params%pdbfile, 'pdb') // '_centered.pdb'
-            call pdb%pdb2mrc(params%pdbfile, fname_pdb, params%smpd, center_pdb=.true., pdb_out=pdbout_fname, vol_dim=ldim)
+            call pdb%pdb2mrc(params%smpd, params%pdbfile, fname_pdb, center_pdb=.true., pdb_out=pdbout_fname,&
+                &vol_dim=ldim)
         else 
-            call pdb%pdb2mrc(params%pdbfile, fname_pdb, params%smpd, vol_dim=ldim)
+            call pdb%pdb2mrc(params%smpd, params%pdbfile, fname_pdb, vol_dim=ldim)
         endif
         ! Keep the experimental map fixed; align the model density before deriving its envelope.
         call docker%new(fname_vol, fname_pdb, params%smpd, DOCK_HP, lp_max, params%mskdiam)
