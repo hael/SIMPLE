@@ -218,11 +218,11 @@ its CPU profile; the fourth run's four final runs end inside the CPU route's ran
 
 ## 9. Not validated
 
-- The view cost's kernel (section 10) has a CUDA source that no NVIDIA node has compiled or run.
-
-- The [Blackwell handoff](../for_developers/guides/blackwell_test_handoff.md) records an earlier CUDA pass of the
-  dense polar and PCG suites on binary `f4976e71`. The updated automatic PCG route, reprojection, continuous view,
-  real-data performance and loading the same binary on a node without a driver still need separate validation.
+- On CUDA the synthetic suites alone have run: the [qualification guide](../for_developers/guides/blackwell_test_handoff.md)
+  records the pass of `test=gpu_route mlx=yes` (the dense rows, the joint in-plane screen, reprojection, the view
+  cost's kernel of section 10 and the PCG phantom, also under `mlx=auto`) on the RTX PRO 5000 Blackwell and on
+  Metal. Real-data performance and quality on CUDA, and loading the same binary on a node without a driver, are
+  not validated.
 - The build without MLX on x86 Linux is checked by the maintainer's session before a commit.
 - The searches in the cells on the device (the plan's held Phase 6).
 

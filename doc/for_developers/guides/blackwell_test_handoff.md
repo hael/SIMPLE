@@ -49,6 +49,23 @@ This runs the fast gate, `lib_reconstruction`, `rec3D_solve`, `rec3D_frac_update
 
 After both device runs pass, use paired `solve3D` runs on beta-galactosidase and streptavidin. Match the input, seed, part and thread counts on each machine. Start with one `mlx=no` / `mlx=yes` pair per dataset to check the routes in the BENCH records. For a performance or quality decision, repeat across matched seeds and compare whole-run wall time, the FSC 0.143 crossing, peak memory and bytes transferred per part. The M5 workflow measurements and dense matching acceptance criteria are in the [backend policy](../../policies/mlx_backend_policy.md).
 
-## Previous Blackwell result
+## Results
 
-On 2026-12-11 the RTX PRO 5000 Blackwell passed the earlier CUDA suite on binary `f4976e71`. Its largest PCG relative map L2 difference was `1.5717e-6`. That phantom forced `mlx=yes`. The separate CPU-off build, automatic PCG routing, reprojection and the continuous-view kernel were outside that run. The workstation logs are under `/home/elmlundho/simple-blackwell.58bHgi`.
+On 2026-12-12 the three configurations passed with MLX `0.32.4`, mlx-c `0.8.0` and mlx-fortran `f0c2ac227fda`: Metal on the M2 Ultra at `a685aafb`, and CUDA and the MLX-off build on the Blackwell workstation (RTX PRO 5000, 47.8 GiB, driver 580.105.08, CUDA 13.0) at `adc24812`. The two revisions differ only in `scripts/run_fast_gate.sh` and `scripts/profile_build.sh`.
+
+| Check | Metal (M2 Ultra) | CUDA (Blackwell) |
+| --- | --- | --- |
+| `test=gpu_route mlx=yes` | 8 groups, 1,998 assertions | 8 groups, 1,998 assertions |
+| View cost, gradient, matrix against the host (limit `1e-4`) | `3.20e-7`, `4.45e-6`, `3.09e-7` | passed, values not reported |
+| Committed angles, shifts, score | `2.29e-5°`, `2.38e-7` pixels, `0` | `1.53e-5°`, `2.38e-7` pixels, `0` |
+| PCG phantom under `mlx=auto` | GPU route, 42 assertions | GPU route, 42 assertions |
+| Largest PCG relative map L2 difference (limit `6e-6`) | `1.8964e-6` | `1.5717e-6` |
+| `test=lib_polar_matching` | 91 assertions | 91 assertions |
+
+The MLX-off build on the workstation passed the fast gate (15 of 15), `lib_reconstruction`, `rec3D_solve` and `rec3D_frac_update`, and its phantom took the CPU route (24 assertions, map difference `0`).
+
+A passing continuous-view suite prints two warnings, twice each, on either backend: 12 particles without a valid neighbourhood candidate and 1 particle without a temperature. Both are fixture cases counted on the host (every particle of the empty-cone case, and its zero-power particle), not a difference between the backends.
+
+The M5 Ultra passed the Metal mode the same day at `e58eae11` (two commits later; 2,082 assertions, view cost, gradient and matrix `2.83e-7`, `3.60e-6`, `3.14e-7`, committed angles and shifts `1.53e-5°` and `2.38e-7` pixels, PCG `1.6083e-6`) and printed the same two warnings with the same counts.
+
+The real-data follow-up above has not been run on CUDA, and the same binary has not been loaded on a node without a driver.
