@@ -153,6 +153,12 @@ records of every GPU run. The device is waited for (`mlx_synchronize`) after eac
 chunk of the screen: when every core of the host is busy, as it is while the team searches beside the device, the
 device's releases lag behind its evaluations and two chunks would be alive at once (measured: 660 MB idle,
 1,082 MB under thirty busy loops without the wait; 660 MB in both with it).
+Every chunk of a map in a submit holds the same number of pairs (the last takes the rest): the largest count,
+of at most four leading bits so that it recurs from tile to tile, whose chunks all fit (`chunks_fit`,
+`recurring_count`). MLX reuses a cached buffer only for an array within two pages of its size and allocates any
+other afresh, so chunks cut greedily to the bytes, each of another pair count, had their two largest arrays
+(about 140 MB each) allocated for almost every chunk. Measured on FlhB (2026-12-13, solve3D, three parts of ten
+threads): the screen's submits 335 s to 174 s a part and stage 5 344 s to 196 s, the run's records unchanged.
 
 A part logs `>>> COMPUTE ROUTE <route and reason>` and, on the GPU route, `>>> GPU BUDGET <share, tile, resident,
 cache cap>`. Its BENCH record (`BENCH/REFINE3D_BENCH_PART<n>.txt`) holds the route, the budget, the tile and the

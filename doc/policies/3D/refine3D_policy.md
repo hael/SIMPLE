@@ -647,8 +647,12 @@ dense (`process_particle_with_map`) and neighbourhood (`refine_best_neighbors`) 
   prior; the best candidate's shift is the particle's centre, drawn in so that the window stays in the disk
   (`window_about_centre`). Then the window map about that centre on the screen's band, the prior taken at
   the centre plus the copy's shift, and the refinement in a box of one window step, in the disk's search
-  object. A particle a search left wide keeps the whole disk on the screen's band (on streptavidin the
-  two steps for those cost iterations), as do the neighbourhood table and the 2D tables;
+  object. A particle a search left wide keeps the whole disk on the screen's band (the two steps for
+  those gained no time on streptavidin or beta-galactosidase), as do the neighbourhood table and the 2D
+  tables. Measured with solve3D at seed 1 on the M5, CPU route: FlhB's stages 1,618 s to 1,186 s (stage 5
+  870 s to 435 s) at the same corrected FSC shell (68, 3.48 A); streptavidin 385 s to 379 s (shell 50 to
+  49), beta-galactosidase 232 s to 225 s (shell 88 to 90). GPU route, FlhB: stage 5 383 s to 344 s, and
+  to 196 s with the screen's chunks cut at one count of pairs (`doc/policies/mlx_backend_policy.md`);
 - a disk particle is prepared under the box's mask (`ptcl_on_disk`,
   `prepimg4align`), the others under the stage's; the preparation records the
   choice per particle (`builder%note_obs_mask`) and the reconstruction
