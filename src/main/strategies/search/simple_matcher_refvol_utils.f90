@@ -241,6 +241,7 @@ contains
     !! follow-up pose_cont=yes), with the band limit of the iteration in their header (6.6).
     !! A device, when handed one, interpolates the polar model's sections.
     subroutine materialize_reprojection_model_from_volumes( params, build, cline, cleanup_pftc, device )
+        use simple_memory_monitor, only: mem_report
         class(parameters),                 intent(inout) :: params
         class(builder),                    intent(inout) :: build
         class(cmdline),                    intent(in)    :: cline
@@ -249,6 +250,7 @@ contains
         logical      :: l_cleanup
         type(string) :: refs_even, refs_odd
         call read_filter_reproject_refvols(params, build, cline, map_shift=.true., device=device)
+        call mem_report('reprojection.model.live')
         ! Replace the derived files only after their in-memory successors have been
         ! prepared successfully.
         call remove_ref_section_files

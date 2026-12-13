@@ -80,6 +80,8 @@ contains
 
     subroutine test_rec_gpu(key)
         use simple_compute_route,      only: compute_route
+        use simple_memory_monitor,     only: mem_monitor_is_enabled
+        use simple_gpu_traffic,        only: gpu_traffic
         use simple_rec_device,         only: rec_device
         use simple_rec_device_factory, only: make_rec_device
         use simple_reconstructor,      only: test_rec_device_operators
@@ -87,20 +89,67 @@ contains
         character(len=*), intent(in) :: key
         class(rec_device), allocatable :: device
         type(compute_route) :: route
+        type(gpu_traffic), target :: traffic
         call test_rec_cache()
-        call make_rec_device(key, OSMPL_PAD_FAC*FLEX_PHANTOM_BOX, device, route)
+        call make_rec_device(key, OSMPL_PAD_FAC*FLEX_PHANTOM_BOX, device, route, traffic)
         if( .not. allocated(device) )then
+            if( key == 'no' ) call assert_true(traffic%all_calls() == 0, 'CPU reconstruction made no GPU calls')
             write(*,'(A)') 'PCG GPU fixture: '//route%describe()
             call assert_false(route%refused(), 'the requested reconstruction GPU is available')
             if( key == 'auto' ) call test_gpu_phantom(key, 'CPU')
             return
         endif
+#ifdef MACOSX
+        if( mem_monitor_is_enabled() )then
+            call test_unified_memory_footprint(device, traffic)
+            deallocate(device)
+            call traffic%new()
+            call make_rec_device(key, OSMPL_PAD_FAC*FLEX_PHANTOM_BOX, device, route, traffic)
+            call assert_true(allocated(device), 'PCG device can be reopened after the footprint measurement')
+            if( .not. allocated(device) ) return
+        endif
+#endif
         call test_rec_device_operators(device)
         call test_manufactured_pcg(device)
         call device%kill()
+        call assert_true(traffic%peak_bytes() > 0, 'PCG device records its allocator peak before teardown')
         deallocate(device)
         call test_gpu_phantom(key, 'GPU')
     end subroutine
+
+#ifdef MACOSX
+    ! The host arrays are resident at both markers. The three copies between them belong to MLX.
+    subroutine test_unified_memory_footprint(device, traffic)
+        use, intrinsic :: iso_fortran_env, only: int64
+        use simple_rec_device,             only: rec_device
+        use simple_gpu_traffic,            only: gpu_traffic
+        use simple_memory_monitor,         only: mem_report, memory_sample
+        class(rec_device),         intent(inout) :: device
+        type(gpu_traffic), target, intent(inout) :: traffic
+        integer, parameter   :: N = 192
+        real,    allocatable :: volume(:,:,:), diagonal(:,:,:)
+        type(memory_sample) :: before, live
+        integer(int64)      :: planted, delta
+        logical             :: verified
+        allocate(volume(N,N,N), source=1.)
+        allocate(diagonal(N+1,2*N,2*N), source=1.)
+        planted = (2_int64*size(volume) + size(diagonal)) * (storage_size(1.) / 8)
+        call mem_report('pcg.plant.begin', boundary=.true., sample=before)
+        call device%load(volume, volume, diagonal, 0.)
+        call mem_report('pcg.plant.live', sample=live)
+        call device%kill()
+        call mem_report('pcg.plant.end', boundary=.true.)
+        write(*,'(A,I0,A,I0)') 'MLX planted bytes=', planted, ' allocator active bytes=', traffic%active_bytes()
+        call assert_true(traffic%active_bytes() >= planted, 'the allocator saw all three PCG buffers')
+        delta = live%footprint - before%footprint
+        verified = before%footprint >= 0 .and. live%footprint >= 0 .and. abs(delta - planted) <= planted/20
+        if( verified )then
+            write(*,'(A,I0)') 'MLX footprint inclusion verified, delta bytes=', delta
+        else
+            write(*,'(A,2(1X,I0))') 'MLX footprint inclusion unverified, before/live bytes=', before%footprint, live%footprint
+        endif
+    end subroutine
+#endif
 
     subroutine test_rec_cache()
         use, intrinsic :: iso_fortran_env, only: int64

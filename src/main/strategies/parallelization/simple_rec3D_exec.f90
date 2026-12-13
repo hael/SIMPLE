@@ -14,7 +14,7 @@ use simple_reconstructor,        only: reconstructor, pcg_solver_outcome, REC_OP
 use simple_matcher_ptcl_io,      only: prepimgbatch, ptcl_read_session, killimgbatch, &
     &ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, rec_state_half, rec_obs_arrays, &
     &read_rec_obs_batch
-use simple_matcher_3Drec,        only: write_rec3D_bench, count_inserted_poses
+use simple_matcher_3Drec,        only: rec_worker_bench, count_inserted_poses
 use simple_image,                only: image
 use simple_imgarr_utils,         only: alloc_imgarr, dealloc_imgarr
 use simple_refine3D_provenance,  only: begin_reference_set, preserve_reference_fsc, publish_reference_set, &
@@ -70,6 +70,7 @@ type :: rec_assemble_bench
     real(dp)                      :: rt_final_snapshot  = 0._dp !< a final's full-box raw snapshot write
     real(dp)                      :: rt_half_solve(2,2) = 0._dp !< (even/odd, kind): each half's own solve time
     type(nu_state_filter_timings) :: nu
+    integer(int64)                :: allocator_peak_bytes     = -1_int64
     integer(int64)                :: final_pair_scratch_bytes = 0_int64
     integer                       :: final_replay_pairs       = 0
     integer(int64)                :: raw_bytes                = 0_int64
@@ -317,23 +318,16 @@ contains
         logical                 :: l_weighted
         character(len=256)      :: provenance
         integer(int64)          :: wset_id(2)
-        integer                 :: state, eo, n_half, nimgs
-        integer(int64)          :: nposes
-        type(ptcl_read_counts)  :: reads0, reads
+        integer                 :: state, eo, n_half
+        type(rec_worker_bench)  :: bench
+        type(ptcl_read_counts)  :: reads0
         type(ptcl_read_session) :: rsess
         integer(timer_int_kind) :: t0, t_ph
-        real(timer_int_kind)    :: rt_init, rt_prep, rt_setup, rt_accum, rt_write
 
         if( L_BENCH_GLOB )then
             t0       = tic()
             reads0   = ptcl_read_counts_now()
-            rt_prep  = 0.
-            rt_setup = 0.
-            rt_accum = 0.
-            rt_write = 0.
         endif
-        nimgs  = 0
-        nposes = 0_int64
         call validate_rec_common(params, check_solver=.false.)
         provenance = rec_raw_provenance(params)
         if( size(selected_pinds) > 0 )then
@@ -349,7 +343,7 @@ contains
             if( size(wtab,1) /= size(selected_pinds) .or. size(wtab,2) /= params%nstates ) THROW_HARD('weight table shape; PCG worker')
         endif
         l_weighted = present(wset) .or. present(wtab)
-        if( L_BENCH_GLOB ) rt_init = toc(t0)
+        if( L_BENCH_GLOB ) bench%rt_init = toc(t0)
         do state = 1, params%nstates
             do eo = 0, 1
                 if( l_weighted )then
@@ -358,8 +352,9 @@ contains
                     call rec_state_half(build, state, eo, selected_pinds, half_pinds)
                 endif
                 n_half = size(half_pinds)
-                nimgs  = nimgs + n_half
-                nposes = nposes + count_inserted_poses(half_pinds, extra)
+                bench%largest_batch = max(bench%largest_batch, min(n_half, MAXIMGBATCHSZ))
+                bench%nimgs  = bench%nimgs + n_half
+                bench%nposes = bench%nposes + count_inserted_poses(half_pinds, extra)
                 call accumulate_worker_state_half(state, eo, half_pinds, provenance)
                 deallocate(half_pinds)
                 if( allocated(half_w) ) deallocate(half_w)
@@ -372,9 +367,10 @@ contains
         call rsess%kill
         if( size(selected_pinds) > 0 ) call killimgbatch(build)
         if( L_BENCH_GLOB )then
-            reads = ptcl_read_counts_since(reads0)
-            call write_rec3D_bench(params, size(selected_pinds), nimgs, &
-                &reads, rt_init, rt_prep, rt_setup, rt_accum, rt_write, toc(t0), nposes)
+            bench%reads  = ptcl_read_counts_since(reads0)
+            bench%nptcls = size(selected_pinds)
+            bench%rt_tot = toc(t0)
+            call bench%write(params)
         endif
 
     contains
@@ -414,16 +410,16 @@ contains
             type(string)        :: fname
             if( L_BENCH_GLOB ) t_ph = tic()
             call recop%new(params%box_crop, params%smpd_crop, REC_LAMBDA)
-            if( L_BENCH_GLOB ) rt_setup = rt_setup + toc(t_ph)
+            if( L_BENCH_GLOB ) bench%rt_setup = bench%rt_setup + toc(t_ph)
             fname = refine3D_rec_raw_accum_fname(state_here, params%part, params%numlen, &
                 &merge('odd ', 'even', eo_here == 1))
             if( size(pinds) > 0 )then
                 if( l_weighted )then
-                    call accumulate_rec_state_half(params, build, rsess, pinds, recop, rt_prep, half_w, &
-                        &extra=extra, rt_setup=rt_setup, rt_accum=rt_accum)
+                    call accumulate_rec_state_half(params, build, rsess, pinds, recop, bench%rt_prep, half_w, &
+                        &extra=extra, rt_setup=bench%rt_setup, rt_accum=bench%rt_accum)
                 else
-                    call accumulate_rec_state_half(params, build, rsess, pinds, recop, rt_prep, &
-                        &extra=extra, rt_setup=rt_setup, rt_accum=rt_accum)
+                    call accumulate_rec_state_half(params, build, rsess, pinds, recop, bench%rt_prep, &
+                        &extra=extra, rt_setup=bench%rt_setup, rt_accum=bench%rt_accum)
                 endif
             endif
             if( L_BENCH_GLOB ) t_ph = tic()
@@ -438,11 +434,11 @@ contains
                     &params%nparts, size(pinds), provenance_here)
             endif
             if( L_BENCH_GLOB )then
-                rt_write = rt_write + toc(t_ph)
+                bench%rt_write = bench%rt_write + toc(t_ph)
                 t_ph     = tic()
             endif
             call recop%kill
-            if( L_BENCH_GLOB ) rt_setup = rt_setup + toc(t_ph)
+            if( L_BENCH_GLOB ) bench%rt_setup = bench%rt_setup + toc(t_ph)
             call fname%kill
         end subroutine accumulate_worker_state_half
 
@@ -630,6 +626,8 @@ contains
     !! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
     !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
     subroutine rec3D_master_exec( params, build, cline, bench, deliver_display, nu_align_lps, refinement, trail_store )
+        use simple_memory_monitor,       only: mem_report, mem_monitor_is_enabled
+        use simple_gpu_traffic,          only: gpu_traffic
         use simple_rec_device_factory,   only: make_rec_device
         use simple_compute_route,        only: compute_route
         use simple_final_halfmaps,       only: final_measurement, build_final_mask, final_window_on_mask, fsc_curve_digest
@@ -652,6 +650,7 @@ contains
         logical,           allocatable :: state_written(:), state_carried(:), state_empty(:)
         character(len=:),  allocatable :: errmsg
         class(rec_device), allocatable :: device
+        type(gpu_traffic), target      :: rec_traffic
         type(compute_route) :: rec_route
         type(distributed_half_job), target :: even_job, odd_job
         ! prior_free_*: the pair without a prior on the reference's window; regularized_*: its ML replay;
@@ -753,7 +752,7 @@ contains
         ! The two independent OpenMP roots must share the process's thread budget.
         !$ rec_master_nthreads = min(rec_master_nthreads, omp_get_thread_limit())
 #endif
-        call make_rec_device(trim(params%mlx), OSMPL_PAD_FAC*params%box_crop, device, rec_route)
+        call make_rec_device(trim(params%mlx), OSMPL_PAD_FAC*params%box_crop, device, rec_route, rec_traffic)
         if( rec_route%refused() ) THROW_HARD(rec_route%why())
         write(logfhandle,'(A)') '>>> PCG COMPUTE ROUTE '//rec_route%describe()
         rec_half_nthreads = max(1, rec_master_nthreads / 2)
@@ -1124,9 +1123,11 @@ contains
                 nullify(nu_density_window)
                 if( l_base_support_constrained .or. (params%automsk == 'density' .and. l_state_support) ) &
                     &nu_density_window => state_support_msk
+                call mem_report('assembly.nu.begin', boundary=.true.)
                 call nonuniform_filter_state(params, state, prior_free_even, prior_free_odd, &
                     &regularized_even, regularized_odd, nu_aux_member(params), &
                     &res0143s(state), fname_vol, eonames, align_lps(state), timings=bt%nu, density_window=nu_density_window)
+                call mem_report('assembly.nu.end', boundary=.true.)
                 time_nu_filter = real(toc(t_state_phase),dp)
             endif
             ! A final keeps the last matching envelope for inspection at its refinement sampling.
@@ -1268,6 +1269,10 @@ contains
         !$ call omp_set_num_threads(params%nthr)
         if( L_BENCH_GLOB ) bt%rt_cleanup = toc(t_bench)
         if( allocated(device) ) call device%kill()
+        if( mem_monitor_is_enabled() ) write(logfhandle,'(A,I0,A,I0,A,I0)') &
+            &'>>> PCG ALLOCATOR PEAK iter=', params%which_iter, ' box=', params%box_crop, &
+            &' allocator_peak_bytes=', rec_traffic%peak_bytes()
+        bt%allocator_peak_bytes = rec_traffic%peak_bytes()
         bench = bt
 
     contains
@@ -2136,6 +2141,7 @@ contains
                     endif
                 else
                     call reduce_distributed_half_pair(even_job, odd_job)
+                    call mem_report('assembly.accumulators.live')
                     call close_distributed_half_job(even_job)
                     call close_distributed_half_job(odd_job)
                     if( solve_kind == 'base' .and. l_frozen_seed .and. .not. params%l_trail_rec ) &
@@ -2909,6 +2915,7 @@ contains
         write(fnr,'(a)')    'rec_assemble execution mode             : distributed'
         write(fnr,'(a,i0)') 'rec_assemble box_crop                   : ', params%box_crop
         write(fnr,'(a,i0)') 'rec_assemble nstates                    : ', params%nstates
+        write(fnr,'(a,i0)') 'rec_assemble GPU allocator peak (bytes) : ', bench%allocator_peak_bytes
         write(fnr,'(a,i0)') 'rec_assemble states solved              : ', bench%nstates_solved
         write(fnr,'(a,i0)') 'rec_assemble nparts                     : ', params%nparts
         write(fnr,'(a,i0)') 'rec_assemble master threads             : ', bench%nthr_master

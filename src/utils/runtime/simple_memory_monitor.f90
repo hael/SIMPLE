@@ -5,12 +5,17 @@ use simple_cmdline,              only: cmdline
 use simple_defs,                 only: STDLEN, logfhandle
 use simple_string,               only: string
 use simple_syslib,               only: get_current_rss_bytes, get_peak_rss_bytes, get_process_id, &
-    &memory_monitor_start_c, memory_monitor_report_c, memory_monitor_stop_c
+    &memory_monitor_start_c, memory_monitor_report_c, memory_monitor_stop_c, memory_sample
 implicit none
 private
 
 public :: mem_monitor_init, mem_monitor_finish, mem_monitor_is_enabled
-public :: mem_report
+public :: mem_report, memory_sample, run_all_memory_monitor_tests
+
+interface
+    module subroutine run_all_memory_monitor_tests()
+    end subroutine
+end interface
 
 integer, parameter :: DEFAULT_REPORT_INTERVAL_SECONDS = 30
 
@@ -19,7 +24,7 @@ integer,               save :: report_interval_seconds = DEFAULT_REPORT_INTERVAL
 integer,               save :: process_id              = 0
 integer,               save :: run_id                  = 0
 character(len=STDLEN), save :: program_label           = ''
-character(len=STDLEN), save :: telemetry_filename      = ''
+type(string),          save :: telemetry_path
 
 contains
 
@@ -58,25 +63,29 @@ contains
 
     !> Emit a named memory sample immediately. Automatic periodic reporting
     !! continues independently, so this is only needed for phase attribution.
-    subroutine mem_report( phase )
-        character(len=*), intent(in) :: phase
-        integer(c_int64_t) :: current_rss, peak_rss
-        integer(c_int)     :: rc
-        real(c_double)     :: elapsed
+    subroutine mem_report( phase, boundary, sample )
+        character(len=*),              intent(in)  :: phase
+        logical,             optional, intent(in)  :: boundary
+        type(memory_sample), optional, intent(out) :: sample
+        type(memory_sample) :: reading
+        integer(c_int)      :: reset, rc
+        if( present(sample) ) sample = memory_sample()
         if( .not. monitor_enabled ) return
-        rc = memory_monitor_report_c(trim(phase), int(len_trim(phase),c_int), &
-            &elapsed, current_rss, peak_rss)
-        if( rc == 0_c_int ) call log_sample(trim(phase), elapsed, current_rss, peak_rss)
+        reset = 0_c_int
+        if( present(boundary) ) reset = merge(1_c_int, 0_c_int, boundary)
+        rc = memory_monitor_report_c(trim(phase), int(len_trim(phase),c_int), reset, reading)
+        if( rc /= 0_c_int ) return
+        if( present(sample) ) sample = reading
+        call log_sample(trim(phase), reading%elapsed, reading%current_rss, reading%peak_rss)
     end subroutine mem_report
 
     !> Stop periodic sampling, emit the final sample, and close telemetry.
     subroutine mem_monitor_finish
-        integer(c_int64_t) :: current_rss, peak_rss
-        integer(c_int)     :: rc
-        real(c_double)     :: elapsed
+        type(memory_sample) :: reading
+        integer(c_int)      :: rc
         if( .not. monitor_enabled ) return
-        rc = memory_monitor_stop_c(elapsed, current_rss, peak_rss)
-        if( rc == 0_c_int ) call log_sample('finish', elapsed, current_rss, peak_rss)
+        rc = memory_monitor_stop_c(reading)
+        if( rc == 0_c_int ) call log_sample('finish', reading%elapsed, reading%current_rss, reading%peak_rss)
         monitor_enabled = .false.
     end subroutine mem_monitor_finish
 
@@ -85,10 +94,14 @@ contains
     end function mem_monitor_is_enabled
 
     subroutine start_monitor( label, interval_seconds )
+        use simple_syslib, only: simple_getcwd
+        use simple_fileio, only: filepath
         character(len=*), intent(in) :: label
         integer,          intent(in) :: interval_seconds
         integer(c_int64_t) :: current_rss, peak_rss
         integer(c_int)     :: rc
+        type(string)       :: cwd
+        character(len=64)  :: telemetry_filename
         current_rss = get_current_rss_bytes()
         peak_rss    = get_peak_rss_bytes()
         if( current_rss < 0_c_int64_t .or. peak_rss < 0_c_int64_t )then
@@ -104,16 +117,24 @@ contains
         endif
         report_interval_seconds = interval_seconds
         write(telemetry_filename,'(A,I0,A)') 'memory_usage_', process_id, '.csv'
-        rc = memory_monitor_start_c(trim(telemetry_filename), int(len_trim(telemetry_filename),c_int), &
-            &trim(program_label), int(len_trim(program_label),c_int), int(report_interval_seconds,c_int), &
-            &int(run_id,c_int))
+        do
+            rc = memory_monitor_start_c(trim(telemetry_filename), int(len_trim(telemetry_filename),c_int), &
+                &trim(program_label), int(len_trim(program_label),c_int), int(report_interval_seconds,c_int), &
+                &int(run_id,c_int))
+            if( rc /= -6_c_int ) exit
+            ! A reused PID can encounter telemetry from a different schema.
+            run_id = run_id + 1
+            write(telemetry_filename,'(A,I0,A,I0,A)') 'memory_usage_', process_id, '_', run_id, '.csv'
+        enddo
         if( rc /= 0_c_int )then
             write(logfhandle,'(A,A,A,I0)') '>>> WARNING: could not start memory telemetry file ', &
                 &trim(telemetry_filename), '; status=', rc
             return
         endif
+        call simple_getcwd(cwd)
+        telemetry_path = filepath(cwd, trim(telemetry_filename))
         monitor_enabled = .true.
-        write(logfhandle,'(A,A,A,I0,A)') '>>> MEMORY telemetry file: ', trim(telemetry_filename), &
+        write(logfhandle,'(A,A,A,I0,A)') '>>> MEMORY telemetry file: ', telemetry_path%to_char(), &
             &' (interval=', report_interval_seconds, ' seconds)'
         call mem_report('start')
     end subroutine start_monitor

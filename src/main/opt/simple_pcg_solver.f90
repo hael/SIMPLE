@@ -151,6 +151,7 @@ contains
 
     !> The scalar recurrence, stopping tests and diagnostics for host and device workspaces.
     subroutine pcg_iterate(work, options, outcome)
+        use simple_memory_monitor, only: mem_report
         class(pcg_workspace),     intent(inout) :: work
         type(pcg_solver_options), intent(in)    :: options
         type(pcg_solver_outcome), intent(out)   :: outcome
@@ -231,6 +232,7 @@ contains
             do iter = 1, options%maxits
                 if( options%record_history ) t_it = clock_count()
                 pHp = work%curvature()
+                if( iter == 1 ) call mem_report('pcg.vectors.live')
                 if( .not. ieee_is_finite(pHp) .or. pHp <= 0.0_dp )then
                     outcome%failure_curvature = pHp
                     outcome%failure_iteration = iter

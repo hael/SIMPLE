@@ -1654,7 +1654,7 @@ contains
         use simple_estimate_ssnr,         only: get_resolution
         use simple_math_ft,               only: get_resarr
         use simple_fileio,                only: file2rarr
-        use simple_syslib,                only: simple_list_files, get_current_rss_bytes
+        use simple_syslib,                only: simple_list_files, get_current_rss_bytes, begin_rss_benchmark, end_rss_benchmark
         use simple_rnd,                   only: rnd_key, rnd_scope, RND_PROG_FSC, RND_PASS_DIAG
         use simple_bench_io,              only: BENCH_DIR
         use simple_defs_solve3D,          only: FINAL_FSC_SUFFIX
@@ -1849,7 +1849,7 @@ contains
         endif
         call gate%report('final_load1_before', load1())
         rss_before = get_current_rss_bytes()
-        call reset_peak_rss
+        call begin_rss_benchmark()
         ! the final's log goes to a file first: its B-factor is read from it
         saved_log = logfhandle
         call fopen(funit, string(FINAL_LOG), status='replace', action='write')
@@ -1857,13 +1857,13 @@ contains
         t0 = tic()
         call calc_final_rec(params, spproj, projfile, stage, xrec, .true., LP_SNAPSHOT, particle_final=.true.)
         rt_final = toc(t0)
-        rss_peak = vm_hwm_bytes()
+        rss_peak = end_rss_benchmark()
         call fclose(funit)
         logfhandle = saved_log
         call echo_final_log(l_bfac, bfac)
         call gate%report('final_wall_s',          real(rt_final))
         call gate%report('final_rss_before_GiB',  real(rss_before)/1024.**3)
-        call gate%report('final_peak_rss_GiB',    real(rss_peak)/1024.**3)
+        call gate%report('final_peak_rss_GiB',    merge(real(rss_peak)/1024.**3, -1., rss_peak >= 0_int64))
         call gate%report('final_active_particles', real(count(spproj%os_ptcl3D%get_all_asint('state') > 0)))
         ! the worker records count read requests (batches) and bytes; an image is box*box float32 voxels
         call read_bench_records(nrecords, nrequests, nbytes, ninserted, rt_assembly)
@@ -2314,33 +2314,6 @@ contains
             read(line(index(line, ':')+1:), *, iostat=ios) field_int
             if( ios /= 0 ) field_int = 0_int64
         end function field_int
-
-        ! The process peak RSS of the final alone: Linux resets VmHWM on writing 5 to clear_refs. The library's
-        ! get_peak_rss_bytes (getrusage) never resets, and the bench must build on the base's library.
-        subroutine reset_peak_rss
-            integer :: unit, ios
-            open(newunit=unit, file='/proc/self/clear_refs', action='write', iostat=ios)
-            if( ios /= 0 ) return
-            write(unit, '(a)', iostat=ios) '5'
-            close(unit)
-        end subroutine reset_peak_rss
-
-        integer(int64) function vm_hwm_bytes()
-            character(len=256) :: line
-            integer(int64)     :: kb
-            integer            :: unit, ios
-            vm_hwm_bytes = 0_int64
-            open(newunit=unit, file='/proc/self/status', action='read', iostat=ios)
-            if( ios /= 0 ) return
-            do
-                read(unit, '(a)', iostat=ios) line
-                if( ios /= 0 ) exit
-                if( index(line, 'VmHWM:') /= 1 ) cycle
-                read(line(7:), *, iostat=ios) kb
-                if( ios == 0 ) vm_hwm_bytes = kb * 1024_int64
-            enddo
-            close(unit)
-        end function vm_hwm_bytes
 
         real function load1()
             integer :: unit, ios

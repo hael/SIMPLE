@@ -678,6 +678,7 @@ contains
 
     !> distributed execution: the job controller and the queue-system environment
     subroutine suites_parallel( s, n )
+        use simple_memory_monitor, only: run_all_memory_monitor_tests
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
         call add_suite(s, n, 'qsys control',     run_all_qsys_ctrl_tests)
@@ -685,6 +686,7 @@ contains
         call add_suite(s, n, 'test tools',       run_all_test_tools_tests)
         call add_suite(s, n, 'compute route',    run_all_compute_route_tests)
         call add_suite(s, n, 'GPU traffic',      run_all_gpu_traffic_tests)
+        call add_suite(s, n, 'memory capture',   run_all_memory_monitor_tests)
     end subroutine suites_parallel
 
     !> heterogeneity analysis (flex_pca): latent model, state weights, deconvolution,

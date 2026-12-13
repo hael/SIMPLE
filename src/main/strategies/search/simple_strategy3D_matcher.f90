@@ -434,6 +434,8 @@ contains
             write(fnr,'(a,i0)') 'match3D process pid                 : ', p_ptr%pid
             write(fnr,'(a,i0)') 'match3D nparts                      : ', p_ptr%nparts
             write(fnr,'(a,i0)') 'match3D worker threads              : ', p_ptr%nthr
+            write(fnr,'(a,i0)') 'match3D batches                     : ', nbatches
+            write(fnr,'(a,i0)') 'match3D largest batch (particles)   : ', batchsz_max
             write(fnr,'(a,i0)') 'match3D box                         : ', p_ptr%box
             write(fnr,'(a,i0)') 'match3D box_crop                    : ', p_ptr%box_crop
             write(fnr,'(a,i0)') 'match3D maxits_rec                  : ', p_ptr%maxits_rec
@@ -449,6 +451,7 @@ contains
             write(fnr,'(a,a)') 'match3D compute route               : ', route%describe()
             if( route%on_gpu() )then
                 write(fnr,'(a,a)') 'match3D GPU budget                  : ', gpu_share%describe()
+                write(fnr,'(a,i0)') 'match3D GPU share (bytes)           : ', gpu_share%share_bytes()
                 ! what the memory rule reads: the peak less the resident references against the tile
                 write(fnr,'(a,i0)') 'match3D GPU tile (bytes)            : ', gpu_share%tile_bytes()
                 write(fnr,'(a,i0)') 'match3D GPU resident (bytes)        : ', gpu_resident

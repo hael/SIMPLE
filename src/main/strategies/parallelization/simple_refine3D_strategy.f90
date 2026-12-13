@@ -1857,6 +1857,7 @@ contains
     end subroutine ensure_canonical_sigma2
 
     subroutine distr_execute_iteration(self, params, build, cline, converged)
+        use simple_memory_monitor,          only: mem_report, mem_monitor_is_enabled
         use simple_eul_prob_tab_utils,      only: merge_prob_readouts, prob_insert_cone, insert_cone_from_fsc, prob_readout
         !$ use omp_lib,                     only: omp_get_max_threads, omp_set_num_threads
         use simple_matcher_smpl_and_lplims, only: sample_ptcls4iter3D, master_draws_sample3D, sample_ptcls4prob3D
@@ -1897,8 +1898,10 @@ contains
             write(logfhandle,601) '>>> LAMBDA, MAP CONNECTIVITY ANNEALING        ', params%lambda
         endif
         if( L_BENCH_GLOB ) self%bench%t_model = tic()
+        if( mem_monitor_is_enabled() ) call mem_report('iter.'//int2str(iter)//'.reprojection.begin', boundary=.true.)
         call materialize_reprojection_model_master(self, params, cline, build)
         if( L_BENCH_GLOB ) self%bench%rt_model = toc(self%bench%t_model)
+        call mem_report('reprojection.end.sample.begin', boundary=.true.)
         ! the iteration's sample
         if( L_BENCH_GLOB )then
             self%bench%rt_init = toc(self%bench%t_init)
@@ -1928,6 +1931,7 @@ contains
             ! the particle field the workers read, as the model left it
             call build%spproj%write_segment_inside(params%oritype)
         endif
+        call mem_report('sample.end', boundary=.true.)
         if( L_BENCH_GLOB )then
             self%bench%rt_prob = toc(self%bench%t_prob)
             self%bench%t_sched = tic()
@@ -1948,7 +1952,9 @@ contains
         endif
         if( sigma_update_enabled(params) )then
             if( L_BENCH_GLOB ) self%bench%t_sigma_prep = tic()
+            call mem_report('sigma.prepare.begin', boundary=.true.)
             call prepare_canonical_sigma_update(params, build)
+            call mem_report('sigma.prepare.end', boundary=.true.)
             if( L_BENCH_GLOB ) self%bench%rt_sigma_prep = toc(self%bench%t_sigma_prep)
         endif
         ! schedule distributed jobs; with the continuous pass (pose_cont=yes) one reconstruction per
@@ -1957,7 +1963,9 @@ contains
         l_followup     = continuous_pass_follows(params)
         job_descr_pass = self%job_descr
         if( l_followup ) call job_descr_pass%set('volrec', 'no')
+        call mem_report('wait.begin', boundary=.true.)
         call self%qenv%gen_scripts_and_schedule_jobs( job_descr_pass, algnfbody=string(ALGN_FBODY), array=L_USE_SLURM_ARR, extra_params=params)
+        call mem_report('wait.end.merge.begin', boundary=.true.)
         ! the parts' readouts of the probabilistic assignment, merged in part order and reported as the owner's
         if( params%l_prob_align_mode )then
             call merge_prob_readouts(params%nparts, params%numlen, params%prob_beta, merged=readout)
@@ -1979,8 +1987,10 @@ contains
             call job_descr_pass%set('refine',    'cont')
             call job_descr_pass%set('pose_cont', 'yes')
             call job_descr_pass%set('shift_sigma', '0')
+            call mem_report('followup.wait.begin', boundary=.true.)
             call self%qenv%gen_scripts_and_schedule_jobs( job_descr_pass, algnfbody=string(ALGN_FBODY), &
                 &array=L_USE_SLURM_ARR, extra_params=params)
+            call mem_report('followup.wait.end.merge.begin', boundary=.true.)
             call build%spproj%merge_algndocs(params%nptcls, params%nparts, params%oritype, ALGN_FBODY, write=.false.)
         endif
         call write_iteration_states(params, build)
@@ -1991,6 +2001,7 @@ contains
                 call build%spproj_field%write_projdir_heatmap(state, params%nspace, refine3D_oris_heatmap_fname(state))
             enddo
         endif
+        call mem_report('merge.end', boundary=.true.)
         ! assemble volumes, postprocess, automask
         if( L_BENCH_GLOB )then
             self%bench%rt_sched   = toc(self%bench%t_sched)
@@ -2003,7 +2014,9 @@ contains
                 case DEFAULT
                     ! one wall-clock line per iteration for the master-side reconstruction phase
                     t_recphase = tic()
+                    call mem_report('assembly.begin', boundary=.true.)
                     call assemble_refine3D_rec(cline, params, build, write=.false., trail_store=self%trail_store)
+                    call mem_report('assembly.end', boundary=.true.)
                     call report_rec_master_phase(params, t_recphase, rec3D_master_nthr(params, self%nthr_master))
                     if( trim(params%volrec).eq.'yes' )then
                         ! rename & add volumes to project & update job_descr
@@ -2106,7 +2119,9 @@ contains
                 nthr_glob_here = nthr_glob
                 nthr_commit    = nthr_here
                 if( self%cline_commit_sigma2%defined('nthr') ) nthr_commit = self%cline_commit_sigma2%get_iarg('nthr')
+                call mem_report('sigma.commit.begin', boundary=.true.)
                 call commit_sigma2_exec(params, build, params%which_iter, nthr_commit)
+                call mem_report('sigma.commit.end', boundary=.true.)
                 !$ call omp_set_num_threads(nthr_here)
                 nthr_glob = nthr_glob_here
                 if( L_BENCH_GLOB ) self%bench%rt_sigma = toc(self%bench%t_sigma)

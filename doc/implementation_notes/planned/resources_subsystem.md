@@ -1,8 +1,8 @@
 # One resources subsystem: what the node has, what a step needs, and the plan made from them
 
-Status, 2026-12-13: planned; revised the same day on review (measurement before gates, decisions 14–19). No frozen
-base (ruled 2026-12-13: "We cannot freeze. The code is changing too much for that"): the plan follows master's
-head; decision 14 says how its measurements stay valid. Supersedes: none; section B of the
+Phase 0 is in progress as of 2026-12-13. The capture is implemented. The M5 and Dell qualification runs are pending.
+The review added decisions 14–19. The plan follows master's head under the 2026-12-13 ruling, "We cannot
+freeze. The code is changing too much for that." Decision 14 defines when to repeat a measurement block. Section B of the
 [thread budget proposal](thread_budget_and_safety.md) moves here for `refine3D` and `solve3D`. Depends on: the
 [mixed-lanes plan](mixed_cpu_gpu_parts.md)'s Phase 2 for the team sizes (validated: no; decision 9 says what runs
 without it). The mixed-lanes plan depends on this one from its Phase 1.
@@ -20,10 +20,9 @@ route of `refine3D` already gains 19–30 % per dense iteration; using the node 
 ([mixed lanes](mixed_cpu_gpu_parts.md)), needs one owner that knows the node, estimates each iteration's memory and
 decides the layout while the run goes, since memory changes with the iterations (band, references, box, sample).
 
-What SIMPLE cannot measure today, found on review: on macOS the node's memory in use reads -1
-(`simple_node_mem_in_use_bytes`); nothing in `src/main` calls the memory monitor's named sample (`mem_report`), so a
-master's allocation made and released between two 30 s samples leaves no trace beside the lifetime high-water mark;
-the PCG device (`make_rec_device`) reports no device memory. The plan builds that measurement first (Phase 0).
+At the start of Phase 0, `simple_node_mem_in_use_bytes` returned -1 on macOS. The master had no named samples,
+so an allocation made and released between two 30 s samples appeared only in the lifetime high-water mark.
+The PCG device reported no allocator memory. Phase 0 adds the readings needed to attribute these costs.
 
 ## 2. Contract
 
@@ -132,9 +131,11 @@ the PCG device (`make_rec_device`) reports no device memory. The plan builds tha
     - the master marks each phase of decision 4 with `mem_report` at its start and end, and inside it while its large
       objects are live (after the PCG working set and the accumulators are allocated, before they are released),
       also in the final reconstruction at the native box;
-    - on Linux each marker also reads and resets the process's high-water mark (`/proc/self/clear_refs`), so a phase
-      gets its own high-water mark; on macOS the marker reads the footprint and its peak (`task_info`,
-      `TASK_VM_INFO`), and Phase 0 establishes whether that peak can be reset and whether it includes MLX's buffers;
+    - monitor startup opens the first interval. A boundary reports the interval that just ended and starts
+      the next one. Live and periodic samples observe the open interval. On Linux the monitor preserves the
+      lifetime RSS peak across `clear_refs` resets and accounts for a benchmark interval spanning phase
+      boundaries. On macOS it reads the footprint and records its lifetime and resettable interval peaks
+      when available. Phase 0 checks footprint inclusion of MLX buffers and interval reset on each Metal host;
     - `make_rec_device` takes the pass's `gpu_traffic`, so the PCG device records MLX's peak like the matcher's;
     - the capture is tested before it is used: a planted allocation of known size, made and released between two
       periodic samples inside a marked phase, must appear in that phase's record, by the kind of value the record
@@ -243,9 +244,9 @@ The M5 runs every phase; the dell runs Phase 0's Linux capture tests, Phase 2's 
   nthr=10 mlx=yes`) and one final reconstruction at the native box, traced from the settings the master used (part
   count, threads, route key, buffer budget, GPU share, batch, tile) to each worker's effective values, its actual
   route and its observed memory with the kind of each value.
-  Exit: the planted allocations seen or the kind marked unverified, per platform; whether the M5's footprint
-  includes MLX's buffers and whether its peak resets; the trace table for the iteration and the final
-  reconstruction; legacy identity.
+  Exit requires a verdict for each planted allocation and platform, a trace table for the iteration and final
+  reconstruction, and legacy identity. The M2 establishes that the footprint includes MLX buffers and the
+  interval peak resets. The M5 run checks those results on the target machine.
 - **Phase 1, baseline.** One block: the identity cases of section 6; per iteration each part's and each master
   phase's memory; one export-gate `solve3D` at `nparts=3 nthr=10 mlx=yes`; on bgal, PCG accumulation wall at 4, 8,
   16 and 30 master threads; if the mixed-lanes plan's Phase 2 has not run on this build, its decision 7 sweep on
@@ -288,7 +289,12 @@ The M5 runs every phase; the dell runs Phase 0's Linux capture tests, Phase 2's 
 | `src/main/volume/simple_rec_device_factory.f90`, `simple_rec_device.f90` | the PCG device records MLX's peak in `gpu_traffic` | 0 |
 | `src/main/strategies/parallelization/simple_refine3D_strategy.f90`, `simple_rec3D_exec.f90` | markers (0); size functions of the reprojection model and PCG (3); the planned path: admission, allocation records, job descriptions, the master's threads and cores (5) | 0, 3, 5 |
 | `src/main/refine3D/simple_final_rec.f90` | markers at the native box (0); the master's allocation for the final child (5) | 0, 5 |
-| the planted-allocation tests' module and tester, in `src/main/resources/` or `src/utils/runtime/` | the capture's tests (new) | 0 |
+| `src/main/volume/mlx/simple_rec_device_mlx.f90`, `src/main/strategies/parallelization/simple_rec3D_service_tester.f90` | read the PCG allocator peak on the concrete MLX device and test the factory's traffic | 0 |
+| `src/main/opt/simple_pcg_solver.f90`, `src/main/strategies/search/simple_matcher_refvol_utils.f90` | sample the live PCG vectors and reprojection model before teardown | 0 |
+| `src/main/strategies/search/simple_strategy3D_matcher.f90`, `simple_matcher_3Drec.f90` | record the effective batch, GPU share and reconstruction worker statistics for the trace | 0 |
+| `scripts/memory/compare_resource_identity.py` | compare the packed particle rows and final half-maps across two controls and a candidate | 0–6 |
+| `src/utils/runtime/simple_memory_monitor_tester.f90` | planted allocations, interval and lifetime peaks, node and cgroup readings | 0 |
+| `src/main/commanders/test/simple_commanders_test_highlevel_cont.f90` | final benchmark uses the process-wide RSS counter owner | 0 |
 | `src/main/resources/resources.inf`, `src/main/resources/CLAUDE.md`, `.github/skills/simple-main-resources/SKILL.md` | the folder and its guide (new) | 2 |
 | `src/main/resources/simple_node.f90`, `simple_node_tester.f90` | `node` and `allowance` (new) | 2 |
 | `src/main/resources/simple_resource_demand.f90`, `simple_refine3D_demand.f90`, `simple_refine3D_demand_tester.f90` | demands and the refine3D estimators (new) | 3 |
@@ -312,4 +318,113 @@ The M5 runs every phase; the dell runs Phase 0's Linux capture tests, Phase 2's 
 
 ## Progress
 
-(one entry per phase, written by the run, with its block's SIMPLE and mlx-fortran commits)
+### Phase 0 · capture implemented, target measurements pending
+
+The M2 Ultra development build used SIMPLE `8de9383d68f20e023886a09e783f43f3df1edc88` with the capture
+changes and mlx-fortran `f0c2ac227fdaf72b4ca0f1fa13e2dff04c67b04c`. The CPU-only hans-box build used the
+six capture and unit-test files over `8327fdef7df2794ec1ed81604f09407c8706d82b`. These are development
+measurements. The M5 control and candidate and the Dell qualification each need their own recorded build.
+
+| M2 test | Known allocation | Observed increase |
+| --- | ---: | ---: |
+| Touched anonymous pages, released before the closing marker | 268,435,456 B | Live footprint and closing interval peak both rose 268,583,128 B. The next interval returned to baseline. |
+| Node memory in use during the same allocation | 268,435,456 B | 272,203,776 B (1.40% above the plant). Available headroom fell by the same amount. |
+| Three MLX buffers with the host inputs already resident | 170,459,136 B | Active allocator bytes were 170,459,136. Footprint rose 170,557,584 B (0.058% above the plant). |
+
+The M2 answers both Metal capture questions. The footprint includes the planted MLX buffers, and the
+interval footprint peak resets to baseline after release. The M5 run will check these properties on that machine.
+
+The M2 passed the revised capture test (15 checks), the PCG GPU route (45 checks), `unit_parallel` (299 checks),
+`forked_process` (40 checks), the `solve3D_addon` integration and the 15-entry fast gate. The CPU comparison
+reported a missing allocator peak. The GPU reconstruction at box 64 reported a 163,381,780 B allocator peak.
+The revised tests verify lifetime RSS and macOS lifetime footprint after release and reset. The PCG test
+reports the MLX footprint comparison directly. On george-box (RTX PRO 5000 Blackwell) the Linux capture
+passed 17 checks, including resets inside overlapping benchmark and monitor intervals. CUDA PCG passed all
+43 checks. Two box-64 runs reported allocator peaks of 170,934,296 B and 163,381,792 B.
+
+On hans-box the 268,435,456 B plant raised live RSS and the closing interval RSS high-water mark by
+268,996,608 B. Node memory in use rose 270,196,736 B (0.66% above the plant). The next interval excluded the
+released pages. The dedicated test passed all 10 checks, `unit_parallel` passed and all 15 fast suites passed. The machine
+reported `no_v2`. Five separate filesystem fixtures exercised a finite parent, a tighter child, an over-limit
+parent, an unlimited tree and unreadable usage. Live finite cgroup headroom still needs qualification.
+
+A scratch copy of an M2 bgal project exercised the worker trace with `nparts=3 nthr=10 mlx=yes`, a 5% sample,
+200 directions and a 12 Å low-pass. Each matcher took the GPU route, received a 53,429,392,725 B device share
+and used a 1,073,741,824 B tile. The raw workers use the host accumulation implementation. The box-256 master reported
+a PCG allocator peak of 9,826,207,752 B in both the dense iteration and the standalone native reconstruction.
+The end-to-end add-on test separately exercised the `solve3D` final entry point. The M5 replay uses its saved
+last-stage sampling and search settings.
+
+| Part | Matcher batch | Buffer budget (B) | Matcher allocator peak (B) | Worker lifetime RSS (B) | Standalone native worker batch | Native worker lifetime RSS (B) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 67 | 25,479,532,800 | 352,111,756 | 1,606,172,672 | 35 | 1,463,517,184 |
+| 2 | 76 | 25,471,515,904 | 365,141,016 | 1,605,156,864 | 38 | 1,467,990,016 |
+| 3 | 71 | 25,475,911,424 | 363,600,936 | 1,611,612,160 | 38 | 1,496,875,008 |
+
+Each boundary row's interval peak covers the time **since the preceding boundary** in the same process and run.
+Use the largest of the constituent intervals for an enclosing phase such as assembly with NU. A live or periodic
+row leaves the interval running. Use the worker's finish row for lifetime RSS, the master's sampled maximum for
+node memory, and the `PCG ALLOCATOR PEAK` line or BENCH allocator field for device memory. Missing byte counts
+are `-1`. In the cgroup column, `-1` also represents the absence of a finite restriction. Consult `cgroup_kind`
+to distinguish `unlimited`, `no_v2`, `not_applicable` and a failed reading (`missing`). Raw available headroom
+in Phase 0 is the minimum of available node memory and visible finite cgroup headrooms. Reserves and the
+master's resident credit belong to the later allowance.
+
+#### Runs for the maintainer
+
+1. **M5 controls first.** Record the SIMPLE and mlx-fortran commits, Release build settings, machine and load.
+   On the unmodified build, use the bgal and strep inputs in `~/data/README.md` and their saved `solve3D`
+   commands. The earlier M5 run kept its real-data runs under `~/agent_runs/mlx_backend_d/scratch/keep/real/`.
+   Run each recipe twice from fresh identical inputs, in separate directories, with `SIMPLE_SEED=1`,
+   `nparts=3 nthr=10 mlx=yes memreport=yes`. Keep the final result project and its `rec_final_state01_{even,odd}.mrc` siblings.
+2. **Build the candidate and qualify the sensors on each idle host.** Apply the capture patch on the same
+   SIMPLE revision as the controls. Use the same Release build recipe on the M5 and a CPU build on the Dell.
+   From the checkout root, with tests installed, run the following in Bash. Each host writes a fresh results
+   directory and preserves its CSVs and logs.
+
+   ```bash
+   source build/add2.bashrc
+   capture_dir=$(mktemp -d "$PWD/phase0-capture.XXXXXXXX")
+   cd "$capture_dir"
+   set -o pipefail
+   simple_test_exec test=unit_parallel suite=memory_capture memreport=yes nthr=1 | tee host.log
+   ```
+
+   On the **M5**, also run `simple_test_exec test=gpu_route suite=pcg_reconstruction mlx=yes memreport=yes nthr=4 | tee gpu.log`.
+   Keep the logged MLX footprint inclusion verdict, plant size and the two `pcg.plant.begin` and `pcg.plant.live`
+   footprint rows. On the **Dell**, run the host test in a cgroup v2 scope with a finite memory limit if available
+   (for example `systemd-run --user --scope -p MemoryMax=2G "$SIMPLE_PATH/bin/simple_test_exec" test=unit_parallel suite=memory_capture memreport=yes nthr=1 | tee cgroup.log`).
+   Qualifying a finite limit needs a `finite` row and the observed headroom change. `no_v2`, `unlimited` and
+   `missing` leave that measurement open.
+3. **M5 trace and identity.** Replay the input to bgal's last dense stage with the saved stage settings and
+   `prg=refine3D maxits=1 nparts=3 nthr=10 mlx=yes memreport=yes`. Run each full seed-1 candidate with the
+   controls' recipe and telemetry enabled. Capture the native-box final from the full bgal candidate. Keep the
+   invocation, master and part logs, `memory_usage_*.csv`, `BENCH/` and any retained worker scripts from both the
+   replay and the final. Join the matcher records to CSVs by PID and to the launch by iteration and part.
+   For each dataset run the following from the candidate checkout with the three result project paths.
+
+   ```bash
+   python3 scripts/memory/compare_resource_identity.py "$control1" "$control2" "$candidate"
+   ```
+
+Return the two identity tables and the trace and sensor files. The M5 and Dell results, the real-data trace
+table and the legacy identity verdict are the outstanding Phase 0 gates before baseline collection.
+
+### Estimate checks from existing records
+
+The M2's three dense workers had host buffer budgets totalling 76,426,960,128 B and GPU shares totalling
+160,288,178,175 B. The combined 236.72 GB exceeds the machine's 206.16 GB of unified memory by 30.56 GB
+(14.8%), before accounting for the master. The workers' individual lifetime RSS peaks were 1.61 GB and their
+allocator peaks were 0.35–0.37 GB. These peaks can overlap on Metal. Phase 1 should compare estimates with the
+corresponding measured allocations and count shared memory once.
+
+| Existing estimate | Comparison with measured bytes | Finding |
+| --- | --- | --- |
+| Host particle slab at box 256, four bytes per pixel | For 67, 76 and 71 particles the predictions were 17,563,648, 19,922,944 and 18,612,224 B. All three matched the filled buffer and the particle bytes requested. | Exact for the slab payload in these workers. The host matcher context and reconstruction need their own terms. |
+| PCG device allowance, 128 B per padded voxel | At native box 64 the 256 MiB allowance covered 155.8 MiB on Metal and 155.8–163.0 MiB on Blackwell CUDA. At native box 256 the 16 GiB allowance covered 9.15 GiB on Metal. | The allocator used 57–64% of the allowance in these cases. This checks device memory only. |
+| Published Python `solve3D` host model | The archived M2 bgal `25_solve3D` run had 5,513 project rows, 4,274 searched, `nsample=10000`, box 256, 1.275 Å/pixel, a 180 Å mask, one state, four parts and six worker threads. Even using all 5,513 rows the raw fit gave 7.95 GiB and the recommendation 10 GiB. The archived master peak plus the largest four distinct worker-PID peaks was **at least 17.58 GiB**. | The recommendation underestimates its own process-tree target on this run. The box, mask and particle count exceed the model's calibration range. The individual peaks can occur at different times. |
+
+The archived host comparison uses the maximum master RSS in `BENCH/REFINE3D_STRATEGY_BENCH.txt` and the
+maximum RSS per worker PID across both the matcher and reconstruction BENCH files, then takes the largest four.
+These archived comparisons establish scope and identify a shortfall. They do not establish a safety
+factor or a total host requirement for the planned allocator.

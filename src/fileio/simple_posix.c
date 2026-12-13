@@ -873,10 +873,14 @@ int get_sysinfo(long* HWMusage, long*totalram, long* sharedram, long* bufferram,
         return 0;
 }
 
+#if defined(__linux__)
+/* clear_refs resets the Linux RSS peak for every reader in this process. */
+static int64_t rss_peak_before_reset;
+#endif
+
 /* Peak resident set size for the current process, normalized to bytes.
- * Linux reports ru_maxrss in KiB while macOS reports bytes.  The kernel
- * maintains this high-water mark, so callers only need to query it once at
- * the end of a profiled region. */
+ * Linux reports ru_maxrss in KiB while macOS reports bytes. Include peaks
+ * saved before any Linux interval reset. */
 int64_t simple_peak_rss_bytes(void)
 {
 #ifdef _WIN32
@@ -886,6 +890,10 @@ int64_t simple_peak_rss_bytes(void)
     if (getrusage(RUSAGE_SELF, &usage) != 0) return -1;
 #ifdef __APPLE__
     return (int64_t)usage.ru_maxrss;
+#elif defined(__linux__)
+    int64_t peak = (int64_t)usage.ru_maxrss * 1024;
+    int64_t earlier = __atomic_load_n(&rss_peak_before_reset, __ATOMIC_RELAXED);
+    return peak > earlier ? peak : earlier;
 #else
     return (int64_t)usage.ru_maxrss * 1024;
 #endif
@@ -923,11 +931,20 @@ int64_t simple_current_rss_bytes(void)
 #endif
 }
 
-/* Memory in use on the node, MemTotal minus MemAvailable, in bytes; -1 where
- * /proc/meminfo does not exist.  Benchmarks report it beside the process RSS. */
+/* Host memory in use, excluding reclaimable file pages. */
 int64_t simple_node_mem_in_use_bytes(void)
 {
-#if defined(__linux__)
+#if defined(__APPLE__)
+    vm_statistics64_data_t vm;
+    mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
+    mach_port_t host = mach_host_self();
+    kern_return_t rc = host_statistics64(host, HOST_VM_INFO64, (host_info64_t)&vm, &count);
+    mach_port_deallocate(mach_task_self(), host);
+    if (rc != KERN_SUCCESS || count < HOST_VM_INFO64_REV1_COUNT) return -1;
+    int64_t pages = (int64_t)vm.wire_count + vm.compressor_page_count +
+                    vm.internal_page_count - vm.purgeable_count;
+    return pages * (int64_t)vm_kernel_page_size;
+#elif defined(__linux__)
     FILE *stream;
     char line[256];
     long long kib, total_kib = -1, avail_kib = -1;
@@ -1474,10 +1491,146 @@ long long simple_fs_avail_bytes(char *path, int *len)
 #endif
 }
 
+#ifdef __linux__
+/* Map the unified hierarchy path into this process's mount namespace. */
+static void unescape_mount_path(char *path)
+{
+    char *out = path;
+    while (*path) {
+        if (*path == '\\' && path[1] >= '0' && path[1] <= '7' &&
+            path[2] >= '0' && path[2] <= '7' && path[3] >= '0' && path[3] <= '7') {
+            *out++ = (char)((path[1]-'0')*64 + (path[2]-'0')*8 + path[3]-'0');
+            path += 4;
+        } else *out++ = *path++;
+    }
+    *out = '\0';
+}
+
+static int read_cgroup_bytes(int dirfd, const char *name, int64_t *value)
+{
+    char token[64], *end;
+    int fd = openat(dirfd, name, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return errno;
+    ssize_t n = read(fd, token, sizeof(token)-1);
+    close(fd);
+    if (n <= 0) return EIO;
+    token[n] = '\0';
+    if (!strcmp(token, "max\n")) {
+        *value = INT64_MAX;
+        return 0;
+    }
+    errno = 0;
+    long long bytes = strtoll(token, &end, 10);
+    if (errno || end == token || strcmp(end,"\n") || bytes < 0) return EINVAL;
+    *value = bytes;
+    return 0;
+}
+
+/* A negative result is unreadable; INT64_MAX means no visible finite limit. */
+static int64_t cgroup_tree_headroom(char *dir, size_t mount_len)
+{
+    int64_t least = INT64_MAX;
+    for (;;) {
+        int fd = open(dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+        if (fd < 0) return -1;
+        int64_t limit, used;
+        int rc = read_cgroup_bytes(fd, "memory.max", &limit);
+        if (rc != 0 && rc != ENOENT) { close(fd); return -1; }
+        if (rc == 0 && limit != INT64_MAX) {
+            if (read_cgroup_bytes(fd, "memory.current", &used) != 0) { close(fd); return -1; }
+            int64_t left = limit > used ? limit - used : 0;
+            if (left < least) least = left;
+        }
+        close(fd);
+        if (strlen(dir) <= mount_len) return least;
+        char *slash = strrchr(dir, '/');
+        if (!slash) return -1;
+        dir[slash == dir ? 1 : (size_t)(slash-dir)] = '\0';
+    }
+}
+
+static int64_t cgroup_headroom(const char **kind)
+{
+    *kind = "missing";
+    FILE *file = fopen("/proc/self/cgroup", "r");
+    if (!file) return -1;
+    size_t cap = 0;
+    char *line = NULL, *group = NULL;
+    int64_t result = INT64_MAX;
+    while (getline(&line, &cap, file) >= 0) {
+        if (strncmp(line, "0::/", 4) == 0) {
+            line[strcspn(line, "\n")] = '\0';
+            group = strdup(line + 3);
+            result = -1;
+            break;
+        }
+    }
+    if (ferror(file)) result = -1;
+    fclose(file);
+    if (group && !strstr(group, "/../") && (file = fopen("/proc/self/mountinfo", "r"))) {
+        while (getline(&line, &cap, file) >= 0) {
+            if (!strstr(line, " - cgroup2 ")) continue;
+            char *save = NULL;
+            strtok_r(line, " ", &save);   /* mount id, parent id, major:minor */
+            strtok_r(NULL, " ", &save);
+            strtok_r(NULL, " ", &save);
+            char *root = strtok_r(NULL, " ", &save);
+            char *mount = strtok_r(NULL, " ", &save);
+            if (!root || !mount) continue;
+            unescape_mount_path(root);
+            unescape_mount_path(mount);
+            size_t len = strcmp(root, "/") ? strlen(root) : 0;
+            if (strncmp(root, group, len) || (group[len] && group[len] != '/')) continue;
+            char dir[PATH_MAX];
+            const char *suffix = group + len;
+            if (!strcmp(suffix,"/")) suffix = "";
+            int n = snprintf(dir, sizeof(dir), "%s%s", mount, suffix);
+            if (n < 0 || (size_t)n >= sizeof(dir)) continue;
+            int64_t left = cgroup_tree_headroom(dir, strlen(mount));
+            if (left >= 0 && (result < 0 || left < result)) result = left;
+        }
+        fclose(file);
+    }
+    if (result >= 0) *kind = !group ? "no_v2" : (result == INT64_MAX ? "unlimited" : "finite");
+    free(group);
+    free(line);
+    return result;
+}
+#endif
+
+#if defined(__APPLE__) && defined(RUSAGE_INFO_V4)
+/* Exported by libSystem on systems that support interval footprint accounting. */
+extern int proc_reset_footprint_interval(pid_t) __attribute__((weak_import));
+#endif
+
+#ifndef _WIN32
+/* A capture fixture must release the physical pages immediately at unmap. */
+void *simple_capture_test_map(size_t bytes)
+{
+    long page = sysconf(_SC_PAGESIZE);
+    if (page <= 0) return NULL;
+    char *region = mmap(NULL, bytes, PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
+    if (region == MAP_FAILED) return NULL;
+    for (size_t i = 0; i < bytes; i += (size_t)page) region[i] = 1;
+    return region;
+}
+#endif
+
+/* Returned with the named marker, under the sampler lock. */
+typedef struct {
+    double elapsed;
+    int64_t current_rss, peak_rss, footprint;
+} simple_memory_sample;
+
 /* Process-wide periodic memory telemetry.  The sampler and its file I/O stay
  * entirely in C so it is safe to use alongside both the Fortran and coarray
  * runtimes.  Named phase samples are serialized through the same mutex. */
 #ifndef _WIN32
+static const char monitor_csv_header[] =
+    "run_id,elapsed_s,pid,program,phase,current_rss_bytes,peak_rss_bytes,current_rss_mib,peak_rss_mib,"
+    "footprint_bytes,lifetime_footprint_hwm_bytes,interval_peak_bytes,interval_peak_kind,"
+    "node_in_use_bytes,sampled_node_peak_bytes,cgroup_headroom_bytes,available_headroom_bytes,cgroup_kind\n";
+
 typedef struct {
     pthread_mutex_t mutex;
     pthread_cond_t condition;
@@ -1489,21 +1642,14 @@ typedef struct {
     int interval_seconds;
     int run_id;
     int process_id;
+    int interval_valid;
+    int64_t sampled_node_peak;
     char program[4096];
 } simple_memory_monitor_state;
 
 static simple_memory_monitor_state memory_monitor = {
-    PTHREAD_MUTEX_INITIALIZER,
-    PTHREAD_COND_INITIALIZER,
-    (pthread_t)0,
-    NULL,
-    {0, 0},
-    0,
-    0,
-    30,
-    0,
-    0,
-    {0}
+    .mutex = PTHREAD_MUTEX_INITIALIZER,
+    .condition = PTHREAD_COND_INITIALIZER
 };
 
 static void memory_monitor_copy_safe(char *output, size_t output_size,
@@ -1526,9 +1672,93 @@ static double memory_monitor_elapsed(const struct timespec *timestamp)
            (double)(timestamp->tv_nsec - memory_monitor.start_time.tv_nsec) / 1000000000.0;
 }
 
+#ifdef __linux__
+static int64_t monitor_rss_carry;
+static int64_t bench_rss_carry = -1;
+
+static int64_t linux_interval_rss(void)
+{
+    FILE *file = fopen("/proc/self/status", "r");
+    if (!file) return -1;
+    char line[256];
+    long long kib;
+    int64_t bytes = -1;
+    while (fgets(line, sizeof(line), file)) {
+        if (sscanf(line, "VmHWM: %lld kB", &kib) == 1) {
+            bytes = kib * 1024;
+            break;
+        }
+    }
+    fclose(file);
+    return bytes;
+}
+
+/* Both clients share one kernel counter. Preserve every open interval before resetting it. */
+static int reset_rss_locked(void)
+{
+    int fd = open("/proc/self/clear_refs", O_WRONLY | O_CLOEXEC);
+    if (fd < 0) return 0;
+    int64_t interval = linux_interval_rss();
+    int64_t lifetime = simple_peak_rss_bytes();
+    int reset = 0;
+    if (interval >= 0 && lifetime >= 0) {
+        if (interval > lifetime) lifetime = interval;
+        __atomic_store_n(&rss_peak_before_reset, lifetime, __ATOMIC_RELAXED);
+        if (memory_monitor.interval_valid && monitor_rss_carry < interval) monitor_rss_carry = interval;
+        if (bench_rss_carry >= 0 && bench_rss_carry < interval) bench_rss_carry = interval;
+        reset = write(fd, "5", 1) == 1;
+    }
+    close(fd);
+    return reset;
+}
+#endif
+
+static void start_monitor_interval_locked(void)
+{
+    memory_monitor.interval_valid = 0;
+#if defined(__APPLE__) && defined(RUSAGE_INFO_V4)
+    memory_monitor.interval_valid = proc_reset_footprint_interval && proc_reset_footprint_interval(getpid()) == 0;
+#elif defined(__linux__)
+    memory_monitor.interval_valid = reset_rss_locked();
+    monitor_rss_carry = 0;
+#endif
+}
+
+/* An interval belongs to the two successive boundary markers. Periodic and live
+ * samples observe it without resetting it. Unavailable counters stay at -1. */
+static void monitor_process_memory(int64_t *footprint, int64_t *lifetime,
+                                   int64_t *interval, const char **kind)
+{
+    *footprint = *lifetime = *interval = -1;
+    *kind = "missing";
+#ifdef __APPLE__
+    task_vm_info_data_t info;
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+    if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) == KERN_SUCCESS) {
+        if (count >= TASK_VM_INFO_REV1_COUNT) *footprint = info.phys_footprint;
+        if (count >= TASK_VM_INFO_REV3_COUNT) *lifetime = info.ledger_phys_footprint_peak;
+    }
+#ifdef RUSAGE_INFO_V4
+    struct rusage_info_v4 usage;
+    if (memory_monitor.interval_valid && proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t*)&usage) == 0) {
+        *interval = usage.ri_interval_max_phys_footprint;
+        if (*interval < *footprint) *interval = *footprint;
+        *kind = "interval_footprint_hwm";
+    }
+#endif
+#elif defined(__linux__)
+    if (memory_monitor.interval_valid) {
+        *interval = linux_interval_rss();
+        if (*interval >= 0) {
+            if (monitor_rss_carry > *interval) *interval = monitor_rss_carry;
+            *kind = "interval_rss_hwm";
+        }
+    }
+#endif
+}
+
 static int memory_monitor_write_sample_locked(const char *phase, int phase_length,
-                                              int print_line, double *elapsed_out,
-                                              int64_t *current_out, int64_t *peak_out)
+                                              int boundary, int print_line, simple_memory_sample *sample)
 {
     struct timespec timestamp;
     int64_t current_rss, peak_rss;
@@ -1544,10 +1774,26 @@ static int memory_monitor_write_sample_locked(const char *phase, int phase_lengt
     current_mib = (double)current_rss / 1048576.0;
     peak_mib = (double)peak_rss / 1048576.0;
     memory_monitor_copy_safe(safe_phase, sizeof(safe_phase), phase, phase_length);
-    fprintf(memory_monitor.stream, "%d,%.3f,%d,%s,%s,%lld,%lld,%.3f,%.3f\n",
-            memory_monitor.run_id, elapsed, memory_monitor.process_id,
-            memory_monitor.program, safe_phase, (long long)current_rss,
-            (long long)peak_rss, current_mib, peak_mib);
+    int64_t footprint, lifetime, interval;
+    const char *kind;
+    monitor_process_memory(&footprint, &lifetime, &interval, &kind);
+    if (boundary) start_monitor_interval_locked();
+    int64_t used = simple_node_mem_in_use_bytes();
+    int64_t total = simple_node_mem_total_bytes();
+    int64_t headroom = used >= 0 && total >= used ? total - used : -1;
+    int64_t group = -1;
+    const char *group_kind = "not_applicable";
+#ifdef __linux__
+    group = cgroup_headroom(&group_kind);
+    if (group < 0 || group < headroom) headroom = group;
+    if (group == INT64_MAX) group = -1;
+#endif
+    if (used > memory_monitor.sampled_node_peak) memory_monitor.sampled_node_peak = used;
+    fprintf(memory_monitor.stream, "%d,%.3f,%d,%s,%s,%lld,%lld,%.3f,%.3f,%lld,%lld,%lld,%s,%lld,%lld,%lld,%lld,%s\n",
+            memory_monitor.run_id, elapsed, memory_monitor.process_id, memory_monitor.program, safe_phase,
+            (long long)current_rss, (long long)peak_rss, current_mib, peak_mib,
+            (long long)footprint, (long long)lifetime, (long long)interval, kind,
+            (long long)used, (long long)memory_monitor.sampled_node_peak, (long long)group, (long long)headroom, group_kind);
     fflush(memory_monitor.stream);
     if (print_line) {
         fprintf(stdout, ">>> MEMORY elapsed=%10.3f s pid=%d program=%s phase=%s current=%10.1f MiB peak=%10.1f MiB\n",
@@ -1555,9 +1801,7 @@ static int memory_monitor_write_sample_locked(const char *phase, int phase_lengt
                 safe_phase, current_mib, peak_mib);
         fflush(stdout);
     }
-    if (elapsed_out != NULL) *elapsed_out = elapsed;
-    if (current_out != NULL) *current_out = current_rss;
-    if (peak_out != NULL) *peak_out = peak_rss;
+    if (sample) *sample = (simple_memory_sample){elapsed, current_rss, peak_rss, footprint};
     return 0;
 }
 
@@ -1575,7 +1819,7 @@ static void *memory_monitor_sampler(void *unused)
             wait_status = pthread_cond_timedwait(&memory_monitor.condition,
                                                 &memory_monitor.mutex, &deadline);
         if (!memory_monitor.stop_requested && wait_status == ETIMEDOUT)
-            memory_monitor_write_sample_locked("periodic", 8, 1, NULL, NULL, NULL);
+            memory_monitor_write_sample_locked("periodic", 8, 0, 1, NULL);
     }
     pthread_mutex_unlock(&memory_monitor.mutex);
     return NULL;
@@ -1600,6 +1844,12 @@ static void memory_monitor_atfork_parent(void)
 
 static void memory_monitor_atfork_child(void)
 {
+#ifdef __linux__
+    __atomic_store_n(&rss_peak_before_reset, 0, __ATOMIC_RELAXED);
+    bench_rss_carry = -1;
+    monitor_rss_carry = 0;
+    memory_monitor.interval_valid = 0;
+#endif
     /* every sample is flushed, so this drops only the child's copy of the descriptor */
     if (memory_monitor.stream != NULL) fclose(memory_monitor.stream);
     memory_monitor.stream         = NULL;
@@ -1617,6 +1867,32 @@ static void memory_monitor_register_atfork(void)
 }
 #endif
 
+/* An independent benchmark can span any number of monitor boundaries. */
+void simple_begin_rss_benchmark(void)
+{
+#ifdef __linux__
+    pthread_once(&memory_monitor_atfork_once, memory_monitor_register_atfork);
+    pthread_mutex_lock(&memory_monitor.mutex);
+    bench_rss_carry = reset_rss_locked() ? 0 : -1;
+    pthread_mutex_unlock(&memory_monitor.mutex);
+#endif
+}
+
+int64_t simple_end_rss_benchmark(void)
+{
+    int64_t peak = -1;
+#ifdef __linux__
+    pthread_mutex_lock(&memory_monitor.mutex);
+    if (bench_rss_carry >= 0) {
+        peak = linux_interval_rss();
+        if (peak >= 0 && bench_rss_carry > peak) peak = bench_rss_carry;
+        bench_rss_carry = -1;
+    }
+    pthread_mutex_unlock(&memory_monitor.mutex);
+#endif
+    return peak;
+}
+
 int simple_memory_monitor_start_c(const char *filename, int filename_length,
                                   const char *program, int program_length,
                                   int interval_seconds, int run_id)
@@ -1626,7 +1902,6 @@ int simple_memory_monitor_start_c(const char *filename, int filename_length,
     (void)interval_seconds; (void)run_id;
     return -1;
 #else
-    struct stat file_status;
     char filename_buffer[4096];
     int file_is_empty, thread_status;
     memory_monitor_copy_safe(filename_buffer, sizeof(filename_buffer), filename, filename_length);
@@ -1636,14 +1911,25 @@ int simple_memory_monitor_start_c(const char *filename, int filename_length,
         pthread_mutex_unlock(&memory_monitor.mutex);
         return -2;
     }
-    file_is_empty = stat(filename_buffer, &file_status) != 0 || file_status.st_size == 0;
-    memory_monitor.stream = fopen(filename_buffer, "a");
+    memory_monitor.stream = fopen(filename_buffer, "a+");
     if (memory_monitor.stream == NULL) {
         pthread_mutex_unlock(&memory_monitor.mutex);
         return -3;
     }
+    rewind(memory_monitor.stream);
+    char existing_header[sizeof(monitor_csv_header)];
+    file_is_empty = !fgets(existing_header, sizeof(existing_header), memory_monitor.stream);
+    if (ferror(memory_monitor.stream) || (!file_is_empty && strcmp(existing_header, monitor_csv_header))) {
+        fclose(memory_monitor.stream);
+        memory_monitor.stream = NULL;
+        pthread_mutex_unlock(&memory_monitor.mutex);
+        return -6;
+    }
+    fseek(memory_monitor.stream, 0, SEEK_END);
     memory_monitor_copy_safe(memory_monitor.program, sizeof(memory_monitor.program), program, program_length);
     memory_monitor.interval_seconds = interval_seconds > 0 ? interval_seconds : 1;
+    memory_monitor.interval_valid = 0;
+    memory_monitor.sampled_node_peak = -1;
     memory_monitor.run_id = run_id;
     memory_monitor.process_id = (int)getpid();
     memory_monitor.stop_requested = 0;
@@ -1654,8 +1940,7 @@ int simple_memory_monitor_start_c(const char *filename, int filename_length,
         return -4;
     }
     if (file_is_empty) {
-        fprintf(memory_monitor.stream,
-                "run_id,elapsed_s,pid,program,phase,current_rss_bytes,peak_rss_bytes,current_rss_mib,peak_rss_mib\n");
+        fputs(monitor_csv_header, memory_monitor.stream);
         fflush(memory_monitor.stream);
     }
     memory_monitor.running = 1;
@@ -1667,33 +1952,31 @@ int simple_memory_monitor_start_c(const char *filename, int filename_length,
         pthread_mutex_unlock(&memory_monitor.mutex);
         return -5;
     }
+    start_monitor_interval_locked();
     pthread_mutex_unlock(&memory_monitor.mutex);
     return 0;
 #endif
 }
 
-int simple_memory_monitor_report_c(const char *phase, int phase_length,
-                                   double *elapsed, int64_t *current_rss,
-                                   int64_t *peak_rss)
+int simple_memory_monitor_report_c(const char *phase, int phase_length, int boundary,
+                                   simple_memory_sample *sample)
 {
 #ifdef _WIN32
-    (void)phase; (void)phase_length; (void)elapsed; (void)current_rss; (void)peak_rss;
+    (void)phase; (void)phase_length; (void)boundary; (void)sample;
     return -1;
 #else
     int status;
     pthread_mutex_lock(&memory_monitor.mutex);
-    status = memory_monitor_write_sample_locked(phase, phase_length, 0,
-                                                elapsed, current_rss, peak_rss);
+    status = memory_monitor_write_sample_locked(phase, phase_length, boundary, 0, sample);
     pthread_mutex_unlock(&memory_monitor.mutex);
     return status;
 #endif
 }
 
-int simple_memory_monitor_stop_c(double *elapsed, int64_t *current_rss,
-                                 int64_t *peak_rss)
+int simple_memory_monitor_stop_c(simple_memory_sample *sample)
 {
 #ifdef _WIN32
-    (void)elapsed; (void)current_rss; (void)peak_rss;
+    (void)sample;
     return -1;
 #else
     int status;
@@ -1707,11 +1990,11 @@ int simple_memory_monitor_stop_c(double *elapsed, int64_t *current_rss,
     pthread_mutex_unlock(&memory_monitor.mutex);
     pthread_join(memory_monitor.thread, NULL);
     pthread_mutex_lock(&memory_monitor.mutex);
-    status = memory_monitor_write_sample_locked("finish", 6, 0,
-                                                elapsed, current_rss, peak_rss);
+    status = memory_monitor_write_sample_locked("finish", 6, 0, 0, sample);
     fclose(memory_monitor.stream);
     memory_monitor.stream = NULL;
     memory_monitor.running = 0;
+    memory_monitor.interval_valid = 0;
     pthread_mutex_unlock(&memory_monitor.mutex);
     return status;
 #endif

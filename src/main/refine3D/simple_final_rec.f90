@@ -1,5 +1,6 @@
 !@descr: the shared final all-particle reconstruction at native sampling
 module simple_final_rec
+use simple_memory_monitor,         only: mem_report
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_commanders_api
 use simple_parameters,       only: parameters
@@ -73,7 +74,9 @@ contains
             write(logfhandle,'(A,I0,A,I0)') '>>> FINAL RECONSTRUCTION: NATIVE-BOX SUPPORT MAP, ', reg_box, ' -> ', ldim(1)
             call prep_final_rec_cline(params, projfile, cline_refine, .false., cline_final, .true., particle_final)
             call cline_final%delete('maxits_rec') ! the preliminary map uses the ordinary refinement budget
+            call mem_report('final.native_support.begin', boundary=.true.)
             call xrec3D%execute(cline_final)
+            call mem_report('final.native_support.end', boundary=.true.)
         endif
         call prep_final_rec_cline(params, projfile, cline_refine, l_postprocess, cline_final, .false., particle_final)
         ! Private master request. The preliminary cold solve uses the refinement budget.
@@ -85,7 +88,9 @@ contains
             if( final_automsk == 'nu' ) call retain_final_nu_envelopes(params%nstates)
         endif
         write(logfhandle,'(A,I0)') '>>> FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_final%get_iarg('maxits_rec')
+        call mem_report('final.native.begin', boundary=.true.)
         call xrec3D%execute(cline_final)
+        call mem_report('final.native.end', boundary=.true.)
         if( .not. l_postprocess .or. params%postprocess == 'no' )then
             do state = 1, params%nstates
                 vol_name  = refine3D_state_vol_fname(state)
@@ -212,7 +217,9 @@ contains
         call reset_final_halfmaps(params%nstates)
         call cline_rec%set('final_halfmaps','yes')
         write(logfhandle,'(A,I0)') '>>> SOLVE3D_ADDON: SHIPPED MAP AND CARRIED SUMS AT THE NATIVE BOX ', ldim(1)
+        call mem_report('final.addon.native.begin', boundary=.true.)
         call xrec3D%execute(cline_rec)
+        call mem_report('final.addon.native.end', boundary=.true.)
         call cline_rec%kill
         ! the union, its maps registered
         call switch_membership(.true., .false.)
@@ -317,6 +324,10 @@ contains
         call child_cline%set('prg',      'reconstruct3D')
         call child_cline%set('mkdir',    'no')
         call child_cline%set('projfile', projfile)
+        if( params%memreport == 'yes' )then
+            call child_cline%set('memreport', 'yes')
+            call child_cline%set('memreport_interval', params%memreport_interval)
+        endif
         ! a class-average final's assembly appends _STATENN and writes the extension-less resolution document
         ! beside rec_final_stateNN.mrc; a particle final's record is its FSC TSV
         if( .not. particle_final ) call child_cline%set('outfile', FINAL_RESOLUTION_FBODY//'.txt')

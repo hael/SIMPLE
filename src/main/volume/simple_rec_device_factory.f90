@@ -6,6 +6,7 @@ use simple_defs_volume,            only: REC_COMPLEX_BYTES, REC_REAL_BYTES, REC_
     &REC_NATIVE_VECTORS, REC_PACKED_DIAGONALS
 use simple_compute_route,          only: compute_route, gpu_route_built
 use simple_gpu_device,             only: gpu_device
+use simple_gpu_traffic,            only: gpu_traffic
 use simple_gpu_budget,             only: gpu_budget
 use simple_rec_device,             only: rec_device
 #ifdef USE_MLX
@@ -17,11 +18,12 @@ public :: make_rec_device, plan_rec_fft
 
 contains
 
-    subroutine make_rec_device(key, padded, device, route)
-        character(len=*),               intent(in)  :: key
-        integer,                        intent(in)  :: padded
-        class(rec_device), allocatable, intent(out) :: device
-        type(compute_route),            intent(out) :: route
+    subroutine make_rec_device(key, padded, device, route, traffic)
+        character(len=*),               intent(in)    :: key
+        integer,                        intent(in)    :: padded
+        class(rec_device), allocatable, intent(out)   :: device
+        type(compute_route),            intent(out)   :: route
+        type(gpu_traffic), target,      intent(inout) :: traffic
         type(gpu_device) :: gpu
 #ifdef USE_MLX
         type(rec_device_mlx), allocatable :: made
@@ -32,13 +34,14 @@ contains
         call route%new(key, gpu_route_built())
         if( .not. route%needs_look() ) return
         call gpu%new()
+        call traffic%called_by_look(gpu%library_calls())
         call route%look(gpu%is_usable(), gpu%has_kernels(), .false., gpu%why_not())
 #ifdef USE_MLX
         if( route%on_gpu() )then
             call plan_rec_fft(padded, gpu%memory_bytes(), gpu%largest_buffer_bytes(), route, cache)
             if( route%on_gpu() )then
                 allocate(made)
-                call made%new(padded, cache, status, message)
+                call made%new(padded, cache, traffic, status, message)
                 if( status == 0 )then
                     call move_alloc(made, device)
                     write(logfhandle,'(A,I0,A,I0)') '>>> PCG GPU padded FFT side=', padded, ' cache bytes=', cache

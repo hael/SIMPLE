@@ -12,23 +12,28 @@ use simple_eul_prob_tab_utils, only: prob_insert_poses
 implicit none
 
 public :: init_rec, prep_imgs4rec, gen_rec_plane, cleanup_rec_buffers
-public :: write_rec3D_bench, count_inserted_poses
+public :: rec_worker_bench, count_inserted_poses
 private
 #include "simple_local_flags.inc"
+
+type :: rec_worker_bench
+    integer                :: nptcls = 0, nimgs = 0, largest_batch = 0
+    integer(int64)         :: nposes = 0
+    type(ptcl_read_counts) :: reads
+    real(timer_int_kind)   :: rt_init = 0., rt_prep = 0., rt_setup = 0., rt_accum = 0., rt_write = 0., rt_tot = 0.
+  contains
+    procedure :: write => write_rec3D_bench
+end type
 
 contains
 
     !> Appends one reconstruction pass to the partition's REC3D bench file:
     !! reading, preparation, the accumulators' set-up and tear-down, the insertion alone (accumulation) and the
     !! write of the part's accumulators, with the pass's read counts
-    subroutine write_rec3D_bench( params, nptcls, nimgs, reads, rt_init, rt_prep, rt_setup, rt_accum, rt_write, &
-        &rt_tot, nposes )
+    subroutine write_rec3D_bench( self, params )
         use simple_bench_io, only: open_bench_report
-        class(parameters),      intent(in) :: params
-        integer,                intent(in) :: nptcls, nimgs
-        type(ptcl_read_counts), intent(in) :: reads
-        real(timer_int_kind),   intent(in) :: rt_init, rt_prep, rt_setup, rt_accum, rt_write, rt_tot
-        integer(int64),         intent(in) :: nposes !< the poses inserted, the extras' included
+        class(rec_worker_bench), intent(in) :: self
+        class(parameters),       intent(in) :: params
         integer :: fnr
         call open_bench_report(fnr, 'REC3D', iter=params%which_iter, part=params%part, numlen=params%numlen)
         write(fnr,'(a)') '*** BENCHMARK CONTEXT ***'
@@ -36,26 +41,29 @@ contains
         write(fnr,'(a,i0)') 'rec3D process partition             : ', params%part
         write(fnr,'(a,i0)') 'rec3D process pid                   : ', params%pid
         write(fnr,'(a,i0)') 'rec3D worker threads                : ', params%nthr
+        write(fnr,'(a,i0)') 'rec3D nparts                        : ', params%nparts
+        write(fnr,'(a,a)')  'rec3D requested mlx                 : ', trim(params%mlx)
+        write(fnr,'(a,i0)') 'rec3D largest batch (particles)     : ', self%largest_batch
         write(fnr,'(a,i0)') 'rec3D nstates                       : ', params%nstates
         write(fnr,'(a,i0)') 'rec3D box                           : ', params%box
         write(fnr,'(a,i0)') 'rec3D box_crop                      : ', params%box_crop
-        write(fnr,'(a,i0)') 'rec3D particles                     : ', nptcls
-        write(fnr,'(a,i0)') 'rec3D particle images inserted      : ', nimgs
-        write(fnr,'(a,i0)') 'rec3D poses inserted                : ', nposes
+        write(fnr,'(a,i0)') 'rec3D particles                     : ', self%nptcls
+        write(fnr,'(a,i0)') 'rec3D particle images inserted      : ', self%nimgs
+        write(fnr,'(a,i0)') 'rec3D poses inserted                : ', self%nposes
         call write_mem_bench_context(fnr, 'rec3D')
-        call write_ptcl_read_bench_context(fnr, 'rec3D', reads)
+        call write_ptcl_read_bench_context(fnr, 'rec3D', self%reads)
         write(fnr,'(a)') ''
         write(fnr,'(a)') '*** TIMINGS (s) ***'
-        write(fnr,'(a,1x,f0.3)') 'rec3D initialisation                :', rt_init
-        write(fnr,'(a,1x,f0.3)') 'rec3D particle reading              :', reads%rt_read
-        write(fnr,'(a,1x,f0.3)') 'rec3D particle preparation          :', rt_prep
-        write(fnr,'(a,1x,f0.3)') 'rec3D accumulator set-up            :', rt_setup
-        write(fnr,'(a,1x,f0.3)') 'rec3D accumulation                  :', rt_accum
-        write(fnr,'(a,1x,f0.3)') 'rec3D partial write                 :', rt_write
-        write(fnr,'(a,1x,f0.3)') 'rec3D total time                    :', rt_tot
-        if( rt_tot > 0. )then
+        write(fnr,'(a,1x,f0.3)') 'rec3D initialisation                :', self%rt_init
+        write(fnr,'(a,1x,f0.3)') 'rec3D particle reading              :', self%reads%rt_read
+        write(fnr,'(a,1x,f0.3)') 'rec3D particle preparation          :', self%rt_prep
+        write(fnr,'(a,1x,f0.3)') 'rec3D accumulator set-up            :', self%rt_setup
+        write(fnr,'(a,1x,f0.3)') 'rec3D accumulation                  :', self%rt_accum
+        write(fnr,'(a,1x,f0.3)') 'rec3D partial write                 :', self%rt_write
+        write(fnr,'(a,1x,f0.3)') 'rec3D total time                    :', self%rt_tot
+        if( self%rt_tot > 0. )then
             write(fnr,'(a,1x,f0.2)') 'rec3D % accounted for               :', &
-                &((rt_init + reads%rt_read + rt_prep + rt_setup + rt_accum + rt_write) / rt_tot) * 100.
+                &((self%rt_init + self%reads%rt_read + self%rt_prep + self%rt_setup + self%rt_accum + self%rt_write) / self%rt_tot) * 100.
         endif
         call fclose(fnr)
     end subroutine write_rec3D_bench

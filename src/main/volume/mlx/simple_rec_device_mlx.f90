@@ -1,9 +1,11 @@
 !@descr: padded reconstruction transforms and PCG vectors resident on the MLX GPU for one half at a time
 module simple_rec_device_mlx
 use, intrinsic :: iso_fortran_env, only: int64, real64
+use simple_gpu_traffic,            only: gpu_traffic
 use simple_rec_device,             only: rec_device, pcg_step_norms
 use mlxf,                          only: mlx_array, mlx_from, mlx_to, mlx_eval, mlx_rfftn, mlx_irfftn, mlx_slice, mlx_zeros_like, &
     &mlx_default_device, mlx_set_default_device, mlx_set_cache_limit, mlx_last_error, MLX_DEVICES, MLX_FFT_NORMS, &
+    &mlx_reset_peak_memory, mlx_peak_memory, mlx_active_memory, &
     &mlx_fftshift, mlx_is_live, sum, real, cmplx, reshape, abs, merge
 implicit none
 private
@@ -11,11 +13,12 @@ public :: rec_device_mlx
 
 type, extends(rec_device) :: rec_device_mlx
     private
-    integer         :: previous_device = -1
-    integer(int64)  :: previous_cache  = -1_int64
-    integer         :: n, m
-    real            :: lambda
-    type(mlx_array) :: b, x, khat, env, pre, mask, r, p, hp, z
+    type(gpu_traffic), pointer :: traffic         => null()
+    integer                    :: previous_device = -1
+    integer(int64)             :: previous_cache  = -1_int64
+    integer                    :: n, m
+    real                       :: lambda
+    type(mlx_array)            :: b, x, khat, env, pre, mask, r, p, hp, z
   contains
     procedure :: new
     procedure :: fold_rhs
@@ -41,12 +44,13 @@ end type
 
 contains
 
-    subroutine new(self, padded, cache, status, message)
-        class(rec_device_mlx),         intent(inout) :: self
-        integer,                       intent(in)    :: padded
-        integer(int64),                intent(in)    :: cache
-        integer,                       intent(out)   :: status
-        character(len=:), allocatable, intent(out)   :: message
+    subroutine new(self, padded, cache, traffic, status, message)
+        class(rec_device_mlx),          intent(inout) :: self
+        integer,                        intent(in)    :: padded
+        integer(int64),                 intent(in)    :: cache
+        integer,                        intent(out)   :: status
+        character(len=:),  allocatable, intent(out)   :: message
+        type(gpu_traffic), target,      intent(inout) :: traffic
         type(mlx_array) :: seed, spectrum, trial
         self%previous_device = mlx_default_device()
         call mlx_set_default_device(MLX_DEVICES%gpu, status=status)
@@ -55,6 +59,8 @@ contains
             message = 'selecting the GPU: '//mlx_last_error()
             return
         endif
+        self%traffic => traffic
+        call mlx_reset_peak_memory()
         call mlx_set_cache_limit(cache, previous=self%previous_cache)
         ! Exercise both transforms at the requested size while auto can still take the host route.
         seed     = mlx_from(reshape([1.0], [1,1,1]))
@@ -317,6 +323,10 @@ contains
 
     subroutine kill(self)
         class(rec_device_mlx), intent(inout) :: self
+        if( associated(self%traffic) )then
+            call self%traffic%note_memory(mlx_peak_memory(), mlx_active_memory())
+            nullify(self%traffic)
+        endif
         call self%clear_vectors()
         if( self%previous_cache >= 0 ) call mlx_set_cache_limit(self%previous_cache)
         if( self%previous_device >= 0 ) call mlx_set_default_device(self%previous_device)

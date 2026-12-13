@@ -12,6 +12,11 @@ implicit none
 ! the bind(c) interfaces stay default-public: gfortran warns when a symbol
 ! carrying a binding label is marked PRIVATE
 private :: syslib_c_path
+
+type, bind(C) :: memory_sample
+    real(c_double)     :: elapsed = 0
+    integer(c_int64_t) :: current_rss = -1, peak_rss = -1, footprint = -1
+end type
 ! local version of throw_hard to enable public feature
 #define THROW_ERROR(msg) call simple_exception(msg, __FILENAME__ , __LINE__)
 
@@ -312,25 +317,27 @@ interface
         integer(c_int) :: memory_monitor_start_c
     end function memory_monitor_start_c
 
-    function memory_monitor_report_c(phase, phase_length, elapsed, current_rss, peak_rss) &
-        &bind(c,name="simple_memory_monitor_report_c")
-        use, intrinsic :: iso_c_binding, only: c_char, c_double, c_int, c_int64_t
-        implicit none
-        character(kind=c_char,len=1), dimension(*), intent(in)  :: phase
-        real(c_double),                             intent(out) :: elapsed
-        integer(c_int64_t),                         intent(out) :: current_rss, peak_rss
-        integer(c_int), value :: phase_length
-        integer(c_int) :: memory_monitor_report_c
-    end function memory_monitor_report_c
+    subroutine begin_rss_benchmark() bind(C,name="simple_begin_rss_benchmark")
+    end subroutine
 
-    function memory_monitor_stop_c(elapsed, current_rss, peak_rss) &
-        &bind(c,name="simple_memory_monitor_stop_c")
-        use, intrinsic :: iso_c_binding, only: c_double, c_int, c_int64_t
-        implicit none
-        real(c_double),     intent(out) :: elapsed
-        integer(c_int64_t), intent(out) :: current_rss, peak_rss
+    function end_rss_benchmark() bind(C,name="simple_end_rss_benchmark")
+        import c_int64_t
+        integer(c_int64_t) :: end_rss_benchmark
+    end function
+
+    function memory_monitor_report_c(phase, phase_length, boundary, sample) bind(C,name="simple_memory_monitor_report_c")
+        import c_char, c_int, memory_sample
+        character(c_char), dimension(*), intent(in)  :: phase
+        integer(c_int),    value,        intent(in)  :: phase_length, boundary
+        type(memory_sample),             intent(out) :: sample
+        integer(c_int) :: memory_monitor_report_c
+    end function
+
+    function memory_monitor_stop_c(sample) bind(C,name="simple_memory_monitor_stop_c")
+        import c_int, memory_sample
+        type(memory_sample), intent(out) :: sample
         integer(c_int) :: memory_monitor_stop_c
-    end function memory_monitor_stop_c
+    end function
 
     function simple_redirect_output_c(filename, len) bind(c,name="simple_redirect_output")
         use, intrinsic :: iso_c_binding
