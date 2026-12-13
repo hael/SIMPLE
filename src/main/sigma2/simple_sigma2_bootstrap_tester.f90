@@ -2,7 +2,7 @@
 ! prepare_pspec_cline builds calc_pspec's command line fresh, with the few keys
 ! it takes from its template; prepare_residual_sigma2_pass_cline keeps the
 ! template's scoring keys and drops what samples, assembles, trails or seeds.
-! The rebuild entry rebuilds a store with the retired stack policy, of another layout or
+! The rebuild entry rebuilds a store of an earlier version, of another layout or
 ! grid, or no file, and leaves a valid store alone (a small project on disk); the store resolves
 ! against the working directory, not the cwd a copied project still records. The per-half sums of the
 ! power-spectrum bootstrap reproduce the seed spectra of the row-wise assembly (a floored spectrum and a
@@ -18,11 +18,10 @@ use simple_fileio,                 only: del_file
 use simple_syslib,                 only: simple_getcwd, simple_mkdir, simple_chdir, simple_rmdir
 use simple_sp_project,             only: sp_project
 use simple_ptcl_layout,            only: ptcl_layout_digest
-use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, &
-    &sigma2_state_create_candidate, sigma2_state_write_particles, sigma2_state_write_global, &
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, sigma2_state_write_store, &
     &sigma2_state_publish, SIGMA2_PROV_PSPEC
 use simple_sigma2_pspec_sums,      only: pspec_part_sums_fname, write_pspec_part_sums, read_pspec_part_sums, &
-    &bootstrap_seed_spectra, sum_valid_records
+    &bootstrap_seed_spectra
 use simple_sigma2_bootstrap,       only: prepare_pspec_cline, prepare_residual_sigma2_pass_cline, &
     &sigma2_estimate_available, ensure_sigma2_for_iteration
 use simple_test_utils
@@ -46,20 +45,15 @@ contains
         call test_pspec_sums()
     end subroutine run_all_sigma2_bootstrap_tests
 
-    !> the bootstrap in per-half sums against the row-wise assembly it replaces, and the global spectra
-    !! summed while writing against the means of the valid records
+    !> the bootstrap in per-half sums against the row-wise assembly it replaces
     subroutine test_pspec_sums()
-        integer,      parameter   :: NP          = 24, NSH = 6, NPART = 2, BLOCKROWS = 7, NPREFIX = 10
+        integer,      parameter   :: NP          = 24, NSH = 6, NPART = 2
         integer,      parameter   :: SAMPLED(10) = [1, 2, 3, 4, 7, 8, 10, 13, 14, 20]
         real(real64), allocatable :: part_sums(:,:)
-        real(real32), allocatable :: block(:,:)
-        real(real64)          :: rows(NSH,NP), row_sums(NSH,2), sums(NSH,2), expected(NSH,2), seeds(NSH,2), gsums(NSH,2)
-        real(real64)          :: valid_sum(NSH)
-        real(real32)          :: records(NSH,NP), means(NSH,2), valid_means(NSH,2)
+        real(real64)          :: rows(NSH,NP), row_sums(NSH,2), sums(NSH,2), expected(NSH,2), seeds(NSH,2)
         real                  :: pspec_ave(NSH)
         logical               :: active(NP)
-        integer               :: eo(NP), nactive(2), i, k, ipart, fromp, top, first_row, half, status, part_nimgs, nimgs, nvalid
-        integer(int64)        :: counts(2), ninvalid
+        integer               :: eo(NP), nactive(2), i, k, ipart, fromp, top, half, status, part_nimgs, nimgs
         character(len=STDLEN) :: msg
         write(*,'(A)') 'test_pspec_sums'
         do i = 1, NP
@@ -125,42 +119,6 @@ contains
         call assert_true(all(abs(seeds - expected) <= 1.d-6*abs(expected)), &
             &'the per-half sums reproduce the row-wise seed spectra')
         call assert_true(all(seeds > DTINY), 'the seed spectra are positive')
-        ! the records: a retained prefix (with one invalid active record), then the seeds by half; inactive zero
-        records = 0.
-        do i = 1, NPREFIX
-            do k = 1, NSH
-                records(k,i) = 0.5 + 0.1*real(k) + 0.03*real(i)
-            enddo
-        enddo
-        records(2,4) = -1.
-        do i = NPREFIX+1, NP
-            if( active(i) ) records(:,i) = real(seeds(:,eo(i)+1), real32)
-        enddo
-        gsums    = 0.d0
-        counts   = 0_int64
-        ninvalid = 0_int64
-        do first_row = 1, NP, BLOCKROWS
-            block = records(:,first_row:min(NP,first_row+BLOCKROWS-1))
-            call sum_valid_records(block, first_row, active, eo, gsums, counts, ninvalid)
-        enddo
-        call assert_true(ninvalid == 1_int64, 'the invalid prefix record is skipped')
-        do half = 1, 2
-            means(:,half) = real(gsums(:,half)/real(counts(half),real64), real32)
-        enddo
-        ! per half, the mean of the active records with every shell positive
-        do half = 1, 2
-            valid_sum = 0.d0
-            nvalid    = 0
-            do i = 1, NP
-                if( .not. active(i) .or. eo(i) /= half-1 ) cycle
-                if( .not. all(records(:,i) > 0.) ) cycle
-                valid_sum = valid_sum + real(records(:,i), real64)
-                nvalid    = nvalid + 1
-            enddo
-            valid_means(:,half) = real(valid_sum/real(nvalid,real64), real32)
-        enddo
-        call assert_true(all(abs(valid_means - means) <= 1.e-6*abs(means)), &
-            &'the global spectra summed while writing equal the means of the valid records')
     end subroutine test_pspec_sums
 
     !> a partition's sums file is refused, before anything is allocated, when it was summed over another
@@ -321,7 +279,7 @@ contains
         logical,          intent(in)    :: l_other_layout
         type(sigma2_state_header) :: header
         type(string)              :: candidate
-        real(real32)              :: spectra(KTO,NPTCLS), globals(KTO,2)
+        real(real32)              :: globals(KTO,2)
         integer(int64)            :: digest
         integer                   :: status
         character(len=STDLEN)     :: msg
@@ -331,14 +289,9 @@ contains
         call del_file(candidate)
         call del_file(SIGMA_FNAME)
         call sigma2_state_init_header(header, 1, KTO, NPTCLS, BOX, SMPD, 1_int64, digest, SIGMA2_PROV_PSPEC)
-        call sigma2_state_create_candidate(candidate%to_char(), header, status, msg)
-        call assert_int(0, status, 'create the store fixture: '//trim(msg))
-        spectra = 1.0_real32
-        call sigma2_state_write_particles(candidate%to_char(), 1, spectra, status, msg)
-        call assert_int(0, status, 'write the store fixture particles: '//trim(msg))
         globals = 1.0_real32
-        call sigma2_state_write_global(candidate%to_char(), globals, status, msg)
-        call assert_int(0, status, 'write the store fixture spectra: '//trim(msg))
+        call sigma2_state_write_store(candidate%to_char(), header, globals, status, msg)
+        call assert_int(0, status, 'write the store fixture: '//trim(msg))
         call sigma2_state_publish(candidate%to_char(), SIGMA_FNAME, status, msg)
         call assert_int(0, status, 'publish the store fixture: '//trim(msg))
         call candidate%kill
@@ -361,10 +314,10 @@ contains
         ! which needs particle images; the cases below assert that condition
         call assert_false(sigma2_estimate_available(string(PROJ_FNAME), 'ptcl3D', 2*BOX, SMPD), &
             &'a store of another grid triggers the rebuild')
-        ! the grouping word (header word 9) of the retired per-stack policy
-        call patch_sigma2_header_word(SIGMA_FNAME, 9, 2_int64)
+        ! the version word (header word 1) of the earlier per-particle store
+        call patch_sigma2_header_word(SIGMA_FNAME, 1, 2_int64)
         call assert_false(sigma2_estimate_available(string(PROJ_FNAME), 'ptcl3D', BOX, SMPD), &
-            &'a store with the stack policy triggers the rebuild')
+            &'a store of an earlier version triggers the rebuild')
         call write_store(spproj, .true.)
         call assert_false(sigma2_estimate_available(string(PROJ_FNAME), 'ptcl3D', BOX, SMPD), &
             &'a store of another particle layout triggers the rebuild')

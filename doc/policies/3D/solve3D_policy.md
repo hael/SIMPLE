@@ -313,8 +313,8 @@ refine3D iteration has estimated particle sigmas.
 `calc_rec` applies the single sigma2 bootstrap rule (`simple_sigma2_bootstrap`,
 `doc/policies/3D/refine3D_policy.md` section 5): for a euclid starting
 reconstruction it calls `ensure_sigma2_for_iteration`, which is a no-op when
-the project owns a compatible committed state and otherwise seeds canonical
-particle spectra from image power with `calc_pspec`. The starting reconstruction
+the project owns a compatible committed state and otherwise seeds the two
+half spectra from image power with `calc_pspec`. The starting reconstruction
 then runs as planned, and the stage's first euclid iteration replaces the seed
 with residual spectra in the next canonical transaction.
 Solve3D drops any state
@@ -1088,9 +1088,8 @@ Every completed run also writes `solve3D_manifest.txt` last, atomically and
 never fatally, and registers it in `projinfo` by bare name with its run
 identifier (`simple_solve3D_manifest`): the project identity, the particle
 source, the solution, the ladder as planned and emitted, the entry inputs,
-content digests of the state maps, halves and FSCs, and a cheap committed-header
-and global-section identity for sigma2. Sigma particle spectra are not scanned
-to write or validate the manifest. A failed manifest write warns and leaves the
+content digests of the state maps, halves and FSCs, and the committed sigma2
+store's generation (its structure checked first). A failed manifest write warns and leaves the
 run as it is.
 
 ## 11. solve3D_addon

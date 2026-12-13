@@ -27,7 +27,7 @@ Silent ones first.
   `cavger_read_all`, `cavger_init_online` -> `set_bp_range2D` -> `prep_pftc4align2D` (`pftc%new`,
   `prep_sigmas_objfun`, references, centring offsets, `memoize_refs`) -> `begin_pipeline` (prob) -> per
   batch `build_batch_particles2D`, `pipeline_batch` (prob), `prep_strategy2D_batch`, the loop,
-  `cavger_update_sums` -> `close_assignment` (prob) -> sigma2 range, orientations, a worker's class-sum
+  `cavger_update_sums` -> `close_assignment` (prob) -> sigma2 records, orientations, a worker's class-sum
   contribution.
 - `pipeline_batch` fills the rows of the batch just prepared (`fill_tab_range`) and draws from them
   (`assign_batch`) before the batch's loop; the strategy objects read the drawn pose. `begin_pipeline` sets
@@ -59,11 +59,11 @@ Silent ones first.
   batch scoring take each used particle's half from `oris%get_half`, which stops on an `eo = -1`
   particle (in no half; serially, before the parallel regions); only an invalid state is skipped with a
   count.
-- An empty partition still writes its sigma2 range, its orientations, zero PCG accumulators (3D), empty class
+- An empty partition still writes a sigma2 record file without rows, its orientations, zero PCG accumulators (3D), empty class
   sums (2D), a zero readout record (`prob*`, `write_empty_readout`) and `JOB_FINISHED`; without them the
   master's `merge_algndocs`, sigma2 commit or `merge_prob_readouts` stops.
 - The matchers are the only callers of `build_batch_particles*`: no other program prepares the alignment's
-  particles. Workers write `outfile` (rows `fromp:top`), sigma2 ranges, partials, contributions and, under
+  particles. Workers write `outfile` (rows `fromp:top`), sigma2 record files, partials, contributions and, under
   `prob*`, their readout record `prob_readout_part<NN>.txt` (merged by the master in part order); never the
   project.
 

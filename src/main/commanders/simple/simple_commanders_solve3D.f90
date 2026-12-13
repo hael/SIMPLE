@@ -1676,10 +1676,9 @@ contains
                 &' (', sum(bundle_frz%ncarried_state), ' PARTICLES IN ITS SUMS); NO FROZEN PARTICLE IS READ'
         end subroutine adopt_frozen_bundle
 
-        !> The run's own sigma2 state (copy-on-write): the frozen records of the frozen and retired rows
-        !! copied, every cohort row started from the frozen global curve of its half, published in the
-        !! run directory and registered, so the stage updates the cohort and seeds nothing from image
-        !! power. The halves are the project's partition, made here before any record is seeded.
+        !> The run's own sigma2 state over the union's rows: the frozen store's spectra, published in the run
+        !! directory and registered, so the cohort starts from the frozen global curves and nothing is seeded from
+        !! image power. The halves are the project's partition, made here first.
         subroutine open_addon_sigma2_state
             logical, allocatable :: l_frz(:), l_coh(:), l_ret(:), copy_rows(:)
             integer, allocatable :: eo(:)
@@ -1706,14 +1705,13 @@ contains
                 &ptcl_layout_digest(spproj, spproj%os_ptcl3D), SIGMA2_PROV_RESIDUAL)
             committed = simple_abspath(string(SIGMA2_STATE_FNAME), check_exists=.false.)
             candidate = sigma2_state_candidate_path(committed%to_char(), header%generation)
-            call sigma2_state_extend(frozen_sigma_copy%to_char(), candidate%to_char(), header, copy_rows, l_coh, eo, &
-                &status, msg)
+            call sigma2_state_extend(frozen_sigma_copy%to_char(), candidate%to_char(), header, l_coh, eo, status, msg)
             if( status == 0 ) call sigma2_state_publish(candidate%to_char(), committed%to_char(), status, msg)
             if( status /= 0 ) THROW_HARD('solve3D_addon sigma2 state: '//trim(msg))
             call spproj%set_sigma2_state_path(committed)
             call spproj%write_segment_inside('projinfo', params%projfile)
-            write(logfhandle,'(A,I0,A,I0,A)') '>>> SOLVE3D_ADDON SIGMA2: ', count(copy_rows), ' FROZEN RECORDS KEPT, ', &
-                &count(l_coh), ' COHORT ROWS FROM THE FROZEN GLOBAL CURVES (NO IMAGE-POWER SEED)'
+            write(logfhandle,'(A,I0,A,I0,A)') '>>> SOLVE3D_ADDON SIGMA2: ', count(copy_rows), ' FROZEN PARTICLES, ', &
+                &count(l_coh), ' COHORT PARTICLES FROM THE FROZEN GLOBAL CURVES (NO IMAGE-POWER SEED)'
             call committed%kill
             call candidate%kill
         end subroutine open_addon_sigma2_state
@@ -1722,11 +1720,11 @@ contains
         !! means republished on request, or the frozen and retired rows masked again
         subroutine switch_addon_membership( l_union, l_means )
             logical, intent(in) :: l_union, l_means
-            logical, allocatable :: active(:)
-            integer, allocatable :: eo(:)
+            logical, allocatable :: l_frz(:), l_coh(:), l_ret(:)
             type(string)          :: sigma_path
             character(len=STDLEN) :: msg
-            integer               :: status, i
+            integer(int64)        :: nfrozen(2), ncohort(2)
+            integer               :: status, i, ih
             logical               :: found
             call spproj%read(params%projfile)
             if( l_union )then
@@ -1735,15 +1733,25 @@ contains
                 if( .not. l_means ) return
                 call spproj%get_sigma2_state_path(sigma_path, found)
                 if( .not. found ) THROW_HARD('solve3D_addon lost its sigma2 registration')
-                allocate(active(spproj%os_ptcl3D%get_noris()), eo(spproj%os_ptcl3D%get_noris()))
-                do i = 1, size(active)
-                    active(i) = spproj%os_ptcl3D%get_state(i) > 0
-                    eo(i)     = spproj%os_ptcl3D%get_eo(i)
+                ! the frozen spectra stand for the active frozen and retired particles, the store's own for the cohort
+                call superset%get_masks(l_frz, l_coh, l_ret)
+                nfrozen = 0_int64
+                ncohort = 0_int64
+                do i = 1, spproj%os_ptcl3D%get_noris()
+                    if( spproj%os_ptcl3D%get_state(i) <= 0 ) cycle
+                    ih = spproj%os_ptcl3D%get_eo(i) + 1
+                    if( ih < 1 .or. ih > 2 ) THROW_HARD('solve3D_addon union sigma2 means: a particle without a half')
+                    if( l_coh(i) )then
+                        ncohort(ih) = ncohort(ih) + 1_int64
+                    else if( l_frz(i) .or. l_ret(i) )then
+                        nfrozen(ih) = nfrozen(ih) + 1_int64
+                    endif
                 enddo
-                call sigma2_state_union_means(sigma_path%to_char(), active, eo, status, msg)
+                call sigma2_state_union_means(sigma_path%to_char(), frozen_sigma_copy%to_char(), nfrozen, ncohort, &
+                    &status, msg)
                 if( status /= 0 ) THROW_HARD('solve3D_addon union sigma2 means: '//trim(msg))
-                write(logfhandle,'(A,I0,A)') '>>> SOLVE3D_ADDON SIGMA2: GLOBAL MEANS OVER THE UNION (', count(active), &
-                    &' PARTICLES) PUBLISHED'
+                write(logfhandle,'(A,I0,A)') '>>> SOLVE3D_ADDON SIGMA2: GLOBAL MEANS OVER THE UNION (', &
+                    &sum(nfrozen+ncohort), ' PARTICLES) PUBLISHED'
             else
                 call superset%mask(spproj)
                 call spproj%write_segment_inside('ptcl2D', params%projfile)

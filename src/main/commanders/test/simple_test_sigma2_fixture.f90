@@ -2,9 +2,8 @@
 module simple_test_sigma2_fixture
 use, intrinsic :: iso_fortran_env, only: int64, real32
 use simple_syslib,                 only: del_file
-use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, sigma2_state_create_candidate,&
-    &sigma2_state_write_particles, sigma2_state_write_global, sigma2_state_publish,&
-    &SIGMA2_PROV_PSPEC
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, sigma2_state_write_store, &
+    &sigma2_state_publish, SIGMA2_PROV_PSPEC
 use simple_test_utils,             only: assert_true, assert_int
 implicit none
 private
@@ -29,12 +28,11 @@ contains
         call assert_true(io_stat == 0, 'store header can be patched')
     end subroutine patch_sigma2_header_word
 
-    !> A committed unit store of nptcls records over the shells 1..box/2 (fdim(box)-1): the fixture
-    !! testers read their residual records from (read_part), as a matcher reads them
+    !> A committed unit store over nptcls particles and the shells 1..box/2 (fdim(box)-1): both halves' spectra 1,
+    !! the spectra fixture testers score with (read_global)
     subroutine write_test_sigma2_store( fname, nptcls, box )
         character(len=*), intent(in) :: fname
         integer,          intent(in) :: nptcls, box
-        real(real32), allocatable :: records(:,:)
         type(sigma2_state_header) :: header
         real(real32)              :: globals(box/2,2)
         character(len=128)        :: candidate, message
@@ -43,13 +41,8 @@ contains
         call del_file(fname)
         call del_file(candidate)
         call sigma2_state_init_header(header, 1, box/2, nptcls, box, 1.0, 1_int64, 4242_int64, SIGMA2_PROV_PSPEC)
-        call sigma2_state_create_candidate(candidate, header, status, message)
-        call assert_int(0, status, 'sigma2 state operation succeeds: '//trim(message))
-        allocate(records(box/2,nptcls), source=1.0_real32)
-        call sigma2_state_write_particles(candidate, 1, records, status, message)
-        call assert_int(0, status, 'sigma2 state operation succeeds: '//trim(message))
         globals = 1.0_real32
-        call sigma2_state_write_global(candidate, globals, status, message)
+        call sigma2_state_write_store(candidate, header, globals, status, message)
         call assert_int(0, status, 'sigma2 state operation succeeds: '//trim(message))
         call sigma2_state_publish(candidate, fname, status, message)
         call assert_int(0, status, 'sigma2 state operation succeeds: '//trim(message))

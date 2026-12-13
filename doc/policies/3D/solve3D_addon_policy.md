@@ -113,8 +113,8 @@ validates against the project that registered it:
   are the ones the manifest recorded;
 - every state map registered in the project is the map the run produced
   (digest);
-- the committed residual sigma2 state has the recorded committed header and
-  grouped-section identity; manifest validation never scans its particle spectra;
+- the committed residual sigma2 state is a valid committed store of the
+  recorded generation;
 - the current project's native box and sampling equal the frozen solution's;
 - the frozen run reached stage 3 or later, and its last stage's box does not
   exceed the native box.
@@ -125,10 +125,9 @@ or input key it does not know, such as those of removed features
 unreadable, so a solution from an older build cannot be extended.
 
 The frozen project is never written. The add-on works on a copy of it in the
-run directory (`frozen/`, with its sigma2 state), whose sigma2 state must retain
-the frozen run's committed header and grouped-section identity through every
-frozen accumulation. This is intentionally not a byte-equality check over the
-per-particle spectra.
+run directory (`frozen/`, with its sigma2 state), whose sigma2 state must stay
+a valid committed store of the frozen run's generation through every frozen
+accumulation.
 
 ## 4. Particle Identity and Membership
 
@@ -182,13 +181,11 @@ inherited state are refused.
   the cohort alone, with no add-on branch.
 - **Sigma2, copy-on-write.** The inherited registration is dropped, and the
   run opens a sigma2 state of its own in its directory
-  (`sigma2_state_extend`): the frozen run's committed records of the frozen
-  and retired rows are copied unchanged, every cohort row starts from the
-  frozen global curve of its half (the project's half-set partition is made
-  first), and both global means are taken over the cohort, so they start as
-  the frozen means. Nothing is seeded from image power. The stage updates the
-  cohort's records only; the means it commits are cohort means while the
-  frozen rows are masked. The inherited state belongs to the frozen output and
+  (`sigma2_state_extend`): it starts from the frozen run's two committed
+  spectra, and its header counts the cohort's particles of each half (the
+  project's half-set partition is made first). Nothing is seeded from image
+  power. The frozen and retired rows are masked, so each commit of the stage
+  takes the means over the cohort's records. The inherited state belongs to the frozen output and
   is never written (rollback).
 - **Frozen sets.** One set per state at the last stage's box, plus the native
   box, under a run context (`solve3D_addon_frozen_context.txt`) that records
@@ -307,16 +304,17 @@ The final reconstruction is incremental (`calc_final_rec_addon`): it reads the
 run's own particles (the cohort, with the frozen and retired rows masked) and
 the frozen sets, never the frozen particles, and has no image-power seed.
 Between its passes the union's membership is restored and the sigma2 state is
-republished with both global means over the union (`sigma2_state_union_means`:
-no record changes, the generation advances), then the frozen rows are masked
-again:
+republished with each half's spectrum the mean of the frozen run's and the
+cohort's, weighted by their active particles of that half
+(`sigma2_state_union_means`; the generation advances), then the frozen rows are
+masked again:
 
 1. **Bootstrap map:** the frozen set at the native box plus the cohort at its
    final poses, on the stage's sigmas (euclid, ML-regularized, the stage's
    filtering).
 2. **Residual pass:** the cohort against the bootstrap map at native sampling
-   (`refine=sigma`); it commits the cohort's new sigmas, leaving the frozen
-   records as they are. The particle field is left as it was found
+   (`refine=sigma`); it commits the cohort's new sigmas (each half's mean
+   over the cohort's records). The particle field is left as it was found
    ([refine3D_policy.md](refine3D_policy.md), section 5.1).
 3. **Carried sums and the shipped map:** the cohort accumulated again on its
    new sigmas, with the frozen set added, at the stage box first when it
@@ -350,8 +348,8 @@ adopted run owns its complete bundle, so a chain survives the removal of
 earlier run directories, and a failed or rolled-back run leaves the previous
 bundle untouched.
 
-**Chaining.** The output carries the union's committed sigma2 state (the frozen
-records unchanged, the cohort's new ones, means over the union), its eligible
+**Chaining.** The output carries the union's committed sigma2 state (each half's
+spectrum the mean over the union), its eligible
 manifest and its bundle: it is the frozen input of the next add-on, which
 adopts the bundle and reads only its own particles. Over a chain, each particle
 is read a bounded number of times however many add-ons follow. The offline
@@ -375,8 +373,9 @@ as on the restored union of the final reconstruction, the partitions are the
 even split.
 
 No consumer assumes a particular split: the master merges the orientation
-documents by each document's own range (`merge_algndocs`), and the sigma2,
-probability-table and power-spectrum merges read the ranges from their files.
+documents by each document's own range (`merge_algndocs`), the sigma2 commit
+reads each record's particle from its file, and the probability-table and
+power-spectrum merges read the ranges from their files.
 
 A partition without sampled particles remains a valid transaction: with fewer
 active rows than partitions, or when a sample drawn over the whole project
@@ -384,7 +383,7 @@ active rows than partitions, or when a sample drawn over the whole project
 (`part` set) every per-partition sampler returns an empty sample instead of
 stopping (`allow_empty`: probabilistic reproduction, class-balanced,
 and update-count sampling); a shared-memory run still stops on an
-empty sample. The refine3D matcher emits the unchanged committed sigma2 slice,
+empty sample. The refine3D matcher writes a sigma2 record file without rows,
 the range's orientations, an empty readout record under the probabilistic
 modes, zero PCG accumulators when partial reconstructions are written, and
 `JOB_FINISHED`.

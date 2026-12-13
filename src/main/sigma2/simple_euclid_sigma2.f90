@@ -8,10 +8,9 @@ use simple_polarft_cont_calc, only: polarft_cont_calc
 use simple_fplane_grid,       only: fplane_grid
 use simple_parameters,        only: parameters
 use simple_syslib,            only: simple_atomic_replace
-use simple_sigma2_state,      only: sigma2_state_range_path, sigma2_state_next_generation
+use simple_sigma2_state,      only: sigma2_state_records_path, sigma2_state_next_generation
 use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_read_header, &
-    &sigma2_state_read_global, sigma2_state_read_particles_into, sigma2_state_write_local_range, &
-    &sigma2_state_read_local_range, SIGMA2_STATE_COMMITTED
+    &sigma2_state_read_global, sigma2_state_write_records, sigma2_state_read_records, SIGMA2_STATE_COMMITTED
 implicit none
 private
 
@@ -22,16 +21,17 @@ public :: euclid_sigma2, sigma2_commit_iter, sigma2_half
 type euclid_sigma2
     private
     class(parameters), pointer             :: p_ptr => null()
-    real,              allocatable, public :: sigma2_noise(:,:)        !< the two global spectra (shell, half): column sigma2_half(eo)
-    real,              allocatable         :: sigma2_part(:,:)         !< the residual records of this part (matchers only)
-    real,              allocatable         :: sigma2_scoring(:,:)      !< anchor/measured log blend of scoring-noise annealing
+    real,              allocatable, public :: sigma2_noise(:,:)          !< the two global spectra (shell, half): column sigma2_half(eo)
+    real,              allocatable         :: sigma2_part(:,:)           !< the residual records of this part (matchers only)
+    logical,           allocatable         :: has_record(:)              !< the particles of this part with a residual record
+    real,              allocatable         :: sigma2_scoring(:,:)        !< anchor/measured log blend of scoring-noise annealing
     integer                                :: fromp
     integer                                :: top
     integer                                :: kfromto(2) = 0
     type(string)                           :: binfname
-    logical                                :: exists         = .false.
-    integer(int64)                         :: spectra_gen    = 0_int64 !< bumped whenever the spectra change; never reset
-    logical                                :: replaces_range = .false. !< started from the open transaction's range (read_pending_range)
+    logical                                :: exists           = .false.
+    integer(int64)                         :: spectra_gen      = 0_int64 !< bumped whenever the spectra change; never reset
+    logical                                :: replaces_records = .false. !< started from the open transaction's records (read_pending_records)
     ! the reconstruction-plane grid of the spectra (shell table, resampled inverse spectra), memoised by
     ! prep_fplane_grid for one padded box and lowest shell; dropped whenever the spectra are (re)loaded
     type(fplane_grid), public              :: fplane
@@ -44,8 +44,8 @@ type euclid_sigma2
     procedure          :: get_kfromto
     procedure          :: set_kfromto
     ! I/O
-    procedure          :: read_part
-    procedure          :: read_pending_range
+    procedure          :: start_records
+    procedure          :: read_pending_records
     procedure          :: read_global
     procedure          :: anneal_for_scoring
     procedure          :: form_scoring_sigma2
@@ -127,43 +127,43 @@ contains
 
     ! I/O
 
-    !> The residual records of this part's rows, which a matcher updates and writes back: read straight
-    !! into the record array (shells kfromto, rows fromp:top); the reader refuses another shell count
-    subroutine read_part( self )
+    !> An empty record set for this part's rows (shells kfromto, rows fromp:top): a matcher stores the residual
+    !! of each particle it updates (calc_sigma2) and writes those records (write_sigma2)
+    subroutine start_records( self )
         class(euclid_sigma2), intent(inout) :: self
-        integer               :: status
-        character(len=STDLEN) :: message
         if( allocated(self%sigma2_part) ) deallocate(self%sigma2_part)
-        allocate(self%sigma2_part(self%kfromto(1):self%kfromto(2),self%fromp:self%top))
-        call sigma2_state_read_particles_into(self%binfname%to_char(), self%fromp, self%sigma2_part, status, message)
-        if( status /= 0 ) THROW_HARD(trim(message))
-    end subroutine read_part
+        if( allocated(self%has_record)  ) deallocate(self%has_record)
+        allocate(self%sigma2_part(self%kfromto(1):self%kfromto(2),self%fromp:self%top), source=0.)
+        allocate(self%has_record(self%fromp:self%top), source=.false.)
+    end subroutine start_records
 
-    !> Replace this part's rows by the range an earlier pass of the open transaction wrote for it
-    !! (the discrete pass the continuous follow-up starts from), so a particle the later pass leaves untouched keeps
-    !! the residual of its current pose rather than the committed generation's.
-    subroutine read_pending_range( self )
+    !> The records an earlier pass of the open transaction wrote for this part (the discrete pass the continuous
+    !! follow-up starts from), so a particle the later pass leaves untouched keeps the residual of its current pose
+    subroutine read_pending_records( self )
         class(euclid_sigma2), intent(inout) :: self
-        real(real32), allocatable :: spectra(:,:)
-        type(string)          :: range_path
+        real(real32), allocatable :: records(:,:)
+        integer,      allocatable :: rows(:)
+        type(string)          :: records_path
         integer(int64)        :: next_gen, generation, layout_digest
-        integer               :: first_row, last_row, kfrom, kto, status
+        integer               :: kfrom, kto, fromp, top, status, i
         character(len=STDLEN) :: message
         if( .not. allocated(self%sigma2_part) ) THROW_HARD('particle sigma2 storage is not allocated')
         call sigma2_state_next_generation(self%binfname%to_char(), next_gen, status, message)
         if( status /= 0 ) THROW_HARD(trim(message))
-        range_path = sigma2_state_range_path(self%binfname%to_char(), next_gen, self%p_ptr%part, self%p_ptr%numlen)
-        call sigma2_state_read_local_range(range_path%to_char(), generation, layout_digest, first_row, last_row, &
-            &kfrom, kto, spectra, status, message)
-        if( status /= 0 ) THROW_HARD('no sigma2 range of the open transaction for this part: '//trim(message))
-        if( generation /= next_gen ) THROW_HARD('pending sigma2 range belongs to another transaction')
-        if( first_row /= self%fromp .or. last_row /= self%top ) THROW_HARD('pending sigma2 range does not cover this part')
-        if( kfrom /= self%kfromto(1) .or. kto /= self%kfromto(2) ) THROW_HARD('pending sigma2 range has incompatible shell bounds')
-        self%sigma2_part(:,:) = real(spectra)
-        self%replaces_range   = .true.
-        deallocate(spectra)
-        call range_path%kill
-    end subroutine read_pending_range
+        records_path = sigma2_state_records_path(self%binfname%to_char(), next_gen, self%p_ptr%part, self%p_ptr%numlen)
+        call sigma2_state_read_records(records_path%to_char(), generation, layout_digest, kfrom, kto, fromp, top, &
+            &rows, records, status, message)
+        if( status /= 0 ) THROW_HARD('no sigma2 records of the open transaction for this part: '//trim(message))
+        if( generation /= next_gen ) THROW_HARD('pending sigma2 records belong to another transaction')
+        if( fromp /= self%fromp .or. top /= self%top ) THROW_HARD('pending sigma2 records are of another part')
+        if( kfrom /= self%p_ptr%kfromto(1) .or. kto /= self%p_ptr%kfromto(2) ) THROW_HARD('pending sigma2 records have another band')
+        do i = 1, size(rows)
+            self%sigma2_part(kfrom:kto,rows(i)) = real(records(:,i))
+            self%has_record(rows(i))            = .true.
+        enddo
+        self%replaces_records = .true.
+        call records_path%kill
+    end subroutine read_pending_records
 
     !> The two global spectra of the committed state, one per half
     subroutine read_global( self )
@@ -290,6 +290,7 @@ contains
         shvec = shift_ptcl2ref(o%get_2Dshift(), pftc%get_rot(irot))
         ! the residual goes straight into the particle's record over the pass's band
         call pftc%gen_sigma_contrib(iref, iptcl, shvec, irot, self%sigma2_part(kfromto(1):kfromto(2),iptcl))
+        self%has_record(iptcl) = .true.
     end subroutine calc_sigma2_pftc
 
     !> The sigma2 contribution of particle iptcl at the point x = (shift in the reference frame, rotation index, tilts)
@@ -305,6 +306,7 @@ contains
         endif
         call self%check_record(iptcl)
         call pcont%sigma_contrib(iptcl, state, iseven, rref, x, self%sigma2_part(self%p_ptr%kfromto(1):self%p_ptr%kfromto(2),iptcl))
+        self%has_record(iptcl) = .true.
     end subroutine calc_sigma2_view
 
     !> The sigma2 contribution of particle iptcl at the committed Cartesian pose, from particle
@@ -331,6 +333,7 @@ contains
             &THROW_HARD('Cartesian sigma contribution does not span the band of the pass')
         call self%check_record(iptcl)
         self%sigma2_part(self%p_ptr%kfromto(1):self%p_ptr%kfromto(2),iptcl) = sigma_contrib
+        self%has_record(iptcl) = .true.
     end subroutine calc_sigma2_cart
 
     !> calc_sigma2_cart from the shell residual of the evaluation that chose the committed pose
@@ -350,6 +353,7 @@ contains
             &THROW_HARD('Cartesian sigma contribution does not span the band of the pass')
         call self%check_record(iptcl)
         self%sigma2_part(self%p_ptr%kfromto(1):self%p_ptr%kfromto(2),iptcl) = sigma_contrib
+        self%has_record(iptcl) = .true.
     end subroutine calc_sigma2_cart_residual
 
     !> The particle's sigma2 contribution of this part over the pass's band (as calc_sigma2 stored it).
@@ -363,7 +367,7 @@ contains
         sigma2 = self%sigma2_part(self%p_ptr%kfromto(1):self%p_ptr%kfromto(2),iptcl)
     end function get_sigma2_part
 
-    !> A residual can be stored for particle iptcl: the records are read and the row is this part's.
+    !> A residual can be stored for particle iptcl: the records are started and the row is this part's.
     subroutine check_record( self, iptcl )
         class(euclid_sigma2), intent(in) :: self
         integer,              intent(in) :: iptcl
@@ -372,35 +376,46 @@ contains
             &THROW_HARD('particle index is outside sigma2 storage')
     end subroutine check_record
 
+    !> This part's records for the next generation: the residuals of the particles the pass updated, over its band
     subroutine write_sigma2( self )
         class(euclid_sigma2), intent(inout) :: self
+        real(real32), allocatable :: records(:,:)
+        integer,      allocatable :: rows(:)
         type(sigma2_state_header) :: header
-        type(string)              :: range_path, staged_path
-        integer                   :: status
+        type(string)              :: records_path, staged_path
+        integer                   :: status, i, kfromto(2)
         character(len=STDLEN)     :: message
-        ! the range carries the identity of the committed store and the generation the master's
+        if( .not. allocated(self%has_record) ) THROW_HARD('particle sigma2 storage is not allocated')
+        ! the records carry the identity of the committed store and the generation the master's
         ! commit will make, so nothing of another transaction can be merged into it
         call sigma2_state_read_header(self%binfname%to_char(), header, status, message)
         if( status /= 0 ) THROW_HARD(trim(message))
         if( header%state /= SIGMA2_STATE_COMMITTED ) THROW_HARD('canonical sigma2 update source is not committed')
         header%generation = header%generation + 1_int64
-        range_path = sigma2_state_range_path(self%binfname%to_char(), header%generation, self%p_ptr%part, self%p_ptr%numlen)
-        if( self%replaces_range )then
-            ! the range this pass started from stays until its successor is complete
-            staged_path = range_path%to_char()//'.tmp'
+        kfromto = self%p_ptr%kfromto
+        rows    = pack([(i, i=self%fromp,self%top)], self%has_record)
+        allocate(records(kfromto(1):kfromto(2),size(rows)))
+        do i = 1, size(rows)
+            records(:,i) = real(self%sigma2_part(kfromto(1):kfromto(2),rows(i)), real32)
+        enddo
+        records_path = sigma2_state_records_path(self%binfname%to_char(), header%generation, self%p_ptr%part, &
+            &self%p_ptr%numlen)
+        if( self%replaces_records )then
+            ! the records this pass started from stay until their successor is complete
+            staged_path = records_path%to_char()//'.tmp'
             call del_file(staged_path)
-            call sigma2_state_write_local_range(staged_path%to_char(), header%generation, header%layout_digest, &
-                &self%fromp, self%sigma2_part, self%kfromto(1), self%kfromto(2), status, message)
+            call sigma2_state_write_records(staged_path%to_char(), header%generation, header%layout_digest, &
+                &kfromto(1), kfromto(2), self%fromp, self%top, rows, records, status, message)
             if( status /= 0 ) THROW_HARD(trim(message))
-            call simple_atomic_replace(staged_path, range_path, status)
-            if( status /= 0 ) THROW_HARD('cannot replace the pending sigma2 range')
+            call simple_atomic_replace(staged_path, records_path, status)
+            if( status /= 0 ) THROW_HARD('cannot replace the pending sigma2 records')
             call staged_path%kill
         else
-            call sigma2_state_write_local_range(range_path%to_char(), header%generation, header%layout_digest, &
-                &self%fromp, self%sigma2_part, self%kfromto(1), self%kfromto(2), status, message)
+            call sigma2_state_write_records(records_path%to_char(), header%generation, header%layout_digest, &
+                &kfromto(1), kfromto(2), self%fromp, self%top, rows, records, status, message)
             if( status /= 0 ) THROW_HARD(trim(message))
         endif
-        call range_path%kill
+        call records_path%kill
     end subroutine write_sigma2
 
     ! Destructor
@@ -410,6 +425,7 @@ contains
         if( self%exists )then
             if(allocated(self%sigma2_noise))  deallocate(self%sigma2_noise)
             if( allocated(self%sigma2_part) ) deallocate(self%sigma2_part)
+            if( allocated(self%has_record) ) deallocate(self%has_record)
             if( allocated(self%sigma2_scoring) ) deallocate(self%sigma2_scoring)
             self%kfromto     = 0
             self%fromp       = -1
@@ -419,7 +435,7 @@ contains
         call self%fplane%kill
         ! a calculator still pointing at the freed spectra then stops at its next Euclidean score
         self%spectra_gen    = self%spectra_gen + 1_int64
-        self%replaces_range = .false.
+        self%replaces_records = .false.
         self%p_ptr => null()
     end subroutine kill
 

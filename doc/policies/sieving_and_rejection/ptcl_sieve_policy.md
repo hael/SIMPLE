@@ -472,12 +472,9 @@ The run, in its execution directory:
 4. **Batches.** The other stacks, in project order, in batches closed once they hold 10,000 selected
    particles (the tail is the last batch); on a set of about 53,000 particles that is five batches and one greedy
    round, after the last batch. `predict_classes` gives each particle its class, angle and shift
-   (the student's candidates and the alignment over them); nothing else is searched. Then the batch's sigma2
-   records are seeded (`sigma2_state_extend`): each starts from the store's global curve of its half, every other
-   record is kept, and the store is published over the batch folder's copy. A pass rewrites a record over its band
-   only, so an unseeded batch particle would never get a valid record (the seed's `calc_pspec` filled only the
-   seed's). The extension takes each half's mean over the seeded rows: particles of one half (halves follow
-   micrographs) wait for the next batch, and any left at the end are logged.
+   (the student's candidates and the alignment over them); nothing else is searched. A batch needs no
+   sigma2 seeding: the store holds only the two half spectra, and a round's commit takes each half's mean over
+   the residuals of the particles it aligned.
 5. **Greedy rounds.** After every five batches and after the last one: one `refine2D` iteration,
    `refine=greedy`, at the full box (`autoscale=no`), on every ingested particle, junk classes included.
    The first round is a full update; it publishes carried class sums at the full box (`solve2D`'s are at
@@ -525,11 +522,11 @@ agreement by class, ranked by the share kept: class, new particles predicted the
 round, final population, last `p_junk` and label; decision 34). There is no restart: a rerun needs a fresh folder.
 
 Tests: `test=unit_project suite=particle_sieve2` (the seed and batch cut with the seed's two limits, the
-retraining rounds, the labels, the update fraction, the final states, the halves of the sigma2 seeding, the two
+retraining rounds, the labels, the update fraction, the final states, the two
 stops in forked children) and the CTest entry `particle_sieving_2_mini` (the program on 2 000 simulated particles
 in 20 stacks, a micrograph each and no halves, the seed ended by its particle cap before `nmics`, the student
 retrained after round 1 of a list that also names the last round, with the CNN fixture at a threshold frozen
 between its `p_junk` values; among its gates, the training folders, no round finer than `lpstop`, the agreement
 shares reported for every round, the table by class (every class once, every new particle once, ranked), both halves in
-every batch, balanced halves and a valid sigma2 record for every particle in the last round's store; its run
+every batch, balanced halves and both sigma2 spectra finite and positive on every shell in the last round's store; its run
 directory is kept for `test=identity`).

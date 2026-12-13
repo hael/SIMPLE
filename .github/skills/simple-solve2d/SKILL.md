@@ -52,7 +52,7 @@ If fractional update or probabilistic sampling is involved, also read
   the thread count each needs and restores its own after.
 - `simple_strategy2D_matcher` (`refine2D_exec`): draws the sample (shared
   memory) or reproduces the master's (a part), under `refine=prob*` fills and
-  draws per batch (`pipeline_batch`), searches, writes orientations and sigma2 rows, accumulates the class sums.
+  draws per batch (`pipeline_batch`), searches, writes orientations and sigma2 records, accumulates the class sums.
   A worker writes its contribution (`cavger_write_contribution`); shared
   memory returns with the sums in the class averager and `l_frac`.
 - `simple_cavgassemble_strategy` (`cavgassemble_exec`; `run_cavgassemble`

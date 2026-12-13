@@ -22,11 +22,11 @@ use simple_polarft_calc,           only: polarft_calc, vol_pad2ref_pfts_opt
 use simple_projector,              only: projector
 use simple_oris,                   only: oris
 use simple_sp_project,             only: sp_project
-use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, sigma2_state_create_candidate, &
-    &sigma2_state_write_local_range, sigma2_state_read_particles, sigma2_state_read_global, sigma2_state_read_header, &
-    &sigma2_state_write_particles, sigma2_state_write_global, sigma2_state_publish, SIGMA2_PROV_RESIDUAL
-use simple_sigma2_state,           only: sigma2_state_candidate_path, sigma2_state_range_path, sigma2_state_prepare_update, &
-    &sigma2_state_assemble_candidate
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, sigma2_state_write_store, &
+    &sigma2_state_write_records, sigma2_state_read_records, sigma2_state_read_global, sigma2_state_read_header, &
+    &sigma2_state_publish, SIGMA2_PROV_RESIDUAL
+use simple_sigma2_state,           only: sigma2_state_candidate_path, sigma2_state_records_path, sigma2_state_prepare_update, &
+    &sigma2_state_commit_records
 use simple_matcher_2Dprep,         only: prepimg4align_cart
 use simple_test_utils
 use simple_test_sigma2_fixture, only: write_test_sigma2_store
@@ -2574,7 +2574,7 @@ contains
         fname = 'tmp_cartft_calc_tester_sigma2.bin'
         call write_test_sigma2_store(fname%to_char(), 7, TEST_BOX)
         call esig%new(params, fname, TEST_BOX)
-        call esig%read_part
+        call esig%start_records
         call esig%calc_sigma2(calc, 1, 7, 1, .true., committed, [0.1_dp, 0._dp])
         stored = esig%get_sigma2_part(7)
         call calc%predict(1, .true., committed, [0.1_dp, 0._dp], model)
@@ -2729,40 +2729,44 @@ contains
         deallocate(p, cline)
     end subroutine test_polar_sigma_agreement
 
-    ! N30: a continuous followup pass starts its sigma2 rows from the range the discrete pass wrote into the open
+    ! N30: a continuous followup pass starts its sigma2 records from those the discrete pass wrote into the open
     ! transaction (prep_sigmas_objfun with l_cont_followup), overlays the residual of a particle whose
-    ! Cartesian slot is valid and keeps the discrete row of one whose slot is invalid; the candidate
-    ! the transaction commits holds no row of the committed generation.
+    ! Cartesian slot is valid and keeps the discrete record of one whose slot is invalid; the commit's spectra
+    ! are the means of the records inside the band and the committed spectra outside it.
     subroutine test_followup_sigma_fallback()
-        integer,           parameter           :: NP              = 3, KFROMTO(2) = [2, 6], NSHELL = TEST_BOX/2
+        integer,           parameter           :: NP              = 3, KFROMTO(2) = [2, 6]
+        integer,           parameter           :: NBAND           = KFROMTO(2) - KFROMTO(1) + 1
         real,              parameter           :: COMMITTED_VALUE = 5.
         character(len=*),  parameter           :: COMMITTED       = 'tmp_cartft_followup_sigma2_state.bin'
         class(parameters), allocatable, target :: params
         class(builder),    allocatable, target :: build
         real,              allocatable         :: volume(:,:,:), refined(:)
-        real(real32),      allocatable         :: rows(:,:)
+        real(real32),      allocatable         :: records(:,:), globals(:,:)
+        integer,           allocatable         :: rows(:)
         type(cartft_calc)  :: calc
         type(ctfparams)    :: no_ctf
-        type(string)       :: candidate, range_path
-        real(real32)       :: discrete(NSHELL,NP)
+        type(string)       :: candidate, records_path
+        real(real32)       :: discrete(NBAND,NP)
         complex            :: observed(-TEST_BOX/2:TEST_BOX/2,-TEST_BOX/2:TEST_BOX/2)
         real               :: sigma2(0:TEST_BOX/2)
         real(dp)           :: truth(3,3), committed_pose(3,3)
-        integer            :: i, status
+        integer(int64)     :: generation, digest, nmerged(2)
+        integer            :: i, status, kfrom, kto, fromp, top
         logical            :: outside_band
         character(len=128) :: message
         allocate(params, build)
         call new_sigma2_fixture(COMMITTED, NP, TEST_BOX, COMMITTED_VALUE, params, build)
         ! the transaction the discrete pass opened and the residuals it wrote for part 1
-        candidate = sigma2_state_candidate_path(COMMITTED, 2_int64)
-        range_path = sigma2_state_range_path(COMMITTED, 2_int64, 1, 1)
+        candidate    = sigma2_state_candidate_path(COMMITTED, 2_int64)
+        records_path = sigma2_state_records_path(COMMITTED, 2_int64, 1, 1)
         call sigma2_state_prepare_update(COMMITTED, 1, 1, status, message)
         call assert_int(0, status, 'open the sigma2 transaction: '//trim(message))
         do i = 1, NP
             discrete(:,i) = real(7 + i, real32)
         end do
-        call sigma2_state_write_local_range(range_path%to_char(), 2_int64, FIXTURE_DIGEST, 1, discrete, 1, NSHELL, status, message)
-        call assert_int(0, status, 'write the discrete range: '//trim(message))
+        call sigma2_state_write_records(records_path%to_char(), 2_int64, FIXTURE_DIGEST, KFROMTO(1), KFROMTO(2), 1, NP, &
+            &[1, 2, 3], discrete, status, message)
+        call assert_int(0, status, 'write the discrete records: '//trim(message))
         ! the continuous pass: slot 1 prepared for particle 2; slot 2, never prepared, for particle 3
         params%kfromto       = KFROMTO
         params%l_cont_followup = .true.
@@ -2780,19 +2784,28 @@ contains
         call build%esig%calc_sigma2(calc, 2, 3, 1, .true., committed_pose, [0._dp, 0._dp])
         refined = build%esig%get_sigma2_part(2)
         call build%esig%write_sigma2
-        call sigma2_state_assemble_candidate(COMMITTED, candidate%to_char(), [range_path], [(.true., i = 1, NP)], &
-            &[(.true., i = 1, NP)], [(modulo(i-1, 2), i = 1, NP)], status, message)
-        call assert_int(0, status, 'commit the continuous pass range: '//trim(message))
-        call sigma2_state_read_particles(candidate%to_char(), 1, NP, rows, status, message)
-        call assert_int(0, status, 'read the candidate rows: '//trim(message))
-        call assert_true(all(rows(:,1) == discrete(:,1)), 'the continuous pass changed the row of a particle it did not evaluate')
-        call assert_true(all(abs(rows(KFROMTO(1):KFROMTO(2),2) - refined) <= 1.e-6*maxval(refined)), &
-            &'the continuous pass row is not the Cartesian residual inside the band')
-        outside_band = all(rows(:KFROMTO(1)-1,2) == discrete(:KFROMTO(1)-1,2)) .and. &
-            &all(rows(KFROMTO(2)+1:,2) == discrete(KFROMTO(2)+1:,2))
-        call assert_true(outside_band, 'the continuous pass row outside the band is not the discrete residual')
-        call assert_true(all(rows(:,3) == discrete(:,3)), 'an invalid Cartesian slot did not keep the discrete residual')
-        call assert_true(all(rows /= real(COMMITTED_VALUE, real32)), 'the candidate holds a row of the committed generation')
+        call sigma2_state_read_records(records_path%to_char(), generation, digest, kfrom, kto, fromp, top, rows, records, &
+            &status, message)
+        call assert_int(0, status, 'read the continuous pass records: '//trim(message))
+        call assert_true(all(rows == [1, 2, 3]) .and. kfrom == KFROMTO(1) .and. kto == KFROMTO(2), &
+            &'the continuous pass records are not the discrete pass''s particles over its band')
+        call assert_true(all(records(:,1) == discrete(:,1)), 'the continuous pass changed the record of a particle it did not evaluate')
+        call assert_true(all(abs(records(:,2) - refined) <= 1.e-6*maxval(refined)), &
+            &'the continuous pass record is not the Cartesian residual')
+        call assert_true(all(records(:,3) == discrete(:,3)), 'an invalid Cartesian slot did not keep the discrete residual')
+        call sigma2_state_commit_records(COMMITTED, candidate%to_char(), [records_path], [(.true., i = 1, NP)], &
+            &[(modulo(i-1, 2), i = 1, NP)], nmerged, status, message)
+        call assert_int(0, status, 'commit the continuous pass records: '//trim(message))
+        call sigma2_state_read_global(candidate%to_char(), globals, status, message)
+        call assert_int(0, status, 'read the candidate spectra: '//trim(message))
+        call assert_true(all(nmerged == [2_int64, 1_int64]), 'the commit did not merge each half''s records')
+        call assert_true(all(abs(globals(KFROMTO(1):KFROMTO(2),1) - 0.5*(discrete(:,1) + discrete(:,3))) <= 1.e-6*discrete(:,3)), &
+            &'the even spectrum is not the mean of its records inside the band')
+        call assert_true(all(abs(globals(KFROMTO(1):KFROMTO(2),2) - refined) <= 1.e-6*maxval(refined)), &
+            &'the odd spectrum is not its one record inside the band')
+        outside_band = all(globals(:KFROMTO(1)-1,:) == real(COMMITTED_VALUE, real32)) .and. &
+            &all(globals(KFROMTO(2)+1:,:) == real(COMMITTED_VALUE, real32))
+        call assert_true(outside_band, 'the spectra outside the band are not the committed ones')
         call build%esig%kill
         call calc%kill
         call build%spproj%kill
@@ -3188,10 +3201,10 @@ contains
     end subroutine test_polar_sigma_group
 
     ! N32: the canonical round trip of a generation a Cartesian pass writes and a polar pass reads:
-    ! write (calc_sigma2, write_sigma2), merge, reduce, commit, then reload through the polar sigma
-    ! owner (read_part, read_global). The exact-zero rule: a record with zero shells (an observation
-    ! empty there against a zero reference) stays in the particle rows, the reducer excludes it from
-    ! the global spectra, and the reload holds the positive spectrum of each half.
+    ! write (calc_sigma2, write_sigma2), commit, then reload through the polar sigma owner (read_global).
+    ! The exact-zero rule: a record with zero shells (an observation empty there against a zero reference)
+    ! is written, the commit excludes it from the global spectra, and the reload holds the positive
+    ! spectrum of each half.
     subroutine test_canonical_sigma_round_trip()
         integer,           parameter           :: BOX       = 32, NP = 4, KFROMTO(2) = [2, 10], NSHELL = BOX/2, ZERO_FROM = 4
         real,              parameter           :: SEED      = 3.
@@ -3199,16 +3212,17 @@ contains
         class(parameters), allocatable, target :: p
         class(builder),    allocatable, target :: build
         class(cmdline),    allocatable         :: cline
-        real,              allocatable         :: volume(:,:,:), zero_volume(:,:,:), band(:)
+        real,              allocatable         :: volume(:,:,:), zero_volume(:,:,:)
         real(real32),      allocatable         :: globals(:,:)
         type(cartft_calc)         :: calc
         type(ctfparams)           :: no_ctf
         type(sigma2_state_header) :: header
-        type(string)              :: candidate, range_path
+        type(string)              :: candidate
         complex                   :: observed(-BOX/2:BOX/2,-BOX/2:BOX/2)
         real                      :: sigma2(0:BOX/2), written(NSHELL,NP), mean_even(NSHELL)
         real(dp)                  :: truth(3,3), committed_pose(3,3)
         logical                   :: active(NP)
+        integer(int64)            :: nmerged(2)
         integer                   :: eo(NP), i, h, k, status
         character(len=128)        :: message
         allocate(p, build, cline)
@@ -3223,7 +3237,6 @@ contains
         call new_sigma2_fixture(COMMITTED, NP, BOX, SEED, p, build)
         p%kfromto = KFROMTO
         candidate = sigma2_state_candidate_path(COMMITTED, 2_int64)
-        range_path = sigma2_state_range_path(COMMITTED, 2_int64, 1, 1)
         call sigma2_state_prepare_update(COMMITTED, 1, 1, status, message)
         call assert_int(0, status, 'open the sigma2 transaction: '//trim(message))
         ! write: a Cartesian euclid pass, three particles at poses off their truth, the fourth with
@@ -3255,11 +3268,11 @@ contains
         call assert_true(all(written(ZERO_FROM:KFROMTO(2),NP) == 0.) .and. all(written(KFROMTO(1):ZERO_FROM-1,NP) > 0.), &
             &'N32 fixture: the fourth record does not have exactly zero shells')
         call build%esig%write_sigma2
-        ! the streaming commit
+        ! the commit
         active    = .true.
         eo        = [(modulo(i-1, 2), i = 1, NP)]
-        call sigma2_state_assemble_candidate(COMMITTED, candidate%to_char(), [range_path], [(.true., i = 1, NP)], &
-            &active, eo, status, message)
+        call sigma2_state_commit_records(COMMITTED, candidate%to_char(), [sigma2_state_records_path(COMMITTED, 2_int64, 1, 1)], &
+            &active, eo, nmerged, status, message)
         call assert_int(0, status, 'a record with zero shells is skipped, not fatal: '//trim(message))
         call sigma2_state_publish(candidate%to_char(), COMMITTED, status, message)
         call assert_int(0, status, 'commit the Cartesian generation: '//trim(message))
@@ -3267,6 +3280,7 @@ contains
         call assert_true(status == 0 .and. header%generation == 2_int64, 'the Cartesian generation was not committed')
         call sigma2_state_read_global(COMMITTED, globals, status, message)
         call assert_int(0, status, 'read the committed global spectra: '//trim(message))
+        call assert_true(all(nmerged == [2_int64, 1_int64]), 'the commit did not skip the record with zero shells alone')
         mean_even = 0.5*(written(:,1) + written(:,3))
         call assert_true(all(abs(globals(:,1) - mean_even) <= 1.e-6*mean_even), &
             &'the even spectrum is not the mean of its records')
@@ -3277,10 +3291,6 @@ contains
         p%l_cart_refine = .false.
         call build%pftc%new(p, 1, [1, NP], KFROMTO)
         call prep_sigmas_objfun(p, build)
-        do i = 1, NP
-            band = build%esig%get_sigma2_part(i)
-            call assert_true(all(band == written(KFROMTO(1):KFROMTO(2),i)), 'a particle record did not reload as written')
-        end do
         call assert_true(all(build%esig%sigma2_noise == globals), 'the reload does not hold the two global spectra')
         call assert_true(all(ieee_is_finite(build%esig%sigma2_noise)) .and. all(build%esig%sigma2_noise > 0.), &
             &'a reloaded alignment sigma2 is not finite and positive')
@@ -3295,8 +3305,8 @@ contains
 
     ! FIXTURES OF THE CANONICAL SIGMA2 STATE
 
-    !> A committed canonical sigma2 state at path (generation 1, the two global spectra, shells 1..box/2 of
-    !! np particles, every value seed) and a builder whose project registers it, np particles in
+    !> A committed canonical sigma2 state at path (generation 1, both global spectra seed over the shells 1..box/2
+    !! of np particles) and a builder whose project registers it, np particles in
     !! state 1 with alternating halves; params gets what the sigma owner of a Cartesian euclid pass reads.
     subroutine new_sigma2_fixture( path, np, box, seed, params, build )
         character(len=*),       intent(in)    :: path
@@ -3306,21 +3316,15 @@ contains
         class(builder), target, intent(inout) :: build
         type(sigma2_state_header) :: header
         type(string)              :: candidate
-        real(real32)              :: spectra(box/2,np), globals(box/2,2)
+        real(real32)              :: globals(box/2,2)
         integer                   :: eo(np), i, status
         character(len=128)        :: message
         call remove_sigma2_files(path, 3)
         candidate = sigma2_state_candidate_path(path, 1_int64)
         call sigma2_state_init_header(header, 1, box/2, np, box, 1.0, 1_int64, FIXTURE_DIGEST, SIGMA2_PROV_RESIDUAL)
-        call sigma2_state_create_candidate(candidate%to_char(), header, status, message)
-        call assert_int(0, status, 'sigma2 fixture candidate: '//trim(message))
-        spectra = real(seed, real32)
-        call sigma2_state_write_particles(candidate%to_char(), 1, spectra, status, message)
-        call assert_int(0, status, 'sigma2 fixture records: '//trim(message))
-        ! every record is seed, so is the mean of either half
         globals = real(seed, real32)
-        call sigma2_state_write_global(candidate%to_char(), globals, status, message)
-        call assert_int(0, status, 'sigma2 fixture global spectra: '//trim(message))
+        call sigma2_state_write_store(candidate%to_char(), header, globals, status, message)
+        call assert_int(0, status, 'sigma2 fixture candidate: '//trim(message))
         eo = [(modulo(i-1, 2), i = 1, np)]
         call sigma2_state_publish(candidate%to_char(), path, status, message)
         call assert_int(0, status, 'sigma2 fixture commit: '//trim(message))
@@ -3342,7 +3346,7 @@ contains
         params%box           = box
     end subroutine new_sigma2_fixture
 
-    !> The committed state at path and the candidates and part-1 ranges of generations 1..ngen.
+    !> The committed state at path and the candidates and part-1 records of generations 1..ngen.
     subroutine remove_sigma2_files( path, ngen )
         character(len=*), intent(in) :: path
         integer,          intent(in) :: ngen
@@ -3350,7 +3354,7 @@ contains
         call del_file(path)
         do g = 1_int64, int(ngen, int64)
             call del_file(sigma2_state_candidate_path(path, g))
-            call del_file(sigma2_state_range_path(path, g, 1, 1))
+            call del_file(sigma2_state_records_path(path, g, 1, 1))
         end do
     end subroutine remove_sigma2_files
 

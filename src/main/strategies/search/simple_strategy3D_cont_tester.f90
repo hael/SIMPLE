@@ -356,7 +356,7 @@ contains
             ! the records the residual replaces, read from a unit store as a matcher reads them
             call write_test_sigma2_store('tmp_strategy3D_cont_tester_sigma2.bin', NPTCLS, BOX)
             call b%esig%new(p, string('tmp_strategy3D_cont_tester_sigma2.bin'), BOX)
-            call b%esig%read_part
+            call b%esig%start_records
         endif
     end subroutine build_fixture
 

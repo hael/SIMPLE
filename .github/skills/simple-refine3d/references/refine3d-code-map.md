@@ -60,7 +60,7 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   buffer or opens the record buffer, per batch fills and draws
   (`pipeline_batch`: `fill_tab_range`, `assign_batch`) and runs the search
   under a dynamic OpenMP schedule, closes the assignment after the batches
-  (`close_assignment`; a part writes its readout record), writes orientations and sigma2 ranges,
+  (`close_assignment`; a part writes its readout record), writes orientations and sigma2 records,
   releases the model at the assignment barrier, then writes partial
   reconstructions (`write_partial_recs`: the PCG worker).
 - `simple_matcher_refvol_utils.f90`

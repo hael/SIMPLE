@@ -1,12 +1,12 @@
 ---
 name: simple-main-sigma2
-description: Use when working in SIMPLE's src/main/sigma2 subsystem: the euclid_sigma2 noise model of objfun=euclid (build%esig: two global spectra, one per even/odd half, and a part's per-particle residual records), the canonical sigma2 store (sigma2_state.bin, generations, candidates, local range files, the streaming commit and publication, concatenation, solve3D_addon extend and union means), the calc_pspec power-spectrum bootstrap, ensure_sigma2_for_iteration, the residual refine=sigma pass, the scoring-noise annealing of 2D and 3D particle matching (sigma2_anneal: the smoothed anchor and its log blend with the measured spectra), and who refreshes the calculators' sigma2 weights.
+description: Use when working in SIMPLE's src/main/sigma2 subsystem: the euclid_sigma2 noise model of objfun=euclid (build%esig: two global spectra, one per even/odd half, and a part's residual records), the canonical sigma2 store (sigma2_state.bin, generations, candidates, the parts' record files, the commit and publication, concatenation, solve3D_addon extend and union means), the calc_pspec power-spectrum bootstrap, ensure_sigma2_for_iteration, the residual refine=sigma pass, the scoring-noise annealing of 2D and 3D particle matching (sigma2_anneal: the smoothed anchor and its log blend with the measured spectra), and who refreshes the calculators' sigma2 weights.
 ---
 
 # `src/main/sigma2`: the Euclidean noise model and its store
 
 Owns the noise power of `objfun=euclid`: `euclid_sigma2` (`build%esig`: the two global spectra, column
-`sigma2_half(eo)`, and a part's per-particle records), the store's transaction (`simple_sigma2_state.f90`),
+`sigma2_half(eo)`, and a part's residual records), the store's transaction (`simple_sigma2_state.f90`),
 the power-spectrum bootstrap's part sums (`simple_sigma2_pspec_sums.f90`) and the one rebuild entry
 (`simple_sigma2_bootstrap.f90`, a controller that runs the `calc_pspec` commander), and the scoring
 anchor (`simple_sigma2_anchor.f90`). The file format is
@@ -19,30 +19,33 @@ weights by the spectra is `pftc/` and `cartft_calc`.
 Silent ones first.
 
 - The commit takes the particles' states and halves from the caller's particle field (merge the workers'
-  documents first): each half's spectrum is the mean of its active records whose every shell is finite and
-  positive. Invalid records are skipped with one warning; an empty half stops.
+  documents first): over the pass's band, each half's spectrum is the mean of the records of its active
+  particles whose every shell is finite and positive; shells outside the band, and a half with no record, keep
+  the committed spectrum. Invalid records are skipped with one warning.
 - After every load, refresh what caches the spectra: `prep_sigmas_objfun` calls `pftc%memoize_sigma2_weights`
   after `read_global` (a Euclidean score on spectra newer than the weights stops: `new_cart`, `read_global`
   and `kill` bump `spectra_gen`); the Cartesian calculator takes them per batch (`cftc%set_sigma2`); `read_global` drops
   the plane grid that `prep_fplane_grid` rebuilds for class sums and flex's whitened planes.
 - `esig%new(params, pftc, ...)` gives the calculator a pointer to `sigma2_noise`: make it after `pftc%new`,
   which drops the pointer. `fromp`/`top` are copied from `params` at `new`.
-- One maker per generation, verifying consumers. Workers never write the store: a matcher reads its rows
-  (`read_part`, `fromp:top`) and the spectra (`read_global`), overwrites the rows of the particles it aligned
-  over its band (`calc_sigma2`; the 3D matcher passes `eulspace` so the residual is taken at the pose's in-plane
-  angle about its direction, which a normalised triplet holds in e1 at a pole) and writes its whole range for the
-  next generation (`write_sigma2`). The master opens the transaction before the workers
-  (`prepare_canonical_sigma_update`) and commits after them: the ranges must belong to that generation and layout,
-  not overlap and cover every row, or the commit stops. So an empty partition writes its unchanged range too.
+- One maker per generation, verifying consumers. The store is a header and the two spectra, no particle
+  rows. Workers never write it: a matcher reads the spectra (`read_global`), records the residual of each
+  particle it aligned over its band (`calc_sigma2`; the 3D matcher passes `eulspace` so the residual is taken at
+  the pose's in-plane angle about its direction, which a normalised triplet holds in e1 at a pole) and writes
+  them as its part's record file of the next generation (`write_sigma2`, `<stem>.g<gen>.part<NN>.records`). The
+  master opens the transaction before the workers (`prepare_canonical_sigma_update`) and commits after them: a
+  record file of another generation, band, part or layout, or rows outside the part, stop the commit. An empty
+  part writes a file without rows.
 - The store spans shells `1..fdim(box)-1` of the native box and the project's particle layout (box, smpd,
-  particle count, layout digest); a pass updates only its band, so a spectrum steps where measured shells meet
+  particle count, layout digest); the header counts each half's records the spectra were last formed from, which
+  merges (`concatenate`, `extend`, `union_means`) weight by. A pass updates only its band, so a spectrum steps where measured shells meet
   shells that still hold the bootstrap: two to three orders of magnitude where the residual is signal (high-SNR
   particles, class averages, an early model). A per-voxel division cancels the step; an iterative solve does not,
   so the PCG reconstruction and `reconstruct3D_wave`'s loss take no spectrum
   (`doc/policies/3D/reconstruct3D_policy.md` section 8). Never hand the stored spectra to a solve as weights.
   Its path is relative to the project's directory (`update_projinfo`).
-- A follow-up pass opens no transaction: `read_pending_range` starts from the discrete pass's range and
-  `write_sigma2` replaces it atomically.
+- A follow-up pass opens no transaction: `read_pending_records` starts from the discrete pass's record file,
+  so a particle the follow-up leaves keeps its residual, and `write_sigma2` replaces the file atomically.
 - A workflow that consumes or updates the store first calls `ensure_sigma2_for_iteration`: nothing when the
   store is consumable, otherwise `calc_pspec` seeds and publishes it and registers its path, after which the
   caller re-reads `projinfo`. Where no Euclidean pass follows, `prepare_residual_sigma2_pass_cline`
@@ -71,7 +74,7 @@ Silent ones first.
 
 ## Where to start
 
-- `simple_euclid_sigma2.f90` (a pass's view), `simple_sigma2_state.f90` (transaction names, assembly,
+- `simple_euclid_sigma2.f90` (a pass's view), `simple_sigma2_state.f90` (transaction names, the records' commit,
   concatenation for merged projects and chunks, `sigma2_state_extend`/`union_means` for `solve3D_addon`),
   `simple_sigma2_bootstrap.f90`, `simple_sigma2_anchor.f90` (anchor companion, `blend_sigma2`,
   `sigma2_stage_weight`, the `>>> SIGMA2 ANNEAL` readout's band statistics); callers that show the order: `prep_sigmas_objfun`
@@ -79,7 +82,7 @@ Silent ones first.
 
 ## Tests
 
-- `build/bin/simple_test_exec test=unit_pftc_align2D3D suite=sigma2_state` (transaction, coverage, recovery,
+- `build/bin/simple_test_exec test=unit_pftc_align2D3D suite=sigma2_state` (transaction, record files, recovery,
   concatenation, add-on copy-on-write, invalid records; under a second) and `suite=sigma2_bootstrap` (part
   sums, command lines, the rebuild entry) and `suite=sigma2_anchor` (smoothing, companion persistence and
   refusals, the log blend, scoring versus reconstruction separation).

@@ -66,7 +66,6 @@ type :: ptcl_sieve2
     logical,          allocatable :: sel(:)          !< selected in the input
     logical,          allocatable :: ingested(:)     !< classified by the seed or a batch
     logical,          allocatable :: bad(:)          !< the classes the last labelling found junk
-    logical,          allocatable :: pending(:)      !< batch particles whose sigma2 records are not seeded yet
     real(dp),         allocatable :: pjunk(:)        !< the last labelling's p_junk, by class
     integer,          allocatable :: cls_pred(:)     !< new particles the student put in a class, over the rounds
     integer,          allocatable :: cls_kept(:)     !< of them, those their first round left there
@@ -84,7 +83,6 @@ type :: ptcl_sieve2
     procedure, private         :: predict_batch
     procedure, private         :: greedy_round
     procedure, private         :: write_result
-    procedure, private         :: seed_sigma2
     procedure, private         :: enter_step
     procedure, private         :: write_copy
     procedure, private         :: adopt_artifacts
@@ -106,7 +104,6 @@ type :: ptcl_sieve2
     procedure, private, nopass :: final_states
     procedure, private, nopass :: check_classes_left
     procedure, private, nopass :: check_none_pending
-    procedure, private, nopass :: both_halves
 end type ptcl_sieve2
 
 interface
@@ -155,7 +152,7 @@ contains
         if( nstks < 1 )       THROW_HARD('no stacks in the project; ptcl_sieve2%new')
         if( nmics > 0 .and. nmics /= nstks ) THROW_HARD('micrographs and stacks differ in number, use prune_project')
         if( self%proj%os_ptcl3D%get_noris() /= self%nptcls ) THROW_HARD('ptcl2D and ptcl3D differ in length; ptcl_sieve2%new')
-        allocate(self%sel(self%nptcls), self%ingested(self%nptcls), self%pending(self%nptcls), source=.false.)
+        allocate(self%sel(self%nptcls), self%ingested(self%nptcls), source=.false.)
         allocate(self%ptcl_batch(self%nptcls), source=-1)
         allocate(self%cls_pred(settings%ncls), self%cls_kept(settings%ncls), self%cls_into(settings%ncls), source=0)
         allocate(stk_nsel(nstks), source=0)
@@ -252,7 +249,6 @@ contains
         if( allocated(self%ingested)   ) deallocate(self%ingested)
         if( allocated(self%ptcl_batch) ) deallocate(self%ptcl_batch)
         if( allocated(self%bad)        ) deallocate(self%bad)
-        if( allocated(self%pending)    ) deallocate(self%pending)
         if( allocated(self%pjunk)      ) deallocate(self%pjunk)
         if( allocated(self%cls_pred)   ) deallocate(self%cls_pred, self%cls_kept, self%cls_into)
         if( allocated(self%lab_frame)  ) deallocate(self%lab_frame)
@@ -436,8 +432,7 @@ contains
     end subroutine train_student
 
     !> predict_classes on batch ib against the current class averages: the student's candidates and the alignment
-    !! over them give each particle its class, angle and shift (nothing else is searched); then the sigma2 records of
-    !! the pending particles are seeded
+    !! over them give each particle its class, angle and shift (nothing else is searched)
     subroutine predict_batch( self, ib )
         use simple_cmdline,                  only: cmdline
         use simple_commanders_class_student, only: commander_predict_classes
@@ -474,8 +469,6 @@ contains
             if( mask(iptcl) ) call self%proj%os_ptcl2D%transfer_ori(iptcl, res%os_ptcl2D, iptcl)
         enddo
         call res%kill
-        self%pending = self%pending .or. mask
-        call self%seed_sigma2
         call simple_chdir(self%edir)
         self%ingested = self%ingested .or. mask
         self%n_new    = self%n_new + count(mask)
@@ -678,8 +671,6 @@ contains
         nunclassified = count(self%ingested .and. (classes < 1 .or. classes > size(self%bad)))
         if( nunclassified > 0 ) write(logfhandle,'(A,I0,A)') '>>> PARTICLE_SIEVING_2: ', nunclassified, &
             &' ingested particles hold no class and are rejected'
-        if( any(self%pending) ) write(logfhandle,'(A,I0,A)') '>>> PARTICLE_SIEVING_2 SIGMA2: ', count(self%pending), &
-            &' particles of one half were never seeded (no later batch)'
         do iptcl = 1,self%nptcls
             call self%proj%os_ptcl2D%set_state(iptcl, states(iptcl))
             call self%proj%os_ptcl3D%set_state(iptcl, states(iptcl))
@@ -740,53 +731,6 @@ contains
         end subroutine write_student_table
 
     end subroutine write_result
-
-    !> the pending batch particles' sigma2 records started from the store's global curve of their half, the others
-    !! kept, published over the folder's store: a round updates only its band, so an unseeded record stays invalid.
-    !! A pending set of one half waits for the next batch: the extension takes both halves' means over the seeded rows
-    subroutine seed_sigma2( self )
-        use, intrinsic :: iso_fortran_env, only: int64
-        use simple_defs,                   only: STDLEN
-        use simple_fileio,                 only: basename
-        use simple_syslib,                 only: simple_abspath
-        use simple_sigma2_state,           only: sigma2_state_extend, sigma2_state_candidate_path, sigma2_state_next_generation
-        use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, sigma2_state_read_header, &
-            &sigma2_state_publish
-        class(ptcl_sieve2), intent(inout) :: self
-        integer, allocatable :: eo(:)
-        type(sigma2_state_header) :: frozen, header
-        type(string)              :: store, candidate
-        character(len=STDLEN)     :: msg
-        integer(int64)            :: generation
-        integer                   :: iptcl, status
-        if( .not. any(self%pending) ) return
-        allocate(eo(self%nptcls))
-        do iptcl = 1,self%nptcls
-            eo(iptcl) = self%proj%os_ptcl2D%get_eo(iptcl)
-        enddo
-        if( .not. self%both_halves(self%pending, eo) )then
-            write(logfhandle,'(A,I0,A)') '>>> PARTICLE_SIEVING_2 SIGMA2: ', count(self%pending), &
-                &' particles of one half wait for the next batch''s seeding'
-            return
-        endif
-        store = simple_abspath(basename(self%sigma2))
-        call sigma2_state_read_header(store%to_char(), frozen, status, msg)
-        if( status /= 0 ) THROW_HARD(trim(msg))
-        if( int(frozen%nptcls) /= self%nptcls ) THROW_HARD('the sigma2 store holds another particle count; ptcl_sieve2')
-        call sigma2_state_next_generation(store%to_char(), generation, status, msg)
-        if( status /= 0 ) THROW_HARD(trim(msg))
-        call sigma2_state_init_header(header, int(frozen%kfrom), int(frozen%kto), self%nptcls, int(frozen%box), &
-            &real(frozen%smpd), generation, frozen%layout_digest, frozen%provenance)
-        candidate = sigma2_state_candidate_path(store%to_char(), generation)
-        call sigma2_state_extend(store%to_char(), candidate%to_char(), header, .not. self%pending, self%pending, eo, &
-            &status, msg)
-        if( status == 0 ) call sigma2_state_publish(candidate%to_char(), store%to_char(), status, msg)
-        if( status /= 0 ) THROW_HARD('ptcl_sieve2 sigma2 seeding: '//trim(msg))
-        write(logfhandle,'(A,I0,A)') '>>> PARTICLE_SIEVING_2 SIGMA2: ', count(self%pending), &
-            &' records seeded from the global curves of their halves'
-        self%sigma2  = store
-        self%pending = .false.
-    end subroutine seed_sigma2
 
     ! ---- the steps' frame ------------------------------------------------------------------------------------------
 
@@ -1149,13 +1093,6 @@ contains
         integer, intent(in) :: pops(:)
         if( count(pops > 0 .and. .not. bad) == 0 ) THROW_HARD('no class left: every populated class is junk; particle_sieving_2')
     end subroutine check_classes_left
-
-    !> rows holds particles of both halves (eo 0 and 1)
-    logical function both_halves( rows, eo )
-        logical, intent(in) :: rows(:)
-        integer, intent(in) :: eo(:)
-        both_halves = any(rows .and. eo == 0) .and. any(rows .and. eo == 1)
-    end function both_halves
 
     !> stops when a selected particle was never classified
     subroutine check_none_pending( sel, ingested )

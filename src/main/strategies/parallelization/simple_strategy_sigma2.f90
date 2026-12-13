@@ -95,7 +95,7 @@ contains
         call state_path%kill
     end subroutine prepare_start_sigma_anchor
 
-    !> before the parts write the next generation: the committed store validated, nothing left by another
+    !> before the parts write their records for the next generation: the committed store validated, nothing left by another
     !! transaction of that generation
     subroutine prepare_canonical_sigma_update( params, build )
         type(parameters), intent(in)    :: params
@@ -159,8 +159,8 @@ contains
     subroutine commit_sigma2_exec( params, build, which_iter, nthr )
         use simple_core_module_api
         use simple_refine3D_provenance, only: publish_reuse_provenance
-        use simple_sigma2_state,        only: sigma2_state_candidate_path, sigma2_state_assemble_candidate, &
-            &sigma2_state_range_path, sigma2_state_next_generation
+        use simple_sigma2_state,        only: sigma2_state_candidate_path, sigma2_state_commit_records, &
+            &sigma2_state_records_path, sigma2_state_next_generation
         use simple_sigma2_state_file,   only: sigma2_state_publish
         !$ use omp_lib,                 only: omp_set_num_threads
         class(parameters), intent(in)    :: params
@@ -172,15 +172,15 @@ contains
         call simple_touch('COMMIT_SIGMA2_FINISHED')
     contains
 
-        !> the streaming commit: a fresh candidate assembled from the workers' ranges in one pass that
-        !! also forms the global spectra, then published; the ranges are deleted only after publication
+        !> the commit: the candidate's spectra formed from the parts' records of the next generation, then
+        !! published; the record files are deleted only after publication
         subroutine consolidate_canonical
-            type(string), allocatable :: range_paths(:)
-            logical,      allocatable :: scheduled(:), active(:)
+            type(string), allocatable :: records_paths(:)
+            logical,      allocatable :: active(:)
             integer,      allocatable :: eo_ids(:)
             type(string)              :: state_path, candidate_path
             type(sigma2_state_header) :: header
-            integer(int64)            :: next_gen
+            integer(int64)            :: next_gen, nmerged(2)
             integer(timer_int_kind)   :: t_assemble, t_publish, t_tot
             real(timer_int_kind)      :: rt_assemble, rt_publish, rt_tot
             integer                   :: ipart, iptcl, status
@@ -189,23 +189,22 @@ contains
             if( L_BENCH_GLOB ) t_tot = tic()
             call build%spproj%get_sigma2_state_path(state_path, found)
             if( .not. found ) THROW_HARD('particle project has no canonical sigma2 state path')
-            ! the transaction the workers wrote their ranges for: the generation this commit makes
+            ! the transaction the workers wrote their records for: the generation this commit makes
             call sigma2_state_next_generation(state_path%to_char(), next_gen, status, message)
             if( status /= 0 ) THROW_HARD(trim(message))
             candidate_path = sigma2_state_candidate_path(state_path%to_char(), next_gen)
-            allocate(range_paths(params%nparts))
+            allocate(records_paths(params%nparts))
             do ipart = 1, params%nparts
-                range_paths(ipart) = sigma2_state_range_path(state_path%to_char(), next_gen, ipart, params%numlen)
+                records_paths(ipart) = sigma2_state_records_path(state_path%to_char(), next_gen, ipart, params%numlen)
             enddo
-            allocate(scheduled(params%nptcls), source=.true.)
             allocate(active(params%nptcls), eo_ids(params%nptcls))
             do iptcl = 1, params%nptcls
                 active(iptcl) = build%spproj_field%get_state(iptcl) > 0
                 eo_ids(iptcl) = build%spproj_field%get_eo(iptcl)
             enddo
             if( L_BENCH_GLOB ) t_assemble = tic()
-            call sigma2_state_assemble_candidate(state_path%to_char(), candidate_path%to_char(), range_paths, &
-                &scheduled, active, eo_ids, status, message)
+            call sigma2_state_commit_records(state_path%to_char(), candidate_path%to_char(), records_paths, &
+                &active, eo_ids, nmerged, status, message)
             if( status /= 0 ) THROW_HARD(trim(message))
             if( L_BENCH_GLOB )then
                 rt_assemble = toc(t_assemble)
@@ -216,16 +215,16 @@ contains
             call publish_reuse_provenance(params, build%spproj, build%spproj_field, 'sigma', state_path, [state_path])
             if( L_BENCH_GLOB ) rt_publish = toc(t_publish)
             do ipart = 1, params%nparts
-                call del_file(range_paths(ipart))
+                call del_file(records_paths(ipart))
             enddo
             if( L_BENCH_GLOB )then
                 rt_tot = toc(t_tot)
                 call sigma2_state_read_header(state_path%to_char(), header, status, message)
                 if( status /= 0 ) THROW_HARD(trim(message))
-                call write_commit_bench(header, count(scheduled), rt_assemble, rt_publish, rt_tot)
+                call write_commit_bench(header, int(sum(nmerged)), rt_assemble, rt_publish, rt_tot)
             endif
-            call range_paths(:)%kill
-            deallocate(range_paths, scheduled, active, eo_ids)
+            call records_paths(:)%kill
+            deallocate(records_paths, active, eo_ids)
             call state_path%kill
             call candidate_path%kill
         end subroutine consolidate_canonical
@@ -245,11 +244,11 @@ contains
             write(fnr,'(a)') '*** BENCHMARK CONTEXT ***'
             write(fnr,'(a,a)')  'sigma2 commit caller program        : ', params%prg%to_char()
             write(fnr,'(a,i0)') 'sigma2 commit which_iter            : ', which_iter
-            write(fnr,'(a,i0)') 'sigma2 commit nparts (range files)  : ', params%nparts
+            write(fnr,'(a,i0)') 'sigma2 commit nparts (record files) : ', params%nparts
             write(fnr,'(a,i0)') 'sigma2 store particles              : ', header%nptcls
             write(fnr,'(a,i0)') 'sigma2 store shells                 : ', header%kto - header%kfrom + 1
             write(fnr,'(a,i0)') 'sigma2 store bytes                  : ', header%file_bytes
-            write(fnr,'(a,i0)') 'sigma2 rows merged from ranges      : ', nrows_merged
+            write(fnr,'(a,i0)') 'sigma2 records merged               : ', nrows_merged
             write(fnr,'(a)') ''
             write(fnr,'(a)') '*** TIMINGS (s) ***'
             write(fnr,'(a,1x,f0.3)') 'sigma2 commit streaming assembly    :', rt_assemble

@@ -504,7 +504,7 @@ contains
             ! the records the residual replaces, read from a unit store as a matcher reads them
             call write_test_sigma2_store('tmp_strategy3D_cont_1jyx_sigma2.bin', size(particles, 3), TEST_BOX)
             call b%esig%new(p, string('tmp_strategy3D_cont_1jyx_sigma2.bin'), TEST_BOX)
-            call b%esig%read_part
+            call b%esig%start_records
             call b%cftc%set_sigma2(0, spread(sigma2, 2, 2))
         end if
         call memoize_ft_maps([TEST_BOX, TEST_BOX, 1], TEST_SMPD)

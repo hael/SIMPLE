@@ -89,9 +89,9 @@ Strategy selection is command-line shaped:
 - a worker whose partition samples nothing (fewer active particles than
   partitions, or none of a class-balanced or probabilistic sample drawn over
   the whole project) completes an empty transaction: its samplers accept an
-  empty sample only when `part` is set (`allow_empty`), and it writes its
-  unchanged sigma2 slice, its range's orientations, zero PCG accumulators and
-  `JOB_FINISHED`
+  empty sample only when `part` is set (`allow_empty`), and it writes a
+  sigma2 record file without rows, its range's orientations, zero PCG
+  accumulators and `JOB_FINISHED`
 
 `maxits` is the number of iterations to run in the current invocation.
 `which_iter` starts at `startit`, and `extr_iter` follows the same per-call
@@ -2242,7 +2242,7 @@ conservative B) and closes with the Butterworth there. No
 density-windowed pair estimate. `imgkind=unfil` is removed (maintainer,
 2026-12-09): the prior-free average is the display's source by default.
 
-The transaction files of the sigma2 store (the candidate and the workers' range
+The transaction files of the sigma2 store (the candidate and the parts' record
 files) are run-local. They are written and consumed inside a running
 refinement and are not registered as `os_out` handoff artifacts; only the
 committed store is registered, in `projinfo`.

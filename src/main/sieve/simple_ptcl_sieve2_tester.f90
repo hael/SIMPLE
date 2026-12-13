@@ -37,7 +37,6 @@ contains
         call test_freeze_rules()
         call test_frame_codes()
         call test_final_states()
-        call test_both_halves()
         call test_classes_left_stop()
         call test_none_pending_stop()
     end subroutine run_all_ptcl_sieve2_tests
@@ -281,18 +280,6 @@ contains
             &'accepted in a good class; rejected in a junk class, unselected, without a class or beyond the classes')
         deallocate(sieve)
     end subroutine test_final_states
-
-    !> the pending set is seeded only when it holds both halves (the extension takes each half's mean over it)
-    subroutine test_both_halves()
-        class(ptcl_sieve2), allocatable :: sieve
-        write(*,'(A)') 'test_both_halves'
-        allocate(sieve)
-        call assert_true(sieve%both_halves([.true., .true., .false.], [0, 1, 1]), 'an even and an odd row')
-        call assert_false(sieve%both_halves([.true., .true., .false.], [0, 0, 1]), 'the odd row outside the set')
-        call assert_false(sieve%both_halves([.false., .false.], [0, 1]), 'an empty set')
-        call assert_false(sieve%both_halves([.true., .true.], [-1, 1]), 'a row in no half counts in neither')
-        deallocate(sieve)
-    end subroutine test_both_halves
 
     !> every populated class junk stops the run; one good populated class does not
     subroutine test_classes_left_stop()

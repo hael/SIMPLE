@@ -16,7 +16,7 @@ contains
             &SIEVE2_REPORT, SIEVE2_STUDENT_TABLE, SIEVE2_ROUND_CAVGS_DIR, SIEVE2_ROUND_CAVGS, &
             &SIEVE2_ROUND_CAVGS_JPG
         use simple_timer,                  only: tic, toc, timer_int_kind
-        use simple_sigma2_state_file,      only: sigma2_state_read_particles, SIGMA2_STATE_FNAME
+        use simple_sigma2_state_file,      only: sigma2_state_read_global, SIGMA2_STATE_FNAME
         use, intrinsic :: iso_fortran_env, only: real32
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         class(commander_test_particle_sieving_2), intent(inout) :: self
@@ -171,14 +171,13 @@ contains
             if( dir_exists(string(SIEVE2_LEARN_DIR//int2str_pad(ir, 2))) ) l_ok = .false.
         enddo
         call gate%check('the_student_trained_after_the_seed_and_the_listed_rounds', l_ok)
-        ! the last round's sigma2 store: a valid record (every shell finite and positive) for every particle, the
-        ! batches' particles seeded from the global curves and then updated over the round's band
+        ! the last round's sigma2 store: both halves' global spectra finite and positive on every shell
         fname = SIEVE2_ROUND_DIR//int2str_pad(NROUNDS, 2)//'/'//SIGMA2_STATE_FNAME
-        call sigma2_state_read_particles(fname%to_char(), 1, NPTCLS, spectra, status, msg)
+        call sigma2_state_read_global(fname%to_char(), spectra, status, msg)
         l_ok = status == 0
         if( l_ok ) l_ok = all(ieee_is_finite(spectra))
         if( l_ok ) l_ok = all(spectra > 0._real32)
-        call gate%check('every_particle_has_a_valid_sigma2_record', l_ok)
+        call gate%check('the_sigma2_spectra_are_valid', l_ok)
         ! the report: the student's agreement and the class averages' change by round
         call read_round_kept(SIEVE2_REPORT, kept, refcorr, l_ok)
         call gate%check('every_round_reports_the_students_agreement', l_ok)

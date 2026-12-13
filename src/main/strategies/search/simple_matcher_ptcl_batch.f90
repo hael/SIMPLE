@@ -118,9 +118,9 @@ contains
                 call build%esig%new(params, build%pftc, fname, params%box)
             endif
             if( L_BENCH_GLOB ) t_read = tic()
-            call build%esig%read_part
+            call build%esig%start_records
             ! a continuous pass overlays its Cartesian residuals on those of the discrete pass it follows
-            if( params%l_cont_followup ) call build%esig%read_pending_range
+            if( params%l_cont_followup ) call build%esig%read_pending_records
             if( L_BENCH_GLOB )then
                 rt_sigma2_read_part = toc(t_read)
                 t_read = tic()

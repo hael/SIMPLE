@@ -290,7 +290,7 @@ contains
             call sigma2_state_init_header(target_header, int(target_header%kfrom), int(target_header%kto), &
                 &nallptcls, int(target_header%box), real(target_header%smpd), generation, layout_digest, &
                 &SIGMA2_PROV_RESIDUAL)
-            ! the chunk stores copied in blocks, the global spectra summed while copying
+            ! each half's spectrum the chunks' spectra weighted by the active particles each holds
             call sigma2_state_concatenate(chunks_sigma2_state(:nchunks), candidate_path%to_char(), target_header, &
                 &active, eo_ids, status, message)
             if( status /= 0 ) THROW_HARD(trim(message))
@@ -826,7 +826,7 @@ contains
             call sigma2_state_init_header(target_header, int(target_header%kfrom), int(target_header%kto), &
                 &nrows, int(target_header%box), real(target_header%smpd), generation, layout_digest, &
                 &SIGMA2_PROV_RESIDUAL)
-            ! the project stores copied in blocks, the global spectra summed while copying
+            ! each half's spectrum the projects' spectra weighted by the active particles each holds
             call sigma2_state_concatenate(project_sigma2_states(:nprojs), candidate_path%to_char(), &
                 &target_header, active, eo_ids, status, message)
             if( status /= 0 ) THROW_HARD(trim(message))

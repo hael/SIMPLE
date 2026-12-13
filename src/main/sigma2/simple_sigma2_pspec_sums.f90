@@ -7,7 +7,7 @@
 ! The average image is the mean of the images the workers summed (sampled, with a valid spectrum), so each
 ! partition file also carries how many images its Fourier sum holds.
 module simple_sigma2_pspec_sums
-use, intrinsic :: iso_fortran_env, only: int64, real32, real64
+use, intrinsic :: iso_fortran_env, only: int64, real64
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use simple_defs,                   only: DTINY, logfhandle
 use simple_error,                  only: simple_exception
@@ -16,7 +16,7 @@ implicit none
 private
 #include "simple_local_flags.inc"
 
-public :: pspec_part_sums_fname, write_pspec_part_sums, read_pspec_part_sums, bootstrap_seed_spectra, sum_valid_records
+public :: pspec_part_sums_fname, write_pspec_part_sums, read_pspec_part_sums, bootstrap_seed_spectra
 
 character(len=16), parameter :: PSPEC_SUMS_MAGIC = 'SIMPLE_PSPECSUM2'
 
@@ -124,31 +124,6 @@ contains
             endif
         enddo
     end subroutine bootstrap_seed_spectra
-
-    !> Adds the records block(shells, rows first_row:) of the active particles whose every shell is finite and
-    !! positive to their half's sums and counts, in row order, as a reduction of the store sums them; the
-    !! active records it skips are counted in ninvalid
-    subroutine sum_valid_records( block, first_row, active, eo, sums, counts, ninvalid )
-        real(real32),   intent(in)    :: block(:,:)
-        integer,        intent(in)    :: first_row
-        logical,        intent(in)    :: active(:)
-        integer,        intent(in)    :: eo(:)
-        real(real64),   intent(inout) :: sums(:,:)
-        integer(int64), intent(inout) :: counts(2), ninvalid
-        integer :: i, row, half
-        do i = 1, size(block,2)
-            row = first_row + i - 1
-            if( .not. active(row) ) cycle
-            if( .not.(all(ieee_is_finite(block(:,i))) .and. all(block(:,i) > 0.0_real32)) )then
-                ninvalid = ninvalid + 1_int64
-                cycle
-            endif
-            if( eo(row) < 0 .or. eo(row) > 1 ) THROW_HARD('active particle has invalid even/odd assignment; sum_valid_records')
-            half = eo(row) + 1
-            sums(:,half) = sums(:,half) + real(block(:,i),real64)
-            counts(half) = counts(half) + 1_int64
-        enddo
-    end subroutine sum_valid_records
 
     !> non-finite values become 1; a spectrum with nothing above DTINY becomes 1 throughout; any other
     !! value at or below DTINY takes the previous shell's value when that is positive, else the next

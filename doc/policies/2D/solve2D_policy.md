@@ -596,7 +596,7 @@ day's migration of those onto the posterior primitive (2026-10-23) was
 taken back on 2026-10-24.
 
 A distributed part with none of the sampled particles is valid: its matcher
-pass runs without batches, writing its orientations, its sigma2 range, an
+pass runs without batches, writing its orientations, a sigma2 record file without rows, an
 empty readout record and an empty class-sum contribution carrying the
 references' centering offsets.
 
@@ -662,7 +662,7 @@ call and rereads the segments they wrote after it. What writes what, as built:
 | `solve2D` | `ptcl2D` at the start (fresh start: after the clustering is deleted; `cls_init=prev`: after the seed partition); `ptcl3D` at the end unless the project holds a valid 3D alignment; `out` after the final class averages. It rereads `cls2D` and `out` after every stage, and `ptcl2D` and `ptcl3D` before the end. |
 | `refine2D`, shared memory | `cls2D` and `cls3D` every iteration (`restore_cavgs_inmem`); `ptcl2D` and `out` at the end of the invocation. |
 | `refine2D`, distributed master | `ptcl2D` once the sample is drawn (the probabilistic modes and the sampled modes under fractional updates), then at iteration finalization; `cls2D`, `cls3D` and `out` after class-average assembly; `out` at the end of the run. Merge and assembly leave particle changes in memory for the owner to publish. |
-| `refine2D` worker | no project segment: its alignment document, sigma2 part, `cavg_contrib_part<N>.bin` and, under the probabilistic modes, its readout record `prob_readout_part<N>.txt`. |
+| `refine2D` worker | no project segment: its alignment document, sigma2 record file, `cavg_contrib_part<N>.bin` and, under the probabilistic modes, its readout record `prob_readout_part<N>.txt`. |
 | `make_cavgs`, shared memory | `ptcl2D` (class remap, halves), then `cls2D` and `out`. |
 | `make_cavgs`, distributed | the master, before the workers start: `ptcl2D` (class remap, expansion, time-series split, halves); the workers: no project segment; the assembly (`run_cavgassemble`): the whole project. |
 | `cavgassemble` | the whole project. |
@@ -883,8 +883,8 @@ Stable 2D workflow artifacts include:
 - `sigma2_state.bin`: the project's one canonical sigma2 store. Before the
   parts of an iteration write, the master validates the committed store and
   clears what another transaction of the next generation left
-  (`prepare_canonical_sigma_update`); the parts write their ranges as a
-  candidate, and `commit_sigma2` publishes it as the next generation
+  (`prepare_canonical_sigma_update`); the parts write their residual record files, and `commit_sigma2` forms
+  each half's spectrum from them and publishes it as the next generation
 - `ptcl2D`, `cls2D`, `cls3D`, and `out` project segments
 
 The parts' readout records and the class-sum contributions are per-iteration artifacts: the master removes them before the next distributed iteration writes new ones, and the assembly owner deletes the contributions after the blend. Workers never read carried state. The carried set `cavg_state.bin` is the only durable source of class-average carry-over: the owner (class-average assembly on the distributed master, the strategy's shared-memory restoration) reads it, applies the class-centering shifts the workers report once, blends, and publishes the new set through a temporary name and a rename. When an iteration would blend but the carried set is missing, unreadable, or disagrees with the run on class count, `box_crop` or `smpd_crop`, the master runs that iteration as a full update (every particle, no carry-over). Legacy `cavgs_*_partN.mrc` / `ctfsqsums_*_partN.mrc` files are never read; a run continued from such a directory starts with one full update. Changing `nparts` or the execution mode across `continue=yes` needs nothing else.

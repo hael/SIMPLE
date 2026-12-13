@@ -4,12 +4,11 @@ use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int64, real32
 use simple_commanders_api
 use simple_ptcl_layout,       only: ptcl_layout_digest
-use simple_sigma2_pspec_sums, only: pspec_part_sums_fname, read_pspec_part_sums, bootstrap_seed_spectra, sum_valid_records
+use simple_sigma2_pspec_sums, only: pspec_part_sums_fname, read_pspec_part_sums, bootstrap_seed_spectra
 use simple_sigma2_state,      only: sigma2_state_candidate_path
-use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_create_candidate, &
-    &sigma2_state_init_header, sigma2_state_read_header, sigma2_state_read_particles, &
-    &sigma2_state_write_particles, sigma2_state_write_global, sigma2_state_validate_file, &
-    &sigma2_state_publish, SIGMA2_PROV_PSPEC, SIGMA2_STATE_FNAME
+use simple_sigma2_state_file, only: sigma2_state_header, sigma2_state_init_header, sigma2_state_read_header, &
+    &sigma2_state_read_global, sigma2_state_write_store, sigma2_state_validate_file, sigma2_state_publish, &
+    &SIGMA2_PROV_PSPEC, SIGMA2_STATE_FNAME
 implicit none
 #include "simple_local_flags.inc"
 
@@ -24,11 +23,10 @@ contains
         use simple_sigma2_anchor, only: prepare_sigma2_anchor
         class(commander_calc_pspec_assemble), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
-        real(dp),     allocatable :: seeds(:,:), half_sums(:,:), part_sums(:,:), global_sums(:,:)
+        real(dp),     allocatable :: seeds(:,:), half_sums(:,:), part_sums(:,:)
         real,         allocatable :: pspec_ave(:)
-        real(real32), allocatable :: block(:,:), seed_records(:,:), global_means(:,:)
-        integer,      allocatable :: eo_ids(:)
-        logical,      allocatable :: pspec_covered(:), active(:)
+        real(real32), allocatable :: prefix_global(:,:), global_means(:,:)
+        logical,      allocatable :: pspec_covered(:)
         type(parameters)          :: params
         type(image)               :: avg_img
         type(builder)             :: build
@@ -36,10 +34,9 @@ contains
         type(string)              :: part_fname
         type(string)              :: state_path,candidate_path
         integer(int64)            :: generation,layout_digest,prefix_digest
-        integer(int64)            :: global_counts(2), ninvalid
         integer                   :: iptcl,ipart,nptcls,nptcls_sel,eo,nyq,pspec_l,pspec_u
-        integer                   :: first_row,last_row,nprefix,nshell,half,i
-        integer                   :: state_status, nactive(2), part_nimgs, nimgs
+        integer                   :: nprefix,nshell,half
+        integer                   :: state_status, nactive(2), nactive_prefix(2), part_nimgs, nimgs
         logical                   :: state_path_found, preserve_prefix
         character(len=STDLEN)     :: state_message
         call cline%set('mkdir', 'no')
@@ -143,61 +140,37 @@ contains
             &nptcls, params%box, params%smpd, generation, &
             &layout_digest, SIGMA2_PROV_PSPEC)
         candidate_path = sigma2_state_candidate_path(state_path%to_char(), generation)
-        call sigma2_state_create_candidate(candidate_path%to_char(), state_header, state_status, state_message)
-        if( state_status /= 0 ) THROW_HARD(trim(state_message))
-        ! the records in blocks: the retained committed prefix, then every active row of a half with its seed (the
-        ! inactive rows stay zero); the global spectra are the means of the valid active records, summed while
-        ! written, in row order as a reduction would read them
+        ! each half's spectrum is its seed; with a retained committed prefix (appended particles), the mean of the
+        ! prefix's spectrum and the seed weighted by the active particles of the half each stands for
         nshell = params%kfromto(2) - params%kfromto(1) + 1
-        allocate(seed_records(nshell,2))
-        do half = 1, 2
-            seed_records(:,half) = real(seeds(params%kfromto(1):params%kfromto(2),half), real32)
-            if( .not.(all(ieee_is_finite(seed_records(:,half))) .and. all(seed_records(:,half) > 0.0_real32)) ) &
-                &THROW_HARD('the bootstrap seed spectrum is not finite and positive; exec_calc_pspec_assemble')
-        enddo
-        allocate(active(nptcls), eo_ids(nptcls))
-        do iptcl = 1, nptcls
-            active(iptcl) = build%spproj_field%get_state(iptcl) > 0
-            eo_ids(iptcl) = build%spproj_field%get_eo(iptcl)
-        enddo
-        allocate(global_sums(nshell,2), source=0.d0)
-        global_counts = 0_int64
-        ninvalid      = 0_int64
-        nprefix       = 0
-        if( preserve_prefix ) nprefix = int(previous_header%nptcls)
-        do first_row = 1, nprefix, 4096
-            last_row = min(first_row+4095, nprefix)
-            call sigma2_state_read_particles(state_path%to_char(), first_row, last_row, &
-                &block, state_status, state_message)
-            if( state_status /= 0 ) THROW_HARD(trim(state_message))
-            call sum_valid_records(block, first_row, active, eo_ids, global_sums, global_counts, ninvalid)
-            call sigma2_state_write_particles(candidate_path%to_char(), first_row, block, state_status, state_message)
-            if( state_status /= 0 ) THROW_HARD(trim(state_message))
-            deallocate(block)
-        enddo
-        if( nprefix > 0 ) write(logfhandle,'(A,I0,A)') '>>> SIGMA2 APPEND: retained ', nprefix, &
-            &' committed particle spectra and bootstrapped the appended suffix'
-        do first_row = nprefix + 1, nptcls, 4096
-            last_row = min(first_row+4095, nptcls)
-            allocate(block(nshell,last_row-first_row+1), source=0.0_real32)
-            do i = 1, size(block,2)
-                iptcl = first_row + i - 1
-                if( active(iptcl) ) block(:,i) = seed_records(:,eo_ids(iptcl)+1)
-            enddo
-            call sum_valid_records(block, first_row, active, eo_ids, global_sums, global_counts, ninvalid)
-            call sigma2_state_write_particles(candidate_path%to_char(), first_row, block, state_status, state_message)
-            if( state_status /= 0 ) THROW_HARD(trim(state_message))
-            deallocate(block)
-        enddo
-        if( ninvalid > 0_int64 ) write(logfhandle,'(A,I0,A)') &
-            &'>>> WARNING: canonical sigma2 reduction skipped ', ninvalid, &
-            &' active particle record(s) with non-finite or non-positive values'
-        if( any(global_counts == 0_int64) ) THROW_HARD('canonical sigma2 has an empty even/odd half; exec_calc_pspec_assemble')
         allocate(global_means(nshell,2))
         do half = 1, 2
-            global_means(:,half) = real(global_sums(:,half)/real(global_counts(half),dp), real32)
+            global_means(:,half) = real(seeds(params%kfromto(1):params%kfromto(2),half), real32)
+            if( .not.(all(ieee_is_finite(global_means(:,half))) .and. all(global_means(:,half) > 0.0_real32)) ) &
+                &THROW_HARD('the bootstrap seed spectrum is not finite and positive; exec_calc_pspec_assemble')
         enddo
-        call sigma2_state_write_global(candidate_path%to_char(), global_means, state_status, state_message)
+        nprefix = 0
+        if( preserve_prefix ) nprefix = int(previous_header%nptcls)
+        if( nprefix > 0 )then
+            call sigma2_state_read_global(state_path%to_char(), prefix_global, state_status, state_message)
+            if( state_status /= 0 ) THROW_HARD(trim(state_message))
+            nactive_prefix = 0
+            do iptcl = 1, nprefix
+                if( build%spproj_field%get_state(iptcl) <= 0 ) cycle
+                eo = build%spproj_field%get_eo(iptcl)
+                nactive_prefix(eo+1) = nactive_prefix(eo+1) + 1
+            enddo
+            do half = 1, 2
+                if( nactive(half) < 1 ) cycle
+                global_means(:,half) = real((real(nactive_prefix(half),dp)*real(prefix_global(:,half),dp) + &
+                    &real(nactive(half)-nactive_prefix(half),dp)*real(global_means(:,half),dp)) / real(nactive(half),dp), real32)
+            enddo
+            write(logfhandle,'(A,I0,A)') '>>> SIGMA2 APPEND: retained the spectra of ', nprefix, &
+                &' committed particles and bootstrapped the appended suffix'
+        endif
+        if( any(nactive == 0) ) THROW_HARD('canonical sigma2 has an empty even/odd half; exec_calc_pspec_assemble')
+        state_header%nrecords = int(nactive, int64)
+        call sigma2_state_write_store(candidate_path%to_char(), state_header, global_means, state_status, state_message)
         if( state_status /= 0 ) THROW_HARD(trim(state_message))
         call sigma2_state_publish(candidate_path%to_char(), state_path%to_char(), state_status, state_message)
         if( state_status /= 0 ) THROW_HARD(trim(state_message))
@@ -212,7 +185,7 @@ contains
         call build%spproj%set_sigma2_state_path(state_path)
         call build%spproj%write_segment_inside('projinfo', params%projfile)
         ! end gracefully
-        deallocate(seeds, half_sums, pspec_covered, seed_records, global_sums, global_means, active, eo_ids)
+        deallocate(seeds, half_sums, pspec_covered, global_means)
         if( allocated(pspec_ave) ) deallocate(pspec_ave)
         call state_path%kill
         call candidate_path%kill

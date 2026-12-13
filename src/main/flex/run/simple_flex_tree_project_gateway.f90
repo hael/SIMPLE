@@ -95,25 +95,23 @@ contains
         call project%write(destination, tempfile=.true.)
     end subroutine write_stage_project
 
-    ! The node's sigma2 bootstrap committed into the stage's directory under the stage project's layout digest: the rows and
-    ! stacks are the node's, only the lineage (the project name) differs. On any failure the stage seeds its own, as before.
+    ! The node's sigma2 bootstrap committed into the stage's directory under the stage project's layout digest: the particles
+    ! and stacks are the node's, only the lineage (the project name) differs. On any failure the stage seeds its own, as before.
     subroutine restamp_node_sigma2( project, destination )
         use, intrinsic :: iso_fortran_env, only: int64, real32
         use simple_defs,                   only: logfhandle
         use simple_fileio,                 only: get_fpath
         use simple_syslib,                 only: file_exists
         use simple_ptcl_layout,            only: ptcl_layout_digest
-        use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_read_header, sigma2_state_create_candidate, &
-            &sigma2_state_read_particles, sigma2_state_write_particles, sigma2_state_read_global, sigma2_state_write_global, &
-            &sigma2_state_publish
+        use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_read_header, sigma2_state_read_global, &
+            &sigma2_state_write_store, sigma2_state_publish
         type(sp_project), intent(inout) :: project
         type(string),     intent(in)    :: destination
-        integer,      parameter   :: NBLK = 65536
         real(real32), allocatable :: spectra(:,:)
         type(sigma2_state_header) :: header
         type(string)              :: target, candidate
         integer(int64)            :: digest
-        integer                   :: status, i1, i2
+        integer                   :: status
         character(len=256)        :: message
         if( .not. file_exists(stage_sigma2) ) return
         digest = ptcl_layout_digest(project, project%os_ptcl3D)
@@ -124,15 +122,8 @@ contains
         target    = get_fpath(destination)//'sigma2_state.bin'
         candidate = target%to_char()//'.restamp'
         header%layout_digest = digest
-        call sigma2_state_create_candidate(candidate%to_char(), header, status, message)
-        do i1 = 1, int(header%nptcls), NBLK
-            if( status /= 0 ) exit
-            i2 = min(int(header%nptcls), i1 + NBLK - 1)
-            call sigma2_state_read_particles(stage_sigma2%to_char(), i1, i2, spectra, status, message)
-            if( status == 0 ) call sigma2_state_write_particles(candidate%to_char(), i1, spectra, status, message)
-        end do
-        if( status == 0 ) call sigma2_state_read_global(stage_sigma2%to_char(), spectra, status, message)
-        if( status == 0 ) call sigma2_state_write_global(candidate%to_char(), spectra, status, message)
+        call sigma2_state_read_global(stage_sigma2%to_char(), spectra, status, message)
+        if( status == 0 ) call sigma2_state_write_store(candidate%to_char(), header, spectra, status, message)
         if( status == 0 ) call sigma2_state_publish(candidate%to_char(), target%to_char(), status, message)
         if( status /= 0 )then
             write(logfhandle,'(A)') '>>> FLEX TREE stage sigma2: the node bootstrap was not carried over ('//trim(message)//')'

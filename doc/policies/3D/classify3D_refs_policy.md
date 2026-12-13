@@ -49,16 +49,16 @@ workflow.
 The workflow always calls the shared external-reference pose-initialization
 service before Euclidean refinement:
 
-1. bootstrap native-grid sigma2 from particle-image power spectra and
-   propagate the global even/odd curves to every active particle record;
+1. bootstrap the native-grid even/odd sigma2 spectra from particle-image
+   power spectra;
 2. prepare every state reference at the common `lpstart` low-pass selected for
    the workflow (10 Å by default);
 3. select one cohort capped at 100,000 active particles;
 4. run exactly one broad `objfun=cc` matching pass;
 5. keep all supplied references fixed with `volrec=no` and `trail_rec=no`;
 6. commit one hard pose and state assignment per selected particle;
-7. overwrite the selected particles' active matching shells with Euclidean
-   residual contributions produced at those assignments and consolidate them;
+7. commit the selected particles' Euclidean residuals at those assignments
+   over the active matching shells;
 8. reconstruct data-derived checkpoint maps from the assigned cohort;
 9. use those checkpoint maps, rather than the external inputs, as the
    authoritative references for Euclidean refinement.
@@ -75,18 +75,15 @@ the override, including `solve3D` input-volume starts and
 `refine3D_auto ref_pose_init=cc`, retain that default. A caller-selected common
 bandwidth must never become per-state frequency adaptation.
 
-This transition uses global grouped residual statistics. That keeps the capped
-cohort sufficient even when it does not contain every acquisition group; a
-group-specific bootstrap would require coverage that this one-pass contract
-deliberately does not promise.
+This transition uses the global even/odd residual spectra, so the capped cohort
+suffices even when it does not contain every acquisition group.
 
 The image-power bootstrap and CC cohort are separate samples with separate
-purposes. The bootstrap follows the normal `calc_pspec` policy and establishes
-finite sigma2 coverage for every active partition record. The CC pass preserves
-those values outside its capped cohort. For committed cohort records it
-replaces the active matching shells with reference-conditioned residuals while
-retaining bootstrap values in shells not yet activated. The first Euclidean
-block uses the grouped cohort result, not the initial image-power groups.
+purposes. The bootstrap follows the normal `calc_pspec` policy and gives both
+half spectra finite values on every shell. The CC pass's commit replaces the
+active matching shells with the means of the cohort's reference-conditioned
+residuals and keeps the bootstrap values in shells not yet activated. The first
+Euclidean block uses the cohort's spectra, not the image-power bootstrap.
 
 The shared implementation is
 `initialize_poses_against_external_references` in
@@ -160,13 +157,14 @@ The command fails before Euclidean refinement when:
 User-side validation must verify:
 
 - one and only one fixed-reference CC pass;
-- one image-power bootstrap before that pass, with finite sigma2 coverage for
-  every active particle record;
+- one image-power bootstrap before that pass, with finite sigma2 spectra on
+  every shell of both halves;
 - a cohort of at most 100,000 particles and one common pose-initialization
   bandwidth equal to the parsed `lpstart` value;
 - unchanged prepared external-reference hashes throughout that pass;
 - residual sigma availability before the first Euclidean block;
-- preservation of image-bootstrap records outside the CC cohort;
+- preservation of the image-power bootstrap in shells outside the CC pass's
+  band;
 - data-derived checkpoint state populations and maps;
 - global probabilistic matching and monotonic frequency marching;
 - final all-particle update coverage;

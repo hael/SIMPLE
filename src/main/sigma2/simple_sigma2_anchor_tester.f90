@@ -4,8 +4,7 @@ use, intrinsic :: iso_fortran_env, only: int64, real32, real64
 use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
 use simple_sigma2_anchor,          only: prepare_sigma2_anchor, read_sigma2_anchor, sigma2_anchor_band_stats, blend_sigma2, &
     &sigma2_flat_ceiling
-use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, &
-    &sigma2_state_create_candidate, sigma2_state_write_particles, sigma2_state_write_global, &
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, sigma2_state_write_store, &
     &sigma2_state_publish, sigma2_state_read_global, SIGMA2_PROV_PSPEC, SIGMA2_PROV_RESIDUAL
 use simple_string,                 only: string
 use simple_test_utils,             only: assert_true, assert_int, assert_real, tests_failed, enter_fixture, leave_fixture
@@ -117,7 +116,7 @@ contains
         call calc%new(params,1,[1,2],params%kfromto)
         call esig%new(params,calc,string(STORE),2*NSH)
         call esig%read_global()
-        call esig%read_part()
+        call esig%start_records()
         do half=1,2
             call calc%set_eo(half,half==1)
             call calc%set_ptcl_pft(half,particle)
@@ -162,12 +161,8 @@ contains
         if( present(digest) ) layout = digest
         call sigma2_state_init_header(header, 1, size(spectra,1), 2, 2*size(spectra,1), 1., &
             &generation, layout, provenance)
-        call sigma2_state_create_candidate('candidate.bin', header, status, message)
-        call assert_int(0, status, 'create canonical fixture: '//trim(message))
-        call sigma2_state_write_particles('candidate.bin', 1, spectra, status, message)
-        call assert_int(0, status, 'write fixture records: '//trim(message))
-        call sigma2_state_write_global('candidate.bin', spectra, status, message)
-        call assert_int(0, status, 'write fixture spectra: '//trim(message))
+        call sigma2_state_write_store('candidate.bin', header, spectra, status, message)
+        call assert_int(0, status, 'write canonical fixture: '//trim(message))
         call sigma2_state_publish('candidate.bin', STORE, status, message)
         call assert_int(0, status, 'publish fixture: '//trim(message))
     end subroutine write_store
@@ -346,7 +341,7 @@ contains
             call calc%new(params,1,[1,2],params%kfromto)
             call esig%new(params,calc,string(STORE),2*NSH)
             call esig%read_global()
-            call esig%read_part()
+            call esig%start_records()
             do half=1,2
                 call calc%set_eo(half,half==1)
                 call calc%set_ptcl_pft(half,particle)
@@ -446,7 +441,7 @@ contains
         call calc%new(params, 4, [1,2], params%kfromto)
         call esig%new(params, calc, string(STORE), 2*NSH)
         call esig%read_global()
-        call esig%read_part()
+        call esig%start_records()
         do half = 1, 2
             amplitude = 0.2 + 0.2 * real(half)
             do r = 1, NPFT
@@ -528,7 +523,7 @@ contains
         call calc%new(params, 1, [1,1], params%kfromto)
         call esig%new(params, calc, string(STORE), 2*NSH)
         call esig%read_global()
-        call esig%read_part()
+        call esig%start_records()
         do k = 2, NSH
             do r = 1, NPFT
                 theta = real(r-1) * PI / real(NPFT)
