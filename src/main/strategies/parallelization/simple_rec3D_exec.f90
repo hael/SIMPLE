@@ -12,7 +12,7 @@ use simple_reconstructor,        only: reconstructor, pcg_solver_outcome, REC_OP
     &rec_raw_accum_compatible, measure_closed_form_agreement, handle_cold_restart_outcome, report_rec_solve, &
     &report_closed_form_agreement, write_closed_form_diagnostics, validate_solved_map, read_rec_raw_accum_header
 use simple_matcher_ptcl_io,      only: prepimgbatch, ptcl_read_session, killimgbatch, &
-    &ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, rec_state_half, rec_obs_oris, &
+    &ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, rec_state_half, rec_obs_arrays, &
     &read_rec_obs_batch
 use simple_matcher_3Drec,        only: write_rec3D_bench, count_inserted_poses
 use simple_image,                only: image
@@ -467,11 +467,11 @@ contains
         real,                    optional, intent(in)    :: weights(:)
         type(prob_insert_poses), optional, intent(in)    :: extra
         real(timer_int_kind),    optional, intent(inout) :: rt_setup, rt_accum
-        type(image), allocatable :: obs(:)
-        complex,     allocatable :: y_batch(:,:,:), y_x(:,:,:)
-        real,        allocatable :: wbase(:), wts(:)
-        integer,     allocatable :: xptcl(:), xfirst(:)
-        type(oris)              :: selection, entries
+        type(image),     allocatable :: obs(:)
+        complex,         allocatable :: y_batch(:,:,:), y_x(:,:,:)
+        real,            allocatable :: wbase(:), wts(:), rotmats(:,:,:), shifts(:,:)
+        integer,         allocatable :: xptcl(:), xfirst(:)
+        type(ctfparams), allocatable :: ctfparms(:)
         integer                 :: lims2(2,2), R, batchlims(2), batchsz, ibatch, nthr, n, nxmax
         integer(timer_int_kind) :: t_ph
         real(timer_int_kind)    :: rt_pv
@@ -482,15 +482,16 @@ contains
         lims2 = recop%get_lims2()
         R     = lims2(1,2)
         n     = size(pinds)
-        call rec_obs_oris(params, build, pinds, selection)
+        allocate(rotmats(3,3,n), shifts(2,n), ctfparms(n))
+        call rec_obs_arrays(params, build, pinds, rotmats, ctfparms, shifts)
         l_extra = .false.
         if( present(extra) ) l_extra = extra%nptcls > 0
         if( l_extra )then
             allocate(wbase(n), source=1.)
             if( present(weights) ) wbase = weights
-            call rec_extra_entries(selection, pinds, wbase, extra, real(params%box_crop) / real(params%box), entries,&
-                &wts, xptcl, xfirst)
-            call recop%prep_particles(entries, use_ctf=.true., weights=wts)
+            call rec_extra_entries(pinds, wbase, extra, real(params%box_crop) / real(params%box), rotmats, ctfparms, &
+                &shifts, wts, xptcl, xfirst)
+            call recop%set_particles(rotmats, ctfparms, shifts, .true., weights=wts)
             ! the extra entries of a batch's particles, at most
             nxmax = 1
             do ibatch = 1, n, MAXIMGBATCHSZ
@@ -498,10 +499,11 @@ contains
             enddo
             allocate(y_x(lims2(1,1):lims2(1,2), lims2(2,1):lims2(2,2), nxmax))
         else if( present(weights) )then
-            call recop%prep_particles(selection, use_ctf=.true., weights=weights)
+            call recop%set_particles(rotmats, ctfparms, shifts, .true., weights=weights)
         else
-            call recop%prep_particles(selection, use_ctf=.true.)
+            call recop%set_particles(rotmats, ctfparms, shifts, .true.)
         endif
+        deallocate(rotmats, shifts, ctfparms)
         allocate(y_batch(lims2(1,1):lims2(1,2), lims2(2,1):lims2(2,2), MAXIMGBATCHSZ))
         call recop%begin_accum
         ! one observation work image per thread of the batch preparation
@@ -526,30 +528,30 @@ contains
             rt_accum = rt_accum - rt_pv
         endif
         call dealloc_imgarr(obs)
-        call selection%kill
-        call entries%kill
         deallocate(y_batch)
         if( allocated(y_x) ) deallocate(y_x, wbase, wts, xptcl, xfirst)
     end subroutine accumulate_rec_state_half
 
-    !> The PCG entries of the weighted insertion (topk > 1) for the particles pinds, whose committed poses selection
-    !! holds at the cropped box: entries 1..n the committed poses, weighted wbase times the committed weight for a
-    !! particle with an insertion entry, then each extra pose of positive weight in particle order (the committed
-    !! orientation with the pose's Euler triplet and absolute stored shift times crop_factor, weighted wbase times
-    !! the pose's weight). xptcl: each extra entry's particle; xfirst(i): the first extra entry of particle i
+    !> The PCG entries of the weighted insertion (topk > 1) for the particles pinds: rotmats, ctfparms and shifts hold
+    !! the n committed poses at the cropped box on entry; on return each extra pose of positive weight follows in
+    !! particle order, with its particle's CTF, its Euler triplet as an ori stores it and its absolute stored shift times
+    !! crop_factor. wts: wbase times the committed weight for a particle with an insertion entry, then wbase times each
+    !! extra pose's weight. xptcl: each extra entry's particle; xfirst(i): the first extra entry of particle i
     !! (xfirst(n+1) one past the last), both counted within the extras
-    subroutine rec_extra_entries( selection, pinds, wbase, extra, crop_factor, entries, wts, xptcl, xfirst )
-        class(oris),             intent(inout) :: selection
-        integer,                 intent(in)    :: pinds(:)
-        real,                    intent(in)    :: wbase(:), crop_factor
-        type(prob_insert_poses), intent(in)    :: extra
-        type(oris),              intent(inout) :: entries
-        real,    allocatable,    intent(out)   :: wts(:)
-        integer, allocatable,    intent(out)   :: xptcl(:), xfirst(:)
-        type(ori) :: o
-        integer   :: n, nx, i, k, iloc, ipose, ix
+    subroutine rec_extra_entries( pinds, wbase, extra, crop_factor, rotmats, ctfparms, shifts, wts, xptcl, xfirst )
+        use simple_ori_utils, only: euler2m, m2euler
+        integer,                      intent(in)    :: pinds(:)
+        real,                         intent(in)    :: wbase(:), crop_factor
+        type(prob_insert_poses),      intent(in)    :: extra
+        real,            allocatable, intent(inout) :: rotmats(:,:,:), shifts(:,:)
+        type(ctfparams), allocatable, intent(inout) :: ctfparms(:)
+        real,            allocatable, intent(out)   :: wts(:)
+        integer,         allocatable, intent(out)   :: xptcl(:), xfirst(:)
+        real,            allocatable :: xrot(:,:,:), xsh(:,:)
+        type(ctfparams), allocatable :: xctf(:)
+        integer :: n, nx, i, k, iloc, ipose, ix
         n = size(pinds)
-        if( selection%get_noris() /= n .or. size(wbase) /= n ) THROW_HARD('one committed pose and weight per particle; rec_extra_entries')
+        if( size(rotmats,3) /= n .or. size(wbase) /= n ) THROW_HARD('one committed pose and weight per particle; rec_extra_entries')
         allocate(xfirst(n+1))
         nx = 0
         do i = 1, n
@@ -561,13 +563,12 @@ contains
             enddo
         enddo
         xfirst(n+1) = nx + 1
-        allocate(wts(n+nx), xptcl(nx))
-        call entries%new(n + nx, .true.)
-        call o%new(.true.)
+        allocate(wts(n+nx), xptcl(nx), xrot(3,3,n+nx), xsh(2,n+nx), xctf(n+nx))
+        xrot(:,:,1:n) = rotmats
+        xsh(:,1:n)    = shifts
+        xctf(1:n)     = ctfparms
         ix = 0
         do i = 1, n
-            call selection%get_ori(i, o)
-            call entries%set_ori(i, o)
             wts(i) = wbase(i)
             if( .not. extra%has(pinds(i)) ) cycle
             iloc   = extra%loc(pinds(i))
@@ -576,15 +577,17 @@ contains
                 ipose = extra%first(iloc) + k - 1
                 if( .not. (extra%w(ipose) > 0.) ) cycle
                 ix = ix + 1
-                call selection%get_ori(i, o)
-                call o%set_euler(extra%euler(:,ipose))
-                call o%set_shift(extra%shift(:,ipose) * crop_factor)
-                call entries%set_ori(n + ix, o)
-                wts(n + ix) = wbase(i) * extra%w(ipose)
-                xptcl(ix)   = i
+                ! an ori stores the triplet of the triplet's rotation matrix
+                xrot(:,:,n+ix) = euler2m(m2euler(euler2m(extra%euler(:,ipose))))
+                xsh(:,n+ix)    = extra%shift(:,ipose) * crop_factor
+                xctf(n+ix)     = ctfparms(i)
+                wts(n+ix)      = wbase(i) * extra%w(ipose)
+                xptcl(ix)      = i
             enddo
         enddo
-        call o%kill
+        call move_alloc(xrot, rotmats)
+        call move_alloc(xsh,  shifts)
+        call move_alloc(xctf, ctfparms)
     end subroutine rec_extra_entries
 
     !> the extra entries of the particles batchlims(1):batchlims(2) (rec_extra_entries' layout after the n committed

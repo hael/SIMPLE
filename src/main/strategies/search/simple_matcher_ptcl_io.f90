@@ -14,7 +14,7 @@ implicit none
 
 public :: prepimgbatch, killimgbatch, read_imgbatch, ptcl_read_session
 public :: prep_rec_observation, prep_rec_observation_ptcl
-public :: rec_state_half, rec_obs_oris, read_rec_obs_batch
+public :: rec_state_half, rec_obs_oris, rec_obs_arrays, read_rec_obs_batch
 public :: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since
 public :: write_ptcl_read_bench_context, write_mem_bench_context
 public :: ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, pass_buffer_status_name, pass_buffer_bytes
@@ -639,6 +639,32 @@ contains
         enddo
         call orientation%kill
     end subroutine rec_obs_oris
+
+    !> rec_obs_oris' quantities of the particles pinds as a reconstructor's set_particles takes them, without the
+    !! orientation copies: rotation matrices, CTF parameters at the cropped sampling and shifts scaled to the cropped
+    !! box, equal to what an ori's set_ctfvars and set_shift then get_ctfvars and get_2Dshift give
+    subroutine rec_obs_arrays( params, build, pinds, rotmats, ctfvars, shifts )
+        use simple_type_defs, only: canonical_phshift
+        class(parameters), intent(in)    :: params
+        class(builder),    intent(inout) :: build
+        integer,           intent(in)    :: pinds(:)
+        real,              intent(out)   :: rotmats(:,:,:), shifts(:,:)
+        type(ctfparams),   intent(out)   :: ctfvars(:)
+        type(ctfparams) :: ctfparms
+        real            :: crop_factor
+        integer         :: i, iptcl
+        crop_factor = real(params%box_crop) / real(params%box)
+        do i = 1, size(pinds)
+            iptcl = pinds(i)
+            rotmats(:,:,i) = build%spproj_field%get_mat(iptcl)
+            ctfparms = build%spproj%get_ctfparams(params%oritype, iptcl)
+            ! an ori makes the phase shift canonical when it is set and again when it is read
+            ctfvars(i) = ctfparams(ctfflag=ctfparms%ctfflag, smpd=params%smpd_crop, kv=ctfparms%kv, cs=ctfparms%cs, &
+                &fraca=ctfparms%fraca, dfx=ctfparms%dfx, dfy=ctfparms%dfy, angast=ctfparms%angast, &
+                &phshift=canonical_phshift(canonical_phshift(ctfparms%phshift)))
+            shifts(:,i) = build%spproj_field%get_2Dshift(iptcl) * crop_factor
+        enddo
+    end subroutine rec_obs_arrays
 
     !> y_batch(:,:,ii) receives the native Fourier plane (the disk lims2, h^2+k^2 <= sqlp) of the
     !! reconstruction observation of particle pinds(batchlims(1)+ii-1): from the search's records when

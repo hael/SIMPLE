@@ -141,6 +141,7 @@ type, extends(rec_lattice) :: reconstructor
     procedure :: kill
     ! SETUP
     procedure          :: prep_particles
+    procedure          :: set_particles
     procedure          :: set_sym
     procedure, private :: sym_rots
     ! STREAMING SETUP (batch at a time, see begin_accum)
@@ -714,21 +715,52 @@ contains
 
     ! SETUP
 
-    !> caches the per-particle quantities that do not depend on the iterate (rotation
-    !! matrices, CTF parameters, shifts) and the noise model: the one spectrum sig2(0:) of the
-    !! half all particles belong to, and a weight per particle, sigma2_i = sig2/weights(i)
+    !> caches the per-particle quantities that do not depend on the iterate from the orientations (rotation
+    !! matrices, CTF parameters, shifts; set_particles takes them as arrays) and the noise model
     subroutine prep_particles( self, orientations, use_ctf, inv_sig2, weights )
         class(reconstructor), intent(inout) :: self
         class(oris),          intent(inout) :: orientations
         logical, optional,    intent(in)    :: use_ctf
         real,    optional,    intent(in)    :: inv_sig2(0:) !< 1/sigma2 of the particles' half at shells 0:
         real,    optional,    intent(in)    :: weights(:)
+        real,            allocatable :: rotmats(:,:,:), shifts(:,:)
+        type(ctfparams), allocatable :: ctfparms(:)
         type(ori) :: e
-        integer   :: i, R, rtop
+        integer   :: i, n
+        logical   :: l_ctf
+        l_ctf = .false.
+        if( present(use_ctf) ) l_ctf = use_ctf
+        n = orientations%get_noris()
+        allocate(rotmats(3,3,n), shifts(2,n), source=0.)
+        allocate(ctfparms(n))
+        call e%new(.false.)
+        do i = 1, n
+            call orientations%get_ori(i, e)
+            rotmats(:,:,i) = e%get_mat()
+            if( l_ctf )then
+                ctfparms(i)  = e%get_ctfvars()
+                shifts(:,i) = e%get_2Dshift()
+            endif
+        end do
+        call e%kill
+        call self%set_particles(rotmats, ctfparms, shifts, l_ctf, inv_sig2, weights)
+    end subroutine prep_particles
+
+    !> caches the per-particle quantities that do not depend on the iterate: rotation matrices, CTF parameters and
+    !! shifts (used with use_ctf only), and the noise model: the one spectrum sig2(0:) of the half all particles
+    !! belong to, and a weight per particle, sigma2_i = sig2/weights(i)
+    subroutine set_particles( self, rotmats, ctfparms, shifts, use_ctf, inv_sig2, weights )
+        class(reconstructor), intent(inout) :: self
+        real,                 intent(in)    :: rotmats(:,:,:), shifts(:,:)
+        type(ctfparams),      intent(in)    :: ctfparms(:)
+        logical,              intent(in)    :: use_ctf
+        real, optional,       intent(in)    :: inv_sig2(0:) !< 1/sigma2 of the particles' half at shells 0:
+        real, optional,       intent(in)    :: weights(:)
+        integer :: R, rtop
         R = self%lims2(1,2)
-        self%nptcls = orientations%get_noris()
-        self%l_use_ctf = .false.
-        if( present(use_ctf) ) self%l_use_ctf = use_ctf
+        self%nptcls = size(rotmats,3)
+        if( size(ctfparms) /= self%nptcls .or. size(shifts,2) /= self%nptcls ) THROW_HARD('one pose, CTF and shift per particle; set_particles')
+        self%l_use_ctf = use_ctf
         if( allocated(self%rotmats)  ) deallocate(self%rotmats)
         if( allocated(self%ctfparms) ) deallocate(self%ctfparms)
         if( allocated(self%shifts)   ) deallocate(self%shifts)
@@ -736,32 +768,26 @@ contains
         if( allocated(self%rsqrt_sig2) ) deallocate(self%rsqrt_sig2)
         if( allocated(self%wts)        ) deallocate(self%wts)
         if( allocated(self%sqrt_wts)   ) deallocate(self%sqrt_wts)
-        allocate(self%rotmats(3,3,self%nptcls), self%shifts(2,self%nptcls), &
-            &self%ctfparms(self%nptcls))
+        self%rotmats  = rotmats
+        self%ctfparms = ctfparms
+        if( use_ctf )then
+            self%shifts = shifts
+        else
+            allocate(self%shifts(2,self%nptcls), source=0.)
+        endif
         allocate(self%inv_sig2(0:R), self%rsqrt_sig2(0:R), source=1.0)
         allocate(self%wts(self%nptcls), self%sqrt_wts(self%nptcls), source=1.0)
-        call e%new(.false.)
-        do i = 1, self%nptcls
-            call orientations%get_ori(i, e)
-            self%rotmats(:,:,i) = e%get_mat()
-            if( self%l_use_ctf )then
-                self%ctfparms(i) = e%get_ctfvars()
-                self%shifts(:,i) = e%get_2Dshift()
-            else
-                self%shifts(:,i) = 0.
-            endif
-        end do
         if( present(inv_sig2) )then
             rtop = min(R,ubound(inv_sig2,1))
             self%inv_sig2(0:rtop)   = inv_sig2(0:rtop)
             self%rsqrt_sig2(0:rtop) = sqrt(self%inv_sig2(0:rtop))
         endif
         if( present(weights) )then
-            if( size(weights) /= self%nptcls ) THROW_HARD('one weight per particle; prep_particles')
+            if( size(weights) /= self%nptcls ) THROW_HARD('one weight per particle; set_particles')
             self%wts      = weights
             self%sqrt_wts = sqrt(weights)
         endif
-    end subroutine prep_particles
+    end subroutine set_particles
 
     !> point-group operators for coordinate replication: each plane pixel is
     !! scattered at all R_i.S_g; symmats(:,:,1) = I reproduces c1. Call after new

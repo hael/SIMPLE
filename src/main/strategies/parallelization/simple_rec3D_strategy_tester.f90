@@ -23,16 +23,18 @@ contains
     end subroutine run_all_rec3D_strategy_tests
 
     !> The PCG worker's weighted insertion: the extra poses as entries after the committed ones, each from its
-    !! particle's observation. Extras at the committed pose with weights summing to one reproduce the plain
-    !! accumulation, in one batch and in two; an extra moved off the committed pose changes it
+    !! particle's observation. The arrays a selection gives accumulate as the selection does; extras at the committed
+    !! pose with weights summing to one reproduce the plain accumulation, in one batch and in two; an extra moved off
+    !! the committed pose changes it
     subroutine test_rec_extra_entries()
-        integer, parameter   :: NP   = 4, BOX = 32
-        real,    parameter   :: SMPD = 2.
-        complex, allocatable :: planes(:,:,:), y_x(:,:,:), b(:,:,:), b0(:,:,:), b2(:,:,:)
-        real,    allocatable :: d(:,:,:), d0(:,:,:), d2(:,:,:), wts(:)
-        integer, allocatable :: xptcl(:), xfirst(:)
+        integer,         parameter   :: NP   = 4, BOX = 32
+        real,            parameter   :: SMPD = 2.
+        complex,         allocatable :: planes(:,:,:), y_x(:,:,:), b(:,:,:), b0(:,:,:), b2(:,:,:)
+        real,            allocatable :: d(:,:,:), d0(:,:,:), d2(:,:,:), wts(:), rotmats(:,:,:), shifts(:,:)
+        integer,         allocatable :: xptcl(:), xfirst(:)
+        type(ctfparams), allocatable :: ctfparms(:)
         type(reconstructor)     :: op
-        type(oris)              :: sel, entries
+        type(oris)              :: sel
         type(ori)               :: o
         type(ctfparams)         :: ctfp
         type(prob_insert_poses) :: extra
@@ -61,8 +63,11 @@ contains
             enddo
         enddo
         call op%kill
-        ! the plain accumulation
+        ! the plain accumulation, from the selection and from its arrays
         call accumulate_plain(b0, d0)
+        call selection_arrays
+        call accumulate_entries([NP, NP], b, d)
+        call assert_true(all(b == b0) .and. all(d == d0), 'the selection''s arrays accumulate as the selection')
         ! particle 12: one extra at its committed pose (0.6 / 0.4); 14: two (0.5 / 0.3 / 0.2); 11 and 13 none
         extra%nptcls = NP
         extra%npose  = 3
@@ -82,8 +87,10 @@ contains
         extra%euler(:,3) = o%get_euler()
         extra%shift(:,2) = o%get_2Dshift()
         extra%shift(:,3) = o%get_2Dshift()
-        call rec_extra_entries(sel, pinds, [(1., i = 1, NP)], extra, 1., entries, wts, xptcl, xfirst)
-        call assert_int(NP + 3, entries%get_noris(), 'one entry per committed and per extra pose')
+        call rec_extra_entries(pinds, [(1., i = 1, NP)], extra, 1., rotmats, ctfparms, shifts, wts, xptcl, xfirst)
+        call assert_int(NP + 3, size(rotmats,3), 'one entry per committed and per extra pose')
+        call assert_true(all(rotmats(:,:,NP+1) == rotmats(:,:,2)) .and. all(shifts(:,NP+1) == shifts(:,2)), &
+            &'an extra at the committed pose has the committed rotation and shift')
         call assert_true(all(xptcl == [2, 4, 4]) .and. all(xfirst == [1, 1, 2, 2, 4]), 'the extras follow in particle order')
         call assert_true(all(abs(wts - [1., 0.6, 1., 0.5, 0.4, 0.3, 0.2]) < 1.e-6), 'the entries carry the poses'' weights')
         allocate(y_x(lims2(1,1):lims2(1,2), lims2(2,1):lims2(2,2), 3))
@@ -95,16 +102,33 @@ contains
             &'two batches accumulate as one')
         ! an extra moved off the committed pose enters at its own pose
         extra%euler(:,3) = extra%euler(:,3) + [20., 15., 0.]
-        call entries%kill
-        call rec_extra_entries(sel, pinds, [(1., i = 1, NP)], extra, 1., entries, wts, xptcl, xfirst)
+        call selection_arrays
+        call rec_extra_entries(pinds, [(1., i = 1, NP)], extra, 1., rotmats, ctfparms, shifts, wts, xptcl, xfirst)
         call accumulate_entries([1, NP], b2, d2)
         call assert_true(maxval(abs(b2 - b)) > 1.e-3 * maxval(abs(b)), 'an extra pose of its own changes the right-hand side')
         call o%kill
         call sel%kill
-        call entries%kill
         call extra%kill
 
     contains
+
+        !> the committed poses of the selection as arrays, the values prep_particles takes from it
+        subroutine selection_arrays
+            type(ori) :: e
+            integer   :: j
+            if( allocated(rotmats) ) deallocate(rotmats, shifts, ctfparms)
+            allocate(rotmats(3,3,NP), shifts(2,NP), ctfparms(NP))
+            call e%new(.false.)
+            do j = 1, NP
+                call sel%get_ori(j, e)
+                rotmats(:,:,j) = e%get_mat()
+                ctfparms(j)    = e%get_ctfvars()
+                shifts(:,j)    = e%get_2Dshift()
+            enddo
+            call e%kill
+            if( allocated(wts) ) deallocate(wts)
+            allocate(wts(NP), source=1.)
+        end subroutine selection_arrays
 
         subroutine accumulate_plain( bp, dp_ )
             complex, allocatable, intent(out) :: bp(:,:,:)
@@ -124,12 +148,12 @@ contains
             real,    allocatable, intent(out) :: de(:,:,:)
             integer :: ib, ie
             call op%new(BOX, SMPD, REC_LAMBDA)
-            call op%prep_particles(entries, use_ctf=.true., weights=wts)
+            call op%set_particles(rotmats, ctfparms, shifts, .true., weights=wts)
             call op%begin_accum
             do ib = 1, bsz(2), bsz(1)
                 ie = min(bsz(2), ib + bsz(1) - 1)
                 call op%accumulate_batch(planes(:,:,ib:ie), ie - ib + 1, ib)
-                call accumulate_rec_extras(op, planes(:,:,ib:ie), [ib, ie], NP, xptcl, xfirst, y_x)
+                if( allocated(xfirst) ) call accumulate_rec_extras(op, planes(:,:,ib:ie), [ib, ie], NP, xptcl, xfirst, y_x)
             enddo
             call op%get_raw_accum(be, de)
             call op%kill
