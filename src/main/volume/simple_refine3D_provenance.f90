@@ -628,24 +628,41 @@ contains
         call hash_observations(identity%observation_digest, project%os_optics)
     end subroutine particle_identity
 
+    !> Each row's CTF observations in row order; the rows are read in parallel and hashed serially, so the digest
+    !! does not depend on the team
     subroutine hash_observations( hash, os )
         integer(int64), intent(inout) :: hash
         class(oris),    intent(in)    :: os
-        character(len=8), parameter :: KEYS(10) = [character(len=8) :: &
+        integer,           parameter   :: NKEYS = 10
+        character(len=8),  parameter   :: KEYS(NKEYS) = [character(len=8) :: &
             &'dfx','dfy','angast','phshift','kv','cs','fraca','smpd','w','ogid']
+        real,              allocatable :: values(:,:)
+        character(len=16), allocatable :: flags(:)
         type(string) :: flag
-        real         :: value
-        integer      :: i, j
-        call sigma2_state_digest_integer(hash, os%get_noris())
-        do i = 1,os%get_noris()
-            do j = 1,size(KEYS)
-                value = 0.
-                if( os%isthere(i, trim(KEYS(j))) ) value = os%get(i, trim(KEYS(j)))
-                call hash_reals(hash, [value])
+        integer      :: i, j, n
+        n = os%get_noris()
+        call sigma2_state_digest_integer(hash, n)
+        if( n < 1 ) return
+        allocate(values(NKEYS,n), flags(n))
+        !$omp parallel do default(shared) private(i,j) schedule(static) proc_bind(close)
+        do i = 1,n
+            do j = 1,NKEYS
+                values(j,i) = 0.
+                if( os%isthere(i, trim(KEYS(j))) ) values(j,i) = os%get(i, trim(KEYS(j)))
             enddo
-            flag = ''
-            if( os%isthere(i, 'ctf') ) flag = os%get_str(i, 'ctf')
-            call sigma2_state_digest_text(hash, flag%to_char())
+            flags(i) = ''
+            if( os%isthere(i, 'ctf') ) call os%get_static(i, 'ctf', flags(i))
+        enddo
+        !$omp end parallel do
+        do i = 1,n
+            call hash_reals(hash, values(:,i))
+            if( len_trim(flags(i)) < len(flags(i)) )then
+                call sigma2_state_digest_text(hash, flags(i))
+            else
+                ! a flag that fills the buffer may be cut: read it whole
+                flag = os%get_str(i, 'ctf')
+                call sigma2_state_digest_text(hash, flag%to_char())
+            endif
         enddo
     end subroutine hash_observations
 

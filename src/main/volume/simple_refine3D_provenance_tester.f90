@@ -15,12 +15,103 @@ contains
         nfail0 = tests_failed
         call enter_fixture('refine3d_provenance', saved, root)
         call test_provenance()
+        call test_observation_digest_team()
         call test_envfsc_settings()
         call test_support_provenance()
         call test_rebind_reference_set('density')
         call test_rebind_reference_set('nu')
         call leave_fixture(saved, root, nfail0)
     end subroutine run_all_refine3D_provenance_tests
+
+    !> The stamp's observation digest of particle rows (slot and table keys, CTF flags, a flag longer than the
+    !! parallel read's buffer) is the serial row-by-row digest, on one thread and on a team of four
+    subroutine test_observation_digest_team()
+        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        integer,           parameter   :: NROWS = 997, I_OBSERVATION = 5
+        class(sp_project), allocatable :: project
+        class(parameters), allocatable :: params
+        type(provenance_stamp) :: stamp1, stampn
+        integer(int64)         :: expected
+        integer                :: i, nthr_prev
+        write(*,'(A)') 'test_observation_digest_team'
+        allocate(project, params)
+        call project%projinfo%new(1, is_ptcl=.false.)
+        call project%projinfo%set(1, 'projname', 'observations')
+        call project%os_stk%new(1, is_ptcl=.false.)
+        call project%os_stk%set(1, 'stk', 'particles.mrc')
+        call project%os_stk%set(1, 'kv', 300.)
+        call project%os_stk%set(1, 'ctf', 'yes')
+        call project%os_ptcl3D%new(NROWS, is_ptcl=.true.)
+        do i = 1,NROWS
+            call project%os_ptcl3D%set(i, 'stkind', 1)
+            call project%os_ptcl3D%set(i, 'indstk', i)
+            call project%os_ptcl3D%set_state(i, 1)
+            call project%os_ptcl3D%set(i, 'eo', mod(i,2))
+            call project%os_ptcl3D%set(i, 'dfx',    1.0 + 0.001 * real(i))
+            call project%os_ptcl3D%set(i, 'dfy',    1.1 + 0.002 * real(i))
+            call project%os_ptcl3D%set(i, 'angast', real(mod(i, 180)))
+            if( mod(i, 3) == 0 ) call project%os_ptcl3D%set(i, 'phshift', 0.01 * real(i))
+            if( mod(i, 5) == 0 ) call project%os_ptcl3D%set(i, 'kv', 300.)
+            if( mod(i, 7) == 0 ) call project%os_ptcl3D%set(i, 'w', 0.5)
+            if( mod(i, 11) == 0 ) call project%os_ptcl3D%set(i, 'ogid', real(1 + mod(i, 4)))
+            select case(mod(i, 4))
+                case(1)
+                    call project%os_ptcl3D%set(i, 'ctf', 'yes')
+                case(2)
+                    call project%os_ptcl3D%set(i, 'ctf', 'flip')
+                case(3)
+                    call project%os_ptcl3D%set(i, 'ctf', 'a flag longer than sixteen characters')
+            end select
+        enddo
+        params%oritype   = 'ptcl3D'
+        params%projfile  = 'observations.simple'
+        params%box_crop  = BOX
+        params%smpd_crop = SMPD
+        params%mskdiam   = 12.
+        expected = sigma2_state_digest_begin()
+        call serial_observations(expected, project%os_ptcl3D)
+        call serial_observations(expected, project%os_stk)
+        call serial_observations(expected, project%os_optics)
+        nthr_prev = 1
+        !$ nthr_prev = omp_get_max_threads()
+        !$ call omp_set_num_threads(1)
+        call stamp_reuse_provenance(params, project, project%os_ptcl3D, 'sigma', stamp1)
+        !$ call omp_set_num_threads(4)
+        call stamp_reuse_provenance(params, project, project%os_ptcl3D, 'sigma', stampn)
+        !$ call omp_set_num_threads(nthr_prev)
+        call assert_true(stamp1%identity(I_OBSERVATION) == expected, &
+            &'the observation digest on one thread is the serial row digest')
+        call assert_true(all(stampn%identity == stamp1%identity), 'a team of four stamps the identity of one thread')
+        call stamp1%kill
+        call stampn%kill
+        call project%kill()
+        deallocate(project, params)
+
+    contains
+
+        !> the row-by-row digest of each row's CTF observations, read one key at a time
+        subroutine serial_observations( hash, os )
+            integer(int64), intent(inout) :: hash
+            class(oris),    intent(in)    :: os
+            character(len=8), parameter :: KEYS(10) = [character(len=8) :: &
+                &'dfx','dfy','angast','phshift','kv','cs','fraca','smpd','w','ogid']
+            type(string) :: flag
+            real         :: value
+            integer      :: irow, j
+            call sigma2_state_digest_integer(hash, os%get_noris())
+            do irow = 1,os%get_noris()
+                do j = 1,size(KEYS)
+                    value = 0.
+                    if( os%isthere(irow, trim(KEYS(j))) ) value = os%get(irow, trim(KEYS(j)))
+                    call sigma2_state_digest_integer(hash, transfer(value, 0))
+                enddo
+                flag = ''
+                if( os%isthere(irow, 'ctf') ) flag = os%get_str(irow, 'ctf')
+                call sigma2_state_digest_text(hash, flag%to_char())
+            enddo
+        end subroutine serial_observations
+
+    end subroutine test_observation_digest_team
 
     !> the two files hold the same bytes
     logical function same_file_bytes( fname1, fname2 ) result( l_same )
