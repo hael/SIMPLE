@@ -21,7 +21,7 @@ adds an opt-in key (default off). The user compiles and runs the gates.
 
 | Step | State | Evidence |
 |---|---|---|
-| E0 | Partial | `src/main/simple_cmdline_tester.f90` (the `command line` sub-suite of `simple_test_exec test=unit_core`) covers get/set, read parsing, `gen_job_descr`, and `set_from_text`; there is no accept/reject matrix. `src/utils/qsys/simple_qsys_env_tester.f90` and `simple_qsys_ctrl_tester.f90` cover part splits and warmup. Not present: golden scripts per backend, the role table, the missing-key-override inventory |
+| E0 | Partial | `src/main/params/simple_cmdline_tester.f90` (the `command line` sub-suite of `simple_test_exec test=unit_core`) covers get/set, read parsing, `gen_job_descr`, and `set_from_text`; there is no accept/reject matrix. `src/utils/qsys/simple_qsys_env_tester.f90` and `simple_qsys_ctrl_tester.f90` cover part splits and warmup. Not present: golden scripts per backend, the role table, the missing-key-override inventory |
 | E1 | Not started | `cmdline` still has `MAX_CMDARGS = 100` fixed slots and `real(dp)` plus `string` per entry; `simple_cmdline.f90` has 13 bare `stop`s (8 of them in `parse`) |
 | E2 | Not started | `simple_args.f90` is still produced by `scripts/simple_args_generator.pl` at build time (it is not in the source tree) |
 | E3 | Not started | `scripts/default_audit.py` still generates the UI defaults |

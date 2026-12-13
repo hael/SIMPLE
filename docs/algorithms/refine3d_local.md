@@ -251,12 +251,12 @@ alone therefore never counts as convergence. The three thresholds are
 
 - Command and defaults: `src/main/commanders/simple/simple_commanders_refine3D.f90`
   (`exec_refine3D_auto`, `exec_refine3D_workflow`); startup preflight and
-  staging: `src/main/simple_refine3D_workflow_controller.f90`.
+  staging: `src/main/refine3D/simple_refine3D_workflow_controller.f90`.
 - Iteration strategy: `src/main/strategies/parallelization/simple_refine3D_strategy.f90`.
 - Per-particle search: `src/main/strategies/search/simple_strategy3D_cont.f90`.
 - Objective, gradient and Gauss-Newton terms: `src/main/cftc/simple_cartft_calc.f90`;
   the Levenberg-Marquardt transaction: `src/main/cftc/simple_cartft_pose_opt.f90`.
-- Convergence: `check_cont_conv` in `src/main/simple_convergence.f90`.
+- Convergence: `check_cont_conv` in `src/main/strategies/parallelization/simple_convergence.f90`.
 - Policies: `doc/policies/3D/refine3D_local_policy.md` and the continuous
   pose section of `doc/policies/3D/refine3D_policy.md`; the measured gains in
   `doc/implementation_notes/completed/cont_lm_acceleration.md`.

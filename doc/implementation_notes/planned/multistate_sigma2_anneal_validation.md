@@ -280,7 +280,7 @@ for a kept change; the fast gate; no relaxed floor.
 | `src/main/solve/simple_solve3D_reseed_tester.f90` | the stage-schedule test of A1 (or the tester that owns `set_refine3D_sigma2_schedule`'s checks) | 4 |
 | `src/main/commanders/simple/simple_commanders_solve3D.f90` | candidate A2: the default `no` for `nstates > 1` | 4 |
 | `src/main/commanders/simple/simple_commanders_refine3D.f90` | candidate B1: refine3D_states' default | 4 |
-| `src/main/simple_refine3D_states_controller.f90` | candidate B1, if the march needs it | 4 if needed |
+| `src/main/refine3D/simple_refine3D_states_controller.f90` | candidate B1, if the march needs it | 4 if needed |
 | `src/main/ui/simple/simple_ui_solve3D.f90`, `src/main/ui/simple/simple_ui_heterogeneity.f90` | the UI default text of a kept A2 or B1 | 4 if needed |
 | `doc/policies/3D/solve3D_policy.md` | a kept A1/A2: "Scoring-noise annealing" | 4, 5 |
 | `doc/policies/3D/refine3D_policy.md` | a kept candidate: section 5.1 | 4, 5 |

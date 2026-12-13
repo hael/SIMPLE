@@ -76,10 +76,10 @@ it must not be hidden inside the parameter migration.
 
 | Area | Work |
 | --- | --- |
-| `src/main/simple_cmdline.f90` and its tester | Exact 64-bit parse/set/get/copy/serialization and worker job propagation; retain existing behaviour for other keys |
+| `src/main/params/simple_cmdline.f90` and its tester | Exact 64-bit parse/set/get/copy/serialization and worker job propagation; retain existing behaviour for other keys |
 | `src/main/params/simple_parameters*.f90` | Seed value and presence, registry binding, initialization order and validation; regenerate argument metadata through the existing build |
 | `src/utils/math/simple_rnd.f90` | Module-owned root lifecycle in place of environment transport, retaining intrinsic and keyed APIs and restart mismatch checks |
-| `src/utils/simple_test_utils.f90`, `production/simple_test_exec.f90`, test-driver children | Fixed seeds, offset arithmetic, local/propagating reseeds and fresh-child initialization |
+| `src/utils/testing/simple_test_utils.f90`, `production/simple_test_exec.f90`, test-driver children | Fixed seeds, offset arithmetic, local/propagating reseeds and fresh-child initialization |
 | Queue/coarray/persistent-worker launchers and job serializers | Inventory and prove explicit transport across every process/image boundary that previously inherited the environment |
 | `src/main/strategies/search/simple_matcher_smpl_and_lplims.f90` and sample-plan metadata owners | Recorded-root adoption, mismatch rejection and restart replay before draws |
 | Hardware planner and runner scripts, `production/CMakeLists.txt` | Remove remaining live environment configuration; keep resource prediction and test roles separate |

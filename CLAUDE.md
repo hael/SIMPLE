@@ -8,16 +8,16 @@ not a narrow library.
 ## Use the repo skills
 
 Skills live in `.claude/skills/` (a symlink to `.github/skills/`, shared with
-Copilot). Folder guides load by themselves: a folder's `CLAUDE.md` imports its
-`simple-main-*` guide, which loads the first time a file in that folder (or below)
-is read, and `src/CLAUDE.md` imports `simple-modern-fortran`. Edit the `SKILL.md`,
+Copilot). Each folder's `CLAUDE.md` imports its guide when a file in that
+folder or a subfolder is first read. `src/CLAUDE.md` imports
+`simple-modern-fortran`. Edit the `SKILL.md`,
 never the importing `CLAUDE.md`; `scripts/simple_check.py guide_imports` (fast gate)
-catches a broken import, which Claude Code otherwise drops silently. Workflow
-skills load only on request: **select the narrowest applicable one before
-editing code.**
+catches a broken import, which Claude Code otherwise drops silently. Select the
+narrowest applicable workflow skill before editing code.
 
 - `simple-architecture`: read first when a task spans multiple subsystems.
 - `simple-modern-fortran`: Fortran style, lifecycle, generated sources, modules.
+- `simple-utils` maps the owners of shared utilities and test support under `src/utils/`.
 - `simple-fortran-style`: declaration-block layout and `scripts/align_fortran_decls.py`;
   run it on every `.f90` you touch before handing off.
 - Workflow skills: `simple-solve2d`, `simple-refine3d`,
@@ -27,8 +27,7 @@ editing code.**
 - Folder guides: `simple-main-<folder>` for most `src/main` folders, with
   `strategies` split into `-parallelization`, `-search` and `-probabilistic`;
   `preprocess` is in `motion`, `image_processing` in `image`, `quality` and
-  `cavg_quality` in `simple-cluster-cavgs-quality`, and the modules directly in
-  `src/main` together with `solve/` in `root`.
+  `cavg_quality` in `simple-cluster-cavgs-quality`, and `refine3D` in `simple-refine3d`.
 
 Routing:
 - Multi-area task → `simple-architecture` first, then the most specific skill.
@@ -71,7 +70,9 @@ living docs and leave the old ones in dated history docs.
 - `src/main/`: application and domain logic.
 - `src/defs`, `src/fileio`, `src/utils`: shared infrastructure.
 - `src/main/ui`: command/parameter metadata exposed to CLI/NICE.
-- `src/main/params`: typed `parameters` object, parsing, derived settings, validation.
+- `src/main/params`: command-line parsing and job descriptions, typed parameters, derived settings and validation.
+- `src/main/builder`: project and toolbox construction.
+- `src/main/refine3D`: 3D refinement controllers, startup and the final reconstruction shared with solve3D.
 - `src/main/exec`: execution routers.
 - `src/main/commanders`: high-level workflow command objects; `commanders/stream` holds the
   stream pipeline's (the p00 master and p01-p07), driving the stage types of

@@ -1,1 +1,1 @@
-!@descr: home of strategies for different parallelization modes (distributed, shared-memory etc.)
+!@descr: distributed and shared-memory execution strategies and per-iteration convergence for 2D and 3D refinement

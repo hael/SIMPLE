@@ -17,12 +17,12 @@ Primary implementation:
 - `src/main/ui/simple/simple_ui_heterogeneity.f90`
 - `src/main/exec/simple_exec_refine3D.f90`
 - `src/main/commanders/simple/simple_commanders_refine3D.f90`
-- `src/main/simple_refine3D_states_controller.f90` (the frequency march and
+- `src/main/refine3D/simple_refine3D_states_controller.f90` (the frequency march and
   the flex_pca state initialization, shared with `refine3D_states_cavgs` under
   a typed policy whose defaults are this workflow's behaviour)
-- `src/main/simple_refine3D_flex_init.f90` (the flex_pca run and its output
+- `src/main/refine3D/simple_refine3D_flex_init.f90` (the flex_pca run and its output
   checks, shared with the flex-initialized state sweep of `refine3D_auto`, which keeps soft weights: no population floor)
-- `src/main/simple_refine3D_stage_plan.f90`
+- `src/main/refine3D/simple_refine3D_stage_plan.f90`
 - `src/main/strategies/search/probabilistic/simple_strategy3D_prob.f90`
 
 ## 1. Scientific Scope

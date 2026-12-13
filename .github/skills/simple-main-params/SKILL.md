@@ -5,15 +5,18 @@ description: Use when working in SIMPLE's src/main/params subsystem, including t
 
 # `src/main/params`: the parameters object and its parse, derive and validate phases
 
-Owns `type(parameters)` and `params%new(cline)`: command-line values bound onto fields, values
-derived from them, the program's UI record and the project's first records, and checks between keys.
-Not here: the accepted-key list (generated), defaults a workflow sets on `cline` before `new`
-(commanders, `solve/`, `strategies/`), the UI's display of defaults (`ui/`), `src/main/simple_cmdline.f90`.
+`simple_cmdline.f90` parses command lines and serializes worker jobs. `params%new(cline)` binds
+values onto typed fields, derives settings using the program's UI and project records, and checks
+combinations of keys. Commanders, solve controllers and strategies choose their workflow defaults.
 
 ## Rules
 
 Silent ones first: nothing reports these.
 
+- `cmdline%set` accepts any key. Parsing rejects unknown keys and `params%new` ignores unbound
+  keys. An undefined key reads as zero or empty. Setting an existing key with the other value
+  type (real or string) retains the earlier value, which getters and `gen_job_descr` can read.
+  Job descriptions omit `INPROCESS_KEYS`, a legacy list closed to new entries.
 - Every scalar declared in the type becomes an accepted key of every program, unless its comment says
   "not a command-line key" (a field `parameters` derives or sets itself): the build generates
   `simple_args.f90` from the declarations up to the type's `contains` and `cmdline` checks keys against
@@ -67,7 +70,7 @@ Renamed keys get no alias. The whole chain and the steps that fail silently:
 ## Where to start
 
 `_registry.f90` (what each binding kind does), `_phases.f90` (`new`, the phases); callers of `new`:
-commanders and `builder%init_params_and_build_*` (`src/main/simple_builder.f90`).
+commanders and `builder%init_params_and_build_*` (`src/main/builder/simple_builder.f90`).
 
 ## Tests
 
@@ -81,4 +84,4 @@ commanders and `builder%init_params_and_build_*` (`src/main/simple_builder.f90`)
 ## See also
 
 `doc/policies/layering_and_project_ownership_policy.md` (sections 4, 6), `doc/policies/ui_layer_policy.md`
-(defaults); skills `simple-main-ui`, `simple-main-root` (cmdline, builder).
+(defaults); skills `simple-main-ui`, `simple-main-builder`.

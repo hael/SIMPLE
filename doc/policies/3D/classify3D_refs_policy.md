@@ -16,8 +16,8 @@ Primary implementation:
 - `src/main/ui/simple/simple_ui_heterogeneity.f90`
 - `src/main/exec/simple_exec_refine3D.f90`
 - `src/main/commanders/simple/simple_commanders_refine3D.f90`
-- `src/main/simple_external_reference_pose_initialization.f90`
-- `src/main/simple_refine3D_stage_plan.f90`
+- `src/main/refine3D/simple_external_reference_pose_initialization.f90`
+- `src/main/refine3D/simple_refine3D_stage_plan.f90`
 
 ## 1. Scientific Scope
 

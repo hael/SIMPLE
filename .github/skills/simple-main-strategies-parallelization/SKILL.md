@@ -60,6 +60,11 @@ Silent ones first.
 
 ## Where to start
 
+- `simple_convergence.f90` owns the per-iteration statistics and stopping decisions for both
+  refine strategies. Call `check_conv2D` or `check_conv3D` once per iteration in the run
+  directory. They write `STATS_FILE` there (`check_conv3D` reads it first) and can widen
+  `params%trs` unless the command line pins it. Shared-memory refine3D rebuilds its parameters
+  each iteration. Keep persistent settings on the command line and history in the convergence object.
 - `simple_refine3D_strategy.f90`, `simple_refine2D_strategy.f90`: both modes; `distr_execute_iteration` is the
   master's order. `simple_rec3D_exec.f90` (worker, master), `simple_cavgassemble_strategy.f90`,
   `simple_strategy_sigma2.f90`: the master steps and their `run_<x>`. The sample draws and the run seed are in
@@ -72,6 +77,7 @@ Silent ones first.
 
 ## Tests
 
+- `test=unit_cart_align3D suite=pose_statistics` covers the 2D and 3D convergence decisions.
 - `build/bin/simple_test_exec test=unit_cart_align3D suite=local_staging` (half-map staging in the local modes of refine3D_auto),
   `unit_reconstruction suite=rec3d_backend`, `unit_motion suite=fraction_dose_metadata`;
   `lib_reconstruction suite=fractional_reconstruction`, `wave_reconstruction`, `fraction_dose_export` (nightly).

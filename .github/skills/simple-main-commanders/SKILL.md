@@ -76,5 +76,5 @@ builds with `USE_GTK=OFF`; a new GTK commander goes here, never in `simple/`.
 
 ## See also
 
-`doc/policies/test_environment_policy.md`; skills `simple-main-root` (builder, cmdline, `solve/`),
+`doc/policies/test_environment_policy.md`; skills `simple-main-builder` and `simple-main-solve`,
 `simple-main-strategies-parallelization`, `simple-main-params`, `simple-main-exec`.

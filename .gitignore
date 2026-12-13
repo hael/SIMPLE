@@ -20,6 +20,8 @@ junk*
 bin/
 lib/
 build*
+!/src/main/builder/
+!/src/main/builder/builder.inf
 /CMakeFiles/
 add2.bashrc
 add2.tcshrc

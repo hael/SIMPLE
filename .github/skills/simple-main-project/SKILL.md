@@ -63,11 +63,16 @@ Silent ones first: nothing reports these.
 `simple_sp_project.f90` (the type, every interface), `_io`, `_core` (`merge_algndocs`,
 `update_projinfo`), `_out`; a master owning its project: `simple_refine3D_strategy.f90`.
 
+`simple_cavgs_work_project.f90` builds the temporary project used by `refine3D_states_cavgs`.
+Even class averages occupy rows 1..N and odd averages N+1..2N. Its `delete_files` removes
+the project and its transient sigma2 file. The solve3D_cavgs commander also constructs this
+layout. See item 8 in the [solve stage guide](../simple-main-solve/references/solve_controllers.md).
+
 ## Tests
 
 - `build/bin/simple_test_exec test=unit_project` (about 2 s): `suite=project_records` (the part
   merge), `binoris`, `project_merge`, `eo_partition`, `state_weight_set` (both with earlier-release
-  cases), `project_superset`, `particle_subset`, `micrograph_subset`.
+  cases), `project_superset`, `particle_subset`, `micrograph_subset`, `cavgs_work_project`.
 - A format or merge change: `test=cont_refine3D_1jxy` (its distributed refine3D merges part documents;
   no registered entry runs solve3D distributed since 2026-11-17); superset or side files: `test=solve3D_addon`; a refactor: `test=identity` (project
   files are compared record by record).
@@ -75,4 +80,4 @@ Silent ones first: nothing reports these.
 ## See also
 
 `doc/policies/project_stack_indexing_policy.md`, `doc/policies/3D/solve3D_addon_policy.md`
-(superset); skills `simple-main-ori` (records), `simple-main-root` (builder), `simple-main-sigma2`.
+(superset); skills `simple-main-ori` (records), `simple-main-builder`, `simple-main-sigma2`.

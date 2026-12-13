@@ -13,7 +13,7 @@ proves an answer. Never report code as dead, unused or test-only from a search a
 What `src/CMakeLists.txt` drops without `BUILD_TESTS`: every `*_tester.f90`, `src/main/commanders/test/`
 (the test commanders, the fixtures `simple_test_<x>_fixture`, the gate and registry),
 `src/main/exec/simple_test_exec*.f90` and `src/main/apis/simple_test_exec_api.f90`. Everything else is
-production, including `src/utils/simple_test_utils.f90`. A caller in the test front end is a test user,
+production, including `src/utils/testing/simple_test_utils.f90`. A caller in the test front end is a test user,
 not a production one.
 
 ## What a search misses or misreads

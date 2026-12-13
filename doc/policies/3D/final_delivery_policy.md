@@ -193,7 +193,7 @@ maintainer.
 
 | Step | Owner |
 | --- | --- |
-| The final command, one per particle final | `calc_final_rec`, `prep_final_rec_cline` (`src/main/simple_final_rec.f90`) |
+| The final command, one per particle final | `calc_final_rec`, `prep_final_rec_cline` (`src/main/refine3D/simple_final_rec.f90`) |
 | The kept NU envelope (`automsk=nu`) | `retain_final_nu_envelopes`, `read_final_nu_envelope` (`src/main/volume/simple_final_halfmaps.f90`) |
 | Snapshot, full-box pair, window, working pairs | `rec3D_master_exec`, `solve_final_pairs` (`src/main/strategies/parallelization/simple_rec3D_exec.f90`) |
 | The ML prior's window against the support | `check_final_prior_window` (same file) |

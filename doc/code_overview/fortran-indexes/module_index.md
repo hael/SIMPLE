@@ -1105,7 +1105,7 @@ Private symbols:
 ## Module: simple_builder
 
 Files:
-- `main/simple_builder.f90`
+- `main/builder/simple_builder.f90`
 
 Uses:
 - `simple_binoris_io`
@@ -2275,7 +2275,7 @@ Local symbols (enclosing procedure scope):
 ## Module: simple_cavgs_work_project
 
 Files:
-- `main/simple_cavgs_work_project.f90`
+- `main/project/simple_cavgs_work_project.f90`
 
 Uses:
 - `simple_cmdline`
@@ -2313,7 +2313,7 @@ Private symbols:
 ## Module: simple_cavgs_work_project_tester
 
 Files:
-- `main/simple_cavgs_work_project_tester.f90`
+- `main/project/simple_cavgs_work_project_tester.f90`
 
 Uses:
 - `simple_cavgs_work_project`
@@ -3030,7 +3030,7 @@ Local symbols (enclosing procedure scope):
 ## Module: simple_cmdline
 
 Files:
-- `main/simple_cmdline.f90`
+- `main/params/simple_cmdline.f90`
 
 Uses:
 - `simple_args`
@@ -3080,7 +3080,7 @@ Private symbols:
 ## Module: simple_cmdline_tester
 
 Files:
-- `main/simple_cmdline_tester.f90`
+- `main/params/simple_cmdline_tester.f90`
 
 Uses:
 - `simple_chash`
@@ -5645,8 +5645,8 @@ Private symbols:
 ## Module: simple_convergence
 
 Files:
-- `main/simple_convergence.f90`
-- `main/simple_convergence_tester.f90`
+- `main/strategies/parallelization/simple_convergence.f90`
+- `main/strategies/parallelization/simple_convergence_tester.f90`
 
 Uses:
 - `cplot2d_wrapper_module`
@@ -7736,7 +7736,7 @@ Public symbols:
 ## Module: simple_external_reference_pose_initialization
 
 Files:
-- `main/simple_external_reference_pose_initialization.f90`
+- `main/refine3D/simple_external_reference_pose_initialization.f90`
 
 Uses:
 - `simple_commanders_api`
@@ -8075,7 +8075,7 @@ Local symbols (enclosing procedure scope):
 ## Module: simple_final_rec
 
 Files:
-- `main/simple_final_rec.f90`
+- `main/refine3D/simple_final_rec.f90`
 
 Uses:
 - `iso_fortran_env`
@@ -9626,7 +9626,7 @@ Private symbols:
 ## Module: simple_forked_process
 
 Files:
-- `utils/simple_forked_process.f90`
+- `utils/parallel/simple_forked_process.f90`
 
 Uses:
 - `iso_c_binding`
@@ -9672,7 +9672,7 @@ Local symbols (enclosing procedure scope):
 ## Module: simple_forked_process_tester
 
 Files:
-- `utils/simple_forked_process_tester.f90`
+- `utils/parallel/simple_forked_process_tester.f90`
 
 Uses:
 - `simple_cmdline`
@@ -12787,7 +12787,7 @@ Private symbols:
 ## Module: simple_is_check_assert
 
 Files:
-- `utils/simple_is_check_assert.f90`
+- `utils/math/simple_is_check_assert.f90`
 
 Uses:
 - `simple_defs`
@@ -12825,7 +12825,7 @@ Public symbols:
 ## Module: simple_jiffys
 
 Files:
-- `utils/simple_jiffys.f90`
+- `utils/runtime/simple_jiffys.f90`
 
 Uses:
 - `simple_defs`
@@ -13401,7 +13401,7 @@ Local symbols (enclosing procedure scope):
 ## Module: simple_magic_boxes
 
 Files:
-- `utils/simple_magic_boxes.f90`
+- `utils/math/simple_magic_boxes.f90`
 
 Uses:
 - `simple_defs`
@@ -13486,7 +13486,7 @@ Private symbols:
 ## Module: simple_map_reduce
 
 Files:
-- `utils/simple_map_reduce.f90`
+- `utils/parallel/simple_map_reduce.f90`
 
 Uses:
 - `simple_defs`
@@ -13963,7 +13963,7 @@ Public symbols:
 ## Module: simple_memory_monitor
 
 Files:
-- `utils/simple_memory_monitor.f90`
+- `utils/runtime/simple_memory_monitor.f90`
 
 Uses:
 - `iso_c_binding`
@@ -18922,7 +18922,7 @@ Public symbols:
 ## Module: simple_progress
 
 Files:
-- `utils/simple_progress.f90`
+- `utils/runtime/simple_progress.f90`
 
 Uses:
 - `simple_core_module_api`
@@ -20886,7 +20886,7 @@ Local symbols (enclosing procedure scope):
 ## Module: simple_refine3D_stage_plan
 
 Files:
-- `main/simple_refine3D_stage_plan.f90`
+- `main/refine3D/simple_refine3D_stage_plan.f90`
 
 Uses:
 - `simple_error`
@@ -20902,8 +20902,8 @@ Public symbols:
 ## Module: simple_refine3D_startup
 
 Files:
-- `main/simple_refine3D_startup.f90`
-- `main/simple_refine3D_startup_tester.f90`
+- `main/refine3D/simple_refine3D_startup.f90`
+- `main/refine3D/simple_refine3D_startup_tester.f90`
 
 Uses:
 - `simple_cmdline`
@@ -20929,7 +20929,7 @@ Private symbols:
 ## Module: simple_refine3D_states_controller
 
 Files:
-- `main/simple_refine3D_states_controller.f90`
+- `main/refine3D/simple_refine3D_states_controller.f90`
 
 Uses:
 - `simple_class_sample_io`
@@ -21130,7 +21130,7 @@ Local symbols (enclosing procedure scope):
 ## Module: simple_refine3D_workflow_controller
 
 Files:
-- `main/simple_refine3D_workflow_controller.f90`
+- `main/refine3D/simple_refine3D_workflow_controller.f90`
 
 Uses:
 - `simple_cmdline`
@@ -21823,7 +21823,7 @@ Public symbols:
 ## Module: simple_simulator
 
 Files:
-- `main/simple_simulator.f90`
+- `main/image_processing/simple_simulator.f90`
 
 Uses:
 - `simple_core_module_api`
@@ -21839,7 +21839,7 @@ Public symbols:
 ## Module: simple_simulator_tester
 
 Files:
-- `main/simple_simulator_tester.f90`
+- `main/image_processing/simple_simulator_tester.f90`
 
 Uses:
 - `simple_core_module_api`
@@ -27722,7 +27722,7 @@ Public symbols:
 ## Module: simple_test_utils
 
 Files:
-- `utils/simple_test_utils.f90`
+- `utils/testing/simple_test_utils.f90`
 
 Uses:
 - `iso_fortran_env`
@@ -27855,7 +27855,7 @@ Public symbols:
 ## Module: simple_timer
 
 Files:
-- `utils/simple_timer.f90`
+- `utils/runtime/simple_timer.f90`
 
 Uses:
 - `ifport`
@@ -27892,7 +27892,7 @@ Public symbols:
 ## Module: simple_timer_omp
 
 Files:
-- `utils/simple_timer_omp.f90`
+- `utils/runtime/simple_timer_omp.f90`
 
 Uses:
 - `simple_defs`

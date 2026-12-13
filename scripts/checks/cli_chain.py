@@ -58,7 +58,7 @@ GENERATOR = os.path.join('scripts', 'simple_args_generator.pl')
 UI_DIR = os.path.join('src', 'main', 'ui')
 PRIVATE_PRGS = os.path.join('src', 'main', 'ui', 'simple_private_prgs.f90')
 PRIVATE_DRIVER = os.path.join('production', 'simple_private_exec_driver.f90')
-CMDLINE = os.path.join('src', 'main', 'simple_cmdline.f90')
+CMDLINE = os.path.join('src', 'main', 'params', 'simple_cmdline.f90')
 SELF = os.path.join('scripts', 'checks', 'cli_chain.py')
 UI_JSON = os.path.join('src', 'main', 'ui', 'simple_ui.f90')
 
