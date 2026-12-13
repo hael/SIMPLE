@@ -228,6 +228,17 @@ contains
         call self%release_results
     end subroutine collect_rows
 
+    !> the largest count not above n with at most four leading bits: chunk sizes that recur from tile to tile
+    pure integer function recurring_count( n )
+        integer, intent(in) :: n
+        integer :: step
+        step = 1
+        do while( n / step >= 16 )
+            step = 2 * step
+        end do
+        recurring_count = (n / step) * step
+    end function recurring_count
+
     !> The candidate pairs, a map at a time, in chunks that fit the budget's tile beside what the tile holds for all
     !! of them: its particles' shared rows and transforms, the half's weights and each map's shift phases and measures,
     !! uploaded once. A chunk uploads each pair's labels and parameters; its copies are made, summed, transformed and
@@ -249,8 +260,8 @@ contains
         type(mlx_array), allocatable :: ashp(:), agm(:)
         type(mlx_array) :: g, ash, atp, awb, agb, agq0, agnp, apref, apw, apt, app, aph, apc
         character(len=:), allocatable :: failure
-        integer(int64) :: room
-        integer        :: imap, q, j, nc, c, np, ncp, nsh, b, bprev, m, p, k, st, ncalls, jfirst, ng, nsh_tile
+        integer(int64) :: room, base, per
+        integer        :: imap, q, j, nc, c, np, npf, nsh, b, bprev, m, p, k, st, ncalls, jfirst, ng, nsh_tile
         if( .not. associated(self%refs) ) THROW_HARD('the tile was not opened; pftc_tile_mlx%submit_joint_inpl_screen')
         if( pftsz /= self%refs%get_pftsz() ) THROW_HARD('the particles do not match the references on the device; pftc_tile_mlx%submit_joint_inpl_screen')
         if( nkb > self%refs%get_nk() .or. nkb < 1 ) THROW_HARD('the particles'' band is not the references''; pftc_tile_mlx%submit_joint_inpl_screen')
@@ -267,7 +278,8 @@ contains
             if( any(imaps == imap) ) nsh_tile = nsh_tile + nshs(imap)
         end do
         room = self%room - self%joint_inpl_screen%tile_bytes(nptcls, nsh_tile, nkb)
-        ! the pairs a map at a time, in submitted order, and the chunks they are cut into
+        ! the pairs a map at a time, in submitted order, cut into chunks of one count of pairs a map (the last takes
+        ! the rest): the library reuses a buffer only for an array of the same size and allocates any other afresh
         allocate(self%sorder(npairs), firstc(npairs+nmaps), mapc(npairs+nmaps), npc(npairs+nmaps))
         j  = 0
         nc = 0
@@ -280,35 +292,23 @@ contains
                 endif
             end do
             if( j < jfirst ) cycle
-            nsh   = nshs(imap)
-            np    = 0
-            ncp   = 0
-            bprev = 0
-            do q = jfirst, j
-                b = pair_ptcl(self%sorder(q))
-                ! the results of the chunks before stay on the device until the collect
-                if( np > 0 )then
-                    if( self%joint_inpl_screen%chunk_bytes(np+1, nsh, (ncp+merge(0, nsh, b == bprev))/nsh,&
-                        &ncp+merge(0, nsh, b == bprev), nkb) + 16_int64 * int(q-1, int64) > room )then
-                        npc(nc) = np
-                        np      = 0
-                        ncp     = 0
-                        bprev   = 0
-                    endif
-                endif
-                if( np == 0 )then
-                    if( self%joint_inpl_screen%chunk_bytes(1, nsh, 1, nsh, nkb) + 16_int64 * int(q-1, int64) > room )then
-                        THROW_HARD('one pair of the joint in-plane screen does not fit the budget''s tile; pftc_tile_mlx%submit_joint_inpl_screen')
-                    endif
-                    nc         = nc + 1
-                    firstc(nc) = q
-                    mapc(nc)   = imap
-                endif
-                if( b /= bprev ) ncp = ncp + nsh
-                np    = np + 1
-                bprev = b
+            nsh  = nshs(imap)
+            ! the most pairs of one particle that fit, then the largest recurring count whose chunks all fit
+            base = self%joint_inpl_screen%chunk_bytes(1, nsh, 1, nsh, nkb) + 16_int64 * int(jfirst-1, int64)
+            per  = self%joint_inpl_screen%chunk_bytes(2, nsh, 1, nsh, nkb) - self%joint_inpl_screen%chunk_bytes(1, nsh, 1, nsh, nkb)
+            npf  = 1
+            if( room > base ) npf = int(min(int(j-jfirst+1, int64), 1_int64 + (room - base) / per))
+            npf  = recurring_count(npf)
+            do while( .not. chunks_fit(npf) )
+                if( npf == 1 ) THROW_HARD('one pair of the joint in-plane screen does not fit the budget''s tile; pftc_tile_mlx%submit_joint_inpl_screen')
+                npf = recurring_count(npf - 1)
             end do
-            npc(nc) = np
+            do q = jfirst, j, npf
+                nc         = nc + 1
+                firstc(nc) = q
+                mapc(nc)   = imap
+                npc(nc)    = min(npf, j - q + 1)
+            end do
         end do
         if( j /= npairs ) THROW_HARD('a pair of a particle on no map of the tile; pftc_tile_mlx%submit_joint_inpl_screen')
         self%sfirst = firstc(1:nc)
@@ -445,6 +445,29 @@ contains
         call g%kill()
         call self%traffic%called(ncalls)
         deallocate(firstc, mapc, npc)
+
+    contains
+
+        !> whether the map's pairs jfirst to j, cut into chunks of n, each fit the room beside the results before it
+        logical function chunks_fit( n )
+            integer, intent(in) :: n
+            integer :: q0, q1, qq, ngc, bp
+            chunks_fit = .true.
+            do q0 = jfirst, j, n
+                q1  = min(q0 + n - 1, j)
+                ngc = 0
+                bp  = 0
+                do qq = q0, q1
+                    if( pair_ptcl(self%sorder(qq)) /= bp ) ngc = ngc + 1
+                    bp = pair_ptcl(self%sorder(qq))
+                end do
+                if( self%joint_inpl_screen%chunk_bytes(q1-q0+1, nsh, ngc, ngc*nsh, nkb) + 16_int64 * int(q1-1, int64) > room )then
+                    chunks_fit = .false.
+                    return
+                endif
+            end do
+        end function chunks_fit
+
     end subroutine submit_joint_inpl_screen
 
     subroutine collect_joint_inpl_screen( self, npairs, irots, xys, losses, sdevs )
