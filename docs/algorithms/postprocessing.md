@@ -8,7 +8,7 @@ noise. SIMPLE's `postprocess` writes the map to look at: weighted by the half-ma
 FSC, sharpened by one global B-factor and low-passed at the FSC=0.143 resolution.
 The display carries one window, the soft sphere of the mask diameter (`mskdiam`),
 and never a density mask. The final map of a refinement
-follows RELION's postprocessing step for step
+uses the corrected FSC of the full-box half-maps
 ([Final delivery](#final-delivery)).
 
 | Output suffix | What to read from it |
@@ -56,8 +56,8 @@ runs to Nyquist and the weight tapers it.
 
 2. **Choose one B-factor per state.** An explicit `bfac=` sets B directly.
    Otherwise, for a cutoff finer than 5 Å, SIMPLE builds a density envelope
-   from $A$, windows a copy of it, and
-   fits the Guinier slope from 10 Å to the cutoff. A map without a reference
+   from $A$, windows a copy of it, and fits the Guinier slope of the log of the
+   shell mean of $\lvert F\rvert$ from 10 Å to the cutoff. A map without a reference
    set is its own fit source. At 5 Å
    or coarser, or if the envelope lacks a usable rim for background estimation,
    the automatic B is zero. A fit with too few shells, unusable amplitudes or
@@ -76,8 +76,7 @@ runs to Nyquist and the weight tapers it.
 ### Final delivery
 
 The last all-particle reconstruction of `refine3D`, `refine3D_auto`,
-`solve3D` and `solve3D_addon` replaces the steps above by RELION's
-(`relion_postprocess`):
+`solve3D` and `solve3D_addon` uses the following procedure.
 
 1. **One source.** $E$ and $O$ are solved over the full box without a prior;
    $A=(E+O)/2$ is delivered as `rec_final_stateSS.mrc`, $E$ and $O$ as `_even.mrc` and
@@ -90,13 +89,13 @@ The last all-particle reconstruction of `refine3D`, `refine3D_auto`,
 3. **The corrected FSC.** The FSC of $M E$ and $M O$ is corrected for the
    correlation the mask adds by randomizing the phases of both halves beyond the
    first shell where the unmasked FSC falls below 0.8, with RELION's formula
-   $c=(t-n)/(1-n)$. The four curves are in `_fsc.tsv`. $d$ is the shell before the
-   first one where $c$ falls below 0.143.
+   $c=(t-n)/(1-n)$. The four curves are in `_fsc.tsv`. The resolution $d$ is taken at the shell before the
+   first drop below 0.143, or at Nyquist if the curve stays at or above threshold.
 4. **One B-factor.** An explicit `bfac=` wins. Otherwise, for $d < 5$ Å, the
    straight line through $\ln$ of the shell mean of $\lvert F\rvert$ of the
-   weighted, unmasked $A$ against $1/\mathrm{res}^2$, from 10 Å to the last shell
-   the weight leaves nonzero, gives $B$ as four times its slope (RELION's
-   `--auto_bfac`). At 5 Å or coarser $B=0$.
+   weighted, unmasked $A$ against $1/\mathrm{res}^2$, from 10 Å through $d$, gives
+   $B$ as four times its slope. At 5 Å or coarser the automatic $B$ is zero.
+   A more negative `bfac=` gives stronger sharpening.
 5. **The display.** $P$ is $A$ weighted by $C_k$ from $c$ and by
    $\exp(-B s^2/4)$ to Nyquist, with no low-pass. `_pproc` is $P$ inside the
    soft sphere of `mskdiam`, and `_pproc_mirr` its mirror. The sphere is this
@@ -105,10 +104,10 @@ The last all-particle reconstruction of `refine3D`, `refine3D_auto`,
    multiplies it by $M$.
 
 Standalone `postprocess` on a final map finds the record that binds it and
-writes the display again from the delivered files, byte for byte at the same
-thread count, in the sphere the record names (a `mskdiam` on the command line is
-not read for a final map); in a state sweep it finds the child's set from the
-parent's state number. The display goes to the execution directory of
+recalculates an automatic B from the delivered files using the current fit interval.
+An explicit B recorded in the original run carries over, and a new `bfac=` takes
+precedence. The record supplies the display sphere. In a state sweep, the
+parent's state number identifies the child's set. The display goes to the execution directory of
 `postprocess` as `rec_final_stateNN_pproc.mrc` and its mirror, with `NN` the
 state you asked for; the delivered files are read and left as they are.
 
@@ -119,11 +118,11 @@ directory.
 
 ## Rationale
 
-A final map follows the field's standard: the mask, the corrected curve, the
-weight and the B-factor fit are RELION's. The written display differs in its
-mask: the sphere, not $M$. Only the final
-fits B on the FSC-weighted map. The iterations keep the unweighted fit inside the
-density envelope: their FSC is measured on a sphere (and, with `envfsc=yes`,
+A final uses RELION's FSC correction, amplitude weighting and Guinier slope convention.
+Stopping the fit at the corrected FSC=0.143 resolution keeps weakly correlated shells
+from driving the global sharpening. The FSC weight still tapers the display beyond
+that resolution. Only the final fits B on the FSC-weighted map. The iterations keep
+the unweighted fit inside the density envelope: their FSC is measured on a sphere (and, with `envfsc=yes`,
 corrected in the iteration's mask, which is not the display's window either) and
 does not describe the map they sharpen.
 

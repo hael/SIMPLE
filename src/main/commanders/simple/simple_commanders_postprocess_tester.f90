@@ -98,7 +98,6 @@ contains
     end subroutine test_fsc_fallback
 
     subroutine test_density_guinier_fit( project, curve )
-        use simple_linalg,           only: fit_straight_line
         use simple_defs,             only: HPLIM_GUINIER
         use simple_image_msk,        only: image_msk
         use simple_vol_pproc_policy, only: envelope_guinier_bfac
@@ -107,15 +106,12 @@ contains
         real,              intent(in)    :: curve(:)
         class(parameters), allocatable :: params
         real,              allocatable :: density(:,:,:), actual(:,:,:), zero_b(:,:,:), classical_fit(:,:,:), coarse_zero(:,:,:)
-        real,              allocatable :: legacy_plot(:,:)
         integer,           parameter   :: CENTER = BOX/2+1
         type(image_msk) :: envelope
         type(image)     :: mask, avg
         type(string)    :: fit_source
         real            :: coarse_curve(size(curve))
         real            :: reference_b
-        real            :: slope, intercept, corr
-        integer         :: first, last
         print *, 'test_density_guinier_fit'
         call arr2file(curve, string('state.bin'))
         call project%add_fsc2os_out(string('state.bin'), STATE, BOX)
@@ -125,16 +121,8 @@ contains
         call avg%read(string('pair.mrc'))
         call envelope%automask3D(params, avg, .false., lp_override=params%envmsklp, l_report=.false.)
         call envelope%apply_3Dmask(avg)
-        ! Original estimator: four times the fitted slope on the inclusive Guinier interval.
-        call avg%fft
-        legacy_plot = avg%guinier(.false.)
-        first = avg%get_find(HPLIM_GUINIER)
-        last  = avg%get_find(BOX*SMPD/CUTOFF)
-        call fit_straight_line(last-first+1, legacy_plot(first:last,:), slope, intercept, corr)
-        reference_b = 4. * slope
+        reference_b = avg%guinier_bfac(HPLIM_GUINIER, BOX*SMPD/CUTOFF)
         call assert_true(abs(reference_b) > 1., 'fixed density-windowed phantom has a nonzero Guinier fit')
-        call assert_real(reference_b, avg%guinier_bfac(HPLIM_GUINIER, BOX*SMPD/CUTOFF), &
-            &8.*epsilon(reference_b)*abs(reference_b), 'valid B agrees with the original Guinier fit')
         call avg%kill
         call envelope%kill_bimg
         call run_map(project, 'density_reference', density, bfac=reference_b)
@@ -295,35 +283,34 @@ contains
         call cline%kill
     end subroutine test_single_map
 
-    !> A6: RELION's B fit of a final. (a) a noise-free map with a planted B of -100 A^2 and a unit FSC; (b) a noisy
-    !! pair crossing near 3.5 A against a replica of makeGuinierPlot and fitStraightLine; (c) the fit without the FSC
-    !! weight and the fit stopped at the cutoff each differ from it
+    !> A planted amplitude decay and an independent shell fit of an FSC-weighted map through its first crossing.
     subroutine test_final_bfac_fit()
         use simple_vol_pproc_policy, only: final_bfac_fit
-        use simple_defs,             only: dp
+        use simple_defs,             only: dp, HPLIM_GUINIER
+        use simple_test_utils,       only: set_fixed_seed
         real, parameter   :: B_PLANTED = -100., REL_TOL = 1.e-3
         real, allocatable :: signal(:,:,:)
         type(image) :: vol, noise
-        real        :: ones(BOX/2), c(BOX/2), bfac, fit_from, fit_to, b_rep, b_unw, b_d
-        complex     :: comp
-        integer     :: h, k, l, py, pz, sh, kd
+        real        :: ones(BOX/2), c(BOX/2), bfac, fit_from, fit_to, b_rep, b_unw, b_tail, amp
+        integer     :: h, k, l, py, pz, sh
         print *, 'test_final_bfac_fit'
-        ! (a) the amplitude of every coefficient exp(B/4 s^2) at its shell, the phases of noise
+        ! An integer translation rotates the phases while preserving every planted amplitude.
         call vol%new([BOX,BOX,BOX], SMPD)
-        call vol%gauran(0., 1.)
-        call vol%fft()
+        call vol%set_ft(.true.)
         do pz = 1,BOX
             l = modulo(pz-1+BOX/2,BOX)-BOX/2
             do py = 1,BOX
                 k = modulo(py-1+BOX/2,BOX)-BOX/2
                 do h = 0,BOX/2
                     sh   = nint(sqrt(real(h*h+k*k+l*l)))
-                    comp = vol%get_cmat_at(h+1,py,pz)
-                    if( abs(comp) > 0. ) comp = comp / abs(comp) * exp(B_PLANTED/4. * (real(sh)/(real(BOX)*SMPD))**2)
-                    call vol%set_cmat_at(h+1,py,pz,comp)
+                    amp = exp(B_PLANTED/4. * (real(sh)/(real(BOX)*SMPD))**2)
+                    call vol%set_cmat_at(h+1,py,pz,cmplx(amp,0.))
                 enddo
             enddo
         enddo
+        call vol%shift([1.,0.,0.])
+        call assert_real(B_PLANTED, vol%guinier_bfac(HPLIM_GUINIER, BOX*SMPD/CUTOFF), 1., &
+            &'ordinary Guinier fit recovers the planted B after translation')
         call vol%ifft()
         ones = 1.
         call final_bfac_fit(vol, ones, bfac, fit_from, fit_to)
@@ -331,31 +318,32 @@ contains
         call assert_real(B_PLANTED, bfac, 1., 'A6a: the fit returns the planted B within 1 A^2')
         call assert_real(10., fit_from, 0.5, 'A6a: the fit starts at the first shell from 10 A')
         call assert_real(2.*SMPD, fit_to, 1.e-5, 'A6a: a unit FSC weights every shell: the fit ends at Nyquist')
-        ! (b) a noisy pair, its FSC crossing near 3.5 A, against the replica
+        ! Compare the weighted fit on a noisy map with independent shell sums.
         call rec_bench_phantom('atoms', BOX, signal)
         call vol%new([BOX,BOX,BOX], SMPD)
         call vol%set_rmat(signal, .false.)
         call noise%new([BOX,BOX,BOX], SMPD)
+        call set_fixed_seed(813)
         call noise%gauran(0., 0.3*maxval(abs(signal)))
         call vol%add(noise)
         do k = 1,BOX/2
             c(k) = 0.95 / (1. + exp((real(k) - 12.) / 1.2))
         enddo
+        ! Include a shell exactly at the threshold, followed by a dip and a rebound.
+        c(CUTOFF)   = 0.143
+        c(CUTOFF+1) = 0.12
+        c(CUTOFF+2) = 0.3
         call final_bfac_fit(vol, c, bfac, fit_from, fit_to)
-        b_rep = replica_bfac(vol, c, .true., BOX/2)
+        call assert_real(BOX*SMPD/CUTOFF, fit_to, 1.e-5, 'final B fit ends at the shell before the first FSC < 0.143')
+        b_rep = replica_bfac(vol, c, .true., CUTOFF)
         write(*,'(A,2F12.4)') 'FINAL_BFAC_REPLICA', bfac, b_rep
         call assert_true(abs(bfac - b_rep) <= REL_TOL * abs(b_rep), 'A6b: the fit equals the replica within 1e-3')
         ! (c) the negative controls
-        kd = 0
-        do k = 1,BOX/2
-            if( c(k) < 0.143 ) exit
-            kd = k
-        enddo
-        b_unw = replica_bfac(vol, c, .false., BOX/2)
-        b_d   = replica_bfac(vol, c, .true., kd)
-        write(*,'(A,2F12.4)') 'FINAL_BFAC_CONTROLS', b_unw, b_d
+        b_unw  = replica_bfac(vol, c, .false., CUTOFF)
+        b_tail = replica_bfac(vol, c, .true., BOX/2)
+        write(*,'(A,2F12.4)') 'FINAL_BFAC_CONTROLS', b_unw, b_tail
         call assert_true(abs(b_unw - bfac) > REL_TOL * abs(bfac), 'A6c: the fit without the FSC weight differs')
-        call assert_true(abs(b_d - bfac) > REL_TOL * abs(bfac), 'A6c: the fit stopped at the cutoff differs')
+        call assert_true(abs(b_tail - bfac) > REL_TOL * abs(bfac), 'including the weak FSC tail changes the slope')
         call vol%kill
         call noise%kill
     contains

@@ -2,8 +2,8 @@
 
 This document records the current policy for a particle final: the last all-particle reconstruction of
 `refine3D`, `refine3D_auto`, `solve3D` and `solve3D_addon`, run by `calc_final_rec` as one
-reconstruction command with `final_halfmaps=yes`. The final step follows RELION's postprocessing step for step
-(`relion_postprocess`); section 9 lists what remains SIMPLE's. The decisions and their evidence are in
+reconstruction command with `final_halfmaps=yes`. The final uses RELION's FSC correction and weighting.
+Section 9 lists SIMPLE's display and fit choices. The decisions and their evidence are in
 [final_delivery_postprocessing.md](../../implementation_notes/completed/final_delivery_postprocessing.md).
 
 Particle refinement iterations are not covered here: their supports, FSCs, displays and B-factor fit are those
@@ -81,14 +81,13 @@ Written with `postprocess=yes`, by `write_final_displays` (`simple_vol_pproc_pol
 - These are the only displays (maintainer, 2026-12-09): the NU display of a final (`Q`, `_pproc_nu_unmasked`,
   `_pproc_nu`, its mirror and `_nu_locres`) is removed from the library.
 
-Standalone `postprocess` at the same thread count writes them again byte for byte (section 8).
+Standalone `postprocess` reproduces displays from the same fit policy at the same thread count (section 8).
 
 ## 5. The B-factor
 
-An explicit `bfac=` wins. Otherwise, for `d < 5` Å, RELION's `--auto_bfac` (`final_bfac_fit`): the unweighted
-least-squares line through the log of the shell mean of `abs(F)` (nearest shells, the stored half-transform)
-against `1/res²`, on the unmasked `A` after the FSC weight, from 10 Å to the last shell the weight leaves
-nonzero; B is four times the slope. At 5 Å or coarser B is 0.
+An explicit `bfac=` wins. For `d < 5` Å, `final_bfac_fit` fits a least-squares line through the log of the
+shell mean of `abs(F)` against `1/res²` on the FSC-weighted, unmasked average. Each shell from 10 Å through
+`d` has equal weight in the regression. B is four times its slope. At 5 Å or coarser the automatic B is zero.
 
 Only the final fits B on the FSC-weighted map. The iterations keep their unweighted Guinier fit of the
 density-windowed average (`envelope_guinier_bfac`, `guinier_bfac`): their spherical FSC does not describe the map
@@ -137,8 +136,9 @@ through `final_fsc_valid`.
 A volume bound by a valid record in its directory (its `average_digest` or `working_map_digest` equals the
 volume's voxel digest) takes the recipe of sections 4 and 5 on the record's set, read under the record's state
 (in a state sweep the parent's state 2 is a child's state 1), in the sphere of the record's `mskdiam_A`; a
-`mskdiam` on the command line is not read there, a `bfac` is. A `rec_final_stateSS.mrc` beside its state's record that the
-record does not bind stops with an error. A class-average volume takes the low-pass of section 8a. Every other
+`mskdiam` on the command line is not read there, a `bfac` is. Automatic B is recomputed using the current fit
+interval, including for older records. A `rec_final_stateSS.mrc` beside its state's record that the record
+does not bind stops with an error. A class-average volume takes the low-pass of section 8a. Every other
 input keeps the ordinary route.
 
 Where the displays go (maintainer, 2026-12-11; until then they were rewritten beside the record and the
@@ -167,9 +167,10 @@ of the state's FSC.
 
 ## 9. What remains SIMPLE's
 
-Each a rule the code had before: the automatic density envelope as the mask; no automatic B at a cutoff of 5 Å
-or coarser; no MTF division; `get_resolution`'s scan starting at shell 2 or 3 when the first
-shells are below the threshold. One display, in the soft sphere of `mskdiam`, where RELION writes an unmasked
+SIMPLE uses its automatic density envelope as the mask and ends the automatic B fit at the corrected FSC=0.143
+resolution. Other conventions include zero automatic B at 5 Å or coarser, no MTF division and
+`get_resolution`'s scan starting at shell 2 or 3 when the first shells are below the threshold.
+SIMPLE writes one display in the soft sphere of `mskdiam`, where RELION writes an unmasked
 map and one times its mask (maintainer, 2026-12-09). Nothing is added to this list without a ruling of the
 maintainer.
 
@@ -184,7 +185,7 @@ maintainer.
 - `test=cont_refine3D_1jxy suite=envfsc`: the `nu` final after `refine3D_auto refine=cont`, in shared memory and over two
   parts. `test=solve3D_addon suite=nu_final`: an add-on's final measures in its last refinement's envelope, with
   and without a cropped last stage.
-- `suite=postprocess`: RELION's B fit against a replica, the display recipe on constructed curves.
+- `suite=postprocess`: the FSC-limited B fit against independent shell sums, the display recipe on constructed curves.
 - `unit_reconstruction suite=fsc_phase_repeatability`: the corrected FSC, its guards and its seed.
 - `test=cont_refine3D_bench suite=final|final_planted`: the truth and planted-cutoff measurements on the 1JYX
   fixture (measure-only).

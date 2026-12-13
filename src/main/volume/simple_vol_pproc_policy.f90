@@ -190,9 +190,8 @@ contains
         call windowed%kill
     end function envelope_guinier_bfac
 
-    !> RELION's --auto_bfac on a final: the unweighted least-squares
-    !! line through ln(shell mean |F|) against 1/res^2 of the unmasked average after the FSC weight sqrt(2c/(1+c)),
-    !! over the shells from HPLIM_GUINIER to the last one the weight leaves nonzero; B = 4 x slope, 0 without 2 shells
+    !> Fit ln(shell mean |F|) of the FSC-weighted average against 1/res^2 from HPLIM_GUINIER through FSC=0.143.
+    !! B is four times the slope. The weakly correlated tail only contributes to the display.
     subroutine final_bfac_fit( avg, fsc, bfac, fit_from, fit_to )
         use simple_image, only: image
         class(image), intent(in)  :: avg
@@ -201,26 +200,29 @@ contains
         real, allocatable :: res(:), w(:), spec(:)
         type(image) :: weighted
         real(dp)    :: x, y, sx, sy, sxx, sxy, npts
+        real        :: d05, cutoff
         integer     :: k, klo, khi
         bfac     = 0.
         fit_from = 0.
         fit_to   = 0.
-        call weighted%copy(avg)
-        call weighted%fft()
-        res = weighted%get_res()
+        if( size(fsc) < 2 ) return
+        res = avg%get_res()
+        call get_resolution(fsc, res, d05, cutoff)
+        if( cutoff <= 0. ) return
         w   = fsc2cref(fsc)
-        where( res < TINY ) w = 0.
-        call weighted%apply_filter(w)
-        spec = half_transform_shell_means(weighted, size(w))
-        call weighted%kill
         klo = 0
         khi = 0
         do k = 1,size(w)
-            if( w(k) <= 0. ) exit
+            if( res(k) < cutoff .or. w(k) <= 0. ) exit
             if( klo == 0 .and. res(k) <= HPLIM_GUINIER ) klo = k
             khi = k
         enddo
         if( klo == 0 .or. khi - klo < 1 ) return
+        call weighted%copy(avg)
+        call weighted%fft()
+        call weighted%apply_filter(w)
+        spec = half_transform_shell_means(weighted, khi)
+        call weighted%kill
         sx = 0._dp; sy = 0._dp; sxx = 0._dp; sxy = 0._dp; npts = 0._dp
         do k = klo,khi
             if( spec(k) <= 0. ) cycle

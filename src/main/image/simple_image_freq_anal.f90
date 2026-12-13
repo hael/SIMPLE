@@ -251,7 +251,7 @@ contains
         logical,      intent(in)    :: verbose
         real, allocatable :: spec(:), plot(:,:)
         integer :: lfny, k
-        call self%spectrum('absreal',spec=spec)
+        call self%spectrum('abs',spec=spec)
         lfny = self%get_lfny(1)
         allocate( plot(lfny,2) )
         do k=1,lfny
@@ -265,7 +265,7 @@ contains
             else
                 plot(k,2) = log(spec(k))
             endif
-            if( verbose ) write(logfhandle,'(A,1X,F8.4,1X,A,1X,F7.3)') '>>> RECIPROCAL SQUARE RES:', plot(k,1), '>>> LOG(ABS(REAL(F))):', plot(k,2)
+            if( verbose ) write(logfhandle,'(A,1X,F8.4,1X,A,1X,F7.3)') '>>> RECIPROCAL SQUARE RES:', plot(k,1), '>>> LOG(MEAN(ABS(F))):', plot(k,2)
         end do
         deallocate( spec )
     end function guinier
