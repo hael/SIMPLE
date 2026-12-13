@@ -6,8 +6,10 @@ and set the planner's scope and request in 14. On review the same day the mainta
 Decision 8 follows from 6. The experiments and adoption criteria below are proposals. On architecture (section 2,
 *Ownership*) the maintainer ruled the part count fixed per run (13), one resources subsystem for every resource
 decision, the lane table in `qsys`, the refusal in the commanders, and the backend check.
-Depends on: the resources subsystem (its own plan, to be written: `resources_subsystem.md`), whose plan this note's
-lanes, caps and memory checks consume; and `rec_resident` merged (the plane hand-off edits its files).
+Depends on: the [resources subsystem](resources_subsystem.md) (validated: no), whose plan this note's lanes, caps and
+memory checks consume; and `rec_resident` merged (the plane hand-off edits its files). Order: Phases 0 and 2 here
+(measurements on scratch layouts; the resources plan freezes its team sizes from Phase 2), then the resources plan,
+then Phases 1 and 3–7 here.
 The dense tile pipeline (`287e7e096`) has M5 real-data and CUDA synthetic results. SIMPLE already uses the
 `ncunits` slot loop. Phase 0 checks over-split `refine3D`. The Dell plane prototype was measured at an earlier base.
 Its patch is `~/agent_runs/rec_resident/scratch/keep/phase5/master_accumulation.patch` on that machine.
@@ -69,12 +71,13 @@ particle at `box_crop` 162, so a part of fewer than about 1,000 particles a stat
 
 The flow stays `ui -> exec -> commander -> strategy -> domain`; this plan adds no rule about resources of its own.
 
-- **Resources.** Every decision about cores, memory and devices belongs to one subsystem, the resources subsystem of
-  its own plan: what the node has, the caps, the per-iteration memory estimates and the plan made from them (lanes
-  of each kind, their threads and cores, the master's threads, the part count, the GPU batch). It replaces today's
-  scattered rules (the thread caps in `simple_exec_helpers.f90` and `simple_rec3D_exec.f90`, `simple_mem_estimator.f90`,
-  the GPU share's divisor) and the Python planner and memory estimator, taking from them what the backend needs. This
-  plan is its first client: decisions 4, 6, 14 and 16 describe what the plan must contain, not where it is computed.
+- **Resources.** Every decision about cores, memory and devices belongs to one subsystem in `src/main/resources/`
+  (ruled 2026-12-13), planned in [resources_subsystem.md](resources_subsystem.md) for `refine3D` and `solve3D` first
+  (ruled: other areas follow once these work): what the node has, the caps, the per-iteration memory estimates and
+  the plan made from them. That plan delivers the survey, the caps and the refusal (decision 15 here), the budgets
+  (4), one lane kind at a time (6 for one kind), the parts per run (13), the master's threads, the core sets (16),
+  the lane table and the `RESOURCES` records. This plan adds, on top: the second lane kind and the controller's
+  choice by kind (3), the GPU batch (5), the plane hand-off (12) and the two-kind rule of the plan (6, 8).
 - **Lane table.** Plain data in `src/utils/qsys`: each lane's kind, threads and cores, and each kind's job-description
   values (`nthr`, `mlx`). `qsys_ctrl` writes a part's script when it submits the part to a free lane, from that lane's
   values, and starts it under the lane's cores; it knows nothing of GPUs, matchers or memory.
@@ -227,12 +230,12 @@ GPU lanes first at the start; the balance line's wording; the 90 % memory ceilin
 | Phase | Kind | Gate |
 | --- | --- | --- |
 | 0 | Base measurements | Freeze identity outputs, route controls and timing spread |
-| 1 | Planned budgets and batch | Fast gate, `unit_pftc_align2D3D`, `lib_polar_matching`, `unit_parallel`, legacy identity and planned batch parity |
+| 1 | Planned GPU batch | Fast gate, `unit_pftc_align2D3D`, `lib_polar_matching`, `unit_parallel`, legacy identity and planned batch parity |
 | 2 | Homogeneous layouts | Measure team sizes and saturation |
 | 3 | Typed lanes | `unit_parallel`, legacy identity, per-route rows, coverage and disjoint lane masks on Linux |
 | 4 | Plane handoff changes rounding | `unit_reconstruction`, raw-route identity, fixed-input assembly identity and seeds 1–2 within quality bounds |
 | 5 | Mixed layouts | Decision 9 and the matched homogeneous control |
-| 6 | Opt-in planner | `unit_parallel` planner cases, actual caps, legacy identity and timing against best measured layout |
+| 6 | Two-kind plan | `unit_parallel` two-kind planner cases, actual caps, legacy identity and timing against best measured layout |
 | 7 | Whole runs | Decision 10 |
 
 ## 6. Acceptance
@@ -298,17 +301,16 @@ without it the processes on one card take turns.
   verify from stage 1's log that `solve3D` does not start from them, or strip them at the import.
   Exit with the median and summed dense-iteration wall, slowest fill, device and overlapping search seconds,
   reconstruction times and bytes, peak part RSS and node memory. Record (c)'s ratio to (a)'s fill and (d)'s extra wall.
-- **Phase 1, budgets and batch.** Activate decisions 4 and 5 only when an internal plan is supplied, using a scratch
-  harness until Phase 6. Run the listed suites. In both Phase 0 legacy cases, match outputs, batch sizes and budgets.
-  On identical GPU worker inputs at five threads, compare planned batches of 500 against legacy 250, verifying
-  actual batch sizes and identical particle rows. Use a range large enough to exercise both sizes.
+- **Phase 1, batch.** After the resources plan (which delivers decision 4's budgets). The plan's GPU lanes take
+  decision 5's batch; the legacy path keeps `50 × nthr`. Run the listed suites. In both Phase 0 legacy cases, match
+  outputs and batch sizes. On identical GPU worker inputs at five threads, compare planned batches of 500 against
+  legacy 250, verifying actual batch sizes and identical particle rows. Use a range large enough to exercise both.
 - **Phase 2, homogeneous layouts.** Run decision 7 on both sets at seed 1. Alternate order and repeat the best
   CPU-only and GPU-only layouts twice more. Record dense-iteration wall, whole-run wall, fill throughput and peak
   memory. Report saturation and the one-thread GPU result.
-- **Phase 3, typed lanes.** Give the controller the master's lane table and log decision 11's records. Test one
-  script per homogeneous part, selection by free lane kind and GPU-first startup in `unit_parallel`, and the
-  submit line of decision 16: the lane's cores with `taskset`, none on macOS, the refusal when `taskset` is
-  missing and a binding variable is set. Run two GPU and four CPU lanes at 6 and 12 parts on section 6's snapshot.
+- **Phase 3, typed lanes.** Extend the resources plan's lane table to two kinds and log decision 11's records. Test
+  selection by free lane kind and GPU-first startup in `unit_parallel`, and that decision 16's core sets stay
+  disjoint across kinds. Run two GPU and four CPU lanes at 6 and 12 parts on section 6's snapshot.
   Require legacy identity, actual-route row identity and coverage at both counts. On the Linux machines run the
   same layout twice, once with `OMP_PROC_BIND=close OMP_PLACES=cores` in the shell that starts it, and require
   every running part's mask (`/proc/<pid>/status`, `Cpus_allowed_list`) to be its lane's set.
@@ -321,14 +323,13 @@ without it the processes on one card take turns.
 - **Phase 5, mixed layouts.** Run decision 8, including the one-thread GPU lane beside CPU lanes. Run three
   alternating pairs against the best homogeneous layout. Repeat the winner against the matched handoff/part-count
   control and report both comparisons, the actual routes and handoffs, lane utilization and tail seconds.
-- **Phase 6, planner and caps.** Enable `nparts=0`. Mutation-check the planner's table tests for both memory models.
-  Verify both legacy replays, the planner's refusal of user `nthr`, `mlx` and `ncunits` with `nparts=0`, and their
-  acceptance without it. Run complete capped
-  `solve3D` jobs with `ncpus=8` at `ngpus=0` and `ngpus=1`. Observe actual OpenMP team sizes and simultaneous
-  worker and master activity, including the final child. Require at most eight concurrent compute threads. Verify
-  executed matching, reprojection and PCG routes, including final PCG and any device refusal. At zero GPUs require
-  CPU execution throughout. Check stage plans against changing sizes. On both sets require median dense-iteration
-  wall within Phase 0's relative spread of the fastest layout from Phases 2 and 5, or faster.
+- **Phase 6, the two-kind plan.** The keys, the refusal, the caps and one-kind planning are the resources plan's.
+  Add the two-kind rule to its `resource_plan` (decisions 6 and 8: GPU lanes up to the card and the saturation, CPU
+  lanes of the best small team in the rest, the K of Phase 5) with table tests for both memory models (the M5's
+  shared pool, the Blackwell's separate card), mutation-checked. Verify both legacy replays. Run complete
+  `solve3D` jobs with `nparts=0` at `ngpus=1`, uncapped and at `ncpus=8`: at most eight compute threads at once,
+  routes per lane as planned in BENCH, no record above its charged estimate. On both sets require median
+  dense-iteration wall within Phase 0's relative spread of the fastest layout from Phases 2 and 5, or faster.
 - **Phase 7, whole runs.** Apply decision 10. Record per-seed wall times, quality, iterations, peak memory and the
   adoption verdict in `mixed_cpu_gpu_parts_report.md`. Update the matching, reconstruction and `refine3D` policies
   with the measured scope, resource caps and handoff.
@@ -337,27 +338,18 @@ without it the processes on one card take turns.
 
 | File | What | Phases |
 | --- | --- | --- |
-| `src/main/strategies/search/simple_matcher_ptcl_io.f90` | `ptcl_buffer_budget` counts the processes that run at once | 1 |
-| `src/main/strategies/search/simple_matcher_ptcl_batch.f90` | `prep_pftc_device` passes the GPU lanes on the card | 1 |
 | `src/main/strategies/search/simple_strategy3D_matcher.f90` | the GPU route's batch; the lane kind in the BENCH record | 1, 3 |
 | `src/defs/simple_defs_pftc.f90` | `GPU_PTCL_BATCH` | 1 |
-| `src/main/mlx/simple_gpu_budget.f90` | the count's wording in `describe`, if needed | 1 |
-| `src/main/params/simple_parameters.f90`, `simple_parameters_parse.f90`, `simple_parameters_phases.f90` | `ncpus`, `ngpus`, `nparts=0`, the plane key, their parsing | 4, 6 |
-| `src/main/commanders/simple/simple_commanders_refine3D.f90`, `simple_commanders_solve3D.f90` | the master's refusal of `nthr`, `mlx` and `ncunits` with `nparts=0` | 6 |
-| `src/main/ui/simple_ui_params_common.f90`, `src/main/ui/simple/simple_ui_refine3D.f90`, `simple_ui_solve3D.f90` | `ncpus`, `ngpus`; the help text of `nparts` | 6 |
-| `src/utils/qsys/simple_qsys_ctrl.f90` | a part's script written at submission from the free lane's values, GPU lanes first, the balance line | 3 |
-| `src/utils/qsys/simple_qsys_lanes.f90`, `simple_qsys_lanes_tester.f90` | the lane table: plain data, no dependency on `main` (new) | 3 |
-| `src/utils/qsys/simple_qsys_local.f90` | the submit line under the free lane's cores (`taskset`, Linux) | 3 |
-| `src/utils/qsys/simple_qsys_env.f90` | the lane table into the controller; the refusal of `nparts=0` off the local backend | 3, 6 |
-| `src/utils/qsys/simple_qsys_ctrl_tester.f90` | the typed-lane cases | 3 |
-| `src/main/strategies/parallelization/simple_refine3D_strategy.f90` | the lane table and the parts' routes and threads in their job descriptions; the plane route; the run's parts and each iteration's admitted lanes, asked of the resources subsystem | 3, 4, 6 |
+| `src/utils/qsys/simple_qsys_lanes.f90`, `simple_qsys_lanes_tester.f90` | the second lane kind (the table is the resources plan's) | 3 |
+| `src/utils/qsys/simple_qsys_ctrl.f90`, `simple_qsys_ctrl_tester.f90` | submission by the free lane's kind, GPU lanes first, the balance line | 3 |
+| `src/main/strategies/parallelization/simple_refine3D_strategy.f90` | each kind's route and threads in the job descriptions; the plane route | 3, 4 |
+| `src/main/resources/simple_resource_plan.f90`, `simple_resource_plan_tester.f90` | the two-kind rule and its table tests | 6 |
+| `src/main/params/simple_parameters.f90`, `simple_parameters_parse.f90`, `simple_parameters_phases.f90` | the internal plane key | 4 |
 | `src/main/volume/simple_rec_obs_planes.f90`, `simple_rec_obs_planes_tester.f90` | the parts' plane file and its tester (new) | 4 |
-| `src/main/strategies/parallelization/simple_rec3D_exec.f90` | Worker planes, master accumulation and capped PCG team | 4, 6 |
+| `src/main/strategies/parallelization/simple_rec3D_exec.f90` | worker planes and the master's accumulation | 4 |
 | `src/defs/simple_refine3D_fnames.f90` | the plane file's name | 4 |
-| the resources subsystem | the planner, the lanes' core sets and the memory estimates: its own plan and file table | before 3 |
-| `src/main/commanders/test/simple_commanders_test_class.f90` | the planner's and the plane file's suites registered | 4, 6 |
-| `src/main/exec/simple_exec_helpers.f90`, `src/main/commanders/simple/simple_commanders_solve3D.f90`, `src/main/solve/`, `src/main/refine3D/simple_final_rec.f90` | Effective caps for master, stages and final child | 6 |
-| `doc/policies/mlx_backend_policy.md`, `doc/policies/mlx_reconstruction_policy.md`, `doc/policies/3D/refine3D_policy.md` | the budget's count; lanes; the plane hand-off | 1, 7 |
+| `src/main/commanders/test/simple_commanders_test_class.f90`, `src/main/ui/simple_test/simple_test_ui_class.f90` | the plane file's tester in an existing suite | 4 |
+| `doc/policies/mlx_backend_policy.md`, `doc/policies/mlx_reconstruction_policy.md`, `doc/policies/3D/refine3D_policy.md`, `doc/policies/resources_policy.md` | the batch; lanes of two kinds; the plane hand-off | 1, 7 |
 | this note; `mixed_cpu_gpu_parts_report.md` | Progress; the report | all; 7 |
 
 ## Progress
