@@ -123,10 +123,9 @@ contains
         enddo
     end subroutine kill_one_shiftrows
 
-    !> The particle's copies at every distinct shift of map imap's lattice into the calling thread's work: the origin's
-    !! the memoised terms, the others memoize_shifted_ptcl's, each kept on the band's rows. With a centre (a shift in
-    !! the particle's axes) the lattice is moved to it: the screen that follows is over the map's box about the centre,
-    !! its shifts counted from there
+    !> The particle's copies at every distinct shift of map imap's lattice into the calling thread's work, each kept on the
+    !! band's rows: the origin's the memoised terms, the others memoize_shifted_ptcl's. With a centre (a shift in the
+    !! particle's axes) the lattice is moved to it, and the screen that follows counts its shifts from there
     module subroutine shiftrows_copies( self, imap, iptcl, centre )
         class(polarft_calc), target,   intent(inout) :: self
         integer,                       intent(in)    :: imap, iptcl
@@ -169,9 +168,8 @@ contains
     end subroutine shiftrows_copies
 
     !> The joint in-plane screen of nr references for the particle whose copies the thread holds: per pair the tempered mode over map
-    !! imap's (shift, rotation) cells under the prior prior_w (irot, xy in the reference's frame at irot as shiftmap_shift
-    !! gives a cell's, loss) and the shift's width at temp_phys; a pair's values depend on its column, not its neighbours.
-    !! Copies made about a centre: the prior is taken at the centre plus the copy's shift, xy stays the copy's
+    !! imap's (shift, rotation) cells under the prior prior_w, taken at the copies' centre plus the cell's shift (irot, xy in
+    !! the reference's frame at irot, loss) and the shift's width at temp_phys; a pair's values depend on its column only
     module subroutine shiftrows_joint_inpl_screen( self, imap, iptcl, nr, irefs, temp, prior_w, temp_phys, irot, xy, loss, sdev )
         class(polarft_calc), target, intent(inout) :: self
         integer,                     intent(in)    :: imap, iptcl, nr

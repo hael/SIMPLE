@@ -43,6 +43,12 @@ there. That is the form a card with its own memory needs: what a tile needs is s
 and the screen are computed on the device. The device's copies are within 1e-6 of the host's (float32 rounding of
 another transform), not their bits.
 
+*The first centring.* A particle not yet centred is screened twice on either route (`joint_inpl_screen_tile`,
+[refine3D policy](3D/refine3D_policy.md)): on the centring disk, then on the window about its optimum. On the GPU
+route the tile takes the screen stage twice. For the second the host moves each such particle's transform to its
+centre before the upload (`gen_shmat4aln`), the reduction takes the prior at the pair's centre plus the copy's
+shift, and the shifts collected are the copies', to which the fill adds the centre on both routes.
+
 *The thread that drives the device.* A pass's tiles are one sequence over both halves of a batch. A tile's device
 work (its seeds, its rows, its candidate pools, its screen) is its *device lane*. The first tile's lane runs alone;
 after that, while the team searches a tile, the primary thread runs the next tile's lane inside the same parallel

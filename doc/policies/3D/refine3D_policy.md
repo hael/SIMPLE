@@ -640,6 +640,15 @@ dense (`process_particle_with_map`) and neighbourhood (`refine_best_neighbors`) 
   (`SHIFTMAP_WINDOW`, radius `trs`, no prior), the stage's search object, so the
   previous reference's seed, its shifted-particle bank and the 5 x 5 lattice at
   every rotation retire wherever the key runs (Phase 4); `shift_sigma=0` keeps them;
+- the first centring in the dense table (2026-12-13): a particle not yet centred (the sentinel) is screened
+  in two steps where the stage has a centring band, the band whose lattice step (a quarter of its
+  wavelength) is the window's radius, `ceiling(box / (4 trs))`, when that is below the screen's
+  (`setup_shiftmaps`, `SHIFTMAP_CENTRE`; no parameter). First the disk of 3 sigma on that band under the
+  prior; the best candidate's shift is the particle's centre, drawn in so that the window stays in the disk
+  (`window_about_centre`). Then the window map about that centre on the screen's band, the prior taken at
+  the centre plus the copy's shift, and the refinement in a box of one window step, in the disk's search
+  object. A particle a search left wide keeps the whole disk on the screen's band (on streptavidin the
+  two steps for those cost iterations), as do the neighbourhood table and the 2D tables;
 - a disk particle is prepared under the box's mask (`ptcl_on_disk`,
   `prepimg4align`), the others under the stage's; the preparation records the
   choice per particle (`builder%note_obs_mask`) and the reconstruction

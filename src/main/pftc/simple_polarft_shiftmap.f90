@@ -120,11 +120,9 @@ contains
         self%sm_setup_time = self%sm_setup_time + omp_get_wtime() - t0
     end subroutine new_shiftmap
 
-    !> The tables' coarse maps (shift_sigma > 0): the joint in-plane screen over the disk of radius_px (the centring stage's,
-    !! under the prior of width sigma_px) and the window map of radius_win (the box of the refinement everywhere else),
-    !! both on the coarse band ending at k_joint_inpl_screen; prior_w the prior's weight on the squared displacement.
-    !! On request the centring disk too: the disk on the band whose lattice step is the window's radius (k_centre, 0 and
-    !! no map when that band is not below the screen's), so the window about its optimum holds the screen's
+    !> The tables' coarse maps (shift_sigma > 0) on the band ending at k_joint_inpl_screen: the disk of radius_px (under the
+    !! prior of width sigma_px, its weight prior_w on the squared displacement) and the window of radius_win. On request the
+    !! centring disk on the lower band whose lattice step is the window's radius (k_centre; 0 and no map without such a band)
     module subroutine setup_shiftmaps( self, sigma_px, radius_px, radius_win, prior_w, k_joint_inpl_screen, k_centre )
         use simple_polar_shiftmap, only: shiftmap_ndirections
         class(polarft_calc), intent(inout) :: self
