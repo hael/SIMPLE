@@ -283,16 +283,18 @@ contains
         call cline%kill
     end subroutine test_single_map
 
-    !> A planted amplitude decay and an independent shell fit of an FSC-weighted map through its first crossing.
+    !> A planted decay and the B applied to its display, plus an independent fit of a noisy FSC-weighted map.
     subroutine test_final_bfac_fit()
-        use simple_vol_pproc_policy, only: final_bfac_fit
+        use simple_vol_pproc_policy, only: final_bfac_fit, write_final_displays
         use simple_defs,             only: dp, HPLIM_GUINIER
         use simple_test_utils,       only: set_fixed_seed
-        real, parameter   :: B_PLANTED = -100., REL_TOL = 1.e-3
-        real, allocatable :: signal(:,:,:)
-        type(image) :: vol, noise
-        real        :: ones(BOX/2), c(BOX/2), bfac, fit_from, fit_to, b_rep, b_unw, b_tail, amp
-        integer     :: h, k, l, py, pz, sh
+        real,    parameter   :: B_PLANTED = -100., REL_TOL = 1.e-3
+        integer, parameter   :: LAST_WEIGHTED = CUTOFF+5
+        real,    allocatable :: signal(:,:,:)
+        type(image)  :: vol, noise
+        type(string) :: source
+        real         :: ones(BOX/2), c(BOX/2), bfac, fit_from, fit_to, b_rep, b_unw, b_cutoff, amp
+        integer      :: h, k, l, py, pz, sh
         print *, 'test_final_bfac_fit'
         ! An integer translation rotates the phases while preserving every planted amplitude.
         call vol%new([BOX,BOX,BOX], SMPD)
@@ -318,6 +320,9 @@ contains
         call assert_real(B_PLANTED, bfac, 1., 'A6a: the fit returns the planted B within 1 A^2')
         call assert_real(10., fit_from, 0.5, 'A6a: the fit starts at the first shell from 10 A')
         call assert_real(2.*SMPD, fit_to, 1.e-5, 'A6a: a unit FSC weights every shell: the fit ends at Nyquist')
+        call write_final_displays(string('planted'), vol, vol, BOX*SMPD/2., ones, .false., 0., .false., &
+            &bfac, source, fit_from, fit_to)
+        call assert_real(-50., bfac, 0.5, 'a planted B of -100 gives an automatic final display B of -50')
         ! Compare the weighted fit on a noisy map with independent shell sums.
         call rec_bench_phantom('atoms', BOX, signal)
         call vol%new([BOX,BOX,BOX], SMPD)
@@ -329,21 +334,24 @@ contains
         do k = 1,BOX/2
             c(k) = 0.95 / (1. + exp((real(k) - 12.) / 1.2))
         enddo
-        ! Include a shell exactly at the threshold, followed by a dip and a rebound.
+        ! Both thresholds are reached exactly, then crossed. A later rebound cannot reopen the weight.
         c(CUTOFF)   = 0.143
         c(CUTOFF+1) = 0.12
         c(CUTOFF+2) = 0.3
+        c(LAST_WEIGHTED)   = 1.e-4
+        c(LAST_WEIGHTED+1) = 0.9e-4
+        c(LAST_WEIGHTED+2) = 0.3
         call final_bfac_fit(vol, c, bfac, fit_from, fit_to)
-        call assert_real(BOX*SMPD/CUTOFF, fit_to, 1.e-5, 'final B fit ends at the shell before the first FSC < 0.143')
-        b_rep = replica_bfac(vol, c, .true., CUTOFF)
+        call assert_real(BOX*SMPD/LAST_WEIGHTED, fit_to, 1.e-5, 'final B fit ends at the shell before the first FSC < 1e-4')
+        b_rep = replica_bfac(vol, c, .true., LAST_WEIGHTED)
         write(*,'(A,2F12.4)') 'FINAL_BFAC_REPLICA', bfac, b_rep
         call assert_true(abs(bfac - b_rep) <= REL_TOL * abs(b_rep), 'A6b: the fit equals the replica within 1e-3')
         ! (c) the negative controls
-        b_unw  = replica_bfac(vol, c, .false., CUTOFF)
-        b_tail = replica_bfac(vol, c, .true., BOX/2)
-        write(*,'(A,2F12.4)') 'FINAL_BFAC_CONTROLS', b_unw, b_tail
+        b_unw    = replica_bfac(vol, c, .false., LAST_WEIGHTED)
+        b_cutoff = replica_bfac(vol, c, .true., CUTOFF)
+        write(*,'(A,2F12.4)') 'FINAL_BFAC_CONTROLS', b_unw, b_cutoff
         call assert_true(abs(b_unw - bfac) > REL_TOL * abs(bfac), 'A6c: the fit without the FSC weight differs')
-        call assert_true(abs(b_tail - bfac) > REL_TOL * abs(bfac), 'including the weak FSC tail changes the slope')
+        call assert_true(abs(b_cutoff - bfac) > REL_TOL * abs(bfac), 'stopping at FSC=0.143 would change the slope')
         call vol%kill
         call noise%kill
     contains

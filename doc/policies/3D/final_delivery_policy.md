@@ -87,7 +87,9 @@ Standalone `postprocess` reproduces displays from the same fit policy at the sam
 
 An explicit `bfac=` wins. For `d < 5` Å, `final_bfac_fit` fits a least-squares line through the log of the
 shell mean of `abs(F)` against `1/res²` on the FSC-weighted, unmasked average. Each shell from 10 Å through
-`d` has equal weight in the regression. B is four times its slope. At 5 Å or coarser the automatic B is zero.
+the last nonzero FSC weight has equal weight in the regression. The fitted B is four times the slope.
+The final display applies half that B, giving the square root of the fitted sharpening gain. The record
+stores the applied B in `bfac_A2`. At 5 Å or coarser the automatic B is zero.
 
 Only the final fits B on the FSC-weighted map. The iterations keep their unweighted Guinier fit of the
 density-windowed average (`envelope_guinier_bfac`, `guinier_bfac`): their spherical FSC does not describe the map
@@ -136,8 +138,8 @@ through `final_fsc_valid`.
 A volume bound by a valid record in its directory (its `average_digest` or `working_map_digest` equals the
 volume's voxel digest) takes the recipe of sections 4 and 5 on the record's set, read under the record's state
 (in a state sweep the parent's state 2 is a child's state 1), in the sphere of the record's `mskdiam_A`; a
-`mskdiam` on the command line is not read there, a `bfac` is. Automatic B is recomputed using the current fit
-interval, including for older records. A `rec_final_stateSS.mrc` beside its state's record that the record
+`mskdiam` on the command line is not read there, a `bfac` is. Automatic B is recomputed using the current display policy,
+including for older records. A `rec_final_stateSS.mrc` beside its state's record that the record
 does not bind stops with an error. A class-average volume takes the low-pass of section 8a. Every other
 input keeps the ordinary route.
 
@@ -167,8 +169,8 @@ of the state's FSC.
 
 ## 9. What remains SIMPLE's
 
-SIMPLE uses its automatic density envelope as the mask and ends the automatic B fit at the corrected FSC=0.143
-resolution. Other conventions include zero automatic B at 5 Å or coarser, no MTF division and
+SIMPLE uses its automatic density envelope as the mask and applies half the fitted B to the final display.
+Other conventions include zero automatic B at 5 Å or coarser, no MTF division and
 `get_resolution`'s scan starting at shell 2 or 3 when the first shells are below the threshold.
 SIMPLE writes one display in the soft sphere of `mskdiam`, where RELION writes an unmasked
 map and one times its mask (maintainer, 2026-12-09). Nothing is added to this list without a ruling of the
@@ -185,7 +187,8 @@ maintainer.
 - `test=cont_refine3D_1jxy suite=envfsc`: the `nu` final after `refine3D_auto refine=cont`, in shared memory and over two
   parts. `test=solve3D_addon suite=nu_final`: an add-on's final measures in its last refinement's envelope, with
   and without a cropped last stage.
-- `suite=postprocess`: the FSC-limited B fit against independent shell sums, the display recipe on constructed curves.
+- `suite=postprocess` checks the full-band B fit against independent shell sums, half the planted B on the
+  automatic display and the explicit-B display recipe on constructed curves.
 - `unit_reconstruction suite=fsc_phase_repeatability`: the corrected FSC, its guards and its seed.
 - `test=cont_refine3D_bench suite=final|final_planted`: the truth and planted-cutoff measurements on the 1JYX
   fixture (measure-only).

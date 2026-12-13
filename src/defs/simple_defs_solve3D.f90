@@ -5,7 +5,8 @@ implicit none
 ! Native final particle products; suffixes follow FINAL_STATE_FBODY and the state number.
 character(len=*), parameter :: FINAL_FSC_SUFFIX             = '_fsc.tsv'
 character(len=*), parameter :: FINAL_MASK_SUFFIX            = '_mask.mrc'
-real,             parameter :: FINAL_AUTO_BFAC_MAX_CUTOFF_A = 5. !< no automatic B at a cutoff this coarse or coarser
+real,             parameter :: FINAL_AUTO_BFAC_MAX_CUTOFF_A = 5.  !< no automatic B at a cutoff this coarse or coarser
+real,             parameter :: FINAL_AUTO_BFAC_FRACTION     = 0.5 !< fraction of the fitted B applied to the final display
 ! a class-average final's resolution document (FINAL_RESOLUTION_FBODY//'_STATE'//NN); a particle final writes none
 character(len=*), parameter :: FINAL_RESOLUTION_FBODY       = 'RESOLUTION_FINAL'
 

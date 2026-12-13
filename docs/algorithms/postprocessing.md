@@ -93,9 +93,10 @@ The last all-particle reconstruction of `refine3D`, `refine3D_auto`,
    first drop below 0.143, or at Nyquist if the curve stays at or above threshold.
 4. **One B-factor.** An explicit `bfac=` wins. Otherwise, for $d < 5$ Å, the
    straight line through $\ln$ of the shell mean of $\lvert F\rvert$ of the
-   weighted, unmasked $A$ against $1/\mathrm{res}^2$, from 10 Å through $d$, gives
-   $B$ as four times its slope. At 5 Å or coarser the automatic $B$ is zero.
-   A more negative `bfac=` gives stronger sharpening.
+   weighted, unmasked $A$ against $1/\mathrm{res}^2$ gives the fitted B as four times
+   its slope. The fit runs from 10 Å through the last nonzero FSC weight. The
+   automatic display applies half the fitted B. At 5 Å or coarser the automatic
+   B is zero. An explicit `bfac=` is applied in full.
 5. **The display.** $P$ is $A$ weighted by $C_k$ from $c$ and by
    $\exp(-B s^2/4)$ to Nyquist, with no low-pass. `_pproc` is $P$ inside the
    soft sphere of `mskdiam`, and `_pproc_mirr` its mirror. The sphere is this
@@ -104,7 +105,7 @@ The last all-particle reconstruction of `refine3D`, `refine3D_auto`,
    multiplies it by $M$.
 
 Standalone `postprocess` on a final map finds the record that binds it and
-recalculates an automatic B from the delivered files using the current fit interval.
+recalculates an automatic B from the delivered files using the current display policy.
 An explicit B recorded in the original run carries over, and a new `bfac=` takes
 precedence. The record supplies the display sphere. In a state sweep, the
 parent's state number identifies the child's set. The display goes to the execution directory of
@@ -119,9 +120,10 @@ directory.
 ## Rationale
 
 A final uses RELION's FSC correction, amplitude weighting and Guinier slope convention.
-Stopping the fit at the corrected FSC=0.143 resolution keeps weakly correlated shells
-from driving the global sharpening. The FSC weight still tapers the display beyond
-that resolution. Only the final fits B on the FSC-weighted map. The iterations keep
+The wider fit includes the decline in weighted amplitude beyond the corrected
+FSC=0.143 resolution. Applying half the fitted B moderates the influence of
+these weakly correlated shells and gives the square root of the full sharpening
+gain at each frequency. Only the final fits B on the FSC-weighted map. The iterations keep
 the unweighted fit inside the density envelope: their FSC is measured on a sphere (and, with `envfsc=yes`,
 corrected in the iteration's mask, which is not the display's window either) and
 does not describe the map they sharpen.

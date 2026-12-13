@@ -190,8 +190,8 @@ contains
         call windowed%kill
     end function envelope_guinier_bfac
 
-    !> Fit ln(shell mean |F|) of the FSC-weighted average against 1/res^2 from HPLIM_GUINIER through FSC=0.143.
-    !! B is four times the slope. The weakly correlated tail only contributes to the display.
+    !> Fit ln(shell mean |F|) of the FSC-weighted average against 1/res^2 from HPLIM_GUINIER
+    !! through the last nonzero FSC weight. The fitted B is four times the slope.
     subroutine final_bfac_fit( avg, fsc, bfac, fit_from, fit_to )
         use simple_image, only: image
         class(image), intent(in)  :: avg
@@ -200,20 +200,17 @@ contains
         real, allocatable :: res(:), w(:), spec(:)
         type(image) :: weighted
         real(dp)    :: x, y, sx, sy, sxx, sxy, npts
-        real        :: d05, cutoff
         integer     :: k, klo, khi
         bfac     = 0.
         fit_from = 0.
         fit_to   = 0.
         if( size(fsc) < 2 ) return
         res = avg%get_res()
-        call get_resolution(fsc, res, d05, cutoff)
-        if( cutoff <= 0. ) return
         w   = fsc2cref(fsc)
         klo = 0
         khi = 0
         do k = 1,size(w)
-            if( res(k) < cutoff .or. w(k) <= 0. ) exit
+            if( w(k) <= 0. ) exit
             if( klo == 0 .and. res(k) <= HPLIM_GUINIER ) klo = k
             khi = k
         enddo
@@ -272,7 +269,7 @@ contains
         &bfac, source, fit_from, fit_to )
         use simple_image,        only: image
         use simple_string_utils, only: fmt_dec, log_item
-        use simple_defs_solve3D, only: FINAL_AUTO_BFAC_MAX_CUTOFF_A
+        use simple_defs_solve3D, only: FINAL_AUTO_BFAC_MAX_CUTOFF_A, FINAL_AUTO_BFAC_FRACTION
         class(string), intent(in)  :: stem
         class(image),  intent(in)  :: even, odd
         logical,       intent(in)  :: explicit_bfac, mirror
@@ -282,7 +279,7 @@ contains
         real, allocatable :: res(:), w(:)
         type(image)  :: avg, p
         type(string) :: name
-        real         :: d, d05
+        real         :: d, d05, fitted_bfac
         call avg%copy(even)
         call avg%add(odd)
         call avg%mul(0.5)
@@ -294,7 +291,8 @@ contains
             bfac   = bfac_in
             source = 'command line'
         else if( d > 0. .and. d < FINAL_AUTO_BFAC_MAX_CUTOFF_A )then
-            call final_bfac_fit(avg, fsc, bfac, fit_from, fit_to)
+            call final_bfac_fit(avg, fsc, fitted_bfac, fit_from, fit_to)
+            bfac   = FINAL_AUTO_BFAC_FRACTION * fitted_bfac
             source = 'auto'
             if( bfac == 0. ) source = 'no usable fit'
         else
