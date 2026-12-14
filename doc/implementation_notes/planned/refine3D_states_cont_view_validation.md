@@ -1,5 +1,10 @@
 # refine3D_states with the continuous view solve by default: final assignment and validation on dell2
 
+**Status, 2026-12-13: delivered.** Run `rs_cont_view` on dell2 completed Phases 0 to 4 on 2026-12-13, base
+`e58eae110` (substituted by ruling for the absent `34b3c40c0`). The report is
+[refine3D_states_cont_view_validation_report.md](refine3D_states_cont_view_validation_report.md); the follow-up is
+[refine3D_states_view_state_evidence.md](refine3D_states_view_state_evidence.md).
+
 **Status, 2026-12-12.** Phase 1 was implemented and gated in the maintainer's checkout on 2026-12-12,
 before launch. The dell2 run starts at Phase 0 and only reruns the Phase 1 gates. Phase 0 records the
 commit carrying this working tree. Supersedes
@@ -382,3 +387,74 @@ The hypotheses of section 6:
   before its overlap target in 11 to 14 of 20 runs (none in `states` or `consensus`).
 
 Phase 3 started at 11:01 on 2026-12-13 with a deadline of 11:01 on 2026-12-16 (`R/keep/logs/f05.log`).
+
+### Phase 3, dell2, 2026-12-13
+
+The eight F05 runs of V5 ran one at a time from 11:00 to 20:31 on 2026-12-13. The four runs at `SIMPLE_SEED=20261211` took
+4 h 45 min, so the second round at `20261212` ran too. Each run started from a fresh copy of
+`R/keep/f05/start/F05S_start.simple` (`R/keep/scripts/f05_run.sh`) and was scored by `R/keep/scripts/f05_score.sh`.
+`R/keep/f05/summary.tsv` has one line per run. `R/keep/f05/<run>/` holds the run log, the label scores
+(`acc_first.*` after the flex_pca start, `acc_final.*`), the label flows, the pose errors (`pose_err.txt`),
+the docking (`dock/dock_eval.txt`), the BENCH table (`bench_table.tsv`) and the final maps with their FSC files
+(`maps/`, 145 MB per run). The log is `R/keep/logs/f05.log`. The final maps are kept in `R/keep/f05/<run>/maps`
+rather than `R/scratch/keep/f05/<run>/` as section 6 has it.
+
+Every run followed the same schedule. `refine3D_states` reported 80,000 active particles and a sample of 30,000
+(`update_frac` 0.375). It ran four stages of three iterations, low-passed from 10 Å to 6 Å. Each stage reached a
+state overlap of 1.000 against a target of 0.99, so the march ran 12 iterations. The final pass then sampled
+80,000 of 80,000.
+
+| Run | Wall | Start accuracy (class) | Final accuracy, ARI (class) | Final pass: changed / moved / active | Rotation error median (p90), ° | Shift error median, px | Docked correlation, states 1 / 2 / 3 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| global D r1 | 55:16 | 0.805 (partial) | 1.000, 1.000 (separated) | 0 / 972 / 80000 | 1.667 (2.33) | 0.141 | 0.9986 / 0.9988 / 0.9969 |
+| global L r1 | 1:40:45 | 0.805 (partial) | 1.000, 1.000 (separated) | 0 / 0 / 80000 | 0.185 (0.343) | 0.040 | 0.9988 / 0.9995 / 0.9980 |
+| local D r1 | 40:21 | 0.805 (partial) | 1.000, 1.000 (separated) | 0 / 1014 / 80000 | 1.667 (2.33) | 0.141 | 0.9986 / 0.9988 / 0.9968 |
+| local L r1 | 1:21:14 | 0.805 (partial) | 1.000, 1.000 (separated) | 0 / 0 / 80000 | 0.184 (0.342) | 0.040 | 0.9988 / 0.9995 / 0.9980 |
+| global D r2 | 55:58 | 0.805 (partial) | 1.000, 1.000 (separated) | 0 / 981 / 80000 | 1.667 (2.33) | 0.140 | 0.9986 / 0.9988 / 0.9969 |
+| global L r2 | 1:40:16 | 0.805 (partial) | 1.000, 1.000 (separated) | 0 / 1 / 80000 | 0.185 (0.344) | 0.040 | 0.9988 / 0.9995 / 0.9980 |
+| local D r2 | 40:03 | 0.805 (partial) | 1.000, 1.000 (separated) | 0 / 1035 / 80000 | 1.667 (2.33) | 0.141 | 0.9986 / 0.9988 / 0.9969 |
+| local L r2 | 1:21:13 | 0.805 (partial) | 1.000, 1.000 (separated) | 0 / 0 / 80000 | 0.184 (0.341) | 0.039 | 0.9988 / 0.9995 / 0.9980 |
+
+The final pass moves particles more than the stage's spacing (4.06° for D, 6.42° for L). Its coverage line was
+`80000/80000/0` in every run. The docked correlations are those of each final map against the truth map it matches;
+each map's FSC against that truth crosses 0.143 at 6.0 Å (Nyquist) and 0.5 at 6.0 Å (6.1 Å for D's state 1). The correlation against the other truths is
+0.10 to 0.29. The march updated every particle, so the "updated" and "all" pose rows are the same. Per state, D's
+median rotation error is 1.66 to 1.67°. L's is 0.27° for state 1 (24,000 particles), 0.145° for state 2 (48,000) and
+0.25 to 0.26° for state 3 (8,000).
+
+The labels are the same in both arms at every iteration. Scored with `acc3.py` per iteration, the accuracy
+of each round's four runs agrees to the fourth decimal. In round 1 it is 0.805, 0.826, 0.826, 0.930, 0.930,
+0.930, then 1.000 from iteration 7. Round 2 follows the same steps (0.805, 0.829, 0.829, 0.932, then 1.000). Labels rise
+only as the sample reaches particles not yet updated, so every updated particle is assigned its true state in both arms.
+From the true poses and the consensus map, F05 does not separate D from L on labels.
+
+Cost per worker (two parts of 8 threads), from the BENCH records; the march figures sum or take the maximum over its 12
+iterations:
+
+| Run | March match time (s) | Of which view pass, wall (s) | March peak RSS (GiB) | Final pass match time (s) | Final pass peak RSS (GiB) | Sections per solve, march → final | Seeds improved, final pass |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| global D r1 / r2 | 2166 / 2167 | — | 4.90 | 474 / 473 | 6.41 | — | — |
+| global L r1 / r2 | 4038 / 4030 | 2327 / 2274 | 3.16 | 1306 / 1301 | 4.67 | 8.6 → 19.1, final 22.5 | 0.987 |
+| local D r1 / r2 | 1355 / 1357 | — | 4.78 | 349 / 351 | 6.29 | — | — |
+| local L r1 / r2 | 3164 / 3155 | 2887 / 2873 | 3.10 | 1013 / 1008 | 4.62 | 9.8 → 22.9, final 24.0 | 0.962 |
+
+L runs 3.000 solves per particle. Its Cartesian references grow from 272 MB to 406 MB after stage 1. At F05 scale
+its peak RSS per worker is 1.7 GiB below D's in both passes: 3.1 against 4.8 to 4.9 GiB in the march, and 4.6 to 4.7
+against 6.3 to 6.4 GiB in the final pass. Its march takes 1.9 times D's match time under global and 2.3 times under
+local. The view pass is 57 % of L's match time under global and 91 % under local. Its sections per solve grow from
+9 to 10 in the first iteration to 19 to 23 in the last, as the band reaches 6 Å. The final pass costs L 2.8 times
+D's match time under global and 2.9 times under local.
+
+V6: L is separated in each of the four pairs, and so is D, so L holds in both cells (global, local) at two pairs
+each. That is a lead, not a finding. In every pair L's maps dock closer to the truth than D's (0.9980 to 0.9995
+against 0.9968 to 0.9988). L's median rotation error is 0.18° against D's 1.67°. D's errors are the same
+in every run and state at 1.66 to 1.67°, which looks like its grid's discretization at `nspace` 1,000 from the true
+poses. The final pass moves 972 to 1,035 of D's particles more than 4.06°, and 0 or 1 of L's more than 6.42°.
+
+### Phase 4, 2026-12-13
+
+The report is [refine3D_states_cont_view_validation_report.md](refine3D_states_cont_view_validation_report.md).
+The status line above, the row in `multistate_continuous_view.md` and the README row were updated. No SIMPLE
+source changed in the run; nothing was committed or pushed. The F05 maps stay on dell2 in `R/keep/f05/<run>/maps`.
+Disk free at the end: 580 GB. The maintainer asked for a follow-up plan for L's state scoring after F05; it is
+[refine3D_states_view_state_evidence.md](refine3D_states_view_state_evidence.md), not yet ruled.
