@@ -1,8 +1,9 @@
 # Mixed CPU and GPU lanes in distributed SIMPLE
 
-Review draft, 2026-12-13. No frozen base (ruled 2026-12-13: "We cannot freeze. The code is changing too much for
-that"): measurements are taken in blocks, one build for the control and the candidate with its SIMPLE and
-mlx-fortran commits recorded, and a number judges only runs of its own block ([resources plan](resources_subsystem.md),
+Review draft, 2026-12-13; revised 2026-12-14 (section 1's capacity model, decisions 2, 6–8, 11, 12 and 17, the
+measurement block first, no real-data byte comparison). No frozen base (ruled 2026-12-13: "We cannot freeze. The code
+is changing too much for that"): measurements are taken in blocks, one build for the control and the candidate with
+its SIMPLE and mlx-fortran commits recorded, and a number judges only runs of its own block ([resources plan](resources_subsystem.md),
 decision 14). The figures of section 1 come from earlier builds and motivate; none is a criterion. The maintainer
 proposed decision 2, ruled on 3–7, 11, 15 and the defaults,
 and set the planner's scope and request in 14. On review the same day the maintainer ruled the raw-file K sweep
@@ -11,10 +12,14 @@ Decision 8 follows from 6. The experiments and adoption criteria below are propo
 *Ownership*) the maintainer ruled the part count fixed per run (13), one resources subsystem for every resource
 decision, the lane table in `qsys`, the refusal in the commanders, and the backend check.
 Depends on: the [resources subsystem](resources_subsystem.md) (validated: no), whose plan this note's lanes, caps and
-memory checks consume; and `rec_resident` merged (the plane hand-off edits its files). Order (revised on review):
-the resources plan's Phase 0 (the measurement system) first; then Phases 0 and 2 here in one block with the
-resources plan's Phase 1 (its team sizes come from Phase 2); then the resources plan's Phases 2–6; then Phases 1
-and 3–7 here.
+memory checks consume; and `rec_resident` merged (the plane hand-off edits its files). Order (revised 2026-12-14
+for speed): the measurements first, on every machine at once. Phases 0, 2 and 5 are one measurement block per
+machine. A scratch patch types the controller's slots, and the block needs no production code, so it runs now on the
+Blackwell workstation and the M2 Ultra, and on the M5 once run `resources_a` frees it. Their verdict decides whether
+the code phases are built and gives them their team sizes. Phases 1 and 3 follow the resources plan's Phase 1 (the
+lane table); Phases 6 and 7 follow its Phase 2 (the planned path). Phase 4 runs only if Phase 5 calls for it
+(decision 12). Ruled 2026-12-14 for this note as for the resources plan (its ruling R9): no byte comparison of
+real-data outputs; the legacy path is guarded by the fast gate and the unit suites.
 The dense tile pipeline (`287e7e096`) has M5 real-data and CUDA synthetic results. SIMPLE already uses the
 `ncunits` slot loop. Phase 0 checks over-split `refine3D`. The Dell plane prototype was measured at an earlier base.
 Its patch is `~/agent_runs/rec_resident/scratch/keep/phase5/master_accumulation.patch` on that machine.
@@ -33,6 +38,37 @@ node finishes the same iteration sooner when some of its cores run whole parts o
 lanes. On the Blackwell workstation it is also a question of memory: before the device budget existed, its card
 (47.8 GiB) held two or three parts in mlx-fortran's toy, and the host's searches ran on 16 or 24 of its 96 cores
 ([MLX plan](mlx_backend_polar_matching.md), decision 29).
+
+**The opportunity: a node's capacity.** Measured on the M5 in run `resources_a`'s Phase 0 block (bgal, median wall
+of the dense iterations, so the rate is passes over the iteration's sample per second):
+
+| Layout (lanes × threads) | Route | Wall | Rate |
+| --- | --- | ---: | ---: |
+| 3 × 10, 6 × 5, 10 × 3 | CPU | 2.09–2.16 s | 0.46–0.48, about 0.016 a thread |
+| 1 × 10 | GPU | 2.26 s | 0.44 |
+| 1 × 20, 1 × 30 | GPU | 1.72, 1.56 s | 0.58, 0.64 |
+| 3 × 10 | GPU | 1.41 s | 0.71 |
+| 1 × 1 | GPU | 13.24 s | 0.08 |
+
+Ten host threads with the GPU do the work of thirty CPU threads: a core that feeds the GPU is worth about three CPU
+cores. The node does not gain three times, for two reasons. GPU lanes share one device, so three lanes give 1.6
+times one lane's rate, not three. And every multi-lane GPU layout measured used all 30 cores, so the 3 × 10 optimum
+may be where the cores run out, not where the GPU saturates. A node's capacity is the GPU's rate at saturation, fed by
+the fewest host cores that reach it, plus every other core at the CPU route's rate. Each core belongs to whichever
+kind it adds more throughput to (decision 6). Estimates from the table, not measurements: one GPU lane of 10 beside
+20 CPU threads gives about 0.44 + 0.31 = 0.76, 1.32 s, 7 % under 1.41 s; if 10 to 15 host threads saturate the GPU,
+the remaining cores lift the M5 to about 0.9–1.0 s, up to 1.5 times. The first M5 question is how few host threads
+saturate the GPU, which no layout measured so far answers.
+
+The gain is largest where something other than cores caps the GPU lanes. On the Blackwell workstation the card's
+memory holds two or three parts, which used 16–24 of its 96 cores; the other 70-odd cores add CPU parts without taking
+anything from the GPU lanes. If a GPU lane is worth about three CPU cores there too, and three lanes saturate the
+card as on the M5, the GPU lanes do the work of about 48 CPU threads and the idle cores take the node to two or three
+times that. Neither ratio is measured on CUDA; Phase 2 measures both there.
+
+Core kinds matter too. The M5 has 10 Super and 20 Performance cores; the dell's Core Ultra 9 285 has 8 performance and
+16 efficient cores. A lone 10-thread GPU lane probably ran on the 10 Super cores, which flatters its three-to-one
+against a 30-thread CPU team on both kinds. The threads that feed the GPU belong on the fastest cores (decision 17).
 
 Across dense iterations, the slowest part's fill took 36 s on the GPU route and 66 s on the CPU route for bgal,
 and 173 s and 292 s for strep. About 6.9 s and 45.8 s of device calls, respectively, fell outside the searches.
@@ -59,9 +95,10 @@ particle at `box_crop` 162, so a part of fewer than about 1,000 particles a stat
 - Request the planner with `nparts=0`. Optional `ncpus` and `ngpus` cap the whole run. SIMPLE chooses the lanes,
   threads per part (`nthr`) and batch each iteration, and the part count once per run.
 - During the trial, omitting `nparts` or supplying a positive count selects the base behavior, including legacy
-  budgets, batch sizing and raw handoff. Phase 0 identifies deterministic outputs for bytewise comparison.
-- For the same sample, reference bank and ranges, each mixed particle row must match its actual route's control.
-  The ranges cover every project row once, including inactive rows. Every sampled particle enters its own half.
+  budgets, batch sizing and raw handoff, guarded by the fast gate and the unit suites (no real-data byte
+  comparison; ruled 2026-12-14).
+- Each part takes the route of the lane it ran in, as its BENCH record shows. The ranges cover every project row
+  once, including inactive rows. Every sampled particle enters its own half.
   A range with no sampled particles publishes the existing empty-part outputs for the chosen handoff.
 - The master merges orientations, readouts and sigma2 records in part order. Assembly must reproduce identical
   half-maps from identical planes, committed poses, reconstruction settings and part order. In a live run, timing
@@ -104,8 +141,9 @@ The flow stays `ui -> exec -> commander -> strategy -> domain`; this plan adds n
 1. **Scope** (proposed). One node with one GPU, the local backend, distributed `refine3D` and the `refine3D` runs of
    `solve3D`. Every pass with a GPU form takes its lane's route; the dense pass is what is measured.
 2. **Balance by over-splitting, no rates** (the maintainer's proposal, 2026-12-13). `ncunits` lanes run at once and the
-   controller starts the next unstarted part in the next free lane. `nparts = K × ncunits`, K = 1, 2 or 3 measured
-   here. No calibration iteration, no weights.
+   controller starts the next unstarted part in the next free lane. `nparts = K × ncunits`, K = 1, 2, 3 and 6 measured
+   here (6 added 2026-12-14: with lanes three times apart in rate, equal parts leave the GPU lanes idle while the last
+   CPU part finishes, a tail that shrinks as 1/K). No calibration iteration, no weights in the balance.
 3. **No layout keys; SIMPLE plans the lanes** (ruled 2026-12-13: "new keys are fine (I would call it nthr_per_gpu)
    but this should really be dealt with internally", then: "the only thing a user should be able to control is a cap
    on the number of CPU threads used and a cap on the number of GPUs used (in case the machine has several), but even
@@ -128,15 +166,27 @@ The flow stays `ui -> exec -> commander -> strategy -> domain`; this plan adds n
    layouts keep `50 × nthr` (`BATCHTHRSZ`).
 6. **Memory dictates the lanes** (ruled 2026-12-13: "Small teams make more sense in the CPU world because OpenMP
    scales poorly with the number of threads. Memory should dictate."). The GPU lanes are as many as the card holds at
-   its tile cap (decision 4), but no more than the GPU's saturation point needs (Phase 2: the host threads past which
-   GPU-only layouts stop gaining by more than twice Phase 0's repeat spread), at the measured threads per GPU lane.
-   The remaining cores take CPU lanes of a small team, as many as the node's memory holds.
-7. **Team sizes** (ruled sweep, with a proposed one-thread control). On M5, time homogeneous 3 × 10, 6 × 5 and
-   10 × 3 layouts on each route. Sweep the best GPU team size over one third, two thirds and all available cores.
-   Also time one GPU lane with one host thread alone. Keep its batch policy when adding CPU lanes in decision 8.
-8. **Mixed layouts** (follows decision 6). Test both the single-thread GPU lane and the memory/saturation-limited
-   GPU layout, filling each remaining CPU budget with the best small CPU team. Test K = 1, 2 and 3 with planes where
-   eligible, and K = 1, 2 and 3 with raw accumulators on the ineligible stages (`topk > 1`: `solve3D`'s early
+   its tile cap (decision 4), but no more than the GPU's saturation point needs, at the measured threads per GPU lane.
+   The remaining cores take CPU lanes of a small team, as many as the node's memory holds. Saturation is measured
+   with cores left idle (decision 7), never from layouts that use every core: there the cores run out first, and a
+   GPU-only optimum such as the M5's 3 × 10 would hand the GPU every core and leave no CPU lane. The rule (revised
+   2026-12-14): a core goes to the GPU lanes while the GPU-only rate it adds, from decision 7's idle-core sweep,
+   exceeds one CPU thread's rate from the homogeneous CPU layouts; the rest go to CPU lanes. The resources plan's
+   one-kind constants (`RES_GPU_LANES_MAX`, `RES_GPU_LANE_NTHR`: the best GPU-only layout on all cores) are not this
+   saturation and do not cap the GPU lanes of a two-kind plan.
+7. **Team sizes** (ruled sweep, with a proposed one-thread control; idle-core sweep added 2026-12-14). Time
+   homogeneous 3 × 10, 6 × 5 and 10 × 3 layouts on each route. Sweep the best GPU team size over one third, two
+   thirds and all available cores. Also time one GPU lane with one host thread alone. Then the GPU-only layouts with
+   the other cores idle: 1 × 5, 2 × 5, 3 × 5 and 2 × 10 beside the 1 × 10 and 3 × 10 above, on each machine with its
+   own counts scaled to its cores (on the Blackwell up to the lanes its card holds). Each layout's rate (passes over
+   the sample per second) and its rate per host thread go into Progress. On the M5 the run `resources_a` measured the
+   ruled sweep on bgal (section 1); its block adds only the idle-core layouts and strep.
+8. **Mixed layouts** (follows decision 6; widened 2026-12-14). Test the GPU layouts of decision 7 that come nearest
+   saturation with the fewest host threads (on the M5 at least 1 × 10, 2 × 5 and 3 × 5), each with the remaining
+   cores filled by the best small CPU team, and the one-thread GPU lane as a control. Test K = 1, 2, 3 and 6 with raw
+   accumulators on every stage first; with planes where eligible only if Phase 4 runs (decision 12). Test one
+   end-game rule beside the plain one: no part starts on a CPU lane when the parts left are fewer than the GPU lanes
+   (scratch patch). Raw accumulators stay on the ineligible stages (`topk > 1`: `solve3D`'s early
    stages), where each part's set-up and write grow with parts × states × box³ (ruled 2026-12-13: "ok"). Record
    each stage's actual handoff. Earlier bgal runs used raw in
    stages 1–5 and planes in 6–8. For the winning mix, run a homogeneous control at identical part count, ranges,
@@ -153,11 +203,16 @@ The flow stays `ui -> exec -> commander -> strategy -> domain`; this plan adds n
     zero on each set, median paired FSC loss stays within that margin, and all final resolutions meet section 6's
     bounds. Apply both gates to the export gate too (section 6). Keep `nparts=0` opt-in pending a pass on all three.
     Report iteration counts and peak memory alongside each pair.
-11. **Records, not replay** (ruled 2026-12-13: "ok"). In a mixed run the route a part takes depends on timing. Each
-    part's BENCH record names its lane kind beside its route and threads. The controller logs a balance line each
+11. **Records, not replay** (ruled 2026-12-13: "ok"; rates added 2026-12-14). In a mixed run the route a part takes
+    depends on timing. Each part's BENCH record names its lane kind beside its route and threads, and its rate:
+    sampled particles matched per second, in total and per thread. These are what the planner's later choices rest
+    on, from the machine that ran them, not from one machine's constants. The controller logs a balance line each
     time it schedules: the parts' walls (least, mean, most), the lanes' busy fraction and the lanes' idle seconds
     after their last part (the tail). No replay key.
-12. **Plane handoff** (proposed). On an eligible local iteration (`topk=1` or `cont_view`, with neither insertion
+12. **Plane handoff** (proposed; made conditional 2026-12-14). Phase 4 runs only if Phase 5 shows the raw route's
+    per-part set-up and write limiting K: the best K's dense-iteration wall loses more than twice the block's spread
+    to the hand-off. The run `rec_resident` found that accumulating in the master moves the work and does not shorten
+    it (below). On an eligible local iteration (`topk=1` or `cont_view`, with neither insertion
     extras nor a state weight set), each part publishes its Fourier planes and particle IDs. After merging the
     committed poses, the master runs `accumulate_rec_state_half` in part order, one state half at a time. Other
     iterations use raw files. The Dell prototype saved 1.08 s per iteration on the slowest part and added 0.99 s
@@ -210,6 +265,14 @@ The flow stays `ui -> exec -> commander -> strategy -> domain`; this plan adds n
     and the planner records that. The master process is not masked (the user starts it): while parts run it keeps to
     its team on the lowest cores, and its post-merge steps (section 2) use the whole allocation.
 
+17. **Core kinds** (proposed 2026-12-14). The node's survey (`get_cpu_info`) names its core kinds on macOS
+    (`hw.perflevel<i>`) and none on Linux. On Linux it gains them from `/sys/devices/cpu_core/cpus` and
+    `/sys/devices/cpu_atom/cpus` where present (Intel's hybrid parts; elsewhere one kind). The planner gives the GPU
+    lanes the fastest kind's cores first, the master the lowest cores as decision 16 says, the CPU lanes the rest.
+    On Linux each lane's kind follows from its `taskset` set. macOS binds no thread to a core, so there Phase 0 records
+    the node's busy time per core kind over each layout (per-processor ticks of `host_processor_info`) instead,
+    and decision 7's rates are read with that split beside them.
+
 Defaults taken without a question: the names `ncpus`, `ngpus` and `GPU_PTCL_BATCH` (in `simple_defs_pftc.f90`); the
 GPU lanes first at the start; the balance line's wording; the 90 % memory ceiling and the 10 % threshold of decision
 12 (*guessed*; both ruled "ok" on 2026-12-13).
@@ -230,7 +293,8 @@ GPU lanes first at the start; the balance line's wording; the 90 % memory ceilin
   route's per-part cost matters there.
 - The work-claim variant: one process a lane and iteration that claims chunks of the sample until none are left,
   which also removes the per-part start-up (the process, the reference read, the GPU's start-up of 0.1 s a part and
-  iteration on the M5). A later plan if Phase 5 shows those costs limit K.
+  iteration on the M5) and the tail of decision 2. A later plan if Phase 5 shows those costs or the tail limit K:
+  its balance line (decision 11) gives the lanes' idle seconds after their last part.
 - Overlapping batches inside a part belongs to the [tile pipeline follow-up](mlx_backend_tile_pipeline_report.md).
   Repeat Phase 2 if that implementation lands first.
 - GPU insertion, `refine2D` and GPU kernel changes.
@@ -239,13 +303,13 @@ GPU lanes first at the start; the balance line's wording; the 90 % memory ceilin
 
 | Phase | Kind | Gate |
 | --- | --- | --- |
-| 0 | Base measurements, in a block | Identity outputs, route controls and timing spread for that block |
-| 1 | Planned GPU batch | Fast gate, `unit_pftc_align2D3D`, `lib_polar_matching`, `unit_parallel`, legacy identity and planned batch parity |
-| 2 | Homogeneous layouts | Measure team sizes and saturation |
-| 3 | Typed lanes | `unit_parallel`, legacy identity, per-route rows, coverage and disjoint lane masks on Linux |
-| 4 | Plane handoff changes rounding | `unit_reconstruction`, raw-route identity, fixed-input assembly identity and seeds 1–2 within quality bounds |
-| 5 | Mixed layouts | Decision 9 and the matched homogeneous control |
-| 6 | Two-kind plan | `unit_parallel` two-kind planner cases, actual caps, legacy identity and timing against best measured layout |
+| 0 | Base measurements, in a block (scratch patches only) | Route controls, timing spread and core-kind split for that block |
+| 1 | Planned GPU batch | Fast gate, `unit_pftc_align2D3D`, `lib_polar_matching`, `unit_parallel`, planned batch sizes in BENCH |
+| 2 | Homogeneous layouts (scratch patches only) | Team sizes, the idle-core saturation sweep and rates per thread |
+| 3 | Typed lanes | `unit_parallel`, routes per lane kind in BENCH, coverage and disjoint lane masks on Linux |
+| 4 | Plane handoff changes rounding (conditional, decision 12) | `unit_reconstruction`, fixed-input assembly identity and seeds 1–2 within quality bounds |
+| 5 | Mixed layouts (scratch patches only) | Decision 9 and the matched homogeneous control |
+| 6 | Two-kind plan | `unit_parallel` two-kind planner cases, actual caps and timing against best measured layout |
 | 7 | Whole runs | Decision 10 |
 
 ## 6. Acceptance
@@ -253,14 +317,11 @@ GPU lanes first at the start; the balance line's wording; the 90 % memory ceilin
 - Each set's relative repeat spread is the absolute difference between two median dense-iteration walls of the
   control, divided by their mean, measured in the block of the phase that uses it. Decisions 6 and 9 and the
   Phase 6 comparison use the spread of their own block.
-- Run each legacy identity case twice on the block's control. Record which outputs (merged row table and
-  half-maps) repeat byte for byte; those are the block's identity outputs, the rest its exclusions.
-- For each Phase 3 dataset, snapshot one dense iteration immediately after master reprojection and sample selection.
-  Reuse its exact reference bank, project, sample, seed and matching inputs. At both 6 and 12 parts, run homogeneous
-  CPU and GPU workers over the exact mixed-test ranges. Select only the worker route. Verify bank and sample
-  checksums and actual routes. Compare each mixed row byte for byte to the control for its range and executed route.
-- In every mixed run, verify complete range coverage, one accepted result per part and each sampled particle
-  matched once in its own half. Use decision 12's fixed inputs to verify assembly repeatability.
+- No real-data byte comparison (ruled 2026-12-14): the plan is about throughput, and the base does not repeat with
+  several threads (the symmetry-axis search after stage 4). Quality is judged by the FSC bounds below.
+- In every mixed run, verify complete range coverage, one accepted result per part, each part's route that of its
+  lane kind, and each sampled particle matched once in its own half. If Phase 4 runs, decision 12's fixed inputs
+  verify assembly repeatability.
 - Bgal and strep quality bounds are 3.886–5.022 Å and 2.984–3.710 Å, respectively, at FSC 0.143. They pool two
   ten-seed CPU profiles and widen by one shell. [Tile pipeline report](mlx_backend_tile_pipeline_report.md)
 - Bgal and strep sample about 1,600 and 5,000 particles per dense iteration. With 3 lanes and K = 3, bgal averages
@@ -281,73 +342,79 @@ GPU lanes first at the start; the balance line's wording; the 90 % memory ceilin
   beside sums, since iteration counts differ between runs.
 - On Linux, record `OMP_PROC_BIND`, `OMP_PLACES` and the per-thread masks of decision 19 of the resources plan:
   parts that run at once must not share cores (decision 16). A thread outside its lane's set is a stop.
-- Stop the affected phase for missing inputs, an unreproducible baseline, changed legacy outputs, a planned batch
-  changing a particle row, a mixed row differing from its control, or unequal fixed-input assemblies. Stop if the
-  plane patch requires a different file contract or an edit falls outside the file table.
-- Required gates are legacy identity, per-route row identity, coverage, fixed-input plane determinism, disjoint lane
+- Stop the affected phase for missing inputs, a fast-gate or unit-suite failure that undoing the phase's last change
+  does not fix, a part on the wrong route for its lane, a coverage failure, a final FSC outside its range on its rerun,
+  or (Phase 4) unequal fixed-input assemblies. Stop if the plane patch requires a different file contract.
+- Required gates are coverage, routes per lane kind, fixed-input plane determinism when Phase 4 runs, disjoint lane
   masks on Linux and the fast gate.
 
 ## 8. Phases
 
-The M5 runs Phases 0 to 7. The Blackwell workstation repeats Phases 0, 2, 5, 6's planned-layout check and 7 once the
-[qualification guide](../../for_developers/guides/blackwell_test_handoff.md)'s CUDA real-data follow-up has run
-there; nothing about CUDA is claimed from the M5. On CUDA, record whether NVIDIA's Multi-Process Service (MPS) runs:
-without it the processes on one card take turns.
+Phases 0, 2 and 5 are one measurement block per machine, needing no production code: the scratch patch of decision 3
+types the local controller's slots (the first G slots a GPU lane's `nthr` and `mlx=auto`, the rest a CPU lane's
+`nthr` and `mlx=no`), and the end-game rule of decision 8 is a second scratch patch. The block runs on each machine
+as soon as it is free and on its own build: the Blackwell workstation (after the
+[qualification guide](../../for_developers/guides/blackwell_test_handoff.md)'s CUDA real-data follow-up, its first
+item there), the M2 Ultra, and the M5 after run `resources_a`. Nothing about CUDA is claimed from a Mac, nor about
+the M5 from the M2 Ultra. On CUDA, record whether NVIDIA's Multi-Process Service (MPS) runs: without it the processes
+on one card take turns. The code phases run on the M5, the Blackwell repeating Phase 6's planned-layout check and
+Phase 7. Each machine's block ends in a verdict in Progress: the fastest mixed layout against the fastest homogeneous
+one (decision 9), the saturation point, and the rates per thread of each kind.
 
 - **Phase 0, baseline.** A Release build with MLX, the fast gate, `unit_parallel`, `unit_pftc_align2D3D`; the machine
-  (cores, memory, MLX version, load); the block's SIMPLE and mlx-fortran commits; the bgal and strep inputs
-  (`~/data/README.md`), with the resources plan's capture (its Phase 0) in place. On each set, `solve3D`
-  seed 1: (a) 3 parts of 10 threads, `mlx=yes`, twice; (b) the same with `mlx=no`, once; (c)
-  `nparts=3 ncunits=1 nthr=10 mlx=yes`, once. Sum the elapsed device-call times with one part active and compare
-  with (a)'s slowest fill. Run (d) on strep,
+  (cores and their kinds, memory, GPU, MLX version, load); the block's SIMPLE and mlx-fortran commits; the bgal and
+  strep inputs (`~/data/README.md` on the M5; the machine's own copies elsewhere, recorded), with the resources plan's
+  capture in place. On each set, `solve3D` seed 1: (a) 3 parts of 10 threads, `mlx=yes`, twice (the block's repeat
+  spread); (b) the same with `mlx=no`, once; (c) `nparts=3 ncunits=1 nthr=10 mlx=yes`, once. Sum the elapsed
+  device-call times with one part active and compare with (a)'s slowest fill. Run (d) on strep,
   `nparts=6 ncunits=3 nthr=10 mlx=yes`, once: the cost of over-splitting on today's code, split into the parts'
-  accumulator set-up and raw write and the master's raw read and sum, reported apart for the plane-eligible and
-  ineligible stages. Verify the tile size in `GPU BUDGET`.
-  Reproduce one `refine3D maxits=1` iteration from (a)'s last dense stage; it is section 6's worker control for
-  this block. Repeat the default replay and `nparts=6 ncunits=3 nthr=5 mlx=yes` on the block's build. Save
-  deterministic outputs, batch and budget records. Record each stage's reconstruction eligibility on each set.
-  The export gate's `proc/proc.simple` is empty: build its project in the run directory with `import_particles
-  stk=BestFlhBparticles.mrcs deftab=deftab.txt smpd=0.822 kv=300 cs=2.7 fraca=0.1 ctf=yes`, never in
-  `~/data`, and check that it holds 162,408 particles. `deftab.txt` also carries RELION's angles (`e1`–`e3`):
-  verify from stage 1's log that `solve3D` does not start from them, or strip them at the import.
-  Exit with the median and summed dense-iteration wall, slowest fill, device and overlapping search seconds,
-  reconstruction times and bytes, peak part RSS and node memory. Record (c)'s ratio to (a)'s fill and (d)'s extra wall.
-- **Phase 1, batch.** After the resources plan (which delivers decision 4's budgets). The plan's GPU lanes take
-  decision 5's batch; the legacy path keeps `50 × nthr`. Run the listed suites. In both Phase 0 legacy cases, match
-  outputs and batch sizes. On identical GPU worker inputs at five threads, compare planned batches of 500 against
-  legacy 250, verifying actual batch sizes and identical particle rows. Use a range large enough to exercise both.
-- **Phase 2, homogeneous layouts.** In Phase 0's block. Run decision 7 on both sets at seed 1, the scratch layouts
-  taking the intended batch policy (decision 5: 500 sampled particles on a GPU lane, subject to memory; `50 × nthr`
-  on a CPU lane), not the legacy one, which gives a one-thread GPU lane 50. Alternate order and repeat the best
-  CPU-only and GPU-only layouts twice more. Record dense-iteration wall, whole-run wall, fill throughput, peak
-  memory, and the actual batch and tile sizes of every GPU part, for the one-thread GPU lane alone and beside CPU
-  lanes. Report saturation and the one-thread GPU result.
-- **Phase 3, typed lanes.** Extend the resources plan's lane table to two kinds and log decision 11's records. Test
-  selection by free lane kind and GPU-first startup in `unit_parallel`, and that decision 16's core sets stay
-  disjoint across kinds. Run two GPU and four CPU lanes at 6 and 12 parts on section 6's snapshot.
-  Require legacy identity, actual-route row identity and coverage at both counts. On the Linux machines run the
-  same layout twice, once with `OMP_PROC_BIND=close OMP_PLACES=cores` in the shell that starts it, with the
-  resources plan's decision 19 checks: each part's launch mask its lane's set, every active thread of every part
-  within its lane's set, and no master thread on a lane's core while parts run. A process's own status line shows
-  only its leading thread's mask, which binding narrows to one core, so it is not the check.
-- **Phase 4, planes.** Once `rec_resident` is merged, port the Dell patch onto its code and test the file in
-  `unit_reconstruction`. Verify raw-route identity and repeat serial assembly on identical saved planes and poses.
-  On eligible
-  strep iterations compare raw and planes at 3, 6 and 9 parts on three lanes. Record worker and master seconds
-  and bytes, and apply decision 12's overlap threshold and identity check. Check bgal and strep seeds 1 and 2
-  against section 6's quality bounds.
-- **Phase 5, mixed layouts.** Run decision 8, including the one-thread GPU lane beside CPU lanes. Run three
-  alternating pairs against the best homogeneous layout. Repeat the winner against the matched handoff/part-count
-  control and report both comparisons, the actual routes and handoffs, lane utilization and tail seconds.
-- **Phase 6, the two-kind plan.** The keys, the refusal, the caps and one-kind planning are the resources plan's.
-  Add the two-kind rule to its `resource_plan` (decisions 6 and 8: GPU lanes up to the card and the saturation, CPU
-  lanes of the best small team in the rest, the K of Phase 5) with table tests for both memory models (the M5's
-  shared pool, the Blackwell's separate card), mutation-checked. Verify both legacy replays. Run complete
-  `solve3D` jobs with `nparts=0` at `ngpus=1`, uncapped and at `ncpus=8`: at most eight compute threads at once by
-  the resources plan's decision 19 (team sizes at region entry, not process-table samples),
-  routes per lane as planned in BENCH, no record above its charged estimate. On both sets require median
-  dense-iteration wall within Phase 0's relative spread of the fastest layout from Phases 2 and 5, or faster.
-- **Phase 7, whole runs.** Apply decision 10. Record per-seed wall times, quality, iterations, peak memory and the
+  accumulator set-up and raw write and the master's raw read and sum. On macOS, the busy time per core kind
+  over each run (decision 17). Verify the tile size in `GPU BUDGET`. Record each stage's reconstruction
+  eligibility for planes on each set (decision 12). On the Blackwell, (a) and (c) at the lanes its
+  card holds and their threads scaled to its cores. Exit with the median and summed dense-iteration wall, slowest
+  fill, device and overlapping search seconds, reconstruction times and bytes, peak part RSS and node memory, (c)'s
+  ratio to (a)'s fill and (d)'s extra wall. On the M5, run `resources_a`'s Phase 0 supplies (a) on bgal and strep.
+- **Phase 2, homogeneous layouts.** Decision 7 on both sets at seed 1, the GPU layouts taking decision 5's batch
+  (500 sampled particles a GPU lane, subject to memory; `50 × nthr` on a CPU lane), not the legacy one. The
+  idle-core sweep comes first: it locates saturation (decision 6). Alternate order and repeat the best CPU-only and
+  GPU-only layouts twice more. Record dense-iteration wall, whole-run wall, the rate in total and per thread, peak
+  memory, and the actual batch and tile sizes of every GPU part. Exit with the saturation point, the GPU host threads
+  decision 6's rule gives, and the CPU team size.
+- **Phase 5, mixed layouts.** Decision 8 with Phase 2's numbers, K = 1, 2, 3 and 6, the end-game rule beside the
+  plain one, with the balance line of decision 11 (the lanes' busy fractions and tails). Run three alternating
+  pairs of the best mixed layout against the best homogeneous one. Repeat the winner against the matched
+  part-count control. Exit with decision 9's screen per set, and whether the hand-off limits K (decision 12) or the
+  tail does (section 4's work-claim variant).
+- **Phase 1, batch.** After the resources plan's Phase 1 (decision 4's budgets). The plan's GPU lanes take decision
+  5's batch; the legacy path keeps `50 × nthr`. Run the listed suites. On a replay at five threads, verify planned
+  batches of 500 against legacy 250 in the BENCH records, on a range large enough to exercise both.
+- **Phase 3, typed lanes.** After the resources plan's Phase 1. Extend its lane table to two kinds and log decision
+  11's records, rates included. Test selection by free lane kind, GPU-first startup and the end-game rule if Phase 5
+  kept it in `unit_parallel`, and that decision 16's core sets stay disjoint across kinds and follow decision 17's
+  kinds. Run two GPU and four CPU lanes at 6 and 12 parts on bgal: coverage, routes per lane kind in BENCH. On the
+  Linux machines run the same layout twice, once with `OMP_PROC_BIND=close OMP_PLACES=cores` in the shell that
+  starts it, with the resources plan's decision 19 checks: each part's launch mask its lane's set, every active
+  thread of every part within its lane's set, and no master thread on a lane's core while parts run. A process's own
+  status line shows only its leading thread's mask, which binding narrows to one core, so it is not the check.
+- **Phase 4, planes** (only if Phase 5 calls for it, decision 12). Port the dell's patch onto `rec_resident`'s merged
+  code and test the file in `unit_reconstruction`. Repeat serial assembly on identical saved planes and poses. On
+  eligible strep iterations compare raw and planes at Phase 5's K on its winning layout. Record worker and master
+  seconds and bytes, and apply decision 12's overlap threshold and identity check. Check bgal and strep seeds 1 and
+  2 against section 6's quality bounds.
+- **Phase 6, the two-kind plan.** After the resources plan's Phase 2. The keys, the refusal, the caps and one-kind
+  planning are the resources plan's. Add the two-kind rule to its `resource_plan` (decisions 6, 8 and 17: GPU lanes up
+  to the card and the saturation by decision 6's rule, CPU lanes of the best small team in the rest, the K of
+  Phase 5) with table tests for both memory models (the M5's shared pool, the Blackwell's separate card) and for a
+  hybrid-core Linux node, mutation-checked. Run complete `solve3D` jobs with `nparts=0` at `ngpus=1`, uncapped and at
+  `ncpus=8`: at most eight compute threads at once by the resources plan's decision 19 (team sizes at region entry,
+  not process-table samples), routes per lane as planned in BENCH, no record above its charged estimate. On both
+  sets require median dense-iteration wall within the block's relative spread of the fastest layout from Phases 2
+  and 5, or faster.
+- **Phase 7, whole runs.** Apply decision 10. The export gate's `proc/proc.simple` is empty: build its project in
+  the run directory with `import_particles stk=BestFlhBparticles.mrcs deftab=deftab.txt smpd=0.822 kv=300 cs=2.7
+  fraca=0.1 ctf=yes`, never in `~/data`, and check that it holds 162,408 particles. `deftab.txt` also carries
+  RELION's angles (`e1`–`e3`): verify from stage 1's log that `solve3D` does not start from them, or strip them at
+  the import. Record per-seed wall times, quality, iterations, peak memory and the
   adoption verdict in `mixed_cpu_gpu_parts_report.md`. Update the matching, reconstruction and `refine3D` policies
   with the measured scope, resource caps and handoff.
 
@@ -355,12 +422,13 @@ without it the processes on one card take turns.
 
 | File | What | Phases |
 | --- | --- | --- |
-| `src/main/strategies/search/simple_strategy3D_matcher.f90` | the GPU route's batch; the lane kind in the BENCH record | 1, 3 |
+| `src/main/strategies/search/simple_strategy3D_matcher.f90` | the GPU route's batch; the lane kind and the part's rate in the BENCH record | 1, 3 |
 | `src/defs/simple_defs_pftc.f90` | `GPU_PTCL_BATCH` | 1 |
 | `src/utils/qsys/simple_qsys_lanes.f90`, `simple_qsys_lanes_tester.f90` | the second lane kind (the table is the resources plan's) | 3 |
 | `src/utils/qsys/simple_qsys_ctrl.f90`, `simple_qsys_ctrl_tester.f90` | submission by the free lane's kind, GPU lanes first, the balance line | 3 |
 | `src/main/strategies/parallelization/simple_refine3D_strategy.f90` | each kind's route and threads in the job descriptions; the plane route | 3, 4 |
 | `src/main/resources/simple_resource_plan.f90`, `simple_resource_plan_tester.f90` | the two-kind rule and its table tests | 6 |
+| `src/fileio/simple_posix.c`, `src/fileio/simple_syslib.f90` | Linux core kinds from `/sys/devices/cpu_core` and `cpu_atom` (decision 17) | 3 |
 | `src/main/params/simple_parameters.f90`, `simple_parameters_parse.f90`, `simple_parameters_phases.f90` | the internal plane key | 4 |
 | `src/main/volume/simple_rec_obs_planes.f90`, `simple_rec_obs_planes_tester.f90` | the parts' plane file and its tester (new) | 4 |
 | `src/main/strategies/parallelization/simple_rec3D_exec.f90` | worker planes and the master's accumulation | 4 |
