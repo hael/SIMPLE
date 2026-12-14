@@ -29,6 +29,11 @@ contiguous range of project rows that one process in one lane matches in one ite
 table: the rows, the joint in-plane screen and the shift searches. The *planes* are the Fourier planes of a part's
 reconstruction observations, what the reconstruction's accumulation consumes.
 
+The [resident qsys plan](qsys_resident_lanes.md) runs successive whole parts in long-lived local lane processes,
+across iterations, over pipes (`qsys_name=local_resident`). It removes the per-part start-up that over-splitting
+multiplies by K, and its planned path uses this plan's lane table. The work-claim variant of section 4 changes the
+unit of work and remains a separate proposal.
+
 ## 1. Why
 
 On the M5 Ultra (30 cores of two kinds, 10 and 20; 96 GB of unified memory) the GPU route takes 19 % off the dense
@@ -287,7 +292,8 @@ GPU lanes first at the start; the balance line's wording; the 90 % memory ceilin
   claims a worker's threads, is the likely home, in a later plan.
 - Coarrays. Nothing prevents the same lanes on coarray images, which would replace the script route; not for now
   (ruled 2026-12-13). Today's coarray transport hands parts to images round-robin before any part runs
-  (`submit_coarray_jobs`), so it would not balance; [the SPMD plan](coarray_spmd_execution.md) owns it.
+  (`submit_coarray_jobs`), so it would not balance; [the SPMD plan](../rejected/coarray_spmd_execution.md) owned it
+  and is rejected for now (2026-12-14) in favour of the [resident lanes](qsys_resident_lanes.md).
 - Nodes with more than one GPU, and choosing a device.
 - Planes for iterations with weighted-insertion extras (`topk > 1`, `solve3D`'s early stages on bgal) or a state
   weight set. The planes carry no weights; those iterations keep the raw files. A later plan if Phase 5 shows the raw

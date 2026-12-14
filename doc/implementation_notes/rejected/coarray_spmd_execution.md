@@ -1,5 +1,10 @@
 # SPMD execution of refine2D and refine3D on coarray images
 
+Status, 2026-12-14: rejected for now (maintainer). The local route to worker processes that live through a run is
+[resident lanes](../planned/qsys_resident_lanes.md): one whole part at a time over pipes, more parts than lanes
+for balance. The memory and buffer reuse this plan builds on is not pursued: allocation is not a significant part
+of the total, and the cropped box changes all the time. A cluster form may revisit it. Everything below is as written.
+
 Planned 2026-11-01, on master `eefc7e1a1`. **Whole-command SPMD is not implemented.** It records what the coarray backend
 does today, the maintainer's goal for it, the proposed design, the rules that go with it, and the measurement run
 to make on the Dell before any production code is written.

@@ -187,7 +187,7 @@ schedule simultaneously without demonstrating how all three are met.
    the selection distribution and multi-seed scientific acceptance separately
    from the intentional trajectory change.
 4. **Reuse the same pipeline in whole-command SPMD.** The existing
-   [coarray SPMD proposal](../planned/coarray_spmd_execution.md) is the durable route to
+   [coarray SPMD proposal](../rejected/coarray_spmd_execution.md) is the durable route to
    multi-iteration scientific residency and in-runtime publication/reduction.
    It needs the pipeline above; collectives alone do not fix object teardown or
    duplicated preparation. Keep transport/collectives in the execution adapter,
