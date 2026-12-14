@@ -62,8 +62,9 @@ saturate the GPU, which no layout measured so far answers.
 
 The gain is largest where something other than cores caps the GPU lanes. On the Blackwell workstation the card's
 memory holds two or three parts, which used 16–24 of its 96 cores; the other 70-odd cores add CPU parts without taking
-anything from the GPU lanes. If a GPU lane is worth about three CPU cores there too, and three lanes saturate the
-card as on the M5, the GPU lanes do the work of about 48 CPU threads and the idle cores take the node to two or three
+anything from the GPU lanes. On the M5, 3 × 10 was the fastest GPU layout tested, and the GPU saturation point
+is still unknown. If a GPU lane is worth about three CPU cores on Blackwell and three lanes saturate its card,
+the GPU lanes do the work of about 48 CPU threads and the idle cores take the node to two or three
 times that. Neither ratio is measured on CUDA; Phase 2 measures both there.
 
 Core kinds matter too. The M5 has 10 Super and 20 Performance cores; the dell's Core Ultra 9 285 has 8 performance and
@@ -349,6 +350,11 @@ GPU lanes first at the start; the balance line's wording; the 90 % memory ceilin
   masks on Linux and the fast gate.
 
 ## 8. Phases
+
+Standalone assignments cover [M2 development and Metal testing](mixed_cpu_gpu_parts/m2_development_metal.md),
+[Blackwell 1 CUDA qualification and bgal](mixed_cpu_gpu_parts/blackwell_1_cuda_bgal.md),
+[Blackwell 2 strep and Linux core placement](mixed_cpu_gpu_parts/blackwell_2_strep_affinity.md), and
+[Blackwell 3 FlhB and whole-run confirmation](mixed_cpu_gpu_parts/blackwell_3_flhb_confirmation.md).
 
 Phases 0, 2 and 5 are one measurement block per machine, needing no production code: the scratch patch of decision 3
 types the local controller's slots (the first G slots a GPU lane's `nthr` and `mlx=auto`, the rest a CPU lane's
