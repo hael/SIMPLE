@@ -330,7 +330,8 @@ contains
         profile = self%fill_profile
         if( associated(self%b_ptr) )then
             call self%b_ptr%pftc%get_shiftmap_profile(profile%map_times, profile%map_counts, profile%map_geometry)
-            call self%b_ptr%pftc%get_shiftrows_profile(profile%rows_times, profile%rows_counts, profile%rows_map_pairs)
+            call self%b_ptr%pftc%get_shiftrows_profile(profile%rows_times, profile%rows_counts, profile%rows_map_pairs, &
+                &profile%rows_work_bytes)
         endif
     end function get_fill_profile
 

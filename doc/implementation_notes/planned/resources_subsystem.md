@@ -429,7 +429,115 @@ maximum RSS per worker PID across both the matcher and reconstruction BENCH file
 These archived comparisons establish scope and identify a shortfall. They do not establish a safety
 factor or a total host requirement for the planned allocator.
 
+### Dense worker and native final on the M3 Pro
+
+One bgal worker reached **1.51 GiB** at working box 120. The native-box-256 CPU final reached **6.23 GiB**
+in the master. At box 128 a complete Metal final reached **2.20 GiB** in the master. These are macOS physical
+footprints for individual processes. The M2's native-box-256 Metal measurement covers the device allocator only.
+
+The M3 Pro has 18 GiB of unified memory and 11 CPU cores. The Release build used SIMPLE `65fe06d35` with
+the worker instrumentation and mlx-fortran `f0c2ac2`. The October bgal archive's last dense stage was stage 4.
+The replay used the copied `4_solve3D_cavgs/pft_io.simple` and stage-3 half maps from `5_solve3D`, with
+`D2`, a 180 Å mask, 1.275 Å/pixel, `lp=9.066666603 trs=4.411764622 refine=prob`, and a fresh sigma2 bootstrap.
+With `SIMPLE_SEED=1 maxits=1 nparts=3 nthr=10 mlx=yes memreport=yes`, all three workers used Metal.
+Each searched 1,494 particles in three batches of 498. There were 1,000 directions, one state and 5,513
+project rows. The native CPU benchmark used the final bgal project and all 4,482 active particles with
+`test=cont_refine3D_bench suite=final`, C1, a 120 Å mask, `automsk=no ml_reg=yes`, and five cold iterations.
+The smaller Metal final used an 80-particle C1 fixture with native box 128, working box 64 and two parts.
+At box 256 the device admission test requests 16 GiB. The M3 offers about 9.3 GiB after the runtime reserve.
+
+**How to read the table.** Predicted bytes sum the listed coexisting payloads. Measured bytes come from
+the indicated process and instrument. The last column gives measured minus predicted. A peak compared with
+a named checkpoint leaves later temporaries and allocator retention in the residual. The live rows compare
+arrays with the footprint at the marker itself. On this M3, a 170,459,136 B MLX plant raised footprint by
+170,557,584 B. Each Metal process peak therefore includes its device allocations once. Device rows give a
+second view of that same memory. The host pipeline budget, slab budget, device share and tile limit overlap.
+
+| Role and phase | Predicted B | Measured B | Measurement kind | Meas./pred. | Budget or cap B | Difference and attribution |
+| --- | ---: | ---: | --- | ---: | --- | --- |
+| Dense worker 3, alignment through teardown | 1,074,155,584 | 1,624,852,160 | Interval footprint peak | 1.51 | Pipeline 2,415,919,104 · slab 1,904,651,088 | 550,696,576 unexplained after matcher context, shift work, slab, read window and packed Metal references. |
+| Dense worker 3, Metal scoring | 226,240,000 | 360,796,524 | MLX allocator peak | 1.59 | Share 472,449,024 · tile 236,224,512 | 134,556,524 above the resident reference tiles. Particle tiles, screening and draw intermediates share this pool. The split is unmeasured. |
+| Same worker, raw accumulation at 120 | 464,854,492 | 1,569,310,424 | Interval footprint peak after alignment | 3.38 | Plane-value chunk 268,435,456 | 1,104,455,932 unexplained against live payload. The process already carried 1,447,233,144 B at teardown. The new interval rose 122,077,280 B above that reading. |
+| Native raw worker 1, box 256 | 1,751,324,548 | 1,757,954,048 | BENCH process lifetime RSS peak | 1.004 | Plane-value chunk 268,435,456 | 6,629,500 net unexplained. Includes one half accumulator, batch and prefetch window. RSS measures resident pages and can omit allocated pages. |
+| Native master 256 CPU, both raw accumulators | 2,174,234,648 | 2,430,863,712 | Live footprint at `assembly.accumulators.live` | 1.12 | — | 256,629,064 unexplained after both padded halves, envelopes, windows and lookup tables. |
+| Same master, full-box PCG | 3,231,199,256 | 3,675,245,808 | Live footprint, second `pcg.vectors.live` | 1.14 | — | 444,046,552 unexplained with both five-thread solves active. |
+| Same master, spherical PCG for the base pair | 4,314,378,264 | 5,342,876,040 | Live footprint, second base vector marker | 1.24 | — | 1,028,497,776 unexplained after including raw densities and unmasked RHS retained for regularization. |
+| Same master, whole native final | 4,314,378,264 | 6,691,083,616 | `final.native.begin` to `end`, interval footprint peak | 1.55 | — | 2,376,705,352 unexplained against the base-PCG subtotal. The peak was later, after the base vector markers. |
+| Native master 128 Metal, both raw accumulators | 275,126,296 | 1,107,690,528 | Live footprint at `assembly.accumulators.live` | 4.03 | — | 832,564,232 unexplained after host reduction arrays. This process also ran the working-grid iteration. |
+| Same master, spherical PCG for the base pair | 474,093,592 | 2,248,378,072 | Live footprint, second base vector marker | 4.74 | Device 2,147,483,648 | 1,774,284,480 unexplained after both host jobs and a single resident device solve. |
+| Same master, whole native final | 474,093,592 | 2,358,675,256 | Native interval footprint peak | 4.98 | Device 2,147,483,648 | 1,884,581,664 unexplained against the base-PCG subtotal, including later ML/filter work and retained allocations. |
+| Native PCG device, 128 M3 | 134,742,016 | 1,265,632,276 | MLX allocator peak | 9.39 | 2,147,483,648 | 1,130,890,260 above the resident set. The padded FFT and transient MLX graphs run here. Per-operation bytes remain unexplained. |
+| Native PCG device, 256 M2 | 1,075,838,976 | 9,826,207,752 | Archived MLX allocator peak | 9.13 | 17,179,869,184 | 8,750,368,776 above the resident set, with the same attribution limit. Combined native Metal footprint at 256 is open. |
+
+**Dense alignment.** The reprojection header records 100 polar samples, shells 2–36 and 1,000 references.
+The two complex-float reference banks extend through interpolation shell 60. Their payload is
+`16 × 1000 × 100 × 59 = 94,400,000` B. The two-parity memo has shape `(70,101,1000,2)` at eight bytes
+per element, or 113,120,000 B. The batch contributes 536,984 B per slot, from the complex polar image and
+real CTF (70,800), six complex memo planes (169,680), shell sums and bookkeeping (312), the padded
+native input image (264,192), and candidate staging (32,000). Part 3 has 1,875 partition rows. Adding
+382,464 B of pass staging, 960,000 B for row spectra, 13,387,520 B of estimated thread scratch and
+21,600,000 B of block work gives the BENCH pipeline context of 511,268,016 B. This is a model readout.
+The block workspace in `simple_polarft_block:new_block_work` also holds 16 double-precision normalizers
+per thread. The corrected `matcher_block_kernel_bytes` includes those 1,280 B at ten threads.
+The 64-box working pass of the smaller fixture provides a second shape check. With 48 polar samples,
+30 scored shells, 31 interpolation shells, 100 references, four threads and 40 slots, the two host reference
+terms are 2,380,800 and 4,704,000 B. Including that pass's continuous-view volumes and pose staging gives
+29,537,024 fixed bytes plus 158,904 B per slot, recovering the 35,893,184 B BENCH context. Its filled
+cropped slab also matches `4 × 64² × 40 = 655,360` B.
+
+The model needs additional arrays during the fill. The three grids (disk, window, centring) have respectively
+7/24/23, 2/7/10 and 6/20/21 radii/directions/maximum harmonic order, with 17, 17 and 14 active shells.
+`simple_polarft_shiftrows:setup_shiftrows` keeps the shifted copies, bank, reference tile, two rotation rows
+and accumulators for all ten threads. A map has `1 + (radii−1) × directions` distinct shifts rounded up to
+16 for the copy bank. The three workspaces occupy 53,350,880, 13,791,200 and 33,183,200 B. A fresh one-iteration
+replay measured the six allocated array extents over all maps and threads. The new `fill shift row work (bytes)`
+field gave exactly 100,325,280 B in all three BENCH records. The largest alignment footprint was 1,612,760,696 B,
+0.74% below the first replay. The per-thread
+FFT grids, spectra, harmonic sums and weights in `simple_polarft_shiftmap:new_shiftmap` add 16,050,160 B
+over those maps. The cropped float slab is `4 × 120² × 1494 = 86,054,400` B. The stack reader requests
+`min(2 × 498 × 4 × 256², 128 MiB) = 134,217,728` B for read-ahead. The two packed device banks occupy
+226,240,000 B (reference tiles of width 250). The one-half host upload buffer is released before scoring.
+The stack reader and polar calculator release their work at the end of alignment. The cropped records
+survive into reconstruction, which reports 1,494 buffer hits and zero stack requests.
+
+**Reconstruction shapes.** For these even boxes let `c` be the reconstruction side, `U=4c³` one native
+real volume, `I=4(c+2)c²` an in-place native FFT image, `H=4(c+1)(2c)²` a packed real diagonal,
+`D=4(c+4)(2c)²` a raw real density with the Kaiser–Bessel guard rows, and `L=12(c+1)²` the three plane
+lookup tables. At 128 and 256 the respective `(U,H,D)` values are (8,388,608, 33,816,576, 34,603,008)
+and (67,108,864, 269,484,032, 272,629,760) B. The complex RHS accumulator takes `2D`.
+
+- **Raw worker.** `simple_rec3D_exec` processes one half at a time. The raw operator, two envelopes
+  and lookup tables take `3D+2U+L`. Add ten observation images of `4(c+2)c` B, 500 native 256-box input
+  images, 500 complex Fourier planes of `8(c+1)²` B and the `simple_reconstructor:accumulate_walk`
+  chunk of `L × min(500, floor(268435456/L))` B. The dense worker also retains the cropped slab.
+  Native part 1 has 743 even and 751 odd rows. Its larger second batch requests a 131,596,288 B read
+  window for 251 float images at twice their on-disk size. Its lifetime RSS leads the three parts.
+- **Native master.** `simple_rec3D_exec` reduces both halves into `2(3D+4U+L)` bytes. Finalization folds
+  and releases the complex RHS, then builds Khat and the preconditioner. The full-box CPU solve holds
+  `2(8U+4H+L)` bytes including four native `simple_pcg_solver` work vectors per half and an in-place
+  padded FFT image of `2H` per half. The spherical pair adds the window, mask, unmasked RHS and saved
+  raw density per half plus the two native mask images kept by `simple_final_halfmaps`, giving
+  `2(11U+4H+D+L)+2I`. Regularization consumes the saved density and uses a packed ML prior, a shrink
+  diagonal, filtered-volume temporaries and the prior-free maps. The 1 s telemetry leaves their individual
+  contributions at the later peak unresolved. The CPU master's lifetime RSS was 5,344,739,328 B.
+- **Metal master.** Both host half-jobs persist while the device solves them sequentially. The spherical
+  host subtotal is `2(7U+2H+D+L)+2I`. `simple_rec_device_factory:plan_rec_fft` models one device's
+  resident vectors, envelope, mask and packed diagonals as `8U+2H`. MLX can alias vectors and retains
+  temporary storage for the padded FFT graph. As a separate check on *peak* demand, scaling the box-64
+  M3 allocator reading of 163,381,776 B by voxel count predicts 1,307,054,208 B at 128 (observed/predicted
+  0.968). Scaling the measured 128 peak predicts 10,125,058,208 B at 256 on the M2 (0.970). This
+  cross-size check applies to allocator bytes only.
+
+The dense numbers above join `REFINE3D_BENCH_PART3` and `REC3D_BENCH_PART3` to PID 56751. The three
+workers' alignment footprint peaks were 1,592,854,208, 1,587,955,392 and 1,624,852,160 B. Their largest
+lifetime RSS was 1,081,868,288 B in part 2. The native master CSVs were PIDs 56897 (CPU) and 57276 (Metal).
+The Blackwell box-64 CUDA allocator observations above have no matching dense bgal host RSS trace here.
+Simultaneous box-256 Metal host/device attribution and a Blackwell host RSS trace remain open.
+
 ### Worker and native-final estimates against measured bytes (M5, 2026-12-13)
+
+The M3 Pro section above replays one dense iteration; this one runs whole bgal `solve3D` runs on another machine,
+so its shapes, particle counts and final settings differ and its rows do not compare one for one with those.
 
 The runs used the M5 Ultra (96 GB) with SIMPLE `65fe06d35` plus this change's working-tree edits (each
 directory's `run_info.txt` lists them). All runs were full bgal `solve3D` with `SIMPLE_SEED=1`,

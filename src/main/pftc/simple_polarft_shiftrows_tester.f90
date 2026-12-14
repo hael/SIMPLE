@@ -92,15 +92,22 @@ contains
         real,                allocatable         :: sigma2(:,:)
         complex(sp),         allocatable         :: refs(:,:,:,:), ptcls(:,:,:)
         real(sp),            allocatable         :: ctfs(:,:,:)
-        real(dp) :: maxdiff, worst
-        integer  :: kb(2), ip, ir, ncells, ncoin, ntot
+        real(dp)       :: maxdiff, worst
+        real(dp)       :: times(4)
+        integer(int64) :: counts(3), work_bytes
+        integer        :: kb(2), ip, ir, ncells, ncoin, ntot
         write(*,'(A)') 'test_rows_agree_with_map'
         allocate(p, pftc)
         call make_rows_calc(p, pftc, 1, 3, 2, sigma2, refs, ptcls, ctfs, kb)
         call pftc%new_shiftmap(SHIFTMAP_WINDOW, RHOS_W, 12, 6)
         call pftc%new_shiftmap(SHIFTMAP_JOINT_INPL_SCREEN, RHOS_D,  8, 6)
         call pftc%setup_shiftrows(SHIFTMAP_WINDOW)
+        call pftc%get_shiftrows_profile(times, counts, work_bytes=work_bytes)
+        ! One thread, 49 bins, 5 map shells and 10 full shells. 25 and 33 shifts pad to 32 and 48.
+        call assert_true(work_bytes == 261792_int64, 'window shift-row work includes the partial block padding')
         call pftc%setup_shiftrows(SHIFTMAP_JOINT_INPL_SCREEN)
+        call pftc%get_shiftrows_profile(times, counts, work_bytes=work_bytes)
+        call assert_true(work_bytes == 261792_int64 + 324512_int64, 'both maps keep their shift-row work')
         call assert_int(1 + 2 * 12, pftc%srgeom(SHIFTMAP_WINDOW)%nsh, 'the window''s distinct shifts')
         call assert_int(1 + 4 * 8,  pftc%srgeom(SHIFTMAP_JOINT_INPL_SCREEN)%nsh, 'the disk''s distinct shifts')
         worst = 0.d0

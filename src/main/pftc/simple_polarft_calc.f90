@@ -1403,11 +1403,12 @@ interface
         integer,                     intent(out)   :: ncells, nrots_coin
     end subroutine shiftrows_agreement
 
-    module subroutine get_shiftrows_profile( self, times, counts, map_pairs )
+    module subroutine get_shiftrows_profile( self, times, counts, map_pairs, work_bytes )
         class(polarft_calc),      intent(in)  :: self
         real(dp),                 intent(out) :: times(4)
         integer(int64),           intent(out) :: counts(3)
         integer(int64), optional, intent(out) :: map_pairs(NSHIFTMAPS)
+        integer(int64), optional, intent(out) :: work_bytes
     end subroutine get_shiftrows_profile
 
     ! ===== I/O: simple_polarft_ops_io.f90

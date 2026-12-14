@@ -22,7 +22,6 @@ use simple_compute_route,           only: compute_route
 use simple_gpu_budget,              only: gpu_budget
 use simple_gpu_traffic,             only: gpu_traffic
 use simple_syslib,                  only: get_peak_rss_bytes, get_current_rss_bytes, get_node_mem_in_use_bytes
-use simple_memory_monitor,          only: mem_report
 use simple_matcher_ptcl_io,         only: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, &
     &write_ptcl_read_bench_context, ptcl_read_session, ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, &
     &pass_buffer_status_name, pass_buffer_bytes, open_record_buffer, seal_record_buffer
@@ -67,7 +66,8 @@ contains
     !> readout: the probabilistic assignment's readout record (the caller stores the state readout for the statistics
     !! file); empty in the other modes
     subroutine refine3D_exec( params, build, cline, which_iter, converged, l_write_partial_recs, readout )
-        use simple_cartft_calc, only: cartft_calc
+        use simple_cartft_calc,    only: cartft_calc
+        use simple_memory_monitor, only: mem_report
         class(parameters),  target,   intent(inout) :: params
         class(builder),     target,   intent(inout) :: build
         class(cmdline),               intent(inout) :: cline
@@ -388,7 +388,7 @@ contains
         ! before constructing the first state reconstruction.
         call b_ptr%pftc%kill
         if( b_ptr%pftc%exists() ) THROW_HARD('PFTC still allocated at reconstruction phase boundary')
-        call mem_report('match.align.released')
+        if( p_ptr%l_distr_worker ) call mem_report('worker.alignment.end', boundary=.true.)
         if( ctrl%do_bench ) rss_after_teardown = get_current_rss_bytes()
         if( ctrl%do_write_partial_recs )then
             if( ctrl%do_bench )then
