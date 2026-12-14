@@ -183,8 +183,9 @@ contains
 
     ! Root membership stays in the project; no particle remapping or file writes here.
     subroutine initialize_root( self, params )
-        use simple_parameters, only: parameters
-        use simple_syslib,     only: simple_abspath
+        use simple_parameters,                only: parameters
+        use simple_syslib,                    only: simple_abspath
+        use simple_flex_tree_project_gateway, only: set_tree_source
         class(flex_tree_strategy), intent(inout) :: self
         type(parameters),          intent(in)    :: params
         type(flex_tree_node) :: root
@@ -192,6 +193,7 @@ contains
         root%project_file = simple_abspath(params%projfile)
         if( .not. params%vols(1)%is_blank() ) root%map_file = simple_abspath(params%vols(1))
         call self%tree%set_source_project(root%project_file)
+        call set_tree_source(root%project_file)
         call self%tree%set_node(1, root)
     end subroutine initialize_root
 
@@ -421,7 +423,7 @@ contains
     end subroutine inmem_execute
 
     subroutine run_node( self, params, cline, inode, node, decision, children )
-        use simple_flex_tree_project_gateway, only: tree_node_rows, set_tree_sigma2
+        use simple_flex_tree_project_gateway, only: tree_node_rows, set_tree_sigma2, tree_project_rows
         class(flex_tree_strategy),         intent(inout) :: self
         type(parameters),                  intent(in)    :: params
         class(cmdline),                    intent(in)    :: cline
@@ -440,6 +442,7 @@ contains
         call set_tree_sigma2(string(''))
         ready = inode == 1 .or. self%nrows >= self%minpop
         if( ready ) call self%run_node_flex(params, cline, self%flex_runner, inode, node, ready)
+        if( ready ) self%entry_rows = tree_project_rows(node%project_file)
         if( ready ) call self%seed_node(params, cline, inode, node, ready)
         if( ready )then
             call self%refine_node(params, cline, inode, node)
@@ -631,6 +634,7 @@ contains
             enddo
             call flex_cline%set('vol1', mean)
             call flex_cline%set('rec_states', 'yes')
+            if( ROOT_MASK_GROUPS .and. .not. l_focused ) call flex_cline%set('rec_states', 'no')
             ! a focused fit's (a child's, the root's fflex) state maps feed only stA0, at box 64
             if( l_focused ) call flex_cline%set('rec_states_box', 64)
             ! a node with parts keeps the parts' threads: its step job already holds the wide master, and flex gives each part its nthr
@@ -1120,10 +1124,11 @@ contains
     ! and their maps at the full box, reconstructed in batches of at most MAXS leaves (stages leaves, leaves2, ...).
     subroutine publish_results( self, params )
         use simple_defs,                      only: MAXS, logfhandle
-        use simple_string_utils,              only: int2str
-        use simple_refine3D_fnames,           only: refine3D_state_vol_fname
+        use simple_string_utils,              only: int2str, int2str_pad
+        use simple_syslib,                    only: dir_exists, simple_rmdir, del_file
+        use simple_refine3D_fnames,           only: refine3D_state_vol_fname, refine3D_rec_raw_accum_fname
         use simple_commanders_rec,            only: commander_rec3D
-        use simple_flex_tree_project_gateway, only: tree_node_rows, tree_row_halves, write_tree_labels, register_tree_maps, &
+        use simple_flex_tree_project_gateway, only: tree_node_source_rows, tree_row_halves, write_tree_labels, register_tree_maps, &
             &write_tree_leaves, set_tree_sigma2
         class(flex_tree_strategy), intent(inout) :: self
         type(parameters),          intent(in)    :: params
@@ -1152,8 +1157,7 @@ contains
         allocate(labels(size(eo)), source=0)
         nover = 0
         do l = 1, size(leaves)
-            rows = tree_node_rows(leaves(l))
-            if( size(rows) /= size(labels) ) THROW_HARD('FLEX tree leaf rows differ from the source project rows')
+            rows  = tree_node_source_rows(leaves(l), size(labels))
             nover = nover + count(rows .and. labels > 0)
             where( rows .and. labels == 0 ) labels = l
         enddo
@@ -1189,12 +1193,17 @@ contains
                 self%nrows = count(blabels > 0)
                 allocate(rec_cline)
                 call self%stage_command(params, project, 'reconstruct3D', rec_cline)
+                call rec_cline%delete('nparts')
                 call rec_cline%set('nstates', nb)
                 call rec_cline%set('ml_reg', 'no')
                 call self%run_stage(params, xrec3D, rec_cline, directory, 'simple_exec', wide_mem(params, self%nrows), &
                     &l_job=self%l_controller)
                 call rec_cline%kill
                 deallocate(rec_cline)
+                do l = 1, nb
+                    call del_file(directory//'/'//refine3D_rec_raw_accum_fname(l, 1, 1, 'even'))
+                    call del_file(directory//'/'//refine3D_rec_raw_accum_fname(l, 1, 1, 'odd'))
+                enddo
             endif
             call register_tree_maps(project, nb)
             do l = lo, hi
@@ -1208,6 +1217,12 @@ contains
             &' leaves held rows in one half only: left out, their rows in no leaf'
         if( nover > 0 ) write(logfhandle,'(A,I0,A)') '>>> FLEX TREE WARNING: ', nover, &
             &' rows were in two leaves; each stays with the first'
+        do i = 1, self%tree%get_nnodes()
+            directory = self%workdir%to_char()//'/node_'//int2str_pad(i, 6)
+            if( dir_exists(directory) ) call simple_rmdir(directory)
+        enddo
+        write(logfhandle,'(A)') '>>> FLEX TREE removed the node folders; kept the leaves, '//LEAF_TABLE//', '//LEAF_LABELS// &
+            &' and '//TREE_STATE
     end subroutine publish_results
 
     ! Release only strategy-owned state; the caller releases its project and builder.

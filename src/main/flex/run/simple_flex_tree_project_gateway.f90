@@ -10,15 +10,22 @@ private
 public :: prepare_tree_flex, prepare_tree_refine, collect_tree_fit, split_tree_states, write_tree_mask, write_tree_groups, tree_node_rows
 public :: write_tree_record, read_tree_record, tree_value, get_tree_node
 public :: read_flex_coords, write_tree_labels, register_tree_maps, set_tree_job_memory, set_tree_sigma2
-public :: tree_row_halves, write_tree_leaves
+public :: tree_row_halves, write_tree_leaves, set_tree_source, tree_node_source_rows, tree_project_rows
 #include "simple_local_flags.inc"
 
 ! the memory (MB) a node's stage projects ask the queue for per job, 0 = the inherited setting
 integer,      save :: stage_job_memory = 0
 ! the node's committed sigma2 bootstrap (its flex fit's), restamped into its later stage projects; blank = each stage seeds its own
 type(string), save :: stage_sigma2
+! the tree's input project: a row read from it gets its row number as 'pind', which every stage project carries on
+type(string), save :: tree_source
 
 contains
+
+    subroutine set_tree_source( fname )
+        class(string), intent(in) :: fname
+        tree_source = fname
+    end subroutine set_tree_source
 
     subroutine set_tree_job_memory( mb )
         integer, intent(in) :: mb
@@ -40,6 +47,12 @@ contains
         call project%read(node%project_file)
         n = project%os_ptcl3D%get_noris()
         if( project%os_ptcl2D%get_noris() /= n ) THROW_HARD('FLEX tree particle fields differ in size')
+        if( .not. tree_source%is_blank() .and. node%project_file%to_char() == tree_source%to_char() )then
+            do i = 1, n
+                call project%os_ptcl2D%set(i, 'pind', i)
+                call project%os_ptcl3D%set(i, 'pind', i)
+            enddo
+        endif
         allocate(selected(n), source=.false.)
         populations = 0
         do i = 1, n
@@ -58,12 +71,13 @@ contains
         states = pack([(i, i=1,MAXS)], populations > 0)
     end subroutine load_node
 
-    ! Write a new full-row project; never compact rows or mutate the source project.
-    subroutine write_stage_project( project, destination, selected, states, single_state )
-        type(sp_project), intent(inout) :: project
-        type(string),     intent(in)    :: destination
-        logical,          intent(in)    :: selected(:), single_state
-        integer,          intent(in)    :: states(:)
+    ! Write a new stage project, with l_prune only its selected rows; never mutate the source project.
+    subroutine write_stage_project( project, destination, selected, states, single_state, l_prune )
+        type(sp_project),  intent(inout) :: project
+        type(string),      intent(in)    :: destination
+        logical,           intent(in)    :: selected(:), single_state
+        integer,           intent(in)    :: states(:)
+        logical, optional, intent(in)    :: l_prune
         integer :: i, label, j
         do i = 1, size(selected)
             label = 0
@@ -80,9 +94,10 @@ contains
             endif
             call project%os_ptcl3D%set_state(i, label)
             call project%os_ptcl2D%set_state(i, merge(1, 0, selected(i)))
-            call project%os_ptcl3D%set(i, 'pind', i)
-            call project%os_ptcl2D%set(i, 'pind', i)
         enddo
+        if( present(l_prune) )then
+            if( l_prune ) call prune_node_rows(project)
+        endif
         ! New selection/labels invalidate inherited weights and stage artifact registrations.
         call project%os_ptcl3D%clean_entry('updatecnt', 'sampled')
         call project%os_ptcl2D%clean_entry('updatecnt', 'sampled')
@@ -94,6 +109,71 @@ contains
         if( .not. stage_sigma2%is_blank() ) call restamp_node_sigma2(project, destination)
         call project%write(destination, tempfile=.true.)
     end subroutine write_stage_project
+
+    subroutine prune_node_rows( project )
+        use simple_oris, only: oris
+        type(sp_project), intent(inout) :: project
+        integer, allocatable :: stkinds(:), pop(:), newind(:), first(:), fill(:), mic2stk(:), stk2mic(:)
+        type(oris) :: ptcl2D, ptcl3D, stks, mics
+        integer    :: n, nstk, nmic, nkept, i, k, s
+        logical    :: l_mics
+        n    = project%os_ptcl3D%get_noris()
+        nstk = project%os_stk%get_noris()
+        nmic = project%os_mic%get_noris()
+        allocate(stkinds(n), pop(nstk), newind(nstk), first(nstk), fill(nstk), source=0)
+        do i = 1, n
+            if( project%os_ptcl2D%get_state(i) <= 0 ) cycle
+            s = project%os_ptcl2D%get_int(i, 'stkind')
+            if( s < 1 .or. s > nstk ) THROW_HARD('A FLEX tree row has no stack')
+            stkinds(i) = s
+            pop(s)     = pop(s) + 1
+        enddo
+        l_mics = nmic == nstk .and. nstk > 0
+        if( nmic > nstk ) l_mics = count(project%os_mic%get_all('nptcls') > 0.5) == nstk
+        if( l_mics ) call project%get_mic2stk_inds(mic2stk, stk2mic)
+        nkept = 0
+        k     = 0
+        do s = 1, nstk
+            if( pop(s) == 0 ) cycle
+            nkept     = nkept + 1
+            newind(s) = nkept
+            first(s)  = k + 1
+            k         = k + pop(s)
+        enddo
+        call ptcl2D%new(k, is_ptcl=.true.)
+        call ptcl3D%new(k, is_ptcl=.true.)
+        call stks%new(nkept, is_ptcl=.false.)
+        if( l_mics ) call mics%new(nkept, is_ptcl=.false.)
+        fill = first - 1
+        do i = 1, n
+            s = stkinds(i)
+            if( s == 0 ) cycle
+            fill(s) = fill(s) + 1
+            call ptcl2D%transfer_ori(fill(s), project%os_ptcl2D, i)
+            call ptcl3D%transfer_ori(fill(s), project%os_ptcl3D, i)
+            call ptcl2D%set(fill(s), 'stkind', newind(s))
+            call ptcl3D%set(fill(s), 'stkind', newind(s))
+            call ptcl3D%set(fill(s), 'indstk', project%os_ptcl2D%get_int(i, 'indstk'))
+        enddo
+        do s = 1, nstk
+            if( pop(s) == 0 ) cycle
+            call stks%transfer_ori(newind(s), project%os_stk, s)
+            call stks%set(newind(s), 'fromp',  first(s))
+            call stks%set(newind(s), 'top',    first(s) + pop(s) - 1)
+            call stks%set(newind(s), 'nptcls', pop(s))
+            if( .not. l_mics ) cycle
+            call mics%transfer_ori(newind(s), project%os_mic, stk2mic(s))
+            call mics%set(newind(s), 'nptcls', pop(s))
+        enddo
+        project%os_ptcl2D = ptcl2D
+        project%os_ptcl3D = ptcl3D
+        project%os_stk    = stks
+        if( l_mics ) project%os_mic = mics
+        call ptcl2D%kill
+        call ptcl3D%kill
+        call stks%kill
+        call mics%kill
+    end subroutine prune_node_rows
 
     ! The node's sigma2 bootstrap committed into the stage's directory under the stage project's layout digest: the particles
     ! and stacks are the node's, only the lineage (the project name) differs. On any failure the stage seeds its own, as before.
@@ -150,8 +230,8 @@ contains
         allocate(project)
         call load_node(node, project, selected, states)
         counts = 0
-        do i = 1, size(selected)
-            if( selected(i) ) counts(flex_pca_half_of(i)) = counts(flex_pca_half_of(i)) + 1
+        do i = 1, count(selected)
+            counts(flex_pca_half_of(i)) = counts(flex_pca_half_of(i)) + 1
         enddo
         ready = counts(FLEX_FIT_A) >= 100 .and. counts(FLEX_FIT_B) >= 100
         if( .not. ready )then
@@ -166,9 +246,9 @@ contains
         if( .not. file_exists(mean) ) THROW_HARD('FLEX tree node mean volume is missing')
         mean = simple_abspath(mean)
         if( .not. present(l_write) )then
-            call write_stage_project(project, destination, selected, states, .true.)
+            call write_stage_project(project, destination, selected, states, .true., l_prune=.true.)
         else if( l_write )then
-            call write_stage_project(project, destination, selected, states, .true.)
+            call write_stage_project(project, destination, selected, states, .true., l_prune=.true.)
         endif
         call project%kill
     end subroutine prepare_tree_flex
@@ -284,6 +364,35 @@ contains
         call load_node(node, project, rows, states)
         call project%kill
     end function tree_node_rows
+
+    function tree_node_source_rows( node, nsrc ) result( rows )
+        type(flex_tree_node), intent(in) :: node
+        integer,              intent(in) :: nsrc
+        logical,          allocatable :: rows(:), selected(:)
+        type(sp_project), allocatable :: project
+        integer,          allocatable :: states(:)
+        integer :: i, p
+        allocate(project)
+        call load_node(node, project, selected, states)
+        allocate(rows(nsrc), source=.false.)
+        do i = 1, size(selected)
+            if( .not. selected(i) ) cycle
+            p = project%os_ptcl3D%get_int(i, 'pind')
+            if( p < 1 .or. p > nsrc ) THROW_HARD('A FLEX tree row has no row in the input project')
+            rows(p) = .true.
+        enddo
+        call project%kill
+    end function tree_node_source_rows
+
+    function tree_project_rows( project_file ) result( rows )
+        type(string), intent(in) :: project_file
+        logical,          allocatable :: rows(:)
+        type(sp_project), allocatable :: project
+        allocate(project)
+        call project%read_segment('ptcl3D', project_file)
+        allocate(rows(project%os_ptcl3D%get_noris()), source=.true.)
+        call project%kill
+    end function tree_project_rows
 
     subroutine write_tree_groups( fit_dir, fit_project, destination, ngroups )
         use simple_defs,          only: PI

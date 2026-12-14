@@ -55,9 +55,10 @@ The root node holds all selected particles.
 ## The root
 
 The root has no parent to take a mask from, so its fit is done in three moves: a fit of the whole
-molecule; ten groups along that fit's leading direction of variation, formed so that every group
-holds all views, reconstructed, with the mask placed where those group maps differ; then the fit
-repeated inside that mask. From step 3 on the root behaves like any other node.
+molecule, which gives coordinates only (no state maps); ten groups along that fit's leading
+direction of variation, formed so that every group holds all views, reconstructed, with the mask
+placed where those group maps differ; then the fit repeated inside that mask. From step 3 on the
+root behaves like any other node.
 
 ## When a node stops
 
@@ -94,6 +95,10 @@ The tree runs in one of two forms:
 A node's refinement stages reuse its fit's noise estimate instead of each computing its own, and
 a child's fit makes its state maps at box 64, the box of the pass that uses them.
 
+A node's stage projects hold only its own particles, so what a node writes scales with its size
+rather than with the whole input project. Each particle keeps its row number in the input project,
+which maps the leaves back onto it.
+
 ## Output
 
 A run leaves:
@@ -107,8 +112,11 @@ A run leaves:
   the same everywhere. A leaf with particles in one half only cannot have a map and is left out
   (its particles are in no leaf); more than 99 leaves are reconstructed in batches (`leaves2`, ...);
 - the tree record `flex_tree/tree_state.txt`: every node, its parent, its decision and the
-  reason for it;
-- a folder per node that was run, `flex_tree/node_NNNNNN/`, with that node's stages.
+  reason for it.
+
+Each node runs in its own folder, `flex_tree/node_NNNNNN/`, which holds its stages. These folders
+are removed once the leaves are delivered; a run that stops before then keeps them and resumes
+from them.
 
 ## Fixed values
 
