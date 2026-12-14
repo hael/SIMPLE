@@ -18,9 +18,7 @@ private
 public :: quad_form, spd_solve_dp, spd_inv_dp
 public :: probe_solve_plain, probe_solve_mix
 public :: mcfa_init, mcfa_condition, mcfa_mstep
-public :: map_sampling_precision
-
-real(dp), parameter :: COV_PINV_RCOND = 1.0d-6
+public :: posterior_precision
 
 contains
 
@@ -341,33 +339,17 @@ contains
         end associate
     end subroutine mcfa_mstep
 
-    !> Sampling precision of the MAP latent estimate, Q = A*Gtil^+*A with A = Gtil + diag(prior). This is
-    !! the precision of the ESTIMATOR z_hat, not the posterior precision A, so distances measured with it
-    !! reflect how well each component was actually determined for the particle.
-    subroutine map_sampling_precision( Gtil, prior, n, Qout )
+    !> Posterior precision of the MAP latent, A = Gtil + diag(prior); the noise calibration and the
+    !! deconvolution recover the data precision as A - diag(prior)
+    pure subroutine posterior_precision( Gtil, prior, n, Aout )
         integer,  intent(in)  :: n
         real(dp), intent(in)  :: Gtil(n,n), prior(n)
-        real(dp), intent(out) :: Qout(n,n)
-        real(dp) :: Amat(n,n), Gpinv(n,n), Vmat(n,n), Awork(n,n), ev(n), thresh
-        integer  :: ii, jj, kk, nrot
-        Amat = Gtil
+        real(dp), intent(out) :: Aout(n,n)
+        integer :: ii
+        Aout = Gtil
         do ii = 1, n
-            Amat(ii,ii) = Amat(ii,ii) + prior(ii)
+            Aout(ii,ii) = Aout(ii,ii) + prior(ii)
         end do
-        Awork = Gtil
-        call jacobi(Awork, n, n, ev, Vmat, nrot) ! symmetric eigendecomposition (LAPACK dsyev)
-        thresh = COV_PINV_RCOND * maxval(abs(ev))
-        Gpinv  = 0.d0
-        do kk = 1, n
-            if( abs(ev(kk)) <= thresh ) cycle ! drop the null space, as pinv does
-            do jj = 1, n
-                do ii = 1, n
-                    Gpinv(ii,jj) = Gpinv(ii,jj) + Vmat(ii,kk)*Vmat(jj,kk)/ev(kk)
-                end do
-            end do
-        end do
-        Qout = matmul(Amat, matmul(Gpinv, Amat))
-        Qout = 0.5d0*(Qout + transpose(Qout)) ! symmetrise away round-off
-    end subroutine map_sampling_precision
+    end subroutine posterior_precision
 
 end module simple_flex_pca_posterior

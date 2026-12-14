@@ -13,7 +13,7 @@ use simple_ori,                           only: ori
 use simple_flex_pca_rounds,               only: flex_pca_rounds
 use simple_flex_pca_stages,               only: flex_stage_request, PCA_STAGE_EMBED
 use simple_flex_pca_artifacts,            only: FLEX_PCA_PART_MAGIC
-use simple_flex_pca_posterior,            only: quad_form, spd_solve_dp, map_sampling_precision
+use simple_flex_pca_posterior,            only: quad_form, spd_solve_dp, posterior_precision
 use simple_flex_pca_basis,                only: cov_herm_inner
 use simple_stat,                          only: pearsn_serial_8
 use simple_flex_pca_fit_types,            only: cleanup_plane
@@ -246,7 +246,7 @@ contains
                     latent%resid_energy(row) = best_res
                     aa = latent%contrast(row)*latent%contrast(row)
                     Gtilth(:,:,ithr) = (aa/sig2)*Gth(:,:,ithr)
-                    call map_sampling_precision(Gtilth(:,:,ithr), prior, model%ncomp, latent%precision(:,:,row))
+                    call posterior_precision(Gtilth(:,:,ithr), prior, model%ncomp, latent%precision(:,:,row))
                     if( l_cache_stats )then
                         ! cache the sufficient statistics so the master's re-solve can run in closed
                         ! form with no second pass over the images. Cached whenever stats FLOW
@@ -376,7 +376,7 @@ contains
                             call spd_solve_dp(Ath(:,:,ithr), zth(:,ithr), model%ncomp)
                             latent%z(row,:) = zth(:,ithr)
                             Gtilth(:,:,ithr) = (aa/sig2)*Gpart(:,:,i)
-                            call map_sampling_precision(Gtilth(:,:,ithr), prior, model%ncomp, latent%precision(:,:,row))
+                            call posterior_precision(Gtilth(:,:,ithr), prior, model%ncomp, latent%precision(:,:,row))
                         end do
                         !$omp end parallel do
                         deallocate(prows, Gpart, bpart, cpart)
@@ -394,7 +394,7 @@ contains
                         call spd_solve_dp(Ath(:,:,ithr), zth(:,ithr), model%ncomp)
                         latent%z(row,:) = zth(:,ithr)
                         Gtilth(:,:,ithr) = (aa/sig2)*Gcache(:,:,row)
-                        call map_sampling_precision(Gtilth(:,:,ithr), prior, model%ncomp, latent%precision(:,:,row))
+                        call posterior_precision(Gtilth(:,:,ithr), prior, model%ncomp, latent%precision(:,:,row))
                     end do
                     !$omp end parallel do
                 endif
