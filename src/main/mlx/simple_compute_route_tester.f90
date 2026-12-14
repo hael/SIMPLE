@@ -28,6 +28,7 @@ contains
             ! as the polar calculator's device asks: its dense rows are custom kernels
             call r%look(gpu%is_usable(), gpu%has_kernels(), .true., gpu%why_not())
             call assert_true(r%on_gpu() .eqv. (gpu%is_usable() .and. gpu%has_kernels()), 'the route follows the look at this node')
+            call check_kernel_cache(gpu)
             call gpu%kill
         endif
         write(*,'(A)') 'this node: '//r%describe()
@@ -37,6 +38,47 @@ contains
         endif
         call r%kill
     end subroutine test_gpu_node
+
+    !> The look's kernel cache line in this process: none on a backend without a cache; on CUDA the directory MLX's
+    !! variable names, else <installation>/mlx_kernels (the environment's SIMPLE_PATH when absolute, else the one
+    !! compiled in) as a directory, else none with a reason
+    subroutine check_kernel_cache( gpu )
+        use simple_defs,       only: SIMPLE_PATH
+        use simple_defs_fname, only: NIL
+        use simple_string,     only: string
+        use simple_syslib,     only: simple_getenv, dir_exists
+        type(gpu_device), intent(in) :: gpu
+        type(string),     allocatable :: labels(:), values(:)
+        character(len=:), allocatable :: backend, cache, expected
+        type(string) :: named, root
+        integer      :: i, st
+        call gpu%describe(labels, values)
+        backend = ''
+        cache   = ''
+        do i = 1, size(labels)
+            if( labels(i)%to_char() == 'backend'      ) backend = values(i)%to_char()
+            if( labels(i)%to_char() == 'kernel cache' ) cache   = values(i)%to_char()
+        end do
+        call assert_char(cache, gpu%kernel_cache_line(), 'a part logs the kernel cache as the description has it')
+        if( backend /= 'CUDA' )then
+            call assert_true(len(cache) == 0, 'no kernel cache is described on a backend without one')
+            return
+        endif
+        write(*,'(A)') 'kernel cache: '//cache
+        named = simple_getenv('MLX_PTX_CACHE_DIR', st, silent=.true.)
+        if( st == 0 .and. named%to_char() /= NIL )then
+            call assert_char(named%to_char(), cache, 'the directory MLX''s variable names is the one in effect')
+            return
+        endif
+        root = simple_getenv('SIMPLE_PATH', st, silent=.true.)
+        if( st /= 0 .or. index(root%to_char(), '/') /= 1 ) root = SIMPLE_PATH
+        expected = root%to_char()//'/mlx_kernels'
+        if( cache == expected )then
+            call assert_true(dir_exists(expected), 'the kernel cache named under the installation is there')
+        else
+            call assert_true(index(cache, 'none: ') == 1 .and. len(cache) > 6, 'a look without a kernel cache says why: '//cache)
+        endif
+    end subroutine check_kernel_cache
 
     !> the key (no, yes, auto) by the build (with or without MLX) by the node (usable or not, with or without
     !! custom kernels): the route, whether it waits for a look, whether the owner stops, and what it says

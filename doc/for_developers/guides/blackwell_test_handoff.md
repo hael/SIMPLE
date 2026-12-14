@@ -4,10 +4,10 @@ Use the same SIMPLE source (including any handoff patch) and mlx-fortran revisio
 
 ## Metal and CUDA
 
-Start at the repository root with a Release build configured with `USE_MLX=ON` and `BUILD_TESTS=ON`. Use the GPU allocation and the site's CUDA/cuDNN environment on Blackwell. For an existing configured `build/`, rebuild and install the handoff sources on each machine.
+Start at the repository root with a Release build configured with `USE_MLX=ON` and `BUILD_TESTS=ON`. Use the GPU allocation and the site's CUDA/cuDNN environment on Blackwell. For an existing configured `build/`, configure again, then rebuild and install the handoff sources on each machine. The configure moves the build's clone of mlx-fortran to the head of its main; a build alone keeps the clone it has, and SIMPLE sources that need a newer mlx-fortran then fail to compile (the kernel cache needs `4a9bd99` or later, and its first configure rebuilds the build's own MLX once, minutes). Leave `MLXC_ROOT` unset, or let it name an MLX built by the current recipe: an older MLX keeps no kernels on disk and the runner's `kernel-cache-empty` step fails.
 
 ```bash
-cmake --build build --parallel 8 && cmake --install build
+cmake -S . -B build && cmake --build build --parallel 8 && cmake --install build
 ```
 
 On the M2 run
@@ -22,7 +22,7 @@ On Blackwell run
 bash scripts/run_mlx_qualification.sh cuda build
 ```
 
-The runner checks that the binary offers `suite=continuous_view`, verifies the selected backend and custom-kernel support, and runs the full `test=gpu_route mlx=yes` suite. That exercises the dense rows and joint screen, reprojection, continuous-view derivatives and committed poses, and the PCG phantom. A constrained reference-bank fixture exercises the refusal for each key. A second phantom must select the GPU with `mlx=auto`. The last test compares the production polar fill with its host control.
+The runner checks that the binary offers `suite=continuous_view`, verifies the selected backend and custom-kernel support, and runs the full `test=gpu_route mlx=yes` suite. That exercises the dense rows and joint screen, reprojection, continuous-view derivatives and committed poses, and the PCG phantom. A constrained reference-bank fixture exercises the refusal for each key. A second phantom must select the GPU with `mlx=auto`. The last test compares the production polar fill with its host control. On CUDA the runner then checks the cache of compiled kernels (steps `kernel-cache-*`): the full suite on an empty scratch cache named by `MLX_PTX_CACHE_DIR` and again on the cache it left, which must give the same counts and write nothing, and the directory the look names for a scratch `SIMPLE_PATH`, for an unset or relative one (the build's own `mlx_kernels`) and for one whose `mlx_kernels` is a file (`none`, with the reason). On Metal it checks that no kernel cache is described.
 
 Compare `info/output.log` for the SIMPLE and mlx-fortran revisions, MLX and mlx-c versions, and GPU model and memory. In `gpu-required/output.log` retain the largest differences for cost, gradient and matrix (each at most `1e-4`), committed angles, shifts and score (at most `0.05°`, `0.01` pixels and `1e-3`), and the largest PCG relative map L2 difference (strictly below `6e-6`). These limits apply on both backends. The suite also checks the state and half assignments exposed by its fixtures. A failed check identifies the command and log to inspect.
 
@@ -93,3 +93,9 @@ Within each pair the runs went one after the other on an otherwise idle machine,
 bgal ran 35 dense iterations and strep 41. The BENCH records report the expected routes in every iteration: CPU under `mlx=no`; under `mlx=yes`, GPU for reprojection, PCG and the dense table, and CPU for passes without a GPU route. The maps agree. On the card the table fill takes 35 to 44 % less time and the final reconstruction 30 to 74 % less.
 
 The GPU route still loses overall because of start-up, which every iteration repeats in a new worker process. In a dense iteration each part spends about 1.8 s looking at the GPU and about 8.5 s in `load_refs`, which compiles and runs each kernel once: 10.3 s together on both sets. In a `prob_neigh` iteration with the GPU on, it spends about 3.2 s. MLX's CUDA backend compiles custom kernels with NVRTC and passes `use_disk_cache=false` for them (`mlx/backend/cuda/custom_kernel.cpp`), so nothing is reused across processes. The run's PTX cache directory stayed empty. Metal compiles the same kernels in well under a second. Removing the compile, by caching kernels on disk or shipping precompiled ones, is untested. Persistent workers would remove both start-up costs.
+
+### The kernel cache (2026-12-14)
+
+The pairs above predate the kernel cache. SIMPLE now names a directory for MLX's compiled kernels, `<SIMPLE_PATH>/mlx_kernels` (`doc/policies/mlx_backend_policy.md`, section 3; mlx-fortran `4a9bd99` or later), so the compile is paid once a kernel instead of in every part and iteration. On a second Blackwell host (the same card and driver; strep with that host's 6,746-particle selection, so its numbers do not compare with the table above) a dense part's start-up fell from 10.4 s to 0.7 s and the `mlx=yes` run from 913 and 934 s to 573 s, against 819 s for `mlx=no` ([report](../../implementation_notes/planned/mlx_kernel_disk_cache_report.md)). One seed and one host.
+
+To repeat a pair with the cache: configure, build and install as above, pass `bash scripts/run_mlx_qualification.sh cuda build` (its `kernel-cache-*` steps), then run the `mlx=yes` control twice, the first after emptying `<SIMPLE_PATH>/mlx_kernels` and the second on what the first left. Record beside the pair: the whole run, the dense iterations' master wall, the parts' `GPU start-up, device (s)` and `GPU start-up, look at the GPU (s)`, the final FSC, the `kernel cache` line of `simple_exec prg=info_machine` and the number of files in the directory after each run. The second run should write none, and its dense parts' device step should be well under a second. Compare iterations within a stage (the same refine mode, number of references and `kto`): the runs do not spend the same number of iterations in each stage.

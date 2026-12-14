@@ -54,11 +54,12 @@ contains
         class(pftc_device),      allocatable :: device
         class(pftc_view_device), allocatable :: view_device
         type(gpu_device) :: gpu
-        character(len=:), allocatable :: message
+        character(len=:), allocatable :: message, kernel_cache
         integer(timer_int_kind) :: t_look
         integer                 :: status
         call traffic%new
         call route%new(trim(params%mlx), gpu_route_built())
+        kernel_cache = ''
         if( form == GPU_FORM_NONE )then
             if( route%needs_look() ) call route%no_gpu_form('this pass')
             return
@@ -70,6 +71,7 @@ contains
             ! the dense rows and the view cost on the device are custom kernels
             call route%look(gpu%is_usable(), gpu%has_kernels(), .true., gpu%why_not())
             call traffic%add_startup(GPU_START_LOOK, real(toc(t_look), dp))
+            kernel_cache = gpu%kernel_cache_line()
             if( route%on_gpu() )then
                 ! the parts of a run on one machine share its GPU
                 call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), params%nparts)
@@ -86,7 +88,11 @@ contains
         endif
         if( route%refused() ) THROW_HARD(route%why())
         write(logfhandle,'(A)') '>>> COMPUTE ROUTE    '//route%describe()
-        if( route%on_gpu() ) write(logfhandle,'(A)') '>>> GPU BUDGET       '//budget%describe()
+        if( route%on_gpu() )then
+            write(logfhandle,'(A)') '>>> GPU BUDGET       '//budget%describe()
+            ! where the backend compiles kernels in every process: the directory that keeps them, or why none does
+            if( len(kernel_cache) > 0 ) write(logfhandle,'(A)') '>>> GPU KERNEL CACHE '//kernel_cache
+        endif
     end subroutine prep_pftc_device
 
     !> The sigma2 state of a pass that needs it (Euclidean scoring, or the CC residual update of

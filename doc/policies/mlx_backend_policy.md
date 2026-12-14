@@ -93,10 +93,36 @@ After the load nothing changes the route: a later failure stops the part. Under 
 may run different routes. The load's trial compiles and runs every kernel of both engines, the one that makes the
 copies included, and its one-tile check counts one pair of one copy made on the whole band beside its particle.
 
-SIMPLE sets no environment variable for MLX, in a job script or in the process. The device's engines sum over the
+SIMPLE sets no environment variable for MLX, in a job script or in the process; the look names the kernel cache's
+directory through the library. The device's engines sum over the
 band with kernels of their own and use none of the library's matrix products, which on a GPU with matrix units
 are not full float32 unless the environment says so. `info_machine` reports whether the library's products are
 full float32; it refuses nothing for it.
+
+**The kernel cache (CUDA).** On CUDA every process compiles the source of each kernel it evaluates, a second or
+more a kernel, unless MLX is given a directory to keep the compiled kernels in. The look gives it one, as its
+first call of the library (`mlx_set_kernel_cache_dir`; the library takes a directory only before its first other
+call in a process): `<SIMPLE_PATH>/mlx_kernels`, where `<SIMPLE_PATH>` is the environment's `SIMPLE_PATH` when it
+is an absolute path and the installation compiled in otherwise (the build folder of a default build), so every
+node that can start the program reaches it. The rules:
+
+- The library makes the directory for the user alone (mode 0700) and takes it only as that user's own: a link, a
+  path that is not a directory, another user's directory and one its group or others can write are refused. An
+  entry is code the GPU runs.
+- A directory `MLX_PTX_CACHE_DIR` names in the environment is the user's and is kept: it moves the cache (a node's
+  local disk, a directory of one's own beside a shared installation). There is no key and no SIMPLE variable, and
+  no switch that turns the cache off.
+- A cache never stops a run, under `mlx=yes` and `mlx=auto` alike: without a directory the process compiles as it
+  did before the cache and goes on. `info_machine` reads `kernel cache: <directory>`, or `kernel cache: none:` with
+  the library's reason, and a part on the GPU route logs the same (section 5); the line is absent on Metal and in
+  a CPU-only MLX, which keep no cache.
+- On an installation several users run, the first user on a GPU owns the directory and has the cache; the others
+  run without one unless they name their own with MLX's variable.
+- Results are the same bytes with an empty and a filled cache. An entry that fails the library's check is
+  removed and compiled again. A clean build removes the directory with the build folder; nothing evicts entries.
+- A process that looks more than once names the directory at its first look; a later look reads the directory in
+  effect. Where the first look had none, a later one says that and not the reason, which it cannot ask for again
+  (`info_machine` looks once and has it).
 
 ## 4. The seam
 
@@ -161,13 +187,15 @@ other afresh, so chunks cut greedily to the bytes, each of another pair count, h
 threads): the screen's submits 335 s to 174 s a part and stage 5 344 s to 196 s, the run's records unchanged.
 
 A part logs `>>> COMPUTE ROUTE <route and reason>` and, on the GPU route, `>>> GPU BUDGET <share, tile, resident,
-cache cap>`. Its BENCH record (`BENCH/REFINE3D_BENCH_PART<n>.txt`) holds the route, the budget, the tile and the
+cache cap>` and, on CUDA, `>>> GPU KERNEL CACHE <directory>` (`none:` and the reason where no directory is in
+effect). Its BENCH record (`BENCH/REFINE3D_BENCH_PART<n>.txt`) holds the route, the budget, the tile and the
 resident bytes, the library calls (zero on the CPU route), the GPU's start-up (the look, the device, the
 references), the bytes sent (reference terms, particle terms, candidate pairs, variates) and fetched (dense results,
 joint screen results), MLX's peak and active memory, and the fill's route, tiles and the device calls' seconds (rows'
 submits and collects, joint in-plane screen's submits and collects) with the seconds of the device lanes that ran
 beside the team's searches (`fill device lane beside searches (s)`). The particles' transforms and shared rows
-count as particle terms, the maps' phases as reference terms.
+count as particle terms, the maps' phases as reference terms. The kernel cache adds no line to the record:
+the start-up's look and device seconds show a filled cache, and `info_machine` the directory.
 
 ## 6. Tests and where they run
 
@@ -177,6 +205,7 @@ count as particle terms, the maps' phases as reference terms.
 | `mlx_seam` check; the checker of handle lifetimes | fast gate (the checker in builds with MLX) | section 4's rules |
 | `test=gpu_route mlx=auto` or `mlx=yes` | CTest platform entry `mlx`, registered only with `USE_MLX=ON` | route selection, traffic, dense rows, joint in-plane screen, projector, continuous view, PCG reconstruction and node capability |
 | `test=lib_polar_matching` | nightly library entry, every build | the stand-in's matrix (one, two, four states; capacities 1, 7, a half; one thread and a team) with the rows and the joint in-plane screen through the port, byte for byte; with a usable GPU the tile fill on it: repeatable, the same at one thread and a team, within the changed-draw rule and the width bound of the CPU fill |
+| `scripts/run_mlx_qualification.sh cuda`, steps `kernel-cache-*` | by hand, CUDA | `test=gpu_route mlx=yes` on an empty cache named by MLX's variable and again on the cache it left: entries written, the same counts, nothing written by the second; the look's directory under the environment's `SIMPLE_PATH`, under the installation compiled in when it is unset or relative, and `none` with the reason where `mlx_kernels` is a file |
 | `test=polar_matching_bench suite=mlx` | by hand | the dense and joint in-plane screen acceptance at the benchmark's sizes (1,000 and 2,500 directions, one, two and four states) |
 | `solve3D mlx=yes` on the real-data sets | by hand | every dense record on the GPU route, the memory rule in every record, the final resolution inside the CPU route's range (streptavidin's outcome is bimodal on both routes: a ten-seed range does not judge a rounding change) |
 
@@ -207,6 +236,33 @@ part and dense iteration and held 9.4 and 6.7 GB a part. The GPU's start-up in e
 its CPU profile; the fourth run's four final runs end inside the CPU route's range (bgal 3.89 and 4.03 Å, strep
 3.12 Å twice).
 
+On CUDA (RTX PRO 5000 Blackwell 48 GB, CUDA 13.0, MLX 0.32.4; 2 Xeon Gold 6258R), strep with `nsample=5000`,
+seed 1, 3 parts of 10 threads, medians of one run a column, 2026-12-14 (the tables are in
+`mlx_kernel_disk_cache_report.md`). The kernel cache of section 3 is what the last two columns add:
+
+| | CPU route | GPU route, no cache (two runs) | GPU route, cache emptied before the run | GPU route, cache filled |
+| --- | --- | --- | --- | --- |
+| run's wall, s | 818.7 | 912.7, 934.0 | 599.2 | 572.6 |
+| iterations (dense) | 100 (43) | 88 (31), 90 (31) | 91 (31) | 89 (31) |
+| dense iteration, 1,000 directions, the stage at `kto` 17 (15 iterations in every run), s | 6.97 | 15.56, 15.87 | 5.98 | 5.98 |
+| dense iteration, 2,500 directions, the stage at `kto` 35 (one iteration in every run), s | 28.93 | 28.44, 28.46 | 19.14 | 19.41 |
+| a part's table fill in those two stages, s | 4.34, 22.47 | 2.68 and 2.79, 12.12 and 12.38 | 2.82, 12.93 | 2.80, 12.63 |
+| a dense part's device step, s (range) | | 8.54 and 8.68 (8.23 to 9.27) | 0.27 (0.25 to 9.27) | 0.26 (0.25 to 0.30) |
+| a part's look, s | | 1.80, 1.82 | 0.37 | 0.37 |
+| late neighbourhood iteration (`kto` 42 to 44, with the continuous view pass), s | 6.56 | 8.88, 8.99 | 6.13 | 6.10 |
+| its view pass in a part, s | 0.93 | 0.18, 0.16 | 0.19 | 0.21 |
+| FSC 0.143, Å | 2.74 | 2.86, 2.86 | 2.92 | 2.92 |
+
+Without the cache every part compiled its device's kernels in every iteration: a dense part's start-up (look,
+device, references) was 10.4 s and the GPU route lost to the CPU route. With it the start-up is 0.7 s, a dense
+iteration is 14 % shorter than the CPU route's at 1,000 directions and a third shorter at 2,500, and a late
+neighbourhood iteration 7 % shorter (its fill runs on the threads on both routes; the view pass is the
+device's). A run on an empty cache compiles each kernel once (nine entries, 2.8 MB). Iterations are compared
+within a stage, at one `kto`: a median over all iterations of one mode and number of directions mixes stages of
+different cost. The runs do not repeat iteration for iteration (88 to 91 iterations at one seed), and the CPU run
+made 43 dense iterations against 31 (17 against 4 in the stage at `kto` 15): the walls compare the routes only
+roughly. One run a column: no spread, and the resolutions judge nothing (section 9).
+
 ## 8. Known limits
 
 - A part fills its particles in batches, and a batch is one tile a half on both sets measured: only the second
@@ -221,7 +277,13 @@ its CPU profile; the fourth run's four final runs end inside the CPU route's ran
   it is never filled there.
 - The load counts the joint in-plane screen at its least size (one pair of one copy); a pair whose copies alone exceed the budget's
   tile would stop the part after the route is taken.
-- A part is a new process each iteration: every iteration pays the GPU's start-up (0.1 s a part on the M5).
+- A part is a new process each iteration: every iteration pays the GPU's start-up (0.1 s a part on the M5; on
+  the Blackwell card 0.7 s a dense part with a filled kernel cache and 10.4 s without a directory).
+- The kernel cache is one user's. On an installation several users run, the first on a GPU owns `mlx_kernels`
+  and the others compile in every process until they name a directory of their own with `MLX_PTX_CACHE_DIR`.
+  Nothing evicts an entry and there is no size limit (nine kernels, 2.8 MB, after the tests and a strep run).
+- A process that looks at the GPU twice (a shared-memory run: the reprojection model, then the matcher) learns
+  the reason for a missing directory at its first look only; the part's line then names `info_machine`.
 - Inside the fill's region the device lane's loops that use a thread's work (the seeds, the candidate pools, the
   shift phases, and the stand-in's screen) carry `if(omp_get_level() == 0)`: they stay on the primary thread
   whatever nesting OpenMP allows. A second team there would take the thread slots of the searches and change the
@@ -233,8 +295,11 @@ its CPU profile; the fourth run's four final runs end inside the CPU route's ran
 - On CUDA the synthetic suites alone have run: the [qualification guide](../for_developers/guides/blackwell_test_handoff.md)
   records the pass of `test=gpu_route mlx=yes` (the dense rows, the joint in-plane screen, reprojection, the view
   cost's kernel of section 10 and the PCG phantom, also under `mlx=auto`) on the RTX PRO 5000 Blackwell and on
-  Metal. Real-data performance and quality on CUDA, and loading the same binary on a node without a driver, are
-  not validated.
+  Metal. Real data on CUDA is section 7's strep runs alone: one seed, one or two runs a configuration, no CPU
+  profile of ten seeds on that host. Their final resolutions (2.86 and 2.92 Å on the GPU route with three parts,
+  2.74 Å on the CPU route and on the GPU route with one part on the card at a time) are reported, not judged.
+  Quality on CUDA, bgal, `mlx=auto` on real data, the kernel cache on an installation two users share and
+  loading the same binary on a node without a driver are not validated.
 - The build without MLX on x86 Linux is checked by the maintainer's session before a commit.
 - The searches in the cells on the device (the plan's held Phase 6).
 

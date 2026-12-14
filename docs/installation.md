@@ -236,6 +236,17 @@ The route is chosen at run time by `refine3D` and `solve3D`'s key `mlx`:
 | `yes` | the GPU route for the dense probability table of `refine=prob` (its rows and its joint in-plane screen); a part that cannot use the GPU stops with the reason; refused in a build without MLX |
 | `auto` | the GPU route where the part's node has a usable GPU with custom kernels, the CPU route otherwise, and says which in its log |
 
+On an NVIDIA card every process compiles the GPU route's kernels before it uses
+them, a second or more a kernel. SIMPLE keeps the compiled kernels in `mlx_kernels`
+under the installation (`SIMPLE_PATH`; the build folder of a default build), so a
+later process loads them instead. The directory is made at the first run on a GPU,
+for the user who runs it; `info_machine` shows it as `kernel cache`, or `none` with
+the reason. It is used only by the user who owns it and only while no other user
+can write to it: on an installation that several users share, or one you cannot
+write to, set `MLX_PTX_CACHE_DIR` to a directory of your own to have a cache. The
+same variable moves the cache, for example to a node's local disk. Deleting the
+directory is safe: the next run fills it again. Apple silicon keeps no such cache.
+
 The GPU route has been measured on Apple silicon only; it is not validated on
 NVIDIA cards, where `mlx=auto` is not recommended yet. To build without it, pass
 `--exclude-mlx` to the build helpers or `-DUSE_MLX=OFF` to CMake: nothing of the

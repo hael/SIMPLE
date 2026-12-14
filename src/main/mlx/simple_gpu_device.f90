@@ -1,7 +1,8 @@
 !@descr: the node's GPU: what it is, whether this process can use it, and its description for a log
 ! The one module outside a class's device folder and its factory that names mlx-fortran (under USE_MLX): the look
 ! at the node happens before any device exists. Host code imports this module, never mlxf. The usability check
-! is mlx-fortran's gpu_usable: four checked calls, none of which can stop the process.
+! is mlx-fortran's gpu_usable: four checked calls, none of which can stop the process. The look also names the
+! directory of the library's cache of compiled kernels, which the library takes before its first other call.
 module simple_gpu_device
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_string,                 only: string
@@ -10,7 +11,8 @@ use, intrinsic :: iso_fortran_env, only: real32
 use mlxf,                          only: mlx_array, mlx_to, mlx_last_error, mlx_metal_is_available, mlx_cuda_is_available, &
     &mlx_device_count, mlx_set_default_device, mlx_default_device, mlx_device_info_string, &
     &mlx_device_info_size, mlx_from_checked, mlx_custom_kernel, mlx_custom_kernel_spec, matmul, &
-    &MLX_DEVICES, mlxf_build_description, mlxf_runtime_description
+    &MLX_DEVICES, mlxf_build_description, mlxf_runtime_description, mlx_set_kernel_cache_dir, &
+    &mlx_kernel_cache_dir, mlx_last_error_class, MLX_ERROR_CLASSES
 #endif
 implicit none
 
@@ -24,6 +26,7 @@ type :: gpu_device
     character(len=:), allocatable :: name, architecture
     character(len=:), allocatable :: library, runtime            ! mlx-fortran's build and MLX's runtime, for the log
     character(len=:), allocatable :: why                         ! what the probe found missing, empty when nothing
+    character(len=:), allocatable :: kernel_cache                ! the kernel cache's directory, 'none: ' and why, or empty (no cache)
     integer(int64)                :: memory_size       = -1
     integer(int64)                :: max_buffer_length = -1
     integer(int64)                :: max_working_set   = -1
@@ -39,6 +42,7 @@ type :: gpu_device
     procedure          :: is_usable
     procedure          :: has_kernels
     procedure          :: why_not
+    procedure          :: kernel_cache_line
     procedure          :: memory_bytes
     procedure          :: largest_buffer_bytes
     procedure          :: library_calls
@@ -61,7 +65,7 @@ contains
         use simple_string_utils, only: int2str, bytes2str
         class(gpu_device),         intent(in)  :: self
         type(string), allocatable, intent(out) :: labels(:), values(:)
-        integer, parameter :: NMAX = 12
+        integer, parameter :: NMAX = 13
         type(string) :: lab(NMAX), val(NMAX)
         integer      :: n, i
         n = 0
@@ -98,6 +102,7 @@ contains
                     call add('matrix products', 'reduced precision (the device''s engines sum on their own)')
                 endif
             endif
+            if( len(self%kernel_cache) > 0 ) call add('kernel cache', self%kernel_cache)
         endif
         allocate(labels(n), values(n))
         do i = 1, n
@@ -146,6 +151,15 @@ contains
         if( allocated(self%why) ) why = self%why
     end function why_not
 
+    !> the kernel cache for a log: its directory, 'none: ' and why no directory is in effect, or empty on a
+    !! backend that keeps none
+    function kernel_cache_line( self ) result( line )
+        class(gpu_device), intent(in) :: self
+        character(len=:), allocatable :: line
+        line = ''
+        if( allocated(self%kernel_cache) ) line = self%kernel_cache
+    end function kernel_cache_line
+
     !> the memory a process may plan with on the device: the recommended working set where the device reports
     !! one (unified memory), its memory otherwise; -1 when neither is known
     integer(int64) function memory_bytes( self )
@@ -176,6 +190,7 @@ contains
         if( allocated(self%library)      ) deallocate(self%library)
         if( allocated(self%runtime)      ) deallocate(self%runtime)
         if( allocated(self%why)          ) deallocate(self%why)
+        if( allocated(self%kernel_cache) ) deallocate(self%kernel_cache)
         self%memory_size       = -1
         self%max_buffer_length = -1
         self%max_working_set   = -1
@@ -204,6 +219,8 @@ contains
 #ifdef USE_MLX
         integer :: gpu
         gpu = MLX_DEVICES%gpu
+        ! before any other call: the library takes the directory only while it is unused in the process
+        self%kernel_cache = kernel_cache_named()
         self%library = mlxf_build_description()
         self%runtime = mlxf_runtime_description()
         if( mlx_metal_is_available() )then
@@ -234,11 +251,38 @@ contains
         self%architecture = ''
         self%library      = ''
         self%runtime      = ''
+        self%kernel_cache = ''
         self%why          = 'built without MLX'
 #endif
     end subroutine probe
 
 #ifdef USE_MLX
+    ! names <installation>/mlx_kernels (the environment's SIMPLE_PATH when absolute, else the one compiled in) to the
+    ! library as the directory of its cache of compiled kernels. Returns the directory in effect (one MLX's own variable
+    ! names is kept), 'none: ' and why none is, or nothing on a backend without a cache
+    function kernel_cache_named() result( cache )
+        use simple_defs,   only: SIMPLE_PATH
+        use simple_syslib, only: simple_getenv
+        character(len=*), parameter   :: SUBDIR = 'mlx_kernels'
+        character(len=:), allocatable :: cache
+        type(string) :: root
+        integer      :: st
+        ! a directory in effect is the environment's or an earlier look's: the library takes none after its first use
+        cache = mlx_kernel_cache_dir()
+        if( len(cache) > 0 ) return
+        root = simple_getenv('SIMPLE_PATH', st, silent=.true.)
+        if( st /= 0 .or. index(root%to_char(), '/') /= 1 ) root = SIMPLE_PATH
+        call mlx_set_kernel_cache_dir(root%to_char()//'/'//SUBDIR, st)
+        if( st == 0 )then
+            cache = mlx_kernel_cache_dir()
+        else if( mlx_last_error_class() == MLX_ERROR_CLASSES%argument )then
+            ! the path is absolute, so the call itself is refused: the library is in use and no directory in effect
+            cache = 'none: an earlier look at the GPU in this process took no directory (prg=info_machine says why)'
+        else
+            cache = 'none: '//mlx_last_error()
+        endif
+    end function kernel_cache_named
+
     ! whether this process can use the GPU, whether its driver compiles and runs a custom kernel, and whether the
     ! library's matrix products are full float32 there (a line of the description: SIMPLE's engines use their own);
     ! why says what failed. The default device is left as it was

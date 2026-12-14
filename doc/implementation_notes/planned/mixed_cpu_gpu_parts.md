@@ -363,7 +363,8 @@ as soon as it is free and on its own build: the Blackwell workstation (after the
 [qualification guide](../../for_developers/guides/blackwell_test_handoff.md)'s CUDA real-data follow-up, its first
 item there), the M2 Ultra, and the M5 after run `resources_a`. Nothing about CUDA is claimed from a Mac, nor about
 the M5 from the M2 Ultra. On CUDA, record whether NVIDIA's Multi-Process Service (MPS) runs: without it the processes
-on one card take turns. The code phases run on the M5, the Blackwell repeating Phase 6's planned-layout check and
+on one card take turns; and measure on a filled kernel cache ([plan](mlx_kernel_disk_cache.md)): without one a dense
+part compiles its kernels for 8.5 s in every iteration. The code phases run on the M5, the Blackwell repeating Phase 6's planned-layout check and
 Phase 7. Each machine's block ends in a verdict in Progress: the fastest mixed layout against the fastest homogeneous
 one (decision 9), the saturation point, and the rates per thread of each kind.
 
