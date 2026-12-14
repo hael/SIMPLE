@@ -11,8 +11,9 @@
 ! the shell products as interleaved reals (2 nrots x shells) times the Bessel-weighted shell weights (shells x
 ! magnitudes); a call's shape depends only on the map, so a pair's map depends on neither the team nor its neighbours.
 submodule (simple_polarft_calc) simple_polarft_shiftmap
-use simple_linalg, only: sgemm, SGEMM_ONE_THREAD_MNK
-use simple_math,   only: exp_neg_array, sum_compensated, cumsum_compensated
+use simple_linalg,         only: sgemm, SGEMM_ONE_THREAD_MNK
+use simple_polar_shiftmap, only: shiftmap_harmonic_order, shiftmap_ndirections
+use simple_math,           only: exp_neg_array, sum_compensated, cumsum_compensated
 #include "simple_local_flags.inc"
 implicit none
 
@@ -124,7 +125,6 @@ contains
     !! prior of width sigma_px, its weight prior_w on the squared displacement) and the window of radius_win. On request the
     !! centring disk on the lower band whose lattice step is the window's radius (k_centre; 0 and no map without such a band)
     module subroutine setup_shiftmaps( self, sigma_px, radius_px, radius_win, prior_w, k_joint_inpl_screen, k_centre )
-        use simple_polar_shiftmap, only: shiftmap_ndirections
         class(polarft_calc), intent(inout) :: self
         real(dp),            intent(in)    :: sigma_px, radius_px, radius_win
         real(dp),            intent(out)   :: prior_w
@@ -134,12 +134,11 @@ contains
         if( .not. (radius_px  > 0.d0) ) THROW_HARD('the disk needs a positive radius; setup_shiftmaps')
         if( .not. (radius_win > 0.d0) ) THROW_HARD('the window needs a positive radius; setup_shiftmaps')
         prior_w = 1.d0 / (2.d0 * sigma_px**2)
-        k_joint_inpl_screen = max(self%kfromto(1) + 1, self%kfromto(2) / 2)
+        k_joint_inpl_screen = joint_screen_band(self%kfromto)
         call build_map(SHIFTMAP_JOINT_INPL_SCREEN, k_joint_inpl_screen, radius_px)
         call build_map(SHIFTMAP_WINDOW, k_joint_inpl_screen, radius_win)
         if( present(k_centre) )then
-            ! a quarter of the band's wavelength is the lattice's step: the band whose step the window's radius covers
-            k_centre = max(self%kfromto(1) + 1, ceiling(real(self%ldim(1), dp) / (4.d0 * radius_win)))
+            k_centre = centre_band(self%kfromto, self%ldim(1), radius_win)
             if( k_centre < k_joint_inpl_screen )then
                 call build_map(SHIFTMAP_CENTRE, k_centre, radius_px)
             else
@@ -156,23 +155,96 @@ contains
             real(dp), allocatable :: rhos(:)
             real(dp) :: step
             integer  :: nrho, i, nalpha
-            step = real(self%ldim(1), dp) / real(kstop, dp) / 4.d0
-            nrho = floor(radius / step) + 1
-            if( nrho < 2 )then
-                ! a disk below one step: the origin and its rim
-                nrho = 2
-                step = radius
-            endif
+            call map_lattice(self%ldim(1), kstop, radius, nrho, step, nalpha)
             allocate(rhos(nrho))
             do i = 1, nrho
                 rhos(i) = real(i-1, dp) * step
             enddo
-            nalpha = shiftmap_ndirections(2 * ceiling(DTWOPI * real(kstop, dp) * rhos(nrho) / real(self%ldim(1), dp)) + 3)
             call self%new_shiftmap(imap, rhos, nalpha, kstop)
             deallocate(rhos)
         end subroutine build_map
 
     end subroutine setup_shiftmaps
+
+    !> The per-thread work setup_shiftmaps allocates for a team of nthreads on a calculator of half ring pftsz, band
+    !! kfromto and box: the joint in-plane screen's disk of radius_px and the window of radius_win; with l_rows, as the
+    !! dense fill sets them up, also the centring disk and every map's rows (setup_shiftrows)
+    pure module function shiftmap_work_bytes( pftsz, kfromto, box, radius_px, radius_win, nthreads, l_rows ) result( nbytes )
+        integer,  intent(in) :: pftsz, kfromto(2), box, nthreads
+        real(dp), intent(in) :: radius_px, radius_win
+        logical,  intent(in) :: l_rows
+        integer(int64) :: nbytes
+        integer        :: k_joint, k_centre
+        k_joint = joint_screen_band(kfromto)
+        nbytes  = map_work_bytes(k_joint, radius_px) + map_work_bytes(k_joint, radius_win)
+        if( l_rows )then
+            k_centre = centre_band(kfromto, box, radius_win)
+            if( k_centre < k_joint ) nbytes = nbytes + map_work_bytes(k_centre, radius_px)
+        endif
+        nbytes = int(max(1,nthreads),int64) * nbytes
+
+    contains
+
+        !> one thread's work of one map: new_shiftmap's arrays and, with rows, setup_shiftrows'
+        pure integer(int64) function map_work_bytes( kstop, radius ) result( b )
+            integer,  intent(in) :: kstop
+            real(dp), intent(in) :: radius
+            real(dp)       :: step
+            integer(int64) :: nrots, nkb, nr, na, nh, nm, nsh, npad, n1
+            integer        :: nrho, nalpha, nmax, ir
+            call map_lattice(box, kstop, radius, nrho, step, nalpha)
+            nmax = 0
+            do ir = 1, nrho
+                nmax = max(nmax, shiftmap_harmonic_order(DTWOPI * real(kstop,dp) * real(ir-1,dp) * step / real(box,dp)))
+            enddo
+            nrots = 2_int64 * int(pftsz,int64)
+            nkb   = int(kstop - kfromto(1) + 1,int64)
+            nr    = int(nrho,int64)
+            na    = int(nalpha,int64)
+            nh    = int(nalpha/2 + 1,int64)
+            nm    = int(nmax + 1,int64)
+            ! rhat, yhat, prod, gsum, wj, refpow, wj_from, nharm, ir_first, gfold, lw, xy, ghalf, gout
+            b = 24_int64*nrots*nkb + 8_int64*nrots*nm*nr + 4_int64*nkb*nr*nm + 8_int64*nrots + 8_int64*nkb + 4_int64*nr +&
+                &4_int64*nm + 8_int64*nrots*na + 4_int64*na*nrots*nr + 16_int64*na*nr + 8_int64*nh*nrots*nr + 4_int64*na*nrots*nr
+            if( .not. l_rows ) return
+            nsh  = 1_int64 + (nr - 1_int64) * na
+            npad = int(PFTC_BLOCK_NB,int64) * ((nsh + int(PFTC_BLOCK_NB,int64) - 1_int64) / int(PFTC_BLOCK_NB,int64))
+            n1   = int(pftsz + 1,int64)
+            ! copies, bank, rtile, rowv and roww, acc
+            b = b + 16_int64*nkb*npad*n1 + 16_int64*int(kfromto(2)-kfromto(1)+1,int64)*n1 +&
+                &16_int64*nkb*int(PFTC_BLOCK_NR,int64)*n1 + 8_int64*nrots + 8_int64*int(SHIFTROWS_NACC*PFTC_BLOCK_NR,int64)
+        end function map_work_bytes
+
+    end function shiftmap_work_bytes
+
+    !> the joint in-plane screen's band: its last shell, half the alignment band's
+    pure integer function joint_screen_band( kfromto ) result( kstop )
+        integer, intent(in) :: kfromto(2)
+        kstop = max(kfromto(1) + 1, kfromto(2) / 2)
+    end function joint_screen_band
+
+    !> the centring disk's band: a quarter of its wavelength, the lattice's step, is the window's radius
+    pure integer function centre_band( kfromto, box, radius_win ) result( kstop )
+        integer,  intent(in) :: kfromto(2), box
+        real(dp), intent(in) :: radius_win
+        kstop = max(kfromto(1) + 1, ceiling(real(box, dp) / (4.d0 * radius_win)))
+    end function centre_band
+
+    !> a map's lattice on the band ending at kstop: nrho magnitudes step apart from the origin within radius (below one
+    !! step the origin and the rim) and nalpha directions
+    pure subroutine map_lattice( box, kstop, radius, nrho, step, nalpha )
+        integer,  intent(in)  :: box, kstop
+        real(dp), intent(in)  :: radius
+        integer,  intent(out) :: nrho, nalpha
+        real(dp), intent(out) :: step
+        step = real(box, dp) / real(kstop, dp) / 4.d0
+        nrho = floor(radius / step) + 1
+        if( nrho < 2 )then
+            nrho = 2
+            step = radius
+        endif
+        nalpha = shiftmap_ndirections(2 * ceiling(DTWOPI * real(kstop, dp) * real(nrho-1, dp) * step / real(box, dp)) + 3)
+    end subroutine map_lattice
 
     !> one map's tables, work and plan released (the arrays of maps stay)
     module subroutine kill_one_shiftmap( self, imap )

@@ -22,6 +22,7 @@ use simple_compute_route,           only: compute_route
 use simple_gpu_budget,              only: gpu_budget
 use simple_gpu_traffic,             only: gpu_traffic
 use simple_syslib,                  only: get_peak_rss_bytes, get_current_rss_bytes, get_node_mem_in_use_bytes
+use simple_memory_monitor,          only: mem_report
 use simple_matcher_ptcl_io,         only: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, &
     &write_ptcl_read_bench_context, ptcl_read_session, ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, &
     &pass_buffer_status_name, pass_buffer_bytes, open_record_buffer, seal_record_buffer
@@ -38,7 +39,8 @@ use simple_shiftmap_srch,           only: setup_shiftmap_srch
 use simple_matcher_2Dprep,          only: ptcl_on_disk
 use simple_strategy3D,              only: strategy3D
 use simple_type_defs,               only: OBJFUN_EUCLID
-use simple_matcher_memory,          only: matcher_memory_terms, matcher_batch_capacity, matcher_block_kernel_bytes
+use simple_matcher_memory,          only: matcher_memory_terms, matcher_batch_capacity, matcher_block_kernel_bytes,&
+    &matcher_shiftmap_bytes
 implicit none
 
 public :: refine3D_exec
@@ -228,6 +230,8 @@ contains
                 write(logfhandle,'(A)') '>>> COMPUTE ROUTE    '//route%describe()
             endif
         endif
+        ! the phase peaks: references (with the device upload), alignment, partial reconstruction
+        call mem_report('match.refs.end', boundary=.true.)
         if( ctrl%do_bench )then
             rt_memoize_refs = toc(t_memoize_refs)
             t_prep_orisrch  = tic()
@@ -378,11 +382,13 @@ contains
             deallocate(cftc_view)
         endif
         call b_ptr%cftc%kill
+        call mem_report('match.align.end', boundary=.true.)
         ! Registration is complete.  Release the all-state reprojection model,
         ! particle PFTs, memoized correlations, and PFTC thread workspaces
         ! before constructing the first state reconstruction.
         call b_ptr%pftc%kill
         if( b_ptr%pftc%exists() ) THROW_HARD('PFTC still allocated at reconstruction phase boundary')
+        call mem_report('match.align.released')
         if( ctrl%do_bench ) rss_after_teardown = get_current_rss_bytes()
         if( ctrl%do_write_partial_recs )then
             if( ctrl%do_bench )then
@@ -398,6 +404,7 @@ contains
         call extra_poses%kill
         call release_pass_buffer
         call b_ptr%esig%kill
+        call mem_report('match.rec.end', boundary=.true.)
         if( ctrl%do_bench ) rss_after_reconstruction = get_current_rss_bytes()
         call qsys_declare_part_finished(p_ptr, string('simple_strategy3D_matcher :: refine3D_exec'))
         if( ctrl%do_bench )then
@@ -615,6 +622,8 @@ contains
                 ! kernel: its per-thread work
                 if( trim(ctrl%refine_mode) /= 'prob_neigh' .or. trim(p_ptr%prob_neigh_mode) == 'state' )&
                     &fixed_bytes = fixed_bytes + matcher_block_kernel_bytes(p_ptr, nthreads)
+                ! a pass that centres: the shift maps, and the dense fill's rows of them
+                fixed_bytes = fixed_bytes + matcher_shiftmap_bytes(p_ptr, nthreads, trim(ctrl%refine_mode) /= 'prob_neigh')
                 preferred   = batchsz_max
                 batchsz_max = matcher_batch_capacity(nptcls, preferred, nthreads, pipeline_budget, fixed_bytes, particle_bytes)
                 if( batchsz_max < preferred ) write(logfhandle,'(A,I0,A,I0,A,I0,A)') &

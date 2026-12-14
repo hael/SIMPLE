@@ -2,7 +2,7 @@
 module simple_matcher_memory_tester
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_defs,                   only: GIB
-use simple_matcher_memory,         only: matcher_batch_capacity, matcher_memory_terms
+use simple_matcher_memory,         only: matcher_batch_capacity, matcher_memory_terms, matcher_shiftmap_bytes
 use simple_parameters,             only: parameters
 use simple_test_utils,             only: assert_int, assert_true
 implicit none
@@ -39,7 +39,8 @@ contains
         params%l_cont_view = .true.
         params%nstates = 3
         call matcher_memory_terms(params,50,1000,4,0,larger_fixed,larger_slot)
-        call assert_true(larger_fixed-fixed == 6_int64*8*65*128*128, 'view budget includes padded half maps of all three states')
+        call assert_true(larger_fixed-fixed == 6_int64*8*65*128*128 + 3_int64*8*65*128*128 + 4_int64*128**3 + 4_int64*64**3, &
+            &'view budget includes padded half maps of all three states and the reader''s peak')
         call assert_true(larger_slot > slot_bytes, 'view budget includes the per-state solved poses')
         params%l_cont_view = .false.
         call matcher_memory_terms(params,100,1000,4,0,larger_fixed,larger_slot)
@@ -53,7 +54,36 @@ contains
         call assert_true(larger_slot > slot_bytes, '2D reserves batch images and candidate staging')
         call matcher_memory_terms(params,50,1000,4,params%box,fixed,slot_bytes)
         call assert_true(fixed > larger_fixed .and. slot_bytes > larger_slot, 'full-size class sums reserve more memory than cropped sums')
+        call test_shiftmap_bytes(params)
         deallocate(params)
     end subroutine run_all_matcher_memory_tests
+
+    !> a pass that centres reserves the shift maps' work its route sets up, as the calculator sizes it from the disk of
+    !! three prior widths and the window of trs; a pass without the map reserves none
+    subroutine test_shiftmap_bytes( params )
+        use simple_defs,               only: dp
+        use simple_polarft_calc,       only: shiftmap_work_bytes
+        use simple_eul_prob_tab_utils, only: disk_radius_px
+        class(parameters), intent(inout) :: params
+        real(dp) :: radius_px
+        params%smpd        = 1.3
+        params%shift_sigma = 4.
+        params%trs         = 5.
+        params%l_centring  = .false.
+        call assert_true(matcher_shiftmap_bytes(params,4,.true.) == 0_int64, 'no shift map, no work')
+        params%l_centring  = .true.
+        radius_px = real(disk_radius_px(params%shift_sigma, params%smpd, params%box), dp)
+        call assert_true(matcher_shiftmap_bytes(params,4,.false.) == &
+            &shiftmap_work_bytes(params%pftsz, params%kfromto, params%box, radius_px, 5.d0, 4, .false.), &
+            &'the neighbourhood table reserves its two maps')
+        call assert_true(matcher_shiftmap_bytes(params,4,.true.) == &
+            &shiftmap_work_bytes(params%pftsz, params%kfromto, params%box, radius_px, 5.d0, 4, .true.), &
+            &'the dense fill reserves its maps and rows')
+        call assert_true(matcher_shiftmap_bytes(params,4,.true.) > matcher_shiftmap_bytes(params,4,.false.), &
+            &'the rows cost more than the maps alone')
+        call assert_true(matcher_shiftmap_bytes(params,8,.true.) == 2_int64*matcher_shiftmap_bytes(params,4,.true.), &
+            &'the work is per thread')
+        params%l_centring  = .false.
+    end subroutine test_shiftmap_bytes
 
 end module simple_matcher_memory_tester

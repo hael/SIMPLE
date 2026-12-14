@@ -9,7 +9,7 @@ use simple_defs,  only: sp, dp, DTWOPI
 use simple_error, only: simple_exception
 implicit none
 
-public :: polar_shiftmap, shiftmap_ndirections
+public :: polar_shiftmap, shiftmap_ndirections, shiftmap_harmonic_order
 public :: run_all_polar_shiftmap_tests
 private
 #include "simple_local_flags.inc"
@@ -117,7 +117,7 @@ contains
         allocate(self%nharm(self%nrho), source=0)
         do ir = 1, self%nrho
             z = DTWOPI * real(kfromto(2),dp) * self%rho(ir) / real(box,dp)
-            self%nharm(ir) = harmonic_order(z)
+            self%nharm(ir) = shiftmap_harmonic_order(z)
         enddo
         self%nharm_max = maxval(self%nharm)
         allocate(self%jn(0:self%nharm_max, kfromto(1):kfromto(2), self%nrho), source=0.d0)
@@ -193,15 +193,15 @@ contains
 
     !> the highest order kept at argument z: J_n(z) is positive and decreasing in n past z, so the orders from
     !! the first one below SHIFTMAP_JTOL on are dropped
-    integer function harmonic_order( z )
+    pure integer function shiftmap_harmonic_order( z )
         real(dp), intent(in) :: z
         integer :: n
         n = max(0, ceiling(z))
         do while( abs(bessel_jn(n, z)) >= SHIFTMAP_JTOL )
             n = n + 1
         enddo
-        harmonic_order = max(0, n - 1)
-    end function harmonic_order
+        shiftmap_harmonic_order = max(0, n - 1)
+    end function shiftmap_harmonic_order
 
     subroutine kill( self )
         class(polar_shiftmap), intent(inout) :: self

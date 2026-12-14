@@ -9,7 +9,7 @@ implicit none
 
 public :: polarft_calc
 public :: vol_pad2ref_pfts_opt
-public :: shift_ptcl2ref, shift_ref2ptcl
+public :: shift_ptcl2ref, shift_ref2ptcl, shiftmap_work_bytes
 public :: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, SHIFTMAP_CENTRE, NSHIFTMAPS
 public :: PFTC_BLOCK_NB, PFTC_BLOCK_NR
 public :: run_all_polarft_shiftmap_tests, run_all_polarft_mirr_tests, run_all_polarft_shiftrows_tests
@@ -580,6 +580,13 @@ interface
         real, intent(in) :: s(2), rot
         real :: u(2)
     end function shift_ref2ptcl
+
+    pure module function shiftmap_work_bytes( pftsz, kfromto, box, radius_px, radius_win, nthreads, l_rows ) result( nbytes )
+        integer,  intent(in) :: pftsz, kfromto(2), box, nthreads
+        real(dp), intent(in) :: radius_px, radius_win
+        logical,  intent(in) :: l_rows
+        integer(int64) :: nbytes
+    end function shiftmap_work_bytes
 
     ! ===== GETTERS + POINTER ACCESSORS =====
 

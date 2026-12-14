@@ -306,6 +306,7 @@ contains
     !! With a state weight set, a particle enters every state the set makes it a member of
     !! (a caller's table: every weight above STATE_WEIGHT_FLOOR), weighted by w.
     subroutine rec3D_worker_exec( params, build, cline, selected_pinds, wset, wtab, extra )
+        use simple_memory_monitor, only: mem_report
         type(parameters),                  intent(inout) :: params
         type(builder),                     intent(inout) :: build
         class(cmdline),                    intent(inout) :: cline
@@ -422,6 +423,8 @@ contains
                         &extra=extra, rt_setup=bench%rt_setup, rt_accum=bench%rt_accum)
                 endif
             endif
+            ! the half's peak: its accumulators beside the batch's planes and images
+            call mem_report('rec.half.accumulated')
             if( L_BENCH_GLOB ) t_ph = tic()
             if( size(pinds) == 0 )then
                 call recop%write_raw_accum(fname, state_here, eo_here, params%part, &
@@ -438,6 +441,7 @@ contains
                 t_ph     = tic()
             endif
             call recop%kill
+            call mem_report('rec.half.released', boundary=.true.)
             if( L_BENCH_GLOB ) bench%rt_setup = bench%rt_setup + toc(t_ph)
             call fname%kill
         end subroutine accumulate_worker_state_half

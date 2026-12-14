@@ -31,6 +31,7 @@ contains
         call test_map_cache_lifecycle()
         call test_joint_inpl_screen_width_identity()
         call test_disk_within_radius()
+        call test_work_bytes()
         call test_kernel_timing()
         call test_dists_single_precision()
         call test_cell_scoring_single_precision()
@@ -1037,6 +1038,71 @@ contains
         call pftc%kill
         deallocate(p, pftc, sigma2, refs, ptcls, ctfs)
     end subroutine test_disk_within_radius
+
+    !> the estimate of the maps' per-thread work equals the arrays setup_shiftmaps and setup_shiftrows allocate: the
+    !! neighbourhood fill's two maps, then the dense fill's three maps with their rows
+    subroutine test_work_bytes()
+        class(parameters),   allocatable :: p
+        class(polarft_calc), allocatable :: pftc
+        real,                allocatable :: sigma2(:,:)
+        complex(sp),         allocatable :: refs(:,:,:,:), ptcls(:,:,:)
+        real(sp),            allocatable :: ctfs(:,:,:)
+        real(dp),            parameter   :: RADIUS_PX = 7.d0, RADIUS_WIN = 5.d0
+        real(dp)       :: prior_w
+        integer        :: kfromto(2), k_joint_inpl_screen, k_centre, nthreads
+        integer(int64) :: expected
+        write(*,'(A)') 'test_work_bytes'
+        allocate(p, pftc)
+        call make_pftc_kernel(p, pftc, 'euclid', 2, 64, 1.0, 48.0, 6.0, 48, 1, 1, sigma2, refs, ptcls, ctfs, kfromto)
+        nthreads = size(pftc%crvec1)
+        call pftc%setup_shiftmaps(10.d0, RADIUS_PX, RADIUS_WIN, prior_w, k_joint_inpl_screen)
+        expected = shiftmap_work_bytes(pftc%pftsz, pftc%kfromto, pftc%ldim(1), RADIUS_PX, RADIUS_WIN, nthreads, .false.)
+        call assert_true(expected > 0_int64, 'two maps take work')
+        call assert_true(work_held(pftc) == expected, 'the two maps'' work is estimated to the byte')
+        call pftc%setup_shiftmaps(10.d0, RADIUS_PX, RADIUS_WIN, prior_w, k_joint_inpl_screen, k_centre)
+        call assert_true(k_centre > 0, 'the window''s radius gives a centring band below the joint in-plane screen''s')
+        call pftc%setup_shiftrows(SHIFTMAP_CENTRE)
+        call pftc%setup_shiftrows(SHIFTMAP_JOINT_INPL_SCREEN)
+        call pftc%setup_shiftrows(SHIFTMAP_WINDOW)
+        expected = shiftmap_work_bytes(pftc%pftsz, pftc%kfromto, pftc%ldim(1), RADIUS_PX, RADIUS_WIN, nthreads, .true.)
+        call assert_true(work_held(pftc) == expected, 'three maps with their rows are estimated to the byte')
+        call pftc%kill_shiftmap
+        call pftc%kill
+        deallocate(p, pftc, sigma2, refs, ptcls, ctfs)
+
+    contains
+
+        integer(int64) function work_held( calc ) result( nbytes )
+            class(polarft_calc), intent(in) :: calc
+            integer :: imap, ithr
+            nbytes = 0_int64
+            do imap = 1, NSHIFTMAPS
+                do ithr = 1, size(calc%smwork, 1)
+                    associate( w => calc%smwork(ithr,imap) )
+                        if( .not. allocated(w%rhat) ) cycle
+                        nbytes = nbytes + bytes_c(w%rhat) + bytes_c(w%yhat) + bytes_c(w%prod) + bytes_c(w%gsum) +&
+                            &bytes_c(w%gfold) + int(size(w%wj) + size(w%lw) + size(w%nharm) + size(w%ir_first),int64) * 4_int64 +&
+                            &int(size(w%refpow) + size(w%wj_from) + size(w%xy),int64) * 8_int64 +&
+                            &int(size(w%ghalf),int64) * 8_int64 + int(size(w%gout),int64) * 4_int64
+                    end associate
+                enddo
+                if( .not. allocated(calc%srwork) ) cycle
+                do ithr = 1, size(calc%srwork, 1)
+                    associate( r => calc%srwork(ithr,imap) )
+                        if( .not. allocated(r%copies) ) cycle
+                        nbytes = nbytes + bytes_c(r%copies) + bytes_c(r%bank) + bytes_c(r%rtile) +&
+                            &int(size(r%rowv) + size(r%roww),int64) * 4_int64 + int(size(r%acc),int64) * 8_int64
+                    end associate
+                enddo
+            enddo
+        end function work_held
+
+        integer(int64) function bytes_c( a ) result( nbytes )
+            complex(sp), intent(in) :: a(..)
+            nbytes = int(size(a),int64) * 8_int64
+        end function bytes_c
+
+    end subroutine test_work_bytes
 
     subroutine test_kernel_draw()
         use simple_eul_prob_tab_utils, only: posterior_temperature

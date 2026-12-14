@@ -428,3 +428,81 @@ The archived host comparison uses the maximum master RSS in `BENCH/REFINE3D_STRA
 maximum RSS per worker PID across both the matcher and reconstruction BENCH files, then takes the largest four.
 These archived comparisons establish scope and identify a shortfall. They do not establish a safety
 factor or a total host requirement for the planned allocator.
+
+### Worker and native-final estimates against measured bytes (M5, 2026-12-13)
+
+The runs used the M5 Ultra (96 GB) with SIMPLE `65fe06d35` plus this change's working-tree edits (each
+directory's `run_info.txt` lists them). All runs were full bgal `solve3D` with `SIMPLE_SEED=1`,
+`nsample=1500 mskdiam=180 pgrp=d2 pgrp_start=c1 nparts=3 nthr=10 memreport=yes`. They took about 3.5 min on
+Metal and 4 min on the CPU. The run directories under `~/agent_runs/resources_memtrace/` are `bgal_s1_markers_gpu`,
+`bgal_s1_markers_cpu`, `bgal_s1_fine_cpu` (temporary markers through the matcher's set-up),
+`bgal_s1_estimate_cpu` (corrected estimate) and `bgal_s1_rechalf_cpu` (worker half markers). The full runs
+replace the planned `maxits=1` replay because each costs four minutes and covers every stage. The last dense stage is
+it70 (box_crop 130, 2,500 directions, pftsz 112, 10 threads). The native final uses box 256 (padded 512).
+
+The predictions add each array's element count and element size at the run's shapes. The matcher rows use the
+code's own context (`match3D pipeline context` plus the particle buffer). The other rows are traced sums of the
+arrays the code allocates (listed per row). "Baseline" is the process before the matcher reads its model
+(project, builder), 35–75 MB, measured at the fine markers. It is not modelled. Unexplained = measured −
+predicted − baseline. MB is 10^6 B. Footprint is macOS `phys_footprint`, which counts MLX buffers on Metal.
+
+| Role · phase (shape) | Predicted (MB) | Measured (MB) | Kind | Meas./pred. | Allocation behind the gap | Unexplained (MB) | Cap that applies |
+| --- | ---: | ---: | --- | ---: | --- | ---: | --- |
+| Dense worker, CPU · alignment (it70, batch 492) | 1,707.6 | 1,717.9 | footprint interval peak | 1.006 | baseline 58 | −48 | pipeline budget 12,884.9 |
+| Same, before the correction | 1,331.1 | 1,725.0 | footprint interval peak | 1.296 | shift maps' per-thread work, 376.6 (rows 344.9, maps 34.3) | — | — |
+| Dense worker, CPU · partial reconstruction (it70) | 1,902.5 | 1,958.3 | footprint at `rec.half.accumulated` (first half) | 1.029 | accumulators 108.7, observation planes 68.6 (131² × 8 B × 500), deposition envelope and its inverse 17.6; the second half reuses the first's memory (+4.8) | −2 | — |
+| Dense worker, CPU · alignment, second size (it41, box_crop 108, 1,000 directions) | 409.6 | 458.9 | footprint interval peak | 1.120 | baseline 35 | +14 | pipeline budget 12,884.9 |
+| Dense worker, CPU · partial reconstruction (it41) | 529.9 | 680.5 | footprint at `rec.half.accumulated` (first half) | 1.284 | traced half 120.3 (accumulators 62.7, planes 47.5, envelopes 10.1) against +221.6 measured | **+116** | — |
+| Neighbourhood worker with `cont_view`, CPU · alignment (it90, box_crop 162) | 2,005.6 | 2,073.1 | footprint interval peak | 1.034 | baseline 65; the corrected context counts the Cartesian reader's peak | +3 | pipeline budget 12,884.9 |
+| Two-batch part, CPU · alignment (it41 part 3, 591 particles, batch 296) | 349.1 | 542.1 | footprint interval peak | 1.553 | baseline 35; the second batch adds 18 | **+158** (the first batch's build adds 194 against 81 in a one-batch part) | pipeline budget 12,884.9 |
+| Dense worker, Metal · alignment (it70, batch 481) | 3,761.0 | 5,087.4 | footprint interval peak | 1.353 | host 1,698.4 (corrected context, recomputed for this batch); device references 1,157.1 (twice the host memo); host staging 578.6; MLX transient over resident 326.9 | **+1,268** (MLX cache: align peaks 4.55–6.17 GB over it66–76 at flat RSS 3.93 GB) | GPU share 23,536.4; tile 1,073.7; MLX cache cap 22,441 (20.9 GiB) |
+| Native-final worker, CPU · one half (box 256, batch 460; three workers) | 1,348.4 | 1,930.9–1,934.1 | footprint at `rec.half.accumulated` (first half) | 1.43 | accumulators 817.9, observation planes 264.2 (257² × 8 B × 500), image batch 132.1 (500 images), deposition envelope and its inverse 134.2; the second half reuses the first's memory (+3 to +17) | **+520 to +526** (60 MB of process baseline assumed from the matchers, not measured here) | — |
+| Native-final master, CPU · PCG (two halves at 15 threads) | 4,177.5 | 4,448.0 | footprint interval peak − `final.native.begin` | 1.065 | per half: work image 539.0, preconditioner 269.5, kernel 269.5, raw density 272.6, two right-hand sides 134.2, solution and four PCG vectors 335.5, four box³ volumes 268.4 | **+270** (candidates: replay scratch 865.1 freed before the solve, box³ temporaries of the operator) | — |
+| Native-final master, Metal · PCG | 13,332.7 | 15,028.1 | footprint interval peak − `final.native.begin` | 1.127 | host 3,506.5 (CPU set without the host PCG vectors); MLX allocator peak 9,826.2 | **+1,695** (MLX cache) | PCG allowance 17,179.9 per half (allocator peak 0.57 of it) |
+| Master assembly, Metal · PCG device, second size (box_crop 162, padded 324) | 4,353.7 (allowance) | 2,562.9 | MLX allocator peak | 0.589 | the allowance is 128 B per padded voxel, the allocator used 57–59% at both sizes | — | PCG allowance 4,353.7 per half |
+
+What one worker and the native final need on this run:
+
+- **Dense `refine3D` worker** at the last dense stage: 1.96 GB host footprint on the CPU (1.72 GB alignment plus 0.24 GB partial
+  reconstruction). The corrected context predicts the alignment peak within 1% at batch 492 and 3–12% at the other stages, with the
+  baseline excluded. On Metal the same worker reaches 5.09 GB of unified memory. The prediction is 3.76 GB, and the MLX cache explains
+  1.27 GB of the gap. The host estimate does not cover the cache, which is bounded only by its 20.9 GiB cap.
+- **Native-final worker**: 1.93–1.96 GB per process on both routes (accumulation is on the host). The traced half is 1.35 GB, so
+  about 0.52 GB is unexplained. Its peak is set by the first half; the second reuses the freed memory. There is no estimator
+  for this worker in the code.
+- **Native-final master**: +4.45 GB on the CPU over its carried 2.71 GB (7.15 GB process peak), and +15.03 GB on Metal over 5.41 GB
+  (20.44 GB process peak). The traced CPU set is 4.18 GB (ratio 1.065). There is no host estimator for the PCG; the device
+  allowance is 1.7 times its allocator peak at both sizes.
+- **Process tree**: the master's footprint while the dense workers run was not traced. With its 2.71 GB at the final's start,
+  the native final needs about 8.5 GB if its three workers overlap, then 7.15 GB for the master alone. On Metal the native-final master alone
+  reaches 20.44 GB. The archived M2 comparison (Python model 10 GiB, at least 17.58 GiB measured) is another configuration;
+  recalibrating the model is left for later.
+
+Corrected in this change (working tree, not committed):
+
+- `matcher_memory_terms` and the 3D matcher's context missed the polar shift maps' per-thread work of a pass that centres:
+  the dense fill's three maps with their rows, the neighbourhood table's two maps (376.6 MB at it70, 10 threads). The geometry
+  and byte count now live beside the allocations, `shiftmap_work_bytes` in the shift-map submodule of `src/main/pftc/simple_polarft_calc.f90`;
+  `setup_shiftmaps` and the estimate share one lattice rule, and `matcher_shiftmap_bytes` (`simple_matcher_memory.f90`) adds it.
+  Tests: `test_work_bytes` (polar shift map kernel suite) sums the arrays the set-up allocates and matches the estimate to the
+  byte for both routes; `test_shiftmap_bytes` (matcher memory suite) checks the route and thread scaling.
+- `matcher_memory_terms` under `cont_view` missed the Cartesian reader's peak (`cartft_calc%set_ref`, `src/main/cftc`): the last
+  reference's padded volume, its transform's image, two half-complex temporaries and the volume read (364–564 MB at box_crop
+  140–162), which stayed in the footprint for the rest of the pass. The matcher memory suite's `cont_view` check now includes it.
+- The reconstruction worker reports `rec.half.accumulated` and `rec.half.released` per half (`rec3D_worker_exec`).
+
+Open, with the owner and the smallest run that would close each:
+
+- Parts that run two batches carry 73–158 MB beyond the prediction and baseline (one-batch parts: −48 to +14). At it41 the
+  first batch's build adds 194 MB against 81 MB in a one-batch part (`simple_matcher_ptcl_batch.f90`,
+  `simple_matcher_ptcl_io.f90`): a marker inside `build_batch_particles3D` on one two-batch part would split it.
+- The partial reconstruction at box_crop 108 and the native-final worker leave 116 MB and 0.52 GB unexplained
+  (`simple_rec3D_exec.f90`, `simple_reconstructor.f90`, the read session of `simple_matcher_ptcl_io.f90`, which read 378.5 MB
+  for 240.9 MB requested in the native worker): markers between the operator's set-up and the first batch of
+  `accumulate_worker_state_half` would split it.
+- MLX cache occupancy is in the Metal footprint but has no reading, so the 1.27 GB (worker) and 1.70 GB (master) gaps are attributed,
+  not measured.
+- Freed host memory sometimes stays in the macOS footprint (the `cont_view` reader's peak, the matcher's arrays under the partial
+  reconstruction) and is sometimes reused (it90's partial reconstruction added 28 MB). Linux, where glibc returns large blocks,
+  was not measured; the reader's peak may be over-counted there.
+- The 2D matcher sets up the two maps too, but its context does not add them yet (not measured).
