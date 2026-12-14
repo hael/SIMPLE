@@ -65,7 +65,8 @@ contains
     !> readout: the probabilistic assignment's readout record (the caller stores the state readout for the statistics
     !! file); empty in the other modes
     subroutine refine3D_exec( params, build, cline, which_iter, converged, l_write_partial_recs, readout )
-        use simple_cartft_calc, only: cartft_calc
+        use simple_cartft_calc,    only: cartft_calc
+        use simple_memory_monitor, only: mem_report
         class(parameters),  target,   intent(inout) :: params
         class(builder),     target,   intent(inout) :: build
         class(cmdline),               intent(inout) :: cline
@@ -383,6 +384,7 @@ contains
         ! before constructing the first state reconstruction.
         call b_ptr%pftc%kill
         if( b_ptr%pftc%exists() ) THROW_HARD('PFTC still allocated at reconstruction phase boundary')
+        if( p_ptr%l_distr_worker ) call mem_report('worker.alignment.end', boundary=.true.)
         if( ctrl%do_bench ) rss_after_teardown = get_current_rss_bytes()
         if( ctrl%do_write_partial_recs )then
             if( ctrl%do_bench )then

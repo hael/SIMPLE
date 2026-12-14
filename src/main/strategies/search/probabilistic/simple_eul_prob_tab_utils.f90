@@ -434,6 +434,7 @@ type :: prob_fill_profile
     real(dp)       :: rows_times(4)       = 0.d0    !< the joint in-plane screen by rows: copies, products, transforms, reductions (thread-seconds)
     integer(int64) :: rows_counts(3)      = 0_int64 !< and its copies made, rows reduced, pairs screened
     integer(int64) :: rows_map_pairs(4)   = 0_int64 !< the pairs screened on the full/disk/window/centring map's lattice
+    integer(int64) :: rows_work_bytes     = 0_int64 !< allocated per-thread shift-row arrays over every live map
     integer(int64) :: fit_counts(0:5)     = 0_int64 !< quadratic grid step: (0) fits kept, (1:5) fallbacks per reason; all zero in a single-state table
     integer(int64) :: tiles               = 0_int64 !< tiles scored on the calculator's device (the tile fill; 0: the block fill)
     real(dp)       :: lane_beside         = 0.d0    !< the seconds of the tiles' device lanes that ran beside the team's searches
@@ -1338,6 +1339,7 @@ contains
             write(fnr,'(a,i0)') key('fill map widths'), fill%map_counts(5)
             write(fnr,'(a,i0)') key('fill map particle expansions'), fill%map_counts(6)
         endif
+        if( fill%rows_work_bytes > 0 ) write(fnr,'(a,i0)') key('fill shift row work (bytes)'), fill%rows_work_bytes
         if( fill%rows_counts(3) > 0 )then
             ! the joint in-plane screen by rows of shifted particles: the pairs of each map's lattice, the copies and rows it took
             write(fnr,'(a,i0)') key('fill rows disk pairs'),   fill%rows_map_pairs(2)

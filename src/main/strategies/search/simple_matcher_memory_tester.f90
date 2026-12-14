@@ -2,7 +2,7 @@
 module simple_matcher_memory_tester
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_defs,                   only: GIB
-use simple_matcher_memory,         only: matcher_batch_capacity, matcher_memory_terms
+use simple_matcher_memory,         only: matcher_batch_capacity, matcher_memory_terms, matcher_block_kernel_bytes
 use simple_parameters,             only: parameters
 use simple_test_utils,             only: assert_int, assert_true
 implicit none
@@ -33,6 +33,9 @@ contains
         params%box_croppd = 128
         params%pftsz = 48
         params%kfromto = [2,20]
+        ! Bytes of the six new_block_work arrays: pterms, tile, prods, ct, out, norms.
+        call assert_true(matcher_block_kernel_bytes(params,1) == &
+            &238336 + 9728 + 200704 + 200704 + 196608 + 128, 'one block workspace, 48 polar samples and 19 shells')
         params%fromp = 1
         params%top = 1000
         call matcher_memory_terms(params,50,1000,4,0,fixed,slot_bytes)
@@ -53,6 +56,10 @@ contains
         call assert_true(larger_slot > slot_bytes, '2D reserves batch images and candidate staging')
         call matcher_memory_terms(params,50,1000,4,params%box,fixed,slot_bytes)
         call assert_true(fixed > larger_fixed .and. slot_bytes > larger_slot, 'full-size class sums reserve more memory than cropped sums')
+        params%pftsz = 108
+        params%kfromto = [2,36]
+        call assert_true(matcher_block_kernel_bytes(params,10) == &
+            &10_int64 * (976640 + 17920 + 446464 + 446464 + 442368 + 128), 'ten block workspaces, 108 polar samples and 35 shells')
         deallocate(params)
     end subroutine run_all_matcher_memory_tests
 

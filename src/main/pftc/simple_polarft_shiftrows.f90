@@ -280,18 +280,32 @@ contains
 
     !> thread-seconds and counts over the calculator's lifetime: copies, products, transforms and reductions; copies
     !! made, rows reduced, pairs screened, and the pairs of each map
-    module subroutine get_shiftrows_profile( self, times, counts, map_pairs )
+    module subroutine get_shiftrows_profile( self, times, counts, map_pairs, work_bytes )
         class(polarft_calc),      intent(in)  :: self
         real(dp),                 intent(out) :: times(4)
         integer(int64),           intent(out) :: counts(3)
         integer(int64), optional, intent(out) :: map_pairs(NSHIFTMAPS)
+        integer(int64), optional, intent(out) :: work_bytes
         integer(int64) :: tot(3+NSHIFTMAPS)
+        integer        :: imap
         times = 0.d0
         tot   = 0_int64
         if( allocated(self%sr_times)  ) times = sum(self%sr_times,  dim=2)
         if( allocated(self%sr_counts) ) tot   = sum(self%sr_counts, dim=2)
         counts = tot(1:3)
         if( present(map_pairs) ) map_pairs = tot(4:3+NSHIFTMAPS)
+        if( present(work_bytes) )then
+            work_bytes = 0_int64
+            if( .not. allocated(self%srwork) ) return
+            ! Each thread has the same six arrays for a given map. The FFT plans reuse bwork.
+            do imap = 1, NSHIFTMAPS
+                associate( wk => self%srwork(1,imap) )
+                    if( allocated(wk%copies) ) work_bytes = work_bytes + size(self%srwork,1,kind=int64) * (&
+                        &8_int64*(size(wk%copies,kind=int64) + size(wk%bank,kind=int64) + size(wk%rtile,kind=int64)) + &
+                        &4_int64*(size(wk%rowv,kind=int64) + size(wk%roww,kind=int64)) + 8_int64*size(wk%acc,kind=int64))
+                end associate
+            enddo
+        endif
     end subroutine get_shiftrows_profile
 
     ! ===== private

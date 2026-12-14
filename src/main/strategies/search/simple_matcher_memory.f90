@@ -53,7 +53,7 @@ contains
     end subroutine matcher_memory_terms
 
     !> The block kernel's memory, for a table that scores with it: each thread's particle terms, gathered tile,
-    !! products, transposed products and transforms; it reads the reference memo every kernel reads
+    !! products, transposed products, transforms and double-precision particle normalizers
     pure integer(int64) function matcher_block_kernel_bytes( params, nthreads ) result( nbytes )
         use simple_polarft_calc, only: PFTC_BLOCK_NB, PFTC_BLOCK_NR
         class(parameters), intent(in) :: params
@@ -64,7 +64,7 @@ contains
         nb  = int(PFTC_BLOCK_NB,int64)
         nr  = int(PFTC_BLOCK_NR,int64)
         nbytes = int(max(1,nthreads),int64) * (8_int64 * (n2k*nb*p1 + n2k*nr + 2_int64*nb*nr*p1) +&
-            &8_int64 * (p1 - 1_int64) * nr * nb)
+            &8_int64 * (p1 - 1_int64) * nr * nb + 8_int64 * nb)
     end function matcher_block_kernel_bytes
 
     !> Keep the preferred capacity when it fits; an empty part still needs one calculator slot.
