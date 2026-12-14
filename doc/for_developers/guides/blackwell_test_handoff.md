@@ -68,4 +68,28 @@ A passing continuous-view suite prints two warnings, twice each, on either backe
 
 The M5 Ultra passed the Metal mode the same day at `e58eae11` (two commits later; 2,082 assertions, view cost, gradient and matrix `2.83e-7`, `3.60e-6`, `3.14e-7`, committed angles and shifts `1.53e-5°` and `2.38e-7` pixels, PCG `1.6083e-6`) and printed the same two warnings with the same counts.
 
-The real-data follow-up above has not been run on CUDA, and the same binary has not been loaded on a node without a driver.
+The same binary has not been loaded on a node without a driver.
+
+### CUDA real-data pairs on bgal and strep (2026-12-14)
+
+The pairs ran on the Blackwell workstation at `6e93c10a2` with the same MLX versions as above. Each run started from a fresh copy of its selection, with `SIMPLE_SEED=1 nparts=3 nthr=10 memreport=yes` and `pgrp=d2 pgrp_start=c1`:
+
+- bgal: 5,513 particles, box 256, 1.275 Å, `nsample=1500 mskdiam=180`.
+- strep: `streptav5/5_selection`, 11,402 particles, box 128, 1.072 Å, `nsample=5000 mskdiam=85`. This is not the M5's 6,821-particle set, so its numbers do not compare with the M5's.
+
+Within each pair the runs went one after the other on an otherwise idle machine, GPU route first, with `nvidia-smi` logged every 5 s. The run directories are under `~/cache/blackwell_1/` on that host.
+
+| | bgal `mlx=no` | bgal `mlx=yes` | strep `mlx=no` | strep `mlx=yes` |
+| --- | --- | --- | --- | --- |
+| Whole run, s | 937 | 1047 | 746 | 1033 |
+| Dense `refine=prob` iterations, master wall, median / sum, s | 5.02 / 349 | 14.31 / 584 | 7.33 / 519 | 15.85 / 765 |
+| A part's table fill over the dense iterations, s | 96–109 | 64–70 | 355–372 | 202–207 |
+| A part's GPU start-up over the run, s | | 449 | | 485–487 |
+| Final reconstruction, s | 50 | 35 | 23 | 6 |
+| Final FSC 0.143 (corrected), Å | 3.71 (3.44) | 3.71 (3.40) | 3.12 (2.74) | 3.12 (2.74) |
+| A part's peak resident set, GiB | 1.9 | 3.7 | 1.4 | 2.7 |
+| Card memory, peak for the node / for one process, MiB | | 17,632 / 11,364 | | 18,349 / 5,822 |
+
+bgal ran 35 dense iterations and strep 41. The BENCH records report the expected routes in every iteration: CPU under `mlx=no`; under `mlx=yes`, GPU for reprojection, PCG and the dense table, and CPU for passes without a GPU route. The maps agree. On the card the table fill takes 35 to 44 % less time and the final reconstruction 30 to 74 % less.
+
+The GPU route still loses overall because of start-up, which every iteration repeats in a new worker process. In a dense iteration each part spends about 1.8 s looking at the GPU and about 8.5 s in `load_refs`, which compiles and runs each kernel once: 10.3 s together on both sets. In a `prob_neigh` iteration with the GPU on, it spends about 3.2 s. MLX's CUDA backend compiles custom kernels with NVRTC and passes `use_disk_cache=false` for them (`mlx/backend/cuda/custom_kernel.cpp`), so nothing is reused across processes. The run's PTX cache directory stayed empty. Metal compiles the same kernels in well under a second. Removing the compile, by caching kernels on disk or shipping precompiled ones, is untested. Persistent workers would remove both start-up costs.
