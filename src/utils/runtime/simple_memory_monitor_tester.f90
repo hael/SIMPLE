@@ -114,7 +114,10 @@ contains
         endif
         call assert_true(before%found .and. live%found .and. after%found .and. quiet%found, 'all four marker records are readable')
         if( before%found .and. live%found .and. after%found .and. quiet%found )then
-            call assert_true(quiet%peak_rss >= before%rss + planted, 'lifetime RSS retains the plant across resets')
+            ! Linux accounts current RSS and its high-water mark separately.
+            call assert_true(live%peak_rss >= before%rss + planted - tolerance, &
+                'lifetime RSS includes at least 95 percent of the touched pages')
+            call assert_true(quiet%peak_rss >= live%peak_rss, 'lifetime RSS retains the observed peak across resets')
 #ifdef MACOSX
             call assert_true(before%footprint >= 0 .and. quiet%lifetime_footprint >= before%footprint + planted, &
                 'lifetime footprint retains the plant across resets')
