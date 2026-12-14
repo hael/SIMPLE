@@ -208,7 +208,7 @@ contains
     !> Calibrate the per-particle noise (from the even/odd half solutions when the run has them,
     !! else from the embedding artifact the original run wrote) and replace z / precision by the
     !! posterior means / precisions under the deconvolved mixture prior.
-    subroutine apply_latent_deconvolution( latent, model, sel, applied, labels, resume, adopted, srcfile )
+    subroutine apply_latent_deconvolution( latent, model, sel, applied, labels, resume, adopted, srcfile, resp )
         type(flex_latent),    intent(inout) :: latent    !< z and precision deconvolved in place; zhalf consumed
         type(flex_fit_model), intent(in)    :: model
         type(flex_selection), intent(in)    :: sel
@@ -218,8 +218,9 @@ contains
         !> the embedding artifact a resume was given (infile): its deconvolution is adopted when present,
         !! so a states-only resume, also in a fresh directory, does not re-run the K ladder; else its
         !! noise scale is used
-        character(len=*), intent(in)  :: srcfile
-        logical,          intent(out) :: applied
+        character(len=*),      intent(in)    :: srcfile
+        logical,               intent(out)   :: applied
+        real(dp), allocatable, intent(inout) :: resp(:,:) !< mixture responsibilities (particle, component)
         real(dp) :: prior(model%ncomp), a_comp(model%ncomp), noise_scale
         integer  :: q, k_deconv
         logical  :: l_resume, l_found
@@ -231,11 +232,13 @@ contains
             if( len_trim(srcfile) > 0 )then
                 if( file_exists(srcfile) )then
                     block
-                        real(dp), allocatable :: zb(:,:), pb(:,:,:)
+                        real(dp), allocatable :: zb(:,:), pb(:,:,:), rb(:,:)
                         integer,  allocatable :: lb(:)
                         real(dp) :: nsb
-                        call read_deconv_block(srcfile, sel%nptcls, model%ncomp, zb, pb, lb, nsb, l_found)
-                        if( l_found )then
+                        call read_deconv_block(srcfile, sel%nptcls, model%ncomp, zb, pb, lb, nsb, l_found, rb)
+                        ! an artifact without the responsibilities is not adopted: the mixture is re-fitted below
+                        if( l_found .and. allocated(rb) )then
+                            call move_alloc(rb, resp)
                             latent%z(1:sel%nptcls,1:model%ncomp) = zb
                             latent%precision(1:model%ncomp,1:model%ncomp,1:sel%nptcls) = pb
                             if( allocated(labels) ) deallocate(labels)
@@ -271,12 +274,12 @@ contains
         endif
         call deconvolve_latent(latent%z, latent%precision, prior, sel%nptcls, model%ncomp, noise_scale, 16, k_deconv, &
             &prior_fname='flex_pca_deconv_prior.txt', labels_fname='flex_pca_deconv_labels.txt', pinds=sel%pinds, &
-            &labels_out=labels)
+            &labels_out=labels, resp_out=resp)
         applied = .true.
         ! the deconvolved coordinates join the run's embedding artifact as its trailing block (one file)
         if( file_exists('flex_pca_embedding.bin') )then
             if( allocated(labels) )then
-                call write_deconv_block('flex_pca_embedding.bin', sel%nptcls, model%ncomp, latent%z, latent%precision, labels, noise_scale)
+                call write_deconv_block('flex_pca_embedding.bin', sel%nptcls, model%ncomp, latent%z, latent%precision, labels, noise_scale, resp)
             else
                 call write_deconv_block('flex_pca_embedding.bin', sel%nptcls, model%ncomp, latent%z, latent%precision, noise_scale=noise_scale)
             endif

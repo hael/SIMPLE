@@ -187,7 +187,7 @@ contains
         &(single|tree){single}', '', .false., 'single', &
             &choices=ui_choices([character(len=6) :: 'single', 'tree']), visibility=UI_VIS_STANDARD)
         call flex_pca%add_input(UI_PARM, 'maxdepth', 'num', 'Deepest tree level split further (default 0 = no cap)', &
-            &'mode=tree: nodes below this depth are leaves without a fit', 'depth{0}', .false., 0., visibility=UI_VIS_ADVANCED)
+            &'mode=tree: nodes below this depth are leaves without a fit; the root is depth 1', 'depth{0}', .false., 0., visibility=UI_VIS_ADVANCED)
         call add_ui_program('flex_pca', flex_pca, prgtab, UI_CATEGORY)
     end subroutine new_flex_pca
 

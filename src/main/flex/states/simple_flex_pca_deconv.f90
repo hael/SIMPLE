@@ -77,7 +77,7 @@ contains
 
     !> Fit the mixture prior through the calibrated noise, choose K by particle-half cross-validation,
     !! and replace z by the posterior means and precision by the posterior precisions.
-    subroutine deconvolve_latent( z, precision, prior, nptcls, ncomp, a, kmax_in, k_out, prior_fname, labels_fname, pinds, labels_out )
+    subroutine deconvolve_latent( z, precision, prior, nptcls, ncomp, a, kmax_in, k_out, prior_fname, labels_fname, pinds, labels_out, resp_out )
         integer,                                 intent(in)    :: nptcls, ncomp
         real(dp),                                intent(inout) :: z(nptcls,ncomp)
         real(dp),                                intent(inout) :: precision(ncomp,ncomp,nptcls)
@@ -88,6 +88,7 @@ contains
         character(len=*), optional,              intent(in)    :: labels_fname  !< per-particle argmax component + its responsibility
         integer,          optional,              intent(in)    :: pinds(:)      !< project rows for that file
         integer,          allocatable, optional, intent(out)   :: labels_out(:) !< argmax component per particle
+        real(dp),         allocatable, optional, intent(out)   :: resp_out(:,:) !< responsibility of every component per particle
         real(dp), allocatable :: R(:,:,:), Nz(:,:,:), mu(:,:), Sig(:,:,:), pik(:), xhat(:,:), xcov(:,:,:)
         real(dp), allocatable :: score(:), resp(:,:)
         type(xd_gmm)            :: xd
@@ -182,6 +183,7 @@ contains
                 labels_out(i) = maxloc(resp(i,:), dim=1)
             end do
         endif
+        if( present(resp_out) ) allocate(resp_out(nptcls,k_out), source=resp)
         z = xhat
         do i = 1, nptcls
             call spd_inverse_or_diag(xcov(:,:,i), precision(:,:,i), ncomp)

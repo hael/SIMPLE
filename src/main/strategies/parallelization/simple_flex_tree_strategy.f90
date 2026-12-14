@@ -1081,7 +1081,7 @@ contains
         call self%tree%set_node(inode, node)
     end subroutine apply_node_decision
 
-    ! A node below maxdepth (the root is depth 0), or a child under minpop, is committed as a leaf without a run; both tree
+    ! A node below maxdepth (the root is depth 1), or a child under minpop, is committed as a leaf without a run; both tree
     ! loops ask here (a node job that only reported the leaf failed at exit: a worker may not write the project).
     subroutine depth_leaf( self, params, inode, node, nrows, l_leaf )
         class(flex_tree_strategy), intent(inout) :: self
@@ -1092,7 +1092,7 @@ contains
         type(flex_tree_node), allocatable :: children(:)
         type(flex_tree_decision) :: decision
         integer                  :: depth, j
-        depth = 0
+        depth = 1
         j     = self%tree%get_parent(inode)
         do while( j > 0 )
             depth = depth + 1

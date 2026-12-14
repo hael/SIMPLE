@@ -147,7 +147,10 @@ clustering). There is no `doc/policies/flex_pca_policy.md`.
    floor, no filter, density envelope, prior or trailing chain); the bandwidth
    cross-validation and the merge read these trial halves as PCG windowed them
    (the sphere of `mskdiam`, or `mskfile`) and apply no mask of their own. The delivered
-   weights are published as the project's state weight set
+   weights are soft: a particle weighs into a state by the responsibility of the deconvolution
+   mixture's components that make up the state's cluster (`spread_cluster_responsibilities` in
+   `simple_flex_pca_gmm`; the embedding artifact carries the responsibilities for a resume).
+   They are published as the project's state weight set
    (`../project/simple_state_weight_set.f90`: one file per state and a manifest
    published last, registered in the out segment as imgkind `state_weights`),
    and the project gateway's `deliver_state_maps` runs `reconstruct3D

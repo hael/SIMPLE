@@ -143,17 +143,19 @@ contains
     !! GMM cuts across composition x conformation: the island (e.g. a missing-domain minority)
     !! gets exactly one state and the continuum keeps the rest of the budget.
     subroutine gmm_auto_state_weights( z, nptcls, ncomp, nk, nstates, tcen, wcomp, min_neff, weights, &
-        &neff, bandwidths, labels, macro_in )
+        &neff, bandwidths, labels, macro_in, macro_resp )
         integer, intent(in) :: nptcls, ncomp, nk, nstates, min_neff
         !> macro-cluster per particle supplied by the latent deconvolution's mixture (full
         !! covariances, per-particle noise, held-out K): the discovery fit and the tied-covariance
         !! unimodality merge are skipped; too-small clusters still fold into their nearest, and
         !! clusters beyond the state budget fold smallest-first
-        integer, optional, intent(in)    :: macro_in(:)
-        real(dp),          intent(in)    :: z(nptcls,ncomp), wcomp(nk)
-        real(dp),          intent(inout) :: tcen(nk,nstates)
-        real,              intent(inout) :: weights(nptcls,nstates), neff(nstates), bandwidths(nstates)
-        integer,           intent(inout) :: labels(nptcls)
+        integer, optional, intent(in) :: macro_in(:)
+        !> with macro_in: the mixture's responsibilities (particle, component), spread over the composed states
+        real(dp), optional, intent(in)    :: macro_resp(:,:)
+        real(dp),           intent(in)    :: z(nptcls,ncomp), wcomp(nk)
+        real(dp),           intent(inout) :: tcen(nk,nstates)
+        real,               intent(inout) :: weights(nptcls,nstates), neff(nstates), bandwidths(nstates)
+        integer,            intent(inout) :: labels(nptcls)
         integer, parameter :: KFIT_MAX = 24
         !> minimum deliverable state occupancy: below this a map is noise, so no macro-cluster
         !! or seat allocation may create one
@@ -161,7 +163,7 @@ contains
         real(dp), allocatable :: tcen_d(:,:), sep(:,:), pifit(:), mass(:)
         real(dp), allocatable :: zsub(:,:), tcen_m(:,:)
         real,     allocatable :: w_d(:,:), neff_d(:), bw_d(:), w_m(:,:), neff_m(:), bw_m(:)
-        integer,  allocatable :: lab_d(:), lab_m(:), macro(:), idx(:), budget(:), cnt(:)
+        integer,  allocatable :: lab_d(:), lab_m(:), macro(:), idx(:), budget(:), cnt(:), first(:)
         real(dp), allocatable :: mn(:,:)
         real(dp) :: best, share
         integer  :: kfit, nmac, minisl, nseat, gstate, nm, bm, minocc
@@ -418,7 +420,9 @@ contains
         weights = 0.
         labels  = 0
         gstate  = 0
+        allocate(first(nmac))
         do m = 1, nmac
+            first(m) = gstate + 1
             nm = cnt(m)
             bm = budget(m)
             allocate(idx(nm))
@@ -468,7 +472,53 @@ contains
             gstate = gstate + bm
             deallocate(idx, zsub, tcen_m, w_m, neff_m, bw_m, lab_m)
         end do
+        if( present(macro_in) .and. present(macro_resp) ) call spread_cluster_responsibilities(z, nptcls, nk, nstates, &
+            &macro_resp, macro, first, budget, tcen, wcomp, weights, neff, labels)
     end subroutine gmm_auto_state_weights
+
+    !> Soft counterpart of the composed partition: a particle weighs into a state by the mixture responsibility of
+    !! the state's cluster (folded components summed), in a multi-seat cluster at its nearest region target
+    subroutine spread_cluster_responsibilities( z, nptcls, nk, nstates, resp, macro, first, budget, tcen, wcomp, &
+        &weights, neff, labels )
+        integer,  intent(in)    :: nptcls, nk, nstates, macro(:), first(:), budget(:)
+        real(dp), intent(in)    :: z(:,:), resp(:,:), tcen(nk,nstates), wcomp(nk)
+        real,     intent(inout) :: weights(nptcls,nstates), neff(nstates)
+        integer,  intent(inout) :: labels(nptcls)
+        real(dp), parameter :: RESP_FLOOR = 1.d-3
+        real(dp) :: w(nstates), d2, dbest
+        integer  :: i, k, m, s, sbest, nact
+        nact = 0
+        !$omp parallel do default(shared) private(i,k,m,s,sbest,w,d2,dbest) reduction(+:nact) schedule(static)
+        do i = 1, nptcls
+            w = 0.d0
+            do k = 1, min(size(macro), size(resp,2))
+                if( resp(i,k) <= 0.d0 ) cycle
+                m     = macro(k)
+                sbest = first(m)
+                dbest = huge(0.d0)
+                do s = first(m), first(m) + budget(m) - 1
+                    d2 = sum(wcomp(:)*(z(i,1:nk) - tcen(:,s))**2)
+                    if( d2 < dbest )then
+                        dbest = d2
+                        sbest = s
+                    endif
+                end do
+                w(sbest) = w(sbest) + resp(i,k)
+            end do
+            where( w < RESP_FLOOR ) w = 0.d0
+            if( sum(w) <= 0.d0 ) cycle
+            weights(i,:) = real(w/sum(w))
+            labels(i)    = maxloc(w, dim=1)
+            nact         = nact + count(w > 0.d0)
+        end do
+        !$omp end parallel do
+        do s = 1, nstates
+            neff(s) = real(kish_ess(real(weights(:,s),dp)))
+        end do
+        write(logfhandle,'(A,F6.2)') '>>> FLEX_PCA SOFT STATE WEIGHTS: mixture responsibilities; mean active states &
+            &per particle=', real(nact)/real(max(nptcls,1))
+        call flush(logfhandle)
+    end subroutine spread_cluster_responsibilities
 
     !> State weights for one continuum macro-cluster: k-means targets on the denoised coordinates in
     !! the standardised metric (all nk dimensions, every axis at unit variance), and each particle

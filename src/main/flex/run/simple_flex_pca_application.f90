@@ -212,7 +212,7 @@ contains
             ! resume never deconvolves twice.
             call apply_latent_deconvolution(sess%latent, sess%model, sess%sel, &
                 &sess%l_deconv_applied, sess%deconv_labels, sess%l_resume, sess%l_deconv_adopted, &
-                &infile_path(params, sess%l_resume))
+                &infile_path(params, sess%l_resume), sess%deconv_resp)
             if( sess%l_deconv_applied )then
                 ! a resume that adopted the cache already has the readouts from the original run
                 if( .not. sess%l_deconv_adopted )then
@@ -330,7 +330,8 @@ contains
                     &params%min_state_frac, sess%states, equal_occ=trim(params%state_placement) == 'equal_occ')
             else
                 call build_covariance_state_weights(sess%latent, sess%nkern, sess%state_axis, sess%min_neff, sess%states, &
-                    &macro_in=sess%deconv_labels, equal_occ=trim(params%state_placement) == 'equal_occ')
+                    &macro_in=sess%deconv_labels, equal_occ=trim(params%state_placement) == 'equal_occ', &
+                    &macro_resp=sess%deconv_resp)
             endif
             ! Drop states below min_neff before reconstruction (they gave artefact maps). The population
             ! floor has its own occupancy rule (min_state_frac): there a state is pruned only below the

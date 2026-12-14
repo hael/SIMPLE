@@ -127,8 +127,8 @@ from them.
 - Assignment (step 5): first pass 15 Å, box 64, 2,500 directions, three iterations; the states
   reconstructed at box 88; second pass 10 Å, box 88, 5,000 directions, three iterations.
 - Particle floor (`minpop`): 3,000 particles by default; the root always runs.
-- Depth cap (`maxdepth`): off by default. The root is depth 0, so `maxdepth=1` runs the root and
-  its children.
+- Depth cap (`maxdepth`): off by default. The root is depth 1, so `maxdepth=1` runs the root alone
+  (its children are leaves) and `maxdepth=2` runs the root and its children.
 
 ## Open points
 

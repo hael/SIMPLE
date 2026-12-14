@@ -131,30 +131,31 @@ contains
 
     !> The deconvolved coordinates, precisions, mixture labels (0 when absent) and noise scale (1 when
     !! absent) as the artifact's trailing block, replacing any earlier one
-    subroutine write_deconv_block( fname, nptcls, ncomp, z, precision, labels, noise_scale )
+    subroutine write_deconv_block( fname, nptcls, ncomp, z, precision, labels, noise_scale, resp )
         character(len=*),   intent(in) :: fname
         integer,            intent(in) :: nptcls, ncomp
         real(dp),           intent(in) :: z(:,:), precision(:,:,:)
         integer,  optional, intent(in) :: labels(:)
         real(dp), optional, intent(in) :: noise_scale
+        real(dp), optional, intent(in) :: resp(:,:) !< mixture responsibilities (particle, component)
         integer, allocatable :: lab(:)
         real(dp) :: ns
         allocate(lab(nptcls), source=0)
         if( present(labels) ) lab(1:nptcls) = labels(1:nptcls)
         ns = 1.d0
         if( present(noise_scale) ) ns = noise_scale
-        call write_trailing_block(fname, nptcls, ncomp, ns, z, precision, lab)
+        call write_trailing_block(fname, nptcls, ncomp, ns, z, precision, lab, resp)
         write(logfhandle,'(A,A)') '>>> FLEX_PCA deconvolved coordinates, precisions and labels added to ', trim(fname)
         call flush(logfhandle)
         deallocate(lab)
     end subroutine write_deconv_block
 
     !> A copy of the artifact with the new trailing block after its raw block, renamed over the artifact
-    subroutine write_trailing_block( fname, nptcls, ncomp, noise_scale, z, precision, labels )
+    subroutine write_trailing_block( fname, nptcls, ncomp, noise_scale, z, precision, labels, resp )
         character(len=*),   intent(in) :: fname
         integer,            intent(in) :: nptcls, ncomp
         real(dp),           intent(in) :: noise_scale
-        real(dp), optional, intent(in) :: z(:,:), precision(:,:,:)
+        real(dp), optional, intent(in) :: z(:,:), precision(:,:,:), resp(:,:)
         integer,  optional, intent(in) :: labels(:)
         character(len=:), allocatable :: tmp
         integer :: u, io, l_deconv
@@ -172,6 +173,10 @@ contains
             write(u) z(1:nptcls,1:ncomp)
             write(u) precision(1:ncomp,1:ncomp,1:nptcls)
             write(u) labels(1:nptcls)
+            if( present(resp) )then
+                write(u) size(resp,2)
+                write(u) resp(1:nptcls,:)
+            endif
         endif
         endfile(u)
         close(u)
@@ -230,14 +235,16 @@ contains
 
     !> The deconvolution of the artifact's trailing block if present and consistent with (nptcls, ncomp);
     !! found=.false. otherwise (no trailing block, or the noise scale alone)
-    subroutine read_deconv_block( fname, nptcls, ncomp, z, precision, labels, noise_scale, found )
+    subroutine read_deconv_block( fname, nptcls, ncomp, z, precision, labels, noise_scale, found, resp )
         character(len=*),      intent(in)  :: fname
         integer,               intent(in)  :: nptcls, ncomp
         real(dp), allocatable, intent(out) :: z(:,:), precision(:,:,:)
         integer,  allocatable, intent(out) :: labels(:)
         real(dp),              intent(out) :: noise_scale
         logical,               intent(out) :: found
-        integer :: u, io, l_deconv, n_b, k_b
+        !> the mixture responsibilities; left unallocated when the artifact holds none
+        real(dp), allocatable, optional, intent(out) :: resp(:,:)
+        integer :: u, io, l_deconv, n_b, k_b, k_mix
         noise_scale = 1.d0
         l_deconv    = 0
         n_b         = -1
@@ -255,12 +262,22 @@ contains
         read(u, iostat=io) z
         if( io == 0 ) read(u, iostat=io) precision
         if( io == 0 ) read(u, iostat=io) labels
-        close(u)
         if( io /= 0 )then
+            close(u)
             deallocate(z, precision, labels)
             return
         endif
         found = .true.
+        if( present(resp) )then
+            k_mix = 0
+            read(u, iostat=io) k_mix
+            if( io == 0 .and. k_mix >= 1 .and. k_mix <= 1024 )then
+                allocate(resp(nptcls,k_mix))
+                read(u, iostat=io) resp
+                if( io /= 0 ) deallocate(resp)
+            endif
+        endif
+        close(u)
     end subroutine read_deconv_block
 
 end module simple_flex_pca_embedding_io

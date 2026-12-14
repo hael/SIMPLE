@@ -22,13 +22,15 @@ contains
     !> Kernel-regression reconstruction weights (supplement S.F): place nstates latent targets, then give
     !! every particle an Epanechnikov weight per state from its Mahalanobis distance to that target. Each
     !! bandwidth is floored so at least min_neff particles fall inside its support.
-    subroutine build_covariance_state_weights( latent, nkern, axis, min_neff, states, macro_in, equal_occ )
+    subroutine build_covariance_state_weights( latent, nkern, axis, min_neff, states, macro_in, equal_occ, macro_resp )
         type(flex_latent),    intent(in)    :: latent !< z, precision and (when allocated) comp_rho
         type(flex_state_set), intent(inout) :: states !< nstates in: the requested count; weights, targets, bandwidths, neff, labels, kdist, kfloor out
         integer,              intent(in)    :: nkern, axis, min_neff
         integer :: nptcls, ncomp, nstates
         ! macro-cluster label per particle from the latent deconvolution's mixture; replaces GMM AUTO's discovery fit
         integer, optional, intent(in) :: macro_in(:)
+        !> the mixture's responsibilities (particle, component): the delivered weights become soft
+        real(dp), optional, intent(in) :: macro_resp(:,:)
         ! per-particle viewing AXIS; only needed for the GMM's orientation-coverage term
         real,     allocatable :: sorted(:)
         real(dp), allocatable :: wcomp(:), tvec(:), tcen(:,:), dist(:), dvec(:), mvec(:)
@@ -273,7 +275,7 @@ contains
             l_gmm_auto = .true.
             if( l_gmm_auto .and. nstates >= 3 )then
                 call gmm_auto_state_weights(latent%z, nptcls, ncomp, nk, nstates, tcen, wcomp, min_neff, states%weights, &
-                    &states%neff, states%bandwidths, states%labels, macro_in=macro_in)
+                    &states%neff, states%bandwidths, states%labels, macro_in=macro_in, macro_resp=macro_resp)
             else
                 call gmm_state_weights(latent%z, nptcls, ncomp, nk, nstates, tcen, wcomp, states%weights, states%neff, &
                     &states%bandwidths, states%labels)
