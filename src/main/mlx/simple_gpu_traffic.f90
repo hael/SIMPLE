@@ -1,4 +1,4 @@
-!@descr: what crosses between SIMPLE and the GPU library in one pass: calls, bytes by kind, start-up seconds, memory
+!@descr: what crosses between SIMPLE and the GPU library in one pass: calls, bytes by kind, start-up and wait seconds, memory
 ! A step with a GPU route counts on one of these and prints it in its bench record. The object stores and
 ! reports; it speaks to no library: the device that works for the pass records in it what it sent and fetched,
 ! its calls and the library's memory figures at its own steps. The pass's look at the node makes calls no device
@@ -30,13 +30,14 @@ character(len=*), parameter :: START_NAMES(NSTART) = [character(len=15) :: 'look
 type :: gpu_traffic
     private
     integer(int64) :: ncalls            = 0_int64
-    integer(int64) :: nlook             = 0_int64  !< the calls of the pass's look at the node
+    integer(int64) :: nlook             = 0_int64   !< the calls of the pass's look at the node
     integer(int64) :: sent(NSENT)       = 0_int64
     integer(int64) :: fetched(NFETCHED) = 0_int64
     real(real64)   :: startup(NSTART)   = 0._real64
-    integer(int64) :: peak              = -1_int64 !< the largest peak of the library's memory a device noted (bytes); -1: none noted
-    integer(int64) :: active            = -1_int64 !< the library's active memory as a device last noted it (bytes); -1: none noted
-    integer(int64) :: cache             = -1_int64 !< the largest cache of freed buffers a device noted (bytes); -1: none noted
+    real(real64)   :: wait              = 0._real64 !< the seconds the pass's thread waited in the library's evaluations: the device at work for this process, or queued behind another's
+    integer(int64) :: peak              = -1_int64  !< the largest peak of the library's memory a device noted (bytes); -1: none noted
+    integer(int64) :: active            = -1_int64  !< the library's active memory as a device last noted it (bytes); -1: none noted
+    integer(int64) :: cache             = -1_int64  !< the largest cache of freed buffers a device noted (bytes); -1: none noted
   contains
     procedure :: new
     procedure :: called
@@ -44,12 +45,15 @@ type :: gpu_traffic
     procedure :: add_sent
     procedure :: add_fetched
     procedure :: add_startup
+    procedure :: add_wait
     procedure :: note_memory
     procedure :: calls
     procedure :: all_calls
     procedure :: bytes_sent
     procedure :: bytes_fetched
     procedure :: startup_seconds
+    procedure :: wait_seconds
+    procedure :: busy_fraction
     procedure :: peak_bytes
     procedure :: active_bytes
     procedure :: cache_bytes
@@ -99,6 +103,13 @@ contains
         self%startup(step) = self%startup(step) + seconds
     end subroutine add_startup
 
+    !> seconds the calling thread spent inside one evaluation of the library (the device computes there)
+    subroutine add_wait( self, seconds )
+        class(gpu_traffic), intent(inout) :: self
+        real(real64),       intent(in)    :: seconds
+        self%wait = self%wait + max(0._real64, seconds)
+    end subroutine add_wait
+
     !> The library's memory figures as the device reads them at one of its steps (bytes): of the peaks and of the
     !! cache sizes the largest is kept, the active figure replaces the one before. A negative figure was not read at
     !! this step and changes nothing
@@ -142,6 +153,22 @@ contains
         startup_seconds = self%startup(step)
     end function startup_seconds
 
+    !> the seconds the pass waited in the library's evaluations
+    real(real64) function wait_seconds( self )
+        class(gpu_traffic), intent(in) :: self
+        wait_seconds = self%wait
+    end function wait_seconds
+
+    !> the share of wall seconds the device worked for this pass: its wait over the wall, -1 without a wall. With
+    !! several processes on one device a wait holds the queue behind the others, so the processes' shares summed
+    !! over one stretch of wall can exceed 1: the device is then the limit
+    real(real64) function busy_fraction( self, wall )
+        class(gpu_traffic), intent(in) :: self
+        real(real64),       intent(in) :: wall
+        busy_fraction = -1._real64
+        if( wall > 0._real64 ) busy_fraction = self%wait / wall
+    end function busy_fraction
+
     !> the largest peak of the library's memory a device noted in this pass (bytes); -1 when none was
     integer(int64) function peak_bytes( self )
         class(gpu_traffic), intent(in) :: self
@@ -160,11 +187,13 @@ contains
         cache_bytes = self%cache
     end function cache_bytes
 
-    !> the pass's lines of a bench record: its calls with its look's always, the rest when its device made any
-    subroutine write_bench( self, fnr, label )
-        class(gpu_traffic), intent(in) :: self
-        integer,            intent(in) :: fnr
-        character(len=*),   intent(in) :: label
+    !> the pass's lines of a bench record: its calls with its look's always, the rest when its device made any;
+    !! with wall (the seconds of the step the device worked in) the device's busy fraction of it
+    subroutine write_bench( self, fnr, label, wall )
+        class(gpu_traffic),     intent(in) :: self
+        integer,                intent(in) :: fnr
+        character(len=*),       intent(in) :: label
+        real(real64), optional, intent(in) :: wall
         integer :: i
         write(fnr,'(a,i0)') key('GPU library calls (look and pass)'), self%ncalls + self%nlook
         if( self%ncalls < 1 ) return
@@ -178,6 +207,8 @@ contains
         do i = 1, NFETCHED
             write(fnr,'(a,i0)') key('GPU bytes fetched, '//trim(FETCHED_NAMES(i))), self%fetched(i)
         end do
+        write(fnr,'(a,f0.4)') key('GPU device wait (s)'), self%wait
+        if( present(wall) ) write(fnr,'(a,f0.4)') key('GPU device busy fraction'), self%busy_fraction(wall)
         write(fnr,'(a,i0)') key('GPU peak memory (bytes)'), self%peak
         write(fnr,'(a,i0)') key('GPU active memory (bytes)'), self%active
         write(fnr,'(a,i0)') key('GPU cache memory (bytes)'), self%cache
@@ -201,6 +232,7 @@ contains
         self%sent    = 0_int64
         self%fetched = 0_int64
         self%startup = 0._real64
+        self%wait    = 0._real64
         self%peak    = -1_int64
         self%active  = -1_int64
         self%cache   = -1_int64

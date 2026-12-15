@@ -136,7 +136,10 @@ If the Multi-Process Service is available, run the lane sweep once with it and o
 run used.
 
 From `block_table.py` record `rate` (sampled particles per second of a dense iteration), the rate per thread
-(`rate` over lanes times threads) and `gpu_pk` for each run. Report:
+(`rate` over lanes times threads), `gpu_pk` and `dbusy` for each run. `dbusy` is the parts' seconds inside the
+library's evaluations (`GPU device wait (s)` of a part's record) summed over parts, over the slowest part's table
+fill: near 1 or above, the device is working or queued for the whole fill and is the limit; well below 1, it idles
+and the host is. Report:
 
 1. **The lane saturation**: the lane count after which `rate` grows by less than twice the spread, beside the GPU
    lanes the plan chose in section 2.

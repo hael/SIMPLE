@@ -490,7 +490,7 @@ contains
         character(len=:), allocatable, intent(out)   :: message
         type(mlx_array), allocatable :: outs(:)
         type(mlx_array) :: g, ix, par, part
-        real(real64)    :: t0, t1
+        real(real64)    :: t0, t1, t_wait
         integer         :: e0, tn, j
         status  = 1
         message = ''
@@ -531,9 +531,11 @@ contains
                 ! only the call's entries are fetched
                 call self%traffic%called(2)
                 part = mlx_slice(outs(1), 3, 1, tn)
+                t_wait = omp_get_wtime()
                 call mlx_eval(part, status=status)
                 if( status /= 0 ) exit evaluate_tile
                 t1 = omp_get_wtime()
+                call self%traffic%add_wait(t1 - t_wait)
                 call self%traffic%called(1)
                 call mlx_to(self%sums_tile(:,:,1:tn), part, status=status)
             end block evaluate_tile

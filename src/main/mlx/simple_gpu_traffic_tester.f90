@@ -79,6 +79,14 @@ contains
         call assert_true(a%bytes_sent(GPU_SENT_REFS) == 1024_int64 .and. a%bytes_sent(GPU_SENT_PTCLS) == 7_int64, 'bytes sent add up by kind')
         call assert_true(a%bytes_fetched(GPU_FETCHED_DENSE) == 12_int64, 'bytes fetched add up by kind')
         call assert_true(abs(a%startup_seconds(GPU_START_REFS) - 0.75_real64) < 1.e-12_real64, 'start-up seconds add up by step')
+        call assert_true(a%wait_seconds() == 0._real64, 'no wait before a device records one')
+        call a%add_wait(0.5_real64)
+        call a%add_wait(1.0_real64)
+        call a%add_wait(-3.0_real64)
+        call assert_true(abs(a%wait_seconds() - 1.5_real64) < 1.e-12_real64, 'waits add up and a negative one adds nothing')
+        call assert_true(abs(a%busy_fraction(6.0_real64) - 0.25_real64) < 1.e-12_real64, 'the busy fraction is the wait over the wall')
+        call assert_true(a%busy_fraction(0._real64) < 0._real64, 'and is not given without a wall')
+        call assert_true(b%wait_seconds() == 0._real64, 'another object''s wait is untouched')
         call assert_true(b%bytes_sent(GPU_SENT_REFS) == 0_int64, 'another object is untouched')
         call assert_true(a%peak_bytes() == -1_int64 .and. a%active_bytes() == -1_int64, 'no memory figure before a device notes one')
         call a%note_memory(-1_int64, 100_int64)
@@ -96,8 +104,13 @@ contains
         call a%note_memory(-1_int64, -1_int64, cache=-1_int64)
         call assert_true(a%cache_bytes() == 400_int64, 'the largest cache size noted is kept')
         call assert_true(a%peak_bytes() == 900_int64 .and. a%active_bytes() == 200_int64, 'a cache size alone leaves the other figures')
+        ! a pass with calls writes its wait, and its busy fraction when given the wall
+        call assert_int(1, count_lines(a, 'GPU device wait (s)', .false.), 'a pass with calls writes its wait')
+        call assert_int(0, count_lines(a, 'GPU device busy fraction', .false.), 'and no busy fraction without a wall')
+        call assert_int(1, count_lines(a, 'GPU device busy fraction', .true.), 'and one with it')
         call a%new
         call assert_true(a%calls() == 0_int64 .and. a%bytes_sent(GPU_SENT_REFS) == 0_int64, 'a new object starts at zero')
+        call assert_true(a%wait_seconds() == 0._real64, 'and with no wait')
         call assert_true(a%peak_bytes() == -1_int64 .and. a%active_bytes() == -1_int64 .and. a%cache_bytes() == -1_int64, &
             &'and with no memory figure noted')
         ! a pass that made no call writes its count alone
@@ -117,5 +130,28 @@ contains
         call a%kill
         call b%kill
     end subroutine test_counters
+
+    ! the lines of t's bench record that hold what, written with a wall of 6 s (l_wall) or without one
+    integer function count_lines( t, what, l_wall ) result( n )
+        type(gpu_traffic), intent(in) :: t
+        character(len=*),  intent(in) :: what
+        logical,           intent(in) :: l_wall
+        character(len=256) :: line
+        integer            :: funit, ios
+        open(newunit=funit, status='scratch', action='readwrite')
+        if( l_wall )then
+            call t%write_bench(funit, 'test', wall=6.0_real64)
+        else
+            call t%write_bench(funit, 'test')
+        endif
+        rewind(funit)
+        n = 0
+        do
+            read(funit,'(A)',iostat=ios) line
+            if( ios /= 0 ) exit
+            if( index(line, what) > 0 ) n = n + 1
+        end do
+        close(funit)
+    end function count_lines
 
 end module simple_gpu_traffic_tester

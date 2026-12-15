@@ -524,7 +524,9 @@ contains
                 write(fnr,'(a,i0)') 'match3D GPU tile (bytes)            : ', gpu_share%tile_bytes()
                 write(fnr,'(a,i0)') 'match3D GPU resident (bytes)        : ', gpu_resident
             endif
-            call gpu_work%write_bench(fnr, 'match3D')
+            ! the device works inside the table fill of a pass with a table and inside the searches of one without:
+            ! its busy fraction is of that wall
+            call gpu_work%write_bench(fnr, 'match3D', wall=real(merge(rt_fill_tab, rt_align, ctrl%do_pipeline), real64))
             write(fnr,'(a,i0)') 'match3D particle buffer budget (bytes): ', buffer_budget
             write(fnr,'(a,i0)') 'match3D particle buffer (bytes)     : ', buffer_bytes
             write(fnr,'(a,a)')  'match3D particle buffer             : ', pass_buffer_status_name(buffer_status)

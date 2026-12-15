@@ -11,6 +11,10 @@ Dense iterations are those whose REFINE3D_STRATEGY record has refine mode prob. 
   dev_sum                    median over dense iterations of the device-call seconds summed over parts
                              (tile submits + collects + joint screen submits + collects)
   beside                     the same for 'fill device lane beside searches' (device seconds overlapping searches)
+  dbusy                      median over dense iterations of the parts' device waits ('GPU device wait (s)': the
+                             seconds inside the library's evaluations) summed over parts, over the slowest part's
+                             table fill: the share of the fill the device worked, or was queued for. Near 1 or
+                             above, the device is the limit; nan for records written before the line existed
   acc_set, raw_wr            median over dense iterations of the slowest part's accumulator set-up and partial write
   m_read, m_sum, m_bytes     median over dense iterations of the master's raw read (s), raw summation (s), bytes read
   rss_part                   largest part peak RSS (GB, 1e9 B)
@@ -62,7 +66,7 @@ def analyse(d, detail=False):
         for r in recs(os.path.join(B, 'REC_ASSEMBLE_BENCH.txt')):
             try: asm[int(r.get('record iteration', 0))] = r
             except ValueError: pass
-    rates, rpt, fills, devs, besides, accs, wrs, mr, ms, mb, raccs, asmt, fsum, prates, pwalls = ([] for _ in range(15))
+    rates, rpt, fills, devs, besides, accs, wrs, mr, ms, mb, raccs, asmt, fsum, prates, pwalls, dbusy = ([] for _ in range(16))
     routes = Counter(); budgets = Counter(); tiles = Counter()
     nthr = nparts = 0
     for it, w in dense_it.items():
@@ -79,6 +83,8 @@ def analyse(d, detail=False):
         devs.append(sum(fnum(p, 'match3D fill tile submits (s)') + fnum(p, 'match3D fill tile collects (s)') +
                         fnum(p, 'match3D fill joint screen submits (s)') + fnum(p, 'match3D fill joint screen collects (s)') for p in ps))
         besides.append(sum(fnum(p, 'match3D fill device lane beside searches (') for p in ps))
+        if any('match3D GPU device wait (s)' in p for p in ps) and fills[-1] > 0:
+            dbusy.append(sum(fnum(p, 'match3D GPU device wait (s)') for p in ps) / fills[-1])
         for p in ps:
             routes[p.get('match3D compute route', '?')] += 1
             if 'match3D GPU budget' in p: budgets[p['match3D GPU budget']] += 1
@@ -121,7 +127,7 @@ def analyse(d, detail=False):
             if (l.startswith('>>> POSES INSERTED') or l.startswith('>>> INSERTION CONE')) and cur is not None: cur['inserted'] += 1
     row = dict(run=os.path.basename(d.rstrip('/')), ndns=len(dense_it), med_dns=med(list(dense_it.values())),
                sum_dns=sum(dense_it.values()), nall=len(all_w), sum_all=sum(all_w), wall=wall, rate=med(rates),
-               nthr=nthr, nparts=nparts, fill_max=med(fills), dev_sum=med(devs), beside=med(besides), acc_set=med(accs),
+               nthr=nthr, nparts=nparts, fill_max=med(fills), dev_sum=med(devs), beside=med(besides), dbusy=med(dbusy), acc_set=med(accs),
                raw_wr=med(wrs), m_read=med(mr), m_sum=med(ms), m_bytes=med(mb) / 1e9, rss_part=rss, node_pk=node,
                gpu_pk=gpk, rec_acc=med(raccs), fill_sum=med(fsum), prate=med(prates), pwall=med(pwalls), asm=med(asmt), busy=busy, fsc=fsc, routes=dict(routes), budget=dict(budgets), stages=stages, mode_it=mode_it)
     return row
@@ -129,15 +135,15 @@ def analyse(d, detail=False):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     detail = '--detail' in sys.argv
-    hdr = '%-26s %4s %7s %7s %4s %7s %7s %6s %6s %6s %6s %6s %6s %5s %5s %5s %6s %5s %5s %5s %6s'
-    print(hdr % ('run', 'ndns', 'med_dns', 'sum_dns', 'nall', 'sum_all', 'wall', 'rate', 'fillmx', 'dev', 'beside',
+    hdr = '%-26s %4s %7s %7s %4s %7s %7s %6s %6s %6s %6s %5s %6s %6s %5s %5s %5s %6s %5s %5s %5s %6s'
+    print(hdr % ('run', 'ndns', 'med_dns', 'sum_dns', 'nall', 'sum_all', 'wall', 'rate', 'fillmx', 'dev', 'beside', 'dbusy',
                  'accset', 'rawwr', 'mread', 'msum', 'mGB', 'rssGB', 'nodeG', 'gpuG', 'fsc', 'np*thr'))
     for d in args:
         r = analyse(d, detail)
         if r is None: print('%-26s no BENCH' % os.path.basename(d.rstrip('/'))); continue
-        print('%-26s %4d %7.2f %7.1f %4d %7.1f %7s %6.0f %6.2f %6.2f %6.2f %6.2f %6.2f %5.2f %5.2f %5.2f %6.2f %5.1f %5.2f %5s %6s'
+        print('%-26s %4d %7.2f %7.1f %4d %7.1f %7s %6.0f %6.2f %6.2f %6.2f %5.2f %6.2f %6.2f %5.2f %5.2f %5.2f %6.2f %5.1f %5.2f %5s %6s'
               % (r['run'], r['ndns'], r['med_dns'], r['sum_dns'], r['nall'], r['sum_all'], r['wall'], r['rate'],
-                 r['fill_max'], r['dev_sum'], r['beside'], r['acc_set'], r['raw_wr'], r['m_read'], r['m_sum'],
+                 r['fill_max'], r['dev_sum'], r['beside'], r['dbusy'], r['acc_set'], r['raw_wr'], r['m_read'], r['m_sum'],
                  r['m_bytes'], r['rss_part'], r['node_pk'], r['gpu_pk'], r['fsc'], '%dx%d' % (r['nparts'], r['nthr'])))
         if detail:
             print('   fill summed over parts (median dense) %.2f s; rec accumulation (slowest part, median dense) %.2f s; assembly total (median dense) %.2f s; busy core-s %s'

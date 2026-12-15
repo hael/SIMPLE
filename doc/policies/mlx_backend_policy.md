@@ -193,7 +193,11 @@ resident bytes, the library calls (zero on the CPU route), the GPU's start-up (t
 references), the bytes sent (reference terms, particle terms, candidate pairs, variates) and fetched (dense results,
 joint screen results), MLX's peak and active memory, and the fill's route, tiles and the device calls' seconds (rows'
 submits and collects, joint in-plane screen's submits and collects) with the seconds of the device lanes that ran
-beside the team's searches (`fill device lane beside searches (s)`). The particles' transforms and shared rows
+beside the team's searches (`fill device lane beside searches (s)`). `GPU device wait (s)` is the seconds the
+part's thread spent inside the library's evaluations (the device at work for this part, or queued behind another
+part's work), and `GPU device busy fraction` is that over the table fill's wall (the searches' wall in a pass
+without a table); it does not hold the host's packing or the copies back. The parts' waits summed over one fill
+say how full the device is: near 1 or above, it is the limit. The particles' transforms and shared rows
 count as particle terms, the maps' phases as reference terms. The kernel cache adds no line to the record:
 the start-up's look and device seconds show a filled cache, and `info_machine` the directory.
 

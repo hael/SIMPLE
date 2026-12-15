@@ -8,6 +8,7 @@
 ! memory and its collect records it in the pass's traffic, so that the pass's peak is the largest of any one step.
 module simple_pftc_tile_mlx
 use, intrinsic :: iso_fortran_env,     only: int32, int64, real32, real64
+use omp_lib,                           only: omp_get_wtime
 use mlxf,                              only: mlx_array, mlx_from, mlx_to, mlx_slice, mlx_eval, mlx_peak_memory, mlx_active_memory, &
     &mlx_cache_memory, mlx_reset_peak_memory, mlx_last_error, mlx_synchronize, reshape
 use simple_defs_pftc,                  only: REF_EVEN, REF_ODD
@@ -93,7 +94,8 @@ contains
         real(real32), allocatable :: packed(:,:,:,:), iw(:,:), tm(:,:), u(:,:)
         type(mlx_array) :: pall, iwall, tmall, uall, section, pt, iwj, tmj, uj, g
         character(len=:), allocatable :: failure
-        integer :: n1, nk2, ntl, nbt, j, t, b, bb, p, ir, r0, b0, st, ncalls
+        integer      :: n1, nk2, ntl, nbt, j, t, b, bb, p, ir, r0, b0, st, ncalls
+        real(real64) :: t_wait
         if( .not. associated(self%refs) ) THROW_HARD('the tile was not opened; pftc_tile_mlx%submit_rows')
         if( pftsz /= self%refs%get_pftsz() .or. nk /= self%refs%get_nk() ) THROW_HARD('the particles'' terms do not match the references on the device; pftc_tile_mlx%submit_rows')
         if( maxval(irefs) > self%refs%get_nrefs() ) THROW_HARD('a reference the device does not hold; pftc_tile_mlx%submit_rows')
@@ -162,6 +164,7 @@ contains
                 uj = mlx_slice(uall, [r0, b0], [r0 + REFS_TILE - 1, b0 + ROWS_TILE - 1])
                 call self%rows%score(pt, g, iwj, tmj, uj, self%dists(t,j), self%irots(t,j), self%dmins(t,j), st)
                 ! one product in evaluation at a time: what the tile's capacity counted
+                t_wait = omp_get_wtime()
                 if( st == 0 ) call mlx_eval([self%dists(t,j), self%irots(t,j), self%dmins(t,j)], status=st)
                 if( st /= 0 )then
                     ! the route is taken: a tile that fails after the load's trial stops the pass, with the library's reason
@@ -172,6 +175,7 @@ contains
                 call uj%kill()
                 ! the device has released the product before the next is made, however busy the host's cores are
                 call mlx_synchronize()
+                call self%traffic%add_wait(omp_get_wtime() - t_wait)
                 ncalls = ncalls + 9
             end do
             call pt%kill()
@@ -263,6 +267,7 @@ contains
         character(len=:), allocatable :: failure
         integer(int64) :: room, base, per
         integer        :: imap, q, j, nc, c, np, npf, nsh, b, bprev, m, p, k, st, ncalls, jfirst, ng, nsh_tile
+        real(real64)   :: t_wait
         if( .not. associated(self%refs) ) THROW_HARD('the tile was not opened; pftc_tile_mlx%submit_joint_inpl_screen')
         if( pftsz /= self%refs%get_pftsz() ) THROW_HARD('the particles do not match the references on the device; pftc_tile_mlx%submit_joint_inpl_screen')
         if( nkb > self%refs%get_nk() .or. nkb < 1 ) THROW_HARD('the particles'' band is not the references''; pftc_tile_mlx%submit_joint_inpl_screen')
@@ -415,6 +420,7 @@ contains
                 &apw, apt, app, aph, apc, agm(imap), self%smode(c), self%sirot(c), self%sloss(c), self%ssdev(c), st)
             deallocate(gb, gq0, gnp, pref, pw, pt, pp, ph, pc)
             ! one chunk in evaluation at a time: what chunk_bytes counted
+            t_wait = omp_get_wtime()
             if( st == 0 ) call mlx_eval([self%smode(c), self%sirot(c), self%sloss(c), self%ssdev(c)], status=st)
             if( st /= 0 )then
                 ! the route is taken: a joint in-plane screen that fails after the load's trial stops the pass, with the library's reason
@@ -433,6 +439,7 @@ contains
             ! the device has released the chunk before the next is made, however busy the host's cores are: the
             ! releases lag behind the evaluation when every core is taken, and two chunks would be alive at once
             call mlx_synchronize()
+            call self%traffic%add_wait(omp_get_wtime() - t_wait)
             ncalls = ncalls + 43
         end do
         do imap = 1, nmaps

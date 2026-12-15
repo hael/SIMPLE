@@ -11,7 +11,7 @@ does not contain it.
 | `mixed_lanes.patch` | the patch (595 lines, five files, one of them new); its SHA-256 is in `mixed_lanes.patch.sha256` |
 | `run_layout.sh` | one `solve3D` run of a layout, or an ordinary control, in a new directory |
 | `check_coverage.py` | fails when a part is missing, a particle is matched twice or not at all, a half differs from the master's, or a part ran on the wrong route for its lane |
-| `block_table.py` | one table row a run: dense-iteration median and sum, rate in total and per thread, memory peaks, routes, final FSC |
+| `block_table.py` | one table row a run: dense-iteration median and sum, rate in total and per thread, the device's busy share of the fill (`dbusy`), memory peaks, routes, final FSC |
 | `corebusy.c` | macOS only: busy seconds per core kind over a run |
 
 ## What was checked, and where
