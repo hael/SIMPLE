@@ -32,7 +32,7 @@ contains
         integer           :: it
         logical           :: iteration
         character(len=3)  :: itchar
-        type(string)      :: cwd, str_import_type, str_import_dir, str_star_file
+        type(string)      :: str_import_type, str_import_dir, str_star_file
         starproj%automode = .false.
         !show output. Defaults to false for streaming
         call starproj%set_verbose
@@ -65,13 +65,8 @@ contains
         else
             THROW_HARD('Inputted projfile: '//params%projfile%to_char()//' does not exist!')
         endif
-        !relative path -> absolute
-        if(.not. str_import_dir%substr_ind("/") == 1) then
-            call simple_getcwd(cwd)
-            cwd = stemname(cwd)
-            call cline%set('import_dir', cwd // string("/") // cline%get_carg("import_dir"))
-        end if
-        str_import_dir  = cline%get_carg("import_dir")
+        ! params%new made import_dir absolute against the launch directory
+        str_import_dir  = params%import_dir
         str_star_file   = cline%get_carg("starfile")
         str_import_type = cline%get_carg("import_type")
         write(logfhandle,*) ''
