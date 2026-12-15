@@ -362,11 +362,11 @@ contains
         call forked_process%new(&
             &'forked_process',&
             &'unit tests of forked child processes',&
-            &'exercises real child processes with clock-based polling (the forked-process lifecycle, the stream heartbeat and the test dispatcher with failing, hanging and worker-hanging children); not part of the build gate, run under the platform label',&
+            &'exercises real child processes with clock-based polling (the forked-process lifecycle, stream heartbeat, test dispatcher and local queue submission) under the platform label',&
             &'simple_test_exec',&
             &.false., display_name='Forked Process Test')
         call forked_process%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this suite to run alone (forked_process, stream_heartbeat, test_dispatcher)', '', .false., '')
+            &'One sub-suite of this suite to run alone (forked_process, stream_heartbeat, test_dispatcher, local_submission)', '', .false., '')
         call add_ui_program('forked_process', forked_process, tsttab, UI_CATEGORY)
     end subroutine new_forked_process
 

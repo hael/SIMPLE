@@ -107,7 +107,8 @@ function beside its allocation, and remeasure; never raise S instead.
 - `simple_test_exec test=unit_parallel suite=resource_plan`: the survey, the demand, the planner on synthetic
   nodes (the M5, a 96-core workstation with a 47.8 GiB card, a 16-core Linux box without GPU, each also capped to
   eight cores, without the GPU and with half its memory in use), planted breaches the plan's own check must catch,
-  admission, and the lane table and allocation records through a real local submission.
+  admission, and the lane table and allocation records. `test=forked_process suite=local_submission` checks
+  lane reuse and job status through real local submissions, including a rejected CPU range where taskset is available.
 - `suite=particle_memory`, and the exact size tests beside their owners (`unit_reconstruction`,
   `unit_pftc_align2D3D`).
 - On a real run, every part's echoed allocation equals the master's record file, no verified record is above its

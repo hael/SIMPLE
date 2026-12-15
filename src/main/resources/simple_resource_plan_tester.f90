@@ -201,77 +201,41 @@ contains
         call allowed%kill
     end subroutine test_admission
 
-    !> the controller submits parts only to free admitted lanes and writes each one's allocation record beside its
-    !! script; a finished part frees its lane; a record reads back as the plan wrote it
+    !> A synthetic plan fills the lane table and the records its workers would read.
     subroutine test_allocation_records()
-        use simple_qsys_local, only: qsys_local
-        use simple_qsys_ctrl,  only: qsys_ctrl
         use simple_qsys_lanes, only: qsys_lanes
-        use simple_map_reduce, only: split_nobjs_even
-        use simple_chash,      only: chash
-        integer,          parameter   :: NPARTS = 4, NPTCLS = 100, WAIT_S = 30
-        type(qsys_lanes), pointer     :: lanes
-        integer,          allocatable :: parts(:,:), failed(:)
-        character(len=:), allocatable :: cwd_glob_saved
+        type(qsys_lanes)        :: lanes
         type(resource_plan)     :: plan
         type(allowance)         :: allowed
         type(demand)            :: part, master
         type(allocation_record) :: expected, got
-        type(qsys_local)        :: qsys_obj
-        type(qsys_ctrl)         :: ctrl
-        type(chash)             :: job_descr, q_descr
         type(string)            :: cwd_saved, root
-        integer                 :: nfail0, status, it, ipart
+        integer                 :: nfail0, status, ipart, lane
         write(*,'(A)') 'test_allocation_records'
         nfail0 = tests_failed
         call enter_fixture('resource_plan_records', cwd_saved, root)
-        cwd_glob_saved = trim(CWD_GLOB)
-        CWD_GLOB = root%to_char()
         ! ten of the M5's cores: two GPU lanes of five threads
         call make_case(30, 103079215104_int64, 0_int64, 1, 77800000000_int64, .true., 10, -1, allowed, part, master)
         call plan_most(plan, allowed, part, master, .true.)
-        allocate(lanes)
         call plan%fill_lanes(lanes, 7)
         call assert_int(2, lanes%admitted(), 'the table admits the plan''s two lanes')
         call assert_true(lanes%lane_label(1) == 'gpu' .and. lanes%lane_label(2) == 'gpu', 'both are GPU lanes')
-        call qsys_obj%new()
-        parts = split_nobjs_even(NPTCLS, NPARTS)
-        call ctrl%new(string('false'), qsys_obj, parts, [1, NPARTS], NPARTS, .false.)
-        call ctrl%set_lanes(lanes)
-        call job_descr%new(10)
-        call job_descr%set('prg', 'none')
-        call q_descr%new(10)
-        call q_descr%set('qsys_name', 'local')
-        call ctrl%prep_part_jobs(job_descr, string('.mrc'), q_descr)
-        call ctrl%submit_scripts
-        call assert_true(file_exists(lanes%record_fname(1, 1)) .and. file_exists(lanes%record_fname(2, 1)), &
-            &'the first two parts got a lane and a record')
-        call assert_false(file_exists(lanes%record_fname(3, 1)), 'a third part waits for a free lane')
         do ipart = 1, 2
+            lane = lanes%claim(ipart)
+            call assert_int(ipart, lane, 'the part takes the next free lane')
+            if( lane < 1 ) cycle
+            call lanes%write_record(lane, ipart, 1)
             call plan%allocation(ipart, expected)
             call got%read(lanes%record_fname(ipart, 1), status)
             call assert_int(0, status, 'a record reads back whole')
             call assert_true(got%same(expected), 'a part''s record is its lane''s allocation')
         end do
-        ! the parts fail at once; their lanes free and the next two parts take them
-        allocate(failed(0))
-        do it = 1, WAIT_S
-            failed = ctrl%failed_parts()
-            if( size(failed) == 2 ) exit
-            call sleep(1)
-        end do
-        call assert_int(2, size(failed), 'both submitted parts are seen to have ended')
-        call assert_int(0, lanes%lane_of(1), 'an ended part holds no lane')
-        call ctrl%submit_scripts
-        call assert_true(file_exists(lanes%record_fname(3, 1)) .and. file_exists(lanes%record_fname(4, 1)), &
-            &'the freed lanes take the next parts')
-        CWD_GLOB = cwd_glob_saved
-        call job_descr%kill
-        call q_descr%kill
-        call ctrl%kill
-        call qsys_obj%kill
+        call assert_int(0, lanes%claim(3), 'a third part waits for a free lane')
+        call lanes%release(2)
+        call assert_int(2, lanes%claim(3), 'the waiting part takes the released lane')
+        call got%kill
+        call expected%kill
         call lanes%kill
-        deallocate(lanes)
         call plan%kill
         call part%kill
         call master%kill

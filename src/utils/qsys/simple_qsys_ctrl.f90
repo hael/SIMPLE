@@ -82,7 +82,6 @@ type qsys_ctrl
     ! CONSTRUCTORS
     procedure          :: new
     procedure          :: set_lanes
-    procedure, private :: pin_prefix
     ! GETTERS
     procedure          :: get_jobs_status
     procedure          :: print_jobs_status
@@ -478,6 +477,13 @@ contains
         call write_job_record(funit, self%jobs_exit_code_fnames(ipart))
         ! compose the command line
         job_str = job_descr%chash2str()
+        if( q_descr%get('qsys_name') == 'local' )then
+            ! A claimed lane supplies its CPU range at submission. Run taskset inside the recorded
+            ! job so a rejected range reaches the same log and exit-code file as a worker failure.
+            write(funit,'(a)') 'pin=()'
+            write(funit,'(a)') 'if [[ -n ${1:-} ]] && command -v taskset >/dev/null; then pin=(taskset -c "$1"); fi'
+            write(funit,'(a)',advance='no') '"${pin[@]}" '
+        endif
         write(funit,'(a)',advance='no') self%exec_binary%to_char()//' '//job_str%to_char()
         ! direct output: parts append to the shared subprocess log only; the
         ! master prints one summary line per completed phase instead of
@@ -743,9 +749,8 @@ contains
         use simple_qsys_local, only: qsys_local
         class(qsys_ctrl), intent(inout) :: self
         type(string) :: qsys_cmd, script_name
-        integer      :: ipart, submission_exitstat, submission_retry, lane
-        character(len=:), allocatable :: prefix
-        logical :: submit_or_not(self%fromto_part(1):self%fromto_part(2))
+        integer      :: ipart, submission_exitstat, submission_retry, lane, first, ncores
+        logical      :: submit_or_not(self%fromto_part(1):self%fromto_part(2))
         select type( pmyqsys => self%myqsys )
             class is(qsys_coarray)
                 call submit_coarray_jobs(self)
@@ -777,8 +782,13 @@ contains
             if( .not. self%stream ) call clear_job_status(self, ipart)
             select type( pmyqsys => self%myqsys )
                 class is(qsys_local)
-                    prefix   = self%pin_prefix(ipart)
-                    qsys_cmd = self%myqsys%submit_cmd()//prefix//' '//script_name%to_char()//' '//SUPPRESS_MSG//'&'
+                    qsys_cmd = self%myqsys%submit_cmd()//' '//script_name%to_char()
+                    if( associated(self%lanes) )then
+                        lane = self%lanes%lane_of(ipart)
+                        call self%lanes%lane_cores(lane, first, ncores)
+                        if( first >= 0 .and. ncores > 0 ) qsys_cmd = qsys_cmd//' '//int2str(first)//'-'//int2str(first + ncores - 1)
+                    endif
+                    qsys_cmd = qsys_cmd//' '//SUPPRESS_MSG//'&'
                 class is(qsys_persistent_worker)
                     ! Worker backend: enqueue and move to next partition without blocking.
                     call self%dispatch_task_to_persistent_worker(simple_abspath(script_name), self%nthr_worker)
@@ -1274,26 +1284,6 @@ contains
         get_ncomputing_units_avail = self%ncomputing_units_avail
     end function get_ncomputing_units_avail
 
-    ! DESTRUCTOR
-
-    !> Release all allocated state and null scheduler pointers; resets existence to .false.
-    !> the command prefix that confines part ipart to its lane's cores where the shell has taskset; one blank when
-    !! the part has no pinned lane (an empty string does not append to a string)
-    function pin_prefix( self, ipart ) result( prefix )
-        class(qsys_ctrl), intent(in) :: self
-        integer,          intent(in) :: ipart
-        character(len=:), allocatable :: prefix
-        integer :: lane, first, ncores
-        prefix = ' '
-        if( .not. associated(self%lanes) ) return
-        lane = self%lanes%lane_of(ipart)
-        if( lane < 1 ) return
-        call self%lanes%lane_cores(lane, first, ncores)
-        if( first < 0 .or. ncores < 1 ) return
-        prefix = ' $(command -v taskset >/dev/null 2>&1 && echo taskset -c '//int2str(first)//'-'//&
-            &int2str(first + ncores - 1)//')'
-    end function pin_prefix
-
     !> the lanes parts are submitted to from now on (the controller does not own them); null: the units alone
     subroutine set_lanes( self, lanes )
         class(qsys_ctrl),          intent(inout) :: self
@@ -1301,6 +1291,7 @@ contains
         self%lanes => lanes
     end subroutine set_lanes
 
+    !> Release all allocated state and null scheduler pointers; resets existence to .false.
     subroutine kill( self )
         class(qsys_ctrl), intent(inout) :: self
         nullify(self%lanes)

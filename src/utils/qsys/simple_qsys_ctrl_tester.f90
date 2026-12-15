@@ -1,10 +1,9 @@
 !@descr: unit tests for the job controller of the queue systems (simple_qsys_ctrl) on the local backend
-! Nothing is submitted: the controller is built over the local backend with four partitions of
-! 100 particles and two computing units, and the tests read its state and the scripts it writes
+! The unit tests build the controller over the local backend and read its state and the scripts it writes
 ! (partition scripts carrying fromp/top/part/nparts, single-job scripts from a chash or a
 ! cmdline, a multi-job script), the job-status round trip, the computing-unit bookkeeping and
 ! the streaming stack (size, particle range, done/fail stacks, clear), and the batch parts that
-! failed (a non-zero or lost exit status, and real local part scripts whose executable fails).
+! failed (a non-zero or lost exit status). The platform suite also submits real local jobs.
 ! Scripts are written in the suite's directory and deleted.
 module simple_qsys_ctrl_tester
 use simple_core_module_api
@@ -16,7 +15,7 @@ use simple_cmdline,         only: cmdline
 use simple_test_utils
 implicit none
 private
-public :: run_all_qsys_ctrl_tests
+public :: run_all_qsys_ctrl_tests, run_local_submission_tests
 
 integer, parameter :: NPARTS  = 4   ! partitions
 integer, parameter :: NPTCLS  = 100 ! particles, split evenly: 1-25, 26-50, 51-75, 76-100
@@ -37,7 +36,6 @@ contains
         call test_cancel_unfinished_jobs()
         call test_job_liveness()
         call test_failed_parts()
-        call test_failed_local_parts()
     end subroutine run_all_qsys_ctrl_tests
 
     !> a partition script records itself and writes its exit status; a submitted part without its
@@ -84,19 +82,21 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_failed_parts
 
-    !> local part scripts whose executable fails are submitted for real: the master sees both
-    !! failed parts within seconds instead of waiting for their finished sentinels
-    subroutine test_failed_local_parts()
+    !> Submit to two lanes. A worker failure and a refused CPU range both return a status.
+    subroutine run_local_submission_tests()
+        use simple_qsys_lanes, only: qsys_lanes
         integer,          parameter           :: WAIT_S = 30
         integer,          allocatable, target :: parts(:,:)
         character(len=:), allocatable         :: cwd_glob_saved
         integer,          allocatable         :: failed(:)
-        type(qsys_local) :: qsys_obj
-        type(qsys_ctrl)  :: ctrl
-        type(chash)      :: job_descr, q_descr
-        type(string)     :: cwd_saved, root
-        integer          :: nfail0, it
-        write(*,'(A)') 'test_failed_local_parts'
+        type(qsys_local), target              :: qsys_obj
+        type(qsys_lanes), pointer             :: lanes
+        type(qsys_ctrl) :: ctrl
+        type(chash)     :: job_descr, q_descr
+        type(string)    :: cwd_saved, root, exit_file, record_file
+        integer         :: nfail0, it, wave, last, lane, ipart, code, pin_status
+        logical         :: err
+        write(*,'(A)') '**** running local submission tests ****'
         nfail0 = tests_failed
         call enter_fixture('qsys_failed_local_parts', cwd_saved, root)
         ! the scripts change to CWD_GLOB before they run
@@ -104,29 +104,56 @@ contains
         CWD_GLOB = root%to_char()
         call qsys_obj%new()
         parts = split_nobjs_even(NPTCLS, NPARTS)
-        call ctrl%new(string('false'), qsys_obj, parts, [1, NPARTS], NCUNITS, .false.)
+        call ctrl%new(string("sh -c 'exit 23'"), qsys_obj, parts, [1, NPARTS], NPARTS, .false.)
+        allocate(lanes)
+        call lanes%new(NCUNITS)
+        call lanes%set_lane(1, 'cpu', 1, -1, 0, 'unpinned')
+        call lanes%set_lane(2, 'cpu', 1, 65535, 1, 'unavailable CPU')
+        call ctrl%set_lanes(lanes)
+        call exec_cmdline('if command -v taskset >/dev/null; then taskset -c 65535-65535 true 2>/dev/null; fi', &
+            &exitstat=pin_status, suppress_errors=.true.)
         call job_descr%new(10)
         call job_descr%set('prg', 'none')
         call q_descr%new(10)
         call q_descr%set('qsys_name', 'local')
         call ctrl%prep_part_jobs(job_descr, string('.mrc'), q_descr)
-        call ctrl%submit_scripts
-        allocate(failed(0))
-        do it = 1, WAIT_S
-            failed = ctrl%failed_parts()
-            if( size(failed) == NCUNITS ) exit
-            call sleep(1)
+        do wave = 1, NPARTS / NCUNITS
+            last = wave * NCUNITS
+            call ctrl%submit_scripts
+            if( wave == 1 ) call assert_false(file_exists(lanes%record_fname(3, 1)), 'the third part waits for a lane')
+            do it = 1, WAIT_S
+                failed = ctrl%failed_parts()
+                if( size(failed) == last ) exit
+                call sleep(1)
+            end do
+            call assert_int(last, size(failed), 'the master sees every submitted failure')
+            if( size(failed) /= last ) exit
+            do lane = 1, NCUNITS
+                ipart = last - NCUNITS + lane
+                exit_file = 'EXIT_CODE_JOB_'//int2str(ipart)
+                call assert_true(file_exists(exit_file//JOB_INFO_EXT), 'the part registered before binding')
+                record_file = lanes%record_fname(ipart, 1)
+                call assert_true(index(file_text(record_file%to_char()), 'lane: '//int2str(lane)) > 0, &
+                    &'the controller wrote the allocation of the lane it assigned')
+                call assert_int(0, lanes%lane_of(ipart), 'the ended part released its lane')
+                call read_exit_code(exit_file, code, err)
+                call assert_false(err, 'the part published an exit status')
+                if( lane == 2 .and. pin_status /= 0 )then
+                    call assert_int(pin_status, code, 'the part returned the taskset failure')
+                else
+                    call assert_int(23, code, 'the worker returned its own status')
+                endif
+            end do
         end do
-        call assert_int(NCUNITS, size(failed), 'both submitted parts are seen to have failed')
-        if( size(failed) == NCUNITS ) call assert_true(all(failed == [1,2]), 'the first two parts')
-        call assert_true(file_exists(string('EXIT_CODE_JOB_1'//JOB_INFO_EXT)), 'a part recorded itself')
         CWD_GLOB = cwd_glob_saved
         call job_descr%kill
         call q_descr%kill
         call ctrl%kill
+        call lanes%kill
+        deallocate(lanes)
         call qsys_obj%kill
         call leave_fixture(cwd_saved, root, nfail0)
-    end subroutine test_failed_local_parts
+    end subroutine run_local_submission_tests
 
     !> a local job of this host is alive while its process is, gone once it is not; one of another
     !! host cannot be told; a job gone at two checks in a row gets the lost status written

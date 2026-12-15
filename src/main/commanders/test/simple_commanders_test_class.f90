@@ -999,14 +999,16 @@ contains
     end subroutine exec_test_lib_reconstruction
 
     subroutine exec_test_forked_process( self, cline )
+        use simple_qsys_ctrl_tester, only: run_local_submission_tests
         class(commander_test_forked_process), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
-        type(unit_suite) :: s(3)
+        type(unit_suite) :: s(4)
         integer          :: n
         n = 0
         call add_suite(s, n, 'forked process',   run_all_forked_process_tests)
         call add_suite(s, n, 'stream heartbeat', run_stream_heartbeat_tests)
         call add_suite(s, n, 'test dispatcher',  run_all_test_dispatch_tests)
+        call add_suite(s, n, 'local submission', run_local_submission_tests)
         call run_unit_suites('forked_process', cline, s(1:n))
     end subroutine exec_test_forked_process
 
