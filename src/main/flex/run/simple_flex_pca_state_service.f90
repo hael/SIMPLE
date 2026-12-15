@@ -288,7 +288,7 @@ contains
         endif
     end subroutine apply_latent_deconvolution
 
-    !> Drop every state whose effective sample size is below min_neff and compact the per-state arrays;
+    !> Drop every state below min_neff in effective sample size or in rows weighing it most, and compact the per-state arrays;
     !! the weights then decide: a row's label is its argmax over the kept states, PARTITION
     !! rows are renormalized over them, a row without kept weight is unassigned. One state clearing the floor is
     !! delivered alone (one population); when none does, the best-supported state and the runner-up with mass survive.
@@ -309,10 +309,13 @@ contains
         allocate(keep(states%nstates), source=.true.)
         allocate(map(states%nstates), occ(states%nstates), source=0)
         do i = 1, nptcls
-            if( states%labels(i) >= 1 .and. states%labels(i) <= states%nstates ) occ(states%labels(i)) = occ(states%labels(i)) + 1
+            if( sum(states%weights(i,:)) <= 0. ) cycle
+            snew      = maxloc(states%weights(i,:), dim=1)
+            occ(snew) = occ(snew) + 1
         end do
         do s = 1, states%nstates
-            keep(s) = states%neff(s) >= real(min_neff)
+            ! soft slivers lift neff over the floor without particles: the weight set's row truncation then empties the state
+            keep(s) = states%neff(s) >= real(min_neff) .and. occ(s) >= min_neff
         end do
         nkeep = count(keep)
         if( nkeep >= states%nstates ) return
@@ -320,14 +323,14 @@ contains
             ! nothing clears the floor: keep the best-supported seat, and the runner-up only when it
             ! holds mass (a state map of nothing cannot be reconstructed)
             allocate(key(states%nstates), ord(states%nstates))
-            key = states%neff
+            key = merge(states%neff, -1., occ > 0)
             do s = 1, states%nstates
                 ord(s) = s
             end do
             call hpsort(key, ord)
             keep = .false.
             keep(ord(states%nstates)) = .true.
-            if( states%neff(ord(states%nstates-1)) > 0. ) keep(ord(states%nstates-1)) = .true.
+            if( occ(ord(states%nstates-1)) > 0 ) keep(ord(states%nstates-1)) = .true.
             nkeep = count(keep)
             deallocate(key, ord)
         endif
