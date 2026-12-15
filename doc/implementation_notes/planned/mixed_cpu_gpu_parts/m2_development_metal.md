@@ -41,6 +41,10 @@ and repeat its controls.
 
 ## Build one portable experiment
 
+The M5 built this experiment on 2026-12-14: [the bundle](bundle/README.md) holds its patch, runner and checks,
+verified on Metal. Start from it: apply it, build, and repeat its smoke run on this host. Write only what the steps
+below ask for and the bundle lacks (the Linux masks and binding mode of step 4, the host headroom check of step 2).
+
 1. In an isolated worktree inspect `src/utils/qsys/simple_qsys_ctrl.f90`. On the local backend, use its
    next-free-slot loop. In the scratch build, generate the part's job script when it is assigned a slot. Start GPU
    slots first. Give a GPU slot `mlx=auto` and its own `nthr`, and a CPU slot `mlx=no` and its own `nthr`. Keep part

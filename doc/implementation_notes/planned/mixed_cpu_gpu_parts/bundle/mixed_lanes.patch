@@ -1,0 +1,595 @@
+diff -ruN -x .deps src_base/src/main/strategies/parallelization/simple_refine3D_strategy.f90 src_mixed/src/main/strategies/parallelization/simple_refine3D_strategy.f90
+--- src_base/src/main/strategies/parallelization/simple_refine3D_strategy.f90	2026-12-14 17:20:16
++++ src_mixed/src/main/strategies/parallelization/simple_refine3D_strategy.f90	2026-12-14 20:23:46
+@@ -1856,6 +1856,29 @@
+         call prepare_canonical_sigma_anchor(params, build)
+     end subroutine ensure_canonical_sigma2
+ 
++    !> experimental typed lanes: with a layout file, the iteration's sample and its halves, for the coverage check
++    subroutine write_master_coverage( params, build, n, pinds )
++        use simple_mixed_lanes, only: mixed_layout, mixed_layout_read, mixed_coverage_write
++        type(parameters),     intent(in)    :: params
++        type(builder),        intent(inout) :: build
++        integer,              intent(in)    :: n
++        integer, allocatable, intent(in)    :: pinds(:)
++        type(mixed_layout) :: layout
++        integer, allocatable :: eos(:)
++        integer :: i, none(0)
++        call mixed_layout_read(layout)
++        if( .not. layout%found ) return
++        if( n < 1 .or. .not. allocated(pinds) )then
++            call mixed_coverage_write(params%which_iter, 0, 1, params%nptcls, none, none)
++            return
++        endif
++        allocate(eos(n))
++        do i = 1, n
++            eos(i) = build%spproj_field%get_eo(pinds(i))
++        end do
++        call mixed_coverage_write(params%which_iter, 0, 1, params%nptcls, pinds(:n), eos)
++    end subroutine write_master_coverage
++
+     subroutine distr_execute_iteration(self, params, build, cline, converged)
+         use simple_memory_monitor,          only: mem_report, mem_monitor_is_enabled
+         use simple_eul_prob_tab_utils,      only: merge_prob_readouts, prob_insert_cone, insert_cone_from_fsc, prob_readout
+@@ -1911,6 +1934,7 @@
+             ! the probabilistic modes: the master draws the iteration's sample (keyed) in its particle field and
+             ! prints the disk set; the parts reproduce their share and run the pipeline (one scheduling phase)
+             call sample_ptcls4prob3D(params, build, nptcls_smpl, pinds_smpl)
++            call write_master_coverage(params, build, nptcls_smpl, pinds_smpl)
+             call build%spproj%write_segment_inside(params%oritype)
+             if( allocated(pinds_smpl) ) deallocate(pinds_smpl)
+             if( params%topk > 1 .and. .not. params%l_cont_view )then
+@@ -1925,6 +1949,7 @@
+         else if( master_draws_sample3D(params) )then
+             ! one fractional-update sample over the whole project; the workers reproduce it
+             call sample_ptcls4iter3D(params, build, [1,params%nptcls], nptcls_smpl, pinds_smpl)
++            call write_master_coverage(params, build, nptcls_smpl, pinds_smpl)
+             call build%spproj%write_segment_inside(params%oritype)
+             if( allocated(pinds_smpl) ) deallocate(pinds_smpl)
+         else
+diff -ruN -x .deps src_base/src/main/strategies/search/simple_matcher_ptcl_batch.f90 src_mixed/src/main/strategies/search/simple_matcher_ptcl_batch.f90
+--- src_base/src/main/strategies/search/simple_matcher_ptcl_batch.f90	2026-12-14 17:20:16
++++ src_mixed/src/main/strategies/search/simple_matcher_ptcl_batch.f90	2026-12-14 20:23:46
+@@ -17,6 +17,7 @@
+ use simple_pftc_view_device,         only: pftc_view_device
+ use simple_pftc_view_device_factory, only: make_pftc_view_device
+ use, intrinsic :: iso_fortran_env,   only: int64
++use simple_mixed_lanes,              only: mixed_lane_record_read, LANE_GPU
+ implicit none
+ 
+ public :: prep_sigmas_objfun, prep_pftc_device, alloc_ptcl_imgs, check_pass_team
+@@ -55,6 +56,8 @@
+         class(pftc_view_device), allocatable :: view_device
+         type(gpu_device) :: gpu
+         character(len=:), allocatable :: message, kernel_cache
++        logical                 :: l_lane
++        integer                 :: lane_kind, lane_id, lane_nthr, lane_ngpu
+         integer(timer_int_kind) :: t_look
+         integer                 :: status
+         call traffic%new
+@@ -74,7 +77,13 @@
+             kernel_cache = gpu%kernel_cache_line()
+             if( route%on_gpu() )then
+                 ! the parts of a run on one machine share its GPU
+-                call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), params%nparts)
++                ! a part on an experimental GPU lane shares the device with the layout's GPU lanes only
++                call mixed_lane_record_read(params%part, l_lane, lane_kind, lane_id, lane_nthr, lane_ngpu)
++                if( l_lane .and. lane_kind == LANE_GPU .and. lane_ngpu > 0 )then
++                    call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), lane_ngpu)
++                else
++                    call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), params%nparts)
++                endif
+                 if( form == GPU_FORM_VIEW )then
+                     call make_pftc_view_device(budget, traffic, view_device, status, message)
+                     if( status == 0 ) call build%pcont%adopt_device(view_device, route%required(), status, message)
+diff -ruN -x .deps src_base/src/main/strategies/search/simple_strategy3D_matcher.f90 src_mixed/src/main/strategies/search/simple_strategy3D_matcher.f90
+--- src_base/src/main/strategies/search/simple_strategy3D_matcher.f90	2026-12-14 17:20:16
++++ src_mixed/src/main/strategies/search/simple_strategy3D_matcher.f90	2026-12-14 20:21:19
+@@ -20,6 +20,7 @@
+ use simple_bench_io,                only: open_bench_report
+ use simple_compute_route,           only: compute_route
+ use simple_gpu_budget,              only: gpu_budget
++use simple_mixed_lanes,             only: mixed_lane_record_read, mixed_coverage_write, MIXED_GPU_PTCL_BATCH, LANE_GPU
+ use simple_gpu_traffic,             only: gpu_traffic
+ use simple_syslib,                  only: get_peak_rss_bytes, get_current_rss_bytes, get_node_mem_in_use_bytes
+ use simple_matcher_ptcl_io,         only: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, &
+@@ -104,6 +105,8 @@
+         integer             :: nbatches, batchsz_max, batch_start, batch_end, batchsz
+         integer             :: iptcl, fnr, ithr, iptcl_batch, iptcl_map, ibatch, nptcls2update
+         logical             :: has_been_searched
++        logical             :: l_mixed_lane
++        integer             :: mixed_lane_kind, mixed_lane_id, mixed_lane_nthr, mixed_lane_ngpu
+         logical             :: l_map_classic
+         ! benchmarking
+         integer(int64)          :: peak_rss, rss_after_teardown, rss_after_reconstruction
+@@ -167,6 +170,9 @@
+             call adopt_reprojection_model_range(p_ptr, b_ptr)
+         endif
+         call sample_particles_for_update( pinds, nptcls2update )
++        ! experimental typed lanes: the part's lane, and the particles it matches with their halves
++        call mixed_lane_record_read(p_ptr%part, l_mixed_lane, mixed_lane_kind, mixed_lane_id, mixed_lane_nthr, mixed_lane_ngpu)
++        if( l_mixed_lane .and. p_ptr%l_distr_worker ) call write_mixed_coverage()
+         if( nptcls2update < 1 )then
+             ! An empty partition: no missing particle to update, or (in a
+             ! distributed worker only) no active particle in the range or none
+@@ -456,6 +462,14 @@
+             write(fnr,'(a,i0)') 'match3D node memory in use (bytes)  : ', get_node_mem_in_use_bytes()
+             call write_sigma2_bench_context(fnr, 'match3D', nptcls2update)
+             write(fnr,'(a,a)') 'match3D compute route               : ', route%describe()
++            if( l_mixed_lane )then
++                write(fnr,'(a,a)')  'match3D lane kind                   : ', trim(merge('GPU','CPU',mixed_lane_kind == LANE_GPU))
++                write(fnr,'(a,i0)') 'match3D lane                        : ', mixed_lane_id
++                write(fnr,'(a,i0)') 'match3D lane GPU lanes              : ', mixed_lane_ngpu
++                write(fnr,'(a,f0.2)') 'match3D rate (particles/s)          : ', real(nptcls2update) / max(rt_tot, 1e-6)
++                write(fnr,'(a,f0.3)') 'match3D rate per thread (particles/s): ', &
++                    &real(nptcls2update) / max(rt_tot, 1e-6) / real(max(1, p_ptr%nthr))
++            endif
+             if( route%on_gpu() )then
+                 write(fnr,'(a,a)') 'match3D GPU budget                  : ', gpu_share%describe()
+                 write(fnr,'(a,i0)') 'match3D GPU share (bytes)           : ', gpu_share%share_bytes()
+@@ -566,6 +580,20 @@
+             call write_prob_readout(rec, prob_readout_fname(p_ptr%part, p_ptr%numlen))
+         end subroutine write_empty_readout
+ 
++        subroutine write_mixed_coverage()
++            integer, allocatable :: eos(:)
++            integer :: i, none(0)
++            if( nptcls2update < 1 .or. .not. allocated(pinds) )then
++                call mixed_coverage_write(which_iter, p_ptr%part, p_ptr%fromp, p_ptr%top, none, none)
++                return
++            endif
++            allocate(eos(nptcls2update))
++            do i = 1, nptcls2update
++                eos(i) = b_ptr%spproj_field%get_eo(pinds(i))
++            end do
++            call mixed_coverage_write(which_iter, p_ptr%part, p_ptr%fromp, p_ptr%top, pinds(:nptcls2update), eos)
++        end subroutine write_mixed_coverage
++
+         subroutine sample_particles_for_update( pinds_local, nptcls )
+             integer, allocatable, intent(out) :: pinds_local(:)
+             integer,              intent(out) :: nptcls
+@@ -611,6 +639,8 @@
+             integer, intent(in) :: nptcls
+             integer :: nrefs, nthreads, preferred
+             batchsz_max     = min(nptcls, p_ptr%nthr * BATCHTHRSZ)
++            ! an experimental GPU lane's batch does not follow its threads
++            if( l_mixed_lane .and. mixed_lane_kind == LANE_GPU ) batchsz_max = min(nptcls, MIXED_GPU_PTCL_BATCH)
+             pipeline_budget = ptcl_buffer_budget(p_ptr, b_ptr)
+             if( ctrl%do_pipeline )then
+                 nrefs = p_ptr%nspace * p_ptr%nstates
+diff -ruN -x .deps src_base/src/utils/qsys/simple_mixed_lanes.f90 src_mixed/src/utils/qsys/simple_mixed_lanes.f90
+--- src_base/src/utils/qsys/simple_mixed_lanes.f90	1969-12-31 19:00:00
++++ src_mixed/src/utils/qsys/simple_mixed_lanes.f90	2026-12-14 20:30:28
+@@ -0,0 +1,345 @@
++!@descr: experimental typed lanes of the local controller (scratch measurement patch): GPU and CPU lanes read from a layout file
++! The layout file mixed_lanes.txt, found in the process's directory or up to three directories above it, holds
++!   gpu_lanes <n>   gpu_nthr <t>   cpu_lanes <m>   cpu_nthr <u>   endgame <yes|no>
++! one key and value a line. When it is present and its lanes equal the controller's computing units, the local
++! controller submits each part to the next free lane (GPU lanes first), rewrites the part's script with the lane's
++! nthr and mlx (auto on a GPU lane, no on a CPU lane), leaves the part a lane record MIXED_LANE_PART_<part>.txt and logs
++! a balance line per scheduling phase. With endgame yes no part starts on a CPU lane while fewer parts are left than
++! there are GPU lanes. Without the file nothing here acts.
++module simple_mixed_lanes
++use, intrinsic :: iso_fortran_env, only: int64, real64
++implicit none
++
++public :: mixed_layout, mixed_layout_read, mixed_lanes_state, mixed_lane_record_read
++public :: mixed_coverage_write, MIXED_GPU_PTCL_BATCH, LANE_GPU, LANE_CPU
++private
++
++integer,          parameter :: LANE_GPU = 1, LANE_CPU = 2
++integer,          parameter :: MIXED_GPU_PTCL_BATCH = 500 !< a GPU lane's preferred batch of sampled particles
++integer,          parameter :: LINELEN              = 65536
++character(len=*), parameter :: LAYOUT_FNAME         = 'mixed_lanes.txt'
++
++type :: mixed_layout
++    integer             :: ngpu = 0, nthr_gpu = 0, ncpu = 0, nthr_cpu = 0
++    logical             :: endgame = .false.
++    logical             :: found   = .false.
++    character(len=1024) :: path    = ''
++end type mixed_layout
++
++type :: mixed_lanes_state
++    logical                   :: active = .false.
++    type(mixed_layout)        :: layout
++    integer                   :: nlanes = 0, ifirst = 0, ilast = 0
++    integer,      allocatable :: kind(:), nthr(:), part_in_lane(:), lane_of_part(:)
++    real(real64), allocatable :: t_start(:), t_end(:)
++    real(real64)              :: t0 = 0._real64
++  contains
++    procedure :: begin
++    procedure :: next_lane
++    procedure :: assign
++    procedure :: refresh
++    procedure :: balance
++    procedure :: kill
++end type mixed_lanes_state
++
++contains
++
++    real(real64) function wtime()
++        integer(int64) :: cnt, rate
++        call system_clock(cnt, rate)
++        wtime = real(cnt, real64) / real(rate, real64)
++    end function wtime
++
++    function itoa( i ) result( s )
++        integer, intent(in) :: i
++        character(len=:), allocatable :: s
++        character(len=32) :: b
++        write(b,'(I0)') i
++        s = trim(b)
++    end function itoa
++
++    !> the layout file in the working directory or up to three directories above it
++    subroutine mixed_layout_read( layout )
++        type(mixed_layout), intent(out) :: layout
++        character(len=*), parameter :: ups(4) = [character(len=9) :: './', '../', '../../', '../../../']
++        character(len=256)  :: key, val
++        character(len=1024) :: fname
++        logical             :: ex
++        integer             :: i, u, ios
++        do i = 1, size(ups)
++            fname = trim(ups(i))//LAYOUT_FNAME
++            inquire(file=trim(fname), exist=ex)
++            if( ex ) exit
++        end do
++        if( .not. ex ) return
++        open(newunit=u, file=trim(fname), status='old', action='read', iostat=ios)
++        if( ios /= 0 ) return
++        do
++            read(u, *, iostat=ios) key, val
++            if( ios /= 0 ) exit
++            select case(trim(key))
++                case('gpu_lanes'); read(val,*) layout%ngpu
++                case('gpu_nthr');  read(val,*) layout%nthr_gpu
++                case('cpu_lanes'); read(val,*) layout%ncpu
++                case('cpu_nthr');  read(val,*) layout%nthr_cpu
++                case('endgame');   layout%endgame = (trim(val) == 'yes')
++            end select
++        end do
++        close(u)
++        layout%found = (layout%ngpu + layout%ncpu > 0)
++        layout%path  = fname
++    end subroutine mixed_layout_read
++
++    !> the lanes of one scheduling phase of parts ifirst..ilast on ncunits computing units; inactive (the base
++    !! behaviour) without a layout file or when its lanes are not the units
++    subroutine begin( self, ifirst, ilast, ncunits, label )
++        class(mixed_lanes_state), intent(inout) :: self
++        integer,                  intent(in)    :: ifirst, ilast, ncunits
++        character(len=*),         intent(in)    :: label
++        integer :: l
++        call self%kill
++        call mixed_layout_read(self%layout)
++        if( .not. self%layout%found ) return
++        if( self%layout%ngpu + self%layout%ncpu /= ncunits )then
++            write(*,'(A)') '>>> MIXED LANES: '//itoa(self%layout%ngpu)//' GPU + '//itoa(self%layout%ncpu)//&
++                &' CPU lanes are not the '//itoa(ncunits)//' computing units of '//label//'; plain slots'
++            return
++        endif
++        self%nlanes = ncunits
++        self%ifirst = ifirst
++        self%ilast  = ilast
++        allocate(self%kind(ncunits), self%nthr(ncunits), self%part_in_lane(ncunits), source=0)
++        allocate(self%lane_of_part(ifirst:ilast), source=0)
++        allocate(self%t_start(ifirst:ilast), self%t_end(ifirst:ilast), source=-1._real64)
++        do l = 1, ncunits
++            if( l <= self%layout%ngpu )then
++                self%kind(l) = LANE_GPU
++                self%nthr(l) = self%layout%nthr_gpu
++            else
++                self%kind(l) = LANE_CPU
++                self%nthr(l) = self%layout%nthr_cpu
++            endif
++        end do
++        self%t0     = wtime()
++        self%active = .true.
++    end subroutine begin
++
++    !> the lane the next part starts on: the first free GPU lane, else the first free CPU lane unless the end-game
++    !! rule holds it back (fewer unstarted parts than GPU lanes); 0 when none
++    integer function next_lane( self, nleft )
++        class(mixed_lanes_state), intent(in) :: self
++        integer,                  intent(in) :: nleft !< unstarted parts, the one to start included
++        integer :: l
++        next_lane = 0
++        do l = 1, self%nlanes
++            if( self%kind(l) == LANE_GPU .and. self%part_in_lane(l) == 0 )then
++                next_lane = l
++                return
++            endif
++        end do
++        if( self%layout%endgame .and. nleft < self%layout%ngpu ) return
++        do l = 1, self%nlanes
++            if( self%kind(l) == LANE_CPU .and. self%part_in_lane(l) == 0 )then
++                next_lane = l
++                return
++            endif
++        end do
++    end function next_lane
++
++    !> part ipart starts on lane l: its script takes the lane's nthr and mlx, and it gets its lane record
++    subroutine assign( self, l, ipart, script )
++        class(mixed_lanes_state), intent(inout) :: self
++        integer,                  intent(in)    :: l, ipart
++        character(len=*),         intent(in)    :: script
++        character(len=:), allocatable :: mlx
++        integer :: u
++        if( self%kind(l) == LANE_GPU )then
++            mlx = 'auto'
++        else
++            mlx = 'no'
++        endif
++        call rewrite_script(script, self%nthr(l), mlx)
++        open(newunit=u, file='MIXED_LANE_PART_'//itoa(ipart)//'.txt', status='replace', action='write')
++        write(u,'(A,1X,I0,1X,I0,1X,I0)') trim(merge('gpu','cpu',self%kind(l)==LANE_GPU)), l, self%nthr(l), self%layout%ngpu
++        close(u)
++        self%part_in_lane(l)   = ipart
++        self%lane_of_part(ipart) = l
++        self%t_start(ipart)    = wtime()
++    end subroutine assign
++
++    !> frees the lanes whose parts have finished (done or failed)
++    subroutine refresh( self, finished )
++        class(mixed_lanes_state), intent(inout) :: self
++        logical,                  intent(in)    :: finished(self%ifirst:)
++        integer :: l, p
++        do l = 1, self%nlanes
++            p = self%part_in_lane(l)
++            if( p == 0 ) cycle
++            if( finished(p) )then
++                self%t_end(p)        = wtime()
++                self%part_in_lane(l) = 0
++            endif
++        end do
++    end subroutine refresh
++
++    !> the balance line of the phase: the parts' walls (least, mean, most), each lane's busy fraction and its idle
++    !! seconds after its last part; to the log, to LANE_BALANCE.txt, and each part's lane and times to LANE_ASSIGN.txt
++    subroutine balance( self, label, parts, logunit )
++        class(mixed_lanes_state), intent(inout) :: self
++        character(len=*),         intent(in)    :: label
++        integer,                  intent(in)    :: parts(:,:)
++        integer,                  intent(in)    :: logunit
++        character(len=:), allocatable :: line, lanes
++        character(len=256) :: b
++        real(real64)       :: tend, wall, wmin, wmax, wsum, busy, last, w
++        integer            :: l, p, n, u
++        if( .not. self%active ) return
++        tend = wtime()
++        wall = tend - self%t0
++        wmin = huge(1._real64); wmax = 0._real64; wsum = 0._real64; n = 0
++        do p = self%ifirst, self%ilast
++            if( self%t_start(p) < 0._real64 ) cycle
++            if( self%t_end(p) < 0._real64 ) self%t_end(p) = tend
++            w = self%t_end(p) - self%t_start(p)
++            wmin = min(wmin, w); wmax = max(wmax, w); wsum = wsum + w; n = n + 1
++        end do
++        if( n == 0 ) return
++        lanes = ''
++        do l = 1, self%nlanes
++            busy = 0._real64; last = self%t0
++            do p = self%ifirst, self%ilast
++                if( self%lane_of_part(p) /= l ) cycle
++                busy = busy + (self%t_end(p) - self%t_start(p))
++                last = max(last, self%t_end(p))
++            end do
++            write(b,'(A,I0,A,F5.3,A,F7.2)') trim(merge('g','c',self%kind(l)==LANE_GPU)), l, ' busy ', busy/max(wall,1e-9_real64),&
++                &' tail ', tend - last
++            lanes = lanes//' | '//trim(b)
++        end do
++        write(b,'(F9.2,A,F8.2,A,F8.2,A,F8.2)') wall, ' s; part walls least/mean/most ', wmin, ' /', wsum/real(n,real64), ' /', wmax
++        line = '>>> LANE BALANCE '//trim(label)//': '//itoa(n)//' parts on '//itoa(self%layout%ngpu)//' GPU x '//&
++            &itoa(self%layout%nthr_gpu)//' + '//itoa(self%layout%ncpu)//' CPU x '//itoa(self%layout%nthr_cpu)//&
++            &' lanes, endgame '//trim(merge('yes','no ',self%layout%endgame))//', phase wall'//trim(b)//lanes
++        write(logunit,'(A)') line
++        open(newunit=u, file='LANE_BALANCE.txt', position='append', action='write')
++        write(u,'(A)') line
++        close(u)
++        open(newunit=u, file='LANE_ASSIGN.txt', position='append', action='write')
++        do p = self%ifirst, self%ilast
++            if( self%t_start(p) < 0._real64 ) cycle
++            l = self%lane_of_part(p)
++            write(u,'(A,1X,I0,1X,A,1X,I0,1X,I0,1X,I0,1X,I0,3(1X,F0.3))') trim(label), p, &
++                &trim(merge('gpu','cpu',self%kind(l)==LANE_GPU)), l, self%nthr(l), parts(p,1), parts(p,2), &
++                &self%t0, self%t_start(p) - self%t0, self%t_end(p) - self%t0
++        end do
++        close(u)
++    end subroutine balance
++
++    subroutine kill( self )
++        class(mixed_lanes_state), intent(inout) :: self
++        if( allocated(self%kind) )         deallocate(self%kind)
++        if( allocated(self%nthr) )         deallocate(self%nthr)
++        if( allocated(self%part_in_lane) ) deallocate(self%part_in_lane)
++        if( allocated(self%lane_of_part) ) deallocate(self%lane_of_part)
++        if( allocated(self%t_start) )      deallocate(self%t_start)
++        if( allocated(self%t_end) )        deallocate(self%t_end)
++        self%active = .false.
++        self%nlanes = 0
++    end subroutine kill
++
++    !> the script's command line with nthr=<nthr> and mlx=<mlx> (replaced where present, appended otherwise)
++    subroutine rewrite_script( script, nthr, mlx )
++        character(len=*), intent(in) :: script, mlx
++        integer,          intent(in) :: nthr
++        character(len=LINELEN), allocatable :: lines(:), tmp(:)
++        character(len=:),       allocatable :: out, tok
++        integer :: u, ios, n, i, a, b
++        logical :: has_nthr, has_route_key
++        allocate(lines(64)); n = 0
++        open(newunit=u, file=trim(script), status='old', action='read')
++        do
++            read(u,'(A)',iostat=ios) lines(min(n+1,size(lines)))
++            if( ios /= 0 ) exit
++            n = n + 1
++            if( n == size(lines) )then
++                allocate(tmp(2*n)); tmp(:n) = lines(:n); call move_alloc(tmp, lines)
++            endif
++        end do
++        close(u)
++        do i = 1, n
++            if( index(lines(i), ' nthr=') == 0 .and. index(lines(i), ' prg=') == 0 ) cycle
++            ! the command line: tokens separated by single blanks
++            out = ''; has_nthr = .false.; has_route_key = .false.
++            a = 1
++            do
++                do while( a <= len_trim(lines(i)) .and. lines(i)(a:a) == ' ' )
++                    a = a + 1
++                end do
++                if( a > len_trim(lines(i)) ) exit
++                b = index(lines(i)(a:), ' ')
++                if( b == 0 )then
++                    b = len_trim(lines(i))
++                else
++                    b = a + b - 2
++                endif
++                tok = lines(i)(a:b)
++                if( index(tok, 'nthr=') == 1 )then
++                    tok = 'nthr='//itoa(nthr); has_nthr = .true.
++                else if( index(tok, 'mlx=') == 1 )then
++                    tok = 'mlx='//mlx; has_route_key = .true.
++                else if( tok == '>>' )then
++                    ! the redirection: the keys missing go before it
++                    if( .not. has_nthr ) out = out//' nthr='//itoa(nthr)
++                    if( .not. has_route_key )  out = out//' mlx='//mlx
++                    has_nthr = .true.; has_route_key = .true.
++                endif
++                if( len(out) == 0 )then
++                    out = tok
++                else
++                    out = out//' '//tok
++                endif
++                a = b + 1
++            end do
++            if( .not. has_nthr ) out = out//' nthr='//itoa(nthr)
++            if( .not. has_route_key )  out = out//' mlx='//mlx
++            lines(i) = out
++        end do
++        open(newunit=u, file=trim(script), status='replace', action='write')
++        do i = 1, n
++            write(u,'(A)') trim(lines(i))
++        end do
++        close(u)
++    end subroutine rewrite_script
++
++    !> a part's lane record: found, its kind, its lane, its threads and the GPU lanes of the layout
++    subroutine mixed_lane_record_read( part, found, kind, lane, nthr, ngpu )
++        integer, intent(in)  :: part
++        logical, intent(out) :: found
++        integer, intent(out) :: kind, lane, nthr, ngpu
++        character(len=8) :: k
++        integer          :: u, ios
++        found = .false.; kind = 0; lane = 0; nthr = 0; ngpu = 0
++        inquire(file='MIXED_LANE_PART_'//itoa(part)//'.txt', exist=found)
++        if( .not. found ) return
++        open(newunit=u, file='MIXED_LANE_PART_'//itoa(part)//'.txt', status='old', action='read', iostat=ios)
++        if( ios == 0 ) read(u, *, iostat=ios) k, lane, nthr, ngpu
++        close(u)
++        found = (ios == 0)
++        if( .not. found ) return
++        kind = merge(LANE_GPU, LANE_CPU, trim(k) == 'gpu')
++    end subroutine mixed_lane_record_read
++
++    !> the particles of an iteration a part matched (part > 0) or the master sampled (part 0), with their halves
++    subroutine mixed_coverage_write( iter, part, fromp, top, pinds, eos )
++        integer, intent(in) :: iter, part, fromp, top
++        integer, intent(in) :: pinds(:), eos(:)
++        integer :: u, i
++        open(newunit=u, file='COVERAGE_ITER'//itoa(iter)//'_PART'//itoa(part)//'.txt', status='replace', action='write')
++        write(u,'(A,1X,I0,1X,I0,1X,I0,1X,I0,1X,I0)') 'iter part fromp top n', iter, part, fromp, top, size(pinds)
++        do i = 1, size(pinds)
++            write(u,'(I0,1X,I0)') pinds(i), eos(i)
++        end do
++        close(u)
++    end subroutine mixed_coverage_write
++
++end module simple_mixed_lanes
+diff -ruN -x .deps src_base/src/utils/qsys/simple_qsys_ctrl.f90 src_mixed/src/utils/qsys/simple_qsys_ctrl.f90
+--- src_base/src/utils/qsys/simple_qsys_ctrl.f90	2026-12-14 17:20:16
++++ src_mixed/src/utils/qsys/simple_qsys_ctrl.f90	2026-12-14 20:22:17
+@@ -18,6 +18,7 @@
+ use simple_mem_estimator
+ use simple_string_utils, only: log_item
+ use unix,                only: c_int, c_usleep
++use simple_mixed_lanes,  only: mixed_lanes_state
+ implicit none
+ 
+ public :: qsys_ctrl
+@@ -76,6 +77,7 @@
+     logical                                            :: existence        = .false. !< .true. after new(); .false. after kill()
+     logical                                            :: worker_priority  = .false. !< .true. for high priority workers (persistent worker backend only)
+     procedure(worker_warmup_callback), pointer, nopass :: warmup_callback  => null() !< optional callback used to relaunch workers on warm-up requests
++    type(mixed_lanes_state)                            :: lanes                      !< experimental typed lanes (scratch measurement patch)
+   contains
+     ! CONSTRUCTORS
+     procedure          :: new
+@@ -746,6 +748,10 @@
+                 call submit_coarray_jobs(self)
+                 return
+         end select
++        if( self%lanes%active )then
++            call submit_scripts_lanes(self)
++            return
++        endif
+         ! Build a submission mask: mark each unsubmitted job that fits in available slots.
+         submit_or_not = .false.
+         do ipart = self%fromto_part(1), self%fromto_part(2)
+@@ -788,6 +794,25 @@
+         end do
+     end subroutine submit_scripts
+ 
++    !> Experimental typed lanes: unstarted parts in order, each to the next free lane (GPU lanes first), its script
++    !! rewritten with the lane's nthr and mlx before it is submitted.
++    subroutine submit_scripts_lanes( self )
++        class(qsys_ctrl), intent(inout) :: self
++        type(string) :: script
++        integer      :: ipart, l
++        do ipart = self%fromto_part(1), self%fromto_part(2)
++            if( self%jobs_submitted(ipart) ) cycle
++            l = self%lanes%next_lane(count(.not. self%jobs_submitted))
++            if( l == 0 ) exit
++            script = filepath(string(CWD_GLOB), self%script_names(ipart))
++            call self%lanes%assign(l, ipart, script%to_char())
++            call clear_job_status(self, ipart)
++            self%jobs_submitted(ipart)  = .true.
++            self%ncomputing_units_avail = self%ncomputing_units_avail - 1
++            call self%submit_script(self%script_names(ipart))
++        end do
++    end subroutine submit_scripts_lanes
++
+     !> Submit a single pre-generated script by name.
+     !! For the persistent worker backend the script is enqueued and returns immediately.
+     !! For local/SLURM/LSF the submission command is run via exec_cmdline with up to
+@@ -940,16 +965,30 @@
+     !! are tested, so the loop ends at the first poll after the last part has finished.
+     subroutine schedule_jobs( self )
+         class(qsys_ctrl), intent(inout) :: self
++        character(len=:), allocatable :: lbl
+         integer(timer_int_kind) :: t_phase
+         t_phase = tic()
++        lbl = 'parts'
++        if( self%phase_label%is_allocated() ) lbl = self%phase_label%to_char()
++        call self%lanes%kill
++        select type( pmyqsys => self%myqsys )
++            class is(qsys_local)
++                if( .not. self%stream ) call self%lanes%begin(self%fromto_part(1), self%fromto_part(2), &
++                    &self%ncomputing_units, lbl)
++        end select
+         do
+             call self%update_queue
++            if( self%lanes%active ) call self%lanes%refresh(self%jobs_done .or. self%jobs_failed)
+             if( any(self%jobs_failed) ) call self%stop_on_failed_parts
+             if( all(self%jobs_done) ) exit
+             call self%submit_scripts
+             call self%service_persistent_worker_warmup()
+             call poll_pause(self)
+         end do
++        if( self%lanes%active )then
++            call self%lanes%balance(lbl, self%parts, logfhandle)
++            call self%lanes%kill
++        endif
+         call report_phase_completion(self, real(toc(t_phase)))
+     end subroutine schedule_jobs
+ 

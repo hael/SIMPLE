@@ -62,6 +62,10 @@ setup/write and master read/sum. These runs can start independently of the M2 or
 
 ## Run the strep mixed sweep
 
+A first bundle is in [bundle/](bundle/README.md): the M5's patch, runner and checks, verified on Metal only. It is
+untested on Linux and CUDA and pins no lane to cores; use it for layouts whose lanes need no pinning, and report what
+it needed to build and run here.
+
 The M2 developer will supply the scratch patch, its SIMPLE and mlx-fortran base revisions, a runner with an example
 invocation, and the result fields. Return the ordinary controls as soon as they finish. When the bundle arrives,
 verify its checksum, apply the patch in a separate worktree, build and qualify it here, then run controls and mixed
