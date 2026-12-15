@@ -1620,6 +1620,8 @@ void *simple_capture_test_map(size_t bytes)
 typedef struct {
     double elapsed;
     int64_t current_rss, peak_rss, footprint;
+    int64_t lifetime, interval; /* lifetime and interval high-water marks of the kind below; -1 when unread */
+    int kind;                   /* 0 missing, 1 footprint, 2 resident set */
 } simple_memory_sample;
 
 /* Process-wide periodic memory telemetry.  The sampler and its file I/O stay
@@ -1801,7 +1803,11 @@ static int memory_monitor_write_sample_locked(const char *phase, int phase_lengt
                 safe_phase, current_mib, peak_mib);
         fflush(stdout);
     }
-    if (sample) *sample = (simple_memory_sample){elapsed, current_rss, peak_rss, footprint};
+    if (sample) {
+        int code = !strcmp(kind, "interval_footprint_hwm") ? 1 : (!strcmp(kind, "interval_rss_hwm") ? 2 : 0);
+        *sample = (simple_memory_sample){elapsed, current_rss, peak_rss, footprint,
+                                         lifetime >= 0 ? lifetime : peak_rss, interval, code};
+    }
     return 0;
 }
 
@@ -2140,4 +2146,86 @@ int regexp_match(char* srcstr,  int*srclen, char* regexString , int*rgxlen)
   free(rgxstr);
   free(instr);
   return reti;
+}
+
+/* The process's physical memory now: the macOS footprint, the resident set elsewhere; -1 when unknown. */
+int64_t simple_current_footprint_bytes(void)
+{
+#ifdef __APPLE__
+    task_vm_info_data_t info;
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+    if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) != KERN_SUCCESS) return -1;
+    if (count < TASK_VM_INFO_REV1_COUNT) return -1;
+    return (int64_t)info.phys_footprint;
+#else
+    return simple_current_rss_bytes();
+#endif
+}
+
+/* The least headroom under the process's finite cgroup v2 limits (bytes), -1 without one. kind: 0 not
+ * applicable (not Linux), 1 no cgroup v2, 2 no finite limit, 3 finite, 4 the reading failed. */
+int64_t simple_cgroup_headroom_bytes(int *kind)
+{
+#ifdef __linux__
+    const char *name;
+    int64_t left = cgroup_headroom(&name);
+    if (!strcmp(name, "no_v2")) *kind = 1;
+    else if (!strcmp(name, "unlimited")) *kind = 2;
+    else if (!strcmp(name, "finite")) *kind = 3;
+    else *kind = 4;
+    return *kind == 3 ? left : -1;
+#else
+    *kind = 0;
+    return -1;
+#endif
+}
+
+#ifdef __linux__
+/* a CPU set as a list of ranges ("0-9,20-29") in buf; empty when nothing fits */
+static void cpus_to_list(const cpu_set_t *set, char *buf, int len)
+{
+    int n = 0, c = 0;
+    buf[0] = '\0';
+    while (c < CPU_SETSIZE) {
+        if (!CPU_ISSET(c, set)) { c++; continue; }
+        int first = c;
+        while (c + 1 < CPU_SETSIZE && CPU_ISSET(c + 1, set)) c++;
+        int w = first == c ? snprintf(buf + n, (size_t)(len - n), "%s%d", n ? "," : "", first)
+                           : snprintf(buf + n, (size_t)(len - n), "%s%d-%d", n ? "," : "", first, c);
+        if (w < 0 || w >= len - n) { buf[n] = '\0'; return; }
+        n += w;
+        c++;
+    }
+}
+#endif
+
+/* The process's CPU set (which) = 0, or the union of its threads' sets = 1, as a list of ranges in buf (Linux);
+ * empty elsewhere. */
+void simple_cpu_list(int which, char *buf, int len)
+{
+    if (len < 1) return;
+    buf[0] = '\0';
+#ifdef __linux__
+    cpu_set_t set;
+    CPU_ZERO(&set);
+    if (which == 0) {
+        if (sched_getaffinity(0, sizeof(set), &set) != 0) return;
+    } else {
+        DIR *dir = opendir("/proc/self/task");
+        struct dirent *e;
+        if (!dir) return;
+        while ((e = readdir(dir)) != NULL) {
+            if (e->d_name[0] == '.') continue;
+            pid_t tid = (pid_t)atoi(e->d_name);
+            cpu_set_t one;
+            CPU_ZERO(&one);
+            if (sched_getaffinity(tid, sizeof(one), &one) != 0) continue;
+            CPU_OR(&set, &set, &one);
+        }
+        closedir(dir);
+    }
+    cpus_to_list(&set, buf, len);
+#else
+    (void)which;
+#endif
 }

@@ -22,6 +22,7 @@ public :: open_record_buffer, records_open, record_slot, put_record, seal_record
 public :: get_rec_observation, get_records
 public :: BUFFER_FILLED, BUFFER_OFF, BUFFER_OVER_BUDGET, BUFFER_NO_MEMORY, BUFFER_RECORDS
 public :: pass_team
+public :: imgbatch_bytes, pass_buffer_need_bytes, run_all_matcher_ptcl_io_tests
 private
 
 ! outcomes of filling the particle buffer, or of opening it for records
@@ -81,6 +82,11 @@ type :: ptcl_read_session
     procedure :: read   => read_ptcl_batch
     procedure :: kill   => kill_ptcl_read_session
 end type ptcl_read_session
+
+interface
+    module subroutine run_all_matcher_ptcl_io_tests()
+    end subroutine run_all_matcher_ptcl_io_tests
+end interface
 
 contains
 
@@ -326,12 +332,19 @@ contains
     !> The particle buffer's budget in bytes: half the task memory a queue system grants (job_memory_per_task);
     !! otherwise the node's physical memory over twice the processes it runs (the parts and their master, or one
     !! process in shared memory)
-    integer(int64) function ptcl_buffer_budget( params, build ) result( budget )
-        class(parameters), intent(in) :: params
-        class(builder),    intent(in) :: build
+    integer(int64) function ptcl_buffer_budget( params, build, alloc ) result( budget )
+        use simple_allocation_record, only: allocation_record
+        class(parameters),                  intent(in) :: params
+        class(builder),                     intent(in) :: build
+        class(allocation_record), optional, intent(in) :: alloc
         type(string)   :: qsys
         integer(int64) :: total
         integer        :: nprocs
+        ! a part of a planned layout has its lane's host share
+        if( present(alloc) )then
+            budget = alloc%host_bytes()
+            return
+        endif
         if( build%spproj%compenv%get_noris() > 0 )then
             if( build%spproj%compenv%isthere(1, 'qsys_name') .and. build%spproj%compenv%isthere(1, 'job_memory_per_task') )then
                 qsys = build%spproj%compenv%get_str(1, 'qsys_name')
@@ -507,6 +520,21 @@ contains
     integer(int64) function pass_buffer_bytes()
         pass_buffer_bytes = pass_slab%bytes()
     end function pass_buffer_bytes
+
+    !> the bytes prepimgbatch allocates for n images at the box: one in-place transform buffer each
+    integer(int64) function imgbatch_bytes( box, n )
+        integer, intent(in) :: box, n
+        imgbatch_bytes = 8_int64 * int(box / 2 + 1, int64) * int(box, int64) * int(max(0, n), int64)
+    end function imgbatch_bytes
+
+    !> the bytes a pass buffer of n particles at the box holds whose indices span span particles: the slab, the slot
+    !! table and, for records, their put flags
+    integer(int64) function pass_buffer_need_bytes( box, n, span, l_records )
+        integer, intent(in) :: box, n, span
+        logical, intent(in) :: l_records
+        pass_buffer_need_bytes = 4_int64 * int(box, int64)**2 * int(n, int64) + 4_int64 * int(span, int64)
+        if( l_records ) pass_buffer_need_bytes = pass_buffer_need_bytes + 4_int64 * int(n, int64)
+    end function pass_buffer_need_bytes
 
     function pass_buffer_status_name( status ) result( name )
         integer, intent(in) :: status

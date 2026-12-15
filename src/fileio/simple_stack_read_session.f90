@@ -16,7 +16,7 @@ use simple_syslib,            only: io_read_nstreams, ro_open, ro_close, pread_f
     &prefetch_new, prefetch_window, prefetch_submit, prefetch_wait, prefetch_drain, prefetch_free
 implicit none
 
-public :: stack_read_session, stack_read_counts, plan_spans
+public :: stack_read_session, stack_read_counts, plan_spans, prefetch_held_bytes
 public :: SPAN_GAP_BUDGET, SPAN_SCRATCH_CAP, PREFETCH_WINDOW_BYTES, PREFETCH_MAX_STACKS
 private
 #include "simple_local_flags.inc"
@@ -391,7 +391,7 @@ contains
             need = need + int(m,int64) * 2_int64 * self%held(gheld(g))%ibytes
         end do
         if( nw < 1 ) return
-        need = min(need, PREFETCH_WINDOW_BYTES)
+        need = prefetch_held_bytes(need)
         wptr = prefetch_window(self%producer, need)
         if( .not. c_associated(wptr) ) return
         call c_f_pointer(wptr, self%wbuf, [need])
@@ -649,5 +649,11 @@ contains
         self%smpd     = 0.
         self%exists   = .false.
     end subroutine kill
+
+    !> the window a prefetch of need file bytes holds: twice a batch's file bytes are asked for, up to the cap
+    integer(int64) function prefetch_held_bytes( need )
+        integer(int64), intent(in) :: need
+        prefetch_held_bytes = min(max(0_int64, need), PREFETCH_WINDOW_BYTES)
+    end function prefetch_held_bytes
 
 end module simple_stack_read_session

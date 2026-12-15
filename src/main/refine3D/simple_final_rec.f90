@@ -1,6 +1,7 @@
 !@descr: the shared final all-particle reconstruction at native sampling
 module simple_final_rec
-use simple_memory_monitor,         only: mem_report
+use simple_memory_monitor,         only: mem_report, memory_sample
+use simple_syslib,                 only: get_current_footprint_bytes
 use, intrinsic :: iso_fortran_env, only: int64
 use simple_commanders_api
 use simple_parameters,       only: parameters
@@ -43,6 +44,8 @@ contains
         type(state_weight_set) :: wset
         type(string)           :: vol_name, stkname, automsk, final_automsk
         integer(int64)         :: wset_generation, wset_digest
+        type(memory_sample)    :: final_sample
+        integer(int64)         :: final_held
         real                   :: smpd, mass, ess
         integer                :: ldim(3), state, pop, stkind, ind_in_stk, nptcls, reg_box, iptcl
         wset_generation = 0_int64
@@ -88,9 +91,11 @@ contains
             if( final_automsk == 'nu' ) call retain_final_nu_envelopes(params%nstates)
         endif
         write(logfhandle,'(A,I0)') '>>> FINAL PCG COLD-SOLVE ITERATION BUDGET: ', cline_final%get_iarg('maxits_rec')
+        final_held = get_current_footprint_bytes()
         call mem_report('final.native.begin', boundary=.true.)
         call xrec3D%execute(cline_final)
-        call mem_report('final.native.end', boundary=.true.)
+        call mem_report('final.native.end', boundary=.true., sample=final_sample)
+        call write_final_resources(params, final_held, final_sample)
         if( .not. l_postprocess .or. params%postprocess == 'no' )then
             do state = 1, params%nstates
                 vol_name  = refine3D_state_vol_fname(state)
@@ -140,6 +145,23 @@ contains
         call stkname%kill
 
     end subroutine calc_final_rec
+
+    !> the native final's RESOURCES record: its demand beside the interval peak of the reconstruction
+    subroutine write_final_resources( params, held, sample )
+        use simple_refine3D_demand,  only: refine3D_final_demand
+        use simple_resource_records, only: write_resources_record, measured_kind
+        use simple_resource_demand,  only: demand
+        use simple_defs_resources,   only: RES_SAFETY_FINAL
+        use simple_compute_route,    only: gpu_route_built
+        class(parameters),   intent(in) :: params
+        integer(int64),      intent(in) :: held
+        type(memory_sample), intent(in) :: sample
+        type(demand) :: d
+        call refine3D_final_demand(params, trim(params%mlx) /= 'no' .and. gpu_route_built(), max(0_int64, held), d)
+        call write_resources_record(d, 0, params%nptcls, params%nthr, 'final/'//int2str(params%box), sample%interval, &
+            &measured_kind(sample, .false.), RES_SAFETY_FINAL, -1_int64, -1_int64)
+        call d%kill
+    end subroutine write_final_resources
 
     !> solve3D_addon's incremental final reconstruction at native sampling over the run's own particles
     !! (the cohort; entered and left with the working project masked to it by switch_membership) and
@@ -364,7 +386,12 @@ contains
         if( cline_refine%defined('bfac') ) call child_cline%set('bfac',cline_refine%get_rarg('bfac'))
         if( cline_refine%defined('mirr') ) call child_cline%set('mirr',cline_refine%get_carg('mirr'))
         ! the final's PCG master takes the compute route of the refinement it continues from
-        if( cline_refine%defined('mlx') ) call child_cline%set('mlx', cline_refine%get_carg('mlx'))
+        if( cline_refine%defined('mlx') )then
+            call child_cline%set('mlx', cline_refine%get_carg('mlx'))
+        else if( trim(params%mlx) /= 'no' )then
+            ! a planned stage's command line holds no route: the master's resolved one
+            call child_cline%set('mlx', trim(params%mlx))
+        endif
         if( cline_refine%defined('mskfile') ) call child_cline%set('mskfile',cline_refine%get_carg('mskfile'))
         if( .not. l_postprocess .or. params%postprocess == 'no' )then
             call child_cline%set('postprocess', 'no')

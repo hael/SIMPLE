@@ -10,7 +10,7 @@ use, intrinsic :: iso_fortran_env, only: int32, int64, real32, real64
 use omp_lib,                       only: omp_get_wtime
 use mlxf,                          only: mlx_array, mlx_custom_kernel, mlx_custom_kernel_spec, mlx_from_checked, mlx_to, mlx_eval, &
     &mlx_set_default_device, mlx_default_device, mlx_set_cache_limit, mlx_active_memory, mlx_synchronize, mlx_last_error, &
-    &mlx_slice, mlx_peak_memory, mlx_reset_peak_memory, MLX_DEVICES, MLX_DTYPES
+    &mlx_slice, mlx_peak_memory, mlx_reset_peak_memory, mlx_cache_memory, MLX_DEVICES, MLX_DTYPES
 use simple_pftc_view_device,       only: pftc_view_device, VIEW_NGEOM, VIEW_NSUMS
 use simple_gpu_budget,             only: gpu_budget
 use simple_gpu_traffic,            only: gpu_traffic, GPU_SENT_VOLUMES, GPU_SENT_PTCLS, GPU_SENT_PAIRS, GPU_FETCHED_VIEW_SUMS, &
@@ -584,8 +584,8 @@ contains
             call self%drop_ptcls
             call self%drop_refs
             call mlx_synchronize(status=st)
-            call self%traffic%note_memory(mlx_peak_memory(), mlx_active_memory())
-            call self%traffic%called(3)
+            call self%traffic%note_memory(mlx_peak_memory(), mlx_active_memory(), cache=mlx_cache_memory())
+            call self%traffic%called(4)
         endif
         if( allocated(self%geom_tile) ) deallocate(self%geom_tile, self%idx_tile, self%sums_tile)
         if( self%previous_device >= 0 )then

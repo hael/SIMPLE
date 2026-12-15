@@ -257,6 +257,43 @@ contains
         call cline_reproject%delete('projfile')
     end subroutine prep_class_command_lines
 
+    !> a planned solve3D (nparts=0): the children that do not plan themselves (symmetry search, reconstructions,
+    !! reprojection, the final) run one layout of this node's cores and GPU, set on the master's params and their
+    !! command lines (their memory is their own programs'); the refine3D stages keep nparts=0 and plan each stage
+    subroutine resolve_planned_children( params )
+        use simple_resource_plan,   only: resource_plan
+        use simple_refine3D_demand, only: plan_cores
+        class(parameters), intent(inout) :: params
+        type(resource_plan) :: plan
+        character(len=:), allocatable :: why
+        call plan_cores(params, plan)
+        if( .not. plan%fits() )then
+            why = plan%why_not()
+            THROW_HARD(why)
+        endif
+        params%nparts  = plan%parts()
+        params%ncunits = plan%lanes()
+        params%numlen  = len(int2str(params%nparts))
+        params%nthr    = plan%lane_threads()
+        params%mlx     = merge('auto', 'no  ', plan%on_gpu())
+        call set_layout(cline_symmap)
+        call set_layout(cline_reconstruct3D)
+        call set_layout(cline_reproject)
+        write(logfhandle,'(A)') '>>> SOLVE3D CHILDREN '//plan%describe(0)
+        call plan%kill
+
+    contains
+
+        subroutine set_layout( child )
+            class(cmdline), intent(inout) :: child
+            call child%set('nparts',  params%nparts)
+            call child%set('ncunits', params%ncunits)
+            call child%set('nthr',    params%nthr)
+            call child%set('mlx',     trim(params%mlx))
+        end subroutine set_layout
+
+    end subroutine resolve_planned_children
+
     subroutine strip_refine3D_planning_keys( child_cline, delete_which_iter )
         class(cmdline),    intent(inout) :: child_cline
         logical, optional, intent(in)    :: delete_which_iter

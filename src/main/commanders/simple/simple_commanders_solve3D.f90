@@ -887,6 +887,7 @@ contains
 
     !> for generation of an initial 3d model from particles
     subroutine exec_solve3D( self, cline )
+        use simple_resource_plan, only: check_plan_keys
         class(commander_solve3D), intent(inout) :: self
         class(cmdline),           intent(inout) :: cline
         ! commanders
@@ -938,6 +939,7 @@ contains
         logical                 :: l_addon, l_cohort_chain_seeded, l_carried
         integer(timer_int_kind) :: t_tot, t_phase, t_stage
         real(timer_int_kind)    :: rt_setup, rt_start, rt_register, rt_final, rt_epilogue, rt_tot
+        call check_plan_keys(cline)
         if( L_BENCH_GLOB )then
             rt_setup    = 0.
             rt_start    = 0.
@@ -1217,6 +1219,8 @@ contains
         if( cline%defined('nstages') .and. nstages_refine3D >= solve3D_symsrch_stage(l_srch4symaxis) ) l_run_final_rec = .true.
         ! prepare class command lines
         call prep_class_command_lines(params, cline, params%projfile)
+        ! a planned layout: the stages plan themselves, the other children take one layout planned here
+        if( params%nparts == 0 ) call resolve_planned_children(params)
         ! fall over if there are no particles
         if( spproj%os_ptcl3D%get_noris() < 1 ) THROW_HARD('Particles could not be found in the project')
         ! take care of class-biased particle sampling; without a 2D solution

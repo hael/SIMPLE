@@ -1,6 +1,7 @@
 !@descr: rank-1 preconditioned conjugate-gradient engine with client-supplied operator, preconditioner and inner product
 module simple_pcg_solver
 use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+use, intrinsic :: iso_fortran_env, only: int64
 use simple_core_module_api,        only: dp, logfhandle, timer_int_kind, simple_exception
 use simple_pcg_workspace,          only: pcg_workspace, pcg_step_norms
 use simple_timer,                  only: clock_count, clock_seconds_since
@@ -9,7 +10,7 @@ private
 #include "simple_local_flags.inc"
 
 public :: pcg_operator, pcg_solver_options, pcg_solver_outcome, pcg_solve
-public :: pcg_iterate
+public :: pcg_iterate, pcg_host_bytes
 public :: PCG_STOP_INDEFINITE, PCG_XTOL, PCG_RESID_REPLACE, PCG_RHO_FLOOR_FRAC, PCG_RHO_SAMPLED_FRAC
 
 character(len=*), parameter :: PCG_STOP_INDEFINITE  = 'indefinite'
@@ -495,5 +496,12 @@ contains
         end do
         !$omp end parallel do
     end subroutine vec_bmh
+
+    !> the bytes of the host work vectors a solve of n unknowns holds (residual, direction, its image, the
+    !! preconditioned residual)
+    integer(int64) function pcg_host_bytes( n )
+        integer, intent(in) :: n
+        pcg_host_bytes = 4_int64 * 4_int64 * int(n, int64)
+    end function pcg_host_bytes
 
 end module simple_pcg_solver

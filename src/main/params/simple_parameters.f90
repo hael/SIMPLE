@@ -455,6 +455,8 @@ type :: parameters
     integer                        :: nthr                 = 1    !< # OpenMP threads{1}
     integer                        :: nthr2D               = 1    !< # OpenMP threads{1}
     integer                        :: nthr_ini3D           = 1    !< # OpenMP threads{1}
+    integer                        :: ncpus                = 0    !< # CPU threads of the run (0: all)
+    integer                        :: ngpus                = -1   !< # GPUs of the run (-1: all usable)
     integer                        :: nthr3D               = 0    !< # OpenMP threads of the stream's 3D jobs (0: the stage's default)
     integer                        :: nthr3D_pickrefs      = 0    !< # OpenMP threads of the solve3D_cavgs of the stream's picking references (0: the initial analysis' default)
     integer                        :: numlen               = 0    !< length of number string

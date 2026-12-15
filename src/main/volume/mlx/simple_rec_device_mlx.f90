@@ -5,7 +5,7 @@ use simple_gpu_traffic,            only: gpu_traffic
 use simple_rec_device,             only: rec_device, pcg_step_norms
 use mlxf,                          only: mlx_array, mlx_from, mlx_to, mlx_eval, mlx_rfftn, mlx_irfftn, mlx_slice, mlx_zeros_like, &
     &mlx_default_device, mlx_set_default_device, mlx_set_cache_limit, mlx_last_error, MLX_DEVICES, MLX_FFT_NORMS, &
-    &mlx_reset_peak_memory, mlx_peak_memory, mlx_active_memory, &
+    &mlx_reset_peak_memory, mlx_peak_memory, mlx_active_memory, mlx_cache_memory, &
     &mlx_fftshift, mlx_is_live, sum, real, cmplx, reshape, abs, merge
 implicit none
 private
@@ -324,7 +324,7 @@ contains
     subroutine kill(self)
         class(rec_device_mlx), intent(inout) :: self
         if( associated(self%traffic) )then
-            call self%traffic%note_memory(mlx_peak_memory(), mlx_active_memory())
+            call self%traffic%note_memory(mlx_peak_memory(), mlx_active_memory(), cache=mlx_cache_memory())
             nullify(self%traffic)
         endif
         call self%clear_vectors()

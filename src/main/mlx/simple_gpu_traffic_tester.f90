@@ -44,6 +44,13 @@ contains
         call assert_true(b%tile_bytes() == GIB / 4_int64, 'a small share gives half of itself')
         call b%new(-1_int64, -1_int64, 3)
         call assert_true(b%share_bytes() == 0_int64 .and. b%tile_bytes() == GIB, 'a device that does not say its memory: the capped tile')
+        ! a share of 20 GiB less its 1 GiB tile leaves 19 GiB of cache; a cap of 2 GiB holds, also after a resident hold
+        call b%new(48_int64 * GIB, -1_int64, 2)
+        call assert_true(b%cache_bytes() == 19_int64 * GIB, 'the cache takes the share''s remainder')
+        call b%cap_cache(2_int64 * GIB)
+        call assert_true(b%cache_bytes() == 2_int64 * GIB, 'a capped cache is the cap')
+        call b%hold_resident(GIB)
+        call assert_true(b%cache_bytes() == 2_int64 * GIB, 'the cap holds after a resident hold')
         call b%kill
     end subroutine test_budget
 
@@ -83,9 +90,16 @@ contains
         call a%note_memory(900_int64, -1_int64)
         call assert_true(a%peak_bytes() == 900_int64 .and. a%active_bytes() == 200_int64, 'a peak alone leaves the active figure')
         call assert_true(b%peak_bytes() == -1_int64, 'another object''s memory figures are untouched')
+        call assert_true(a%cache_bytes() == -1_int64, 'no cache size before a device notes one')
+        call a%note_memory(-1_int64, -1_int64, cache=400_int64)
+        call a%note_memory(-1_int64, -1_int64, cache=250_int64)
+        call a%note_memory(-1_int64, -1_int64, cache=-1_int64)
+        call assert_true(a%cache_bytes() == 400_int64, 'the largest cache size noted is kept')
+        call assert_true(a%peak_bytes() == 900_int64 .and. a%active_bytes() == 200_int64, 'a cache size alone leaves the other figures')
         call a%new
         call assert_true(a%calls() == 0_int64 .and. a%bytes_sent(GPU_SENT_REFS) == 0_int64, 'a new object starts at zero')
-        call assert_true(a%peak_bytes() == -1_int64 .and. a%active_bytes() == -1_int64, 'and with no memory figure noted')
+        call assert_true(a%peak_bytes() == -1_int64 .and. a%active_bytes() == -1_int64 .and. a%cache_bytes() == -1_int64, &
+            &'and with no memory figure noted')
         ! a pass that made no call writes its count alone
         open(newunit=funit, status='scratch', action='readwrite')
         call a%write_bench(funit, 'test')

@@ -10,6 +10,7 @@ use simple_qsys_coarray,                   only: qsys_coarray
 use simple_cmdline,                        only: cmdline
 use simple_parameters,                     only: parameters
 use simple_syslib,                         only: simple_rmfile
+use simple_qsys_lanes,                     only: qsys_lanes
 use simple_string_utils,                   only: posix_quote
 use simple_rnd,                            only: has_global_seed, rnd_run_seed
 use simple_qsys_job_record,                only: check_job_lost, cancel_queued_job, JOB_LOST_EXIT_CODE
@@ -45,6 +46,7 @@ type qsys_ctrl
     private
     ! --- job scripts and sentinel files ---
     type(string)                                       :: exec_binary                      !< executable launched by every generated script
+    type(qsys_lanes),                  pointer         :: lanes => null()                  !< lanes a part is submitted to; none: the units alone
     type(string)                                       :: phase_label                      !< prg of the current distributed phase, for the one-line completion summary
     type(string),                      allocatable     :: script_names(:)                  !< per-partition script file paths
     type(string),                      allocatable     :: coarray_job_args(:)              !< direct per-partition command arguments for coarray dispatch
@@ -79,6 +81,8 @@ type qsys_ctrl
   contains
     ! CONSTRUCTORS
     procedure          :: new
+    procedure          :: set_lanes
+    procedure, private :: pin_prefix
     ! GETTERS
     procedure          :: get_jobs_status
     procedure          :: print_jobs_status
@@ -739,8 +743,9 @@ contains
         use simple_qsys_local, only: qsys_local
         class(qsys_ctrl), intent(inout) :: self
         type(string) :: qsys_cmd, script_name
-        integer      :: ipart, submission_exitstat, submission_retry
-        logical      :: submit_or_not(self%fromto_part(1):self%fromto_part(2))
+        integer      :: ipart, submission_exitstat, submission_retry, lane
+        character(len=:), allocatable :: prefix
+        logical :: submit_or_not(self%fromto_part(1):self%fromto_part(2))
         select type( pmyqsys => self%myqsys )
             class is(qsys_coarray)
                 call submit_coarray_jobs(self)
@@ -751,6 +756,12 @@ contains
         do ipart = self%fromto_part(1), self%fromto_part(2)
             if( self%jobs_submitted(ipart) ) cycle ! already in flight
             if( self%ncomputing_units_avail > 0 ) then
+                ! with lanes, a part takes a free admitted lane and its allocation record goes beside its script
+                if( associated(self%lanes) )then
+                    lane = self%lanes%claim(ipart)
+                    if( lane == 0 ) cycle
+                    call self%lanes%write_record(lane, ipart, self%numlen)
+                endif
                 submit_or_not(ipart)       = .true.
                 self%jobs_submitted(ipart) = .true.
                 self%ncomputing_units_avail = self%ncomputing_units_avail - 1
@@ -766,7 +777,8 @@ contains
             if( .not. self%stream ) call clear_job_status(self, ipart)
             select type( pmyqsys => self%myqsys )
                 class is(qsys_local)
-                    qsys_cmd = self%myqsys%submit_cmd()//' '//script_name%to_char()//' '//SUPPRESS_MSG//'&'
+                    prefix   = self%pin_prefix(ipart)
+                    qsys_cmd = self%myqsys%submit_cmd()//prefix//' '//script_name%to_char()//' '//SUPPRESS_MSG//'&'
                 class is(qsys_persistent_worker)
                     ! Worker backend: enqueue and move to next partition without blocking.
                     call self%dispatch_task_to_persistent_worker(simple_abspath(script_name), self%nthr_worker)
@@ -927,6 +939,9 @@ contains
                 endif
                 ! Completed jobs must also be marked submitted (in case of external injection).
                 if( self%jobs_done(ipart) ) self%jobs_submitted(ipart) = .true.
+                if( associated(self%lanes) )then
+                    if( self%jobs_done(ipart) .or. self%jobs_failed(ipart) ) call self%lanes%release(ipart)
+                endif
             end do
             ! Available slots = total units minus jobs that are submitted-but-not-yet-done.
             njobs_in_queue             = count(self%jobs_submitted .eqv. (.not. self%jobs_done))
@@ -1262,8 +1277,33 @@ contains
     ! DESTRUCTOR
 
     !> Release all allocated state and null scheduler pointers; resets existence to .false.
+    !> the command prefix that confines part ipart to its lane's cores where the shell has taskset; one blank when
+    !! the part has no pinned lane (an empty string does not append to a string)
+    function pin_prefix( self, ipart ) result( prefix )
+        class(qsys_ctrl), intent(in) :: self
+        integer,          intent(in) :: ipart
+        character(len=:), allocatable :: prefix
+        integer :: lane, first, ncores
+        prefix = ' '
+        if( .not. associated(self%lanes) ) return
+        lane = self%lanes%lane_of(ipart)
+        if( lane < 1 ) return
+        call self%lanes%lane_cores(lane, first, ncores)
+        if( first < 0 .or. ncores < 1 ) return
+        prefix = ' $(command -v taskset >/dev/null 2>&1 && echo taskset -c '//int2str(first)//'-'//&
+            &int2str(first + ncores - 1)//')'
+    end function pin_prefix
+
+    !> the lanes parts are submitted to from now on (the controller does not own them); null: the units alone
+    subroutine set_lanes( self, lanes )
+        class(qsys_ctrl),          intent(inout) :: self
+        type(qsys_lanes), pointer, intent(in)    :: lanes
+        self%lanes => lanes
+    end subroutine set_lanes
+
     subroutine kill( self )
         class(qsys_ctrl), intent(inout) :: self
+        nullify(self%lanes)
         if( .not. self%existence ) return
         ! Null non-owned pointers first.
         self%exec_binary            = ''

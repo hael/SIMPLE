@@ -1912,6 +1912,7 @@ contains
         use simple_eul_prob_tab_utils, only: prob_beta_at
         use simple_defs,               only: PROB_BETA_TAIL
         use simple_sigma2_anchor,      only: sigma2_stage_weight
+        use simple_resource_plan,      only: check_plan_keys
         class(commander_refine3D), intent(inout) :: self
         class(cmdline),            intent(inout) :: cline
         class(refine3D_strategy), allocatable :: strategy
@@ -1922,6 +1923,10 @@ contains
         logical               :: converged, l_anneal
         integer               :: niters, it_tail, nits_sigma2_ramp
         real                  :: beta_start
+        logical               :: l_planned
+        call check_plan_keys(cline)
+        l_planned = .false.
+        if( cline%defined('nparts') ) l_planned = cline%get_iarg('nparts') == 0
         ! the modes the 3D matcher implements, refused here so that a distributed master never
         ! waits for workers that stop on an unknown mode
         if( cline%defined('refine') )then
@@ -2018,6 +2023,13 @@ contains
         call strategy%finalize_run(params, build, cline)
         call strategy%cleanup(params)
         if( allocated(strategy) ) deallocate(strategy)
+        ! a planned run leaves its caller's command line planned: the next run, a solve3D stage, plans again
+        if( l_planned )then
+            call cline%set('nparts', 0)
+            call cline%delete('ncunits')
+            call cline%delete('nthr')
+            call cline%delete('mlx')
+        endif
         ! Global teardown (strategies may have built different toolboxes)
         call build%kill_strategy3D_tbox
         call build%kill_general_tbox

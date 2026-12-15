@@ -421,4 +421,13 @@ contains
             &self%pfts_refs(:, kproj(1):kproj(2), iref_from:iref_to, ieo), trim(self%p_ptr%mirr_proj)=='yes', device)
     end subroutine vol_pad2ref_pfts_opt
 
+    !> the bytes of the reference bank new allocates: both halves of nrefs references, pftsz rotations, shells kfrom to
+    !! the interpolation limit of the cropped box
+    pure module function polarft_refs_bytes( pftsz, kfrom, box_crop, nrefs ) result( nbytes )
+        integer, intent(in) :: pftsz, kfrom, box_crop, nrefs
+        integer(int64) :: nbytes
+        nbytes = 8_int64 * int(N_REF_PARITIES, int64) * int(pftsz, int64) * int(fdim(box_crop) - kfrom, int64) * &
+            &int(nrefs, int64)
+    end function polarft_refs_bytes
+
 end submodule simple_polarft_core

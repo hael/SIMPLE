@@ -36,6 +36,7 @@ type :: gpu_traffic
     real(real64)   :: startup(NSTART)   = 0._real64
     integer(int64) :: peak              = -1_int64 !< the largest peak of the library's memory a device noted (bytes); -1: none noted
     integer(int64) :: active            = -1_int64 !< the library's active memory as a device last noted it (bytes); -1: none noted
+    integer(int64) :: cache             = -1_int64 !< the largest cache of freed buffers a device noted (bytes); -1: none noted
   contains
     procedure :: new
     procedure :: called
@@ -51,6 +52,7 @@ type :: gpu_traffic
     procedure :: startup_seconds
     procedure :: peak_bytes
     procedure :: active_bytes
+    procedure :: cache_bytes
     procedure :: write_bench
     procedure :: kill
 end type gpu_traffic
@@ -97,14 +99,18 @@ contains
         self%startup(step) = self%startup(step) + seconds
     end subroutine add_startup
 
-    !> The library's memory figures as the device reads them at one of its steps (bytes): of the peaks the largest
-    !! is kept, the active figure replaces the one before. A negative figure was not read at this step and changes
-    !! nothing
-    subroutine note_memory( self, peak, active )
-        class(gpu_traffic), intent(inout) :: self
-        integer(int64),     intent(in)    :: peak, active
+    !> The library's memory figures as the device reads them at one of its steps (bytes): of the peaks and of the
+    !! cache sizes the largest is kept, the active figure replaces the one before. A negative figure was not read at
+    !! this step and changes nothing
+    subroutine note_memory( self, peak, active, cache )
+        class(gpu_traffic),       intent(inout) :: self
+        integer(int64),           intent(in)    :: peak, active
+        integer(int64), optional, intent(in)    :: cache
         if( peak   >= 0_int64 ) self%peak   = max(self%peak, peak)
         if( active >= 0_int64 ) self%active = active
+        if( present(cache) )then
+            if( cache >= 0_int64 ) self%cache = max(self%cache, cache)
+        endif
     end subroutine note_memory
 
     integer(int64) function calls( self )
@@ -148,6 +154,12 @@ contains
         active_bytes = self%active
     end function active_bytes
 
+    !> the largest cache of freed buffers the library held when a device noted its memory (bytes); -1 when none did
+    integer(int64) function cache_bytes( self )
+        class(gpu_traffic), intent(in) :: self
+        cache_bytes = self%cache
+    end function cache_bytes
+
     !> the pass's lines of a bench record: its calls with its look's always, the rest when its device made any
     subroutine write_bench( self, fnr, label )
         class(gpu_traffic), intent(in) :: self
@@ -168,6 +180,7 @@ contains
         end do
         write(fnr,'(a,i0)') key('GPU peak memory (bytes)'), self%peak
         write(fnr,'(a,i0)') key('GPU active memory (bytes)'), self%active
+        write(fnr,'(a,i0)') key('GPU cache memory (bytes)'), self%cache
 
     contains
 
@@ -190,6 +203,7 @@ contains
         self%startup = 0._real64
         self%peak    = -1_int64
         self%active  = -1_int64
+        self%cache   = -1_int64
     end subroutine kill
 
 end module simple_gpu_traffic

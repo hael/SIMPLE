@@ -400,6 +400,8 @@ contains
         call reg%add_int('nsubcls_max', self%nsubcls_max)
         call reg%add_int('ncls_start', self%ncls_start)
         call reg%add_int('ncunits', self%ncunits)
+        call reg%add_int('ncpus', self%ncpus)
+        call reg%add_int('ngpus', self%ngpus)
         call reg%add_int('ndiscrete', self%ndiscrete)
         call reg%add_int('neigs', self%neigs)
         call reg%add_int('newbox', self%newbox)

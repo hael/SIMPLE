@@ -44,13 +44,15 @@ contains
     !! the look at the node when the key asks for it, this part's budget, the device made and adopted by the polar
     !! calculator (the dense fill) or the view calculator (the view cost, which loads its references then). After
     !! pftc%new, before memoize_refs. The route, the budget and the traffic are the pass's and outlive the calculators
-    subroutine prep_pftc_device( params, build, form, route, budget, traffic )
-        class(parameters),         intent(in)    :: params
-        class(builder),            intent(inout) :: build
-        integer,                   intent(in)    :: form
-        type(compute_route),       intent(inout) :: route
-        type(gpu_budget),  target, intent(inout) :: budget
-        type(gpu_traffic), target, intent(inout) :: traffic
+    subroutine prep_pftc_device( params, build, form, route, budget, traffic, alloc )
+        use simple_allocation_record, only: allocation_record
+        class(parameters),                  intent(in)    :: params
+        class(builder),                     intent(inout) :: build
+        integer,                            intent(in)    :: form
+        type(compute_route),                intent(inout) :: route
+        type(gpu_budget),         target,   intent(inout) :: budget
+        type(gpu_traffic),        target,   intent(inout) :: traffic
+        class(allocation_record), optional, intent(in)    :: alloc
         class(pftc_device),      allocatable :: device
         class(pftc_view_device), allocatable :: view_device
         type(gpu_device) :: gpu
@@ -58,7 +60,12 @@ contains
         integer(timer_int_kind) :: t_look
         integer                 :: status
         call traffic%new
-        call route%new(trim(params%mlx), gpu_route_built())
+        if( present(alloc) )then
+            ! a planned part takes its lane's route
+            call route%new(trim(merge('auto', 'no  ', alloc%is_gpu())), gpu_route_built())
+        else
+            call route%new(trim(params%mlx), gpu_route_built())
+        endif
         kernel_cache = ''
         if( form == GPU_FORM_NONE )then
             if( route%needs_look() ) call route%no_gpu_form('this pass')
@@ -73,8 +80,14 @@ contains
             call traffic%add_startup(GPU_START_LOOK, real(toc(t_look), dp))
             kernel_cache = gpu%kernel_cache_line()
             if( route%on_gpu() )then
-                ! the parts of a run on one machine share its GPU
-                call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), params%nparts)
+                ! the parts of a run on one machine share its GPU; a planned part shares it with the GPU lanes
+                ! admitted and caps MLX's cache at its record's limit
+                if( present(alloc) )then
+                    call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), max(1, alloc%gpu_lanes()))
+                    call budget%cap_cache(alloc%cache_bytes())
+                else
+                    call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), params%nparts)
+                endif
                 if( form == GPU_FORM_VIEW )then
                     call make_pftc_view_device(budget, traffic, view_device, status, message)
                     if( status == 0 ) call build%pcont%adopt_device(view_device, route%required(), status, message)

@@ -23,6 +23,7 @@ public :: sigma2_state_prepare_update, sigma2_state_commit_records, sigma2_state
 public :: sigma2_state_validate_identity
 public :: sigma2_state_extend, sigma2_state_union_means
 public :: run_all_sigma2_state_tests
+public :: sigma2_commit_bytes
 
 interface
     !> white-box tests (submodule simple_sigma2_state_tester, built only with BUILD_TESTS=ON)
@@ -397,5 +398,13 @@ contains
         if( status == 0 ) call sigma2_state_publish(candidate%to_char(), committed_path, status, message)
         call candidate%kill
     end subroutine sigma2_state_union_means
+
+    !> the bytes a commit holds: the store's global spectra (nshell shells, two halves), every part's rows and their
+    !! records over the band (nrecords rows in all), the store's row maps (nrows) and the band's sums
+    integer(int64) function sigma2_commit_bytes( nshell, nband, nrows, nrecords ) result( b )
+        integer, intent(in) :: nshell, nband, nrows, nrecords
+        b = 8_int64 * int(nshell, int64) + int(nrecords, int64) * (4_int64 + 4_int64 * int(nband, int64)) + &
+            &8_int64 * int(nrows, int64) + 16_int64 * int(nband, int64)
+    end function sigma2_commit_bytes
 
 end module simple_sigma2_state

@@ -24,6 +24,7 @@ contains
         call test_empty_half()
         call test_store_checks()
         call test_mass_round_trip()
+        call test_half_bytes()
         call del_file(F_FILE)
         call del_file(F_STORE)
     end subroutine run_all_rec_trail_store_tests
@@ -237,5 +238,29 @@ contains
         enddo
         call del_file(F_MAN)
     end subroutine test_mass_round_trip
+
+    !> a held half never exceeds rec_trail_half_bytes, and its row table is the bound's exactly
+    subroutine test_half_bytes()
+        type(reconstructor)   :: op
+        type(rec_trail_store) :: store
+        integer(int64)        :: held, bound, nyz
+        integer               :: n
+        write(*,'(A)') 'test_half_bytes'
+        call store%new(1)
+        call make_reduction(op, 0, 0, n)
+        call store%put_half(1, 0, op, n, real(n,dp), [0_int64, 0_int64], PROV)
+        associate( h => store%states(1)%halves(1) )
+            held  = 4_int64 * size(h%lens, kind=int64) + 8_int64 * size(h%bpack, kind=int64) + &
+                &4_int64 * size(h%dpack, kind=int64)
+            bound = rec_trail_half_bytes(h%box, h%smpd)
+            nyz   = int(h%lims(2,2) - h%lims(2,1) + 1, int64) * int(h%lims(3,2) - h%lims(3,1) + 1, int64)
+            call assert_true(held > 0_int64 .and. held <= bound, 'a held half fits rec_trail_half_bytes')
+            call assert_true(size(h%lens, kind=int64) == nyz, 'the row table has one length per row')
+            call assert_true(bound - 4_int64 * nyz == 12_int64 * int(h%lims(1,2) + 1, int64) * nyz, &
+                &'the bound keeps every row whole')
+        end associate
+        call op%kill
+        call store%kill
+    end subroutine test_half_bytes
 
 end submodule simple_rec_trail_store_tester

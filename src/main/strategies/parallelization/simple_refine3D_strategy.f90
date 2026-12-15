@@ -10,6 +10,8 @@ use simple_cmdline,             only: cmdline
 use simple_sp_project,          only: sp_project
 use simple_eo_partition,        only: ensure_field_halves
 use simple_qsys_env,            only: qsys_env
+use simple_qsys_lanes,          only: qsys_lanes
+use simple_resource_plan,       only: resource_plan
 use simple_convergence,         only: convergence
 use simple_decay_funs,          only: inv_cos_decay, cos_decay
 use simple_cluster_seed,        only: gen_labelling
@@ -105,18 +107,20 @@ end type refine3D_inmem_strategy
 ! ======================================================================
 
 type, extends(refine3D_strategy) :: refine3D_distr_strategy
-    type(refine3D_bench_state), private :: bench
-    type(qsys_env)                      :: qenv
-    type(chash)                         :: job_descr
-    integer                             :: nthr_master
-    logical                             :: l_multistates
-    logical                             :: l_combine_eo
+    type(refine3D_bench_state), private     :: bench
+    type(qsys_env)                          :: qenv
+    type(chash)                             :: job_descr
+    integer                                 :: nthr_master
+    type(resource_plan),        allocatable :: plan            !< a planned layout's plan (nparts=0)
+    type(qsys_lanes),           pointer     :: lanes => null() !< its lane table, which the controller submits to
+    logical                                 :: l_multistates
+    logical                                 :: l_combine_eo
     ! Prototypes / persistent command lines
-    type(cmdline)                       :: cline_rec3D
-    type(cmdline)                       :: cline_commit_sigma2
-    type(convergence)                   :: conv
+    type(cmdline)                           :: cline_rec3D
+    type(cmdline)                           :: cline_commit_sigma2
+    type(convergence)                       :: conv
     ! the master's general toolbox, made on its builder at the first iteration's reprojection model
-    logical                             :: l_master_tbox = .false.
+    logical                                 :: l_master_tbox = .false.
   contains
     procedure :: initialize         => distr_initialize
     procedure :: execute_iteration  => distr_execute_iteration
@@ -1637,6 +1641,7 @@ contains
         use simple_commanders_rec,          only: commander_rec3D
         use simple_matcher_smpl_and_lplims, only: adopt_run_seed
         use simple_eul_prob_tab_utils,      only: start_shift_state
+        use simple_resource_records,        only: write_resources_survey
         class(refine3D_distr_strategy), intent(inout) :: self
         type(parameters),               intent(inout) :: params
         type(builder),                  intent(inout) :: build
@@ -1654,6 +1659,8 @@ contains
         self%l_multistates = cline%defined('nstates')
         ! init project
         call build%init_params_and_build_spproj(cline, params)
+        ! a planned layout resolves the run's parts, units, threads and route before anything reads them
+        if( params%nparts == 0 ) call apply_plan(self, params, cline)
         call check_followup_request(params)
         ! sanity check
         fall_over = .false.
@@ -1667,6 +1674,8 @@ contains
         end select
         if( fall_over ) THROW_HARD('no particles found! refine3D distributed master')
         call check_cls3D_field(params, build)
+        ! the node and the run's allowance, once, beside the iterations' records
+        call write_resources_survey(params%ncpus, params%ngpus)
         ! the run's seed of the keyed draws (the probabilistic routes), before any part is scheduled: continue=yes
         ! reuses the recorded one
         if( params%l_prob_align_mode ) call adopt_run_seed(params, build)
@@ -1684,6 +1693,7 @@ contains
         call cline%set('mkdir', 'no')
         ! distributed environment: partitions balance the particles with state > 0
         call self%qenv%new(params, params%nparts, l_active=build%spproj_field%included())
+        if( allocated(self%plan) ) call self%qenv%qscripts%set_lanes(self%lanes)
         ! prepare prototype command lines
         self%cline_rec3D = cline
         self%cline_commit_sigma2   = cline
@@ -1835,6 +1845,58 @@ contains
         call fsc_file%kill
     end subroutine distr_initialize
 
+    !> a planned layout (nparts=0): the plan on this node under the caps sets the run's parts, units (one per lane),
+    !! the lanes' threads and route on params and on the command line the parts and children inherit (a part on a
+    !! CPU lane of a layout with GPU lanes takes its route from its allocation record); the master takes every core
+    !! of the allowance: it computes only while no lane does
+    subroutine apply_plan( self, params, cline )
+        use simple_refine3D_demand,  only: plan_refine3D
+        use simple_resource_records, only: write_resources_plan
+        class(refine3D_distr_strategy), intent(inout) :: self
+        type(parameters),               intent(inout) :: params
+        class(cmdline),                 intent(inout) :: cline
+        character(len=:), allocatable :: why
+        allocate(self%plan)
+        call plan_refine3D(params, self%plan)
+        if( .not. self%plan%fits() )then
+            why = self%plan%why_not()
+            THROW_HARD(why)
+        endif
+        params%nparts  = self%plan%parts()
+        params%ncunits = self%plan%lanes()
+        params%numlen  = len(int2str(params%nparts))
+        params%nthr    = self%plan%lane_threads()
+        params%mlx     = merge('auto', 'no  ', self%plan%on_gpu())
+        call cline%set('nparts',  params%nparts)
+        call cline%set('ncunits', params%ncunits)
+        call cline%set('nthr',    params%nthr)
+        call cline%set('mlx',     trim(params%mlx))
+        self%nthr_master = self%plan%master_threads()
+        !$ call omp_set_num_threads(self%nthr_master)
+        nthr_glob = self%nthr_master
+        allocate(self%lanes)
+        call self%plan%fill_lanes(self%lanes, params%startit)
+        write(logfhandle,'(A)') '>>> '//self%plan%describe(params%startit)
+        call write_resources_plan(params%startit, self%plan%describe(params%startit), self%plan%master_threads())
+    end subroutine apply_plan
+
+    !> the lanes of iteration iter: as many as its demands fit in the node's headroom now, never more than at the
+    !! start; none stops the run with the estimates, the headroom and the largest term
+    subroutine admit_lanes( self, params, iter )
+        use simple_refine3D_demand,  only: admit_refine3D
+        use simple_resource_records, only: write_resources_plan
+        class(refine3D_distr_strategy), intent(inout) :: self
+        type(parameters),               intent(in)    :: params
+        integer,                        intent(in)    :: iter
+        character(len=:), allocatable :: why
+        if( admit_refine3D(params, self%plan, why) < 1 )then
+            THROW_HARD(why)
+        endif
+        call self%plan%fill_lanes(self%lanes, iter)
+        write(logfhandle,'(A)') '>>> '//self%plan%describe(iter)
+        call write_resources_plan(iter, self%plan%describe(iter), self%plan%master_threads())
+    end subroutine admit_lanes
+
     !> The canonical sigma2 state at refinement entry, through the one rebuild entry; a rebuild
     !! registers the state in the project file, so projinfo is re-read
     subroutine ensure_canonical_sigma2(params, build, cline, iter)
@@ -1857,7 +1919,9 @@ contains
     end subroutine ensure_canonical_sigma2
 
     subroutine distr_execute_iteration(self, params, build, cline, converged)
-        use simple_memory_monitor,          only: mem_report, mem_monitor_is_enabled
+        use simple_memory_monitor,          only: mem_report, mem_monitor_is_enabled, memory_sample
+        use simple_resource_records,        only: measured_kind
+        use simple_syslib,                  only: get_current_footprint_bytes
         use simple_eul_prob_tab_utils,      only: merge_prob_readouts, prob_insert_cone, insert_cone_from_fsc, prob_readout
         !$ use omp_lib,                     only: omp_get_max_threads, omp_set_num_threads
         use simple_matcher_smpl_and_lplims, only: sample_ptcls4iter3D, master_draws_sample3D, sample_ptcls4prob3D
@@ -1878,6 +1942,8 @@ contains
         real                    :: lp_cone
         integer                 :: state, iter, nptcls_smpl, nthr_here, nthr_glob_here, nthr_commit
         logical                 :: l_followup, l_force_full_first
+        type(memory_sample)     :: smp
+        integer(int64)          :: iter_peak, iter_held
         if( L_BENCH_GLOB )then
             call reset_refine3D_bench(self%bench)
             self%bench%t_init = tic()
@@ -1899,9 +1965,12 @@ contains
         endif
         if( L_BENCH_GLOB ) self%bench%t_model = tic()
         if( mem_monitor_is_enabled() ) call mem_report('iter.'//int2str(iter)//'.reprojection.begin', boundary=.true.)
+        iter_peak = -1_int64
+        iter_held = get_current_footprint_bytes()
         call materialize_reprojection_model_master(self, params, cline, build)
         if( L_BENCH_GLOB ) self%bench%rt_model = toc(self%bench%t_model)
-        call mem_report('reprojection.end.sample.begin', boundary=.true.)
+        call mem_report('reprojection.end.sample.begin', boundary=.true., sample=smp)
+        iter_peak = max(iter_peak, smp%interval)
         ! the iteration's sample
         if( L_BENCH_GLOB )then
             self%bench%rt_init = toc(self%bench%t_init)
@@ -1931,7 +2000,8 @@ contains
             ! the particle field the workers read, as the model left it
             call build%spproj%write_segment_inside(params%oritype)
         endif
-        call mem_report('sample.end', boundary=.true.)
+        call mem_report('sample.end', boundary=.true., sample=smp)
+        iter_peak = max(iter_peak, smp%interval)
         if( L_BENCH_GLOB )then
             self%bench%rt_prob = toc(self%bench%t_prob)
             self%bench%t_sched = tic()
@@ -1950,11 +2020,15 @@ contains
         if( trim(params%volrec).eq.'yes' )then
             call remove_rec_raw_files(params%nstates, params%nparts, params%numlen)
         endif
+        ! a planned layout admits the lanes this iteration's demands fit in the headroom now
+        if( allocated(self%plan) ) call admit_lanes(self, params, iter)
         if( sigma_update_enabled(params) )then
             if( L_BENCH_GLOB ) self%bench%t_sigma_prep = tic()
-            call mem_report('sigma.prepare.begin', boundary=.true.)
+            call mem_report('sigma.prepare.begin', boundary=.true., sample=smp)
+            iter_peak = max(iter_peak, smp%interval)
             call prepare_canonical_sigma_update(params, build)
-            call mem_report('sigma.prepare.end', boundary=.true.)
+            call mem_report('sigma.prepare.end', boundary=.true., sample=smp)
+            iter_peak = max(iter_peak, smp%interval)
             if( L_BENCH_GLOB ) self%bench%rt_sigma_prep = toc(self%bench%t_sigma_prep)
         endif
         ! schedule distributed jobs; with the continuous pass (pose_cont=yes) one reconstruction per
@@ -1963,9 +2037,11 @@ contains
         l_followup     = continuous_pass_follows(params)
         job_descr_pass = self%job_descr
         if( l_followup ) call job_descr_pass%set('volrec', 'no')
-        call mem_report('wait.begin', boundary=.true.)
+        call mem_report('wait.begin', boundary=.true., sample=smp)
+        iter_peak = max(iter_peak, smp%interval)
         call self%qenv%gen_scripts_and_schedule_jobs( job_descr_pass, algnfbody=string(ALGN_FBODY), array=L_USE_SLURM_ARR, extra_params=params)
-        call mem_report('wait.end.merge.begin', boundary=.true.)
+        call mem_report('wait.end.merge.begin', boundary=.true., sample=smp)
+        iter_peak = max(iter_peak, smp%interval)
         ! the parts' readouts of the probabilistic assignment, merged in part order and reported as the owner's
         if( params%l_prob_align_mode )then
             call merge_prob_readouts(params%nparts, params%numlen, params%prob_beta, merged=readout)
@@ -1987,10 +2063,12 @@ contains
             call job_descr_pass%set('refine',    'cont')
             call job_descr_pass%set('pose_cont', 'yes')
             call job_descr_pass%set('shift_sigma', '0')
-            call mem_report('followup.wait.begin', boundary=.true.)
+            call mem_report('followup.wait.begin', boundary=.true., sample=smp)
+            iter_peak = max(iter_peak, smp%interval)
             call self%qenv%gen_scripts_and_schedule_jobs( job_descr_pass, algnfbody=string(ALGN_FBODY), &
                 &array=L_USE_SLURM_ARR, extra_params=params)
-            call mem_report('followup.wait.end.merge.begin', boundary=.true.)
+            call mem_report('followup.wait.end.merge.begin', boundary=.true., sample=smp)
+            iter_peak = max(iter_peak, smp%interval)
             call build%spproj%merge_algndocs(params%nptcls, params%nparts, params%oritype, ALGN_FBODY, write=.false.)
         endif
         call write_iteration_states(params, build)
@@ -2001,7 +2079,8 @@ contains
                 call build%spproj_field%write_projdir_heatmap(state, params%nspace, refine3D_oris_heatmap_fname(state))
             enddo
         endif
-        call mem_report('merge.end', boundary=.true.)
+        call mem_report('merge.end', boundary=.true., sample=smp)
+        iter_peak = max(iter_peak, smp%interval)
         ! assemble volumes, postprocess, automask
         if( L_BENCH_GLOB )then
             self%bench%rt_sched   = toc(self%bench%t_sched)
@@ -2014,9 +2093,11 @@ contains
                 case DEFAULT
                     ! one wall-clock line per iteration for the master-side reconstruction phase
                     t_recphase = tic()
-                    call mem_report('assembly.begin', boundary=.true.)
+                    call mem_report('assembly.begin', boundary=.true., sample=smp)
+                    iter_peak = max(iter_peak, smp%interval)
                     call assemble_refine3D_rec(cline, params, build, write=.false., trail_store=self%trail_store)
-                    call mem_report('assembly.end', boundary=.true.)
+                    call mem_report('assembly.end', boundary=.true., sample=smp)
+                    iter_peak = max(iter_peak, smp%interval)
                     call report_rec_master_phase(params, t_recphase, rec3D_master_nthr(params, self%nthr_master))
                     if( trim(params%volrec).eq.'yes' )then
                         ! rename & add volumes to project & update job_descr
@@ -2119,9 +2200,11 @@ contains
                 nthr_glob_here = nthr_glob
                 nthr_commit    = nthr_here
                 if( self%cline_commit_sigma2%defined('nthr') ) nthr_commit = self%cline_commit_sigma2%get_iarg('nthr')
-                call mem_report('sigma.commit.begin', boundary=.true.)
+                call mem_report('sigma.commit.begin', boundary=.true., sample=smp)
+                iter_peak = max(iter_peak, smp%interval)
                 call commit_sigma2_exec(params, build, params%which_iter, nthr_commit)
-                call mem_report('sigma.commit.end', boundary=.true.)
+                call mem_report('sigma.commit.end', boundary=.true., sample=smp)
+                iter_peak = max(iter_peak, smp%interval)
                 !$ call omp_set_num_threads(nthr_here)
                 nthr_glob = nthr_glob_here
                 if( L_BENCH_GLOB ) self%bench%rt_sigma = toc(self%bench%t_sigma)
@@ -2148,8 +2231,31 @@ contains
             call self%startup%finish_iteration(params, cline)
             call self%job_descr%set('update_frac', real2str(params%update_frac))
         endif
+        call mem_report('iteration.end', boundary=.true., sample=smp)
+        iter_peak = max(iter_peak, smp%interval)
+        call write_master_resources(params, self%nthr_master, iter_held, iter_peak, measured_kind(smp, .false.))
         if( L_BENCH_GLOB ) self%bench%rt_tot = toc(self%bench%t_tot)
     end subroutine distr_execute_iteration
+
+    !> the master's RESOURCES record of an iteration: its demand beside the largest interval peak of its phases
+    subroutine write_master_resources( params, nthr_master, held, peak, kind )
+        use simple_refine3D_demand,  only: refine3D_master_demand
+        use simple_resource_records, only: write_resources_record
+        use simple_resource_demand,  only: demand
+        use simple_defs_resources,   only: RES_SAFETY_MASTER
+        use simple_compute_route,    only: gpu_route_built
+        type(parameters), intent(in) :: params
+        integer,          intent(in) :: nthr_master
+        integer(int64),   intent(in) :: held, peak
+        character(len=*), intent(in) :: kind
+        type(demand) :: d
+        logical      :: l_gpu
+        l_gpu = trim(params%mlx) /= 'no' .and. gpu_route_built()
+        call refine3D_master_demand(params, params%nptcls, l_gpu, params%l_trail_rec, max(0_int64, held), d)
+        call write_resources_record(d, params%which_iter, params%nptcls, rec3D_master_nthr(params, nthr_master), &
+            &trim(params%refine)//'/'//int2str(params%box_crop), peak, kind, RES_SAFETY_MASTER, -1_int64, -1_int64)
+        call d%kill
+    end subroutine write_master_resources
 
     pure logical function sigma_update_enabled(params) result(enabled)
         type(parameters), intent(in) :: params
@@ -2196,11 +2302,22 @@ contains
         use simple_qsys_funs, only: qsys_cleanup
         class(refine3D_distr_strategy), intent(inout) :: self
         type(parameters),               intent(in)    :: params
+        type(qsys_lanes), pointer :: lanes_none
         call qsys_cleanup(params)
         call self%job_descr%kill
         self%l_master_tbox = .false.
         call self%startup%kill
         call kill_trail_store(self)
+        if( associated(self%lanes) )then
+            nullify(lanes_none)
+            call self%qenv%qscripts%set_lanes(lanes_none)
+            call self%lanes%kill
+            deallocate(self%lanes)
+        endif
+        if( allocated(self%plan) )then
+            call self%plan%kill
+            deallocate(self%plan)
+        endif
     end subroutine distr_cleanup
 
     !> one line per iteration with the master reconstruction wall time, its

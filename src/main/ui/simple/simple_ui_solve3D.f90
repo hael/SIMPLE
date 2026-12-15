@@ -57,6 +57,8 @@ contains
         call solve3D%add_input(UI_MASK, nu_msk_sig, group='mask', visibility=UI_VIS_ADVANCED)
         call solve3D%add_input(UI_MASK, envfsc, group='mask', visibility=UI_VIS_ADVANCED)
         call solve3D%add_input(UI_COMP, mlx, group="compute", visibility=UI_VIS_ADVANCED)
+        call solve3D%add_input(UI_COMP, ncpus, group="compute", visibility=UI_VIS_ADVANCED)
+        call solve3D%add_input(UI_COMP, ngpus, group="compute", visibility=UI_VIS_ADVANCED)
         ! add to ui_hash
         call add_ui_program('solve3D', solve3D, prgtab, UI_CATEGORY)
     end subroutine new_solve3D
@@ -234,7 +236,7 @@ contains
         call prg%add_input(UI_MASK, mskdiam, group="mask", visibility=UI_VIS_STANDARD)
         ! computer controls
         call prg%add_input(UI_COMP, nparts, required_override=.false., group="compute", visibility=UI_VIS_STANDARD)
-        call prg%add_input(UI_COMP, nthr,                                 group="compute", visibility=UI_VIS_STANDARD)
+        call prg%add_input(UI_COMP, nthr,   required_override=.false., group="compute", visibility=UI_VIS_STANDARD)
         call prg%add_input(UI_COMP, 'nthr_ini3D', 'num', 'Number of threads for ini3D phase, give 0 if unsure', 'Number of shared-memory OpenMP threads with close affinity per partition. Typically the same as the number of &
         &logical threads in a socket.', '# shared-memory CPU threads', .false., 0., group="compute", visibility=UI_VIS_STANDARD)
     end subroutine add_solve3D_base_inputs

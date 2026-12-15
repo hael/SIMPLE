@@ -242,6 +242,8 @@ contains
         endif
         qsnam_requested = qsnam
         call validate_requested_qsys(qsnam)
+        ! a planned layout knows one node only
+        if( params%nparts == 0 .and. qsnam%to_char() /= 'local' ) THROW_HARD('nparts=0 plans a layout on the local backend only')
         ! The '_worker' suffix on a qsys name (e.g. 'local_worker', 'slurm_worker')
         ! opts into the TCP persistent-worker backend.  Strip the suffix so the
         ! underlying qsys factory still resolves the base scheduler (local, slurm, …).

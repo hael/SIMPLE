@@ -125,6 +125,14 @@ simple_exec prg=map_cavgs_selection stk2=./7_solve2D/selected.spi prune=yes
 simple_exec prg=solve3D pgrp=c1 mskdiam=180 nthr=40
 ```
 
+On a single workstation, `nparts=0` lets `solve3D` plan its own layout. It counts the
+cores, the memory and the GPU, estimates what each `refine3D` stage needs, and runs as many
+parts with as many threads as fit, re-checking the free memory before every iteration.
+`ncpus` and `ngpus` cap what it may use; `nthr`, `mlx` and `ncunits` are refused with it:
+```
+simple_exec prg=solve3D pgrp=c1 mskdiam=180 nparts=0
+```
+
 
 ## Select a micrograph subset from an oriented project
 

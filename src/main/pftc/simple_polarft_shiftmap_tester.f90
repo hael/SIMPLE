@@ -1054,6 +1054,8 @@ contains
         write(*,'(A)') 'test_work_bytes'
         allocate(p, pftc)
         call make_pftc_kernel(p, pftc, 'euclid', 2, 64, 1.0, 48.0, 6.0, 48, 1, 1, sigma2, refs, ptcls, ctfs, kfromto)
+        call assert_true(8_int64 * size(pftc%pfts_refs, kind=int64) == polarft_refs_bytes(pftc%pftsz, pftc%kfromto(1), &
+            &p%box_crop, pftc%nrefs), 'polarft_refs_bytes is the reference bank new allocates, one reference')
         nthreads = size(pftc%crvec1)
         call pftc%setup_shiftmaps(10.d0, RADIUS_PX, RADIUS_WIN, prior_w, k_joint_inpl_screen)
         expected = shiftmap_work_bytes(pftc%pftsz, pftc%kfromto, pftc%ldim(1), RADIUS_PX, RADIUS_WIN, nthreads, .false.)
@@ -1067,6 +1069,12 @@ contains
         expected = shiftmap_work_bytes(pftc%pftsz, pftc%kfromto, pftc%ldim(1), RADIUS_PX, RADIUS_WIN, nthreads, .true.)
         call assert_true(work_held(pftc) == expected, 'three maps with their rows are estimated to the byte')
         call pftc%kill_shiftmap
+        call pftc%kill
+        deallocate(p, pftc, sigma2, refs, ptcls, ctfs)
+        allocate(p, pftc)
+        call make_pftc_kernel(p, pftc, 'euclid', 2, 64, 1.0, 48.0, 6.0, 24, 3, 1, sigma2, refs, ptcls, ctfs, kfromto)
+        call assert_true(8_int64 * size(pftc%pfts_refs, kind=int64) == polarft_refs_bytes(pftc%pftsz, pftc%kfromto(1), &
+            &p%box_crop, pftc%nrefs), 'polarft_refs_bytes is the reference bank new allocates, three references')
         call pftc%kill
         deallocate(p, pftc, sigma2, refs, ptcls, ctfs)
 

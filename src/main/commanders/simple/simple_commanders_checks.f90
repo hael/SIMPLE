@@ -209,20 +209,21 @@ contains
         call simple_end('**** SIMPLE_INFO_STKTAB NORMAL STOP ****')
     end subroutine exec_info_stktab
 
-    !> for printing the node's CPU and GPU configuration
+    !> for printing the node's CPU and GPU configuration, the survey and the allowance under the caps ncpus, ngpus
     subroutine exec_info_machine( self, cline )
         use simple_syslib,       only: get_cpu_info, get_node_mem_total_bytes
         use simple_string_utils, only: bytes2str
-        use simple_gpu_device,   only: gpu_device
+        use simple_node,         only: node, allowance
         !$ use omp_lib,          only: omp_get_num_procs, omp_get_max_threads
         class(commander_info_machine), intent(inout) :: self
         class(cmdline),                intent(inout) :: cline
         character(len=*), parameter   :: FMT = '(4x,a,t32,": ",a)'
-        type(string),     allocatable :: level_names(:), labels(:), values(:)
+        type(string),     allocatable :: level_names(:)
         integer,          allocatable :: level_cores(:)
         character(len=:), allocatable :: model
-        type(gpu_device) :: gpu
-        integer          :: nlogical, nphysical, npackages, i, nprocs, nthr
+        type(node)      :: survey
+        type(allowance) :: allowed
+        integer         :: nlogical, nphysical, npackages, i, nprocs, nthr, ncpus, ngpus
         call get_cpu_info(model, nlogical, nphysical, npackages, level_names, level_cores)
         nprocs = 1
         nthr   = 1
@@ -239,13 +240,19 @@ contains
         write(logfhandle,FMT) 'memory',            bytes2str(get_node_mem_total_bytes())
         write(logfhandle,FMT) 'OpenMP processors', int2str(nprocs)
         write(logfhandle,FMT) 'OpenMP threads',    int2str(nthr)
-        write(logfhandle,'(a)') '>>> GPU'
-        call gpu%new
-        call gpu%describe(labels, values)
-        do i = 1, size(labels)
-            write(logfhandle,FMT) labels(i)%to_char(), values(i)%to_char()
-        end do
-        call gpu%kill
+        ncpus = 0
+        ngpus = -1
+        if( cline%defined('ncpus') ) ncpus = cline%get_iarg('ncpus')
+        if( cline%defined('ngpus') ) ngpus = cline%get_iarg('ngpus')
+        ! the GPU is looked at unless the caps leave none
+        call survey%new(look_gpu=ngpus /= 0)
+        write(logfhandle,'(a)') '>>> NODE'
+        call survey%print(logfhandle, FMT)
+        call allowed%new(survey, ncpus, ngpus)
+        write(logfhandle,'(a)') '>>> ALLOWANCE'
+        call allowed%print(logfhandle, FMT)
+        call allowed%kill
+        call survey%kill
         call simple_end('**** SIMPLE_INFO_MACHINE NORMAL STOP ****', print_simple=.false.)
 
     contains

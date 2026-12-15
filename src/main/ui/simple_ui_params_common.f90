@@ -84,6 +84,8 @@ type(ui_param) :: ncls_start
 type(ui_param) :: neg
 type(ui_param) :: niceprocid
 type(ui_param) :: niceserver
+type(ui_param) :: ncpus
+type(ui_param) :: ngpus
 type(ui_param) :: nparts
 type(ui_param) :: nparts_chunk
 type(ui_param) :: nparts_pool
@@ -507,6 +509,13 @@ contains
         call neg%set_param(            'neg',             'binary', 'Invert contrast', &
                                        'Invert contrast(yes|no){no}','', .false., 'no', &
             &choices=ui_choices([character(len=3) :: 'yes', 'no']))
+
+        call ncpus%set_param(          'ncpus',           'num',    'CPU threads of the run', &
+                                       'The CPU threads the whole run may use, its master and its parts together; 0 or absent: every processor of the node', &
+                                       '# CPU threads of the run', .false., 0.)
+        call ngpus%set_param(          'ngpus',           'num',    'GPUs of the run', &
+                                       'The GPUs the run may use; absent: every usable one; 0: none, the CPU route everywhere', &
+                                       '# GPUs of the run', .false., -1.)
 
         call nparts%set_param(         'nparts',          'num',    'Number of computing nodes', &
                                        'Number of partitions for distributed memory execution. One part typically corresponds to one CPU socket in the distributed system. On a single-socket machine there may be speed benefits to dividing the jobs into a few (2-4) partitions, depending on memory capacity', &

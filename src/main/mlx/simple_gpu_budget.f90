@@ -18,17 +18,19 @@ integer(int64), parameter :: CACHE_FLOOR     = GIB / 4_int64  !< the cache is ne
 
 type :: gpu_budget
     private
-    integer(int64) :: device   = -1_int64 !< the device's memory (bytes); -1 unknown
-    integer(int64) :: largest  = -1_int64 !< the largest single buffer the device allocates; -1 unknown
-    integer(int64) :: share    = 0_int64  !< this part's share
-    integer(int64) :: tile     = 0_int64  !< the bytes a tile's arrays may take
-    integer(int64) :: resident = 0_int64  !< the bytes that stay on the device across the part's calls
-    integer(int64) :: cache    = 0_int64  !< the cap of MLX's cache
-    integer        :: nparts   = 1
-    logical        :: exists   = .false.
+    integer(int64) :: device    = -1_int64 !< the device's memory (bytes); -1 unknown
+    integer(int64) :: largest   = -1_int64 !< the largest single buffer the device allocates; -1 unknown
+    integer(int64) :: share     = 0_int64  !< this part's share
+    integer(int64) :: tile      = 0_int64  !< the bytes a tile's arrays may take
+    integer(int64) :: resident  = 0_int64  !< the bytes that stay on the device across the part's calls
+    integer(int64) :: cache     = 0_int64  !< the cap of MLX's cache
+    integer(int64) :: cache_cap = -1_int64 !< a cap the caller set on the cache; -1 none
+    integer        :: nparts    = 1
+    logical        :: exists    = .false.
   contains
     procedure :: new
     procedure :: hold_resident
+    procedure :: cap_cache
     procedure :: share_bytes
     procedure :: tile_bytes
     procedure :: resident_bytes
@@ -69,7 +71,16 @@ contains
         integer(int64),    intent(in)    :: nbytes
         self%resident = max(0_int64, self%resident + nbytes)
         self%cache    = max(CACHE_FLOOR, self%share - self%tile - self%resident)
+        if( self%cache_cap >= 0_int64 ) self%cache = min(self%cache, self%cache_cap)
     end subroutine hold_resident
+
+    !> caps MLX's cache at nbytes from now on, below the share's remainder
+    subroutine cap_cache( self, nbytes )
+        class(gpu_budget), intent(inout) :: self
+        integer(int64),    intent(in)    :: nbytes
+        self%cache_cap = max(0_int64, nbytes)
+        call self%hold_resident(0_int64)
+    end subroutine cap_cache
 
     integer(int64) function share_bytes( self )
         class(gpu_budget), intent(in) :: self
@@ -121,6 +132,7 @@ contains
         self%tile     = 0_int64
         self%resident = 0_int64
         self%cache    = 0_int64
+        self%cache_cap = -1_int64
         self%nparts   = 1
         self%exists   = .false.
     end subroutine kill

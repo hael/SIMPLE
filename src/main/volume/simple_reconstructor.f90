@@ -31,6 +31,7 @@ public :: rec_raw_accum_compatible, read_rec_raw_accum_header, write_raw_records
 public :: measure_closed_form_agreement, handle_cold_restart_outcome, report_rec_solve, report_closed_form_agreement
 public :: write_closed_form_diagnostics, validate_solved_map
 public :: run_all_reconstructor_tests, test_rec_device_operators
+public :: reconstructor_accum_bytes, reconstructor_walk_bytes, reconstructor_finalized_bytes
 private
 #include "simple_local_flags.inc"
 
@@ -1786,7 +1787,7 @@ contains
         nthr = 1
         !$ nthr = omp_get_max_threads()
         n2 = int(self%lims2(1,2) - self%lims2(1,1) + 1, int64) * int(self%lims2(2,2) - self%lims2(2,1) + 1, int64)
-        ncmax = int(max(1_int64, REC_ACC_CHUNK_BYTES / (12_int64 * n2)))
+        ncmax = walk_chunk_planes(n2)
         if( present(chunk_max) ) ncmax = max(1, chunk_max)
         ncmax = min(ncmax, nb)
         nr = nthr
@@ -3325,5 +3326,66 @@ contains
         end do
         !$omp end parallel do
     end subroutine mul_lines_inplace
+
+    ! SIZES
+
+    !> the bytes a reconstructor of one state half holds while it accumulates nptcls particles under nsym operators:
+    !! its lattice, lookup tables, envelope and its inverse, operators, the particles' poses, CTF and weights, and the
+    !! raw accumulators
+    integer(int64) function reconstructor_accum_bytes( box, smpd, nsym, nptcls ) result( b )
+        integer, intent(in) :: box, nsym, nptcls
+        real,    intent(in) :: smpd
+        type(rec_lattice) :: lat
+        type(ctfparams)   :: cp
+        integer(int64)    :: n2, nh, ny, nz
+        call lat%new_lattice(box, smpd)
+        n2 = int(lat%lims2(1,2) - lat%lims2(1,1) + 1, int64) * int(lat%lims2(2,2) - lat%lims2(2,1) + 1, int64)
+        nh = int(lat%hlims(2) - lat%hlims(1) + 1, int64)
+        ny = int(lat%lims3(2,2) - lat%lims3(2,1) + 1, int64)
+        nz = int(lat%lims3(3,2) - lat%lims3(3,1) + 1, int64)
+        ! wrap, hrow, dep1d; the three lookup tables; env, invenv; symmats; rotmats, shifts, ctfparms, wts, sqrt_wts;
+        ! inv_sig2, rsqrt_sig2; acc_work, b_work
+        b = 4_int64 * int(size(lat%wrap) + size(lat%hrow) + size(lat%dep1d), int64) + 12_int64 * n2 + &
+            &8_int64 * int(box, int64)**3 + 36_int64 * int(nsym, int64) + &
+            &int(nptcls, int64) * (36_int64 + 8_int64 + int(storage_size(cp) / 8, int64) + 8_int64) + &
+            &8_int64 * int(lat%lims2(1,2) + 1, int64) + 12_int64 * nh * ny * nz
+        call lat%kill_lattice
+    end function reconstructor_accum_bytes
+
+    !> the bytes a half holds once end_accum has folded its accumulators: what an accumulating half holds less the
+    !! accumulators, plus the right-hand side (twice when it is kept unprojected), the preconditioner, the kernel
+    !! (l_kernel) and the work image the transforms use
+    integer(int64) function reconstructor_finalized_bytes( box, smpd, nsym, nptcls, l_kernel, l_keep_rhs ) result( b )
+        integer, intent(in) :: box, nsym, nptcls
+        real,    intent(in) :: smpd
+        logical, intent(in) :: l_kernel, l_keep_rhs
+        type(rec_lattice) :: lat
+        integer(int64)    :: nh, ny, nz, nvol, ncdim
+        call lat%new_lattice(box, smpd)
+        nh    = int(lat%hlims(2) - lat%hlims(1) + 1, int64)
+        ny    = int(lat%lims3(2,2) - lat%lims3(2,1) + 1, int64)
+        nz    = int(lat%lims3(3,2) - lat%lims3(3,1) + 1, int64)
+        ncdim = product(int(lat%cdim, int64))
+        nvol  = int(box, int64)**3
+        b = reconstructor_accum_bytes(box, smpd, nsym, nptcls) - 12_int64 * nh * ny * nz + 4_int64 * nvol + &
+            &4_int64 * ncdim + 8_int64 * ncdim
+        if( l_keep_rhs ) b = b + 4_int64 * nvol
+        if( l_kernel   ) b = b + 4_int64 * ncdim
+        call lat%kill_lattice
+    end function reconstructor_finalized_bytes
+
+    !> the plane values the batch walk holds for a batch of nb particles at the box
+    integer(int64) function reconstructor_walk_bytes( box, nb ) result( b )
+        integer, intent(in) :: box, nb
+        integer(int64) :: n2
+        n2 = int(2 * (box / 2) + 1, int64)**2
+        b  = 12_int64 * n2 * int(min(walk_chunk_planes(n2), max(1, nb)), int64)
+    end function reconstructor_walk_bytes
+
+    !> the planes of the walk's plane-value chunk for planes of n2 points
+    integer function walk_chunk_planes( n2 )
+        integer(int64), intent(in) :: n2
+        walk_chunk_planes = int(max(1_int64, REC_ACC_CHUNK_BYTES / (12_int64 * n2)))
+    end function walk_chunk_planes
 
 end module simple_reconstructor

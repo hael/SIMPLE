@@ -16,6 +16,8 @@ private :: syslib_c_path
 type, bind(C) :: memory_sample
     real(c_double)     :: elapsed = 0
     integer(c_int64_t) :: current_rss = -1, peak_rss = -1, footprint = -1
+    integer(c_int64_t) :: lifetime = -1, interval = -1 ! high-water marks of the kind below; -1 when unread
+    integer(c_int)     :: kind = 0                     ! 0 missing, 1 footprint, 2 resident set
 end type
 ! local version of throw_hard to enable public feature
 #define THROW_ERROR(msg) call simple_exception(msg, __FILENAME__ , __LINE__)
@@ -209,6 +211,28 @@ interface
         implicit none
         integer(c_int64_t) :: get_node_mem_total_bytes
     end function get_node_mem_total_bytes
+
+    function get_current_footprint_bytes() bind(c,name="simple_current_footprint_bytes")
+        use, intrinsic :: iso_c_binding, only: c_int64_t
+        implicit none
+        integer(c_int64_t) :: get_current_footprint_bytes
+    end function get_current_footprint_bytes
+
+    ! the process's CPU set (which 0) or the union of its threads' sets (which 1) as ranges; empty off Linux
+    subroutine c_cpu_list(which, buf, len) bind(c,name="simple_cpu_list")
+        use, intrinsic :: iso_c_binding, only: c_int, c_char
+        implicit none
+        integer(c_int),         value        :: which, len
+        character(kind=c_char), dimension(*) :: buf
+    end subroutine c_cpu_list
+
+    ! kind: 0 not Linux, 1 no cgroup v2, 2 no finite limit, 3 finite, 4 the reading failed
+    function get_cgroup_headroom_bytes(kind) bind(c,name="simple_cgroup_headroom_bytes")
+        use, intrinsic :: iso_c_binding, only: c_int64_t, c_int
+        implicit none
+        integer(c_int), intent(out) :: kind
+        integer(c_int64_t) :: get_cgroup_headroom_bytes
+    end function get_cgroup_headroom_bytes
 
     ! the node's processor (simple_posix.c); wrapped by get_cpu_info
     subroutine c_cpu_info(model, model_len, nlogical, nphysical, npackages, nlevels, max_levels, level_names, &
@@ -1376,5 +1400,20 @@ contains
         end function cut_c_string
 
     end subroutine get_cpu_info
+
+    !> the cores this process may run on (threads=.false.) or that its threads may (threads=.true.), as ranges
+    !! such as 0-9,20-29; empty where the system does not say (macOS)
+    function cpu_list( threads ) result( list )
+        logical, intent(in) :: threads
+        character(len=:), allocatable :: list
+        integer,          parameter   :: LIST_LEN = 1024
+        character(kind=c_char, len=LIST_LEN) :: buf
+        integer                              :: n
+        buf = ''
+        call c_cpu_list(merge(1_c_int, 0_c_int, threads), buf, int(LIST_LEN, c_int))
+        n = index(buf, c_null_char) - 1
+        if( n < 0 ) n = len_trim(buf)
+        list = buf(1:n)
+    end function cpu_list
 
 end module simple_syslib

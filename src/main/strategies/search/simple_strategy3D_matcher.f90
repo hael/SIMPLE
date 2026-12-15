@@ -21,11 +21,13 @@ use simple_bench_io,                only: open_bench_report
 use simple_compute_route,           only: compute_route
 use simple_gpu_budget,              only: gpu_budget
 use simple_gpu_traffic,             only: gpu_traffic
-use simple_syslib,                  only: get_peak_rss_bytes, get_current_rss_bytes, get_node_mem_in_use_bytes
+use simple_syslib,                  only: get_peak_rss_bytes, get_current_rss_bytes, get_node_mem_in_use_bytes, &
+    &memory_sample, cpu_list, get_current_footprint_bytes
 use simple_matcher_ptcl_io,         only: ptcl_read_counts, ptcl_read_counts_now, ptcl_read_counts_since, &
     &write_ptcl_read_bench_context, ptcl_read_session, ptcl_buffer_budget, fill_pass_buffer, release_pass_buffer, &
     &pass_buffer_status_name, pass_buffer_bytes, open_record_buffer, seal_record_buffer
 use simple_strategy3D_eval,         only: strategy3D_eval
+use simple_allocation_record,       only: allocation_record
 use simple_strategy3D_greedy_sub,   only: strategy3D_greedy_sub
 use simple_strategy3D_greedy,       only: strategy3D_greedy
 use simple_strategy3D_greedy_inpl,  only: strategy3D_greedy_inpl
@@ -96,15 +98,21 @@ contains
         type(view_solve),  allocatable         :: view_sol(:)
         integer,           allocatable         :: disk_njoint_b(:) !< per particle of the batch: continuous solves the disk demoted
         type(cartft_calc), allocatable, target :: cftc_view        !< the B-spline references of the view refinement (cont_view)
-        integer(int64)      :: view_counts(4) !< view solves, sections cut, cost evaluations, those on the device
-        integer(int64)      :: disk_njoint
-        type(ori)           :: orientation
-        type(refine3D_ctrl) :: ctrl
-        real                :: frac_greedy
-        integer             :: nbatches, batchsz_max, batch_start, batch_end, batchsz
-        integer             :: iptcl, fnr, ithr, iptcl_batch, iptcl_map, ibatch, nptcls2update
-        logical             :: has_been_searched
-        logical             :: l_map_classic
+        integer(int64)          :: view_counts(4) !< view solves, sections cut, cost evaluations, those on the device
+        integer(int64)          :: disk_njoint
+        type(ori)               :: orientation
+        type(refine3D_ctrl)     :: ctrl
+        real                    :: frac_greedy
+        integer                 :: nbatches, batchsz_max, batch_start, batch_end, batchsz
+        integer                 :: iptcl, fnr, ithr, iptcl_batch, iptcl_map, ibatch, nptcls2update, alloc_status
+        type(memory_sample)     :: rec_sample
+        type(allocation_record) :: alloc          !< a planned part's allocation
+        character(len=:), allocatable :: launch_cores !< the cores the process may run on before its first region
+        logical        :: l_alloc
+        integer        :: band_used(2)
+        integer(int64) :: held_start !< the process's footprint when the pass starts
+        logical        :: has_been_searched
+        logical        :: l_map_classic
         ! benchmarking
         integer(int64)          :: peak_rss, rss_after_teardown, rss_after_reconstruction
         real(real64)            :: peak_rss_gib, rss_after_teardown_gib, rss_after_reconstruction_gib
@@ -146,8 +154,16 @@ contains
         rss_after_reconstruction = -1_int64
         rt_cart_refs   = 0.
         cart_ref_bytes = 0_int64
+        held_start = get_current_footprint_bytes()
         call init_ctrl()
         converged = .false.
+        ! a part of a planned layout takes its budgets, threads and GPU share from its allocation record
+        l_alloc = .false.
+        if( p_ptr%l_distr_worker )then
+            call alloc%read_part(p_ptr%which_iter, p_ptr%part, p_ptr%numlen, alloc_status)
+            l_alloc = alloc_status == 0
+            if( l_alloc ) launch_cores = cpu_list(.false.)
+        endif
         if( ctrl%do_bench )then
             t_startup = tic()
             t_tot     = t_startup
@@ -213,6 +229,9 @@ contains
             rt_rec_write         = 0.0
         endif
         call prepare_refs_sigmas_and_pftc()
+        ! the band the pass allocates for: the reprojection model's, which a stage's first iteration may widen
+        band_used = p_ptr%kfromto
+        if( .not. p_ptr%l_cart_refine ) band_used = b_ptr%pftc%get_kfromto()
         if( ctrl%do_bench ) t_memoize_refs = tic()
         ! the memoized reference terms: the fill of the pipeline scores with them
         gpu_resident = 0_int64
@@ -404,7 +423,8 @@ contains
         call extra_poses%kill
         call release_pass_buffer
         call b_ptr%esig%kill
-        call mem_report('match.rec.end', boundary=.true.)
+        call mem_report('match.rec.end', boundary=.true., sample=rec_sample)
+        if( p_ptr%l_distr_worker ) call write_part_resources
         if( ctrl%do_bench ) rss_after_reconstruction = get_current_rss_bytes()
         call qsys_declare_part_finished(p_ptr, string('simple_strategy3D_matcher :: refine3D_exec'))
         if( ctrl%do_bench )then
@@ -427,6 +447,47 @@ contains
         endif
 
     contains
+
+        !> the part's RESOURCES record: its iteration's demand beside its process's peak, before the master may go on
+        subroutine write_part_resources
+            use simple_refine3D_demand,  only: refine3D_part_demand
+            use simple_resource_records, only: write_resources_record, measured_kind, write_resources_cores
+            use simple_resource_demand,  only: demand
+            use simple_defs_resources,   only: RES_SAFETY_PART
+            type(demand)   :: d
+            integer(int64) :: res, tile, cache
+            integer        :: band_cmd(2)
+            logical        :: l_neigh
+            ! a part that made a GPU budget is charged its tile and cache also after a refused device fell back to the
+            ! CPU route; the references' bytes are those held while they were resident
+            res   = gpu_resident
+            tile  = gpu_share%tile_bytes()
+            cache = gpu_share%cache_bytes()
+            l_neigh = trim(ctrl%refine_mode) == 'prob_neigh'
+            ! the estimate at the band the pass allocated for, the command's band restored after
+            band_cmd       = p_ptr%kfromto
+            p_ptr%kfromto  = band_used
+            call refine3D_part_demand(p_ptr, nptcls2update, batchsz_max, nbatches, nthr_team, ctrl%do_pipeline .and. &
+                &(.not. l_neigh .or. trim(p_ptr%prob_neigh_mode) == 'state'), .not. l_neigh, ctrl%do_buffer_records, &
+                &res, tile, cache, max(0_int64, held_start), d)
+            p_ptr%kfromto = band_cmd
+            if( .not. l_alloc )then
+                call write_resources_record(d, p_ptr%which_iter, batchsz_max, nthr_team, &
+                    &trim(ctrl%refine_mode)//'/'//int2str(p_ptr%box_crop), rec_sample%lifetime, &
+                    &measured_kind(rec_sample, .true.), RES_SAFETY_PART, gpu_work%peak_bytes(), gpu_work%cache_bytes(), &
+                    &part=p_ptr%part, numlen=p_ptr%numlen)
+            else
+                call write_resources_record(d, p_ptr%which_iter, batchsz_max, nthr_team, &
+                    &trim(ctrl%refine_mode)//'/'//int2str(p_ptr%box_crop), rec_sample%lifetime, &
+                    &measured_kind(rec_sample, .true.), RES_SAFETY_PART, gpu_work%peak_bytes(), gpu_work%cache_bytes(), &
+                    &part=p_ptr%part, numlen=p_ptr%numlen, allocation=alloc%to_text())
+                call write_resources_cores(p_ptr%which_iter, 'process at launch', launch_cores, part=p_ptr%part, &
+                    &numlen=p_ptr%numlen)
+                call write_resources_cores(p_ptr%which_iter, 'threads', cpu_list(.true.), part=p_ptr%part, &
+                    &numlen=p_ptr%numlen)
+            endif
+            call d%kill
+        end subroutine write_part_resources
 
         subroutine write_bench_file
             call open_bench_report(fnr, 'REFINE3D', iter=which_iter, part=p_ptr%part, numlen=p_ptr%numlen)
@@ -611,7 +672,11 @@ contains
             integer, intent(in) :: nptcls
             integer :: nrefs, nthreads, preferred
             batchsz_max     = min(nptcls, p_ptr%nthr * BATCHTHRSZ)
-            pipeline_budget = ptcl_buffer_budget(p_ptr, b_ptr)
+            if( l_alloc )then
+                pipeline_budget = ptcl_buffer_budget(p_ptr, b_ptr, alloc)
+            else
+                pipeline_budget = ptcl_buffer_budget(p_ptr, b_ptr)
+            endif
             if( ctrl%do_pipeline )then
                 nrefs = p_ptr%nspace * p_ptr%nstates
                 if( p_ptr%l_prob_post_diag .and. trim(p_ptr%mirr_proj) == 'no' ) nrefs = 2*nrefs
@@ -660,7 +725,11 @@ contains
                 if( trim(ctrl%refine_mode) == 'prob' .and. p_ptr%l_centring .and. p_ptr%l_doshift ) gpu_form = GPU_FORM_DENSE
                 if( trim(ctrl%refine_mode) == 'prob_neigh' .and. p_ptr%l_cont_view ) gpu_form = GPU_FORM_VIEW
             endif
-            call prep_pftc_device(p_ptr, b_ptr, gpu_form, route, gpu_share, gpu_work)
+            if( l_alloc )then
+                call prep_pftc_device(p_ptr, b_ptr, gpu_form, route, gpu_share, gpu_work, alloc)
+            else
+                call prep_pftc_device(p_ptr, b_ptr, gpu_form, route, gpu_share, gpu_work)
+            endif
             if( ctrl%do_bench ) rt_prep_refs = toc(t_prep_refs)
             if( ctrl%do_bench ) t_alloc_ptcl_imgs = tic()
             call alloc_ptcl_imgs(p_ptr, b_ptr, ptcl_match_imgs, ptcl_match_imgs_pad, batchsz_max)

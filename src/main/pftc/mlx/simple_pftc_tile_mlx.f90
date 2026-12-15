@@ -9,7 +9,7 @@
 module simple_pftc_tile_mlx
 use, intrinsic :: iso_fortran_env,     only: int32, int64, real32, real64
 use mlxf,                              only: mlx_array, mlx_from, mlx_to, mlx_slice, mlx_eval, mlx_peak_memory, mlx_active_memory, &
-    &mlx_reset_peak_memory, mlx_last_error, mlx_synchronize, reshape
+    &mlx_cache_memory, mlx_reset_peak_memory, mlx_last_error, mlx_synchronize, reshape
 use simple_defs_pftc,                  only: REF_EVEN, REF_ODD
 use simple_error,                      only: simple_exception
 use simple_pftc_device,                only: pftc_tile
@@ -213,9 +213,10 @@ contains
         end do
         call self%traffic%called(3 * nfetched)
         call self%traffic%add_fetched(GPU_FETCHED_DENSE, 12_int64 * int(nfetched, int64) * int(REFS_TILE, int64) * int(ROWS_TILE, int64))
-        ! the tile's peak (the pass keeps the largest) and what MLX holds with the tile's results still on the device
-        call self%traffic%note_memory(mlx_peak_memory(), mlx_active_memory())
-        call self%traffic%called(2)
+        ! the tile's peak (the pass keeps the largest), what MLX holds with the tile's results still on the device and
+        ! its cache of freed buffers
+        call self%traffic%note_memory(mlx_peak_memory(), mlx_active_memory(), cache=mlx_cache_memory())
+        call self%traffic%called(3)
         deallocate(dp, mp, ip)
         do b = 1, nptcls
             do ir = 1, nrefs
@@ -501,9 +502,10 @@ contains
             deallocate(mo, ir, lo, sd)
         end do
         call self%traffic%called(4 * size(self%snp))
-        ! the joint in-plane screen's peak (the pass keeps the largest) and what MLX holds with its results still on the device
-        call self%traffic%note_memory(mlx_peak_memory(), mlx_active_memory())
-        call self%traffic%called(2)
+        ! the joint in-plane screen's peak (the pass keeps the largest), what MLX holds with its results still on the
+        ! device and its cache of freed buffers
+        call self%traffic%note_memory(mlx_peak_memory(), mlx_active_memory(), cache=mlx_cache_memory())
+        call self%traffic%called(3)
         call self%release_joint_inpl_screen
     end subroutine collect_joint_inpl_screen
 

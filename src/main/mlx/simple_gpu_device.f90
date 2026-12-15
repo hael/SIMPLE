@@ -45,6 +45,7 @@ type :: gpu_device
     procedure          :: kernel_cache_line
     procedure          :: memory_bytes
     procedure          :: largest_buffer_bytes
+    procedure          :: shares_host_memory
     procedure          :: library_calls
     procedure          :: kill
     procedure, private :: probe
@@ -175,6 +176,13 @@ contains
         largest_buffer_bytes = self%max_buffer_length
         if( largest_buffer_bytes <= 0 ) largest_buffer_bytes = -1
     end function largest_buffer_bytes
+
+    !> whether the device's memory is the host's (unified memory: Metal), so the two are one budget
+    logical function shares_host_memory( self )
+        class(gpu_device), intent(in) :: self
+        shares_host_memory = .false.
+        if( allocated(self%backend) ) shares_host_memory = self%backend == 'Metal'
+    end function shares_host_memory
 
     !> the calls into the library the look made (none in a build without MLX)
     integer function library_calls( self )

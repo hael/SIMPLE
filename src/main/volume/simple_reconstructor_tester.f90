@@ -128,7 +128,85 @@ contains
         call test_raw_nested_mate()
         write(*,'(A)') 'test_shell_statistics'
         call test_shell_statistics()
+        write(*,'(A)') 'test_accum_bytes'
+        call test_accum_bytes()
     end subroutine run_all_reconstructor_tests
+
+    !> the size of an accumulating half against the bytes the operator holds after begin_accum, at two boxes: every
+    !! allocatable component of the operator and its lattice, so a new array without its term fails; and the walk's
+    !! plane values below and at the chunk cap
+    subroutine test_accum_bytes()
+        integer,              parameter   :: BOXES(2) = [16, 32]
+        class(reconstructor), allocatable :: op
+        complex,              allocatable :: y(:,:,:)
+        real,                 allocatable :: w(:), isig2(:)
+        type(oris)     :: os
+        integer(int64) :: held, n2
+        integer        :: ib
+        do ib = 1, size(BOXES)
+            allocate(op)
+            call make_particles(BOXES(ib), .true., op, os, y, w, isig2)
+            call op%begin_accum
+            call assert_true(.not. op%wimg_exists, 'an accumulating half makes no work image')
+            held = held_now(op)
+            call assert_true(held == reconstructor_accum_bytes(BOXES(ib), TW_SMPD, 1, TW_NP), &
+                &'reconstructor_accum_bytes is the bytes an accumulating half holds, box '//int2str(BOXES(ib)))
+            call op%kill
+            call os%kill
+            deallocate(op)
+        enddo
+        ! a finalized half, with and without the kernel
+        do ib = 1, size(BOXES)
+            allocate(op)
+            call make_particles(BOXES(ib), .true., op, os, y, w, isig2)
+            call op%begin_accum
+            call op%accumulate_batch(y, TW_NP, 1)
+            call op%end_accum(ib == 2)
+            call assert_true(held_now(op) == reconstructor_finalized_bytes(BOXES(ib), TW_SMPD, 1, TW_NP, ib == 2, .false.), &
+                &'reconstructor_finalized_bytes is the bytes a finalized half holds, box '//int2str(BOXES(ib)))
+            call op%kill
+            call os%kill
+            deallocate(op)
+        enddo
+        n2 = 33_int64**2
+        call assert_true(reconstructor_walk_bytes(32, TW_NP) == 12_int64 * n2 * TW_NP, 'the walk holds a small batch whole')
+        n2 = 257_int64**2
+        call assert_true(reconstructor_walk_bytes(256, 500) == 12_int64 * n2 * (REC_ACC_CHUNK_BYTES / (12_int64 * n2)), &
+            &'the walk cuts a large batch at its chunk')
+
+    contains
+
+        integer(int64) function held_now( o ) result( h )
+            class(reconstructor), intent(in) :: o
+            h = bytes_r3(o%env) + bytes_r3(o%invenv) + bytes_r3(o%acc_work) + bytes_r3(o%b_rhs) + &
+                &bytes_r3(o%b_rhs_nosupp) + bytes_r3(o%precond) + bytes_r3(o%Khat) + bytes_r3(o%ml_prior) + &
+                &bytes_r3(o%mask) + bytes_r3(o%window) + bytes_r3(o%rotmats) + bytes_r3(o%symmats)
+            if( allocated(o%b_work)        ) h = h + 8_int64 * size(o%b_work, kind=int64)
+            if( allocated(o%ctfparms)      ) h = h + size(o%ctfparms, kind=int64) * storage_size(o%ctfparms) / 8
+            if( allocated(o%shifts)        ) h = h + 4_int64 * size(o%shifts, kind=int64)
+            if( allocated(o%spafreqsq_lut) ) h = h + 4_int64 * size(o%spafreqsq_lut, kind=int64)
+            if( allocated(o%ang_lut)       ) h = h + 4_int64 * size(o%ang_lut, kind=int64)
+            if( allocated(o%shell_lut)     ) h = h + 4_int64 * size(o%shell_lut, kind=int64)
+            h = h + bytes_r1(o%inv_sig2) + bytes_r1(o%rsqrt_sig2) + bytes_r1(o%wts) + bytes_r1(o%sqrt_wts) + &
+                &bytes_r1(o%ml_fsc) + bytes_r1(o%dep1d)
+            if( allocated(o%wrap) ) h = h + 4_int64 * size(o%wrap, kind=int64)
+            if( allocated(o%hrow) ) h = h + 4_int64 * size(o%hrow, kind=int64)
+            if( o%wimg_exists ) h = h + 8_int64 * product(int(o%wimg%get_array_shape(), int64))
+        end function held_now
+
+        integer(int64) function bytes_r3( a )
+            real, allocatable, intent(in) :: a(:,:,:)
+            bytes_r3 = 0_int64
+            if( allocated(a) ) bytes_r3 = 4_int64 * size(a, kind=int64)
+        end function bytes_r3
+
+        integer(int64) function bytes_r1( a )
+            real, allocatable, intent(in) :: a(:)
+            bytes_r1 = 0_int64
+            if( allocated(a) ) bytes_r1 = 4_int64 * size(a, kind=int64)
+        end function bytes_r1
+
+    end subroutine test_accum_bytes
 
     !> the walk's prepared records against the base expression (base_plane_values) word for word, at teams of one to
     !! four: CTF on, off and flipped (which must change them), weights (one zero), a noise spectrum, boxes 16 and 32.

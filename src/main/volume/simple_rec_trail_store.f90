@@ -8,7 +8,7 @@ use simple_reconstructor,       only: reconstructor
 use simple_refine3D_provenance, only: provenance_stamp
 implicit none
 
-public :: rec_trail_store, run_all_rec_trail_store_tests
+public :: rec_trail_store, run_all_rec_trail_store_tests, rec_trail_half_bytes
 private
 #include "simple_local_flags.inc"
 
@@ -316,5 +316,19 @@ contains
         h%l_set      = .false.
         h%provenance = ''
     end subroutine kill_half
+
+    !> the most bytes one half of a state's chain holds at the box: the row lengths and, every row kept whole, the
+    !! packed right-hand side and density
+    integer(int64) function rec_trail_half_bytes( box, smpd ) result( b )
+        use simple_rec_lattice, only: rec_lattice
+        integer, intent(in) :: box
+        real,    intent(in) :: smpd
+        type(rec_lattice) :: lat
+        integer(int64)    :: nyz
+        call lat%new_lattice(box, smpd)
+        nyz = int(lat%lims3(2,2) - lat%lims3(2,1) + 1, int64) * int(lat%lims3(3,2) - lat%lims3(3,1) + 1, int64)
+        b   = 4_int64 * nyz + 12_int64 * int(lat%lims3(1,2) + 1, int64) * nyz
+        call lat%kill_lattice
+    end function rec_trail_half_bytes
 
 end module simple_rec_trail_store

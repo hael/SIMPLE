@@ -39,7 +39,7 @@ use simple_eul_prob_tab_utils,   only: prob_insert_poses
 implicit none
 
 public :: rec3D_worker_exec, rec3D_master_exec
-public :: rec3D_master_nthr, validate_rec_common
+public :: rec3D_master_nthr, validate_rec_common, rec_obs_batch_bytes
 public :: build_rec_state_support, set_rec_solve_support, calculate_rec_state_diagnostics, accumulate_rec_state_half
 public :: rec_extra_entries, accumulate_rec_extras
 public :: rec_assemble_bench, write_rec_assemble_bench
@@ -71,6 +71,7 @@ type :: rec_assemble_bench
     real(dp)                      :: rt_half_solve(2,2) = 0._dp !< (even/odd, kind): each half's own solve time
     type(nu_state_filter_timings) :: nu
     integer(int64)                :: allocator_peak_bytes     = -1_int64
+    integer(int64)                :: allocator_cache_bytes    = -1_int64
     integer(int64)                :: final_pair_scratch_bytes = 0_int64
     integer                       :: final_replay_pairs       = 0
     integer(int64)                :: raw_bytes                = 0_int64
@@ -299,6 +300,14 @@ contains
             !$ nthr = min(omp_get_num_procs(), nthr)
         endif
     end function rec3D_master_nthr
+
+    !> the bytes accumulate_rec_state_half allocates for its batches at the cropped box: the batch's Fourier planes
+    !! and one observation image per thread
+    integer(int64) function rec_obs_batch_bytes( box_crop, nthr )
+        integer, intent(in) :: box_crop, nthr
+        rec_obs_batch_bytes = 8_int64 * int(2 * (box_crop / 2) + 1, int64)**2 * int(MAXIMGBATCHSZ, int64) + &
+            &8_int64 * int(max(1, nthr), int64) * int(box_crop / 2 + 1, int64) * int(box_crop, int64)
+    end function rec_obs_batch_bytes
 
     !> Distributed worker: accumulate and atomically publish raw full-range B
     !! and real D for every local (state,half). Workers never call end_accum;
@@ -1273,10 +1282,11 @@ contains
         !$ call omp_set_num_threads(params%nthr)
         if( L_BENCH_GLOB ) bt%rt_cleanup = toc(t_bench)
         if( allocated(device) ) call device%kill()
-        if( mem_monitor_is_enabled() ) write(logfhandle,'(A,I0,A,I0,A,I0)') &
+        if( mem_monitor_is_enabled() ) write(logfhandle,'(A,I0,A,I0,A,I0,A,I0)') &
             &'>>> PCG ALLOCATOR PEAK iter=', params%which_iter, ' box=', params%box_crop, &
-            &' allocator_peak_bytes=', rec_traffic%peak_bytes()
-        bt%allocator_peak_bytes = rec_traffic%peak_bytes()
+            &' allocator_peak_bytes=', rec_traffic%peak_bytes(), ' cache_bytes=', rec_traffic%cache_bytes()
+        bt%allocator_peak_bytes  = rec_traffic%peak_bytes()
+        bt%allocator_cache_bytes = rec_traffic%cache_bytes()
         bench = bt
 
     contains
@@ -2920,6 +2930,7 @@ contains
         write(fnr,'(a,i0)') 'rec_assemble box_crop                   : ', params%box_crop
         write(fnr,'(a,i0)') 'rec_assemble nstates                    : ', params%nstates
         write(fnr,'(a,i0)') 'rec_assemble GPU allocator peak (bytes) : ', bench%allocator_peak_bytes
+        write(fnr,'(a,i0)') 'rec_assemble GPU cache memory (bytes)   : ', bench%allocator_cache_bytes
         write(fnr,'(a,i0)') 'rec_assemble states solved              : ', bench%nstates_solved
         write(fnr,'(a,i0)') 'rec_assemble nparts                     : ', params%nparts
         write(fnr,'(a,i0)') 'rec_assemble master threads             : ', bench%nthr_master
