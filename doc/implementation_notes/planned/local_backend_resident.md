@@ -55,9 +55,18 @@ refused on resident lanes.
 9. No alias for a retired name (release 4 keeps no backwards compatibility).
 10. The script path's lane claim, its core-range argument and the `pin` lines of the local part script go in
     Phase 4; the script regression pin is updated once, there, with the diff in Progress.
+11. (2026-12-15, maintainer) On the Blackwell host (fwl-c143206) the real-data set is PfCRT (EMPIAR-10330) in place
+    of bgal: the project `/home/elmlundho/data/10330/PfCRT/3_selection/PfCRT.simple` (box 300, 1.035 Å, one 6.1 GB
+    stack on a rotating disk), run as `simple_exec prg=solve3D pgrp=c1 mskdiam=160 nsample=25000 automsk=nu
+    envfsc=yes` with the arm's `nparts`, `nthr` and `mlx`. Every run takes a fresh copy of the project in its own
+    directory; nothing is written under the PfCRT folder, which the maintainer's own runs use.
 
 Defaults taken without a question: the note's file name; the client order of Phase 3; the lanes of a pass are
-ended with the pass for a client whose retained memory fails its allowance after diagnosis (section 6).
+ended with the pass for a client whose retained memory fails its allowance after diagnosis (section 6). Before a
+timed run the particle stack is read once into the page cache, and the run waits until no other SIMPLE process
+runs and the 1-minute load is below 4; the processes outside the run above one core are sampled beside it, and a
+run they disturbed is repeated, both records kept. [G] One `mlx=yes` run fills `<SIMPLE_PATH>/mlx_kernels` before
+any timed GPU arm: a cold cache compiles every kernel once.
 
 ## 4. Not in this plan
 
@@ -129,8 +138,9 @@ tags its machine has and lists the others as not run.
   `unit_parallel`, `unit_ipc`, `forked_process`. Record the machine. Fill the client table: for every caller of
   `gen_scripts_and_schedule_jobs`, its worker program and the fixture that runs it with two or more parts (a row
   of `simple_test_registry.f90` with workers, else an existing test fixture, else `none on this machine`), and
-  take its identity snapshot. Time `solve3D` on bgal (and strep where present) on `local` and `local_resident`,
-  and [G] with `mlx=yes`. Capture `script=yes` output for `local`, `slurm` and `slurm_worker`. Start a stream
+  take its identity snapshot. Time `solve3D` on bgal (and strep where present; PfCRT on the Blackwell host,
+  decision 11) on `local` and `local_resident`, and [G] with `mlx=yes`; record the project's checksum, particle
+  count and stack path, and if the project or its stack does not resolve, stop and say so. Capture `script=yes` output for `local`, `slurm` and `slurm_worker`. Start a stream
   smoke job on `local_worker` and record whether its workers start.
   Exit: the table, the snapshots, the spreads and the frozen numbers of section 6 are in Progress.
 - **Phase 1, GPU lanes and the platform's process cases.** Typed lanes with a route each, the cache release before
