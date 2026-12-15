@@ -11,7 +11,8 @@ So far it has been built and run only on Linux without MLX (dell2: fast gate, `u
 1. the tree builds and qualifies with MLX on, on Metal and on CUDA;
 2. the plan chooses GPU lanes, and each part takes its lane's route;
 3. how the planned layout's speed compares with the best ordinary layout on the same machine;
-4. on a Blackwell, whether the GPU stops gaining at fewer lanes than its memory holds.
+4. on a Blackwell, how many lanes and how many host threads the GPU can use, and so whether cores are left for
+   CPU lanes.
 
 Do sections 1 to 3 on both machines and section 4 on the Blackwell. Section 1's build fix is the only code change
 asked for. Do not change the layout rule or its constants: return the numbers, and the M5 session changes the rule.
@@ -117,16 +118,38 @@ SIMPLE_SEED=1 bash $bundle/run_layout.sh "$run_dir/bgal_g3x10_1" "$SIMPLE_PATH" 
    2's pair once on it. On the two small sets the master's reprojection and assembly are a quarter to a third of
    an iteration, so a layout shows only part of its difference there.
 
-## 4. On the Blackwell: where the GPU stops gaining
+## 4. On the Blackwell: what the GPU can use, in lanes and in threads
 
-With five threads a lane, run GPU-only layouts of `n = 1, 2, 3, 4, 6, 8` parts (`nparts=n ncunits=n nthr=5
-mlx=yes`), as far as the card's memory goes, on bgal and on strep. Record `rate` (sampled particles per second of
-a dense iteration) and `gpu_pk` for each. Repeat `n = 1` and the largest `n` for the spread. If the Multi-Process
-Service is available, run the series once with it and once without, and say which each run used.
+This section decides whether a node gets CPU lanes beside its GPU lanes. On the M5 a core fills about 1.7 times
+more particles on a GPU lane than on a CPU lane, and a GPU lane's rate per thread is the same at 5 and at 10
+threads, so there every core belongs on a GPU lane. CPU lanes pay only for cores the GPU lanes cannot use, and
+two sweeps find those. Run both on bgal and on strep, GPU-only (`mlx=yes`), each layout once, in the order below
+and then the largest and the smallest of each sweep again for the spread.
 
-The lane count after which `rate` grows by less than twice the spread is the card's saturation for that set.
-Report it beside the GPU lanes the plan chose in section 2. A plan with more GPU lanes than the saturation count
-is the case the rule needs a cap for; a plan with fewer means memory, not the GPU, limits it.
+- **Lanes at five threads.** `n = 1, 2, 3, 4, 6, 8` parts with `nparts=n ncunits=n nthr=5`, as far as the card's
+  memory goes.
+- **Threads at a fixed lane count.** Take `g`, the most lanes of the first sweep that still gained, at most 4.
+  Run `nparts=g ncunits=g` with `nthr = 5, 10, 20` and, where the cores allow, 30.
+- **A CPU lane.** One run of `nparts=g ncunits=g nthr=5 mlx=no` and one at `nthr=10`.
+
+If the Multi-Process Service is available, run the lane sweep once with it and once without, and say which every
+run used.
+
+From `block_table.py` record `rate` (sampled particles per second of a dense iteration), the rate per thread
+(`rate` over lanes times threads) and `gpu_pk` for each run. Report:
+
+1. **The lane saturation**: the lane count after which `rate` grows by less than twice the spread, beside the GPU
+   lanes the plan chose in section 2.
+2. **The thread saturation**: the total threads on GPU lanes (lanes times threads) after which `rate` grows by
+   less than twice the spread, or `not reached` with the largest total run.
+3. **The crossing**: the first team size at which a GPU lane's rate per thread falls below the CPU lane's rate per
+   thread at five threads, or `not reached`.
+4. **The cores left over**: the node's cores less the threads the GPU lanes can use, which is the smaller of the
+   thread saturation and the lane saturation times the crossing's team (one of them alone when the other was
+   not reached). Above zero, this node is a case for CPU lanes beside GPU lanes; at zero, or with both not
+   reached, it runs GPU lanes only.
+
+Do not act on the answer here. The rule's choice between one lane kind per run and both is made from this table.
 
 ## What to return
 
