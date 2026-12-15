@@ -128,7 +128,7 @@ python3 block_table.py runs/bgal_ref runs/bgal_g3c3x5_k3
 - Every part of every iteration is a new process on today's script path, and its start-up is charged to the
   layout. On Metal that is about 0.1 s a part. On CUDA with a filled kernel cache it was 0.7 s against about 2 s of
   table fill a part and iteration, so layouts with many parts look worse there than they will on resident lanes
-  ([plan](../../qsys_resident_lanes.md)). Report each part's start-up beside its fill, and leave the choice of K
+  ([plan](../../../completed/qsys_resident_lanes.md)). Report each part's start-up beside its fill, and leave the choice of K
   to the resident lanes.
 - No GPU lane of one host thread: it starves the lane (13.2 s a dense bgal iteration on the M5 against 1.41 s for
   three lanes of 10 threads) and is not a layout worth scheduling.

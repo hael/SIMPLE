@@ -3,12 +3,12 @@
 **Status, 2026-12-13: delivered.** Run `rs_cont_view` on dell2 completed Phases 0 to 4 on 2026-12-13, base
 `e58eae110` (substituted by ruling for the absent `34b3c40c0`). The report is
 [refine3D_states_cont_view_validation_report.md](refine3D_states_cont_view_validation_report.md); the follow-up is
-[refine3D_states_view_state_evidence.md](refine3D_states_view_state_evidence.md).
+[refine3D_states_view_state_evidence.md](../planned/refine3D_states_view_state_evidence.md).
 
 **Status, 2026-12-12.** Phase 1 was implemented and gated in the maintainer's checkout on 2026-12-12,
 before launch. The dell2 run starts at Phase 0 and only reruns the Phase 1 gates. Phase 0 records the
 commit carrying this working tree. Supersedes
-[multistate_cont_view_states_validation.md](multistate_cont_view_states_validation.md), whose run `ms_cont_view`
+[multistate_cont_view_states_validation.md](../rejected/multistate_cont_view_states_validation.md), whose run `ms_cont_view`
 the maintainer stopped on 2026-12-12 before it reported. Its decisions 2 to 8 (ruled 2026-12-11) carry over as
 decisions V2 to V8 below, with the numbers frozen that day.
 
@@ -149,8 +149,8 @@ and repointed.
 | `commanders/simple/simple_commanders_refine3D.f90` | opt the class-average lineage out of the final assignment | 1 |
 | `doc/policies/heterogeneity/refine3D_states_policy.md` | the ending | 1 |
 | `docs/algorithms/heterogeneity_analysis/refine3d_states.md` | the ending | 1 |
-| `doc/implementation_notes/planned/refine3D_states_cont_view_validation.md` | Progress, status | each |
-| `doc/implementation_notes/planned/refine3D_states_cont_view_validation_report.md` | the report | 4 |
+| `doc/implementation_notes/completed/refine3D_states_cont_view_validation.md` | Progress, status | each |
+| `doc/implementation_notes/completed/refine3D_states_cont_view_validation_report.md` | the report | 4 |
 | `doc/implementation_notes/planned/multistate_continuous_view.md` | its row | 4 |
 | `doc/implementation_notes/README.md` | the row | 4 |
 | `commanders/test/simple_commanders_test_highlevel_msworkflows.f90` | defect, if needed | 1 2 |
@@ -457,4 +457,4 @@ The report is [refine3D_states_cont_view_validation_report.md](refine3D_states_c
 The status line above, the row in `multistate_continuous_view.md` and the README row were updated. No SIMPLE
 source changed in the run; nothing was committed or pushed. The F05 maps stay on dell2 in `R/keep/f05/<run>/maps`.
 Disk free at the end: 580 GB. The maintainer asked for a follow-up plan for L's state scoring after F05; it is
-[refine3D_states_view_state_evidence.md](refine3D_states_view_state_evidence.md), not yet ruled.
+[refine3D_states_view_state_evidence.md](../planned/refine3D_states_view_state_evidence.md), not yet ruled.

@@ -65,6 +65,9 @@ use simple_ui_hash_tester,                    only: run_all_ui_hash_tests
 use simple_ui_visibility_tester,              only: run_all_ui_visibility_tests
 use simple_rnd,                               only: run_all_rnd_tests
 use simple_qsys_ctrl_tester,                  only: run_all_qsys_ctrl_tests
+use simple_framed_pipe_tester,                only: run_all_framed_pipe_tests
+use simple_qsys_resident,                     only: run_all_qsys_resident_tests, run_qsys_resident_process_cases,&
+    &is_resident_fixture_lane, serve_resident_fixture_lane
 use simple_qsys_env,                          only: run_all_qsys_env_tests
 use simple_cavg_quality_relations,            only: run_all_cavg_quality_relations_tests
 use simple_cavg_quality_selection_tester,     only: run_all_cavg_quality_selection_tests
@@ -520,6 +523,7 @@ contains
         call add_suite(s, n, 'persistent worker message', run_all_persistent_worker_message_tests)
         call add_suite(s, n, 'persistent worker server',  run_all_persistent_worker_server_tests)
         call add_suite(s, n, 'stream pipe',               run_all_stream_pipe_tests)
+        call add_suite(s, n, 'framed pipe',               run_all_framed_pipe_tests)
     end subroutine suites_ipc
 
     subroutine suites_reconstruction( s, n )
@@ -685,6 +689,7 @@ contains
         integer,          intent(inout) :: n
         call add_suite(s, n, 'qsys control',     run_all_qsys_ctrl_tests)
         call add_suite(s, n, 'qsys environment', run_all_qsys_env_tests)
+        call add_suite(s, n, 'qsys resident',    run_all_qsys_resident_tests)
         call add_suite(s, n, 'test tools',       run_all_test_tools_tests)
         call add_suite(s, n, 'compute route',    run_all_compute_route_tests)
         call add_suite(s, n, 'GPU traffic',      run_all_gpu_traffic_tests)
@@ -1002,13 +1007,21 @@ contains
         use simple_qsys_ctrl_tester, only: run_local_submission_tests
         class(commander_test_forked_process), intent(inout) :: self
         class(cmdline),                       intent(inout) :: cline
-        type(unit_suite) :: s(4)
+        type(unit_suite) :: s(5)
+        type(string)     :: dir
         integer          :: n
+        ! a fixture lane of the resident lane cases serves its master and ends
+        if( is_resident_fixture_lane() )then
+            dir = '.'
+            if( cline%defined('dir') ) dir = cline%get_carg('dir')
+            call exit(serve_resident_fixture_lane(dir%to_char()))
+        endif
         n = 0
         call add_suite(s, n, 'forked process',   run_all_forked_process_tests)
         call add_suite(s, n, 'stream heartbeat', run_stream_heartbeat_tests)
         call add_suite(s, n, 'test dispatcher',  run_all_test_dispatch_tests)
         call add_suite(s, n, 'local submission', run_local_submission_tests)
+        call add_suite(s, n, 'resident lanes',   run_qsys_resident_process_cases)
         call run_unit_suites('forked_process', cline, s(1:n))
     end subroutine exec_test_forked_process
 

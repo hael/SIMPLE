@@ -56,7 +56,7 @@ The common shift prior required a change in `simple_pftc_shsrch_grad` outside th
 | Workflow handoffs | A three-state `solve3D nstages=6 cont_view=lm` run with `nsample=150` switched from stage-6 geom to state for its final draw at `topk=1 prob_beta=1`. It solved 4,500 candidates over all 1,500 rows and reconstructed all three states with populations 750/450/300. The default-mode run with `nsample=60` also completed, although two states had emptied before the final draw. Its single-state counterpart reached the final with 180 rows missing, searched 2,500 directions and finished at 1,500/1,500. Two-worker local marches with `local_ang_bound=0` completed in discrete and continuous mode. The continuous local and global marches restored the 2,500-direction greedy bank for catch-up. |
 | Original grid-bias experiment (U2) | Deferred under the December memory-replacement scope. The half-map fixture distinguishes states and checks the saved pose and residual under both solvers. The separate 1,000-cell off-grid discrimination experiment, in which the discrete winner changes state after solving, has no verdict. |
 | Replacement profiles (M and S) | Pending. Run the five-seed profiles below and compare memory, runtime and reconstruction quality before choosing a replacement. |
-| `refine3D_states` default, validated (2026-12-13) | Run `rs_cont_view` on dell2 ([report](refine3D_states_cont_view_validation_report.md)), with the final assignment at `prob_beta=1`: `cont_view=lm` lost no label metric against `cont_view=no` on 20-seed profiles of `states`, `hard_states` and `consensus` under both pose policies, and gained the discrimination margin in three cells. Rotation error was lower in every cell (S +3.7 to +105). On F05 (80,000 particles) both arms separated at 1.000; LM reached 0.18° against 1.67°, docked closer in every pair, and used 1.7 GiB less per worker at twice the wall time. The state draw from one solved point per state is the subject of [refine3D_states_view_state_evidence.md](refine3D_states_view_state_evidence.md). |
+| `refine3D_states` default, validated (2026-12-13) | Run `rs_cont_view` on dell2 ([report](../completed/refine3D_states_cont_view_validation_report.md)), with the final assignment at `prob_beta=1`: `cont_view=lm` lost no label metric against `cont_view=no` on 20-seed profiles of `states`, `hard_states` and `consensus` under both pose policies, and gained the discrimination margin in three cells. Rotation error was lower in every cell (S +3.7 to +105). On F05 (80,000 particles) both arms separated at 1.000; LM reached 0.18° against 1.67°, docked closer in every pair, and used 1.7 GiB less per worker at twice the wall time. The state draw from one solved point per state is the subject of [refine3D_states_view_state_evidence.md](refine3D_states_view_state_evidence.md). |
 
 #### One-thread no-change checks
 
@@ -85,7 +85,7 @@ These measurements describe local precision and memory starting at planted poses
 
 ### Remaining comparison
 
-Profile M below is taken over by the plan [refine3D_states_cont_view_validation.md](refine3D_states_cont_view_validation.md)
+Profile M below is taken over by the plan [refine3D_states_cont_view_validation.md](../completed/refine3D_states_cont_view_validation.md)
 (2026-12-12; it supersedes the stopped run `ms_cont_view`), which replaces its five seeds and its
 one-spread rule with 20 seeds a cell under both pose policies. Profile S stays as written here.
 

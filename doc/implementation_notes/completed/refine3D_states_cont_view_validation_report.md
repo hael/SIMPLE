@@ -124,7 +124,7 @@ Repeat with `pose_policy=local`, then compare the final maps, the populations an
 `>>> REFINE3D_STATES FINAL ASSIGNMENT ...`.
 
 **Follow-up runs.**
-- [refine3D_states_view_state_evidence.md](refine3D_states_view_state_evidence.md) plans to make L's state draw
+- [refine3D_states_view_state_evidence.md](../planned/refine3D_states_view_state_evidence.md) plans to make L's state draw
   weigh a state's basin rather than one point, and to measure first whether L's grid flips move towards the
   truth.
 - The one-half drained-state map is for the maintainer.

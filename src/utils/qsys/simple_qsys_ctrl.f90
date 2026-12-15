@@ -16,6 +16,11 @@ use simple_rnd,                            only: has_global_seed, rnd_run_seed
 use simple_qsys_job_record,                only: check_job_lost, cancel_queued_job, JOB_LOST_EXIT_CODE
 use simple_persistent_worker_message_task, only: qsys_persistent_worker_message_task 
 use simple_persistent_worker_server,       only: persistent_worker
+use simple_qsys_resident,                  only: qsys_resident, RESIDENT_EVENT_NONE, RESIDENT_EVENT_DONE, RESIDENT_EVENT_FAILED
+use simple_qsys_resident_frame,            only: qsys_resident_frame
+use simple_defs_qsys,                      only: RESIDENT_POLL_MS, RESIDENT_JOB_OK, RESIDENT_PART_LOG_FBODY, RESIDENT_BENCH_FAMILY
+use simple_bench_io,                       only: open_bench_report, load_average
+use simple_syslib,                         only: monotonic_ns
 use simple_mem_estimator
 use simple_string_utils, only: log_item
 use unix,                only: c_int, c_usleep
@@ -38,6 +43,20 @@ integer, parameter :: SHORTTIME     = 1
 !> Poll interval (microseconds) of the blocking scheduler loops on the local queue: a part's done
 !! file appears on the local file system, so the master notices it within 0.1 s instead of 1-2 s.
 integer, parameter :: LOCAL_POLL_US = 100000
+
+!> one part of a resident pass: where it ran and its times, all on the monotonic clock
+type :: resident_part
+    integer        :: lane      = 0
+    integer        :: pid       = 0
+    integer(int64) :: t_sent    = 0_int64 !< the master sent its JOB
+    integer(int64) :: t_entry   = 0_int64 !< the lane entered its handler
+    integer(int64) :: t_return  = 0_int64 !< the handler returned
+    integer(int64) :: t_release = 0_int64 !< the lane gave back the part's freed memory
+    integer(int64) :: t_done    = 0_int64 !< the master accepted its DONE
+    integer(int64) :: rss_start = 0_int64 !< the lane's resident memory at entry and at return, bytes
+    integer(int64) :: rss_end   = 0_int64
+    type(string)   :: command
+end type resident_part
 
 !> Central controller that owns script generation, job-status tracking, and submission
 !! for one range of partitions.  Supports local, SLURM, LSF, PBS, SGE, and the
@@ -77,7 +96,10 @@ type qsys_ctrl
     logical                                            :: stream           = .false. !< .true. when running in streaming (continuous) mode
     logical                                            :: existence        = .false. !< .true. after new(); .false. after kill()
     logical                                            :: worker_priority  = .false. !< .true. for high priority workers (persistent worker backend only)
-    procedure(worker_warmup_callback), pointer, nopass :: warmup_callback  => null() !< optional callback used to relaunch workers on warm-up requests
+    ! --- the last pass on resident lanes ---
+    integer(int64)                                     :: res_pass_id      = 0_int64 !< the pass's identity
+    type(resident_part),               allocatable     :: res_parts(:)               !< per part of the pass
+    procedure(worker_warmup_callback), pointer, nopass :: warmup_callback => null()  !< optional callback used to relaunch workers on warm-up requests
   contains
     ! CONSTRUCTORS
     procedure          :: new
@@ -109,6 +131,11 @@ type qsys_ctrl
     ! THE MASTER SCHEDULERS
     procedure          :: schedule_jobs
     procedure          :: schedule_array_jobs
+    ! RESIDENT LANES
+    procedure          :: assignment_line
+    procedure          :: schedule_resident
+    procedure          :: get_resident_pass_id
+    procedure          :: get_resident_assignment
     ! STREAMING
     procedure          :: schedule_streaming
     procedure          :: add_to_streaming
@@ -998,6 +1025,216 @@ contains
         call report_phase_completion(self, real(toc(t_phase)))
     end subroutine schedule_array_jobs
 
+    !> the private command of part ipart for a lane of lane_nthr threads (0: as described) and GPU route lane_route
+    !! (blank: as described), from a copy of job_descr: the part's script would run the same command, byte for byte
+    !! when the lane's team is the described one
+    function assignment_line( self, job_descr, ipart, lane_nthr, lane_route, outfile_body, part_params ) result( line )
+        class(qsys_ctrl),        intent(in) :: self
+        class(chash),            intent(in) :: job_descr
+        integer,                 intent(in) :: ipart, lane_nthr
+        character(len=*),        intent(in) :: lane_route
+        class(string), optional, intent(in) :: outfile_body
+        class(chash),  optional, intent(in) :: part_params(:)
+        type(chash)  :: descr
+        type(string) :: line, body
+        descr = job_descr
+        if( present(outfile_body) ) body = outfile_body
+        call self%augment_partition_job_descr(descr, ipart, body, part_params)
+        if( lane_nthr > 0 )then
+            if( .not. descr%isthere('nthr') )then
+                call descr%set('nthr', int2str(lane_nthr))
+            else if( nint(str2real(descr%get('nthr'))) /= lane_nthr )then
+                call descr%set('nthr', int2str(lane_nthr))
+            endif
+        endif
+        if( len_trim(lane_route) > 0 ) call descr%set('mlx', trim(lane_route))
+        line = descr%chash2str()
+        call descr%kill
+    end function assignment_line
+
+    !> runs the parts of this controller's range on the pool's lanes, one at a time each: every lane takes a part,
+    !! then the next unstarted part goes to the first lane whose DONE arrives; a fresh pass identity per call.
+    !! ok is .false. (the pool stopped, failure saying which lane, part and log) on a lane's failure or a rejected
+    !! part; one line per lane records its parts, busy fraction and idle time after its last part
+    subroutine schedule_resident( self, pool, job_descr, ok, failure, outfile_body, part_params )
+        class(qsys_ctrl),              intent(inout) :: self
+        class(qsys_resident),          intent(inout) :: pool
+        class(chash),                  intent(in)    :: job_descr
+        logical,                       intent(out)   :: ok
+        character(len=:), allocatable, intent(out)   :: failure
+        class(string),    optional,    intent(in)    :: outfile_body
+        class(chash),     optional,    intent(in)    :: part_params(:)
+        type(qsys_resident_frame) :: done
+        integer(int64), allocatable :: busy_ns(:), t_last(:)
+        integer,        allocatable :: nran(:)
+        character(len=80) :: buf
+        integer(int64)    :: t_start, t_end, seed
+        integer           :: next, ndone, nparts, ilane, ipart, kind, nlanes
+        logical           :: seed_present
+        ok      = .false.
+        failure = ''
+        if( job_descr%isthere('prg') ) self%phase_label = job_descr%get('prg')
+        nlanes = pool%get_nlanes()
+        nparts = self%fromto_part(2) - self%fromto_part(1) + 1
+        self%res_pass_id = pool%next_pass_id()
+        seed_present = has_global_seed()
+        seed         = 0_int64
+        if( seed_present ) seed = rnd_run_seed()
+        if( allocated(self%res_parts) ) deallocate(self%res_parts)
+        allocate(self%res_parts(self%fromto_part(1):self%fromto_part(2)))
+        allocate(busy_ns(nlanes), t_last(nlanes), source=0_int64)
+        allocate(nran(nlanes), source=0)
+        self%jobs_done      = .false.
+        self%jobs_submitted = .false.
+        t_start = monotonic_ns()
+        next    = self%fromto_part(1)
+        ndone   = 0
+        do ilane = 1, nlanes
+            if( next > self%fromto_part(2) ) exit
+            if( .not. pool%is_idle(ilane) ) cycle
+            if( .not. send_part(ilane, next) ) return
+            next = next + 1
+        enddo
+        if( next == self%fromto_part(1) .and. nparts > 0 )then
+            call fail('the pool has no idle lane')
+            return
+        endif
+        do while( ndone < nparts )
+            call pool%wait_event(RESIDENT_POLL_MS, kind, ilane, done)
+            select case( kind )
+                case( RESIDENT_EVENT_NONE )
+                    if( pool%get_nbusy() == 0 )then
+                        call fail('no lane runs a part and '//int2str(nparts - ndone)//' parts are not done')
+                        return
+                    endif
+                case( RESIDENT_EVENT_FAILED )
+                    call fail(pool%get_failure())
+                    return
+                case( RESIDENT_EVENT_DONE )
+                    ipart = done%get_part()
+                    if( done%get_status() /= RESIDENT_JOB_OK )then
+                        call fail('lane '//int2str(ilane)//' rejected part '//int2str(ipart)//&
+                            &': its command does not fit the private parser or the lane''s run directory')
+                        return
+                    endif
+                    self%jobs_done(ipart) = .true.
+                    self%res_parts(ipart)%t_done    = monotonic_ns()
+                    self%res_parts(ipart)%t_entry   = done%get_t_entry()
+                    self%res_parts(ipart)%t_return  = done%get_t_return()
+                    self%res_parts(ipart)%t_release = done%get_t_release()
+                    self%res_parts(ipart)%rss_start = done%get_rss_start()
+                    self%res_parts(ipart)%rss_end   = done%get_rss_end()
+                    busy_ns(ilane) = busy_ns(ilane) + (self%res_parts(ipart)%t_done - self%res_parts(ipart)%t_sent)
+                    t_last(ilane)  = self%res_parts(ipart)%t_done
+                    nran(ilane)    = nran(ilane) + 1
+                    ndone          = ndone + 1
+                    ! a lane that ended right after its DONE is not given another part: its failure comes next
+                    if( next <= self%fromto_part(2) .and. pool%is_idle(ilane) )then
+                        if( .not. send_part(ilane, next) ) return
+                        next = next + 1
+                    endif
+            end select
+        enddo
+        t_end = monotonic_ns()
+        do ilane = 1, nlanes
+            write(buf,'(f8.1,a,f8.2,a)') 100. * real(busy_ns(ilane)) / real(max(1_int64, t_end - t_start)), ' %, idle after its last part ',&
+                &real(t_end - max(t_last(ilane), t_start)) * 1.e-9, ' s'
+            write(logfhandle,'(A)') log_item('RESIDENT LANE', int2str(ilane)//' (pid '//int2str(pool%get_lane_pid(ilane))//&
+                &') ran '//int2str(nran(ilane))//' parts, busy'//trim(buf))
+        enddo
+        call report_phase_completion(self, real(t_end - t_start) * 1.e-9)
+        if( L_BENCH_GLOB ) call write_resident_bench(self, nlanes, seed_present, seed, t_start, t_end)
+        ok = .true.
+
+    contains
+
+        logical function send_part( jlane, jpart ) result( l_sent )
+            integer, intent(in) :: jlane, jpart
+            type(string) :: line, log
+            line = self%assignment_line(job_descr, jpart, pool%get_lane_nthr(jlane), '', outfile_body, part_params)
+            log  = filepath(string(CWD_GLOB), string(RESIDENT_PART_LOG_FBODY//int2str_pad(jpart, self%numlen)//'.log'))
+            call del_file(log)
+            self%res_parts(jpart)%lane    = jlane
+            self%res_parts(jpart)%pid     = pool%get_lane_pid(jlane)
+            self%res_parts(jpart)%command = line
+            self%res_parts(jpart)%t_sent  = monotonic_ns()
+            l_sent = pool%dispatch(jlane, self%res_pass_id, jpart, log%to_char(), line%to_char(), seed_present, seed)
+            if( l_sent )then
+                self%jobs_submitted(jpart) = .true.
+            else
+                call fail(pool%get_failure())
+            endif
+        end function send_part
+
+        subroutine fail( why )
+            character(len=*), intent(in) :: why
+            failure = 'RESIDENT PASS '//int2str(int(self%res_pass_id))//' OF '//upperCase(self%phase_label%to_char())//&
+                &' FAILED: '//why
+            call pool%terminate()
+        end subroutine fail
+
+    end subroutine schedule_resident
+
+    !> the identity of the last resident pass
+    integer(int64) function get_resident_pass_id( self )
+        class(qsys_ctrl), intent(in) :: self
+        get_resident_pass_id = self%res_pass_id
+    end function get_resident_pass_id
+
+    !> part ipart of the last resident pass: its lane, the lane's pid and the monotonic ns of its JOB and its DONE
+    subroutine get_resident_assignment( self, ipart, lane, pid, t_sent, t_done )
+        class(qsys_ctrl), intent(in)  :: self
+        integer,          intent(in)  :: ipart
+        integer,          intent(out) :: lane, pid
+        integer(int64),   intent(out) :: t_sent, t_done
+        lane   = 0
+        pid    = 0
+        t_sent = 0_int64
+        t_done = 0_int64
+        if( .not. allocated(self%res_parts) ) return
+        if( ipart < lbound(self%res_parts, 1) .or. ipart > ubound(self%res_parts, 1) ) return
+        lane   = self%res_parts(ipart)%lane
+        pid    = self%res_parts(ipart)%pid
+        t_sent = self%res_parts(ipart)%t_sent
+        t_done = self%res_parts(ipart)%t_done
+    end subroutine get_resident_assignment
+
+    !> appends the pass to BENCH/: its identity, program, seed and span, then per part its lane, range, times
+    !! (sent, handler entry and return, freed memory given back, DONE accepted), the lane's memory at entry and at
+    !! DONE, and its command
+    subroutine write_resident_bench( self, nlanes, seed_present, seed, t_start, t_end )
+        class(qsys_ctrl), intent(in) :: self
+        integer,          intent(in) :: nlanes
+        logical,          intent(in) :: seed_present
+        integer(int64),   intent(in) :: seed, t_start, t_end
+        integer :: fnr, ipart
+        call open_bench_report(fnr, RESIDENT_BENCH_FAMILY)
+        write(fnr,'(a,i0)')  'pass identity    : ', self%res_pass_id
+        write(fnr,'(a,a)')   'program          : ', self%phase_label%to_char()
+        write(fnr,'(a,i0)')  'lanes            : ', nlanes
+        write(fnr,'(a,i0)')  'parts            : ', self%fromto_part(2) - self%fromto_part(1) + 1
+        if( seed_present )then
+            write(fnr,'(a,i0)') 'seed             : ', seed
+        else
+            write(fnr,'(a)')    'seed             : none'
+        endif
+        write(fnr,'(a,f0.2)') 'load average     : ', load_average()
+        write(fnr,'(a,i0)')  'pass start (ns)  : ', t_start
+        write(fnr,'(a,i0)')  'master wake (ns) : ', t_end
+        write(fnr,'(a)') 'part lane pid fromp top sent_ns entry_ns return_ns release_ns done_ns rss_start_bytes rss_end_bytes'
+        do ipart = self%fromto_part(1), self%fromto_part(2)
+            write(fnr,'(*(i0,:,1x))') ipart, self%res_parts(ipart)%lane, self%res_parts(ipart)%pid,&
+                &self%parts(ipart,1), self%parts(ipart,2), self%res_parts(ipart)%t_sent, self%res_parts(ipart)%t_entry,&
+                &self%res_parts(ipart)%t_return, self%res_parts(ipart)%t_release, self%res_parts(ipart)%t_done,&
+                &self%res_parts(ipart)%rss_start,&
+                &self%res_parts(ipart)%rss_end
+        enddo
+        do ipart = self%fromto_part(1), self%fromto_part(2)
+            write(fnr,'(a,i0,a,a)') 'command ', ipart, ' : ', self%res_parts(ipart)%command%to_char()
+        enddo
+        call fclose(fnr)
+    end subroutine write_resident_bench
+
     !> The pause between two polls of a blocking scheduler loop: LOCAL_POLL_US on the local
     !! queue, SHORTTIME seconds otherwise.
     subroutine poll_pause( self )
@@ -1314,6 +1551,8 @@ contains
         if( allocated(self%jobs_last_check) ) deallocate(self%jobs_last_check)
         if( allocated(self%jobs_nmisses)    ) deallocate(self%jobs_nmisses)
         if( allocated(self%jobs_failed)     ) deallocate(self%jobs_failed)
+        if( allocated(self%res_parts)       ) deallocate(self%res_parts)
+        self%res_pass_id = 0_int64
         ! Deallocate streaming stacks (kill cmdlines before dealloc where required).
         if( allocated(self%stream_cline_stack) )      deallocate(self%stream_cline_stack)
         if( allocated(self%stream_cline_submitted) ) then

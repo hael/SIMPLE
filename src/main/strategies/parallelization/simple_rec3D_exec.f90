@@ -292,10 +292,11 @@ contains
     !! workers are idle, so the full allocation up to REC_MASTER_NTHR_CAP;
     !! nthr_master on a cluster.
     integer function rec3D_master_nthr( params, nthr_master ) result( nthr )
+        use simple_qsys_funs, only: qsys_local_base
         class(parameters), intent(in) :: params
         integer,           intent(in) :: nthr_master
         nthr = nthr_master
-        if( trim(params%qsys_name) == 'local' )then
+        if( qsys_local_base(params%qsys_name) )then
             nthr = max(params%nthr, min(REC_MASTER_NTHR_CAP, max(1, params%nparts) * params%nthr))
             !$ nthr = min(omp_get_num_procs(), nthr)
         endif
@@ -639,6 +640,7 @@ contains
     !! refinement: a solve at fixed iterations skips the exit iteration's preconditioner application, which
     !! only serves MRES (reported for the iteration before); the final reconstruction calls without it.
     subroutine rec3D_master_exec( params, build, cline, bench, deliver_display, nu_align_lps, refinement, trail_store )
+        use simple_qsys_funs,            only: qsys_local_base
         use simple_memory_monitor,       only: mem_report, mem_monitor_is_enabled
         use simple_gpu_traffic,          only: gpu_traffic
         use simple_rec_device_factory,   only: make_rec_device
@@ -757,7 +759,7 @@ contains
         endif
         ! master phase: the full local allocation while the workers are idle
         ! (rec3D_master_nthr), restored to nthr before returning
-        !$ if( trim(params%qsys_name) == 'local' ) &
+        !$ if( qsys_local_base(params%qsys_name) ) &
         !$ &call omp_set_num_threads(rec3D_master_nthr(params, params%nthr))
         rec_master_nthreads = 1
         !$ rec_master_nthreads = omp_get_max_threads()

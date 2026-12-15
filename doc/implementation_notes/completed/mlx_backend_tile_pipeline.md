@@ -1,9 +1,13 @@
 # The MLX backend's tile pipeline: the copies made on the device, their shared half, the device beside the team's searches
 
+Delivered, 2026-12-11: the fourth run (`mlx_backend_d`) carried the plan out
+([report](mlx_backend_tile_pipeline_report.md)) and its work is on master (`287e7e096`). The status line below is
+the plan's own, as written.
+
 Status, 2026-12-10: planned. Base: `93c642052` (the code check and the gates below were made at `5748397c7`;
 the one commit between, on the wave reference sets and the stage-7 FSC handoff, touches no file of this plan).
 Supersedes: none; it continues
-[`mlx_backend_polar_matching.md`](mlx_backend_polar_matching.md) ("the first plan": its decisions are cited as
+[`mlx_backend_polar_matching.md`](../planned/mlx_backend_polar_matching.md) ("the first plan": its decisions are cited as
 "first plan's decision N", and its Phase 6, the searches on the device, stays held). Depends on: the GPU route of
 the dense table as committed at the base (validated: yes, the third run's two ten-seed verdicts and this
 session's gates); mlx-fortran at the head of the maintainer's checkout, `c7f3058` when this was written
@@ -288,8 +292,8 @@ exit; the memory rule; `simple_check.py all` and the formatter's `--check` on ev
 | `src/main/commanders/test/simple_polar_matching_bench.f90`, `src/main/commanders/test/simple_commanders_test_highlevel_matchbench.f90` | suite mlx and the device checks | 1, 2, 3 |
 | `scripts/checks/mlx_seam.py` | the seam check, if a rule's words change | 2, 3 |
 | `doc/policies/mlx_backend_policy.md`, `doc/policies/test_environment_policy.md`, `doc/implementation_notes/README.md` | the policy page, the tests' page, the index row | 5 |
-| `doc/implementation_notes/planned/mlx_backend_tile_pipeline_report.md` | new: the report | 5 |
-| `doc/implementation_notes/planned/mlx_backend_tile_pipeline.md` | Progress | each |
+| `doc/implementation_notes/completed/mlx_backend_tile_pipeline_report.md` | new: the report | 5 |
+| `doc/implementation_notes/completed/mlx_backend_tile_pipeline.md` | Progress | each |
 
 ## Progress
 
@@ -1032,7 +1036,7 @@ section 4 would have been false), section 5 (what a chunk and a tile count, the 
 of a part's record), section 6 (the real-data row, after ruling R13), section 7 (the fourth run's measurements)
 and section 8 (the limits that fell: the uploaded copies, the team waiting for the device; and those that
 stand). `doc/implementation_notes/README.md`: the row. New:
-`doc/implementation_notes/planned/mlx_backend_tile_pipeline_report.md`, in the order of
+`doc/implementation_notes/completed/mlx_backend_tile_pipeline_report.md`, in the order of
 `doc/how2s/how2write_agent_plans.md`, section 8, with "For mlx-fortran" and a commit message.
 `doc/policies/test_environment_policy.md` is not edited: no test changed its name, its place or what it holds.
 

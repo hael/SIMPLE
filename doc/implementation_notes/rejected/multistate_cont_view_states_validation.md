@@ -2,7 +2,7 @@
 
 Stopped 2026-12-12 by the maintainer before it reported: `refine3D_states` took `cont_view=lm` as its default
 and the seed draw changed that day. Superseded by
-[refine3D_states_cont_view_validation.md](refine3D_states_cont_view_validation.md).
+[refine3D_states_cont_view_validation.md](../completed/refine3D_states_cont_view_validation.md).
 
 Status, 2026-12-11: launched as the unattended run `ms_cont_view` on dell2. Base: `6d958e41b` with the working
 tree's uncommitted changes of 2026-12-11 22:31 EST, as one snapshot commit of a launch clone ("The launch"
@@ -10,7 +10,7 @@ below); its `src` tree is `d1eaf1f7b868655a32b0b020e841e6ff04c6ac2c`, and Phase 
 code under test: `1486c84bd` and `44a001faf`, and from those uncommitted changes the one solve a state, the
 `inpl_cont` default `no` and `solve3D`'s default `cont_view=lm`. Decisions 2 to 8 ruled as proposed on
 2026-12-11. Supersedes: profile M of "Remaining comparison" in
-[multistate_continuous_view.md](multistate_continuous_view.md) (its five seeds and its one-spread rule);
+[multistate_continuous_view.md](../planned/multistate_continuous_view.md) (its five seeds and its one-spread rule);
 profile S (single-state 6VXX through solve3D) stays there. Depends on: `cont_view=lm` in particle
 `refine3D_states` (validated: no; one Mac run a mode on 1,500 planted particles and the fast gate).
 
@@ -180,7 +180,7 @@ fast gate and the off-state comparison.
 | `commanders/test/simple_commanders_test_highlevel_msworkflows.f90` | the routes pass the two keys on | 1 |
 | `ui/simple_test/simple_test_ui_highlevel.f90` | the test's help names the keys, if needed | 1 |
 | `doc/policies/test_environment_policy.md` | the test's row | 1 |
-| `doc/implementation_notes/planned/multistate_cont_view_states_validation.md` | Progress, status | each |
+| `doc/implementation_notes/rejected/multistate_cont_view_states_validation.md` | Progress, status | each |
 | `doc/implementation_notes/planned/multistate_cont_view_states_validation_report.md` | the report | 3 |
 | `doc/implementation_notes/planned/multistate_continuous_view.md` | its row for profile M | 3 |
 | `doc/implementation_notes/README.md` | the row | 3 |

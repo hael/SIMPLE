@@ -218,14 +218,6 @@ interface
         integer(c_int64_t) :: get_current_footprint_bytes
     end function get_current_footprint_bytes
 
-    ! the process's CPU set (which 0) or the union of its threads' sets (which 1) as ranges; empty off Linux
-    subroutine c_cpu_list(which, buf, len) bind(c,name="simple_cpu_list")
-        use, intrinsic :: iso_c_binding, only: c_int, c_char
-        implicit none
-        integer(c_int),         value        :: which, len
-        character(kind=c_char), dimension(*) :: buf
-    end subroutine c_cpu_list
-
     ! kind: 0 not Linux, 1 no cgroup v2, 2 no finite limit, 3 finite, 4 the reading failed
     function get_cgroup_headroom_bytes(kind) bind(c,name="simple_cgroup_headroom_bytes")
         use, intrinsic :: iso_c_binding, only: c_int64_t, c_int
@@ -331,6 +323,92 @@ interface
         import :: c_ptr
         type(c_ptr), value :: h
     end subroutine prefetch_free
+
+    ! resident lanes: pipes, a lane's start, SIGPIPE-safe writes, reaping, the clock, the parent watchdog
+    !> a pipe whose ends close on exec, fds(1) reads and fds(2) writes: 0 or -errno
+    function pipe_cloexec(fds) bind(c,name="simple_pipe_cloexec")
+        import :: c_int
+        integer(c_int), intent(out) :: fds(2)
+        integer(c_int) :: pipe_cloexec
+    end function pipe_cloexec
+
+    !> sets (on /= 0) or clears O_NONBLOCK: 0 or -errno
+    function fd_set_nonblock(fd, on) bind(c,name="simple_fd_set_nonblock")
+        import :: c_int
+        integer(c_int), value :: fd, on
+        integer(c_int) :: fd_set_nonblock
+    end function fd_set_nonblock
+
+    !> makes fd close on exec: 0 or -errno
+    function fd_set_cloexec(fd) bind(c,name="simple_fd_set_cloexec")
+        import :: c_int
+        integer(c_int), value :: fd
+        integer(c_int) :: fd_set_cloexec
+    end function fd_set_cloexec
+
+    function spawn_lane_c(args, args_len, nargs, fd_in, fd_out) bind(c,name="simple_spawn_lane")
+        import :: c_char, c_int
+        character(kind=c_char), intent(in) :: args(*)
+        integer(c_int), value :: args_len, nargs, fd_in, fd_out
+        integer(c_int) :: spawn_lane_c
+    end function spawn_lane_c
+
+    !> n bytes of buf to fd with SIGPIPE held back: bytes written (fewer only when a non-blocking fd would
+    !! block) or -errno, -EPIPE for a reader that is gone
+    function write_nosigpipe(fd, buf, n) bind(c,name="simple_write_nosigpipe")
+        import :: c_int, c_long, c_ptr
+        integer(c_int),  value :: fd
+        type(c_ptr),     value :: buf
+        integer(c_long), value :: n
+        integer(c_long) :: write_nosigpipe
+    end function write_nosigpipe
+
+    !> pid once the child has ended (state 1: exited with code, 2: killed by signal code), 0 while it runs, -errno
+    function reap_child(pid, nohang, state, code) bind(c,name="simple_reap_child")
+        import :: c_int
+        integer(c_int), value :: pid, nohang
+        integer(c_int), intent(out) :: state, code
+        integer(c_int) :: reap_child
+    end function reap_child
+
+    !> the heap's free memory back to the system where the C library can; 1 when memory was released
+    function release_free_heap() bind(c,name="simple_release_free_heap")
+        import :: c_int
+        integer(c_int) :: release_free_heap
+    end function release_free_heap
+
+    !> nanoseconds on the monotonic clock, -1 where there is none
+    function monotonic_ns() bind(c,name="simple_monotonic_ns")
+        import :: c_int64_t
+        integer(c_int64_t) :: monotonic_ns
+    end function monotonic_ns
+
+    !> ends the process with exit_code once its parent is no longer parent_pid (checked every period_ms)
+    function parent_watchdog_start(parent_pid, period_ms, exit_code) bind(c,name="simple_parent_watchdog_start")
+        import :: c_int
+        integer(c_int), value :: parent_pid, period_ms, exit_code
+        integer(c_int) :: parent_watchdog_start
+    end function parent_watchdog_start
+
+    function parent_watchdog_stop() bind(c,name="simple_parent_watchdog_stop")
+        import :: c_int
+        integer(c_int) :: parent_watchdog_stop
+    end function parent_watchdog_stop
+
+    ! the process's CPUs (which 0) or the union of its threads' (which 1), increasing; the count, negative off Linux
+    function allowed_cpus_c(which, cpus, maxn) bind(c,name="simple_allowed_cpus")
+        import :: c_int
+        integer(c_int), value :: which, maxn
+        integer(c_int), intent(inout) :: cpus(*)
+        integer(c_int) :: allowed_cpus_c
+    end function allowed_cpus_c
+
+    function self_exe_path_c(buf, buflen) bind(c,name="simple_self_exe_path")
+        import :: c_char, c_int
+        character(kind=c_char), intent(inout) :: buf(*)
+        integer(c_int), value :: buflen
+        integer(c_int) :: self_exe_path_c
+    end function self_exe_path_c
 
     function memory_monitor_start_c(filename, filename_length, program, program_length, &
         &interval_seconds, run_id) bind(c,name="simple_memory_monitor_start_c")
@@ -492,6 +570,61 @@ contains
         status = simple_restore_output_c()
         if( status /= 0 ) THROW_ERROR('failed to restore stdout/stderr; status='//int2str(status))
     end subroutine restore_stdout_stderr
+
+    !> starts argv(1) (looked up on PATH without a slash) with arguments argv(2:) and fd_in, fd_out as its
+    !! descriptors 3 and 4; the child's pid, or -errno (the program not started included)
+    integer function spawn_lane( argv, fd_in, fd_out ) result( pid )
+        class(string), intent(in) :: argv(:)
+        integer,       intent(in) :: fd_in, fd_out
+        character(kind=c_char), allocatable :: packed(:)
+        character(len=:),       allocatable :: joined
+        integer :: i
+        joined = ''
+        do i = 1, size(argv)
+            joined = joined//argv(i)%to_char()//c_null_char
+        enddo
+        allocate(packed(len(joined)))
+        do i = 1, len(joined)
+            packed(i) = joined(i:i)
+        enddo
+        pid = int(spawn_lane_c(packed, int(len(joined), c_int), int(size(argv), c_int), int(fd_in, c_int), &
+            &int(fd_out, c_int)))
+    end function spawn_lane
+
+    !> the running program's path; blank where the platform cannot tell
+    function self_exe_path() result( path )
+        type(string)               :: path
+        character(kind=c_char)     :: buf(XLONGSTRLEN)
+        character(len=XLONGSTRLEN) :: tmp
+        integer                    :: n, i
+        path = ''
+        n = int(self_exe_path_c(buf, int(XLONGSTRLEN, c_int)))
+        if( n <= 0 ) return
+        tmp = ''
+        do i = 1, n
+            tmp(i:i) = buf(i)
+        enddo
+        path = tmp(1:n)
+    end function self_exe_path
+
+    !> the CPUs this process may run on, or with threads those any of its threads may, in increasing order; empty
+    !! where the platform has no mask
+    function allowed_cpus( threads ) result( cpus )
+        logical, optional, intent(in) :: threads
+        integer,        allocatable :: cpus(:)
+        integer(c_int), allocatable :: buf(:)
+        integer(c_int) :: which
+        integer        :: n
+        which = 0_c_int
+        if( present(threads) ) which = merge(1_c_int, 0_c_int, threads)
+        allocate(buf(4096))
+        n = int(allowed_cpus_c(which, buf, int(size(buf), c_int)))
+        if( n < 1 )then
+            allocate(cpus(0))
+            return
+        endif
+        cpus = int(buf(1:min(n, size(buf))))
+    end function allowed_cpus
 
     subroutine safe_flush( unit )
         integer, intent(in) :: unit
@@ -1406,14 +1539,22 @@ contains
     function cpu_list( threads ) result( list )
         logical, intent(in) :: threads
         character(len=:), allocatable :: list
-        integer,          parameter   :: LIST_LEN = 1024
-        character(kind=c_char, len=LIST_LEN) :: buf
-        integer                              :: n
-        buf = ''
-        call c_cpu_list(merge(1_c_int, 0_c_int, threads), buf, int(LIST_LEN, c_int))
-        n = index(buf, c_null_char) - 1
-        if( n < 0 ) n = len_trim(buf)
-        list = buf(1:n)
+        integer,          allocatable :: cpus(:)
+        integer :: i, first
+        cpus = allowed_cpus(threads)
+        list = ''
+        i    = 1
+        do while( i <= size(cpus) )
+            first = i
+            do while( i < size(cpus) )
+                if( cpus(i+1) /= cpus(i) + 1 ) exit
+                i = i + 1
+            end do
+            if( len(list) > 0 ) list = list//','
+            list = list//int2str(cpus(first))
+            if( i > first ) list = list//'-'//int2str(cpus(i))
+            i = i + 1
+        end do
     end function cpu_list
 
 end module simple_syslib

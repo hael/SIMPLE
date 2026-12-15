@@ -1,5 +1,7 @@
 # The MLX backend's reprojection: the model's polar projection on the device
 
+Delivered: on master since `2a8a3a9ba` (2026-12-11). The status line below is as written that day.
+
 Status, 2026-12-11: implemented in the working tree, not committed. Decisions 1 to 10 were ruled by the maintainer
 as proposed ("Launch as proposed"). The fifth unattended run (`mlx_backend_e`) did Phase 0 and Phase 1 and stopped
 on decision 7's share of ties; the rest was done the same day in a session on the maintainer's word ("find an
@@ -8,7 +10,7 @@ LM engine). The last Progress entry says what was changed from this plan and wha
 [`doc/policies/mlx_reprojection_policy.md`](../../policies/mlx_reprojection_policy.md). Base of the run:
 the plan's own commit (the code check and the first measurements were made at `287e7e096`).
 Supersedes: none; it follows [`mlx_backend_tile_pipeline.md`](mlx_backend_tile_pipeline.md) ("the fourth run")
-and the first plan [`mlx_backend_polar_matching.md`](mlx_backend_polar_matching.md), whose Phase 6 (the searches
+and the first plan [`mlx_backend_polar_matching.md`](../planned/mlx_backend_polar_matching.md), whose Phase 6 (the searches
 on the device) is closed by section 1. Depends on: the GPU route as committed at the base (validated: yes, the
 fourth run's gates and this session's two real-data runs); mlx-fortran at the head of the maintainer's checkout,
 `55f27a0` when this was written (validated: yes for custom kernels, `mlx_from` and `mlx_to`, which the route uses
@@ -205,7 +207,7 @@ exit; `simple_check.py all` and the formatter's `--check` on every file touched.
 | `scripts/checks/mlx_seam.py` | the header's words, if a rule's words change | 1 |
 | `doc/policies/mlx_backend_policy.md`, `doc/policies/test_environment_policy.md`, `doc/implementation_notes/README.md` | the policy page, the tests' page, the index row | 3 |
 | `doc/implementation_notes/planned/mlx_backend_reprojection_report.md` | new: the report | 3 |
-| `doc/implementation_notes/planned/mlx_backend_reprojection.md` | Progress | each |
+| `doc/implementation_notes/completed/mlx_backend_reprojection.md` | Progress | each |
 
 ## Progress
 

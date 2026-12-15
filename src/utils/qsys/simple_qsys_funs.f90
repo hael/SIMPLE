@@ -51,18 +51,26 @@ contains
     !> Declare completion of one partition job.
     !! File-backed qsys backends retain the historical JOB_FINISHED_* sentinel
     !! contract.  Coarray completion is synchronized by the coarray dispatch
-    !! driver, so this worker-side declaration deliberately avoids filesystem
-    !! completion state for qsys=coarray.
+    !! driver, and a part a resident lane runs is reported by its DONE frame, so
+    !! neither writes filesystem completion state.
     subroutine qsys_declare_part_finished( params, source )
+        use simple_qsys_resident_lane, only: in_resident_lane
         class(parameters), intent(in) :: params
         class(string),     intent(in) :: source
         logical :: l_stream
         l_stream = trim(params%stream) .eq. 'yes'
         if( trim(params%qsys_name) == 'coarray' ) return
+        if( in_resident_lane() ) return
         if( params%l_distr_worker .or. l_stream )then
             call simple_touch(JOB_FINISHED_FBODY//int2str_pad(params%part,params%numlen))
         endif
     end subroutine qsys_declare_part_finished
+
+    !> whether qsys_name runs its parts on this node's local queue, by scripts or on resident lanes
+    logical function qsys_local_base( qsys_name )
+        character(len=*), intent(in) :: qsys_name
+        qsys_local_base = trim(qsys_name) == 'local' .or. trim(qsys_name) == 'local_resident'
+    end function qsys_local_base
 
     !>  returns when the inputted file exists in cwd
     subroutine qsys_watcher_file( fname, wtime )

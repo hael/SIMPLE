@@ -888,6 +888,7 @@ contains
     !> for generation of an initial 3d model from particles
     subroutine exec_solve3D( self, cline )
         use simple_resource_plan, only: check_plan_keys
+        use simple_qsys_funs,     only: qsys_local_base
         class(commander_solve3D), intent(inout) :: self
         class(cmdline),           intent(inout) :: cline
         ! commanders
@@ -1252,7 +1253,7 @@ contains
                     if( trim(params%balance) == 'cavg' ) smpl_units = 'cavg'
                     ! workers are idle before the first stage: nparts*nthr threads on local execution
                     nthr_view = params%nthr
-                    if( trim(params%qsys_name) == 'local' .and. cline%defined('nparts') )then
+                    if( qsys_local_base(params%qsys_name) .and. cline%defined('nparts') )then
                         nthr_view = max(1, params%nparts) * params%nthr
                         !$ nthr_view = min(omp_get_num_procs(), nthr_view)
                         nthr_view = max(params%nthr, nthr_view)

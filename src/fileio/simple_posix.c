@@ -2180,40 +2180,21 @@ int64_t simple_cgroup_headroom_bytes(int *kind)
 #endif
 }
 
-#ifdef __linux__
-/* a CPU set as a list of ranges ("0-9,20-29") in buf; empty when nothing fits */
-static void cpus_to_list(const cpu_set_t *set, char *buf, int len)
+/* The CPUs this process may run on (which = 0), or those any of its threads may (which = 1), in increasing
+ * order (at most maxn written); returns their count, or minus ENOSYS where the platform has no affinity mask
+ * (macOS). */
+int simple_allowed_cpus(int which, int *cpus, int maxn)
 {
-    int n = 0, c = 0;
-    buf[0] = '\0';
-    while (c < CPU_SETSIZE) {
-        if (!CPU_ISSET(c, set)) { c++; continue; }
-        int first = c;
-        while (c + 1 < CPU_SETSIZE && CPU_ISSET(c + 1, set)) c++;
-        int w = first == c ? snprintf(buf + n, (size_t)(len - n), "%s%d", n ? "," : "", first)
-                           : snprintf(buf + n, (size_t)(len - n), "%s%d-%d", n ? "," : "", first, c);
-        if (w < 0 || w >= len - n) { buf[n] = '\0'; return; }
-        n += w;
-        c++;
-    }
-}
-#endif
-
-/* The process's CPU set (which) = 0, or the union of its threads' sets = 1, as a list of ranges in buf (Linux);
- * empty elsewhere. */
-void simple_cpu_list(int which, char *buf, int len)
-{
-    if (len < 1) return;
-    buf[0] = '\0';
 #ifdef __linux__
     cpu_set_t set;
+    int       i, n = 0;
     CPU_ZERO(&set);
     if (which == 0) {
-        if (sched_getaffinity(0, sizeof(set), &set) != 0) return;
+        if (sched_getaffinity(0, sizeof(set), &set) != 0) return -errno;
     } else {
         DIR *dir = opendir("/proc/self/task");
         struct dirent *e;
-        if (!dir) return;
+        if (!dir) return -errno;
         while ((e = readdir(dir)) != NULL) {
             if (e->d_name[0] == '.') continue;
             pid_t tid = (pid_t)atoi(e->d_name);
@@ -2224,8 +2205,346 @@ void simple_cpu_list(int which, char *buf, int len)
         }
         closedir(dir);
     }
-    cpus_to_list(&set, buf, len);
+    for (i = 0; i < CPU_SETSIZE; i++) {
+        if (CPU_ISSET(i, &set)) {
+            if (n < maxn) cpus[n] = i;
+            n++;
+        }
+    }
+    return n;
 #else
-    (void)which;
+    (void)which; (void)cpus; (void)maxn;
+    return -ENOSYS;
+#endif
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Resident lanes of the local queue: pipes that close on exec, a lane started with its two pipe ends
+ * as descriptors 3 and 4, writes that report a reader that is gone instead of raising SIGPIPE,
+ * reaping, a monotonic clock, the lane's parent watchdog and the program's own path. Where the platform lacks a call the function returns minus ENOSYS.
+ * ------------------------------------------------------------------------------------------------ */
+#ifndef _WIN32
+#include <spawn.h>
+#include <signal.h>
+extern char **environ;
+#endif
+#if defined(__linux__)
+#include <sched.h>
+#endif
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
+
+/* A pipe whose two ends close on exec: fds[0] reads, fds[1] writes. 0 or minus errno. */
+int simple_pipe_cloexec(int *fds)
+{
+#ifdef _WIN32
+    (void)fds;
+    return -ENOSYS;
+#elif defined(__linux__)
+    if (pipe2(fds, O_CLOEXEC) != 0) return -errno;
+    return 0;
+#else
+    int p[2], e;
+    if (pipe(p) != 0) return -errno;
+    if (fcntl(p[0], F_SETFD, FD_CLOEXEC) != 0 || fcntl(p[1], F_SETFD, FD_CLOEXEC) != 0) {
+        e = errno;
+        close(p[0]);
+        close(p[1]);
+        return -e;
+    }
+    fds[0] = p[0];
+    fds[1] = p[1];
+    return 0;
+#endif
+}
+
+/* Sets (on != 0) or clears O_NONBLOCK on fd. 0 or minus errno. */
+int simple_fd_set_nonblock(int fd, int on)
+{
+#ifdef _WIN32
+    (void)fd; (void)on;
+    return -ENOSYS;
+#else
+    int flags = fcntl(fd, F_GETFL, 0);
+    if (flags < 0) return -errno;
+    flags = on ? (flags | O_NONBLOCK) : (flags & ~O_NONBLOCK);
+    if (fcntl(fd, F_SETFL, flags) != 0) return -errno;
+    return 0;
+#endif
+}
+
+/* Makes fd close on exec. 0 or minus errno. */
+int simple_fd_set_cloexec(int fd)
+{
+#ifdef _WIN32
+    (void)fd;
+    return -ENOSYS;
+#else
+    int flags = fcntl(fd, F_GETFD, 0);
+    if (flags < 0) return -errno;
+    if (fcntl(fd, F_SETFD, flags | FD_CLOEXEC) != 0) return -errno;
+    return 0;
+#endif
+}
+
+/* Starts the program of nargs NUL-separated arguments (args, args_len bytes; the first names the program,
+ * looked up on PATH when it holds no slash) with fd_in and fd_out as its descriptors 3 and 4. Every other
+ * descriptor that closes on exec stays behind; SIGINT, SIGTERM, SIGHUP and SIGPIPE start at their defaults
+ * and no signal is blocked. Returns the child's pid, or minus errno (the program not started included). */
+int simple_spawn_lane(const char *args, int args_len, int nargs, int fd_in, int fd_out)
+{
+#ifdef _WIN32
+    (void)args; (void)args_len; (void)nargs; (void)fd_in; (void)fd_out;
+    return -ENOSYS;
+#else
+    posix_spawn_file_actions_t actions;
+    posix_spawnattr_t          attr;
+    sigset_t                   defaults, none;
+    char                     **argv = NULL;
+    char                      *buf  = NULL, *p;
+    int                        tmp_in = -1, tmp_out = -1, rc = 0, i;
+    pid_t                      pid = 0;
+    if (args == NULL || args_len < 1 || nargs < 1) return -EINVAL;
+    buf  = malloc((size_t)args_len + 1);
+    argv = calloc((size_t)nargs + 1, sizeof(char *));
+    if (buf == NULL || argv == NULL) {
+        free(buf);
+        free(argv);
+        return -ENOMEM;
+    }
+    memcpy(buf, args, (size_t)args_len);
+    buf[args_len] = '\0';
+    p = buf;
+    for (i = 0; i < nargs; i++) {
+        if (p > buf + args_len) {
+            free(buf);
+            free(argv);
+            return -EINVAL;
+        }
+        argv[i] = p;
+        p += strlen(p) + 1;
+    }
+    argv[nargs] = NULL;
+    /* the child's ends are first copied above 3 and 4, so that mapping them there never meets them */
+    tmp_in  = fcntl(fd_in,  F_DUPFD_CLOEXEC, 10);
+    tmp_out = fcntl(fd_out, F_DUPFD_CLOEXEC, 10);
+    if (tmp_in < 0 || tmp_out < 0) {
+        rc = errno;
+        if (tmp_in  >= 0) close(tmp_in);
+        if (tmp_out >= 0) close(tmp_out);
+        free(buf);
+        free(argv);
+        return -rc;
+    }
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions, tmp_in,  3);
+    posix_spawn_file_actions_adddup2(&actions, tmp_out, 4);
+    posix_spawnattr_init(&attr);
+    sigemptyset(&defaults);
+    sigaddset(&defaults, SIGINT);
+    sigaddset(&defaults, SIGTERM);
+    sigaddset(&defaults, SIGHUP);
+    sigaddset(&defaults, SIGPIPE);
+    sigemptyset(&none);
+    posix_spawnattr_setsigdefault(&attr, &defaults);
+    posix_spawnattr_setsigmask(&attr, &none);
+    posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK);
+    if (strchr(argv[0], '/') != NULL) {
+        rc = posix_spawn(&pid, argv[0], &actions, &attr, argv, environ);
+    } else {
+        rc = posix_spawnp(&pid, argv[0], &actions, &attr, argv, environ);
+    }
+    posix_spawn_file_actions_destroy(&actions);
+    posix_spawnattr_destroy(&attr);
+    close(tmp_in);
+    close(tmp_out);
+    free(buf);
+    free(argv);
+    if (rc != 0) return -rc;
+    return (int)pid;
+#endif
+}
+
+/* Writes n bytes of buf to fd, retrying interrupted writes, so that a reader that is gone is reported as minus
+ * EPIPE instead of ending the process: where the descriptor can refuse SIGPIPE (F_SETNOSIGPIPE, macOS, whose
+ * pipes signal the whole process) it does; elsewhere SIGPIPE is blocked in this thread, to which Linux sends it,
+ * and the one this write raised is taken. Returns the bytes written (fewer than n only when a non-blocking fd
+ * would block), else minus errno. */
+long simple_write_nosigpipe(int fd, const void *buf, long n)
+{
+#ifdef _WIN32
+    (void)fd; (void)buf; (void)n;
+    return -ENOSYS;
+#else
+    sigset_t pipe_set, old_set, pending;
+    long     done = 0;
+    int      err = 0, was_pending, sig;
+    ssize_t  w;
+#ifdef F_SETNOSIGPIPE
+    fcntl(fd, F_SETNOSIGPIPE, 1);
+#endif
+    sigemptyset(&pipe_set);
+    sigaddset(&pipe_set, SIGPIPE);
+    if (pthread_sigmask(SIG_BLOCK, &pipe_set, &old_set) != 0) return -EINVAL;
+    sigemptyset(&pending);
+    sigpending(&pending);
+    was_pending = sigismember(&pending, SIGPIPE);
+    while (done < n) {
+        w = write(fd, (const char *)buf + done, (size_t)(n - done));
+        if (w > 0) {
+            done += (long)w;
+            continue;
+        }
+        if (w < 0 && errno == EINTR) continue;
+        err = (w < 0) ? errno : EIO;
+        break;
+    }
+    if (err == EPIPE && !was_pending) {
+        sigemptyset(&pending);
+        sigpending(&pending);
+        if (sigismember(&pending, SIGPIPE)) sigwait(&pipe_set, &sig);
+    }
+    pthread_sigmask(SIG_SETMASK, &old_set, NULL);
+    if (done > 0) return done;
+    return err ? -(long)err : 0;
+#endif
+}
+
+/* Waits for child pid (not blocking with nohang), retrying interrupted waits. Returns pid once it has ended,
+ * *state 1 with its exit status in *code or 2 with the signal that ended it; 0 while it runs; minus errno. */
+int simple_reap_child(int pid, int nohang, int *state, int *code)
+{
+#ifdef _WIN32
+    (void)pid; (void)nohang; (void)state; (void)code;
+    return -ENOSYS;
+#else
+    int   status = 0;
+    pid_t w;
+    *state = 0;
+    *code  = 0;
+    do {
+        w = waitpid((pid_t)pid, &status, nohang ? WNOHANG : 0);
+    } while (w < 0 && errno == EINTR);
+    if (w < 0) return -errno;
+    if (w == 0) return 0;
+    if (WIFEXITED(status)) {
+        *state = 1;
+        *code  = WEXITSTATUS(status);
+    } else if (WIFSIGNALED(status)) {
+        *state = 2;
+        *code  = WTERMSIG(status);
+    }
+    return (int)w;
+#endif
+}
+
+/* Gives the heap's free memory back to the system where the C library can (glibc's malloc_trim), so that what a
+ * resident lane's part freed is free for the master again; elsewhere nothing. Returns 1 when memory was released. */
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
+int simple_release_free_heap(void)
+{
+#if defined(__GLIBC__)
+    return malloc_trim(0);
+#else
+    return 0;
+#endif
+}
+
+/* Nanoseconds on the monotonic clock, or -1. */
+int64_t simple_monotonic_ns(void)
+{
+#ifdef _WIN32
+    return -1;
+#else
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return -1;
+    return (int64_t)ts.tv_sec * 1000000000LL + (int64_t)ts.tv_nsec;
+#endif
+}
+
+#ifndef _WIN32
+static pthread_t watchdog_thread;
+static int       watchdog_running   = 0;
+static int       watchdog_stop      = 0;
+static pid_t     watchdog_parent    = 0;
+static int       watchdog_period_ms = 250;
+static int       watchdog_exit_code = 75;
+
+/* ends the process at once when its parent is no longer the one it was started by */
+static void *watchdog_main(void *unused)
+{
+    sigset_t all;
+    int      slept;
+    struct timespec slice = {0, 10000000L};
+    (void)unused;
+    sigfillset(&all);
+    pthread_sigmask(SIG_BLOCK, &all, NULL);
+    while (!__atomic_load_n(&watchdog_stop, __ATOMIC_ACQUIRE)) {
+        if (getppid() != watchdog_parent) _exit(watchdog_exit_code);
+        for (slept = 0; slept < watchdog_period_ms; slept += 10) {
+            if (__atomic_load_n(&watchdog_stop, __ATOMIC_ACQUIRE)) break;
+            nanosleep(&slice, NULL);
+        }
+    }
+    return NULL;
+}
+#endif
+
+/* Starts the parent watchdog: every period_ms it compares the process's parent with parent_pid and ends the
+ * process with exit_code (no clean-up) when they differ, the main thread blocked anywhere included. It reads
+ * no descriptor and calls nothing of the program. 0, minus EALREADY when it runs, minus ESRCH when the parent
+ * is already another, or minus errno. */
+int simple_parent_watchdog_start(int parent_pid, int period_ms, int exit_code)
+{
+#ifdef _WIN32
+    (void)parent_pid; (void)period_ms; (void)exit_code;
+    return -ENOSYS;
+#else
+    int rc;
+    if (watchdog_running) return -EALREADY;
+    if (getppid() != (pid_t)parent_pid) return -ESRCH;
+    watchdog_parent    = (pid_t)parent_pid;
+    watchdog_period_ms = period_ms > 10 ? period_ms : 10;
+    watchdog_exit_code = exit_code;
+    __atomic_store_n(&watchdog_stop, 0, __ATOMIC_RELEASE);
+    rc = pthread_create(&watchdog_thread, NULL, watchdog_main, NULL);
+    if (rc != 0) return -rc;
+    watchdog_running = 1;
+    return 0;
+#endif
+}
+
+/* Stops and joins the parent watchdog; a no-op when it does not run. */
+int simple_parent_watchdog_stop(void)
+{
+#ifdef _WIN32
+    return -ENOSYS;
+#else
+    if (!watchdog_running) return 0;
+    __atomic_store_n(&watchdog_stop, 1, __ATOMIC_RELEASE);
+    pthread_join(watchdog_thread, NULL);
+    watchdog_running = 0;
+    return 0;
+#endif
+}
+
+/* The path of the running program in buf (buflen bytes, not terminated); returns its length or minus errno. */
+int simple_self_exe_path(char *buf, int buflen)
+{
+#if defined(__linux__)
+    ssize_t n = readlink("/proc/self/exe", buf, (size_t)buflen);
+    if (n < 0) return -errno;
+    if (n >= buflen) return -ENAMETOOLONG;
+    return (int)n;
+#elif defined(__APPLE__)
+    uint32_t size = (uint32_t)buflen;
+    if (_NSGetExecutablePath(buf, &size) != 0) return -ENAMETOOLONG;
+    return (int)strnlen(buf, (size_t)buflen);
+#else
+    (void)buf; (void)buflen;
+    return -ENOSYS;
 #endif
 }

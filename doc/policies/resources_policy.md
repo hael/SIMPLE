@@ -87,7 +87,7 @@ function beside its allocation, and remeasure; never raise S instead.
   lanes' charged estimates exceed the headroom.
 - The part count is one per lane admitted at the start, fixed for the run (a `solve3D` stage is one run). The
   parts are of equal size, so in a layout of both kinds the slower kind sets the wait; more parts than lanes,
-  handed out as lanes free, wait for lanes that stay resident (`doc/implementation_notes/planned/qsys_resident_lanes.md`).
+  handed out as lanes free, wait for lanes that stay resident (`doc/implementation_notes/completed/qsys_resident_lanes.md`).
 - Before each iteration's sigma2 preparation the plan re-estimates the iteration against the node's headroom
   now and admits as many lanes as fit, in lane order (the GPU lanes first), never more than at the start; the
   controller starts parts only on admitted lanes. An iteration that admits none stops with the charged estimates, the headroom and the largest term.

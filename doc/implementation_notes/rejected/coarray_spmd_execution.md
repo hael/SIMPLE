@@ -1,7 +1,7 @@
 # SPMD execution of refine2D and refine3D on coarray images
 
 Status, 2026-12-14: rejected for now (maintainer). The local route to worker processes that live through a run is
-[resident lanes](../planned/qsys_resident_lanes.md): one whole part at a time over pipes, more parts than lanes
+[resident lanes](../completed/qsys_resident_lanes.md): one whole part at a time over pipes, more parts than lanes
 for balance. The memory and buffer reuse this plan builds on is not pursued: allocation is not a significant part
 of the total, and the cropped box changes all the time. A cluster form may revisit it. Everything below is as written.
 

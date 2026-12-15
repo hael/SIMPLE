@@ -6,6 +6,7 @@ use simple_memory_monitor, only: mem_monitor_init, mem_monitor_finish
 implicit none
 private
 public :: run_private_exec_from_command_line, run_private_exec_line, run_coarray_direct, run_coarray_smoke
+public :: run_resident_lane
 #include "simple_local_flags.inc"
 
 logical, save :: private_exec_ui_ready = .false.
@@ -64,6 +65,38 @@ contains
         call mem_monitor_finish
         call cline%kill
     end subroutine run_private_exec_line_unredirected
+
+    !> simple_private_exec --resident <lane> <master pid>: a resident lane of the local queue, serving its master's
+    !! parts until STOP or the end of its JOB pipe; ends the process with the lane's status
+    subroutine run_resident_lane
+        use simple_qsys_resident_lane, only: qsys_resident_lane, LANE_EXIT_OK
+        type(qsys_resident_lane) :: lane
+        integer                  :: status
+        call lane%new(status)
+        if( status == LANE_EXIT_OK ) status = lane%serve(run_resident_job)
+        call lane%kill()
+        call exit(status)
+    end subroutine run_resident_lane
+
+    !> one part on a resident lane: the part's log must lie in the lane's run directory, which it inherited from the
+    !! master; the private command runs there with its output in that log
+    subroutine run_resident_job( frame, status )
+        use simple_qsys_resident_frame, only: qsys_resident_frame
+        use simple_defs_qsys,           only: RESIDENT_JOB_OK, RESIDENT_JOB_REJECTED
+        class(qsys_resident_frame), intent(in)  :: frame
+        integer,                    intent(out) :: status
+        character(len=:), allocatable :: log, command
+        type(string) :: cwd, logdir
+        status  = RESIDENT_JOB_REJECTED
+        log     = frame%get_log()
+        command = frame%get_command()
+        if( len(log) < 1 ) return
+        call simple_getcwd(cwd)
+        logdir = stemname(string(log))
+        if( .not. (logdir == cwd) ) return
+        call run_private_exec_line(command, log)
+        status = RESIDENT_JOB_OK
+    end subroutine run_resident_job
 
     !> Coarray backend entry point. Each image executes its assigned private
     !! command lines in-process while redirecting stdout/stderr per partition.

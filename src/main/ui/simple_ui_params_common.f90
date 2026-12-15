@@ -720,8 +720,8 @@ contains
             &choices=ui_choices([character(len=12) :: 'chunk100mics', 'sieve', 'pool', 'nano']))
 
         call qsys_name%set_param(      'qsys_name',       'multi',  'Queue system kind', &
-                                       'Queue system kind(local|coarray|slurm|pbs|lsf|sge)','', .false., 'local', &
-            &choices=ui_choices([character(len=7) :: 'local', 'coarray', 'slurm', 'pbs', 'lsf', 'sge']))
+                                       'Queue system kind(local|local_resident|coarray|slurm|pbs|lsf|sge)','', .false., 'local', &
+            &choices=ui_choices([character(len=14) :: 'local', 'local_resident', 'coarray', 'slurm', 'pbs', 'lsf', 'sge']))
 
         call qsys_partition%set_param( 'qsys_partition',  'str',    'Name of SLURM/PBS/LSF partition', &
                                        'Name of target partition of distributed computer system (SLURM/PBS/LSF)', &

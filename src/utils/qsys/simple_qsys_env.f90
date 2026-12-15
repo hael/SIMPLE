@@ -1,4 +1,4 @@
-!@descr: Queue-system execution environment with optional persistent worker dispatch
+!@descr: Queue-system execution environment with optional persistent worker dispatch or resident lanes
 module simple_qsys_env
 use simple_core_module_api
 use simple_defs_environment
@@ -13,9 +13,13 @@ use simple_qsys_funs,                only: qsys_watcher, qsys_cleanup
 use simple_qsys_local,               only: qsys_local
 use simple_qsys_lsf,                 only: qsys_lsf
 use simple_qsys_persistent_worker,   only: qsys_persistent_worker
+use simple_qsys_resident,            only: qsys_resident
 use simple_qsys_pbs,                 only: qsys_pbs
 use simple_qsys_slurm,               only: qsys_slurm
 use simple_qsys_sge,                 only: qsys_sge
+use simple_defs_qsys,                only: RESIDENT_QSYS_SUFFIX
+use simple_string_utils,             only: log_item
+use simple_syslib,                   only: allowed_cpus
 implicit none
 
 public :: qsys_env
@@ -27,19 +31,21 @@ private
 
 type :: qsys_env
     ! --- public state (read directly by callers) ---
-    integer,            allocatable, public :: parts(:,:)                !< particle ranges [ipart, start/end]
-    type(qsys_ctrl),    public              :: qscripts                  !< script controller for the dispatch path
-    type(chash),        public              :: qdescr                    !< key/value queue-job description
+    integer,             allocatable, public  :: parts(:,:)                !< particle ranges [ipart, start/end]
+    type(qsys_ctrl),     public               :: qscripts                  !< script controller for the dispatch path
+    type(chash),         public               :: qdescr                    !< key/value queue-job description
     ! --- private implementation details ---
-    type(qsys_ctrl),    private             :: base_qscripts             !< script controller for the base/worker-launch path
-    type(string),       private             :: simple_exec_bin           !< fully resolved path to submission executable
-    type(qsys_factory), private             :: qsys_fac_base             !< factory that owns base_qsys
-    type(qsys_factory), private             :: qsys_fac_dispatch         !< factory that owns dispatch_qsys
-    class(qsys_base),   pointer, private    :: base_qsys     => null()   !< base backend (local/slurm/lsf/…)
-    class(qsys_base),   pointer, private    :: dispatch_qsys => null()   !< dispatch backend (persistent_worker)
-    integer,            private             :: nparts                    !< number of job partitions
-    logical,            private             :: existence       = .false. !< .true. after new(); .false. after kill()
-    logical,            private             :: worker_priority = .false. !< .true. if tasks should be prioritised when dispatching to workers
+    type(qsys_ctrl),     private              :: base_qscripts             !< script controller for the base/worker-launch path
+    type(qsys_resident), allocatable, private :: pool                      !< the resident lanes, while a run uses them
+    type(string),        private              :: simple_exec_bin           !< fully resolved path to submission executable
+    type(qsys_factory),  private              :: qsys_fac_base             !< factory that owns base_qsys
+    type(qsys_factory),  private              :: qsys_fac_dispatch         !< factory that owns dispatch_qsys
+    class(qsys_base),    pointer, private     :: base_qsys     => null()   !< base backend (local/slurm/lsf/…)
+    class(qsys_base),    pointer, private     :: dispatch_qsys => null()   !< dispatch backend (persistent_worker)
+    integer,             private              :: nparts                    !< number of job partitions
+    logical,             private              :: existence       = .false. !< .true. after new(); .false. after kill()
+    logical,             private              :: worker_priority = .false. !< .true. if tasks should be prioritised when dispatching to workers
+    logical,             private              :: l_resident      = .false. !< the queue name selected resident lanes for a client that starts them
   contains
     procedure :: new
     procedure :: exists
@@ -49,6 +55,7 @@ type :: qsys_env
     procedure :: exec_simple_prg_in_queue_async
     procedure :: exec_simple_prgs_in_queue_async
     procedure :: start_persistent_workers
+    procedure :: start_resident_pool
     procedure :: service_persistent_worker_warmup
     procedure :: get_persistent_worker_server_address
     procedure :: get_persistent_worker_nthr
@@ -56,6 +63,7 @@ type :: qsys_env
     procedure :: get_exec_bin
     procedure :: get_qsys
     procedure :: get_navail_computing_units
+    procedure :: runs_resident
     procedure :: kill
 end type qsys_env
 
@@ -125,8 +133,10 @@ contains
 
     !> Initialize qsys environment state, script controllers, and optional worker backend.
     !! A qsys_name ending in '_worker' (e.g. 'local_worker', 'slurm_worker') activates the
-    !! TCP persistent-worker dispatch path; all other names use the standard backend directly.
-    subroutine new( self, params, nparts, stream, numlen, nptcls, exec_bin, qsys_name, qsys_nthr, qsys_partition, l_active )
+    !! TCP persistent-worker dispatch path; 'local_resident' runs on the local queue, its parts on resident lanes
+    !! once a client starts them (start_resident_pool); all other names use the standard backend directly.
+    subroutine new( self, params, nparts, stream, numlen, nptcls, exec_bin, qsys_name, qsys_nthr, qsys_partition, l_active,&
+        &qsys_request )
         use simple_sp_project, only: sp_project
         class(qsys_env), target,   intent(inout) :: self
         class(parameters),         intent(in)    :: params         !< run-time parameter set
@@ -139,6 +149,7 @@ contains
         class(string),   optional, intent(in)    :: qsys_name      !< override scheduler name from params/env
         class(string),   optional, intent(in)    :: qsys_partition !< override scheduler partition from params/env
         logical,         optional, intent(in)    :: l_active(:)    !< split_mode='even': balance the particles that do work
+        class(string),   optional, intent(in)    :: qsys_request   !< the queue the command line names, when it names one
         integer, parameter :: MAXENVKEYS = 30
         type(ori)             :: compenv_o
         type(sp_project)      :: spproj
@@ -240,8 +251,18 @@ contains
             endif
             call self%qdescr%set('qsys_name', qsnam)
         endif
+        if( .not. present(qsys_name) ) call apply_explicit_request
         qsnam_requested = qsnam
         call validate_requested_qsys(qsnam)
+        ! the '_resident' suffix keeps the local queue for scripts and lets an eligible client start resident lanes
+        self%l_resident = .false.
+        if( is_resident_qsys(qsnam) )then
+            qsnam = qsnam%substr_remove(string(RESIDENT_QSYS_SUFFIX))
+            if( qsnam /= 'local' ) THROW_HARD('resident lanes run on the local queue only; qsys_name='//qsnam_requested%to_char())
+            call self%qdescr%set('qsys_name', qsnam)
+            ! script generation starts no lane
+            self%l_resident = trim(params%script) /= 'yes'
+        endif
         ! a planned layout knows one node only
         if( params%nparts == 0 .and. qsnam%to_char() /= 'local' ) THROW_HARD('nparts=0 plans a layout on the local backend only')
         ! The '_worker' suffix on a qsys name (e.g. 'local_worker', 'slurm_worker')
@@ -342,6 +363,25 @@ contains
             call diagnose_parallelism(params, qsnam_requested, qsnam, self%nparts, params%ncunits, &
                 &str2int(self%qdescr%get('job_cpus_per_task')), 0, 0, .false.)
         end subroutine standard_exec_path
+
+        ! An explicit resident request overrides the saved queue name and an explicit other name opts a project saved
+        ! as resident out; the queue metadata stays. A resident name in params is explicit (the default is local).
+        subroutine apply_explicit_request
+            type(string) :: request
+            if( present(qsys_request) )then
+                request = qsys_request
+            else if( is_resident_qsys(string(trim(params%qsys_name))) )then
+                request = trim(params%qsys_name)
+            else
+                return
+            endif
+            if( request%strlen_trim() == 0 ) return
+            if( is_resident_qsys(request) .or. is_resident_qsys(qsnam) )then
+                qsnam = request
+                call self%qdescr%set('qsys_name', qsnam)
+            endif
+            call request%kill
+        end subroutine apply_explicit_request
 
         subroutine validate_requested_qsys( qsys_name_here )
             class(string), intent(in) :: qsys_name_here
@@ -457,9 +497,10 @@ contains
         class(chash)    :: job_descr
         class(chash), optional :: part_params(self%nparts)
         type(parameters), optional, intent(in) :: extra_params
-        class(string), optional :: algnfbody
-        logical,       optional :: array
-        logical :: aarray
+        class(string),    optional    :: algnfbody
+        logical,          optional    :: array
+        character(len=:), allocatable :: failure
+        logical :: aarray, l_ok
         aarray = .false.
         if( present(array) ) aarray = array
         ! we only support array execution by SLURM and distributed local shared-memory
@@ -482,6 +523,13 @@ contains
         if( present(extra_params) ) then
             call qsys_cleanup(extra_params)
         end if
+        if( allocated(self%pool) )then
+            ! the parts go down the lanes' pipes and their DONE frames complete them
+            call self%qscripts%schedule_resident(self%pool, job_descr, l_ok, failure, outfile_body=algnfbody,&
+                &part_params=part_params)
+            if( .not. l_ok ) THROW_HARD(failure)
+            return
+        endif
         if( aarray ) then
             call self%qscripts%generate_array_script(job_descr, string(MRC_EXT), self%qdescr, outfile_body=algnfbody, part_params=part_params)
             call self%qscripts%schedule_array_jobs
@@ -641,6 +689,92 @@ contains
         call cline%kill
     end subroutine start_persistent_workers
 
+    !> Starts the resident lanes of a run whose queue name selected them: nlanes lanes of nthr threads, each on
+    !! Linux under taskset on cores of its own; the parts then run on them until kill. Without that selection the
+    !! parts keep their scripts.
+    subroutine start_resident_pool( self, nlanes, nthr )
+        class(qsys_env), intent(inout) :: self
+        integer,         intent(in)    :: nlanes, nthr
+        type(string), allocatable :: cores(:)
+        integer,      allocatable :: lane_nthr(:)
+        type(string) :: argv(1)
+        logical      :: ok
+        integer      :: ilane
+        if( .not. self%l_resident ) return
+        if( nlanes < 1 ) THROW_HARD('a resident run needs at least one lane')
+        if( allocated(self%pool) )then
+            call self%pool%kill
+            deallocate(self%pool)
+        endif
+        allocate(cores(nlanes))
+        call resident_lane_cores(nlanes, nthr, cores)
+        allocate(lane_nthr(nlanes), source=nthr)
+        argv(1) = self%simple_exec_bin
+        allocate(self%pool)
+        call self%pool%new(argv, nlanes, ok, lane_nthr=lane_nthr, lane_cores=cores)
+        if( .not. ok ) THROW_HARD(self%pool%get_failure())
+        do ilane = 1, nlanes
+            if( cores(ilane)%strlen_trim() > 0 )then
+                write(logfhandle,'(A)') log_item('RESIDENT LANE', int2str(ilane)//' (pid '//&
+                    &int2str(self%pool%get_lane_pid(ilane))//') started, '//int2str(nthr)//' threads on CPUs '//&
+                    &cores(ilane)%to_char())
+            else
+                write(logfhandle,'(A)') log_item('RESIDENT LANE', int2str(ilane)//' (pid '//&
+                    &int2str(self%pool%get_lane_pid(ilane))//') started, '//int2str(nthr)//' threads, unmasked')
+            endif
+        enddo
+        call argv(1)%kill
+    end subroutine start_resident_pool
+
+    !> Each lane's CPUs for taskset: the lowest allowed CPU stays the master's and the lanes take disjoint blocks of
+    !! nthr of the others in order. Blank (unmasked) without a CPU mask (macOS), without taskset, or when the
+    !! layout does not fit, which is logged.
+    subroutine resident_lane_cores( nlanes, nthr, cores )
+        integer,      intent(in)    :: nlanes, nthr
+        type(string), intent(inout) :: cores(nlanes)
+        integer,          allocatable :: cpus(:)
+        character(len=:), allocatable :: list
+        integer :: ilane, i, first, istat
+        do ilane = 1, nlanes
+            cores(ilane) = ''
+        enddo
+        cpus = allowed_cpus()
+        if( size(cpus) == 0 ) return
+        if( nlanes * max(1, nthr) + 1 > size(cpus) )then
+            write(logfhandle,'(A)') log_item('RESIDENT LANES', int2str(nlanes)//' lanes of '//int2str(nthr)//&
+                &' threads and the master do not fit the '//int2str(size(cpus))//' CPUs this run may use; started unmasked')
+            return
+        endif
+        call exec_cmdline('command -v taskset >/dev/null', suppress_errors=.true., exitstat=istat)
+        if( istat /= 0 )then
+            write(logfhandle,'(A)') log_item('RESIDENT LANES', 'no taskset: started unmasked; an inherited OpenMP '//&
+                &'binding then places every lane over the whole node')
+            return
+        endif
+        do ilane = 1, nlanes
+            first = 2 + (ilane - 1) * max(1, nthr)
+            list  = int2str(cpus(first))
+            do i = first + 1, first + max(1, nthr) - 1
+                list = list//','//int2str(cpus(i))
+            enddo
+            cores(ilane) = list
+        enddo
+    end subroutine resident_lane_cores
+
+    !> whether a queue name ends with the resident suffix
+    logical function is_resident_qsys( qsys_name )
+        class(string), intent(in) :: qsys_name
+        character(len=:), allocatable :: name
+        integer :: n, m
+        is_resident_qsys = .false.
+        if( .not. qsys_name%is_allocated() ) return
+        name = trim(qsys_name%to_char())
+        n    = len(name)
+        m    = len(RESIDENT_QSYS_SUFFIX)
+        if( n <= m ) return
+        is_resident_qsys = name(n-m+1:n) == RESIDENT_QSYS_SUFFIX
+    end function is_resident_qsys
+
     !> Return persistent worker server address as "host:port".
     !! Empty string is returned when no persistent worker server is allocated,
     !! not running, or has no usable host/port information yet.
@@ -723,9 +857,19 @@ contains
         get_navail_computing_units = self%qscripts%get_ncomputing_units_avail()
     end function get_navail_computing_units
 
+    !> the parts of this environment run on resident lanes (the queue name selected them and the run executes)
+    logical function runs_resident( self )
+        class(qsys_env), intent(in) :: self
+        runs_resident = self%l_resident
+    end function runs_resident
+
     !> Release scripts/controllers and reset internal state.
     subroutine kill( self )
         class(qsys_env), target :: self
+        if( allocated(self%pool) )then
+            call self%pool%kill
+            deallocate(self%pool)
+        endif
         if( self%existence ) then
             if( allocated(self%parts) ) deallocate(self%parts)
             call self%qscripts%kill

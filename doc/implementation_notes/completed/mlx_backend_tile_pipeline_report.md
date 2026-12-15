@@ -278,6 +278,6 @@ With the key off every result is byte for byte the base's. Needs mlx-fortran wit
 thread guard that admits the initial thread inside a parallel region. Not checked
 here: the build without MLX on x86 Linux; anything on NVIDIA.
 
-Plan and report: doc/implementation_notes/planned/mlx_backend_tile_pipeline.md and
+Plan and report: doc/implementation_notes/completed/mlx_backend_tile_pipeline.md and
 its _report.md; policy: doc/policies/mlx_backend_policy.md.
 ```

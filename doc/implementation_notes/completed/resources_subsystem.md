@@ -1,15 +1,19 @@
 # One resources subsystem: what the node has, what a step needs, and the plan made from them
 
+Delivered, 2026-12-14: the run `resources_a` carried the plan out ([report](resources_subsystem_report.md)) and
+its work is on master (`39ef204f5`). Still open, in their own note: the planned layout's checks on the M2 and a
+Blackwell ([resources_planned_layout_checks.md](../planned/resources_planned_layout_checks.md)).
+
 Prepared on 2026-12-13 as one unattended run on the M5 (arun `resources_a`), in three phases (section 8). Every
 decision is ruled. The capture is implemented; the M5 and Dell qualification runs are the run's first work.
 The review added decisions 14–19. The plan follows master's head under the 2026-12-13 ruling, "We cannot
 freeze. The code is changing too much for that." Decision 14 defines when to repeat a measurement block. Section B of the
-[thread budget proposal](thread_budget_and_safety.md) moves here for `refine3D` and `solve3D`. Depends on: the
-[mixed-lanes plan](mixed_cpu_gpu_parts.md)'s Phase 2 for the team sizes (validated: no; decision 9 says what runs
+[thread budget proposal](../planned/thread_budget_and_safety.md) moves here for `refine3D` and `solve3D`. Depends on: the
+[mixed-lanes plan](../planned/mixed_cpu_gpu_parts.md)'s Phase 2 for the team sizes (validated: no; decision 9 says what runs
 without it). The mixed-lanes plan depends on this one from its Phase 1.
 
 After the run (2026-12-14) the planned layout and decision 12's master team were replaced: see section 9 of the
-[report](resources_subsystem_report.md) and the [policy](../policies/resources_policy.md).
+[report](resources_subsystem_report.md) and the [policy](../../policies/resources_policy.md).
 
 ## 1. Why
 
@@ -21,7 +25,7 @@ scaling only), `gpu_budget` (the card divided by `nparts`), and the Python `memo
 `hardware_resource_planner.py`, which SIMPLE never reads. None of them knows what another decided, none is checked
 against what was measured, and the user supplies `nparts`, `ncunits`, `nthr` and `mlx` by hand. On the M5 the GPU
 route of `refine3D` already gains 19–30 % per dense iteration; using the node fully, GPU and CPU together
-([mixed lanes](mixed_cpu_gpu_parts.md)), needs one owner that knows the node, estimates each iteration's memory and
+([mixed lanes](../planned/mixed_cpu_gpu_parts.md)), needs one owner that knows the node, estimates each iteration's memory and
 decides the layout while the run goes, since memory changes with the iterations (band, references, box, sample).
 
 At the start of Phase 0, `simple_node_mem_in_use_bytes` returned -1 on macOS. The master had no named samples,
@@ -366,7 +370,7 @@ strings, skills and pages).
 | `docs/` | pages naming `nparts`, `ncunits`, `nthr` or `mlx` for `refine3D`/`solve3D` (skill `simple-docs-site`) | 2 |
 | `doc/policies/resources_policy.md` | the policy page (new) | 2 |
 | `doc/policies/README.md` | the policy page's row in the index of policies (added in Phase 2) | 2 |
-| `doc/implementation_notes/planned/resources_subsystem.md`, `resources_subsystem_report.md`, `thread_budget_and_safety.md` | progress, the report, the move of section B | each |
+| `doc/implementation_notes/completed/resources_subsystem.md`, `resources_subsystem_report.md`, `thread_budget_and_safety.md` | progress, the report, the move of section B | each |
 | `doc/implementation_notes/README.md` | the plan's row | 2 |
 | `doc/code_overview/code_base_map.md` | the constants module's description line, regenerated after ruling R10's renaming (added in Phase 2) | 2 |
 

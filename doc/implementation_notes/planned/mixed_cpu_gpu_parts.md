@@ -3,7 +3,7 @@
 Review draft, 2026-12-13; revised 2026-12-14 (section 1's capacity model, decisions 2, 6–8, 11, 12 and 17, the
 measurement block first, no real-data byte comparison). No frozen base (ruled 2026-12-13: "We cannot freeze. The code
 is changing too much for that"): measurements are taken in blocks, one build for the control and the candidate with
-its SIMPLE and mlx-fortran commits recorded, and a number judges only runs of its own block ([resources plan](resources_subsystem.md),
+its SIMPLE and mlx-fortran commits recorded, and a number judges only runs of its own block ([resources plan](../completed/resources_subsystem.md),
 decision 14). The figures of section 1 come from earlier builds and motivate; none is a criterion. The maintainer
 proposed decision 2, ruled on 3–7, 11, 15 and the defaults,
 and set the planner's scope and request in 14. On review the same day the maintainer ruled the raw-file K sweep
@@ -11,7 +11,7 @@ and set the planner's scope and request in 14. On review the same day the mainta
 Decision 8 follows from 6. The experiments and adoption criteria below are proposals. On architecture (section 2,
 *Ownership*) the maintainer ruled the part count fixed per run (13), one resources subsystem for every resource
 decision, the lane table in `qsys`, the refusal in the commanders, and the backend check.
-Depends on: the [resources subsystem](resources_subsystem.md) (validated: no), whose plan this note's lanes, caps and
+Depends on: the [resources subsystem](../completed/resources_subsystem.md) (validated: no), whose plan this note's lanes, caps and
 memory checks consume; and `rec_resident` merged (the plane hand-off edits its files). Order (revised 2026-12-14
 for speed): the measurements first, on every machine at once. Phases 0, 2 and 5 are one measurement block per
 machine. A scratch patch types the controller's slots, and the block needs no production code, so it runs now on the
@@ -29,7 +29,7 @@ contiguous range of project rows that one process in one lane matches in one ite
 table: the rows, the joint in-plane screen and the shift searches. The *planes* are the Fourier planes of a part's
 reconstruction observations, what the reconstruction's accumulation consumes.
 
-The [resident qsys plan](qsys_resident_lanes.md) runs successive whole parts in long-lived local lane processes,
+The [resident qsys plan](../completed/qsys_resident_lanes.md) runs successive whole parts in long-lived local lane processes,
 across iterations, over pipes (`qsys_name=local_resident`). It removes the per-part start-up that over-splitting
 multiplies by K, and its planned path uses this plan's lane table. The work-claim variant of section 4 changes the
 unit of work and remains a separate proposal.
@@ -90,7 +90,7 @@ What grows with the part count is the reconstruction hand-off. Each part sets up
 the box, not by the part: one set per part, state and half, 111 MB a half at bgal's `box_crop` of 162. On the Dell
 (bgal, 3 parts of 6 threads, the 27 late iterations of a run, medians) the slowest part spent 2.67 s on accumulator
 set-up and 2.41 s on the raw write against 24.10 s of accumulation, and the master read 14.9 GB and summed it in
-2.16 s of an 87.3 s assembly ([resident volume assembly](../../refactoring_notes/planned/resident_volume_assembly.md),
+2.16 s of an 87.3 s assembly ([resident volume assembly](../../refactoring_notes/completed/resident_volume_assembly.md),
 Phase 5). The solves do not depend on the part count; the set-up and write are paid again for every part a lane
 runs, and the bytes scale with parts × states × box³. The planes scale with particles × box² instead: 213 kB a
 particle at `box_crop` 162, so a part of fewer than about 1,000 particles a state hands over fewer bytes as planes
@@ -122,7 +122,7 @@ particle at `box_crop` 162, so a part of fewer than about 1,000 particles a stat
 The flow stays `ui -> exec -> commander -> strategy -> domain`; this plan adds no rule about resources of its own.
 
 - **Resources.** Every decision about cores, memory and devices belongs to one subsystem in `src/main/resources/`
-  (ruled 2026-12-13), planned in [resources_subsystem.md](resources_subsystem.md) for `refine3D` and `solve3D` first
+  (ruled 2026-12-13), planned in [resources_subsystem.md](../completed/resources_subsystem.md) for `refine3D` and `solve3D` first
   (ruled: other areas follow once these work): what the node has, the caps, the per-iteration memory estimates and
   the plan made from them. That plan delivers the survey, the caps and the refusal (decision 15 here), the budgets
   (4), one lane kind at a time (6 for one kind), the parts per run (13), the master's threads, the core sets (16),
@@ -293,7 +293,7 @@ GPU lanes first at the start; the balance line's wording; the 90 % memory ceilin
 - Coarrays. Nothing prevents the same lanes on coarray images, which would replace the script route; not for now
   (ruled 2026-12-13). Today's coarray transport hands parts to images round-robin before any part runs
   (`submit_coarray_jobs`), so it would not balance; [the SPMD plan](../rejected/coarray_spmd_execution.md) owned it
-  and is rejected for now (2026-12-14) in favour of the [resident lanes](qsys_resident_lanes.md).
+  and is rejected for now (2026-12-14) in favour of the [resident lanes](../completed/qsys_resident_lanes.md).
 - Nodes with more than one GPU, and choosing a device.
 - Planes for iterations with weighted-insertion extras (`topk > 1`, `solve3D`'s early stages on bgal) or a state
   weight set. The planes carry no weights; those iterations keep the raw files. A later plan if Phase 5 shows the raw
@@ -302,7 +302,7 @@ GPU lanes first at the start; the balance line's wording; the 90 % memory ceilin
   which also removes the per-part start-up (the process, the reference read, the GPU's start-up of 0.1 s a part and
   iteration on the M5) and the tail of decision 2. A later plan if Phase 5 shows those costs or the tail limit K:
   its balance line (decision 11) gives the lanes' idle seconds after their last part.
-- Overlapping batches inside a part belongs to the [tile pipeline follow-up](mlx_backend_tile_pipeline_report.md).
+- Overlapping batches inside a part belongs to the [tile pipeline follow-up](../completed/mlx_backend_tile_pipeline_report.md).
   Repeat Phase 2 if that implementation lands first.
 - GPU insertion, `refine2D` and GPU kernel changes.
 
@@ -330,7 +330,7 @@ GPU lanes first at the start; the balance line's wording; the 90 % memory ceilin
   lane kind, and each sampled particle matched once in its own half. If Phase 4 runs, decision 12's fixed inputs
   verify assembly repeatability.
 - Bgal and strep quality bounds are 3.886–5.022 Å and 2.984–3.710 Å, respectively, at FSC 0.143. They pool two
-  ten-seed CPU profiles and widen by one shell. [Tile pipeline report](mlx_backend_tile_pipeline_report.md)
+  ten-seed CPU profiles and widen by one shell. [Tile pipeline report](../completed/mlx_backend_tile_pipeline_report.md)
 - Bgal and strep sample about 1,600 and 5,000 particles per dense iteration. With 3 lanes and K = 3, bgal averages
   180 particles per part against a preferred batch of 500. For adoption, use the FlhB export gate
   (`~/data/exp_gate_FlhB`: 162,408 particles, 0.822 Å, box 288; ruled 2026-12-13), all of its particles (ruled

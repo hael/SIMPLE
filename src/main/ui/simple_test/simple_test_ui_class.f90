@@ -170,11 +170,11 @@ contains
         call unit_ipc%new(&
             &'unit_ipc',&
             &'unit tests: localhost IPC: sockets, HTTP POST and persistent-worker messaging',&
-            &'is the fast-gate unit suite for localhost IPC: sockets, HTTP POST, persistent-worker messaging and the stream pipes',&
+            &'is the fast-gate unit suite for localhost IPC: sockets, HTTP POST, persistent-worker messaging, the stream pipes and the framing they share with the resident lanes',&
             &'simple_test_exec',&
             &.false., display_name='Unit Tests: IPC')
         call unit_ipc%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this area to run alone (ipc_tcp_socket, http_post, persistent_worker_message, persistent_worker_server, stream_pipe)', '', .false., '')
+            &'One sub-suite of this area to run alone (ipc_tcp_socket, http_post, persistent_worker_message, persistent_worker_server, stream_pipe, framed_pipe)', '', .false., '')
         call add_ui_program('unit_ipc', unit_ipc, tsttab, UI_CATEGORY)
     end subroutine new_unit_ipc
 
@@ -318,11 +318,11 @@ contains
         call unit_parallel%new(&
             &'unit_parallel',&
             &'unit tests: distributed execution',&
-            &'is the fast-gate unit suite for distributed execution: the job controller on the local backend (scripts only, nothing submitted), the installation-path policy of the queue-system environment, and the test tooling (profile statistics, packing by CPU reservation, identity rules, the test registry)',&
+            &'is the fast-gate unit suite for distributed execution: the job controller on the local backend (its scripts, and local parts run by a stand-in), the installation-path policy of the queue-system environment, the resident lanes'' frames and their DONE checks on in-process pipes, and the test tooling (profile statistics, packing by CPU reservation, identity rules, the test registry)',&
             &'simple_test_exec',&
             &.false., display_name='Unit Tests: Distributed Execution')
         call unit_parallel%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this area to run alone (qsys_control, qsys_environment, test_tools, compute_route, gpu_traffic, memory_capture, particle_memory, resource_plan)', '', .false., '')
+            &'One sub-suite of this area to run alone (qsys_control, qsys_environment, qsys_resident, test_tools, compute_route, gpu_traffic, memory_capture, particle_memory, resource_plan)', '', .false., '')
         call add_ui_program('unit_parallel', unit_parallel, tsttab, UI_CATEGORY)
     end subroutine new_unit_parallel
 
@@ -362,11 +362,11 @@ contains
         call forked_process%new(&
             &'forked_process',&
             &'unit tests of forked child processes',&
-            &'exercises real child processes with clock-based polling (the forked-process lifecycle, stream heartbeat, test dispatcher and local queue submission) under the platform label',&
+            &'exercises real child processes with clock-based polling (the forked-process lifecycle, the stream heartbeat, the test dispatcher with failing, hanging and worker-hanging children, the local queue submission and the resident lanes: dispatch on completion, lanes and masters that die, protocol edges); not part of the build gate, run under the platform label',&
             &'simple_test_exec',&
             &.false., display_name='Forked Process Test')
         call forked_process%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this suite to run alone (forked_process, stream_heartbeat, test_dispatcher, local_submission)', '', .false., '')
+            &'One sub-suite of this suite to run alone (forked_process, stream_heartbeat, test_dispatcher, local_submission, resident_lanes)', '', .false., '')
         call add_ui_program('forked_process', forked_process, tsttab, UI_CATEGORY)
     end subroutine new_forked_process
 

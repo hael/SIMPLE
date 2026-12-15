@@ -38,6 +38,13 @@
 ! miss it: there it is a success, which test=profile holds to the fraction of
 ! 20 seeds below, and the labels are reported. The default manual invocation runs the five routes;
 ! the registered CTest entry runs only suite=assignment.
+! suite=labels_prepare dir=<new directory> prepares the labels route's start there once; suite=labels_public
+! dir=<that directory> nparts=<n> [ncunits= maxits= qsys_name= mlx= update_frac= pose_cont=] runs its refine3D command
+! through simple_exec on a fresh copy in labels_public/ beside the test (the same path every run), qsys_name entering
+! the copy's project; suite=labels_public_named puts qsys_name on simple_exec's command line instead. The truth is
+! gated only at the route's own iteration budget. suite=labels_lane_reset dir=<a run directory copied when its first
+! pass was submitted> runs that pass's parts 1 and 2 on one resident lane (part 1 twice, 1 then 2, 2 then 1) against
+! fresh processes, then part 1 on fresh lanes and repeatedly on one lane for the memory a lane keeps.
 ! suite=<route> runs one, suite=<route>_identical a route on identical states, suite=hard_<route>
 ! on the conformational states (a chain rotated by 10 degrees, low SNR, a small second state), a
 ! robustness profile. labels_identical reports the populations and the mutual correlations of the
@@ -182,7 +189,8 @@ real,             parameter :: ASSIGNMENT_LP         = 8.0
 integer,          parameter :: STATES_NSPACE         = 2500  !< directions a state of refine3D_states' discrete march (cont_view=no)
 character(len=*), parameter :: SUITES = 'assignment, labels, cavgs, shc, states, consensus, labels_identical, '//&
     &'cavgs_identical, shc_identical, states_identical, consensus_identical, hard_labels, hard_cavgs, hard_shc, '//&
-    &'hard_states, hard_consensus, cavgs_single, cavgs_as_particles'
+    &'hard_states, hard_consensus, cavgs_single, cavgs_as_particles, labels_prepare, labels_public, labels_public_named, '//&
+    &'labels_lane_reset'
 !> suite=cavgs_single (by hand): the single-state class-average start, solve3D_cavgs nstates=1 on the
 !! class averages of the tetramer alone, its poses and map reported; prob_athres= passed to the test is
 !! passed on (prob_athres=90 is the earlier default, 10 the present one).
@@ -197,8 +205,8 @@ character(len=6) :: states_pose_policy = ''
 contains
 
     !> simple_test_exec test=multistate_workflows [suite=assignment|<route>|<route>_identical|hard_<route>|cavgs_single|
-    !! cavgs_as_particles|list]
-    !! [nthr=<n>] [prob_athres=<deg>]
+    !! cavgs_as_particles|labels_prepare|labels_public|labels_public_named|labels_lane_reset|list]
+    !! [nthr=<n>] [prob_athres=<deg>] [dir=<prepared start>] [nparts= ncunits= maxits= qsys_name= mlx= update_frac= pose_cont=]
     module subroutine exec_test_multistate_workflows( self, cline )
         use simple_ui,       only: make_ui
         use simple_bench_io, only: BENCH_DIR
@@ -207,11 +215,14 @@ contains
         class(cmdline),                             intent(inout) :: cline
         class(parameters), allocatable :: params
         character(len=:),  allocatable :: suite
-        type(test_gate)  :: gate
-        type(string)     :: cwd_saved, root, suite_arg
-        integer          :: nthr, status
-        character(len=6) :: solver
-        logical          :: all_ok
+        type(test_gate)       :: gate
+        type(string)          :: cwd_saved, root, suite_arg, prepared
+        integer               :: nthr, status, public_nparts, public_ncunits, public_maxits
+        character(len=6)      :: solver
+        character(len=8)      :: public_gpu_route, public_pose_cont
+        real                  :: public_update_frac
+        logical               :: all_ok, l_public
+        character(len=STDLEN) :: public_qsys
         type(string), allocatable :: reports(:)
         integer :: ireport
         logical :: solver_requested
@@ -225,7 +236,8 @@ contains
                 return
             case('', 'assignment', 'labels', 'cavgs', 'shc', 'states', 'consensus', 'labels_identical', 'cavgs_identical', &
                 &'shc_identical', 'states_identical', 'consensus_identical', 'hard_labels', 'hard_cavgs', 'hard_shc', &
-                &'hard_states', 'hard_consensus', 'cavgs_single', 'cavgs_as_particles')
+                &'hard_states', 'hard_consensus', 'cavgs_single', 'cavgs_as_particles', 'labels_prepare', 'labels_public',&
+                &'labels_public_named', 'labels_lane_reset')
             case default
                 THROW_HARD('no sub-suite '//suite//' in multistate_workflows; use suite=list')
         end select
@@ -238,6 +250,28 @@ contains
         solver = params%cont_view
         if( cline%defined('cont_view')   ) states_cont_view   = trim(params%cont_view)
         if( cline%defined('pose_policy') ) states_pose_policy = trim(params%pose_policy)
+        ! the public-entry run's settings: zero or blank where the command line leaves them to refine3D
+        public_nparts    = 0
+        public_ncunits   = 0
+        public_maxits    = LABELS_MAXITS
+        public_gpu_route   = ''
+        public_qsys        = ''
+        public_update_frac = -1.
+        public_pose_cont   = ''
+        if( cline%defined('nparts')    ) public_nparts    = params%nparts
+        if( cline%defined('ncunits')   ) public_ncunits   = params%ncunits
+        if( cline%defined('maxits')    ) public_maxits    = params%maxits
+        if( cline%defined('mlx')       ) public_gpu_route = trim(params%mlx)
+        if( cline%defined('qsys_name') ) public_qsys      = trim(params%qsys_name)
+        if( cline%defined('update_frac') ) public_update_frac = params%update_frac
+        if( cline%defined('pose_cont')   ) public_pose_cont   = trim(params%pose_cont)
+        prepared = ''
+        if( cline%defined('dir') ) prepared = simple_abspath(cline%get_carg('dir'), check_exists=.false.)
+        l_public = suite == 'labels_public' .or. suite == 'labels_public_named'
+        if( (suite == 'labels_prepare' .or. suite == 'labels_lane_reset' .or. l_public) .and. prepared%strlen_trim() == 0 )then
+            THROW_HARD('suite '//suite//' needs dir=<the prepared start>')
+        endif
+        if( l_public .and. public_nparts < 2 ) THROW_HARD('suite '//suite//' needs nparts= of at least 2')
         deallocate(params)
         call gate%new(filepath(cwd_saved, 'metrics.tsv'))
         root = filepath(cwd_saved, 'test_multistate_workflows_'//int2str(get_process_id()))
@@ -266,6 +300,14 @@ contains
                 call run_case(root, suite, 'cavgs', 'identical', nthr, gate)
             case('cavgs_as_particles')
                 call run_case(root, suite, 'cavgs', 'compositional', nthr, gate)
+            case('labels_prepare')
+                call prepare_labels_public(prepared, nthr)
+            case('labels_lane_reset')
+                call run_labels_lane_reset(root, prepared, gate)
+            case('labels_public', 'labels_public_named')
+                call run_labels_public(root, cwd_saved, prepared, nthr, public_nparts, public_ncunits, public_maxits, &
+                    &trim(public_qsys), suite == 'labels_public_named', trim(public_gpu_route), public_update_frac, &
+                    &trim(public_pose_cont), gate)
         end select
         call simple_chdir(cwd_saved, status)
         if( status /= 0 ) THROW_HARD('could not return to '//cwd_saved%to_char())
@@ -852,8 +894,26 @@ contains
     !! fresh start names its own, then refine3D refine=prob nstates=nstates_run with the annealing tail;
     !! its final maps copied to the names evaluate reads (rec_final_stateNN.mrc)
     subroutine run_labels_route( fix, projfile, nstates_run, nthr )
-        use simple_commanders_rec,      only: commander_rec3D
         use simple_commanders_refine3D, only: commander_refine3D
+        class(state_fixture), intent(in) :: fix
+        class(string),        intent(in) :: projfile
+        integer,              intent(in) :: nstates_run, nthr
+        class(commander_refine3D), allocatable :: xrefine
+        class(cmdline),            allocatable :: cl
+        call draw_labels_and_start_maps(fix, projfile, nstates_run, nthr)
+        ! the state assignment on the true poses, as in solve3D's multi-state prob stages without a 2D solution
+        allocate(xrefine, cl)
+        call set_labels_refine3D_cline(fix, projfile, nstates_run, nthr, cl)
+        call xrefine%execute(cl)
+        call cl%kill
+        deallocate(xrefine, cl)
+        call copy_final_label_maps(nstates_run)
+    end subroutine run_labels_route
+
+    !> The start of the labels route in the working directory: balanced random labels over every particle of the
+    !! fixture's project (all in state 1 there), written to LABELS_START, and the starting maps of those labels
+    subroutine draw_labels_and_start_maps( fix, projfile, nstates_run, nthr )
+        use simple_commanders_rec,      only: commander_rec3D
         use simple_refine3D_fnames,     only: refine3D_state_vol_fname, refine3D_state_halfvol_fname, &
             &refine3D_startvol_fname, refine3D_startvol_half_fname
         use simple_sp_project,          only: sp_project
@@ -863,13 +923,11 @@ contains
         class(state_fixture), intent(in) :: fix
         class(string),        intent(in) :: projfile
         integer,              intent(in) :: nstates_run, nthr
-        class(commander_rec3D),    allocatable :: xrec
-        class(commander_refine3D), allocatable :: xrefine
-        class(cmdline),            allocatable :: cl
-        class(sp_project),         allocatable :: proj
-        character(len=*),          parameter   :: HALVES(2) = ['even', 'odd ']
+        class(commander_rec3D), allocatable :: xrec
+        class(cmdline),         allocatable :: cl
+        class(sp_project),      allocatable :: proj
+        character(len=*),       parameter   :: HALVES(2) = ['even', 'odd ']
         integer :: s, h, funit, iptcl
-        ! balanced random labels over every particle (all in state 1 in the fixture's project)
         allocate(proj)
         call proj%read(projfile)
         call set_fixed_seed(fix%seed + 2, propagate=.true.)
@@ -896,7 +954,7 @@ contains
         call cl%set('nthr',     nthr)
         call xrec%execute(cl)
         call cl%kill
-        deallocate(xrec)
+        deallocate(xrec, cl)
         do s = 1, nstates_run
             if( .not. file_exists(refine3D_state_vol_fname(s)) ) THROW_HARD('a starting map of the drawn labels is missing')
             call simple_rename(refine3D_state_vol_fname(s), refine3D_startvol_fname(s))
@@ -908,8 +966,16 @@ contains
                     &refine3D_startvol_half_fname(s, trim(HALVES(h))))
             enddo
         enddo
-        ! the state assignment on the true poses, as in solve3D's multi-state prob stages without a 2D solution
-        allocate(xrefine)
+    end subroutine draw_labels_and_start_maps
+
+    !> The labels route's refine3D command on the start of draw_labels_and_start_maps
+    subroutine set_labels_refine3D_cline( fix, projfile, nstates_run, nthr, cl )
+        use simple_refine3D_fnames, only: refine3D_startvol_fname
+        class(state_fixture), intent(in)    :: fix
+        class(string),        intent(in)    :: projfile
+        integer,              intent(in)    :: nstates_run, nthr
+        class(cmdline),       intent(inout) :: cl
+        integer :: s
         call cl%set('prg',          'refine3D')
         call cl%set('projfile',     projfile)
         call cl%set('mkdir',        'no')
@@ -933,14 +999,380 @@ contains
         call cl%set('print_states', 'yes')
         call cl%set('iterstats',    'yes')
         call cl%set('nthr',         nthr)
-        call xrefine%execute(cl)
-        call cl%kill
-        deallocate(xrefine, cl)
+    end subroutine set_labels_refine3D_cline
+
+    !> the final maps of a labels run copied to the names evaluate reads (rec_final_stateNN.mrc)
+    subroutine copy_final_label_maps( nstates_run )
+        use simple_refine3D_fnames, only: refine3D_state_vol_fname
+        integer, intent(in) :: nstates_run
+        integer :: s
         do s = 1, nstates_run
             if( file_exists(refine3D_state_vol_fname(s)) ) call simple_copy_file(refine3D_state_vol_fname(s), &
                 &string('rec_final_state'//int2str_pad(s, 2)//'.mrc'))
         enddo
-    end subroutine run_labels_route
+    end subroutine copy_final_label_maps
+
+    !> The labels route's start (the fixture's project, the drawn labels and their starting maps) made once in the new
+    !! directory dir, for the public-entry runs to copy
+    subroutine prepare_labels_public( dir, nthr )
+        class(string), intent(in) :: dir
+        integer,       intent(in) :: nthr
+        type(state_fixture) :: fix
+        integer             :: status
+        if( dir_exists(dir) ) THROW_HARD('labels_prepare makes dir= itself, and it exists: '//dir%to_char())
+        call simple_mkdir(dir)
+        call simple_chdir(dir, status)
+        if( status /= 0 ) THROW_HARD('could not enter '//dir%to_char())
+        CWD_GLOB = dir%to_char()
+        call fix%new('betagal', FIX_KNOWN, NSTATES, NPTCLS, SNR, nthr, kind='compositional', pops=POPS)
+        call fix%build
+        call draw_labels_and_start_maps(fix, fix%project_fname(), fix%nstates, nthr)
+        call fix%kill
+        write(logfhandle,'(a)') '>>> LABELS START PREPARED IN '//dir%to_char()
+    end subroutine prepare_labels_public
+
+    !> The labels route's refine3D command through simple_exec, distributed over nparts on a fresh copy of the
+    !! prepared start (its files, not its folders) in <cwd>/labels_public; qsys_name, when given, is written into the
+    !! copy's project as its queue system, or put on the command line (named). update_frac (when not negative) and
+    !! pose_cont (when not blank) replace the route's. Path and labels are checked; the truth is gated at the route's
+    !! own budget
+    subroutine run_labels_public( root, cwd, dir, nthr, nparts, ncunits, maxits, qsys_name, named, mlx, update_frac,&
+        &pose_cont, gate )
+        use simple_sp_project,   only: sp_project
+        use simple_fileio,       only: basename, simple_copy_file
+        use simple_string_utils, only: posix_quote
+        class(string),    intent(in)    :: root, cwd, dir
+        integer,          intent(in)    :: nthr, nparts, ncunits, maxits
+        character(len=*), intent(in)    :: qsys_name, mlx, pose_cont
+        logical,          intent(in)    :: named
+        real,             intent(in)    :: update_frac
+        type(test_gate),  intent(inout) :: gate
+        character(len=*),  parameter   :: TAG = 'labels_public'
+        class(cmdline),    allocatable :: cl
+        class(sp_project), allocatable :: proj
+        type(string),      allocatable :: files(:)
+        type(state_fixture) :: fix
+        type(string)        :: run, projfile, cmd
+        type(chash)         :: job_descr
+        character(len=4096) :: simple_path
+        integer             :: status, i, plen, exitstat
+        logical             :: l_gated
+        ! the truth: the fixture from the cache, its own project written in root
+        call simple_chdir(root, status)
+        if( status /= 0 ) THROW_HARD('could not enter '//root%to_char())
+        call fix%new('betagal', FIX_KNOWN, NSTATES, NPTCLS, SNR, nthr, kind='compositional', pops=POPS)
+        call fix%build
+        run = filepath(cwd, TAG)
+        if( dir_exists(run) ) call simple_rmdir(run)
+        call simple_mkdir(run)
+        call simple_list_files(dir%to_char()//'/*', files)
+        if( .not. allocated(files) ) THROW_HARD('nothing is prepared in '//dir%to_char())
+        do i = 1, size(files)
+            call simple_copy_file(files(i), filepath(run, basename(files(i))))
+        enddo
+        call simple_chdir(run, status)
+        if( status /= 0 ) THROW_HARD('could not enter '//run%to_char())
+        CWD_GLOB = run%to_char()
+        projfile = fix%project_fname()
+        if( .not. file_exists(projfile) ) THROW_HARD('the prepared start holds no project '//projfile%to_char())
+        allocate(cl, proj)
+        if( len_trim(qsys_name) > 0 .and. .not. named )then
+            call proj%read(projfile)
+            call cl%set('qsys_name', qsys_name)
+            call proj%update_compenv(cl)
+            call proj%write(projfile)
+            call proj%kill
+            call cl%kill
+        endif
+        call set_labels_refine3D_cline(fix, projfile, fix%nstates, nthr, cl)
+        call cl%set('maxits', maxits)
+        call cl%set('nparts', nparts)
+        if( ncunits > 0         ) call cl%set('ncunits', ncunits)
+        if( len_trim(mlx) > 0   ) call cl%set('mlx', mlx)
+        if( update_frac >= 0.       ) call cl%set('update_frac', update_frac)
+        if( len_trim(pose_cont) > 0 ) call cl%set('pose_cont', pose_cont)
+        if( named .and. len_trim(qsys_name) > 0 ) call cl%set('qsys_name', qsys_name)
+        call cl%gen_job_descr(job_descr)
+        call cl%kill
+        deallocate(cl, proj)
+        ! the run's seed, as the labels route's refine3D takes it
+        call set_fixed_seed(fix%seed + 2, propagate=.true.)
+        call get_environment_variable('SIMPLE_PATH', simple_path, length=plen)
+        cmd = string(posix_quote(trim(simple_path)//'/bin/simple_exec')//' ')//job_descr%chash2str()//' > '//&
+            &posix_quote(TAG//'.log')//' 2>&1'
+        call job_descr%kill
+        write(logfhandle,'(a)') '>>> '//cmd%to_char()
+        call exec_cmdline(cmd, exitstat=exitstat)
+        write(logfhandle,'(a,i0)') '>>> LABELS_PUBLIC simple_exec exit status: ', exitstat
+        call gate%check(TAG//'_exit_status', exitstat == 0)
+        if( exitstat == 0 )then
+            call copy_final_label_maps(fix%nstates)
+            call check_path(TAG, ['prob      '], [LABELS_NSPACE], fix%nstates, gate)
+            call report_label_trajectory(fix, TAG, gate)
+            l_gated = maxits == LABELS_MAXITS
+            call evaluate(fix, projfile, TAG, .false., gate, gated=l_gated, max_rot_err=LABELS_MAX_ROT_ERR, &
+                &max_sh_err=LABELS_MAX_SH_ERR, labels_gated=l_gated, label_floors=LABELS_LABEL_FLOORS, de_novo=.true., &
+                &resolved_floor=merge(LABELS_RESOLVED_FLOOR, 0., l_gated))
+            call report_label_maps(fix, projfile, TAG, fix%nstates, gate)
+        endif
+        call fix%kill
+    end subroutine run_labels_public
+
+    !> Resident lanes against fresh processes on one pass's inputs: dir is a copy of a run directory taken when its
+    !! first pass was submitted, its part scripts included. Parts 1 and 2 run in fresh processes, then on one lane
+    !! part 1 twice, 1 then 2, and 2 then 1, each run in a fresh copy of dir; every product must equal the fresh one.
+    !! Then the memory a lane keeps: part 1 on fresh lanes, then repeatedly on one lane (see lane_memory)
+    subroutine run_labels_lane_reset( root, dir, gate )
+        use simple_qsys_resident,       only: qsys_resident, RESIDENT_EVENT_DONE
+        use simple_qsys_resident_frame, only: qsys_resident_frame
+        use simple_defs_qsys,           only: RESIDENT_PART_LOG_FBODY, RESIDENT_JOB_OK
+        use simple_fileio,              only: basename, simple_copy_file, files_identical
+        use simple_string_utils,        only: posix_quote
+        class(string),   intent(in)    :: root, dir
+        type(test_gate), intent(inout) :: gate
+        character(len=7), parameter :: SCENARIOS(3) = [character(len=7) :: 'twice', 'order12', 'order21']
+        integer,          parameter :: ORDERS(2,3)  = reshape([1, 1, 1, 2, 2, 1], [2, 3])
+        type(qsys_resident)       :: pool
+        type(qsys_resident_frame) :: done
+        type(string)              :: cmds(2), orig, exe, argv(1), work, line
+        integer(int64)            :: seed
+        character(len=4096)       :: simple_path
+        integer                   :: ipart, iscen, k, part, kind, ilane, plen, exitstat, nlanes_ok, status
+        logical                   :: ok
+        call get_environment_variable('SIMPLE_PATH', simple_path, length=plen)
+        exe  = trim(simple_path)//'/bin/simple_private_exec'
+        seed = 0_int64
+        do ipart = 1, 2
+            call read_part_script(ipart)
+        enddo
+        ! fresh processes, as the part scripts start them
+        do ipart = 1, 2
+            call new_copy('fresh'//int2str(ipart))
+            line = string('SIMPLE_SEED='//int2str_i8(seed)//' '//posix_quote(exe%to_char())//' ')//command(ipart)//&
+                &' > '//posix_quote('fresh.log')//' 2>&1'
+            call exec_cmdline(line, exitstat=exitstat)
+            call gate%check('lane_reset_fresh_part'//int2str(ipart)//'_exit', exitstat == 0)
+            call keep_products(ipart, 'fresh'//int2str(ipart))
+        enddo
+        ! one lane, two parts in a row, in a fresh copy each time
+        nlanes_ok = 0
+        do iscen = 1, size(SCENARIOS)
+            call new_copy(trim(SCENARIOS(iscen)))
+            argv(1) = exe
+            call pool%new(argv, 1, ok)
+            if( .not. ok )then
+                call gate%check('lane_reset_'//trim(SCENARIOS(iscen))//'_lane_starts', .false.)
+                call pool%kill
+                cycle
+            endif
+            nlanes_ok = nlanes_ok + 1
+            do k = 1, 2
+                part = ORDERS(k, iscen)
+                kind = 0
+                ! what the part writes now, not what an earlier job left
+                call del_part_products(part)
+                ok = pool%dispatch(1, pool%next_pass_id(), part, work%to_char()//'/'//RESIDENT_PART_LOG_FBODY//&
+                    &int2str(part)//'_'//int2str(k)//'.log', command(part), .true., seed)
+                if( ok ) call pool%wait_event(600000, kind, ilane, done)
+                ok = ok .and. kind == RESIDENT_EVENT_DONE
+                if( ok ) ok = done%get_status() == RESIDENT_JOB_OK
+                call gate%check('lane_reset_'//trim(SCENARIOS(iscen))//'_job'//int2str(k)//'_done', ok)
+                call keep_products(part, trim(SCENARIOS(iscen))//'_'//int2str(k))
+                call compare(part, trim(SCENARIOS(iscen))//'_'//int2str(k))
+            enddo
+            call pool%kill
+        enddo
+        call gate%check('lane_reset_lanes_started', nlanes_ok == size(SCENARIOS))
+        call lane_memory
+        call simple_chdir(root, status)
+
+    contains
+
+        ! The fixed-shape job (part 1) on MEM_NFRESH fresh lanes, then MEM_NREPEAT times on one lane. The allowance is
+        ! the spread of the fresh lanes' memory at return (at least MEM_FLOOR); after the first job the lane's memory
+        ! at entry and at return may not grow by more than it
+        subroutine lane_memory
+            integer,        parameter :: MEM_NFRESH = 3, MEM_NREPEAT = 5
+            integer(int64), parameter :: MEM_FLOOR = 4_int64 * 1024_int64**2
+            integer(int64) :: rss_fresh(MEM_NFRESH), rss_in(MEM_NREPEAT), rss_out(MEM_NREPEAT), allowance, growth
+            integer        :: i
+            logical        :: l_all
+            call new_copy('memory')
+            l_all = .true.
+            do i = 1, MEM_NFRESH
+                call one_lane_jobs(1, rss_in(1:1), rss_out(1:1), ok)
+                l_all = l_all .and. ok
+                rss_fresh(i) = rss_out(1)
+                write(logfhandle,'(a,i0,a,f0.1,a,f0.1,a)') '>>> LANE MEMORY: fresh lane ', i, ', part 1 at entry ',&
+                    &real(rss_in(1)) / 2.**20, ' MiB, at return ', real(rss_out(1)) / 2.**20, ' MiB'
+            enddo
+            allowance = max(maxval(rss_fresh) - minval(rss_fresh), MEM_FLOOR)
+            write(logfhandle,'(a,f0.1,a)') '>>> LANE MEMORY: allowance ', real(allowance) / 2.**20, ' MiB (fixed now)'
+            call one_lane_jobs(MEM_NREPEAT, rss_in, rss_out, ok)
+            l_all = l_all .and. ok
+            do i = 1, MEM_NREPEAT
+                write(logfhandle,'(a,i0,a,f0.1,a,f0.1,a)') '>>> LANE MEMORY: one lane, job ', i, ', part 1 at entry ',&
+                    &real(rss_in(i)) / 2.**20, ' MiB, at return ', real(rss_out(i)) / 2.**20, ' MiB'
+            enddo
+            growth = max(maxval(rss_in(2:)) - rss_in(2), maxval(rss_out(2:)) - rss_out(2))
+            write(logfhandle,'(a,f0.1,a)') '>>> LANE MEMORY: growth after the first job ', real(growth) / 2.**20, ' MiB'
+            ! judged only when every job ran
+            call gate%check('lane_memory_retained_within_allowance', l_all .and. growth <= allowance)
+        end subroutine lane_memory
+
+        ! part 1 njobs times on one new lane: the lane's memory at each job's entry and return; l_done when all ran
+        subroutine one_lane_jobs( njobs, rss_in, rss_out, l_done )
+            integer,        intent(in)  :: njobs
+            integer(int64), intent(out) :: rss_in(njobs), rss_out(njobs)
+            logical,        intent(out) :: l_done
+            integer :: j
+            rss_in  = 0_int64
+            rss_out = 0_int64
+            l_done  = .false.
+            argv(1) = exe
+            call pool%new(argv, 1, ok)
+            call gate%check('lane_memory_lane_starts', ok)
+            if( ok )then
+                do j = 1, njobs
+                    kind = 0
+                    call del_part_products(1)
+                    ok = pool%dispatch(1, pool%next_pass_id(), 1, work%to_char()//'/'//RESIDENT_PART_LOG_FBODY//'1.log',&
+                        &command(1), .true., seed)
+                    if( ok ) call pool%wait_event(600000, kind, ilane, done)
+                    ok = ok .and. kind == RESIDENT_EVENT_DONE
+                    call gate%check('lane_memory_job_done', ok)
+                    if( .not. ok ) exit
+                    rss_in(j)  = done%get_rss_start()
+                    rss_out(j) = done%get_rss_end()
+                enddo
+                l_done = ok
+            endif
+            call pool%kill
+        end subroutine one_lane_jobs
+
+        ! the part's command (its paths moved to the run's copy) and the seed of its script
+        subroutine read_part_script( p )
+            integer, intent(in) :: p
+            character(len=16384) :: buf
+            integer              :: funit, ios, k1, k2
+            open(newunit=funit, file=dir%to_char()//'/distr_simple_script_'//int2str(p), status='old', action='read',&
+                &iostat=ios)
+            if( ios /= 0 ) THROW_HARD('no part script '//int2str(p)//' in the frozen pass')
+            do
+                read(funit,'(a)', iostat=ios) buf
+                if( ios /= 0 ) exit
+                if( index(buf, 'export SIMPLE_SEED=') == 1 ) read(buf(20:), *) seed
+                if( index(buf, 'cd ') == 1 ) orig = trim(buf(4:))
+                k1 = index(buf, 'simple_private_exec ')
+                k2 = index(buf, ' >> ')
+                if( k1 > 0 .and. k2 > k1 .and. index(buf, 'prg=') > 0 ) cmds(p) = buf(k1+20:k2-1)
+            enddo
+            close(funit)
+            if( .not. cmds(p)%is_allocated() ) THROW_HARD('no command in part script '//int2str(p))
+        end subroutine read_part_script
+
+        function command( p ) result( cmd )
+            integer, intent(in) :: p
+            character(len=:), allocatable :: cmd
+            type(string) :: c
+            c = cmds(p)
+            call c%substr_replace(orig%to_char()//'/', work%to_char()//'/')
+            cmd = c%to_char()
+        end function command
+
+        ! a fresh copy of the frozen pass in root/<tag>, entered, without any part's products
+        subroutine new_copy( tag )
+            character(len=*), intent(in) :: tag
+            type(string), allocatable :: files(:)
+            integer :: i, status
+            work = filepath(root, tag)
+            if( dir_exists(work) ) call simple_rmdir(work)
+            call simple_mkdir(work)
+            call simple_list_files(dir%to_char()//'/*', files)
+            do i = 1, size(files)
+                call simple_copy_file(files(i), filepath(work, basename(files(i))))
+            enddo
+            call simple_chdir(work, status)
+            if( status /= 0 ) THROW_HARD('could not enter '//work%to_char())
+            CWD_GLOB = work%to_char()
+            do i = 1, 6
+                call del_part_products(i)
+            enddo
+        end subroutine new_copy
+
+        subroutine part_products( p, files )
+            integer,                   intent(in)    :: p
+            type(string), allocatable, intent(inout) :: files(:)
+            type(string), allocatable :: a(:), b(:), c(:), d(:)
+            call simple_list_files('algndoc_'//int2str(p)//'.simple', a)
+            call simple_list_files('prob_readout_part'//int2str(p)//'.txt', b)
+            call simple_list_files('rec_raw_state*_part'//int2str(p)//'.bin', c)
+            call simple_list_files('sigma2_state.g*.part'//int2str(p)//'.records', d)
+            files = [a, b, c, d]
+        end subroutine part_products
+
+        subroutine del_part_products( p )
+            integer, intent(in) :: p
+            type(string), allocatable :: files(:)
+            integer :: i
+            call part_products(p, files)
+            do i = 1, size(files)
+                call del_file(files(i))
+            enddo
+        end subroutine del_part_products
+
+        ! the part's products copied to root/products_<tag>
+        subroutine keep_products( p, tag )
+            integer,          intent(in) :: p
+            character(len=*), intent(in) :: tag
+            type(string), allocatable :: files(:)
+            type(string) :: dest
+            integer      :: i
+            dest = filepath(root, 'products_'//tag)
+            call simple_mkdir(dest)
+            call part_products(p, files)
+            call gate%check('lane_reset_'//tag//'_products', size(files) >= 4)
+            do i = 1, size(files)
+                call simple_copy_file(files(i), filepath(dest, basename(files(i))))
+            enddo
+        end subroutine keep_products
+
+        ! every product kept for tag against the fresh process's of the same part, byte for byte
+        subroutine compare( p, tag )
+            integer,          intent(in) :: p
+            character(len=*), intent(in) :: tag
+            type(string), allocatable :: files(:), fresh(:)
+            type(string) :: dest, ref, name
+            integer      :: i
+            logical      :: same
+            dest = filepath(root, 'products_'//tag)
+            ref  = filepath(root, 'products_fresh'//int2str(p))
+            call simple_list_files(dest%to_char()//'/*', files)
+            call simple_list_files(ref%to_char()//'/*', fresh)
+            same = size(files) == size(fresh) .and. size(files) > 0
+            do i = 1, size(files)
+                if( .not. same ) exit
+                same = files_identical(files(i), filepath(ref, basename(files(i))))
+                if( .not. same )then
+                    name = basename(files(i))
+                    write(logfhandle,'(a)') '>>> LANE RESET: '//tag//' differs in '//name%to_char()//&
+                        &' from the fresh part '//int2str(p)
+                endif
+            enddo
+            write(logfhandle,'(a,i0,a,l1)') '>>> LANE RESET: '//tag//' part ', p, ', '//int2str(size(files))//&
+                &' products identical to a fresh process: ', same
+            call gate%check('lane_reset_'//tag//'_identical', same)
+        end subroutine compare
+
+        function int2str_i8( v ) result( str )
+            integer(int64), intent(in) :: v
+            character(len=:), allocatable :: str
+            character(len=24) :: buf
+            write(buf,'(i0)') v
+            str = trim(buf)
+        end function int2str_i8
+
+    end subroutine run_labels_lane_reset
 
     !> The labels of every iteration of the labels route against the truth (the drawn start, then
     !! refine3D's states_iter<NNN>.txt): accuracy under the best matching, adjusted Rand index, the

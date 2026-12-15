@@ -1,5 +1,8 @@
 # The host's shift search in the dense table: where a search's time goes on x86, and what can be had without changing a result
 
+Closed, 2026-12-15 (measured out): the run measured the split and kept no change, so the note is in `rejected/`.
+The measurements stand as the record of where a host shift search's time goes on x86.
+
 Status, 2026-12-11: planned; decisions 1 to 7 ruled by Hans as proposed the same day. Base: `287e7e096`. Run
 `shsrch_host` done the same day: the split measured, nothing kept (Phase 1 struck, no change of Phase 2 passed);
 [report](polar_shift_search_host_cost_report.md).
@@ -163,8 +166,8 @@ read by phase. Each is judged against the build at its own start, so the order d
 | `src/main/pftc/simple_polarft_geom.f90` | the shift matrix | 2 |
 | `src/main/pftc/simple_polarft_calc.f90` | interfaces of the two files above | 2 |
 | `src/main/pftc/simple_polarft_core.f90` | the kernel's per-thread work, sized at set-up, if needed | 2 |
-| `doc/implementation_notes/planned/polar_shift_search_host_cost.md` | Progress | 0, 1, 2, 3 |
-| `doc/implementation_notes/planned/polar_shift_search_host_cost_report.md` | the report, new | 3 |
+| `doc/implementation_notes/rejected/polar_shift_search_host_cost.md` | Progress | 0, 1, 2, 3 |
+| `doc/implementation_notes/rejected/polar_shift_search_host_cost_report.md` | the report, new | 3 |
 | `doc/implementation_notes/README.md` | the row | 3 |
 
 ## Progress
@@ -543,7 +546,7 @@ the final tree. The report is written beside this plan, which stays in `planned/
   the maintainer wants one.
 
 Files changed: this plan (status line, this entry); `doc/implementation_notes/README.md` (the row);
-`doc/implementation_notes/planned/polar_shift_search_host_cost_report.md` (new).
+`doc/implementation_notes/rejected/polar_shift_search_host_cost_report.md` (new).
 
 Exit:
 - The report is written, with `git status --porcelain` and `git diff --stat` in it.

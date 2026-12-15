@@ -4,14 +4,22 @@
 ! cmdline, a multi-job script), the job-status round trip, the computing-unit bookkeeping and
 ! the streaming stack (size, particle range, done/fail stacks, clear), and the batch parts that
 ! failed (a non-zero or lost exit status). The platform suite also submits real local jobs.
+! The script regressions pin the part scripts of the local queue and of the persistent workers' dispatch
+! byte for byte, and run real local parts through a stand-in executable: ranges, records, statuses,
+! sentinels and computing units, and a part that fails before its sentinel. A resident lane's command equals
+! the part script's, its thread count applied only when the lane's team differs from the described one.
 ! Scripts are written in the suite's directory and deleted.
 module simple_qsys_ctrl_tester
 use simple_core_module_api
-use simple_qsys_local,      only: qsys_local
-use simple_qsys_ctrl,       only: qsys_ctrl
-use simple_qsys_job_record, only: cancel_queued_job, cancel_unfinished_jobs, job_left_unfinished, fresh_job_dir,&
+use simple_qsys_local,               only: qsys_local
+use simple_qsys_persistent_worker,   only: qsys_persistent_worker
+use simple_persistent_worker_server, only: persistent_worker
+use simple_qsys_ctrl,                only: qsys_ctrl
+use simple_qsys_job_record,          only: cancel_queued_job, cancel_unfinished_jobs, job_left_unfinished, fresh_job_dir,&
     &query_job, check_job_lost, JOB_ALIVE, JOB_GONE, JOB_UNKNOWN, JOB_LOST_EXIT_CODE
-use simple_cmdline,         only: cmdline
+use simple_cmdline,                  only: cmdline
+use simple_rnd,                      only: has_global_seed, rnd_run_seed
+use unix,                            only: c_int, c_usleep
 use simple_test_utils
 implicit none
 private
@@ -36,7 +44,357 @@ contains
         call test_cancel_unfinished_jobs()
         call test_job_liveness()
         call test_failed_parts()
+        call test_part_script_bytes()
+        call test_assignment_line_threads()
+        call test_local_parts_run()
+        call test_local_part_fails_before_sentinel()
     end subroutine run_all_qsys_ctrl_tests
+
+    !> the second part's script of the local queue and of the persistent workers' dispatch, line for line;
+    !! only the local one is made executable (a worker runs its script through bash)
+    !> a lane of the described team runs the description's command byte for byte; another team, or a route, is applied
+    subroutine test_assignment_line_threads()
+        integer,          allocatable, target :: parts(:,:)
+        type(qsys_local), target              :: local_obj
+        type(qsys_ctrl) :: ctrl
+        type(chash)     :: job_descr
+        type(string)    :: described, same, other, routed
+        write(*,'(A)') 'test_assignment_line_threads'
+        parts = split_nobjs_even(NPTCLS, NPARTS)
+        call job_descr%new(10)
+        call job_descr%set('prg',  'refine3D')
+        call job_descr%set('nthr', '4.0000000000000000')
+        call local_obj%new()
+        call ctrl%new(string('/opt/simple/bin/simple_private_exec'), local_obj, parts, [1, NPARTS], NCUNITS, .false.)
+        described = ctrl%assignment_line(job_descr, 2, 0, '', string('algndoc_'))
+        same      = ctrl%assignment_line(job_descr, 2, 4, '', string('algndoc_'))
+        other     = ctrl%assignment_line(job_descr, 2, 6, '', string('algndoc_'))
+        routed    = ctrl%assignment_line(job_descr, 2, 0, 'yes', string('algndoc_'))
+        call assert_true(described%has_substr(string('nthr=4.0000000000000000')), 'the described team as written')
+        call assert_true(described%has_substr(string('fromp=26')) .and. described%has_substr(string('part=2')),&
+            &'the part''s range and number')
+        call assert_true(same == described, 'a lane of the described team: the same bytes')
+        call assert_true(other%has_substr(string('nthr=6')), 'a lane of another team: its thread count')
+        call assert_false(other%has_substr(string('nthr=4')), 'and not the described one')
+        call assert_true(routed%has_substr(string('mlx=yes')), 'a lane''s route is applied')
+        call ctrl%kill
+        call local_obj%kill
+        call job_descr%kill
+    end subroutine test_assignment_line_threads
+
+    subroutine test_part_script_bytes()
+        character(len=*), parameter           :: EXEC = '/opt/simple/bin/simple_private_exec'
+        integer,          allocatable, target :: parts(:,:)
+        character(len=:), allocatable         :: cwd_glob_saved
+        character(len=64) :: seed_line
+        type(string),                 allocatable :: expected(:)
+        type(qsys_local),             target      :: local_obj
+        type(qsys_persistent_worker), target      :: worker_obj
+        type(qsys_ctrl) :: ctrl
+        type(chash)     :: job_descr, q_descr
+        type(string)    :: cwd_saved, root
+        integer         :: nfail0, exitstat, ip
+        write(*,'(A)') 'test_part_script_bytes'
+        nfail0 = tests_failed
+        call enter_fixture('qsys_part_script_bytes', cwd_saved, root)
+        cwd_glob_saved = trim(CWD_GLOB)
+        CWD_GLOB = root%to_char()
+        seed_line = ''
+        if( has_global_seed() ) write(seed_line,'(a,i0)') 'export SIMPLE_SEED=', rnd_run_seed()
+        parts = split_nobjs_even(NPTCLS, NPARTS)
+        call job_descr%new(10)
+        call job_descr%set('prg',      'refine3D')
+        call job_descr%set('projfile', 'p.simple')
+        call job_descr%set('nthr',     '1')
+        call q_descr%new(10)
+        ! the local queue
+        call local_obj%new()
+        call ctrl%new(string(EXEC), local_obj, parts, [1, NPARTS], NCUNITS, .false.)
+        call q_descr%set('qsys_name', 'local')
+        call ctrl%prep_part_jobs(job_descr, string(METADATA_EXT), q_descr, outfile_body=string('algndoc_'))
+        expected = part_script_lines('', trim(seed_line))
+        call assert_true(file_lines_equal('distr_simple_script_2', expected), 'the local part script, line for line')
+        call exec_cmdline('test -x distr_simple_script_2', exitstat=exitstat, suppress_errors=.true.)
+        call assert_int(0, exitstat, 'the local part script is executable')
+        call ctrl%kill
+        call local_obj%kill
+        ! the persistent workers' dispatch, on fresh files (a rewritten file keeps its mode)
+        do ip = 1, NPARTS
+            call del_file('distr_simple_script_'//int2str(ip))
+        end do
+        call worker_obj%new()
+        call ctrl%new(string(EXEC), worker_obj, parts, [1, NPARTS], NCUNITS, .false.)
+        call q_descr%set('qsys_name', 'local_worker')
+        call ctrl%prep_part_jobs(job_descr, string(METADATA_EXT), q_descr, outfile_body=string('algndoc_'))
+        expected = part_script_lines('#WRITTEN FOR EXECUTION BY SIMPLE_WORKER', trim(seed_line))
+        call assert_true(file_lines_equal('distr_simple_script_2', expected), 'the worker part script, line for line')
+        call exec_cmdline('test -x distr_simple_script_2', exitstat=exitstat, suppress_errors=.true.)
+        call assert_true(exitstat /= 0, 'the worker part script is not made executable')
+        call ctrl%kill
+        call worker_obj%kill
+        CWD_GLOB = cwd_glob_saved
+        call job_descr%kill
+        call q_descr%kill
+        call leave_fixture(cwd_saved, root, nfail0)
+
+    contains
+
+        !> the expected lines of part 2 of four (particles 26-50) after the optional dispatch header; the local
+        !! queue's script (no header) takes a lane's CPU range as its argument and runs the part under it
+        function part_script_lines( header, seed ) result( lines )
+            character(len=*), intent(in) :: header, seed
+            type(string),     allocatable :: lines(:)
+            character(len=*), parameter   :: REC = 'EXIT_CODE_JOB_2.job'
+            character(len=:), allocatable :: pin
+            integer :: n
+            allocate(lines(13))
+            n = 1
+            lines(n) = '#!/bin/bash'
+            if( len(header) > 0 )then
+                n = n + 1
+                lines(n) = header
+            endif
+            if( len(seed) > 0 )then
+                n = n + 1
+                lines(n) = seed
+            endif
+            lines(n+1) = 'cd '//trim(CWD_GLOB)
+            lines(n+2) = ''
+            lines(n+3) = '{ echo $$; hostname; if [ -n "${SLURM_JOB_ID:-}" ]; then echo "slurm ${SLURM_JOB_ID}";'//&
+                &' elif [ -n "${LSB_JOBID:-}" ]; then echo "lsf ${LSB_JOBID}"; elif [ -n "${PBS_JOBID:-}" ];'//&
+                &' then echo "pbs ${PBS_JOBID}"; else echo "none 0"; fi; } > '//REC//'.tmp && mv '//REC//'.tmp '//REC
+            lines(n+4) = ''
+            pin        = ''
+            if( len(header) == 0 )then
+                lines(n+5) = 'pin=()'
+                lines(n+6) = 'if [[ -n ${1:-} ]] && command -v taskset >/dev/null; then pin=(taskset -c "$1"); fi'
+                pin        = '"${pin[@]}" '
+                n          = n + 2
+            endif
+            lines(n+5) = pin//EXEC//' prg=refine3D projfile=p.simple nthr=1 fromp=26 top=50 part=2 nparts=4'//&
+                &' outfile=algndoc_2'//METADATA_EXT//' >> SIMPLE_SUBPROC_OUTPUT 2>&1'
+            lines(n+6) = 'echo $? > EXIT_CODE_JOB_2'
+            lines(n+7) = ''
+            lines(n+8) = 'exit'
+            lines = lines(1:n+8)
+        end function part_script_lines
+
+    end subroutine test_part_script_bytes
+
+    !> four local parts on two computing units through a stand-in executable that records its command and
+    !! times and declares its part finished: every part runs once with its range, records itself, exits 0 and
+    !! leaves its sentinel, at most two run at once, and no persistent worker server is started
+    subroutine test_local_parts_run()
+        integer,          allocatable, target :: parts(:,:)
+        character(len=:), allocatable         :: cwd_glob_saved, txt
+        logical,          allocatable         :: done(:), submitted(:)
+        integer,          allocatable         :: failed(:)
+        type(qsys_local), target              :: qsys_obj
+        type(qsys_ctrl) :: ctrl
+        type(string)    :: cwd_saved, root
+        integer         :: nfail0, ip, code, it
+        integer(c_int)  :: rc
+        logical         :: err, l_ranges, l_records
+        write(*,'(A)') 'test_local_parts_run'
+        nfail0 = tests_failed
+        call enter_fixture('qsys_local_parts_run', cwd_saved, root)
+        cwd_glob_saved = trim(CWD_GLOB)
+        CWD_GLOB = root%to_char()
+        call run_stand_in_parts(qsys_obj, parts, ctrl, root, done, submitted, failed)
+        call assert_true(all(done), 'every part is seen finished before the deadline')
+        call assert_int(0, size(failed), 'no part failed')
+        ! a script writes its exit status after the program that left the sentinel has ended
+        do it = 1, 50
+            if( all([(file_exists('EXIT_CODE_JOB_'//int2str(ip)), ip = 1, NPARTS)]) ) exit
+            rc = c_usleep(100000_c_int)
+        end do
+        l_ranges  = .true.
+        l_records = .true.
+        do ip = 1, NPARTS
+            txt = file_text('args_part'//int2str(ip)//'.txt')
+            l_ranges = l_ranges .and. index(txt, 'prg=refine3D') > 0 .and. index(txt, ' fromp='//int2str(parts(ip,1))) > 0
+            l_ranges = l_ranges .and. index(txt, ' top='//int2str(parts(ip,2))) > 0 .and. index(txt, ' part='//int2str(ip)) > 0
+            l_ranges = l_ranges .and. index(txt, ' nparts='//int2str(NPARTS)) > 0
+            call read_exit_code(string('EXIT_CODE_JOB_'//int2str(ip)), code, err)
+            l_records = l_records .and. (.not. err) .and. code == 0
+            l_records = l_records .and. file_exists('EXIT_CODE_JOB_'//int2str(ip)//JOB_INFO_EXT)
+            l_records = l_records .and. file_exists(JOB_FINISHED_FBODY//int2str(ip))
+        end do
+        call assert_true(l_ranges, 'each part ran the job description with its own particle range')
+        call assert_true(l_records, 'each part recorded itself, wrote exit status 0 and left its sentinel')
+        call assert_int(NPARTS, count_lines('part_times.txt', 'start '), 'each part started once')
+        call assert_true(max_concurrency('part_times.txt') <= NCUNITS, 'no more parts ran at once than computing units')
+        call assert_true(max_concurrency('part_times.txt') == NCUNITS, 'and the units were used together')
+        call assert_false(associated(persistent_worker%server), 'no persistent worker server was started')
+        CWD_GLOB = cwd_glob_saved
+        call ctrl%kill
+        call qsys_obj%kill
+        call leave_fixture(cwd_saved, root, nfail0)
+    end subroutine test_local_parts_run
+
+    !> the third part's stand-in exits 3 before its sentinel: the master sees that part fail with its non-zero
+    !! status and no sentinel, and the parts already running end normally
+    subroutine test_local_part_fails_before_sentinel()
+        integer,          allocatable, target :: parts(:,:)
+        character(len=:), allocatable         :: cwd_glob_saved
+        logical,          allocatable         :: done(:), submitted(:)
+        integer,          allocatable         :: failed(:)
+        type(qsys_local), target              :: qsys_obj
+        type(qsys_ctrl) :: ctrl
+        type(string)    :: cwd_saved, root
+        integer         :: nfail0, code, it
+        integer(c_int)  :: rc
+        logical         :: err
+        write(*,'(A)') 'test_local_part_fails_before_sentinel'
+        nfail0 = tests_failed
+        call enter_fixture('qsys_local_part_fails', cwd_saved, root)
+        cwd_glob_saved = trim(CWD_GLOB)
+        CWD_GLOB = root%to_char()
+        call write_lines('fail_part.txt', '3')
+        call run_stand_in_parts(qsys_obj, parts, ctrl, root, done, submitted, failed)
+        call assert_int(1, size(failed), 'one part has failed')
+        if( size(failed) == 1 ) call assert_int(3, failed(1), 'the third')
+        call read_exit_code(string('EXIT_CODE_JOB_3'), code, err)
+        call assert_true((.not. err) .and. code == 3, 'its exit status is the stand-in''s')
+        call assert_false(file_exists(JOB_FINISHED_FBODY//'3'), 'it left no sentinel')
+        call assert_false(done(3), 'and is not done')
+        ! the parts still running end before the fixture goes
+        do it = 1, 100
+            call ctrl%get_jobs_status(done, submitted)
+            failed = ctrl%failed_parts()
+            if( count(submitted .and. .not. done) == 1 ) exit
+            rc = c_usleep(100000_c_int)
+        end do
+        call assert_int(1, count(submitted .and. .not. done), 'every other submitted part finished')
+        CWD_GLOB = cwd_glob_saved
+        call ctrl%kill
+        call qsys_obj%kill
+        call leave_fixture(cwd_saved, root, nfail0)
+    end subroutine test_local_part_fails_before_sentinel
+
+    !> NPARTS local parts of a refine3D job description run by a stand-in executable written in root, through
+    !! the blocking scheduler's steps (queue update, failure check, submission, pause) until every part is
+    !! done, one has failed, or 30 s have passed; a part named in fail_part.txt exits 3 before its sentinel
+    subroutine run_stand_in_parts( qsys_obj, parts, ctrl, root, done, submitted, failed )
+        type(qsys_local),     intent(out), target :: qsys_obj
+        integer, allocatable, intent(out), target :: parts(:,:)
+        type(qsys_ctrl),      intent(out)         :: ctrl
+        type(string),         intent(in)          :: root
+        logical, allocatable, intent(inout)       :: done(:), submitted(:)
+        integer, allocatable, intent(inout)       :: failed(:)
+        integer, parameter :: DEADLINE_POLLS = 300
+        type(chash)    :: job_descr, q_descr
+        type(string)   :: stand_in
+        integer        :: funit, it, ios
+        integer(c_int) :: rc
+        stand_in = root//'/stand_in_part.sh'
+        open(newunit=funit, file=stand_in%to_char(), status='replace', action='write', iostat=ios)
+        write(funit,'(a)') '#!/bin/bash'
+        write(funit,'(a)') 'part=""; for a in "$@"; do case "$a" in part=*) part="${a#part=}";; esac; done'
+        write(funit,'(a)') 'echo "start $part $(date +%s.%N)" >> part_times.txt'
+        write(funit,'(a)') 'echo "$*" > "args_part$part.txt"'
+        write(funit,'(a)') 'sleep 0.3'
+        write(funit,'(a)') 'if [ -f fail_part.txt ] && [ "$(cat fail_part.txt)" = "$part" ]; then '//&
+            &'echo "end $part $(date +%s.%N)" >> part_times.txt; exit 3; fi'
+        write(funit,'(a)') 'touch "'//JOB_FINISHED_FBODY//'$part"'
+        write(funit,'(a)') 'echo "end $part $(date +%s.%N)" >> part_times.txt'
+        close(funit)
+        ios = simple_chmod(stand_in, '+x')
+        call qsys_obj%new()
+        parts = split_nobjs_even(NPTCLS, NPARTS)
+        call ctrl%new(stand_in, qsys_obj, parts, [1, NPARTS], NCUNITS, .false.)
+        call job_descr%new(10)
+        call job_descr%set('prg',  'refine3D')
+        call job_descr%set('nthr', '1')
+        call q_descr%new(10)
+        call q_descr%set('qsys_name', 'local')
+        call ctrl%prep_part_jobs(job_descr, string(METADATA_EXT), q_descr)
+        allocate(failed(0))
+        do it = 1, DEADLINE_POLLS
+            failed = ctrl%failed_parts()
+            call ctrl%get_jobs_status(done, submitted)
+            if( all(done) .or. size(failed) > 0 ) exit
+            call ctrl%submit_scripts
+            rc = c_usleep(100000_c_int)
+        end do
+        call job_descr%kill
+        call q_descr%kill
+    end subroutine run_stand_in_parts
+
+    !> the largest number of parts running at one start, from the start and end lines of fname
+    integer function max_concurrency( fname ) result( nmax )
+        character(len=*), intent(in) :: fname
+        real(dp)         :: tstart(NPARTS), tend(NPARTS), t
+        integer          :: funit, ios, ip, iq, n
+        character(len=8) :: what
+        tstart = huge(1._dp)
+        tend   = huge(1._dp)
+        nmax   = 0
+        open(newunit=funit, file=fname, status='old', action='read', iostat=ios)
+        if( ios /= 0 ) return
+        do
+            read(funit, *, iostat=ios) what, ip, t
+            if( ios /= 0 ) exit
+            if( ip < 1 .or. ip > NPARTS ) cycle
+            if( what == 'start' ) tstart(ip) = t
+            if( what == 'end'   ) tend(ip)   = t
+        end do
+        close(funit)
+        do ip = 1, NPARTS
+            if( tstart(ip) == huge(1._dp) ) cycle
+            n = 0
+            do iq = 1, NPARTS
+                if( tstart(iq) <= tstart(ip) .and. tend(iq) > tstart(ip) ) n = n + 1
+            end do
+            nmax = max(nmax, n)
+        end do
+    end function max_concurrency
+
+    !> the lines of fname that begin with prefix
+    integer function count_lines( fname, prefix ) result( n )
+        character(len=*), intent(in) :: fname, prefix
+        character(len=512) :: line
+        integer            :: funit, ios
+        n = 0
+        open(newunit=funit, file=fname, status='old', action='read', iostat=ios)
+        if( ios /= 0 ) return
+        do
+            read(funit, '(a)', iostat=ios) line
+            if( ios /= 0 ) exit
+            if( index(line, prefix) == 1 ) n = n + 1
+        end do
+        close(funit)
+    end function count_lines
+
+    !> whether the file holds exactly the expected lines; the first difference is printed
+    logical function file_lines_equal( fname, expected ) result( same )
+        character(len=*), intent(in) :: fname
+        type(string),     intent(in) :: expected(:)
+        character(len=4096) :: line
+        integer             :: funit, ios, i
+        same = .false.
+        open(newunit=funit, file=fname, status='old', action='read', iostat=ios)
+        if( ios /= 0 ) return
+        do i = 1, size(expected)
+            read(funit, '(a)', iostat=ios) line
+            if( ios /= 0 )then
+                write(*,'(a,i0)') 'the script ends before line ', i
+                close(funit)
+                return
+            endif
+            if( trim(line) /= expected(i)%to_char() )then
+                write(*,'(a,i0,a)') 'line ', i, ' differs:'
+                write(*,'(a)') '  found    '//trim(line)
+                write(*,'(a)') '  expected '//expected(i)%to_char()
+                close(funit)
+                return
+            endif
+        end do
+        read(funit, '(a)', iostat=ios) line
+        close(funit)
+        same = ios /= 0
+        if( .not. same ) write(*,'(a)') 'the script has more lines than expected'
+    end function file_lines_equal
 
     !> a partition script records itself and writes its exit status; a submitted part without its
     !! finished sentinel fails on a non-zero or lost status, not on a zero one or none

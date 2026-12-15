@@ -2,7 +2,7 @@
 
 Status, 2026-12-13: planned, not ruled. Base: `master` at launch, recorded in Phase 0. The base is not pinned
 (maintainer's rule of 2026-12-08), so each comparison runs its control and its arms in one block on builds from
-one export. Depends on: [refine3D_states_cont_view_validation.md](refine3D_states_cont_view_validation.md)
+one export. Depends on: [refine3D_states_cont_view_validation.md](../completed/refine3D_states_cont_view_validation.md)
 (validated: yes, report beside it).
 
 ## 1. Why

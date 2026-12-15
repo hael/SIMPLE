@@ -334,6 +334,7 @@ contains
     !! process in shared memory)
     integer(int64) function ptcl_buffer_budget( params, build, alloc ) result( budget )
         use simple_allocation_record, only: allocation_record
+        use simple_qsys_funs,         only: qsys_local_base
         class(parameters),                  intent(in) :: params
         class(builder),                     intent(in) :: build
         class(allocation_record), optional, intent(in) :: alloc
@@ -348,7 +349,7 @@ contains
         if( build%spproj%compenv%get_noris() > 0 )then
             if( build%spproj%compenv%isthere(1, 'qsys_name') .and. build%spproj%compenv%isthere(1, 'job_memory_per_task') )then
                 qsys = build%spproj%compenv%get_str(1, 'qsys_name')
-                if( .not. (qsys .eq. 'local' .or. qsys .eq. 'coarray') )then
+                if( .not. (qsys_local_base(qsys%to_char()) .or. qsys .eq. 'coarray') )then
                     budget = int(build%spproj%compenv%get_int(1, 'job_memory_per_task'),int64) * 1024_int64**2 / 2_int64
                     return
                 endif

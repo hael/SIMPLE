@@ -1691,9 +1691,20 @@ contains
         endif
         ! set mkdir to no (to avoid nested directory structure in scheduled parts)
         call cline%set('mkdir', 'no')
-        ! distributed environment: partitions balance the particles with state > 0
-        call self%qenv%new(params, params%nparts, l_active=build%spproj_field%included())
-        if( allocated(self%plan) ) call self%qenv%qscripts%set_lanes(self%lanes)
+        ! distributed environment: partitions balance the particles with state > 0; a queue the command line names
+        ! decides over the project's saved one, and local_resident, named or saved, runs the parts on resident lanes
+        if( cline%defined('qsys_name') )then
+            call self%qenv%new(params, params%nparts, l_active=build%spproj_field%included(),&
+                &qsys_request=string(trim(params%qsys_name)))
+        else
+            call self%qenv%new(params, params%nparts, l_active=build%spproj_field%included())
+        endif
+        if( allocated(self%plan) )then
+            ! a resident lane takes no allocation record yet: a planned part would run without its lane's route,
+            ! threads and budgets
+            if( self%qenv%runs_resident() ) THROW_HARD('nparts=0 plans a layout for part scripts; resident lanes (qsys_name=local_resident) do not take one yet')
+            call self%qenv%qscripts%set_lanes(self%lanes)
+        endif
         ! prepare prototype command lines
         self%cline_rec3D = cline
         self%cline_commit_sigma2   = cline
@@ -1839,6 +1850,8 @@ contains
         ! Keep consistent iteration counters
         if( .not.cline%defined('extr_iter') ) params%extr_iter = params%startit
         call start_trail_store(self, params)
+        ! resident lanes, when selected, after the startup's nested steps, which keep their scripts
+        call self%qenv%start_resident_pool(min(params%ncunits, params%nparts), params%nthr)
         call prev_refine_path%kill
         call fname_vol%kill
         call vol%kill
@@ -2304,6 +2317,8 @@ contains
         type(parameters),               intent(in)    :: params
         type(qsys_lanes), pointer :: lanes_none
         call qsys_cleanup(params)
+        ! stops and reaps the resident lanes
+        call self%qenv%kill
         call self%job_descr%kill
         self%l_master_tbox = .false.
         call self%startup%kill

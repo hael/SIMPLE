@@ -6,7 +6,7 @@ base"): written against SIMPLE `a1dcb9748` and mlx-fortran `f0c2ac2`; Phase 0 re
 and records the commits it builds. Depends on: the dense tile pipeline
 ([MLX policy](../../policies/mlx_backend_policy.md); validated: M5 real data yes, CUDA real data no). Queue: the run
 `mixed_m5` holds the M5 and must have ended; the code phases of the [mixed-lanes](mixed_cpu_gpu_parts.md) and
-[resident-lanes](qsys_resident_lanes.md) plans edit `qsys` and `resources`, not the files of this plan's table.
+[resident-lanes](../completed/qsys_resident_lanes.md) plans edit `qsys` and `resources`, not the files of this plan's table.
 
 Terms. A *lane* is a worker process slot with its threads; a *part* the rows one lane matches in an iteration. The
 dense table's *fill* scores every particle against every reference (the *rows*), keeps each particle's *pool* of

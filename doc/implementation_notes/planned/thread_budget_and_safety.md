@@ -187,7 +187,7 @@ and the tests. One unattended run.
 ### B. One thread budget (needs rulings)
 
 *Moved, 2026-12-14, for `refine3D` and `solve3D` with `nparts=0`:* the [resources
-subsystem](resources_subsystem.md) owns the threads of every process and phase of a planned run there (the
+subsystem](../completed/resources_subsystem.md) owns the threads of every process and phase of a planned run there (the
 master's team while parts run, every core of the allowance in master-only phases, a lane's team per part, all
 under the whole-run cap `ncpus`; see `doc/policies/resources_policy.md`). For the legacy path of those programs
 and for every other program this section stays as proposed below.

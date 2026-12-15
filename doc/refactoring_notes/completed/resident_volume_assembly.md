@@ -1,7 +1,7 @@
 # Volume assembly that keeps its state in the master
 
 Status, 2026-12-12: run `rec_resident` done on the dell, Phases 0 to 6 (Phase 5 measured and removed); the changes
-await the maintainer's review, and the report is [resident_volume_assembly_report.md](resident_volume_assembly_report.md).
+are on master (`71f370fd3`, 2026-12-13), and the report is [resident_volume_assembly_report.md](resident_volume_assembly_report.md).
 Decisions 1 to 8 ruled as proposed; decision 3's keep rule and section 6's range replaced by ruling R10.
 Base: `2a8a3a9ba`. Supersedes: none. Depends on: the PCG master `rec3D_master_exec` and the trailing chain of
 `simple_rec3D_exec.f90` as they are at the base (validated: yes, in production). Run: arun `rec_resident` on the dell.
@@ -200,7 +200,7 @@ Defaults taken without a question:
   master's read and accumulation, the solve) and the plane bytes in Progress whether kept or removed.
 - Phase 6, close. bgal three times and streptavidin once on the final tree; `test=solve3D_addon`;
   `multistate_workflows suite=states` once; fast gate on Release and Debug; the policy lines; the report
-  `doc/refactoring_notes/planned/resident_volume_assembly_report.md` (how-to section 8) with seconds per stage and
+  `doc/refactoring_notes/completed/resident_volume_assembly_report.md` (how-to section 8) with seconds per stage and
   per assembly phase base against final, the load, decision 4's counts, Phase 5's cost or gain for the GPU's single
   owner, and a commit message.
 
@@ -262,8 +262,8 @@ Defaults taken without a question:
 | `doc/policies/importance_sampling_fractional_update_policy.md` | the chain's lifetime | 6 |
 | `doc/policies/3D/reconstruct3D_policy.md` | the master's state and the hand-off | 6 |
 | `doc/policies/layering_and_project_ownership_policy.md` | the hand-off, if needed | 6 |
-| `doc/refactoring_notes/planned/resident_volume_assembly.md` | Progress, status | each |
-| `doc/refactoring_notes/planned/resident_volume_assembly_report.md` | the report | 6 |
+| `doc/refactoring_notes/completed/resident_volume_assembly.md` | Progress, status | each |
+| `doc/refactoring_notes/completed/resident_volume_assembly_report.md` | the report | 6 |
 | `doc/refactoring_notes/README.md` | the row | 6 |
 
 ## Progress
@@ -884,7 +884,7 @@ judged install).
 chain-artifact paragraph; one sentence that the plane hand-off was measured and not adopted),
 `doc/policies/importance_sampling_fractional_update_policy.md` section 7 (where the chain lives during a run, when it
 is written, what a crash leaves), `doc/refactoring_notes/README.md` (this plan's row), the report
-`doc/refactoring_notes/planned/resident_volume_assembly_report.md` (new) and this plan (the status line, this entry).
+`doc/refactoring_notes/completed/resident_volume_assembly_report.md` (new) and this plan (the status line, this entry).
 The layering policy is unchanged: its row asks for a line about the hand-off if needed, and the hand-off is the
 base's.
 

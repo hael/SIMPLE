@@ -1,7 +1,7 @@
 # The planned layout (`nparts=0`): checks on the M2 and a Blackwell
 
 Written on 2026-12-14 for sessions on the M2 and on one Blackwell. The tree holds the resources subsystem
-([policy](../../policies/resources_policy.md), [report](resources_subsystem_report.md), section 9) with its layout
+([policy](../../policies/resources_policy.md), [report](../completed/resources_subsystem_report.md), section 9) with its layout
 rule: as many lanes as the charged memory holds, at most one per five cores, the cores split evenly, no cores kept
 for the master, GPU lanes first and the other lanes on the CPU, one part per lane.
 
