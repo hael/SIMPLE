@@ -3,6 +3,9 @@
 ! and removed at the end of each test.
 module simple_test_tools_tester
 use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
+use, intrinsic :: iso_fortran_env, only: int64, real32
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_init_header, sigma2_state_write_store, &
+    &SIGMA2_STATE_FNAME, SIGMA2_PROV_PSPEC
 use simple_string,                 only: string
 use simple_syslib,                 only: simple_mkdir, simple_rmdir, del_file
 use simple_test_utils,             only: assert_true, assert_false, assert_int, assert_real
@@ -27,6 +30,7 @@ contains
         call test_manifest_rules()
         call test_masked_bytes()
         call test_run_dir_identity()
+        call test_sigma2_store_identity()
         call test_registry()
     end subroutine run_all_test_tools_tests
 
@@ -213,6 +217,33 @@ contains
         call del_file(REPORT)
     end subroutine test_run_dir_identity
 
+    !> two stores as the sigma2 owner writes them: the layout digest is excepted, the spectra are not
+    subroutine test_sigma2_store_identity()
+        character(len=*), parameter :: D1     = 'tmp_test_tools_s1', D2 = 'tmp_test_tools_s2'
+        character(len=*), parameter :: REPORT = 'tmp_test_tools_sreport.txt'
+        character(len=*), parameter :: STORE  = 'sub/'//SIGMA2_STATE_FNAME
+        real(real32) :: spectra(3,2)
+        integer      :: nsame, ndiff
+        write(*,'(A)') 'test_sigma2_store_identity'
+        call simple_mkdir(D1)
+        call simple_mkdir(D2)
+        call simple_mkdir(D1//'/sub')
+        call simple_mkdir(D2//'/sub')
+        spectra = 1.0
+        call write_sigma2_store(D1//'/'//STORE, 661_int64, spectra)
+        call write_sigma2_store(D2//'/'//STORE, 662_int64, spectra)
+        call assert_false(same_bytes(D1//'/'//STORE, D2//'/'//STORE), 'two stores differ in their layout digest')
+        call compare_run_dirs(D1, D2, STORE, REPORT, nsame, ndiff)
+        call assert_true(nsame == 1 .and. ndiff == 0, 'which is excepted in a store of the current format')
+        spectra(2,1) = 2.0
+        call write_sigma2_store(D2//'/'//STORE, 662_int64, spectra)
+        call compare_run_dirs(D1, D2, STORE, REPORT, nsame, ndiff)
+        call assert_true(nsame == 0 .and. ndiff == 1, 'a differing spectrum is a difference')
+        call simple_rmdir(D1)
+        call simple_rmdir(D2)
+        call del_file(REPORT)
+    end subroutine test_sigma2_store_identity
+
     !> one row per CTest entry: unique names, a deadline, a reservation, outputs for the one-thread ones
     subroutine test_registry()
         type(test_entry), allocatable :: entries(:)
@@ -243,6 +274,19 @@ contains
         enddo
         close(funit)
     end subroutine write_table
+
+    subroutine write_sigma2_store( fname, layout_digest, spectra )
+        character(len=*), intent(in) :: fname
+        integer(int64),   intent(in) :: layout_digest
+        real(real32),     intent(in) :: spectra(:,:)
+        type(sigma2_state_header) :: header
+        character(len=128)        :: message
+        integer                   :: status
+        call sigma2_state_init_header(header, 1, size(spectra, 1), 100000, 8, 1.5, 1_int64, layout_digest, &
+            &SIGMA2_PROV_PSPEC)
+        call sigma2_state_write_store(fname, header, spectra, status, message)
+        call assert_int(0, status, 'the store is written: '//trim(message))
+    end subroutine write_sigma2_store
 
     subroutine write_bytes( fname, bytes )
         character(len=*), intent(in) :: fname, bytes

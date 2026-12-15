@@ -6,6 +6,7 @@
 ! directory's own prefix removed. A declared pattern that selects no file fails.
 module simple_test_identity
 use, intrinsic :: iso_fortran_env, only: int8, int64
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_read_header, SIGMA2_STATE_FNAME
 use simple_string,                 only: string
 implicit none
 
@@ -14,8 +15,6 @@ private
 #include "simple_local_flags.inc"
 
 character(len=*), parameter :: MANIFEST_FNAME         = 'solve3D_manifest.txt'
-character(len=*), parameter :: SIGMA2_FNAME           = 'sigma2_state.bin'
-character(len=*), parameter :: SIGMA2_MAGIC           = 'SIMPLE_SIGMA2_V2'
 character(len=*), parameter :: RUN_ID_KEY             = 'solve3D_run_id' !< projinfo's copy of the manifest's run_id
 integer,          parameter :: SIGMA2_DIGEST_BYTES(2) = [121, 128]       !< after the 16-byte magic, word 14 of 8 bytes
 
@@ -108,8 +107,8 @@ contains
         n     = len_trim(f1)
         if( bname%to_char() == MANIFEST_FNAME )then
             same_file = same_manifest(f1, f2)
-        else if( bname%to_char() == SIGMA2_FNAME )then
-            if( has_sigma2_magic(f1) )then
+        else if( bname%to_char() == SIGMA2_STATE_FNAME )then
+            if( is_sigma2_store(f1) )then
                 same_file = same_bytes(f1, f2, SIGMA2_DIGEST_BYTES)
             else
                 same_file = same_bytes(f1, f2)
@@ -224,17 +223,15 @@ contains
         end select
     end function manifest_line_kept
 
-    logical function has_sigma2_magic( f )
+    !> a store the sigma2 owner reads; any other file of that name is compared whole
+    logical function is_sigma2_store( f )
         character(len=*), intent(in) :: f
-        character(len=len(SIGMA2_MAGIC)) :: magic
-        integer                          :: u, ios
-        has_sigma2_magic = .false.
-        open(newunit=u, file=f, access='stream', form='unformatted', action='read', status='old', iostat=ios)
-        if( ios /= 0 ) return
-        read(u, iostat=ios) magic
-        close(u)
-        has_sigma2_magic = ios == 0 .and. magic == SIGMA2_MAGIC
-    end function has_sigma2_magic
+        type(sigma2_state_header) :: header
+        character(len=256)        :: message
+        integer                   :: status
+        call sigma2_state_read_header(f, header, status, message)
+        is_sigma2_store = status == 0
+    end function is_sigma2_store
 
     !> every segment of two projects agrees, record by record, with each run directory's prefix
     !! removed from the records
