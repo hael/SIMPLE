@@ -45,11 +45,16 @@ mode, and sampling target:
 | stage | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
 | max iterations | 20 | 20 | 17 | 15 | 12 | 12 | 12 | 25 |
-| `nspace` | 500 | 1000 | 1000 | 1000 | 2500 | 2500 | 5000 | 5000 |
+| `nspace` | 500 | 1000 | 1000 | 1000 | 2500 | 1000 per state* | 1000 per state* | 1000 per state* |
 | search | prob_neigh (shc) | prob_neigh (shc) | prob | prob | prob | prob_neigh (state) | prob_neigh (state) | prob_neigh (state) |
 | shifts | 0 | 0 | on | on | on | on | on | on |
 | ML regularization | no | no | yes | yes | yes | yes | yes | yes |
-| symmetry | start group | start group | start group, then search | target | target | target | target | target |
+| NU filtering | no | no | no | no | yes | yes | yes | yes |
+| half-specific references | no | no | no | no | no | yes | yes | yes |
+| symmetry | start group | start group | start group | start group, then search | target | target | target | target |
+
+\* The bank of continuous refinement (`cont_view=lm`, the default; `nspace` sets
+it). With `cont_view=no`, stages 6 to 8 search 2500, 5000 and 5000 directions.
 
 As each stage finishes, the run log reports its elapsed wall time in seconds.
 The labels `CLASS-AVERAGE STAGE` and `PARTICLE STAGE` distinguish stages that
@@ -59,24 +64,29 @@ particle stage 1 includes all starts and their selection. The final
 all-particle reconstruction runs after the last timed stage.
 The particle-stage breakdown and its total also appear in `BENCH/SOLVE3D_BENCH.txt`.
 
-**Bandwidth.** The ladder is defined on FRC values, not resolutions. From
-the class-average FRC curve `frc(k)` that produced the input, the two end
-criteria are
+**Bandwidth.** The ladder follows the size of the molecule. Its two ends come
+from the mask diameter,
 
 $$
 \begin{aligned}
-\mathrm{crit}_1 &= \max\bigl(\mathrm{FRC}(k\text{ at }\mathrm{lp}_{\mathrm{start}}),0.65\bigr),\\
-\mathrm{crit}_n &= \max\bigl(\mathrm{FRC}(k\text{ at }\mathrm{lp}_{\mathrm{final}}),0.03\bigr),
+\mathrm{lp}_1 &= \mathrm{mskdiam}/8 \quad\text{within } [10, 30]\ \text{A},\\
+\mathrm{lp}_n &= \mathrm{mskdiam}/26.7 \quad\text{within } [4.5, 6]\ \text{A},
 \end{aligned}
 $$
 
-stepped linearly across stages, and each stage's low-pass is the resolution at
-which the FRC first drops below that stage's criterion, never finer than
-`lp_final`. `lp_start` lies in `[10, 20]` A, `lp_final` is the median of the
-three best class-average resolutions clamped to `[4.5, 6]` A. If the FRC is
-unusable the ladder degrades to a linear one in resolution. Stage 1 is never
-finer than 20 A. The stage-1 reference is band-limited by a Gaussian at its
-low-pass (as in 2D) rather than by an FSC filter.
+and the stages step linearly in resolution between them (a 160 A mask gives
+20 to 6 A, an 80 A mask 10 to 4.5 A). An explicit `lpstart` replaces the
+first limit, never finer than the last; an explicit `lpstop` can only coarsen
+the last. Runs planned from input limits (supplied volumes, no 2D solution)
+take `lpstart` and `lpstop` from the command line or the mask diameter
+instead. The planned limit is a ceiling the data may overtake. From stage 3
+until gold-standard matching starts, a single-state stage matches at the
+FSC = 0.5 resolution at its entry when that is finer than its planned limit,
+never at a coarser one. Every stage runs at least three iterations, after which
+it ends on resolution (the FSC = 0.5 is past the next stage's limit and no longer
+gaining), plateau, convergence or its iteration budget. The references of stages
+1 and 2 are band-limited by a Gaussian at the stage's low-pass (as in 2D) rather
+than by an FSC filter.
 
 **Sampling grid.** Each stage crops to $\mathrm{smpd}_{\mathrm{target}}=\max(2,\mathrm{lp}/3)$ at the
 ends and interpolates the box in between, always preserving
@@ -131,17 +141,24 @@ hold no sticky subset and start trailing at stage 8.
 
 **Regularization.** ML regularization starts at stage 3, once the halves are
 independent enough for the FSC-derived signal prior to mean something. From
-stage 6 the reference bandwidth may become spatially varying
-([nonuniform filtering](nonuniform_filtering.md)). From stage 7, requested automasking puts
+stage 5 the reference bandwidth becomes spatially varying
+([nonuniform filtering](nonuniform_filtering.md), `filt_mode=nonuniform`, the
+default), one stage before the switch to neighbourhood search, so the two
+changes can be told apart. Stage 5 filters the merged reference and matches at
+the stage's scheduled low-pass (`nonuniform_lpset`). From stage 6 single-state runs match each half against the
+reference reconstructed from its own half (gold standard; `gold_std_stage`
+moves the start), and the NU filter sets the matching bandwidth. From stage 7, requested automasking puts
 the global PCG solve on the density envelope (`automsk=density` or `automsk=nu`). During NU filtering, the local cutoff tapers across the density envelope for `density` and across the evidence envelope for `nu`. The FSC is measured on
 prior-free halves solved on the sphere (with `envfsc=yes`, corrected in the stage's mask). Matching references are never masked: their support is the solve's.
 
 ## Symmetry
 
 If the target point group `pgrp` differs from the starting group `pgrp_start`
-(usually C1), stages up to 3 refine in the starting group. At stage 3 the
-symmetry axis is found by maximizing the mutual consistency of the
-symmetry mates of the volume's band-limited polar Fourier samples:
+(usually C1), stages 1 to 4 refine in the starting group, stage 4 for its
+full iteration budget so that the map handed to the search is as good as the
+stage can make it. After stage 4 the symmetry axis is found by maximizing the
+mutual consistency of the symmetry mates of the volume's band-limited polar
+Fourier samples:
 
 $$
 \begin{aligned}
@@ -167,8 +184,8 @@ multi-state runs each state finds and applies its own axis.
 - `nstates=1`, single: one map.
 - `nstates>1`, independent: `nstates` maps refined from random labels and
   independent random starts. Its default five-stage schedule stops at 6 A,
-  before the local, NU, trailing, and automask stages, because its purpose is
-  inspection.
+  before the local, trailing, and automask stages, because its purpose is
+  inspection; its last stage matches against NU-filtered references.
 
 To split a finished single-state solution into states that share its
 geometry, run [`refine3D_states`](heterogeneity_analysis/refine3d_states.md)
@@ -176,8 +193,10 @@ on it: flex PCA initializes the states at the consensus poses.
 
 ## Final reconstruction
 
-The FSC during the run is diagnostic only: the halves share initialization
-and the solve3D search is not gold-standard. At the end, a fresh
+The FSC during the run is diagnostic only: the halves share initialization,
+stages 1 to 5 match both halves against the same reference, and each stage
+measures the FSC on its cropped box, which caps it at that box's Nyquist
+limit. At the end, a fresh
 all-particle reconstruction is made at the original sampling with no staged
 search or trailing controls, after a missing-update pass has given every active
 particle at least one post-schedule pose. Docked mode first verifies that
