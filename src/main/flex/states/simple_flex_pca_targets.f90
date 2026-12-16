@@ -1,17 +1,17 @@
 !@descr: flex_pca latent targets and basis rotations for state placement
 module simple_flex_pca_targets
 use simple_core_module_api, only: dp, dtiny, logfhandle
-use simple_srch_sort_loc,   only: hpsort, scores2order_stable
+use simple_srch_sort_loc,   only: scores2order_stable
 use simple_kd_tree,         only: kd_tree, knn_table
-use simple_linalg,          only: jacobi, eigsrt, matinv
+use simple_linalg,          only: matinv
 use simple_kmeans,          only: kmeans
 use simple_kcenter,         only: kcenter
 implicit none
 private
 #include "simple_local_flags.inc"
 
-public :: diffusion_kcenter_targets, kmeans_latent_targets, path_latent_targets
-public :: reliability_path_targets, component_reliability_proxy, orth_block
+public :: diffusion_kcenter_targets, kmeans_latent_targets
+public :: component_reliability_proxy, orth_block
 
 contains
 
@@ -173,7 +173,7 @@ contains
         deallocate(feats, nodes, er, ec, ev, sig, qdeg, ddeg, V, W, lam, psi, sel, rw, zbar, sdv, cell, ccnt)
     end subroutine diffusion_kcenter_targets
 
-    !> Deterministic k-means (simple_kmeans) in the SAME wcomp metric the kernel uses, so placement and
+    !> Deterministic k-means (simple_kmeans) in the SAME wcomp metric the state weights use, so placement and
     !! weighting agree: seeded at the particle nearest the latent mean, then farthest-point, no RNG.
     !! Targets come ordered by decreasing population.
     subroutine kmeans_latent_targets( z, nptcls, ncomp, nstates, wcomp, centroids )
@@ -191,221 +191,6 @@ contains
         call km%kill
         deallocate(labels)
     end subroutine kmeans_latent_targets
-
-    subroutine path_latent_targets( z, nptcls, ncomp, nstates, wcomp, centroids )
-        integer,  intent(in)  :: nptcls, ncomp, nstates
-        real(dp), intent(in)  :: z(nptcls,ncomp), wcomp(ncomp)
-        real(dp), intent(out) :: centroids(ncomp,nstates)
-        real(dp), allocatable :: zbar(:), pa(:), pb(:), dirv(:), proj(:)
-        real,     allocatable :: sproj(:)
-        integer,  allocatable :: cnt(:)
-        real(dp) :: d2, dmax, dnorm, lo, hi, t
-        integer  :: i, q, s, ia, ib, islot
-        allocate(zbar(ncomp), pa(ncomp), pb(ncomp), dirv(ncomp), proj(nptcls), &
-            &sproj(nptcls), cnt(nstates))
-        do q = 1, ncomp
-            zbar(q) = sum(z(:,q)) / real(nptcls,dp)
-        end do
-        dmax = -1.d0; ia = 1
-        do i = 1, nptcls
-            d2 = 0.d0
-            do q = 1, ncomp
-                d2 = d2 + wcomp(q)*(z(i,q)-zbar(q))**2
-            end do
-            if( d2 > dmax )then
-                dmax = d2; ia = i
-            endif
-        end do
-        pa = z(ia,:)
-        dmax = -1.d0; ib = 1
-        do i = 1, nptcls
-            d2 = 0.d0
-            do q = 1, ncomp
-                d2 = d2 + wcomp(q)*(z(i,q)-pa(q))**2
-            end do
-            if( d2 > dmax )then
-                dmax = d2; ib = i
-            endif
-        end do
-        pb = z(ib,:)
-        dirv = pb - pa
-        dnorm = sum(wcomp*dirv*dirv)
-        if( dnorm <= DTINY )then
-            do s = 1, nstates
-                centroids(:,s) = zbar
-            end do
-            deallocate(zbar, pa, pb, dirv, proj, sproj, cnt)
-            return
-        endif
-        ! project every particle onto the segment, in the same metric the kernel uses
-        !$omp parallel do default(shared) private(i,q,d2) schedule(static)
-        do i = 1, nptcls
-            d2 = 0.d0
-            do q = 1, ncomp
-                d2 = d2 + wcomp(q)*(z(i,q)-pa(q))*dirv(q)
-            end do
-            proj(i) = d2 / dnorm
-        end do
-        !$omp end parallel do
-        ! equal-WIDTH slices between the 0.1 % and 99.9 % projections, each target the slice mean
-        sproj = real(proj)
-        call hpsort(sproj)
-        centroids = 0.d0; cnt = 0
-        do i = 1, nptcls
-            lo = real(sproj(max(1,min(nptcls,1+int(real(nptcls,dp)*0.001d0)))),dp)
-            hi = real(sproj(max(1,min(nptcls,nptcls-int(real(nptcls,dp)*0.001d0)))),dp)
-            if( hi-lo <= DTINY )then
-                islot = 1
-            else
-                t     = (proj(i)-lo)/(hi-lo)
-                islot = 1 + int(t*real(nstates,dp))
-                islot = max(1, min(nstates, islot))
-            endif
-            cnt(islot) = cnt(islot) + 1
-            do q = 1, ncomp
-                centroids(q,islot) = centroids(q,islot) + z(i,q)
-            end do
-        end do
-        do s = 1, nstates
-            if( cnt(s) > 0 )then
-                centroids(:,s) = centroids(:,s) / real(cnt(s),dp)
-            else
-                t = real(s-1,dp)/real(max(1,nstates-1),dp)
-                centroids(:,s) = pa + t*dirv
-            endif
-        end do
-        write(logfhandle,'(A,I0,A,I0,A,I0)') '>>> FLEX_PCA path endpoints from particles ',ia,' and ',ib, &
-            &'; slice occupancies min=',minval(cnt)
-        deallocate(zbar, pa, pb, dirv, proj, sproj, cnt)
-    end subroutine path_latent_targets
-
-    !> Equal-occupancy targets along a reliability-ordered principal direction. Two departures from
-    !! k-means: the direction is the RELIABILITY-weighted leading eigenvector, so a high-variance but
-    !! poorly measured nuisance mode cannot set it; and slices carry equal PARTICLE COUNTS, not width.
-    subroutine reliability_path_targets( z, nptcls, ncomp, nstates, wcomp, rho, centroids, proj_out, tproj_out )
-        integer,  intent(in)  :: nptcls, ncomp, nstates
-        real(dp), intent(in)  :: z(nptcls,ncomp), wcomp(ncomp), rho(ncomp)
-        real(dp), intent(out) :: centroids(ncomp,nstates)
-        ! coordinate ALONG the path. A full-rank Mahalanobis kernel also measures the off-path directions, so
-        ! an on-path but noisy particle falls outside every support -- that is what strands the dataset.
-        real(dp), intent(out) :: proj_out(nptcls), tproj_out(nstates)
-        real(dp), parameter   :: RHO_PATH_FLOOR = 0.1d0
-        real(dp), allocatable :: zbar(:), u(:), cov(:,:), evals(:), evecs(:,:), proj(:), rw(:), zc(:,:), pedge(:)
-        real,     allocatable :: sproj(:)
-        integer,  allocatable :: cnt(:)
-        real(dp) :: rmax, d
-        integer  :: i, q, s, ilo, islot, slo, shi, nrot
-        allocate(zbar(ncomp), u(ncomp), cov(ncomp,ncomp), evals(ncomp), evecs(ncomp,ncomp), proj(nptcls), &
-            &sproj(nptcls), cnt(nstates), rw(ncomp), zc(nptcls,ncomp), pedge(max(1,nstates-1)))
-        do q = 1, ncomp
-            zbar(q) = sum(z(:,q)) / real(nptcls,dp)
-        end do
-        ! reliability RELATIVE to the best-measured component, floored so no direction is removed outright
-        rmax = maxval(rho)
-        if( rmax <= DTINY ) rmax = 1.d0
-        do q = 1, ncomp
-            rw(q) = sqrt(max(wcomp(q),0.d0)) * max(rho(q)/rmax, RHO_PATH_FLOOR)
-        end do
-        !$omp parallel do default(shared) private(i,q) schedule(static)
-        do i = 1, nptcls
-            do q = 1, ncomp
-                zc(i,q) = rw(q)*(z(i,q)-zbar(q))
-            end do
-        end do
-        !$omp end parallel do
-        cov = matmul(transpose(zc), zc)
-        ! leading eigenvector; its sign is pinned so the components sum positive (the slices run in that
-        ! direction), and a null covariance gives the uniform direction
-        call jacobi(cov, ncomp, ncomp, evals, evecs, nrot)
-        call eigsrt(evals, evecs, ncomp, ncomp)
-        if( evals(1) > DTINY )then
-            u = evecs(:,1)
-            if( sum(u) < 0.d0 ) u = -u
-        else
-            u = 1.d0 / sqrt(real(ncomp,dp))
-        endif
-        !$omp parallel do default(shared) private(i,q,d) schedule(static)
-        do i = 1, nptcls
-            d = 0.d0
-            do q = 1, ncomp
-                d = d + zc(i,q)*u(q)
-            end do
-            proj(i) = d
-        end do
-        !$omp end parallel do
-        sproj = real(proj)
-        call hpsort(sproj)
-        do s = 1, nstates-1
-            ilo = max(1, min(nptcls, nint(real(s,dp)/real(nstates,dp)*real(nptcls,dp))))
-            pedge(s) = real(sproj(ilo),dp)
-        end do
-        centroids = 0.d0; cnt = 0
-        do i = 1, nptcls
-            islot = nstates
-            do s = 1, nstates-1
-                if( proj(i) < pedge(s) )then
-                    islot = s
-                    exit
-                endif
-            end do
-            cnt(islot) = cnt(islot) + 1
-            do q = 1, ncomp
-                centroids(q,islot) = centroids(q,islot) + z(i,q)
-            end do
-        end do
-        do s = 1, nstates
-            if( cnt(s) > 0 )then
-                centroids(:,s) = centroids(:,s) / real(cnt(s),dp)
-            endif
-        end do
-        ! ties can leave a slice empty; interpolate so the polyline stays ordered and no state hits the mean
-        do s = 1, nstates
-            if( cnt(s) > 0 ) cycle
-            slo = 0; shi = 0
-            do i = s-1, 1, -1
-                if( cnt(i) > 0 )then
-                    slo = i; exit
-                endif
-            end do
-            do i = s+1, nstates
-                if( cnt(i) > 0 )then
-                    shi = i; exit
-                endif
-            end do
-            if( slo > 0 .and. shi > 0 )then
-                d = real(s-slo,dp)/real(shi-slo,dp)
-                centroids(:,s) = (1.d0-d)*centroids(:,slo) + d*centroids(:,shi)
-            else if( slo > 0 )then
-                centroids(:,s) = centroids(:,slo)
-            else if( shi > 0 )then
-                centroids(:,s) = centroids(:,shi)
-            else
-                centroids(:,s) = zbar
-            endif
-        end do
-        proj_out = proj
-        tproj_out = 0.d0
-        do i = 1, nptcls
-            islot = nstates
-            do s = 1, nstates-1
-                if( proj(i) < pedge(s) )then
-                    islot = s
-                    exit
-                endif
-            end do
-            tproj_out(islot) = tproj_out(islot) + proj(i)
-        end do
-        do s = 1, nstates
-            if( cnt(s) > 0 )then
-                tproj_out(s) = tproj_out(s) / real(cnt(s),dp)
-            else if( s > 1 )then
-                tproj_out(s) = tproj_out(s-1)
-            endif
-        end do
-        write(logfhandle,'(A,I0,A,I0,A,F6.3)') '>>> FLEX_PCA path ordering direction over ',ncomp, &
-            &' components; slice occupancies min=',minval(cnt),'  leading |u| on z1=',abs(u(1))
-        deallocate(zbar, u, cov, evals, evecs, proj, sproj, cnt, rw, zc, pedge)
-    end subroutine reliability_path_targets
 
     !> Reliability proxy from a cached embedding: observed spread over mean posterior variance, mapped
     !! through r/(1+r) onto the split-half rho scale. Posterior variances are stride-sampled.

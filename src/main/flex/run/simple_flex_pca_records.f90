@@ -43,15 +43,13 @@ type :: flex_latent
     procedure :: kill => latent_kill
 end type flex_latent
 
-!> the state set: kernel weights per state, their targets, bandwidths, effective counts, hard
-!! labels, and the distances/floors the bandwidth selection rebuilds the weights from
+!> the state set: the weights per state, their targets, bandwidths, effective counts and hard labels
 type :: flex_state_set
-    integer               :: nstates = 0
-    real,     allocatable :: weights(:,:) !< (nptcls,nstates)
-    real,     allocatable :: targets(:,:) !< (ncomp,nstates)
-    real,     allocatable :: bandwidths(:), neff(:)
-    integer,  allocatable :: labels(:)
-    real(dp), allocatable :: kdist(:,:), kfloor(:)
+    integer              :: nstates = 0
+    real,    allocatable :: weights(:,:) !< (nptcls,nstates)
+    real,    allocatable :: targets(:,:) !< (ncomp,nstates)
+    real,    allocatable :: bandwidths(:), neff(:)
+    integer, allocatable :: labels(:)
   contains
     procedure :: kill => state_set_kill
 end type flex_state_set
@@ -105,8 +103,6 @@ contains
         if( allocated(self%bandwidths) )   deallocate(self%bandwidths)
         if( allocated(self%neff) )         deallocate(self%neff)
         if( allocated(self%labels) )       deallocate(self%labels)
-        if( allocated(self%kdist) )        deallocate(self%kdist)
-        if( allocated(self%kfloor) )       deallocate(self%kfloor)
         self%nstates = 0
     end subroutine state_set_kill
 

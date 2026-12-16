@@ -191,15 +191,14 @@ contains
     !>  The delivered weight table as the project's state weight set (simple_state_weight_set): one
     !!  file per state over every project row (zero outside the selection) with the hard labels, a
     !!  manifest published last, registered in the out segment of the run's project (params%projfile).
-    subroutine write_state_weight_set( params, build, pinds, weights, labels, l_merged )
+    subroutine write_state_weight_set( params, build, pinds, weights, labels )
         type(parameters), intent(in)    :: params
         type(builder),    intent(inout) :: build
         integer,          intent(in)    :: pinds(:), labels(:)
         real,             intent(in)    :: weights(:,:)
-        logical,          intent(in)    :: l_merged
         type(state_weight_set) :: weight_set
         call weight_set%publish(build%spproj, build%spproj_field, params%projfile, pinds, weights, labels, &
-            &merge('flex_pca_merged', 'flex_pca       ', l_merged))
+            &'flex_pca')
         write(logfhandle,'(A,I0,A,I0,A,I0,A,A)') '>>> FLEX_PCA STATE WEIGHT SET PUBLISHED: generation ', &
             &weight_set%get_generation(), ', ', weight_set%get_nptcls(), ' particles x ', weight_set%get_nstates(), &
             &' states, kind ', merge('partition', 'kernel   ', weight_set%get_kind() == STATE_WEIGHTS_KIND_PARTITION)

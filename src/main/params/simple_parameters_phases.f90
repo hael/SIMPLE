@@ -593,7 +593,6 @@ contains
             if( .not. cline%defined('pftsz') ) self%pftsz = magic_pftsz(self%msk_crop)
         endif
         self%l_lpset  = cline%defined('lp')
-        if( cline%defined('preimage_auto') ) self%l_preimage_auto = (trim(self%preimage_auto).eq.'yes')
         if( cline%defined('gauref') ) self%l_gauref = (trim(self%gauref).eq.'yes')
         if( self%wcrit .ne. 'no' )then
             select case(trim(self%wcrit))
@@ -856,14 +855,6 @@ contains
             case DEFAULT
                 THROW_HARD('mode must be single or tree')
         end select
-        select case(trim(self%state_placement))
-            case('kcenter','equal_occ')
-            case DEFAULT
-                THROW_HARD('state_placement must be kcenter or equal_occ')
-        end select
-        if( trim(self%state_placement) == 'equal_occ' .and. self%state_axis < 0 )then
-            THROW_HARD('state_placement=equal_occ needs state_axis >= 0; a negative state_axis selects the density-spread path')
-        endif
         select case(trim(self%rec_states))
             case('yes','no')
             case DEFAULT

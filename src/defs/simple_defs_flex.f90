@@ -4,11 +4,10 @@ use simple_defs, only: dp
 implicit none
 private
 
-public :: FLEX_MAX_BW_GROW, FLEX_ACCUM_BYTE_BUDGET, FLEX_FSC_SIGNAL_THRESHOLD
+public :: FLEX_ACCUM_BYTE_BUDGET, FLEX_FSC_SIGNAL_THRESHOLD
 public :: COV_LP_OVER_NYQUIST, COV_LP_DEFAULT, COV_MINBOX
 public :: FLEX_INIT_MIN_NSTATES, FLEX_INIT_MIN_STATE_FRAC
 
-integer,  parameter :: FLEX_MAX_BW_GROW          = 4
 real(dp), parameter :: FLEX_ACCUM_BYTE_BUDGET    = 8.0d9
 real(dp), parameter :: FLEX_FSC_SIGNAL_THRESHOLD = 0.143_dp
 

@@ -1,50 +1,33 @@
-!@descr: flex_pca state weights: kernel/equal-mass/on-axis placement and bandwidth-CV numerics
+!@descr: flex_pca state weights: the mixture weights over the leading latent components, or along one of them
 module simple_flex_pca_weights
-use simple_core_module_api,  only: dp, dtiny, hpsort, logfhandle, matinv, simple_exception, tiny
-use simple_defs_flex,        only: FLEX_MAX_BW_GROW
+use simple_core_module_api,  only: dp, dtiny, logfhandle, simple_exception
 use simple_flex_pca_records, only: flex_latent, flex_state_set
 use simple_srch_sort_loc,    only: hpsort
-use simple_linalg,           only: matinv
-use simple_stat,             only: kish_ess
-use simple_flex_pca_util,    only: chi2_median, &
-    &kernel_weights_at_bandwidth, project_onto_target_polyline
 use simple_flex_pca_gmm,     only: gmm_state_weights, gmm_auto_state_weights
-use simple_flex_pca_targets, only: diffusion_kcenter_targets, kmeans_latent_targets, path_latent_targets, reliability_path_targets
+use simple_flex_pca_targets, only: diffusion_kcenter_targets, kmeans_latent_targets
 implicit none
 private
 #include "simple_local_flags.inc"
 
-public :: build_covariance_state_weights, kernel_weights_at_bandwidth, project_onto_target_polyline
-public :: bandwidth_cv_grid, bandwidth_cv_error, bandwidth_cv_adopt
+public :: build_covariance_state_weights
 
 contains
 
-    !> Kernel-regression reconstruction weights (supplement S.F): place nstates latent targets, then give
-    !! every particle an Epanechnikov weight per state from its Mahalanobis distance to that target. Each
-    !! bandwidth is floored so at least min_neff particles fall inside its support.
-    subroutine build_covariance_state_weights( latent, nkern, axis, min_neff, states, macro_in, equal_occ, macro_resp )
-        type(flex_latent),    intent(in)    :: latent !< z, precision and (when allocated) comp_rho
-        type(flex_state_set), intent(inout) :: states !< nstates in: the requested count; weights, targets, bandwidths, neff, labels, kdist, kfloor out
+    !> State weights over the leading nkern latent components: place nstates targets (diffusion k-centers,
+    !! else k-means), then the mixture weights of simple_flex_pca_gmm; axis >= 1 clusters along that component alone.
+    subroutine build_covariance_state_weights( latent, nkern, axis, min_neff, states, macro_in, macro_resp )
+        type(flex_latent),    intent(in)    :: latent !< z and (when allocated) comp_rho
+        type(flex_state_set), intent(inout) :: states !< nstates in: the requested count; weights, targets, bandwidths, neff, labels out
         integer,              intent(in)    :: nkern, axis, min_neff
-        integer :: nptcls, ncomp, nstates
         ! macro-cluster label per particle from the latent deconvolution's mixture; replaces GMM AUTO's discovery fit
         integer, optional, intent(in) :: macro_in(:)
         !> the mixture's responsibilities (particle, component): the delivered weights become soft
         real(dp), optional, intent(in) :: macro_resp(:,:)
-        ! per-particle viewing AXIS; only needed for the GMM's orientation-coverage term
-        real,     allocatable :: sorted(:)
-        real(dp), allocatable :: wcomp(:), tvec(:), tcen(:,:), dist(:), dvec(:), mvec(:)
-        real(dp), allocatable :: pk(:,:,:), cfull(:,:), cblk(:,:), edges(:)
-        real(dp), allocatable :: ppath(:), tpath(:) ! per-particle / per-target coordinate along the path
+        real(dp), allocatable :: wcomp(:), tcen(:,:)
         integer,  allocatable :: occ(:)
-        real(dp) :: h, d2, u2, best, zspread, bmin, chi2med
-        integer  :: ispace
-        integer  :: i, q, r, state, best_state, grow, nfed, occmax, ifloor, nunassigned, nsupp
-        integer  :: nk, errflg
-        !> state_placement=equal_occ: at axis=0 the reliability-ordered equal-occupancy path replaces diffusion k-center
-        logical, optional, intent(in) :: equal_occ
-        logical           :: l_relpath, l_diffuse, l_gmm, l_gmm_auto, l_equal_occ
-        character(len=12) :: bwsrc
+        real(dp) :: d2, best, zspread
+        integer  :: nptcls, ncomp, nstates, nk, i, q, state, best_state, nfed, occmax, nunassigned
+        logical  :: l_diffuse
         nptcls  = size(latent%z,1)
         ncomp   = size(latent%z,2)
         nstates = states%nstates
@@ -53,12 +36,8 @@ contains
         if( allocated(states%bandwidths) ) deallocate(states%bandwidths)
         if( allocated(states%neff) )       deallocate(states%neff)
         if( allocated(states%labels) )     deallocate(states%labels)
-        if( allocated(states%kdist) )      deallocate(states%kdist)
-        if( allocated(states%kfloor) )     deallocate(states%kfloor)
         nk = max(1, min(ncomp, nkern))
-        l_equal_occ = .false.
-        if( present(equal_occ) ) l_equal_occ = equal_occ
-        allocate(wcomp(nk), tvec(nk), tcen(nk,nstates), dist(nptcls), dvec(nk), mvec(nk))
+        allocate(wcomp(nk), tcen(nk,nstates))
         wcomp = 1.d0
         ! STANDARDIZED PLACEMENT. Eigenvalue weighting would concentrate every target along the
         ! highest-variance components, which are not the conformational ones.
@@ -76,216 +55,64 @@ contains
         end do
         if( sqrt(zspread) <= sqrt(DTINY) ) &
             &THROW_HARD('flex_pca latent embedding has zero spread; embedding collapsed')
-        ! Restricting to nk components MARGINALISES the precision (invert, slice, re-invert); slicing the
-        ! precision directly would condition on the dropped components instead.
-        allocate(pk(nk,nk,nptcls))
-        if( nk == ncomp )then
-            pk = latent%precision
-        else
-            !$omp parallel do default(shared) private(i,cfull,cblk,errflg) schedule(static)
-            do i = 1, nptcls
-                allocate(cfull(ncomp,ncomp), cblk(nk,nk))
-                call matinv(latent%precision(:,:,i), cfull, ncomp, errflg)
-                cblk = cfull(1:nk,1:nk)
-                call matinv(cblk, pk(:,:,i), nk, errflg)
-                deallocate(cfull, cblk)
-            end do
-            !$omp end parallel do
-            write(logfhandle,'(A,I0,A,I0,A)') '>>> FLEX_PCA state stage restricted to the leading ',nk, &
-                &' of ',ncomp,' latent components (marginalised precision)'
-        endif
-        ! Set inside the placing branch: along-path targets (external curve, reliability path) also select
-        ! the along-path weighting.
-        l_relpath = .false.
+        if( nk < ncomp ) write(logfhandle,'(A,I0,A,I0,A)') '>>> FLEX_PCA state stage restricted to the leading ',nk, &
+            &' of ',ncomp,' latent components'
         allocate(states%weights(nptcls,nstates), states%targets(ncomp,nstates), states%bandwidths(nstates), states%neff(nstates), states%labels(nptcls))
-        if( .true.   ) allocate(states%kdist(nptcls,nstates))
-        allocate(states%kfloor(nstates))
-        if( axis < 0 )then
-            call path_latent_targets(latent%z(:,1:nk), nptcls, nk, nstates, wcomp, tcen)
-            write(logfhandle,'(A,I0,A,I0)') '>>> FLEX_PCA state targets: density-spread path over ',nk, &
-                &' components, points=',nstates
-        else if( axis == 0 .and. allocated(latent%comp_rho) )then
-            ! DEFAULT: diffusion k-center. Handles a continuous reaction coordinate and branched compositional
-            ! states with the same constants, because a curve is a degenerate graph.
-            ! state_placement=equal_occ skips it and takes the reliability-path fallback (equal-count slices)
+        if( axis >= 1 )then
+            if( axis > nk ) THROW_HARD('flex_pca state_axis exceeds the retained component count nkern')
+            call axis_mixture_weights(latent%z, axis, states)
+        else
+            ! Diffusion k-center handles a continuous reaction coordinate and branched compositional states with the
+            ! same constants, because a curve is a degenerate graph; k-means when its graph cannot be built.
             l_diffuse = .false.
-            if( .not. l_equal_occ ) call diffusion_kcenter_targets(latent%z(:,1:nk), nptcls, nk, nstates, wcomp, &
+            if( allocated(latent%comp_rho) ) call diffusion_kcenter_targets(latent%z(:,1:nk), nptcls, nk, nstates, wcomp, &
                 &latent%comp_rho(1:nk), tcen, l_diffuse)
             if( l_diffuse )then
                 write(logfhandle,'(A,I0,A,I0)') '>>> FLEX_PCA state targets: diffusion k-center over ', &
                     &nk,' components, points=',nstates
             else
-                if( l_equal_occ )then
-                    write(logfhandle,'(A)') '>>> FLEX_PCA state_placement=equal_occ: reliability-ordered &
-                        &equal-occupancy path'
-                else
-                    write(logfhandle,'(A)') '>>> FLEX_PCA diffusion k-center unavailable; falling back &
-                        &to the reliability-ordered path'
-                endif
-                allocate(ppath(nptcls), tpath(nstates))
-                call reliability_path_targets(latent%z(:,1:nk), nptcls, nk, nstates, wcomp, latent%comp_rho(1:nk), tcen, &
-                    &proj_out=ppath, tproj_out=tpath)
-                l_relpath = .true.
+                call kmeans_latent_targets(latent%z(:,1:nk), nptcls, nk, nstates, wcomp, tcen)
+                write(logfhandle,'(A,I0,A,I0)') '>>> FLEX_PCA state targets: k-means over ',nk, &
+                    &' components, k=',nstates
             endif
-        else if( axis == 0 )then
-            call kmeans_latent_targets(latent%z(:,1:nk), nptcls, nk, nstates, wcomp, tcen)
-            write(logfhandle,'(A,I0,A,I0)') '>>> FLEX_PCA state targets: k-means over ',nk, &
-                &' components, k=',nstates
-        else
-            ! equal-occupancy slices along one component; each target is the slice MEAN over all nk components
-            if( axis > nk ) THROW_HARD('flex_pca state_axis exceeds the retained component count nkern')
-            allocate(sorted(nptcls), source=real(latent%z(:,axis)))
-            call hpsort(sorted)
-            allocate(edges(max(1,nstates-1)), source=0.d0)
-            allocate(occ(nstates), source=0)
-            do state = 1, nstates-1
-                ifloor = max(1, min(nptcls, nint(real(state,dp)/real(nstates,dp)*real(nptcls,dp))))
-                edges(state) = real(sorted(ifloor),dp)
-            end do
-            if( real(sorted(nptcls),dp)-real(sorted(1),dp) <= sqrt(DTINY) ) &
-                &THROW_HARD('flex_pca state axis has zero range; embedding collapsed')
-            tcen = 0.d0
+            ! the nearest-target partition: what is delivered when the mixture below cannot be fitted
+            states%weights = 0.
+            !$omp parallel do default(shared) private(i,state,best_state,best,d2) schedule(static)
             do i = 1, nptcls
-                best_state = nstates
-                do state = 1, nstates-1
-                    if( latent%z(i,axis) < edges(state) )then
+                best_state = 1
+                best       = huge(0.d0)
+                do state = 1, nstates
+                    d2 = sum(wcomp(:)*(latent%z(i,1:nk) - tcen(:,state))**2)
+                    if( d2 < best )then
+                        best       = d2
                         best_state = state
-                        exit
                     endif
                 end do
-                occ(best_state) = occ(best_state) + 1
-                do q = 1, nk
-                    tcen(q,best_state) = tcen(q,best_state) + latent%z(i,q)
-                end do
+                states%weights(i,best_state) = 1.
             end do
+            !$omp end parallel do
             do state = 1, nstates
-                if( occ(state) > 0 ) tcen(:,state) = tcen(:,state) / real(occ(state),dp)
+                states%neff(state)       = real(count(states%weights(:,state) > 0.))
+                states%bandwidths(state) = 0.
             end do
-            ! Score this placement ALONG THE AXIS, exactly as the reliability path does. The full-nk
-            ! posterior quadratic form measures distance in every direction, and on a continuum the
-            ! off-axis directions are noise -- they strand on-axis particles and hand the bandwidth
-            ! rule a chi2(nk) noise scale instead of the target spacing. The slices were cut on this
-            ! coordinate, so this is the coordinate the kernel must live on.
-            allocate(ppath(nptcls), tpath(nstates))
-            do i = 1, nptcls
-                ppath(i) = latent%z(i,axis)
-            end do
-            do state = 1, nstates
-                tpath(state) = tcen(axis,state)
-            end do
-            l_relpath = .true.
-            write(logfhandle,'(A,I0,A,I0,A,I0,A,I0)') '>>> FLEX_PCA state targets: equal-occupancy slices along z', &
-                &axis,' over ',nk,' components, points=',nstates,'  min slice occupancy=',minval(occ)
-            deallocate(sorted, edges, occ)
-        endif
-        chi2med = chi2_median(nk)
-        write(logfhandle,'(A,ES12.4)') &
-            &'>>> FLEX_PCA Epanechnikov kernel regression, posterior-precision distance; chi2 median=', &
-            &chi2med
-        call flush(logfhandle)
-        allocate(sorted(nptcls))
-        do state = 1, nstates
-            tvec = tcen(:,state)
-            if( l_relpath )then
-                ! ALONG-PATH distance, so the off-path directions -- mostly noise -- cannot strand an on-path particle
-                !$omp parallel do default(shared) private(i) schedule(static)
-                do i = 1, nptcls
-                    dist(i) = (ppath(i) - tpath(state))**2
-                end do
-                !$omp end parallel do
-            else
-                !$omp parallel do default(shared) private(i,q,r,d2,dvec,mvec) schedule(static)
-                do i = 1, nptcls
-                    do q = 1, nk
-                        dvec(q) = latent%z(i,q) - tvec(q)
-                    end do
-                    d2 = 0.d0
-                    do q = 1, nk
-                        do r = 1, nk
-                            d2 = d2 + dvec(q)*pk(q,r,i)*dvec(r)
-                        end do
-                    end do
-                    dist(i) = max(d2, 0.d0)
-                end do
-                !$omp end parallel do
-            endif
-            sorted = real(dist)
-            call hpsort(sorted)
-            ifloor = max(1, min(nptcls, min_neff))
-            if( l_relpath )then
-                ! Tie the kernel to TARGET SPACING, not the latent dimension: chi2(nk) grows with nk, so the dimension
-                ! alone forces kernels wide enough to swallow neighbouring targets -- which is why lowering nkern
-                ! strands particles. Support is dist < h^2 = 2*bmin, hence the half.
-                ispace = max(1, min(nptcls, (2*nptcls)/max(nstates,1)))
-                bmin   = 0.5d0*real(sorted(max(ifloor, ispace)),dp)
-                bwsrc  = merge('path-spacing', 'min_neff-nn ', ispace >= ifloor)
-            else
-                bmin   = max(real(sorted(ifloor),dp), chi2med)
-                bwsrc  = merge('chi2(ncomp) ', 'min_neff-nn ', chi2med >= real(sorted(ifloor),dp))
-            endif
-            h      = sqrt(2.d0*bmin) ! their kernel arg is sqrt(d^2/(2b)) => h^2 = 2b
-            if( .true.   ) states%kdist(:,state) = dist
-            states%kfloor(state) = bmin
-            ! the chi2 floor is only meaningful if the posterior quadratic form really is on a chi2(nk) scale
-            write(logfhandle,'(A,I3,A,ES11.3,A,ES11.3,A,ES11.3,A,A)') '>>>   state=',state, &
-                &' dist: median=',real(sorted(max(1,nptcls/2)),dp),' p95=', &
-                &real(sorted(max(1,nint(0.95*real(nptcls)))),dp),'  nn_floor=',real(sorted(ifloor),dp), &
-                &'  bandwidth floor from ', bwsrc
-            ! Enclosed population grows like h^nk (a 1.3x step is ~190x at nk=20); the floor should make this a no-op
-            nsupp = 0
-            do grow = 0, FLEX_MAX_BW_GROW
-                nsupp = 0
-                !$omp parallel do default(shared) private(i,u2) schedule(static) reduction(+:nsupp)
-                do i = 1, nptcls
-                    u2 = dist(i) / (h*h)
-                    states%weights(i,state) = real(max(0.d0, 1.d0 - u2)) ! Epanechnikov, compact support
-                    if( states%weights(i,state) > 0. ) nsupp = nsupp + 1
-                end do
-                !$omp end parallel do
-                if( nsupp >= min(min_neff, nptcls) ) exit
-                if( grow >= FLEX_MAX_BW_GROW      ) exit
-                h = 1.3d0*h ! safety only; should not fire
-            end do
-            if( nsupp < min(min_neff, nptcls) )then
-                write(logfhandle,'(A,I3,A,I0,A,I0)') '>>>   WARNING state=',state, &
-                    &' raw kernel support ',nsupp,' below min_neff after safety growth; requested ',min_neff
-            endif
-            if( maxval(states%weights(:,state)) > TINY ) states%weights(:,state)=states%weights(:,state)/maxval(states%weights(:,state))
-            ! targets is reported over the FULL component set for the manifest
-            states%targets(1:nk,state) = real(tcen(:,state))
-            do q = nk+1, ncomp
-                states%targets(q,state) = real(sum(latent%z(:,q)) / real(nptcls,dp))
-            end do
-            states%bandwidths(state) = real(h)
-            states%neff(state)       = real(kish_ess(real(states%weights(:,state),dp)))
-        end do
-        ! Tied-covariance mixture unless the targets are equal-mass (below). The kernel loop above
-        ! still runs: dist_out feeds cv_select_bandwidths and its quantiles diagnose the chi2 scale.
-        l_gmm = .true.
-        ! EQUAL-MASS PLACEMENT IS NOT A GMM INITIALISATION: the mixture re-fits the means, and on a
-        ! continuum with one dense mode every component slides into it. Equal-mass targets keep the kernel.
-        if( l_relpath )then
-            write(logfhandle,'(A)') '>>> FLEX_PCA equal-mass states%targets: GMM refit SKIPPED &
-                &(it would re-fit the means onto the dominant mode); along-path kernel states%weights kept'
-            l_gmm = .false.
-        endif
-        if( l_gmm )then
-            ! Hierarchical placement (hard-wired on, nstates >= 3): detect discrete islands vs
-            ! continuum in the mixture itself and give each its own share of the budget.
-            l_gmm_auto = .true.
-            if( l_gmm_auto .and. nstates >= 3 )then
+            ! Hierarchical placement (nstates >= 3): detect discrete islands vs continuum in the mixture itself
+            ! and give each its own share of the budget.
+            if( nstates >= 3 )then
                 call gmm_auto_state_weights(latent%z, nptcls, ncomp, nk, nstates, tcen, wcomp, min_neff, states%weights, &
                     &states%neff, states%bandwidths, states%labels, macro_in=macro_in, macro_resp=macro_resp)
             else
                 call gmm_state_weights(latent%z, nptcls, ncomp, nk, nstates, tcen, wcomp, states%weights, states%neff, &
                     &states%bandwidths, states%labels)
             endif
-            ! tcen now holds the FITTED means; refresh the reported targets to describe the delivered maps
+            ! targets is reported over the FULL component set for the manifest; tcen holds the FITTED means
             do state = 1, nstates
                 states%targets(1:nk,state) = real(tcen(:,state))
+                do q = nk+1, ncomp
+                    states%targets(q,state) = real(sum(latent%z(:,q)) / real(nptcls,dp))
+                end do
             end do
         endif
-        ! argmax weight, 0 outside EVERY kernel support. Defaulting to state 1 would pile the unassigned
+        ! argmax weight, 0 without weight in any state. Defaulting to state 1 would pile the unassigned
         ! onto the first state and fake a concentration failure.
         nunassigned = 0
         do i = 1, nptcls
@@ -308,7 +135,7 @@ contains
         nfed   = count(occ > 100)
         write(logfhandle,'(A,F6.2,A,I0,A,I0)') '>>> FLEX_PCA state occupancy (of assigned): max=', &
             &100.0*real(occmax)/real(max(nptcls-nunassigned,1)),'%  states with >100 particles=',nfed,' of ',nstates
-        write(logfhandle,'(A,I0,A,F6.2,A)') '>>> FLEX_PCA outside every kernel support: ',nunassigned, &
+        write(logfhandle,'(A,I0,A,F6.2,A)') '>>> FLEX_PCA without weight in any state: ',nunassigned, &
             &' particles (',100.0*real(nunassigned)/real(max(nptcls,1)),'%) -- these contribute to no state map'
         do state = 1, nstates
             write(logfhandle,'(A,I3,A,I9,A,F10.1,A,ES11.3,A,F7.3)') '>>>   state=',state,'  particles=',occ(state), &
@@ -316,64 +143,55 @@ contains
                 &real(count(states%weights(:,state) > 0.))/real(max(nptcls,1))
         end do
         call flush(logfhandle)
-        deallocate(wcomp, tvec, tcen, occ, dist, dvec, sorted, pk)
+        deallocate(wcomp, tcen, occ)
     end subroutine build_covariance_state_weights
 
-    !> Per-state CV bins from the bandwidth floor to the 95th distance percentile, linear in sqrt.
-    subroutine bandwidth_cv_grid( states, nbins, bins )
-        type(flex_state_set), intent(in)  :: states
-        integer,              intent(in)  :: nbins
-        real(dp),             intent(out) :: bins(nbins,states%nstates)
-        real, allocatable :: sorted(:)
-        real(dp) :: b_lo, b_hi, t
-        integer  :: state, ib, p95, nptcls
-        nptcls = size(states%kdist,1)
-        p95    = max(1, min(nptcls, nint(0.95*real(nptcls))))
-        allocate(sorted(nptcls))
-        do state = 1, states%nstates
-            sorted = real(states%kdist(:,state))
-            call hpsort(sorted)
-            b_lo = states%kfloor(state)
-            b_hi = max(real(sorted(p95),dp), b_lo*1.0001d0)
-            do ib = 1, nbins
-                t = real(ib-1,dp)/real(max(1,nbins-1),dp)
-                bins(ib,state) = (sqrt(b_lo) + t*(sqrt(b_hi)-sqrt(b_lo)))**2
+    !> States along ONE latent component: a tied-variance Gaussian mixture of nstates components on that
+    !! coordinate, started at the means of equal-occupancy slices; its responsibilities are the weights.
+    subroutine axis_mixture_weights( z, axis, states )
+        real(dp),             intent(in)    :: z(:,:)
+        integer,              intent(in)    :: axis
+        type(flex_state_set), intent(inout) :: states
+        real,     allocatable :: sorted(:)
+        real(dp), allocatable :: z1(:,:), tcen(:,:)
+        real(dp) :: wcomp(1), zbar, zvar, wsum
+        integer  :: nptcls, nstates, i, q, state, lo, hi
+        nptcls  = size(z,1)
+        nstates = states%nstates
+        allocate(z1(nptcls,1), tcen(1,nstates), sorted(nptcls))
+        z1(:,1) = z(:,axis)
+        zbar    = sum(z1(:,1)) / real(nptcls,dp)
+        zvar    = sum((z1(:,1) - zbar)**2) / real(nptcls,dp)
+        if( zvar <= DTINY ) THROW_HARD('flex_pca state axis has zero range; embedding collapsed')
+        wcomp(1) = 1.d0 / zvar
+        sorted   = real(z1(:,1))
+        call hpsort(sorted)
+        do state = 1, nstates
+            lo = ((state-1)*nptcls)/nstates + 1
+            hi = max(lo, (state*nptcls)/nstates)
+            tcen(1,state) = sum(real(sorted(lo:hi),dp)) / real(hi - lo + 1,dp)
+        end do
+        ! the nearest-target partition: what is delivered when the mixture below cannot be fitted
+        states%weights = 0.
+        do i = 1, nptcls
+            state = minloc(abs(z1(i,1) - tcen(1,:)), dim=1)
+            states%weights(i,state) = 1.
+        end do
+        do state = 1, nstates
+            states%neff(state)       = real(count(states%weights(:,state) > 0.))
+            states%bandwidths(state) = 0.
+        end do
+        call gmm_state_weights(z1, nptcls, 1, 1, nstates, tcen, wcomp, states%weights, states%neff, &
+            &states%bandwidths, states%labels, respawn=.false.)
+        ! targets over the full component set: each state's weighted mean latent
+        do state = 1, nstates
+            wsum = sum(real(states%weights(:,state),dp))
+            do q = 1, size(z,2)
+                states%targets(q,state) = real(sum(real(states%weights(:,state),dp)*z(:,q)) / max(wsum, DTINY))
             end do
         end do
-        deallocate(sorted)
-    end subroutine bandwidth_cv_grid
-
-    !> Score a trial pair against the narrowest-bin opposite-half maps.
-    !! Direct even/odd agreement would rise monotonically with bandwidth and select maximal smearing.
-    pure function bandwidth_cv_error( even_map, odd_map, target_even, target_odd ) result( err )
-        real, intent(in) :: even_map(:), odd_map(:), target_even(:), target_odd(:)
-        real(dp) :: err, e1, e2
-        e1  = sum((real(target_even,dp) - real(odd_map,dp))**2)
-        e2  = sum((real(even_map,dp) - real(target_odd,dp))**2)
-        err = e1 + e2
-    end function bandwidth_cv_error
-
-    !> Adopt each state's minimum-error CV bin and rebuild its final kernel weights.
-    subroutine bandwidth_cv_adopt( states, bins, errors, min_neff )
-        type(flex_state_set), intent(inout) :: states
-        real(dp),             intent(in)    :: bins(:,:), errors(:,:)
-        integer,              intent(in)    :: min_neff
-        real(dp) :: h_used
-        real     :: neff_used
-        integer  :: state, ibest, nbins, nptcls
-        nbins  = size(bins,1)
-        nptcls = size(states%kdist,1)
-        write(logfhandle,'(A)') '>>> FLEX_PCA selected bandwidths (per state, argmin cross-halfset error):'
-        do state = 1, states%nstates
-            ibest = minloc(errors(:,state), dim=1)
-            call kernel_weights_at_bandwidth(states%kdist(:,state), nptcls, sqrt(2.d0*bins(ibest,state)), &
-                &min_neff, states%weights(:,state), h_used, neff_used)
-            states%bandwidths(state) = real(h_used)
-            states%neff(state)       = neff_used
-            write(logfhandle,'(A,I3,A,I3,A,I0,A,ES11.3,A,ES12.4,A,F10.1)') '>>>   state=',state, &
-                &'  bin=',ibest,'/',nbins,'  h=',h_used,'  error=',errors(ibest,state),'  neff=',neff_used
-        end do
-        call flush(logfhandle)
-    end subroutine bandwidth_cv_adopt
+        write(logfhandle,'(A,I0,A,I0)') '>>> FLEX_PCA state targets: Gaussian mixture along z', axis, ', components=', nstates
+        deallocate(z1, tcen, sorted)
+    end subroutine axis_mixture_weights
 
 end module simple_flex_pca_weights

@@ -1,30 +1,19 @@
-!@descr: flex_pca shared helpers: chi-squared median, unimodality test, kernel weights, covariance budgets
+!@descr: flex_pca shared helpers: unimodality test, dilation template, covariance budgets
 module simple_flex_pca_util
-use simple_core_module_api, only: dp, dtiny, hpsort, logfhandle, oris, simple_exception, tiny
-use simple_defs_flex,       only: FLEX_MAX_BW_GROW, FLEX_ACCUM_BYTE_BUDGET
+use simple_core_module_api, only: dp, dtiny, hpsort, logfhandle, oris, simple_exception
+use simple_defs_flex,       only: FLEX_ACCUM_BYTE_BUDGET
 use simple_image,           only: image
 use simple_oris,            only: oris
-use simple_stat,            only: kish_ess
 implicit none
 private
 #include "simple_local_flags.inc"
 
-public :: chi2_median, two_gauss_unimodal
-public :: kernel_weights_at_bandwidth, project_onto_target_polyline, dilation_template
+public :: two_gauss_unimodal, dilation_template
 public :: cov_signal_rank, cov_stage_subsample, cov_accum_bytes, cov_dim_budget
 
 real(dp), parameter :: COV_SIGNAL_FACTOR = 4.0d0
 
 contains
-
-    !> Median of chi-squared with k dof, Wilson-Hilferty: k*(1 - 2/(9k))^3. Good to 3 % at k=1, which is
-    !! far inside the tolerance of a bandwidth FLOOR and needs no gamma inverse.
-    pure real(dp) function chi2_median( k )
-        integer, intent(in) :: k
-        real(dp) :: kk
-        kk = real(max(k,1),dp)
-        chi2_median = kk * (1.d0 - 2.d0/(9.d0*kk))**3
-    end function chi2_median
 
     !> Unimodality of the 1-D two-component equal-variance mixture p1*N(0,1) + p2*N(d,1).
     !! With a tied covariance the density along the line between two component means IS this
@@ -51,77 +40,6 @@ contains
         endif
         two_gauss_unimodal = minval(g(j1:j2)) >= (1.d0 - 1.d-9)*min(g(j1), g(j2))
     end function two_gauss_unimodal
-
-    !> Epanechnikov weights at bandwidth h_in on a squared-distance vector; the bandwidth grows
-    !! (safety only) until at least min_neff particles have non-zero weight.
-    subroutine kernel_weights_at_bandwidth( dist, nptcls, h_in, min_neff, w, h_out, neff_out )
-        integer,  intent(in)  :: nptcls, min_neff
-        real(dp), intent(in)  :: dist(nptcls), h_in
-        real,     intent(out) :: w(nptcls)
-        real(dp), intent(out) :: h_out
-        real,     intent(out) :: neff_out
-        real(dp) :: h, u2
-        integer  :: i, grow, nsupp
-        h = h_in
-        nsupp = 0
-        do grow = 0, FLEX_MAX_BW_GROW
-            nsupp = 0
-            !$omp parallel do default(shared) private(i,u2) schedule(static) reduction(+:nsupp)
-            do i = 1, nptcls
-                u2 = dist(i) / (h*h)
-                w(i) = real(max(0.d0, 1.d0 - u2))
-                if( w(i) > 0. ) nsupp = nsupp + 1
-            end do
-            !$omp end parallel do
-            if( nsupp >= min(min_neff, nptcls) ) exit
-            if( grow >= FLEX_MAX_BW_GROW      ) exit
-            h = 1.3d0*h
-        end do
-        if( maxval(w) > TINY ) w = w / maxval(w)
-        h_out    = h
-        neff_out = real(kish_ess(real(w,dp)))
-    end subroutine kernel_weights_at_bandwidth
-
-    !> Arc-length coordinate of every particle along the polyline through the ordered targets,
-    !! and the targets' own coordinates on it.
-    subroutine project_onto_target_polyline( z, nptcls, nk, tcen, nstates, ppath, tpath )
-        integer,  intent(in)  :: nptcls, nk, nstates
-        real(dp), intent(in)  :: z(nptcls,nk), tcen(nk,nstates)
-        real(dp), intent(out) :: ppath(nptcls), tpath(nstates)
-        real(dp) :: seg(nk,max(1,nstates-1)), sl2(max(1,nstates-1)), seglen(max(1,nstates-1))
-        real(dp) :: dz(nk), t, d2, best_d2, best_c
-        integer  :: i, s, q
-        tpath(1) = 0.d0
-        do s = 1, nstates-1
-            seg(:,s)   = tcen(:,s+1) - tcen(:,s)
-            sl2(s)     = sum(seg(:,s)**2)
-            seglen(s)  = sqrt(sl2(s))
-            tpath(s+1) = tpath(s) + seglen(s)
-        end do
-        !$omp parallel do default(shared) private(i,s,q,dz,t,d2,best_d2,best_c) &
-        !$omp& schedule(static) proc_bind(close)
-        do i = 1, nptcls
-            best_d2 = huge(0.d0)
-            best_c  = 0.d0
-            do s = 1, nstates-1
-                if( sl2(s) <= DTINY ) cycle
-                do q = 1, nk
-                    dz(q) = z(i,q) - tcen(q,s)
-                end do
-                t  = max(0.d0, min(1.d0, sum(dz*seg(:,s))/sl2(s)))
-                d2 = 0.d0
-                do q = 1, nk
-                    d2 = d2 + (dz(q) - t*seg(q,s))**2
-                end do
-                if( d2 < best_d2 )then
-                    best_d2 = d2
-                    best_c  = tpath(s) + t*seglen(s)
-                endif
-            end do
-            ppath(i) = best_c
-        end do
-        !$omp end parallel do
-    end subroutine project_onto_target_polyline
 
     !> Replace a real-space volume by its dilation mode (x - c) . grad rho on the box: the direction
     !! a uniform magnification/defocus scatter ('breathing') moves the density along. Central

@@ -33,7 +33,7 @@ the production-module layers, and runs before the fast test gate.
   `pcg` with its self-test submodule `rec_tester`, `polar`,
   `reconstructor_latent_ops`, `plane_cache`, `planes`, `crossfsc`), and the
   services around it (`basis`, `embed`, `pairmerge`, `fit_driver`).
-- `states/`: state inference (`weights`, `gmm`, `targets`, `deconv`, `merge`).
+- `states/`: state inference (`weights`, `gmm`, `targets`, `deconv`).
   The maps are SIMPLE's: FLEX has no reconstruction backend (module 5).
 - the folder root: the indexed hierarchy and node records (`simple_flex_tree`),
   shared helpers (`util`), figures (`plot`, `umap`) and the fast-gate testers.
@@ -85,19 +85,18 @@ clustering). There is no `doc/policies/flex_pca_policy.md`.
    FSC read, the state weight set and hard labels, the delivered maps,
    out-segment publication of the maps and the embedding artifact),
    `simple_flex_pca_state_service` (latent deconvolution, auto settings,
-   state placement with the population floor, bandwidth-CV trial maps),
+   state placement with the population floor),
    `simple_flex_pca_embedding_io` (the embedding artifact: latents,
    precisions, noise scale and deconvolution block, written atomically), `simple_flex_pca_delivery_3d`
    (latent readouts, UMAP figures, covariance tables, eigenvolumes, manifest).
-   Their helpers: `simple_flex_pca_util` (chi-squared median, unimodality,
-   state-map naming), `simple_flex_pca_gmm` (state weights from a
+   Their helpers: `simple_flex_pca_util` (unimodality, dilation template,
+   covariance budgets), `simple_flex_pca_gmm` (state weights from a
    tied-covariance mixture, `simple_gmm`, and the GMM AUTO placement),
-   `simple_flex_pca_weights` (kernel/equal-mass/on-axis placement and
-   bandwidth-CV numerics, with no project or reconstruction ownership),
+   `simple_flex_pca_weights` (state target placement and the mixture weights,
+   with no project or reconstruction ownership),
    `simple_flex_pca_targets` (k-means targets in the latent metric,
    `simple_kmeans`; the diffusion embedding whose k-center cells,
-   `simple_kcenter`, give targets; path and reliability-path targets; basis
-   rotations), `simple_flex_pca_deconv` (the noise calibration and the
+   `simple_kcenter`, give targets; basis rotations), `simple_flex_pca_deconv` (the noise calibration and the
    latent mixture prior by extreme deconvolution, `simple_xd_gmm`). The
    clustering itself is in `../../utils/clustering`.
 2. The distribution contract has one source per module:
@@ -140,14 +139,7 @@ clustering). There is no `doc/policies/flex_pca_policy.md`.
    mod-4 halves and the worker stage bodies). `simple_flex_pca_crossfsc.f90`
    is the cross-fit FSC series and its ridge. Its file, record and driver
    context are lifecycle-owned objects rather than free persistent records.
-5. State maps come from SIMPLE's reconstruction service
-   (`../strategies/parallelization/simple_rec3D_service.f90`). The state service's
-   `reconstruct_state_halves` calls it in the FLEX process with the weight
-   columns as a caller-owned table, at the covariance box, raw (shell density
-   floor, no filter, density envelope, prior or trailing chain); the bandwidth
-   cross-validation and the merge read these trial halves as PCG windowed them
-   (the sphere of `mskdiam`, or `mskfile`) and apply no mask of their own. The delivered
-   weights are soft: a particle weighs into a state by the responsibility of the deconvolution
+5. State maps come from SIMPLE's reconstruction. The delivered weights are soft: a particle weighs into a state by the responsibility of the deconvolution
    mixture's components that make up the state's cluster (`spread_cluster_responsibilities` in
    `simple_flex_pca_gmm`; the embedding artifact carries the responsibilities for a resume).
    They are published as the project's state weight set
@@ -156,9 +148,7 @@ clustering). There is no `doc/policies/flex_pca_policy.md`.
    and the project gateway's `deliver_state_maps` runs `reconstruct3D
    m_estimator=flex` from it at the native box and registers each state's map
    and FSC as ordinary `vol` and `fsc` entries.
-6. `simple_flex_pca_merge.f90` is the two-gate state merge (the map gate by
-   complete linkage, `simple_hac`); the UMAP readout
-   (`umap=yes`, the default) is in `simple_umap.f90`.
+6. The UMAP readout (`umap=yes`, the default) is in `simple_umap.f90`.
 7. Part-file protocols live next to their producers: probe parts in
    `simple_flex_probe_fit_engine` (the `flex_probe_part` codec), embedding
    statistics in `simple_flex_pca_embed`, the mean scale in

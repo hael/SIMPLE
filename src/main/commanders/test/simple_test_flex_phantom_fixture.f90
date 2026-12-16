@@ -323,11 +323,11 @@ contains
 
     !> The common production command line. nparts=1 selects shared memory; nparts>1 selects
     !! the distributed master and its real worker processes through the local queue system.
-    subroutine configure_flex_pca_phantom( cline, truth_mean, nparts, nthr, nbins, box_crop )
+    subroutine configure_flex_pca_phantom( cline, truth_mean, nparts, nthr, box_crop )
         class(cmdline),    intent(inout) :: cline
         class(string),     intent(in)    :: truth_mean
         integer,           intent(in)    :: nparts, nthr
-        integer, optional, intent(in)    :: nbins, box_crop
+        integer, optional, intent(in)    :: box_crop
         call cline%set('prg',               'flex_pca')
         call cline%set('projfile',          'phantom.simple')
         call cline%set('mkdir',             'no')
@@ -340,15 +340,12 @@ contains
         call cline%set('lp',                8.0)
         call cline%set('nstates',           1)
         call cline%set('npreimages',        3)
-        call cline%set('preimage_auto',     'yes')
         call cline%set('min_neff',          MIN_NEFF)
         call cline%set('neigs',             FLEX_PHANTOM_NCOMP)
         call cline%set('nkern',             1)
         call cline%set('state_axis',        1)
         call cline%set('n_probe_iters',     2)
         call cline%set('column_separation', 2)
-        call cline%set('nbins',             1)
-        if( present(nbins) ) call cline%set('nbins', nbins)
         call cline%set('rec_states',        'yes')
         call cline%set('rtol',              0.0)
         call cline%set('objfun',            'euclid')

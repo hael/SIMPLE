@@ -72,12 +72,7 @@ contains
         endif
         if( .not.cline%defined('oritype') )     call cline%set('oritype','ptcl3D')
         if( .not.cline%defined('nstates') )     call cline%set('nstates',1)
-        ! npreimages is a CEILING, not a target: the two-gate merge collapses indistinct states below
-        ! it. Under preimage_auto the key is deliberately LEFT UNDEFINED when the user did not pin
-        ! one, because run_flex_pca reads cline%defined('npreimages') to decide whether it may raise
-        ! the ceiling to the auto value -- injecting a default here would make that test always true.
-        if( .not.cline%defined('npreimages') .and. .not.flex_pca_auto_states(cline) ) &
-            &call cline%set('npreimages',4)
+        if( .not.cline%defined('npreimages') )  call cline%set('npreimages',4)
         if( .not.cline%defined('neigs') )       call cline%set('neigs',10)
         ! half-set EM iterations; the merge adds one joint iteration (cnga1 optimum, 2026-09-14)
         if( .not.cline%defined('n_probe_iters') ) call cline%set('n_probe_iters',4)
@@ -99,18 +94,6 @@ contains
             if( cline%get_iarg('maxits_rec') < 1 ) THROW_HARD('flex_pca solves the basis with at least one PCG iteration (maxits_rec>=1)')
         endif
     end subroutine apply_flex_pca_rec_defaults
-
-    !> Whether this run lets the data set the state count. Read straight off the cmdline because it
-    !! is needed before params%new.
-    logical function flex_pca_auto_states( cline ) result( auto )
-        class(cmdline), intent(inout) :: cline
-        type(string) :: val
-        auto = .false.
-        if( .not. cline%defined('preimage_auto') ) return
-        val  = cline%get_carg('preimage_auto')
-        auto = trim(val%to_char()) == 'yes'
-        call val%kill
-    end function flex_pca_auto_states
 
     ! Pick up the project consensus map (out segment, state 1) when vol1 is not on the command line:
     ! the particle map (imgkind=vol), else the class-average map (imgkind=vol_cavg). Called on the

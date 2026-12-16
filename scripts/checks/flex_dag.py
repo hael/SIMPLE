@@ -45,7 +45,6 @@ LAYERS = {
     "simple_flex_pca_fit_driver": 2,
     # L3: state inference and reconstruction.
     "simple_flex_pca_weights": 3,
-    "simple_flex_pca_merge": 3,
     # L4-L6: application services, application and strategy.
     "simple_flex_pca_state_service": 4,
     "simple_flex_pca_delivery_3d": 4,

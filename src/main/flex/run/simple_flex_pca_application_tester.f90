@@ -1,9 +1,8 @@
 !@descr: library-tier end-to-end tests of the flex_pca application on a deterministic two-state phantom
-!! The fixture exercises the production shared-memory commander path, and once more with the bandwidth
-!! cross-validation (nbins > 1) and a covariance box below the native one (trial maps at box_crop, delivered
-!! maps at the native box).
+!! The fixture exercises the production shared-memory commander path, and once more with a covariance box
+!! below the native one (the delivered maps stay at the native box).
 !! It uses a project-backed simulation because publication is part of the application contract: state maps,
-!! kernel weights and hard labels must agree. Truth-quality metrics are printed for phase-0 calibration;
+!! state weights and hard labels must agree. Truth-quality metrics are printed for phase-0 calibration;
 !! state-count, chance-separation, same-frame map ordering and weight-set consistency are independent guards.
 submodule (simple_flex_pca_application) simple_flex_pca_application_tester
 use, intrinsic :: ieee_arithmetic,    only: ieee_is_finite
@@ -33,9 +32,7 @@ integer, parameter :: NTHR               = 4
 integer, parameter :: SEED_APP           = 202610063
 real,    parameter :: MAP_CORR_LP        = 8.0
 
-character(len=18), parameter :: ARM_TAG(NARMS)      = [character(len=18) :: 'basis', 'cv_crop48']
-!> bandwidth cross-validation bins of each arm; 1 skips the cross-validation
-integer,           parameter :: ARM_NBINS(NARMS)    = [1, 4]
+character(len=18), parameter :: ARM_TAG(NARMS)      = [character(len=18) :: 'basis', 'crop48']
 !> covariance box of each arm (box_crop)
 integer,           parameter :: ARM_BOX_CROP(NARMS) = [BOX, 48]
 
@@ -76,7 +73,7 @@ contains
             call build_flex_pca_phantom_project(arm_dir//'/phantom.simple', stack, oritab)
             call simple_chdir(arm_dir)
             CWD_GLOB = arm_dir%to_char()
-            call run_application_arm(ARM_NBINS(arm), ARM_BOX_CROP(arm), truth_mean, result(arm))
+            call run_application_arm(ARM_BOX_CROP(arm), truth_mean, result(arm))
             call validate_arm(ARM_TAG(arm), truth_a, truth_b, truth_diff, result(arm))
             call simple_chdir(root)
             CWD_GLOB = root%to_char()
@@ -90,8 +87,8 @@ contains
         enddo
     end subroutine test_two_state_arms
 
-    subroutine run_application_arm( nbins, box_crop, truth_mean, result )
-        integer,          intent(in)  :: nbins, box_crop
+    subroutine run_application_arm( box_crop, truth_mean, result )
+        integer,          intent(in)  :: box_crop
         class(string),    intent(in)  :: truth_mean
         type(arm_result), intent(out) :: result
         class(cmdline),            allocatable :: cline
@@ -100,7 +97,7 @@ contains
         integer                 :: levels_saved
         allocate(cline, flex_pca)
         result = arm_result()
-        call configure_flex_pca_phantom(cline, truth_mean, 1, NTHR, nbins=nbins, box_crop=box_crop)
+        call configure_flex_pca_phantom(cline, truth_mean, 1, NTHR, box_crop=box_crop)
         call set_fixed_seed(SEED_APP, propagate=.true.)
         ! the run leaves the process's OpenMP nesting level as it found it
         !$ levels_saved = omp_get_max_active_levels()

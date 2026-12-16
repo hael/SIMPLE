@@ -44,20 +44,11 @@ contains
             '# components', .false., 10.0, &
             &visibility=UI_VIS_STANDARD)
         call flex_pca%add_input(UI_FILT, 'npreimages', 'num', &
-            'Max state volumes (default 4; 8 with preimage_auto)', &
-            'Upper bound on the kernel-regression targets in latent space; with the default state_axis=0 &
-            &and state_placement=kcenter these are diffusion k-centers over all retained components. The two-gate merge collapses &
-            &indistinct states, so the recovered count is <= this. Left blank, it is 4, or 8 with preimage_auto=yes; &
-            &a value given with preimage_auto=yes is honoured as the ceiling', &
+            'Max state volumes (default 4)', &
+            'Upper bound on the number of delivered states; states left without particles are dropped, so the &
+            &delivered count can be lower', &
             'max # states 3-32', .false., 4.0, &
             &visibility=UI_VIS_STANDARD, preserve_default=.true.)
-        call flex_pca%add_input(UI_FILT, 'preimage_auto', 'binary', &
-            'Determine the state count automatically (default no)', &
-            'Raises the state ceiling to 8 (unless npreimages is given) and enables the two-gate merge, &
-            &so the delivered state count is recovered from the data rather than requested(yes|no){no}', &
-            '', .false., 'no', &
-            &choices=ui_choices([character(len=3) :: 'yes', 'no']), &
-            &visibility=UI_VIS_STANDARD)
         call flex_pca%add_input(UI_FILT, 'rec_states', 'binary', &
             'Reconstruct the state volumes (default yes)', &
             'no delivers the latent embedding, the state labels and the tables in seconds, without &
@@ -69,28 +60,18 @@ contains
             'Box the final state maps are reconstructed at; 0 keeps the particle box', 'box{0}', .false., 0., &
             &visibility=UI_VIS_ADVANCED)
         call flex_pca%add_input(UI_FILT, 'state_axis', 'num', &
-            'Latent axis for state targets (default 0 = all components)', &
-            'With 0 the state targets are placed over ALL retained covariance components by state_placement. &
-            &A negative value places them along a density-spread path instead. A positive value cuts &
-            &equal-occupancy slices along that single component, which discards the other components', &
+            'Latent axis the states are clustered along (default 0 = all components)', &
+            'With 0 the states are the clusters of the deconvolution mixture over all retained components. &
+            &A positive value clusters the particles along that single component with a Gaussian mixture of &
+            &npreimages components, whose responsibilities are the state weights', &
             'component index', .false., 0.0, &
             &visibility=UI_VIS_ADVANCED)
-        call flex_pca%add_input(UI_FILT, 'state_placement', 'multi', &
-            'State target placement (default kcenter)', &
-            'kcenter places the state targets at diffusion k-centers over all retained components, which &
-            &covers a continuous reaction coordinate and branched compositional states with the same &
-            &constants. equal_occ cuts a reliability-ordered path through the latent space into slices &
-            &holding equal particle counts, so every state gets the same occupancy; use it when the latent &
-            &clusters are not well separated. Applies with state_axis=0(kcenter|equal_occ){kcenter}', &
-            '', .false., 'kcenter', &
-            &choices=ui_choices([character(len=9) :: 'kcenter', 'equal_occ']), &
-            &visibility=UI_VIS_STANDARD)
         call flex_pca%add_input(UI_FILT, 'nkern', 'num', &
-            'Latent components entering the state kernel (default 0 = all)', &
+            'Latent components entering the state stage (default 0 = all)', &
             'Decouples the state stage from neigs. neigs sets how many eigenvolumes are estimated; &
-            &nkern sets how many of them define "nearby" for target placement and kernel weighting. &
+            &nkern sets how many of them define "nearby" for target placement and the state weights. &
             &Components past the first few are usually dominated by fitting noise, and each one still &
-            &contributes to the Mahalanobis distance, so leaving them in lets noise directions decide &
+            &contributes to the latent distance, so leaving them in lets noise directions decide &
             &which particles pool at a target and drives every state map toward the consensus. Rank &
             &components by observed spread over posterior variance and keep those above ~1.5', &
             'leading components, 0=all', .false., 0.0, &
@@ -102,14 +83,6 @@ contains
             &state-weighting stage, so a different npreimages/min_neff/state_axis can be tried &
             &without refitting. The cache is tied to the particle selection it was built from', &
             'e.g. flex_pca_embedding.bin', .false., '', &
-            &visibility=UI_VIS_ADVANCED)
-        call flex_pca%add_input(UI_FILT, 'nbins', 'num', &
-            'Cross-validated bandwidth bins (default 1 = off)', &
-            'Number of kernel bandwidth bins swept per state. With 1 the &
-            &chi-squared floor is used directly, which is the most local and noisiest choice. &
-            &With >1 each bin is reconstructed on both halfsets and the bandwidth maximising &
-            &even/odd agreement is kept per state. Costs 2*nbins extra reconstruction passes', &
-            '# bins, 1=off', .false., 1.0, &
             &visibility=UI_VIS_ADVANCED)
         ! min_neff is not a flex_pca UI input; params%min_neff (default 2000) still sets the state-pruning
         ! and GMM-island floors of run_flex_pca.
@@ -178,7 +151,7 @@ contains
             &particles. Under-populated clusters are dropped, the targets re-placed on the retained &
             &particles with the count raised by the deficit until npreimages states qualify, and the &
             &dropped or unassigned particles receive a random label among the delivered states, which &
-            &are then reconstructed from their hard labels. Incompatible with preimage_auto and the merge', &
+            &are then reconstructed from their hard labels', &
                     'fraction of particles 0-1', .false., 0.0, &
                 &visibility=UI_VIS_STANDARD)
         call flex_pca%add_input(UI_PARM, 'mode', 'multi', 'One fit or the state tree (default single)', &

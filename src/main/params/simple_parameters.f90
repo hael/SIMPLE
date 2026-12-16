@@ -69,7 +69,6 @@ type :: parameters
     character(len=3)               :: graphene_filt          = 'no'   !< filter out graphene bands in correlation search(yes|no){no}
     character(len=3)               :: greedy_sampling        = 'yes'  !< selection tools: take each class's best-scoring particles(yes|no){yes}
     character(len=3)               :: hist                   = 'no'   !< whether to print histogram(yes|no){no}
-    character(len=3)               :: preimage_auto          = 'no'   !< flex_pca automatic state count: raise the npreimages ceiling and merge down(yes|no){no}
     character(len=3)               :: rec_states             = 'yes'  !< flex_pca: reconstruct the state volumes, or deliver the embedding only(yes|no){yes}
     character(len=3)               :: incrreslim             = 'no'   !< Whether to add ten shells to the FSC resolution limit(yes|no){no}
     character(len=3)               :: interactive            = 'no'   !< Whether job is interactive(yes|no){no}
@@ -293,7 +292,6 @@ type :: parameters
     character(len=STDLEN)          :: oritype          = 'ptcl3D'    !< SIMPLE project orientation type(stk|ptcl2D|cls2D|cls3D|ptcl3D)
     character(len=STDLEN)          :: m_estimator      = 'no'        !< reconstruction M-estimator: flex weighs particles by the project's state weight set(no|flex){no}
     character(len=STDLEN)          :: mode             = 'single'    !< flex_pca: one fit, or the FLEX state tree(single|tree){single}
-    character(len=STDLEN)          :: state_placement  = 'kcenter'   !< flex_pca state targets at state_axis=0: diffusion k-center or equal-occupancy path(kcenter|equal_occ){kcenter}
     character(len=STDLEN)          :: pcontrast        = 'black'     !< particle contrast(black|white){black}
     character(len=STDLEN)          :: pickkind         = 'gau'       !< Picking quasi-template(gau|ring|disc){gau}
     character(len=STDLEN)          :: pgrp             = 'c1'        !< point-group symmetry(cn|dn|t|o|i)
@@ -418,12 +416,11 @@ type :: parameters
     integer                        :: nptcls_base          = 0    !< # particles in the initial solve3D snapshot
     integer                        :: nptcls_per_cls       = 500  !< # images in stk/# orientations in oritab
     integer                        :: nptcls_per_part      = 0    !< # particles per part in balanced selection
-    integer                        :: npreimages           = 0    !< # state volumes; 0 = DISCOVER it (over-provision, then two-gate merge)
+    integer                        :: npreimages           = 0    !< flex_pca: the ceiling on the number of delivered states
     integer                        :: niter                = 5    !< # alternating low-rank covariance fitting iterations
     integer                        :: min_neff             = 2000 !< minimum effective particle count for covariance state kernels
-    integer                        :: state_axis           = 0    !< covariance latent coordinate for state targets; 0=diffusion k-center over all comps
+    integer                        :: state_axis           = 0    !< flex_pca: latent component the states are clustered along by a Gaussian mixture; 0 = the deconvolution mixture's clusters{0}
     integer                        :: nkern                = 0    !< # leading latent components used for state placement/kernel; 0=all (neigs)
-    integer                        :: nbins                = 1    !< # kernel bandwidth bins for cross-validated state selection (1=off)
     integer                        :: column_separation    = 2    !< minimum grid separation between selected covariance columns
     integer                        :: n_probe_iters        = 0    !< EM/probe subspace-iteration refinements of the flex_pca column basis (0=off; commander sets 5)
     integer                        :: nquanta              = 0    !< # quanta in quantization
@@ -643,7 +640,6 @@ type :: parameters
     logical                        :: l_greedy_smpl            = .true.  !< not a command-line key
     logical                        :: l_update_frac            = .false. !< not a command-line key
     logical                        :: l_gauref                 = .false. !< not a command-line key
-    logical                        :: l_preimage_auto          = .false. !< not a command-line key
     logical                        :: l_incrreslim             = .false. !< not a command-line key
     logical                        :: l_lam_anneal             = .false. !< not a command-line key
     logical                        :: l_lpauto                 = .false. !< not a command-line key

@@ -554,8 +554,8 @@ contains
         logical,                   intent(out)   :: ready
         type(cmdline),     allocatable :: rec_cline
         character(len=24), parameter   :: keys(*) = [character(len=24) :: &
-            'neigs', 'npreimages', 'preimage_auto', 'n_probe_iters', 'nkern', 'state_axis', &
-            'state_placement', 'min_neff', 'min_state_frac', 'column_separation', &
+            'neigs', 'npreimages', 'n_probe_iters', 'nkern', 'state_axis', &
+            'min_neff', 'min_state_frac', 'column_separation', &
             'maxits_rec', 'rtol', 'lp', 'box_crop', 'smpd_target', 'umap']
         type(commander_rec3D) :: xrec3D
         type(flex_tree_node)  :: parent

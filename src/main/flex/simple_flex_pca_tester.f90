@@ -5,7 +5,6 @@
 module simple_flex_pca_tester
 use simple_core_module_api,               only: dp, DPI, CMPLX_ZERO, OSMPL_PAD_FAC, &
     &fdim, file_exists, fplane_type, string
-use simple_defs_flex,                     only: FLEX_MAX_BW_GROW
 use simple_syslib,                        only: del_file
 use simple_parameters,                    only: parameters
 use simple_sp_project,                    only: sp_project
@@ -17,7 +16,6 @@ use simple_flex_pca_embedding_io,         only: write_embedding_cache, read_embe
     &read_noise_scale, write_deconv_block, read_deconv_block
 use simple_flex_pca_records,              only: flex_selection, flex_fit_model, flex_latent, flex_state_set
 use simple_flex_pca_state_service,        only: place_states_with_population_floor, prune_underpopulated_states
-use simple_flex_pca_util,                 only: kernel_weights_at_bandwidth
 use simple_flex_pca_weights,              only: build_covariance_state_weights
 use simple_flex_pca_deconv,               only: calibrate_noise_scale, deconvolve_latent
 use simple_flex_pca_fit_types,            only: flex_fit, xfsc_ctx_t, cleanup_plane
@@ -45,7 +43,6 @@ contains
         call test_plane_cache_contract()
         call test_population_floor()
         call test_prune_states()
-        call test_kernel_bandwidth()
         call test_assign_directions()
         call test_state_weights()
         call test_deconvolution(4000, 0.5d0, 5.d0)
@@ -377,31 +374,6 @@ contains
         call st%kill
     end subroutine test_prune_states
 
-    !> compact support, unit peak, neff bounds and bounded widening towards min_neff
-    subroutine test_kernel_bandwidth()
-        integer, parameter :: NP = 400
-        integer  :: i, nsupp
-        real(dp) :: dist(NP), h_out, h_wide
-        real     :: w(NP), neff, neff_wide
-        write(*,'(A)') 'test_kernel_bandwidth'
-        do i = 1, NP
-            dist(i) = real(i,dp) ! squared distances 1..NP
-        end do
-        ! h^2 = 100: exactly 99 particles strictly inside the support (dist < 100)
-        call kernel_weights_at_bandwidth(dist, NP, 10.d0, 1, w, h_out, neff)
-        nsupp = count(w > 0.)
-        call assert_int(99, nsupp, 'support count for h^2 = 100')
-        call assert_true(abs(h_out - 10.d0) <= 1.d-12, 'bandwidth does not grow when the support suffices')
-        call assert_true(all(w(100:) == 0.), 'the kernel is compactly supported')
-        call assert_real(1., maxval(w), 1.e-6, 'the kernel peak is normalised to 1')
-        call assert_true(neff <= real(nsupp) .and. neff >= 1., 'neff lies between 1 and the raw support count')
-        call kernel_weights_at_bandwidth(dist, NP, 10.d0, 200, w, h_wide, neff_wide)
-        call assert_true(h_wide > 10.d0, 'the bandwidth widens when the support falls short of min_neff')
-        call assert_true(h_wide <= 10.d0*1.3d0**FLEX_MAX_BW_GROW + 1.d-9, 'the widening stays within its cap')
-        call assert_true(count(w > 0.) > nsupp, 'widening increases the support')
-        call assert_true(neff_wide > neff, 'neff increases with the bandwidth')
-    end subroutine test_kernel_bandwidth
-
     !> every particle goes to the bank direction whose normal is closest to its own (by a double-precision brute
     !! force, within the single-precision products' rounding), across chunk boundaries, and a team of three assigns
     !! as one thread does
@@ -475,7 +447,7 @@ contains
         call assert_true(size(weights,1) == NP .and. size(weights,2) == NST, 'weights are particles x states')
         call assert_int(NP, size(labels), 'one label per particle')
         call assert_true(all(labels >= 0) .and. all(labels <= NST), 'labels lie in 0..nstates')
-        call assert_true(all(weights >= 0.), 'kernel weights are non-negative')
+        call assert_true(all(weights >= 0.), 'state weights are non-negative')
         in_hull = .true.
         do q = 1, NC
             do state = 1, NST

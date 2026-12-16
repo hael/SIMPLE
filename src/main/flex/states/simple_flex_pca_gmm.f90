@@ -15,7 +15,7 @@ public :: gmm_state_weights, gmm_auto_state_weights
 contains
 
     !>  Tied-covariance Gaussian-mixture responsibilities over the placed state targets (simple_gmm, in the
-    !!  standardised frame); unlike the compact Epanechnikov kernel they leave no particle outside every map.
+    !!  standardised frame); they leave no particle outside every map.
     !!  Tied covariance because within-state spread is shared measurement error. States come back ordered
     !!  by decreasing population.
     subroutine gmm_state_weights( z, nptcls, ncomp, nk, nstates, tcen, wcomp, weights, neff, &
@@ -81,7 +81,7 @@ contains
         deallocate(y)
         call gm%fit(ok)
         if( .not. ok )then
-            write(logfhandle,'(A)') '>>> FLEX_PCA GMM tied covariance singular; keeping kernel weights'
+            write(logfhandle,'(A)') '>>> FLEX_PCA GMM tied covariance singular; the weights stay as given'
             call gm%kill
             deallocate(mu)
             return

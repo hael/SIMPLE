@@ -233,15 +233,7 @@ contains
         write(u,'(A,L1)') 'lowpass_active=',(params%lp > 2.0*params%smpd_crop)
         write(u,'(A,I0)') 'components=',ncomp
         write(u,'(A,I0)') 'states=',nstates
-        if( axis < 0 )then
-            write(u,'(A)')    'state_placement=density_spread_path'
-        else if( axis == 0 .and. trim(params%state_placement) == 'equal_occ' )then
-            write(u,'(A)')    'state_placement=equal_occupancy_path'
-        else if( axis == 0 )then
-            write(u,'(A)')    'state_placement=diffusion_kcenter'
-        else
-            write(u,'(A)')    'state_placement=single_axis_quantiles'
-        endif
+        write(u,'(A)')    'state_placement='//merge('single_axis_mixture  ', 'deconvolution_mixture', axis >= 1)
         write(u,'(A,I0)') 'state_axis=',axis
         write(u,'(A,I0)') 'minimum_state_neff=',min_neff
         write(u,'(A)') 'half_maps=combined_even_odd'

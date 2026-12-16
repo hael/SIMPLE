@@ -1,209 +1,33 @@
-!@descr: flex_pca state inference and bandwidth-CV reconstruction orchestration
+!@descr: flex_pca state inference: latent deconvolution, population-floor placement and the occupancy floor
 !!
 !! Everything between the delivered embedding and the weight table the reconstruction consumes:
 !! the measurement-error deconvolution of the latents (and its resume adoption), placement of
-!! the state kernels (population-floor variant here; the kernel/GMM placement in
-!! simple_flex_pca_weights), the occupancy floor, derived settings, trial-map bandwidth CV, and the
+!! the states (population-floor variant here; the mixture placement in
+!! simple_flex_pca_weights), the occupancy floor, derived settings, and the
 !! raw state half maps FLEX infers from, through the reconstruction service.
 module simple_flex_pca_state_service
-use simple_core_module_api,       only: del_file, dp, dtiny, file_exists, hpsort, int2str_pad, irnd_uni, logfhandle, &
-    &mrc_ext, simple_exception, string
-use simple_builder,               only: builder
-use simple_cmdline,               only: cmdline
-use simple_image,                 only: image
+use simple_core_module_api,       only: dp, dtiny, file_exists, hpsort, irnd_uni, logfhandle, simple_exception
 use simple_flex_pca_records,      only: flex_selection, flex_fit_model, flex_latent, flex_state_set
 use simple_parameters,            only: parameters
 use simple_srch_sort_loc,         only: hpsort
 use simple_flex_pca_deconv,       only: calibrate_noise_scale, deconvolve_latent
 use simple_flex_pca_embedding_io, only: read_deconv_block, read_noise_scale, write_deconv_block, write_noise_scale
 use simple_flex_pca_rounds,       only: flex_pca_rounds
-use simple_flex_pca_weights,      only: build_covariance_state_weights, kernel_weights_at_bandwidth, &
-    &bandwidth_cv_grid, bandwidth_cv_error, bandwidth_cv_adopt
+use simple_flex_pca_weights,      only: build_covariance_state_weights
 implicit none
 private
 #include "simple_local_flags.inc"
 
 public :: apply_latent_deconvolution, prune_underpopulated_states, place_states_with_population_floor
-public :: cv_select_bandwidths, reconstruct_state_halves, state_half_fname, delete_state_halves
 public :: infile_path
-public :: AUTO_NSTATES
 
 !> a weighted PARTITION row sums to one across the states within this (as in simple_state_weight_set)
 real(dp), parameter :: PARTITION_ROW_TOL = 1.0e-3_dp
 
-! npreimages is a PROVISION CEILING, not a target: state placement lays down that many kernels and
-! the two-gate merge collapses the indistinct ones, so the recovered K is only ever <= it.
-! preimage_auto=yes raises that ceiling to AUTO_NSTATES and turns the merge on, since over-provisioning
-! is the only regime in which the merge can recover K at all.
-integer, parameter :: AUTO_NSTATES          = 8
-!> provision cap of the population floor (min_state_frac > 0, refine3D_states flex initialization); independent of AUTO_NSTATES
+!> provision cap of the population floor (min_state_frac > 0, refine3D_states flex initialization)
 integer, parameter :: POP_FLOOR_MAX_NSTATES = 32
 
 contains
-
-    !> The raw state half maps FLEX infers from (D11), one per weight column: the reconstruction service
-    !! in this process on the covariance box (D9), no delivery filter, the shell density floor of
-    !! fractional weights; written as <prefix>_stateNN{,_even,_odd}.mrc (state_half_fname)
-    subroutine reconstruct_state_halves( params, build, cline, pinds, weights, prefix )
-        use simple_rec3D_service, only: rec3D_service, rec3D_request, REC3D_WEIGHTS_TABLE, &
-            &REC3D_OUTPUT_RAW, REC3D_DISPATCH_INPROC
-        class(parameters), intent(inout) :: params
-        class(builder),    intent(inout) :: build
-        class(cmdline),    intent(in)    :: cline
-        integer,           intent(in)    :: pinds(:)
-        real,              intent(in)    :: weights(:,:) !< (size(pinds), nstates)
-        character(len=*),  intent(in)    :: prefix
-        type(rec3D_service), allocatable :: service
-        type(rec3D_request) :: request
-        type(cmdline)       :: cline_rec
-        integer             :: nstates
-        nstates = size(weights,2)
-        if( size(weights,1) /= size(pinds) .or. nstates < 1 ) THROW_HARD('state weight table shape; reconstruct_state_halves')
-        ! an all-zero column would leave a state without half maps
-        if( any(maxval(weights, dim=1) <= 0.) ) THROW_HARD('a state of the weight table has no weight; reconstruct_state_halves')
-        ! The service reconstructs every column as a state of a single in-process part. Raw maps carry no
-        ! nonuniform filter, envelope support, trailing chain or state selection, whatever the caller's
-        ! command line holds: the request's settings.
-        cline_rec = cline
-        call cline_rec%set('nstates',     size(weights,2))
-        call cline_rec%set('box_crop',    params%box_crop)
-        call cline_rec%set('mkdir',       'no')
-        call cline_rec%set('ml_reg',      'no')
-        call cline_rec%set('postprocess', 'no')
-        call cline_rec%set('filt_mode',   'none')
-        call cline_rec%set('automsk',     'no')
-        call cline_rec%delete('nparts')
-        call cline_rec%delete('part')
-        call cline_rec%delete('vol1')
-        call cline_rec%delete('trail_rec')
-        call cline_rec%delete('trail_seed')
-        call cline_rec%delete('ufrac_trec')
-        call cline_rec%delete('frozen_rec')
-        call cline_rec%delete('state')
-        request%pinds         = pinds
-        request%weights_table = weights
-        request%weights       = REC3D_WEIGHTS_TABLE
-        request%output        = REC3D_OUTPUT_RAW
-        request%prefix        = prefix
-        request%register      = .false.
-        request%dispatch      = REC3D_DISPATCH_INPROC
-        request%nstates       = nstates
-        request%one_part      = .true.
-        request%no_nonuniform = .true.
-        request%no_trail_rec  = .true.
-        request%all_states    = .true.
-        request%no_automsk    = .true.
-        allocate(service)
-        call service%new(params, build, cline_rec, REC3D_DISPATCH_INPROC)
-        call service%execute(params, build, cline_rec, request)
-        call service%kill
-        deallocate(service)
-        call cline_rec%kill
-    end subroutine reconstruct_state_halves
-
-    !> <prefix>_stateNN<suffix>.mrc, suffix '', '_even', '_odd', '_even_unfil' or '_odd_unfil'
-    function state_half_fname( prefix, state, suffix ) result( fname )
-        character(len=*), intent(in) :: prefix, suffix
-        integer,          intent(in) :: state
-        type(string) :: fname
-        fname = prefix//'_state'//int2str_pad(state,2)//suffix//MRC_EXT
-    end function state_half_fname
-
-    !> remove the maps and FSC of reconstruct_state_halves
-    subroutine delete_state_halves( prefix, nstates )
-        character(len=*), intent(in) :: prefix
-        integer,          intent(in) :: nstates
-        type(string) :: fname
-        integer      :: state
-        do state = 1, nstates
-            fname = state_half_fname(prefix, state, '')
-            call del_file(fname)
-            fname = state_half_fname(prefix, state, '_even')
-            call del_file(fname)
-            fname = state_half_fname(prefix, state, '_odd')
-            call del_file(fname)
-            fname = state_half_fname(prefix, state, '_even_unfil')
-            call del_file(fname)
-            fname = state_half_fname(prefix, state, '_odd_unfil')
-            call del_file(fname)
-            fname = prefix//'_fsc_state'//int2str_pad(state,2)//'.bin'
-            call del_file(fname)
-        end do
-        call fname%kill
-    end subroutine delete_state_halves
-
-    !> Trial half maps per bin from the service; weights owns the CV grid, score and final adoption.
-    !! The statistic sees the maps as PCG windowed them: masking them again would taper the edge twice.
-    subroutine cv_select_bandwidths( params, build, cline, sel, nbins, min_neff, states )
-        class(parameters),    intent(inout) :: params
-        class(builder),       intent(inout) :: build
-        class(cmdline),       intent(in)    :: cline
-        type(flex_selection), intent(in)    :: sel
-        integer,              intent(in)    :: nbins, min_neff
-        type(flex_state_set), intent(inout) :: states
-        real,     allocatable :: wbin(:,:), tgt_ev(:,:), tgt_od(:,:)
-        real,     allocatable :: rmat(:,:,:), ev_flat(:), od_flat(:)
-        real(dp), allocatable :: bins(:,:), hbin(:,:), err(:,:)
-        type(image)      :: ev, od
-        type(string)     :: prefix
-        real(dp)         :: h_used
-        real             :: neff_used
-        integer          :: state, ib, nvox, ldim(3), i
-        character(len=3) :: bstr
-        allocate(wbin(sel%nptcls,states%nstates))
-        allocate(bins(nbins,states%nstates), hbin(nbins,states%nstates), err(nbins,states%nstates), source=0.d0)
-        call bandwidth_cv_grid(states, nbins, bins)
-        write(logfhandle,'(A,I0,A)') '>>> FLEX_PCA cross-validated bandwidth selection over ',nbins, &
-            &' bins per state'
-        call flush(logfhandle)
-        ldim = [params%box_crop, params%box_crop, params%box_crop]
-        nvox = product(ldim)
-        allocate(tgt_ev(nvox,states%nstates), tgt_od(nvox,states%nstates), source=0.)
-        allocate(ev_flat(nvox), od_flat(nvox))
-        do ib = 1, nbins
-            do state = 1, states%nstates
-                call kernel_weights_at_bandwidth(states%kdist(:,state), sel%nptcls, sqrt(2.d0*bins(ib,state)), &
-                    &min_neff, wbin(:,state), h_used, neff_used)
-                hbin(ib,state) = h_used
-            end do
-            write(bstr,'(I3.3)') ib
-            prefix = 'flex_pca_cv'//bstr
-            ! the even and odd maps of a bin come from one service call
-            call reconstruct_state_halves(params, build, cline, sel%pinds, wbin, prefix%to_char())
-            do state = 1, states%nstates
-                call ev%new(ldim, params%smpd_crop)
-                call od%new(ldim, params%smpd_crop)
-                call ev%read(state_half_fname(prefix%to_char(), state, '_even'))
-                call od%read(state_half_fname(prefix%to_char(), state, '_odd'))
-                rmat    = ev%get_rmat()
-                ev_flat = reshape(rmat, [nvox])
-                rmat    = od%get_rmat()
-                od_flat = reshape(rmat, [nvox])
-                if( ib == 1 )then
-                    tgt_ev(:,state) = ev_flat
-                    tgt_od(:,state) = od_flat
-                endif
-                err(ib,state) = bandwidth_cv_error(ev_flat, od_flat, tgt_ev(:,state), tgt_od(:,state))
-                call ev%kill; call od%kill
-            end do
-            call delete_state_halves(prefix%to_char(), states%nstates)
-            write(logfhandle,'(A,I3,A,ES11.3,A,ES12.4,A,ES12.4)') '>>>   cv bin=',ib, &
-                &' h(state1)=',hbin(ib,1),'  cross-halfset error: min=',minval(err(ib,:)),' max=',maxval(err(ib,:))
-            call flush(logfhandle)
-        end do
-        call bandwidth_cv_adopt(states, bins, err, min_neff)
-        ! the adopted bandwidths rewrite every weight column and the labels follow:
-        ! a row is active when its weights sum above zero and is labelled by its largest weight
-        do i = 1, sel%nptcls
-            if( sum(states%weights(i,:)) > 0. )then
-                states%labels(i) = maxloc(states%weights(i,:), dim=1)
-            else
-                states%labels(i) = 0
-            endif
-        end do
-        call prefix%kill
-        deallocate(wbin, bins, hbin, err, tgt_ev, tgt_od, ev_flat, od_flat)
-    end subroutine cv_select_bandwidths
 
     !> Calibrate the per-particle noise (from the even/odd half solutions when the run has them,
     !! else from the embedding artifact the original run wrote) and replace z / precision by the
@@ -295,11 +119,10 @@ contains
     subroutine prune_underpopulated_states( min_neff, states )
         type(flex_state_set), intent(inout) :: states
         integer,              intent(in)    :: min_neff
-        logical,  allocatable :: keep(:)
-        integer,  allocatable :: map(:), occ(:), ord(:)
-        real,     allocatable :: w2(:,:), t2(:,:), b2(:), n2(:)
-        real(dp), allocatable :: d2(:,:), f2(:)
-        real,     allocatable :: key(:)
+        logical, allocatable :: keep(:)
+        integer, allocatable :: map(:), occ(:), ord(:)
+        real,    allocatable :: w2(:,:), t2(:,:), b2(:), n2(:)
+        real,    allocatable :: key(:)
         integer  :: nptcls
         real(dp) :: rowsum
         integer  :: s, i, nkeep, ndrop, nlost, nrelabelled, snew
@@ -372,26 +195,6 @@ contains
         call move_alloc(t2, states%targets)
         call move_alloc(b2, states%bandwidths)
         call move_alloc(n2, states%neff)
-        if( allocated(states%kdist) )then
-            allocate(d2(nptcls,nkeep))
-            snew = 0
-            do s = 1, states%nstates
-                if( .not. keep(s) ) cycle
-                snew = snew + 1
-                d2(:,snew) = states%kdist(:,s)
-            end do
-            call move_alloc(d2, states%kdist)
-        endif
-        if( allocated(states%kfloor) )then
-            allocate(f2(nkeep))
-            snew = 0
-            do s = 1, states%nstates
-                if( .not. keep(s) ) cycle
-                snew = snew + 1
-                f2(snew) = states%kfloor(s)
-            end do
-            call move_alloc(f2, states%kfloor)
-        endif
         ! the weights are authoritative: a row with kept weight is relabelled by its
         ! argmax over the kept states (PARTITION rows renormalized over them), a row without is deselected
         nlost       = 0
@@ -417,12 +220,11 @@ contains
         deallocate(keep, map, occ)
     end subroutine prune_underpopulated_states
 
-    subroutine place_states_with_population_floor( latent, model, nkern, axis, min_neff, min_state_frac, states, equal_occ )
+    subroutine place_states_with_population_floor( latent, model, nkern, axis, min_neff, min_state_frac, states )
         use simple_rnd, only: irnd_uni
         type(flex_latent),    intent(in)    :: latent
         type(flex_fit_model), intent(in)    :: model
         type(flex_state_set), intent(inout) :: states !< nstates in: the requested count; the delivered set out
-        logical, optional,    intent(in)    :: equal_occ
         integer,              intent(in)    :: nkern, axis, min_neff
         real,                 intent(in)    :: min_state_frac
         integer,  parameter   :: ROUND_CAP = 8
@@ -443,8 +245,6 @@ contains
         if( allocated(states%bandwidths) ) deallocate(states%bandwidths)
         if( allocated(states%neff) )       deallocate(states%neff)
         if( allocated(states%labels) )     deallocate(states%labels)
-        if( allocated(states%kdist) )      deallocate(states%kdist)
-        if( allocated(states%kfloor) )     deallocate(states%kfloor)
         nk   = max(1, min(ncomp, nkern))
         nmin = max(1, nint(min_state_frac * real(nptcls)))
         if( nstates_req * nmin > nptcls )then
@@ -473,7 +273,7 @@ contains
             end do
             st_r%nstates = K
             if( allocated(latent%comp_rho) ) lat_r%comp_rho = latent%comp_rho
-            call build_covariance_state_weights(lat_r, nkern, axis, max(20, min(min_neff, nret/2)), st_r, equal_occ=equal_occ)
+            call build_covariance_state_weights(lat_r, nkern, axis, max(20, min(min_neff, nret/2)), st_r)
             deallocate(lat_r%z, lat_r%precision)
             if( allocated(occ) ) deallocate(occ, qualifies)
             allocate(occ(K), source=0)

@@ -1,7 +1,7 @@
 !@descr: flex_pca application: the phase order of a run and the worker's stage dispatch
 !!
 !! One object per process. The master/shared-memory run is prepare -> obtain_embedding ->
-!! infer_states -> reconstruct_states -> publish over one flex_run_session, which owns every
+!! infer_states -> publish over one flex_run_session, which owns every
 !! value that outlives a phase (selection, mean and basis, embedding and its moments, the state
 !! table) and frees them once. The worker runs exactly one stage body. Distribution goes through
 !! the rounds object the strategy hands in; supported configuration comes from `parameters`.
@@ -15,8 +15,7 @@ use simple_flex_pca_planes,          only: flex_plane_store
 use simple_flex_pca_rounds,          only: flex_pca_rounds
 use simple_flex_pca_embedding_io,    only: write_embedding_cache, read_embedding_cache
 use simple_flex_pca_state_service,   only: apply_latent_deconvolution, prune_underpopulated_states, &
-    &place_states_with_population_floor, cv_select_bandwidths, infile_path, AUTO_NSTATES, &
-    &reconstruct_state_halves, delete_state_halves
+    &place_states_with_population_floor, infile_path
 use simple_flex_pca_delivery_3d,     only: deliver_latent_readouts, write_covariance_tables, &
     &write_covariance_eigenvolumes, write_covariance_manifest
 use simple_flex_pca_project_gateway, only: validate_covariance_inputs, load_and_validate_sigma, &
@@ -30,7 +29,6 @@ use simple_flex_pca_embed,           only: embed_latents_with_contrast
 use simple_flex_pca_fit_driver,      only: run_flex_pca_paired, probe_worker_pass, embed_worker_pass
 use simple_image,                    only: image
 use simple_parameters,               only: parameters
-use simple_flex_pca_merge,           only: two_gate_state_merge
 use simple_flex_pca_weights,         only: build_covariance_state_weights
 use simple_flex_pca_targets,         only: component_reliability_proxy
 implicit none
@@ -40,9 +38,7 @@ private
 public :: flex_pca_application
 public :: run_all_flex_pca_application_tests
 
-integer,          parameter :: MIN_NSTATES  = 3
-!> the raw state half maps the merge gate reads (simple_flex_pca_state_service: <prefix>_stateNN_{even,odd}.mrc)
-character(len=*), parameter :: TRIAL_PREFIX = 'flex_pca_trial'
+integer, parameter :: MIN_NSTATES = 3
 
 type :: flex_pca_application
     type(flex_run_session),         allocatable :: sess
@@ -52,7 +48,7 @@ type :: flex_pca_application
     procedure          :: run        => app_run
     procedure          :: run_worker => execute_worker_stage
     procedure          :: kill       => app_kill
-    procedure, private :: prepare, obtain_embedding, infer_states, reconstruct_states, publish
+    procedure, private :: prepare, obtain_embedding, infer_states, publish
     procedure, private :: resume_from_cache, embed_all
 end type flex_pca_application
 
@@ -64,7 +60,7 @@ end interface
 
 contains
 
-    !> The master / shared-memory run: the five phases in order, then the session is released
+    !> The master / shared-memory run: the four phases in order, then the session is released
     subroutine app_run( self, params, build, cline, rounds )
         class(flex_pca_application), intent(inout) :: self
         class(flex_pca_rounds),      intent(inout) :: rounds
@@ -79,7 +75,6 @@ contains
         call self%prepare(params, build, cline, rounds)
         call self%obtain_embedding(params, build, rounds)
         call self%infer_states(params, build, cline)
-        call self%reconstruct_states(params, build, cline)
         call self%publish(params, build, rounds)
         call self%kill
     end subroutine app_run
@@ -113,7 +108,6 @@ contains
             sess%l_resume       = cline%defined('infile')
             sess%l_paired_states = .false.
             sess%l_pop_floor     = .false.
-            sess%l_merged        = .false.
             ! distributed master: one particle-index list per part, shipped as pindfile= (no-op otherwise)
             call rounds%plan_partitions(params, sess%sel%pinds)
             call load_and_validate_sigma(params, build, cline, sess%sigma_loaded, rounds=rounds)
@@ -125,26 +119,13 @@ contains
                 call self%plane_store%enable(build%spproj_field%get_noris())
             endif
             sess%neigs_req  = max(1, min(48, params%neigs))
-            ! npreimages = state ceiling (>= MIN_NSTATES); preimage_auto=yes raises it to AUTO_NSTATES unless
-            ! npreimages is given, and turns the merge on.
+            ! npreimages = the state ceiling (>= MIN_NSTATES)
             sess%states%nstates = max(MIN_NSTATES, params%npreimages)
-            ! population floor (min_state_frac > 0): exactly npreimages hard-labelled states, each above
-            ! the floor; it cannot be combined with the automatic ceiling or the two-gate merge
-            if( params%min_state_frac > 0. )then
-                if( params%l_preimage_auto )then
-                    THROW_HARD('min_state_frac delivers exactly npreimages states; it cannot be combined with preimage_auto or the merge')
-                endif
-            endif
-            if( params%l_preimage_auto )then
-                if( .not. cline%defined('npreimages') ) sess%states%nstates = AUTO_NSTATES
-                ! a ceiling without the collapse is just a large state count, so auto implies the merge
-                write(logfhandle,'(A,I0,A)') '>>> FLEX_PCA preimage_auto=yes: state count is a CEILING of ', &
-                    &sess%states%nstates, '; the two-gate merge collapses these to the recovered count'
-            endif
-            ! the minimum effective sample size of a delivered state: the kernel bandwidth floor AND
-            ! the occupancy floor that decides whether a state is reconstructed at all
+            ! the minimum effective sample size of a delivered state: the occupancy floor that decides
+            ! whether a state is reconstructed at all
             sess%min_neff = max(20, min(sess%sel%nptcls, params%min_neff))
-            sess%state_axis = params%state_axis ! <0 path, 0 state_placement (diffusion k-center | equal_occ), >=1 single axis
+            if( params%state_axis < 0 ) THROW_HARD('state_axis must be 0 (the mixture''s clusters) or a latent component index')
+            sess%state_axis = params%state_axis ! 0 the deconvolution mixture's clusters, >=1 a mixture along that component
             ! nkern decouples the number of components the STATE STAGE uses from neigs, the number estimated.
             sess%nkern      = params%nkern
             if( sess%nkern <= 0 ) sess%nkern = ishft(huge(1), -1) ! clamped against ncomp once the fit is known
@@ -152,8 +133,8 @@ contains
 
             write(logfhandle,'(A,I0,A,I0)') '>>> FLEX_PCA particles=',sess%sel%nptcls, &
                 &' requested_components=',sess%neigs_req
-            write(logfhandle,'(A,L1,A,I0,A,A,A,I0)') '>>> FLEX_PCA sigma_whitened=',sess%sigma_loaded, &
-                &' state_axis=',sess%state_axis,' state_placement=',trim(params%state_placement),' minimum_state_neff=',sess%min_neff
+            write(logfhandle,'(A,L1,A,I0,A,I0)') '>>> FLEX_PCA sigma_whitened=',sess%sigma_loaded, &
+                &' state_axis=',sess%state_axis,' minimum_state_neff=',sess%min_neff
             ! A low-pass finer than the working Nyquist (2*smpd_crop) cannot be honoured
             if( params%lp <= 2.0*params%smpd_crop + TINY )then
                 write(logfhandle,'(A,F8.3,A,F8.3,A)') '>>> FLEX_PCA WARNING: lp=',params%lp, &
@@ -304,34 +285,25 @@ contains
         end associate
     end subroutine embed_all
 
-    !> State placement on the (deconvolved) embedding, the occupancy floor, the reconstruction band and the bandwidth CV
+    !> State placement on the (deconvolved) embedding, the occupancy floor and the reconstruction band
     subroutine infer_states( self, params, build, cline )
         class(flex_pca_application), intent(inout) :: self
         type(parameters),            intent(inout) :: params
         type(builder),               intent(inout) :: build
         class(cmdline),              intent(inout) :: cline
-        integer :: i
         associate( sess => self%sess )
-            ! Per-particle viewing AXIS, folded antipodally: +n and -n are mirror projections, so orientation
-            ! bias lives in the axis and never in the mean resultant. Only the GMM's coverage term reads it.
-            allocate(sess%pviews(3,sess%sel%nptcls))
-            do i = 1, sess%sel%nptcls
-                sess%pviews(:,i) = real(build%spproj_field%get_normal(sess%sel%pinds(i)), dp)
-                if( sess%pviews(3,i) < 0.d0 ) sess%pviews(:,i) = -sess%pviews(:,i)
-            end do
             ! the deconvolution's mixture components are the macro-clusters (full covariances,
             ! per-particle noise, held-out K); GMM AUTO's tied-covariance discovery only runs
             ! when no deconvolution happened
             if( params%min_state_frac > 0. )then
                 ! population floor: exactly nstates hard-labelled states, every one at or above the floor
-                ! (refine3D_states flex initialization relies on it); the bandwidth CV below does not apply
+                ! (refine3D_states flex initialization relies on it)
                 sess%l_pop_floor = .true.
                 call place_states_with_population_floor(sess%latent, sess%model, sess%nkern, sess%state_axis, sess%min_neff, &
-                    &params%min_state_frac, sess%states, equal_occ=trim(params%state_placement) == 'equal_occ')
+                    &params%min_state_frac, sess%states)
             else
                 call build_covariance_state_weights(sess%latent, sess%nkern, sess%state_axis, sess%min_neff, sess%states, &
-                    &macro_in=sess%deconv_labels, equal_occ=trim(params%state_placement) == 'equal_occ', &
-                    &macro_resp=sess%deconv_resp)
+                    &macro_in=sess%deconv_labels, macro_resp=sess%deconv_resp)
             endif
             ! Drop states below min_neff before reconstruction (they gave artefact maps). The population
             ! floor has its own occupancy rule (min_state_frac): there a state is pruned only below the
@@ -342,102 +314,16 @@ contains
             else
                 call prune_underpopulated_states(sess%min_neff, sess%states)
             endif
-            ! MUST precede cv_select_bandwidths, whose trial half maps take ml_reg from this command line.
-            params%l_ml_reg = .false.
-            params%ml_reg   = 'no'
-            call cline%set('ml_reg','no')
-            ! The reconstruction (prep_imgs4rec) reads its Fourier band from build%esig%get_kfromto():
-            ! the trial maps live on the covariance box (D9)
-            call build%esig%set_kfromto([1, max(1, fdim(params%box_crop) - 1)])
-            if( params%nbins > 1 .and. .not. sess%l_pop_floor )then
-                call cv_select_bandwidths(params, build, cline, sess%sel, params%nbins, sess%min_neff, sess%states)
-            endif
             ! rec_states=no: deliver the placement, labels and readouts without reconstructing any
             ! map -- the states stage is then seconds instead of minutes
             sess%l_state_rec = trim(params%rec_states) /= 'no'
             if( .not. sess%l_state_rec )then
                 write(logfhandle,'(A)') '>>> FLEX_PCA STATE RECONSTRUCTION OFF (rec_states=no): labels and &
-                    &tables only, no maps, no merge gate'
+                    &tables only, no maps'
                 call flush(logfhandle)
             endif
         end associate
     end subroutine infer_states
-
-    !> The raw state half maps (the service, D11) for the two-gate merge, and the merge itself; the
-    !! delivered maps are reconstructed by publish from the published weight set
-    subroutine reconstruct_states( self, params, build, cline )
-        class(flex_pca_application), intent(inout) :: self
-        type(parameters),            intent(inout) :: params
-        type(builder),               intent(inout) :: build
-        class(cmdline),              intent(in)    :: cline
-        integer,  allocatable :: merge_label(:)
-        real,     allocatable :: merged_weights(:,:), merged_targets(:,:), merged_bw(:)
-        real(dp), allocatable :: state_mass(:), merged_mass(:)
-        integer                 :: i, r, s, nstates_merged
-        real(dp)                :: sumw_s, sumw2_s
-        integer(timer_int_kind) :: t_blk
-        associate( sess => self%sess )
-            ! the merge needs at least two states and the half maps of each
-            if( sess%l_state_rec .and. params%l_preimage_auto .and. sess%states%nstates > 1 )then
-                t_blk = tic()
-                call reconstruct_state_halves(params, build, cline, sess%sel%pinds, sess%states%weights, TRIAL_PREFIX)
-                write(logfhandle,'(A,F9.1)') '>>> FLEX_PCA STAGE state_half_maps seconds=', toc(t_blk)
-                ! Collapse indistinct states. Needs the half maps above.
-                t_blk = tic()
-                allocate(merge_label(sess%states%nstates))
-                call two_gate_state_merge(params, sess%pviews, sess%states, TRIAL_PREFIX, merge_label, nstates_merged)
-                call delete_state_halves(TRIAL_PREFIX, sess%states%nstates)
-                if( nstates_merged < sess%states%nstates )then
-                    allocate(state_mass(sess%states%nstates))
-                    do s = 1, sess%states%nstates
-                        state_mass(s) = sum(real(sess%states%weights(:,s), dp))
-                    end do
-                    allocate(merged_weights(sess%sel%nptcls,nstates_merged), source=0.)
-                    do s = 1, sess%states%nstates
-                        merged_weights(:,merge_label(s)) = merged_weights(:,merge_label(s)) + sess%states%weights(:,s)
-                    end do
-                    call move_alloc(merged_weights, sess%states%weights)
-                    ! RECOMPUTE the label, do not remap it: the merge SUMS columns, and the pre-merge argmax
-                    ! can lose to a combined rival it beat individually (0.40 vs 0.35+0.25). Remapping would
-                    ! label the particle to a map it is no longer the largest contributor to, so the hard
-                    ! assignment and the delivered maps would describe different partitions. 0 is preserved:
-                    ! summing cannot lift a particle that was outside every kernel support.
-                    do i = 1, sess%sel%nptcls
-                        if( sess%states%labels(i) >= 1 ) sess%states%labels(i) = maxloc(sess%states%weights(i,:), dim=1)
-                    end do
-                    ! collapse the per-state tables by the same mass, else they still describe the pre-merge nstates
-                    allocate(merged_targets(size(sess%states%targets,1),nstates_merged), source=0.)
-                    allocate(merged_bw(nstates_merged), source=0.)
-                    allocate(merged_mass(nstates_merged), source=0.d0)
-                    do s = 1, sess%states%nstates
-                        r = merge_label(s)
-                        merged_targets(:,r) = merged_targets(:,r) + real(state_mass(s))*sess%states%targets(:,s)
-                        merged_bw(r)        = merged_bw(r)        + real(state_mass(s))*sess%states%bandwidths(s)
-                        merged_mass(r)      = merged_mass(r)      + state_mass(s)
-                    end do
-                    do r = 1, nstates_merged
-                        if( merged_mass(r) > DTINY )then
-                            merged_targets(:,r) = merged_targets(:,r) / real(merged_mass(r))
-                            merged_bw(r)        = merged_bw(r)        / real(merged_mass(r))
-                        endif
-                    end do
-                    call move_alloc(merged_targets, sess%states%targets)
-                    call move_alloc(merged_bw,      sess%states%bandwidths)
-                    deallocate(sess%states%neff); allocate(sess%states%neff(nstates_merged))
-                    do r = 1, nstates_merged
-                        sumw_s  = sum(real(sess%states%weights(:,r), dp))
-                        sumw2_s = sum(real(sess%states%weights(:,r), dp)**2)
-                        sess%states%neff(r) = real(sumw_s*sumw_s / max(sumw2_s, DTINY))
-                    end do
-                    deallocate(state_mass, merged_mass)
-                    sess%states%nstates  = nstates_merged
-                    sess%l_merged = .true.
-                endif
-                deallocate(merge_label)
-                write(logfhandle,'(A,F9.1)') '>>> FLEX_PCA STAGE two_gate_merge seconds=', toc(t_blk)
-            endif
-        end associate
-    end subroutine reconstruct_states
 
     !> Tables, the state weight set and hard labels into the project, the delivered state maps from
     !! the published set, and the manifest
@@ -453,7 +339,7 @@ contains
             ! non-worker delivers (shared memory, nparts=1 and the distributed master alike); a worker
             ! shares the master's projfile and must not write it.
             if( .not. rounds%is_worker() )then
-                call write_state_weight_set(params, build, sess%sel%pinds, sess%states%weights, sess%states%labels, sess%l_merged)
+                call write_state_weight_set(params, build, sess%sel%pinds, sess%states%weights, sess%states%labels)
                 call register_embedding_artifact(params, build, 'flex_pca_embedding.bin')
                 call write_discrete_state_project(build%spproj, sess%sel%pinds, sess%states%labels, sess%states%nstates, params%projfile)
                 if( sess%l_state_rec ) call deliver_state_maps(params, build, sess%states%nstates, rounds%nparts())
