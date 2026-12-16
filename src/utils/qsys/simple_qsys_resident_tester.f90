@@ -248,9 +248,11 @@ contains
 
     !> on Linux the allowed CPUs are at least one, increasing; elsewhere there is no mask
     subroutine test_allowed_cpus()
-        integer,          allocatable :: cpus(:)
+        integer, allocatable :: cpus(:)
+#if defined(__linux__)
         character(len=:), allocatable :: list
         integer :: n
+#endif
         write(*,'(A)') 'test_allowed_cpus'
         cpus = allowed_cpus()
 #if defined(__linux__)
@@ -1106,13 +1108,15 @@ contains
     ! whether a child of this process has ended (it may wait as a zombie for its reaping) within deadline_ms
     logical function pids_gone_or_zombie( pid, deadline_ms ) result( gone )
         integer, intent(in) :: pid, deadline_ms
+        integer(int64) :: t_end
+        integer(c_int) :: rc
+#if defined(__linux__)
         character(len=64)  :: path
         character(len=512) :: line
-        integer(int64)     :: t_end
-        integer(c_int)     :: rc
         integer            :: funit, ios
-        t_end = monotonic_ns() + int(deadline_ms, int64) * 1000000_int64
         write(path,'(a,i0,a)') '/proc/', pid, '/stat'
+#endif
+        t_end = monotonic_ns() + int(deadline_ms, int64) * 1000000_int64
         do
             gone = c_kill(pid, 0_c_int) /= 0
 #if defined(__linux__)
@@ -1121,7 +1125,7 @@ contains
                 if( ios == 0 )then
                     read(funit,'(a)', iostat=ios) line
                     close(funit)
-                    gone = index(line, ') Z ') > 0
+                    if( ios == 0 ) gone = index(line, ') Z ') > 0
                 endif
             endif
 #else
