@@ -115,7 +115,7 @@ tester module (section 4.1).
 | `unit_pftc_align2D3D` | polar correlation, polar shift map, polar shift map kernel, polar shift rows, continuous in-plane, refine3D in-plane state, 2D probability table, 3D probability table, matcher memory, sigma2 state, sigma2 bootstrap, cavg registration, cavgs state match, solve2D stage rules |
 | `unit_cart_align3D` | local startup, local staging, startup state, Cartesian Fourier, cart calculator, pose optimizer, pose strategy, pose statistics |
 | `unit_heterogeneity` | flex PCA, flex coupled operator (with the model gather's adjoint, bitwise and team checks), flex cls_expansion, flex cls_expansion kernel |
-| `unit_parallel` | qsys control, qsys environment, test tools (the profile statistics, packing, identity rules and the registry of the suite runner) |
+| `unit_parallel` | qsys control, qsys environment, test tools (the profile statistics, packing, identity rules and the registry of the suite runner), OpenMP loops (on a team, every iteration of a dynamic, guided or ordered loop runs once) |
 | `unit_single` | atoms, cif2mrc, C-alpha finder, species, density (the atomic density fitting primitives of `detect_atoms`: kernels, the transfer's kernel table against the closed-form notch, rendering, per-atom fit, profile regression, noise and atom-set lifecycle), tracking denoise (rectangular Fourier preservation, noise reduction and temporal-window bounds) |
 | `unit_stream` | preprocessing, optics assignment, initial analysis, reference picking, particle sieving, pool 2D, pool 2D object, solve 3D (the steps of the stream stages, without a queue or waits), stream master, job sets, meta plots, stream watcher |
 

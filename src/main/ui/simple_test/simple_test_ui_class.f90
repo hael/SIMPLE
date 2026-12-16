@@ -322,7 +322,7 @@ contains
             &'simple_test_exec',&
             &.false., display_name='Unit Tests: Distributed Execution')
         call unit_parallel%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this area to run alone (qsys_control, qsys_environment, qsys_resident, test_tools, compute_route, gpu_traffic, memory_capture, particle_memory, resource_plan)', '', .false., '')
+            &'One sub-suite of this area to run alone (qsys_control, qsys_environment, qsys_resident, test_tools, compute_route, gpu_traffic, memory_capture, particle_memory, resource_plan, openmp_loops)', '', .false., '')
         call add_ui_program('unit_parallel', unit_parallel, tsttab, UI_CATEGORY)
     end subroutine new_unit_parallel
 

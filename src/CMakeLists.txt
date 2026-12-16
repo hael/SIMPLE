@@ -123,6 +123,12 @@ set(SIMPLE_EXTLIB_WRAPPER_SOURCES
 
 set_source_files_properties(${SIMPLE_VENDOR_SOURCES} PROPERTIES COMPILE_OPTIONS "-w")
 
+# Apple silicon: SIMPLE's dynamic, guided and ordered OpenMP loops start under a lock, because gfortran's
+# runtime there can let a thread start on bounds that are not written yet
+if(APPLE AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64")
+    list(APPEND UTILS_src "utils/parallel/simple_omp_loop_start.c")
+endif()
+
 # Add Windows-only stubs
 if(WIN32)
     list(APPEND FILEIO_src "fileio/symlink_stub.c")

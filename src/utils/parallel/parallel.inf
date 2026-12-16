@@ -1,1 +1,1 @@
-!@descr: work partitioning and POSIX child-process management
+!@descr: work partitioning, POSIX child-process management and OpenMP loop starts
