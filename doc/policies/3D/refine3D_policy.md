@@ -766,8 +766,10 @@ iteration's STATS_FILE record), then ramps geometrically from `prob_beta` to
 parameters and the workers' command line, and the settings box of the
 convergence report shows it, `POSTERIOR DRAW BETA`, with the tail's progress)
 and ends when the tail is complete. In a single-state run, a cumulative
-orientation-overlap gain of 0.02 above the last accepted high also postpones
-the trigger for the same one-check window (two with weighted insertion).
+orientation-overlap gain above the last accepted high, of 0.02 or a tenth, each
+above the last high of its own kind, also postpones the trigger for the same
+one-check window (two with weighted insertion), unless most of the iteration's
+sample is aligned for the first time (solve3D policy, stage plateau exit).
 The progress record is stage-local; small gains accumulate, while a fall and
 rebound below that high is not progress. This guards flat FSC shells during
 pose consolidation without an absolute overlap threshold. A budget too short for a stall

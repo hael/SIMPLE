@@ -12,6 +12,7 @@ private
 
 integer, parameter :: STAGE_PLATEAU_PATIENCE = 3      ! solve3D stage plateau exit: iterations without gain on the stage's best
 real,    parameter :: STAGE_PLATEAU_MI_GAIN  = 0.02   ! accumulated orientation-overlap gain above the last accepted high
+real,    parameter :: STAGE_PLATEAU_MI_REL   = 0.1    ! the same as a fraction, above the last high such a gain reached
 real,    parameter :: FRAC_SRCH_FULL         = 99.999 ! % search space scanned at which every particle saw every reference (the row is then not printed)
 
 type convergence
@@ -48,7 +49,8 @@ type convergence
     real               :: res143_best            = 0. ! the stage's finest FSC=0.143 resolution so far
     integer            :: mi_gain_startit        = 0  ! stage owning the overlap progress
     integer            :: mi_gain_iter           = 0  ! last significant overlap gain in this stage
-    real               :: mi_proj_anchor         = 0. ! overlap at the last significant gain
+    real               :: mi_proj_anchor         = 0. ! overlap at the last gain of STAGE_PLATEAU_MI_GAIN
+    real               :: mi_proj_anchor_rel     = 0. ! overlap at the last gain of STAGE_PLATEAU_MI_REL
     real, allocatable  :: res05_hist_s(:,:)           ! (2, nstates) per state FSC=0.5 of the same two checks (nstates > 1)
     real, allocatable  :: res143_hist_s(:,:)          ! (2, nstates) per state FSC=0.143
     ! the state readout of the probabilistic assignment's joint draw over states and directions (set_state_readout),
@@ -345,7 +347,7 @@ contains
         character(len=len('>>> RESOLUTION @ FSC=0.143   AVG/SDEV/MIN/MAX ')) :: res_state_label
         character(len=96)                                                    :: beta_str
         real                                                                 :: res05_now, res05_prev, res143_now, res143_prev, res05_prev2, res143_prev2, lpexit_eff, res_tol
-        logical                                                              :: converged, cont_stats_available, pose_stats_available, l_stalled, l_margin, l_states_checked, l_pose_stalled
+        logical                                                              :: converged, cont_stats_available, pose_stats_available, l_stalled, l_margin, l_states_checked, l_pose_stalled, l_new_sample
         logical                                                              :: l_overlap_reached, l_neigh_climb, l_minits_reached
         integer                                                              :: iptcl, istate, n, nptcls, nsampled, nactive
         integer                                                              :: nupdated_state, nsampled_state
@@ -627,7 +629,10 @@ contains
         ! a Cartesian pass reports frac = 100 and an overlap any small pose update meets: its own rule
         if( params%l_cart_refine ) &
             &converged = self%check_cont_conv(params, os, sampled > sampled_lb .and. states > 0.5, states, sampled)
-        l_pose_stalled = self%stage_pose_stalled(params, merge(2, 1, l_margin))
+        ! a particle aligned for the first time overlaps with nothing: while most of the sample is new, the overlap
+        ! cannot show whether the poses settle
+        l_new_sample   = 2 * count(mask .and. updatecnts < 1.5) > count(mask)
+        l_pose_stalled = self%stage_pose_stalled(params, merge(2, 1, l_margin), l_new_sample)
         ! the probability tables' posterior draws (refine=prob and prob_neigh): a stage ends once the pose overlap
         ! passes its limit (OVERLAP_3D, or the stage's overlap: OVERLAP_3D_STAGE for an intermediate solve3D stage)
         ! whatever the visited fraction, as a neighbourhood search visits a small fraction of the references; or on
@@ -725,7 +730,8 @@ contains
             endif
         endif
         ! The plateau exit, the same stages: neither FSC=0.5 nor FSC=0.143 has improved on the stage's best
-        ! nor the overlap risen for STAGE_PLATEAU_PATIENCE iterations, wherever the next limit lies
+        ! nor the overlap risen for STAGE_PLATEAU_PATIENCE iterations, wherever the next limit lies. It waits while
+        ! most of the sample is new
         if( params%lpexit > TINY .and. res05_now > TINY .and. res143_now > TINY )then
             if( self%stage_plateau(params, res05_now, res143_now) .and. .not.converged )then
                 write(logfhandle,'(A,F7.3,A,F7.3,A,I0,A,I0,A)') '>>> STAGE PLATEAU EXIT, FSC=0.5/0.143 BEST ', &
@@ -849,21 +855,34 @@ contains
         enddo
     end subroutine res_two_back
 
-    ! Record cumulative overlap gains; an oscillation below an accepted high is not progress.
-    logical function stage_pose_stalled( self, params, nchecks ) result( l_stalled )
+    ! Record cumulative overlap gains; an oscillation below an accepted high is not progress. A gain is absolute or,
+    ! from a small overlap, relative, each above its own last high: with one for both, a small relative gain would raise
+    ! the bar for the next absolute one. A mostly new sample restarts the count and reads as stalled: the plateau exit
+    ! waits for the particles' next alignment, the other exits go by the resolution alone.
+    logical function stage_pose_stalled( self, params, nchecks, l_new_sample ) result( l_stalled )
         use simple_parameters, only: parameters
         class(convergence), intent(inout) :: self
         class(parameters),  intent(in)    :: params
         integer,            intent(in)    :: nchecks
-        if( self%mi_gain_startit /= params%startit )then
-            self%mi_gain_startit = params%startit
-            self%mi_gain_iter    = params%which_iter
-            self%mi_proj_anchor  = self%mi_proj
-        else if( self%mi_proj - self%mi_proj_anchor >= STAGE_PLATEAU_MI_GAIN - 8. * epsilon(self%mi_proj) )then
+        logical,            intent(in)    :: l_new_sample
+        real :: tol
+        if( self%mi_gain_startit /= params%startit .or. l_new_sample )then
+            self%mi_gain_startit    = params%startit
+            self%mi_gain_iter       = params%which_iter
+            self%mi_proj_anchor     = self%mi_proj
+            self%mi_proj_anchor_rel = self%mi_proj
+        endif
+        tol = 8. * epsilon(self%mi_proj)
+        if( self%mi_proj >= self%mi_proj_anchor + STAGE_PLATEAU_MI_GAIN - tol )then
             self%mi_gain_iter   = params%which_iter
             self%mi_proj_anchor = self%mi_proj
         endif
-        l_stalled = params%which_iter - self%mi_gain_iter >= nchecks
+        if( self%mi_proj > self%mi_proj_anchor_rel .and. &
+            &self%mi_proj >= self%mi_proj_anchor_rel * (1. + STAGE_PLATEAU_MI_REL) - tol )then
+            self%mi_gain_iter       = params%which_iter
+            self%mi_proj_anchor_rel = self%mi_proj
+        endif
+        l_stalled = l_new_sample .or. params%which_iter - self%mi_gain_iter >= nchecks
     end function stage_pose_stalled
 
     ! Neither resolution nor the accumulated overlap improved for STAGE_PLATEAU_PATIENCE checks.

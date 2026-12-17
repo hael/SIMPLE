@@ -574,8 +574,10 @@ than the entry stage, the last stage and, when an axis is searched,
 **Stage plateau exit (2026-11-10).** In the same stages (`lpexit` set),
 `check_conv3D` also ends the stage once neither the best state's FSC=0.5 nor
 its FSC=0.143 has improved on the stage's best for `STAGE_PLATEAU_PATIENCE` (3)
-iterations and the orientation overlap has not accumulated a new gain of 0.02
-above its last accepted high (`STAGE_PLATEAU_MI_GAIN`), wherever the next rung lies. Logged as
+iterations and the orientation overlap has not accumulated a new gain above its
+last accepted high, wherever the next rung lies. A gain is 0.02
+(`STAGE_PLATEAU_MI_GAIN`) or a tenth (`STAGE_PLATEAU_MI_REL`), each above the
+last high of its own kind. Logged as
 `>>> STAGE PLATEAU EXIT`. The overlap term is needed because the FSC lags the
 orientations settling: streptavidin's stage 3 (2026-10-24 `posterior_beta0_3`)
 held FSC=0.5/0.143 at 7.22/6.53 A for its first five iterations while the
@@ -595,6 +597,28 @@ about 13 iterations (5-6 min) earlier, despite overlap still rising
 resolution exit now also respects overlap progress and FSC=0.143 gains.
 The Nov12 investigation and validation are recorded in
 `doc/implementation_notes/planned/pfcrt_nov12_regression.md`.
+
+The relative gain and the wait for new particles date from 2026-12-17. With 0.02
+alone a stage whose overlap is still small ended by chance: FlhB's overlap
+starts stage 4 near 0.015 and gains 0.014-0.028 in three iterations. Ended there
+on purpose after four iterations, its final corrected FSC=0.143 went from 3.64,
+3.43 and 3.43 A (seeds 1-3) to 4.47, 3.88 and 3.88 A. The two kinds keep
+separate highs, so the tenth can only prolong a stage. With one high for both,
+each tenth raises the bar for the next 0.02: replayed on 2675 stages of old
+runs, that would have ended 16 of them sooner.
+
+While more than half of an iteration's sample is aligned for the first time
+(`updatecnt` 1), the overlap cannot show whether the poses settle, as these
+particles have no earlier pose to overlap with: FlhB's stage 6 starts with four
+such iterations at an overlap below 0.03, and its fifth has 0.3. The plateau
+exit waits for them and counts from the last of them; the resolution exit and
+the annealing trigger, which share the overlap progress, then go by the
+resolution alone, so a large data set, whose middle stages draw new particles
+throughout, still leaves a stage once it is past the next rung. CPU-only
+(`mlx=no`), FlhB then reached 3.43, 3.38 and 3.38 A, and streptavidin 2.80, 2.74
+and 2.80 A against 2.80 A at each seed before. Stage 3, which 0.02 had ended at
+its fourth iteration in five of these six runs, now runs all of its 17, at about
+5 % more run time.
 
 **Stages end on the pose overlap (2026-11-11).** Intermediate posterior stages
 from stage 3 emit `overlap=OVERLAP_3D_STAGE` (0.95); the last stage emits

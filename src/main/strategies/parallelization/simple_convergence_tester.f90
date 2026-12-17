@@ -423,8 +423,8 @@ contains
         end do
     end subroutine posterior_field_states
 
-    ! NPTCLS particles (full scan, overlap 0.5: below the posterior overlap limit, so only the exits under test end a
-    ! stage) at the given FSC=0.5 and FSC=0.143 resolutions
+    ! NPTCLS particles (full scan, aligned before, overlap 0.5: below the posterior overlap limit, so only the exits
+    ! under test end a stage) at the given FSC=0.5 and FSC=0.143 resolutions
     subroutine posterior_field( os_loc, r05, r143 )
         type(oris), intent(inout) :: os_loc
         real,       intent(in)    :: r05, r143
@@ -432,7 +432,7 @@ contains
         call os_loc%new(NPTCLS, is_ptcl=.true.)
         do i = 1, NPTCLS
             call os_loc%set_state(i, 1)
-            call os_loc%set(i, 'updatecnt', 1.)
+            call os_loc%set(i, 'updatecnt', 2.)
             call os_loc%set(i, 'sampled',   1.)
             call os_loc%set(i, 'frac',      100.)
             call os_loc%set(i, 'mi_proj',   0.5)
@@ -601,8 +601,12 @@ contains
         class(parameters), allocatable :: params
         class(cmdline),    allocatable :: cline
         class(oris),       allocatable :: os
-        real,              parameter   :: MI_RISE(10) = [0.100, 0.111, 0.122, 0.133, 0.144, 0.155, 0.166, 0.177, 0.177, 0.177]
+        real,              parameter   :: MI_RISE(10)  = [0.400, 0.411, 0.422, 0.433, 0.444, 0.455, 0.466, 0.477, 0.477, 0.477]
+        real,              parameter   :: MI_SMALL(10) = [0.015, 0.019, 0.023, 0.027, 0.031, 0.035, 0.035, 0.035, 0.035, 0.035]
+        real,              parameter   :: MI_STEPS(10) = [0.120, 0.126, 0.140, 0.146, 0.159, 0.165, 0.168, 0.171, 0.196, 0.197]
+        real,              parameter   :: MI_NEW(10)   = [0.030, 0.028, 0.029, 0.028, 0.300, 0.300, 0.300, 0.300, 0.300, 0.300]
         type(convergence) :: conv_res, conv_pose, conv_tail, conv_plateau, conv_rebound, conv_budget
+        type(convergence) :: conv_small, conv_steps, conv_new, conv_new_res, conv_zero
         logical           :: at(10)
         integer           :: it, saved_log, scratch_log
         allocate(params, cline, os)
@@ -630,12 +634,24 @@ contains
         call run_stage(conv_pose, spread(6., 1, 10), MI_RISE)
         call assert_false(any(at(1:8)), 'accumulated small overlap gains protect the resolution exit')
         call assert_true(at(9), 'the resolution exit remains available after overlap settles')
+        call run_stage(conv_new_res, spread(6., 1, 10), MI_NEW, nnew=4)
+        call assert_true(.not. any(at(1:2)) .and. at(3), 'a mostly new sample leaves the resolution exit to the FSC')
         params%lpexit = 4.
         call run_stage(conv_plateau, spread(6., 1, 10), MI_RISE)
         call assert_false(any(at(1:9)), 'accumulated small overlap gains restart plateau patience')
         call assert_true(at(10), 'a settled overlap and FSC still end the plateau')
         call run_stage(conv_rebound, spread(6., 1, 10), [0.3, 0.1, 0.2, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3])
         call assert_true(at(4), 'an overlap rebound below the previous high is not progress')
+        call run_stage(conv_small, spread(6., 1, 10), MI_SMALL)
+        call assert_false(any(at(1:8)), 'a small overlap that keeps growing by a tenth is progress')
+        call assert_true(at(9), 'a small overlap that settles ends the plateau')
+        call run_stage(conv_steps, spread(6., 1, 10), MI_STEPS)
+        call assert_false(any(at), 'a gain of a tenth does not raise the bar for a gain of 0.02')
+        call run_stage(conv_new, spread(6., 1, 10), MI_NEW, nnew=4)
+        call assert_false(any(at(1:7)), 'the plateau exit waits until most of the sample has been aligned before')
+        call assert_true(at(8), 'the plateau exit counts from the first sample aligned before')
+        call run_stage(conv_zero, spread(6., 1, 10), spread(0., 1, 10))
+        call assert_true(at(4), 'an overlap that stays at zero is not progress')
         params%lpexit        = 0.
         params%prob_beta_end = 1.
         call run_stage(conv_tail, spread(6., 1, 10), MI_RISE)
@@ -652,15 +668,19 @@ contains
 
     contains
 
-        subroutine run_stage( conv, r143, mi )
+        subroutine run_stage( conv, r143, mi, nnew )
             type(convergence), intent(inout) :: conv
             real,              intent(in)    :: r143(10), mi(10)
+            integer, optional, intent(in)    :: nnew ! the first iterations, whose particles are aligned for the first time
             call del_file(STATS_FILE)
             do it = 1, 10
                 params%which_iter = it
                 call conv%start_budget_tail(params)
                 call posterior_field(os, 7., r143(it))
                 call os%set_all2single('mi_proj', mi(it))
+                if( present(nnew) )then
+                    if( it <= nnew ) call os%set_all2single('updatecnt', 1.)
+                endif
                 at(it) = conv%check_conv3D(params, cline, os, 40.)
                 call os%kill
             enddo
