@@ -1,10 +1,11 @@
-!@descr: a part's allocation: its lane's kind, threads, cores, host and device shares, GPU lanes admitted, batch, MLX cache limit
-! The plan writes it as text beside the part's script; the part reads it back by its number and echoes it.
+!@descr: a part's allocation: its lane's kind, threads, host and device shares, GPU lanes admitted, batch, MLX cache limit
+! The plan writes it as text in its lane table, a resident lane's JOB carries it, and the part reads it back
+! (read_part) and echoes it.
 module simple_allocation_record
 use, intrinsic :: iso_fortran_env, only: int64
 implicit none
 
-public :: allocation_record, allocation_stem
+public :: allocation_record
 private
 
 integer, parameter :: KIND_LEN = 8
@@ -16,15 +17,13 @@ type :: allocation_record
     integer(int64)          :: device     = 0  ! device bytes of the part, 0 in a CPU lane
     integer(int64)          :: cache      = 0  ! the MLX cache limit, 0 in a CPU lane
     integer                 :: nthr       = 0
-    integer                 :: core_first = -1 ! -1: not pinned
-    integer                 :: ncores     = 0
     integer                 :: ngpu_lanes = 0  ! GPU lanes admitted this iteration
     integer                 :: batch      = 0
     logical                 :: exists     = .false.
   contains
     procedure :: new
     procedure :: to_text
-    procedure :: read
+    procedure :: read_text
     procedure :: read_part
     procedure :: same
     procedure :: threads
@@ -39,16 +38,14 @@ end type allocation_record
 
 contains
 
-    subroutine new( self, lane_kind, nthr, core_first, ncores, host, device, cache, ngpu_lanes, batch )
+    subroutine new( self, lane_kind, nthr, host, device, cache, ngpu_lanes, batch )
         class(allocation_record), intent(inout) :: self
         character(len=*),         intent(in)    :: lane_kind
-        integer,                  intent(in)    :: nthr, core_first, ncores, ngpu_lanes, batch
+        integer,                  intent(in)    :: nthr, ngpu_lanes, batch
         integer(int64),           intent(in)    :: host, device, cache
         call self%kill
         self%lane_kind  = lane_kind
         self%nthr       = nthr
-        self%core_first = core_first
-        self%ncores     = ncores
         self%host       = host
         self%device     = device
         self%cache      = cache
@@ -64,30 +61,31 @@ contains
         character(len=:), allocatable :: txt
         character(len=*), parameter   :: NL = new_line('a')
         txt = 'kind: '//trim(self%lane_kind)//NL//'threads: '//int2str(self%nthr)//NL// &
-            &'core first: '//int2str(self%core_first)//NL//'cores: '//int2str(self%ncores)//NL// &
             &'host bytes: '//int64_str(self%host)//NL//'device bytes: '//int64_str(self%device)//NL// &
             &'MLX cache limit: '//int64_str(self%cache)//NL//'GPU lanes: '//int2str(self%ngpu_lanes)//NL// &
             &'batch: '//int2str(self%batch)
     end function to_text
 
-    !> reads a record file; status 0 when every field was found
-    subroutine read( self, fname, status )
-        use simple_string, only: string
-        use simple_fileio, only: fopen, fclose
+    !> reads a record from its text (to_text); status 0 when every field was found
+    subroutine read_text( self, txt, status )
         class(allocation_record), intent(inout) :: self
-        class(string),            intent(in)    :: fname
+        character(len=*),         intent(in)    :: txt
         integer,                  intent(out)   :: status
-        character(len=256) :: line
-        character(len=:), allocatable :: k, v
-        integer :: fnr, ios, icolon, nfound
+        character(len=:), allocatable :: line, k, v
+        integer :: first, last, icolon, nfound
         call self%kill
-        call fopen(fnr, file=fname, status='old', action='read', iostat=ios)
         status = 1
-        if( ios /= 0 ) return
         nfound = 0
-        do
-            read(fnr,'(a)',iostat=ios) line
-            if( ios /= 0 ) exit
+        first  = 1
+        do while( first <= len(txt) )
+            last = index(txt(first:), new_line('a'))
+            if( last == 0 )then
+                last = len(txt)
+            else
+                last = first + last - 2
+            endif
+            line  = txt(first:last)
+            first = last + 2
             icolon = index(line, ':')
             if( icolon < 2 ) cycle
             k = trim(adjustl(line(:icolon-1)))
@@ -96,8 +94,6 @@ contains
             select case(k)
                 case('kind');            self%lane_kind = v
                 case('threads');         read(v,*) self%nthr
-                case('core first');      read(v,*) self%core_first
-                case('cores');           read(v,*) self%ncores
                 case('host bytes');      read(v,*) self%host
                 case('device bytes');    read(v,*) self%device
                 case('MLX cache limit'); read(v,*) self%cache
@@ -106,39 +102,25 @@ contains
                 case DEFAULT;            nfound = nfound - 1
             end select
         end do
-        call fclose(fnr)
-        if( nfound == 9 )then
+        if( nfound == 7 )then
             status = 0
             self%exists = .true.
         endif
-    end subroutine read
+    end subroutine read_text
 
-    !> the record of part in iteration iter, beside the part's script; status 0 when it was found whole
-    subroutine read_part( self, iter, part, numlen, status )
-        use simple_string,       only: string
-        use simple_string_utils, only: int2str_pad
+    !> the record of the part this resident lane runs, the one its JOB carries; status 0 when it was found whole,
+    !! 1 outside a lane or without a record
+    subroutine read_part( self, status )
+        use simple_qsys_resident_lane, only: resident_job_allocation
         class(allocation_record), intent(inout) :: self
-        integer,                  intent(in)    :: iter, part, numlen
         integer,                  intent(out)   :: status
-        type(string) :: fname
-        fname = allocation_stem(iter)//'_PART'//int2str_pad(part, numlen)//'.txt'
-        call self%read(fname, status)
-        call fname%kill
+        call self%read_text(resident_job_allocation(), status)
     end subroutine read_part
-
-    !> the stem of an iteration's allocation records
-    function allocation_stem( iter ) result( stem )
-        use simple_string_utils, only: int2str_pad
-        integer, intent(in) :: iter
-        character(len=:), allocatable :: stem
-        stem = 'ALLOCATION_ITER'//int2str_pad(iter, 3)
-    end function allocation_stem
 
     !> whether two records allocate the same
     logical function same( self, other )
         class(allocation_record), intent(in) :: self, other
-        same = self%lane_kind == other%lane_kind .and. self%nthr == other%nthr .and. &
-            &self%core_first == other%core_first .and. self%ncores == other%ncores .and. self%host == other%host .and. &
+        same = self%lane_kind == other%lane_kind .and. self%nthr == other%nthr .and. self%host == other%host .and. &
             &self%device == other%device .and. self%cache == other%cache .and. self%ngpu_lanes == other%ngpu_lanes .and. &
             &self%batch == other%batch
     end function same
@@ -185,8 +167,6 @@ contains
         self%device     = 0
         self%cache      = 0
         self%nthr       = 0
-        self%core_first = -1
-        self%ncores     = 0
         self%ngpu_lanes = 0
         self%batch      = 0
         self%exists     = .false.

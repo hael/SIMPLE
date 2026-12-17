@@ -30,9 +30,9 @@ count and memory shares while the run goes. Other programs (`refine2D`, `reconst
 | `demand` (`simple_resource_demand.f90`) | what one process of one role needs: named host and device terms, each fixed, per batch particle or per thread |
 | `simple_refine3D_demand.f90` | the estimators of a part's iteration, the master's iteration and the native final; `plan_refine3D`, `admit_refine3D`, and `plan_cores` (a layout of cores and GPU alone) |
 | `resource_plan` (`simple_resource_plan.f90`) | the decisions, made by pure type-bound procedures from an allowance and demands |
-| `allocation_record` (`simple_allocation_record.f90`) | a part's allocation as text, written beside its script and read back by the part |
+| `allocation_record` (`simple_allocation_record.f90`) | a part's allocation as text, carried in its resident lane's JOB and read back by the part |
 | `simple_resource_records.f90` | the `RESOURCES` bench records |
-| `qsys_lanes` (`src/utils/qsys/simple_qsys_lanes.f90`) | the lane table: plain data the controller submits to; it knows no GPU, matcher or memory |
+| `qsys_lanes` (`src/utils/qsys/simple_qsys_lanes.f90`) | the lane table: plain data the resident lanes start from and the controller sends parts to; it knows no GPU, matcher or memory |
 
 Constants are in `src/defs/simple_defs_resources.f90`: the reserves (10 % of host memory, 4 GiB of device memory
 per GPU lane), the safety factors per role, the headroom of 1.05 on them, one part per lane, and the least
@@ -76,7 +76,10 @@ function beside its allocation, and remeasure; never raise S instead.
 - The lanes are as many as the charged memory holds, at most one per five cores (one lane on a smaller node).
   `plan_refine3D` tries that many first and one fewer while the charged estimates exceed the headroom, with the
   demands made anew at each count's team and particles per part.
-- The cores are split evenly over the lanes: every lane has the same team, on its own cores from core 0 up.
+- The cores are split evenly over the lanes: every lane has the same team. No lane is pinned: the lanes start
+  unmasked and the operating system spreads their threads, so that no lane runs on shared physical cores while
+  another has cores to itself (consecutive CPU blocks did that where the hyperthread siblings are numbered after
+  all physical cores; measured 2026-12-16, `doc/implementation_notes/planned/local_backend_resident.md`).
 - The master reserves no cores. It and the lanes compute in turn (reprojection and assembly on the master, the
   matching and the gridding in the parts), so each has every core of the allowance; the master's memory stays
   charged while the parts run.
@@ -91,9 +94,9 @@ function beside its allocation, and remeasure; never raise S instead.
 - Before each iteration's sigma2 preparation the plan re-estimates the iteration against the node's headroom
   now and admits as many lanes as fit, in lane order (the GPU lanes first), never more than at the start; the
   controller starts parts only on admitted lanes. An iteration that admits none stops with the charged estimates, the headroom and the largest term.
-- When the controller submits a part it writes the lane's allocation record beside the part's script
-  (`ALLOCATION_ITERnnn_PARTn.txt`): lane kind, threads, cores, host and device shares, GPU lanes admitted, batch
-  and MLX cache limit. The part reads it by its number: its particle buffer budget is the host share, its GPU
+- When the controller sends a part to a lane, the part's JOB carries the lane's allocation record as text: lane
+  kind, threads, cores, host and device shares, GPU lanes admitted, batch and MLX cache limit. The part reads it
+  from its JOB: its particle buffer budget is the host share, its GPU
   budget divides the card by the GPU lanes admitted and caps MLX's cache at the limit, and its `RESOURCES` record
   echoes the record. A part takes its route from its record's lane kind: a GPU lane runs `mlx=auto`, so a refused
   device falls back to the CPU route inside its host share; a CPU lane runs `mlx=no`.
@@ -107,9 +110,9 @@ function beside its allocation, and remeasure; never raise S instead.
 - `simple_test_exec test=unit_parallel suite=resource_plan`: the survey, the demand, the planner on synthetic
   nodes (the M5, a 96-core workstation with a 47.8 GiB card, a 16-core Linux box without GPU, each also capped to
   eight cores, without the GPU and with half its memory in use), planted breaches the plan's own check must catch,
-  admission, and the lane table and allocation records. `test=forked_process suite=local_submission` checks
-  lane reuse and job status through real local submissions, including a rejected CPU range where taskset is available.
+  admission, and the lane table and the allocation records its lanes carry. `test=unit_parallel suite=qsys_resident`
+  checks a record carried in a JOB frame and the command line's even table; `test=forked_process` runs real lanes.
 - `suite=particle_memory`, and the exact size tests beside their owners (`unit_reconstruction`,
   `unit_pftc_align2D3D`).
-- On a real run, every part's echoed allocation equals the master's record file, no verified record is above its
+- On a real run, every part's echoed allocation equals its lane's record in the master's table, no verified record is above its
   charged estimate, and each iteration's master team plus its admitted lanes' threads stays within `ncpus`.

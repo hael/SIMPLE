@@ -200,12 +200,7 @@ contains
                 call cline%delete('projfile')
                 call cline%delete('script')
                 call cline%set('projfile', projfile)
-                ! a queue the command line names decides over the project's; generation starts no resident lane
-                if( cline%defined('qsys_name') )then
-                    call qenv%new(params, 1, exec_bin=executable, qsys_request=string(trim(params%qsys_name)))
-                else
-                    call qenv%new(params, 1, exec_bin=executable)
-                endif
+                call qenv%new(params, 1, exec_bin=executable)
                 if( cline%defined('tag') )then
                     call qenv%gen_script(cline, prg//'_script'//'_'//trim(params%tag), string(uppercase(prg%to_char())//'_OUTPUT'//'_'//trim(params%tag)))
                 else

@@ -1,4 +1,4 @@
-!@descr: the node's GPU: what it is, whether this process can use it, and its description for a log
+!@descr: the node's GPU: what it is, whether this process can use it, its description for a log, its cache's release
 ! The one module outside a class's device folder and its factory that names mlx-fortran (under USE_MLX): the look
 ! at the node happens before any device exists. Host code imports this module, never mlxf. The usability check
 ! is mlx-fortran's gpu_usable: four checked calls, none of which can stop the process. The look also names the
@@ -12,12 +12,16 @@ use mlxf,                          only: mlx_array, mlx_to, mlx_last_error, mlx_
     &mlx_device_count, mlx_set_default_device, mlx_default_device, mlx_device_info_string, &
     &mlx_device_info_size, mlx_from_checked, mlx_custom_kernel, mlx_custom_kernel_spec, matmul, &
     &MLX_DEVICES, mlxf_build_description, mlxf_runtime_description, mlx_set_kernel_cache_dir, &
-    &mlx_kernel_cache_dir, mlx_last_error_class, MLX_ERROR_CLASSES
+    &mlx_kernel_cache_dir, mlx_last_error_class, MLX_ERROR_CLASSES, mlx_synchronize, mlx_clear_cache, &
+    &mlx_active_memory, mlx_cache_memory
 #endif
 implicit none
 
-public :: gpu_device, gpu_support_built
+public :: gpu_device, gpu_support_built, release_gpu_cache
 private
+
+! whether this process has looked at the GPU: every GPU step looks before its first other call into the library
+logical, save :: l_looked = .false.
 
 ! a size or count the library does not report is -1, a name it does not report empty
 type :: gpu_device
@@ -221,6 +225,24 @@ contains
 #endif
     end function gpu_support_built
 
+    !> after a part: the library's cache of freed buffers given back, then its active and cached bytes; -1 and -1
+    !! without a call into the library when this process never looked at the GPU
+    subroutine release_gpu_cache( active, cached )
+        integer(int64), intent(out) :: active, cached
+#ifdef USE_MLX
+        integer :: st
+#endif
+        active = -1_int64
+        cached = -1_int64
+#ifdef USE_MLX
+        if( .not. l_looked ) return
+        call mlx_synchronize(status=st)
+        call mlx_clear_cache()
+        active = mlx_active_memory()
+        cached = mlx_cache_memory()
+#endif
+    end subroutine release_gpu_cache
+
     !> fills the device from the library's inquiries and the usability check
     subroutine probe( self )
         class(gpu_device), intent(inout) :: self
@@ -253,6 +275,7 @@ contains
         call gpu_usable(self%usable, self%kernels, self%full_products, self%why)
         ! the look is counted whole: the process has spoken to the library
         self%ncalls = 1
+        l_looked    = .true.
 #else
         self%backend      = 'none'
         self%name         = ''

@@ -201,7 +201,7 @@ contains
         call allowed%kill
     end subroutine test_admission
 
-    !> A synthetic plan fills the lane table and the records its workers would read.
+    !> A synthetic plan fills the lane table and the records its lanes' JOBs carry.
     subroutine test_allocation_records()
         use simple_qsys_lanes, only: qsys_lanes
         type(qsys_lanes)        :: lanes
@@ -210,29 +210,25 @@ contains
         type(demand)            :: part, master
         type(allocation_record) :: expected, got
         type(string)            :: cwd_saved, root
-        integer                 :: nfail0, status, ipart, lane
+        integer                 :: nfail0, status, lane
         write(*,'(A)') 'test_allocation_records'
         nfail0 = tests_failed
         call enter_fixture('resource_plan_records', cwd_saved, root)
         ! ten of the M5's cores: two GPU lanes of five threads
         call make_case(30, 103079215104_int64, 0_int64, 1, 77800000000_int64, .true., 10, -1, allowed, part, master)
         call plan_most(plan, allowed, part, master, .true.)
-        call plan%fill_lanes(lanes, 7)
+        call plan%fill_lanes(lanes)
         call assert_int(2, lanes%admitted(), 'the table admits the plan''s two lanes')
         call assert_true(lanes%lane_label(1) == 'gpu' .and. lanes%lane_label(2) == 'gpu', 'both are GPU lanes')
-        do ipart = 1, 2
-            lane = lanes%claim(ipart)
-            call assert_int(ipart, lane, 'the part takes the next free lane')
-            if( lane < 1 ) cycle
-            call lanes%write_record(lane, ipart, 1)
-            call plan%allocation(ipart, expected)
-            call got%read(lanes%record_fname(ipart, 1), status)
-            call assert_int(0, status, 'a record reads back whole')
-            call assert_true(got%same(expected), 'a part''s record is its lane''s allocation')
+        do lane = 1, 2
+            ! the text a resident lane's JOB carries reads back to the lane's allocation
+            call plan%allocation(lane, expected)
+            call got%read_text(lanes%lane_record(lane), status)
+            call assert_int(0, status, 'a lane''s record text reads back whole')
+            call assert_true(got%same(expected), 'and is the lane''s allocation')
         end do
-        call assert_int(0, lanes%claim(3), 'a third part waits for a free lane')
-        call lanes%release(2)
-        call assert_int(2, lanes%claim(3), 'the waiting part takes the released lane')
+        call got%read_text('kind: cpu'//new_line('a')//'threads: 4', status)
+        call assert_int(1, status, 'a record text with fields missing does not read')
         call got%kill
         call expected%kill
         call lanes%kill
@@ -300,7 +296,6 @@ contains
         call assert_true(plan%on_gpu() .eqv. (ngpu > 0), label//': whether the plan has a GPU lane')
         call assert_true(plan%consistent(allowed, why), label//': the plan holds together '//why)
         do i = 1, plan%lanes()
-            call assert_int((i - 1) * team, plan%lane_core_first(i), label//': lane cores follow each other from core 0')
             call plan%allocation(i, rec)
             call assert_true(rec%is_gpu() .eqv. (i <= ngpu), label//': the GPU lanes are the first lanes')
             call assert_int(merge(ngpu, 0, i <= ngpu), rec%gpu_lanes(), label//': a GPU lane''s record names the GPU lanes')

@@ -116,6 +116,7 @@ contains
         ! schedule & clean
         call cline%gen_job_descr(job_descr)
         call qenv%gen_scripts_and_schedule_jobs(job_descr, part_params=part_params, array=L_USE_SLURM_ARR, extra_params=params)
+        call qenv%kill
         call qsys_cleanup(params)
         ! end gracefully
         call simple_end('**** single_tseries_tracker NORMAL STOP ****')

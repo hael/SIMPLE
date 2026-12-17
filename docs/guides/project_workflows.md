@@ -125,6 +125,13 @@ simple_exec prg=map_cavgs_selection stk2=./7_solve2D/selected.spi prune=yes
 simple_exec prg=solve3D pgrp=c1 mskdiam=180 nthr=40
 ```
 
+On the local queue (`qsys_name=local`, the `SIMPLE_QSYS` the installation sets) a program given `nparts` runs
+its parts on resident lanes: as many long-lived worker processes as `ncunits` (default `nparts`, at most
+`nparts`), of `nthr` threads each, unpinned (the operating system spreads their threads), started with the first
+parts and ended with the program. Each lane takes the next part when it frees; no part scripts are written. `script=yes` still
+writes a submission script and starts no lane; the cluster queues (`slurm`, `pbs`, `lsf`, `sge`) submit one
+script per part.
+
 On a single workstation, `nparts=0` lets `solve3D` plan its own layout. It counts the
 cores, the memory and the GPU, estimates what each `refine3D` stage needs, and runs as many
 parts with as many threads as fit, re-checking the free memory before every iteration.

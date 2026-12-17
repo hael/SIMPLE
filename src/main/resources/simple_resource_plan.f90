@@ -10,7 +10,7 @@ use simple_cmdline,                only: cmdline
 use simple_error,                  only: simple_exception
 use simple_node,                   only: allowance
 use simple_resource_demand,        only: demand
-use simple_allocation_record,      only: allocation_record, allocation_stem
+use simple_allocation_record,      only: allocation_record
 implicit none
 
 public :: resource_plan, check_plan_keys, most_lanes
@@ -53,7 +53,6 @@ type :: resource_plan
     procedure :: parts
     procedure :: lane_threads
     procedure :: master_threads
-    procedure :: lane_core_first
     procedure :: lane_on_gpu
     procedure :: lane_host_bytes
     procedure :: lane_device_bytes
@@ -228,12 +227,6 @@ contains
         master_threads = self%ncores
     end function master_threads
 
-    integer function lane_core_first( self, i )
-        class(resource_plan), intent(in) :: self
-        integer,              intent(in) :: i
-        lane_core_first = (i - 1) * self%team
-    end function lane_core_first
-
     logical function lane_on_gpu( self, i )
         class(resource_plan), intent(in) :: self
         integer,              intent(in) :: i
@@ -270,31 +263,27 @@ contains
         integer,                  intent(in)    :: i
         class(allocation_record), intent(inout) :: rec
         if( self%lane_on_gpu(i) )then
-            call rec%new('gpu', self%team, self%lane_core_first(i), self%team, self%lane_host_bytes(i), self%device_share, &
+            call rec%new('gpu', self%team, self%lane_host_bytes(i), self%device_share, &
                 &self%cache_limit, min(self%nadmitted, self%ngpu), self%batch)
         else
-            call rec%new('cpu', self%team, self%lane_core_first(i), self%team, self%lane_host_bytes(i), 0_int64, 0_int64, &
-                &0, self%batch)
+            call rec%new('cpu', self%team, self%lane_host_bytes(i), 0_int64, 0_int64, 0, self%batch)
         endif
     end subroutine allocation
 
-    !> the lane table of the controller: every lane with its kind, threads, cores and allocation record, the
-    !! admitted ones taking parts, the records' file stem naming the iteration
-    subroutine fill_lanes( self, table, iter )
+    !> the lane table of the controller: every lane with its kind, threads and allocation record, the admitted ones
+    !! taking parts
+    subroutine fill_lanes( self, table )
         use simple_qsys_lanes, only: qsys_lanes
         class(resource_plan), intent(in)    :: self
         class(qsys_lanes),    intent(inout) :: table
-        integer,              intent(in)    :: iter
         type(allocation_record) :: rec
         integer                 :: i
         call table%new(self%nlanes)
         do i = 1, self%nlanes
             call self%allocation(i, rec)
-            call table%set_lane(i, merge('gpu', 'cpu', self%lane_on_gpu(i)), self%team, self%lane_core_first(i), self%team, &
-                &rec%to_text())
+            call table%set_lane(i, merge('gpu', 'cpu', self%lane_on_gpu(i)), self%team, rec%to_text())
         end do
         call table%set_admitted(self%nadmitted)
-        call table%set_record_stem(allocation_stem(iter))
         call rec%kill
     end subroutine fill_lanes
 

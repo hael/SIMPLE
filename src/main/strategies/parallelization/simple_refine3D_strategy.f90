@@ -1691,20 +1691,10 @@ contains
         endif
         ! set mkdir to no (to avoid nested directory structure in scheduled parts)
         call cline%set('mkdir', 'no')
-        ! distributed environment: partitions balance the particles with state > 0; a queue the command line names
-        ! decides over the project's saved one, and local_resident, named or saved, runs the parts on resident lanes
-        if( cline%defined('qsys_name') )then
-            call self%qenv%new(params, params%nparts, l_active=build%spproj_field%included(),&
-                &qsys_request=string(trim(params%qsys_name)))
-        else
-            call self%qenv%new(params, params%nparts, l_active=build%spproj_field%included())
-        endif
-        if( allocated(self%plan) )then
-            ! a resident lane takes no allocation record yet: a planned part would run without its lane's route,
-            ! threads and budgets
-            if( self%qenv%runs_resident() ) THROW_HARD('nparts=0 plans a layout for part scripts; resident lanes (qsys_name=local_resident) do not take one yet')
-            call self%qenv%qscripts%set_lanes(self%lanes)
-        endif
+        ! distributed environment: partitions balance the particles with state > 0
+        call self%qenv%new(params, params%nparts, l_active=build%spproj_field%included())
+        ! a planned layout's lanes take the parts
+        if( allocated(self%plan) ) call self%qenv%qscripts%set_lanes(self%lanes)
         ! prepare prototype command lines
         self%cline_rec3D = cline
         self%cline_commit_sigma2   = cline
@@ -1850,8 +1840,6 @@ contains
         ! Keep consistent iteration counters
         if( .not.cline%defined('extr_iter') ) params%extr_iter = params%startit
         call start_trail_store(self, params)
-        ! resident lanes, when selected, after the startup's nested steps, which keep their scripts
-        call self%qenv%start_resident_pool(min(params%ncunits, params%nparts), params%nthr)
         call prev_refine_path%kill
         call fname_vol%kill
         call vol%kill
@@ -1888,7 +1876,7 @@ contains
         !$ call omp_set_num_threads(self%nthr_master)
         nthr_glob = self%nthr_master
         allocate(self%lanes)
-        call self%plan%fill_lanes(self%lanes, params%startit)
+        call self%plan%fill_lanes(self%lanes)
         write(logfhandle,'(A)') '>>> '//self%plan%describe(params%startit)
         call write_resources_plan(params%startit, self%plan%describe(params%startit), self%plan%master_threads())
     end subroutine apply_plan
@@ -1905,7 +1893,7 @@ contains
         if( admit_refine3D(params, self%plan, why) < 1 )then
             THROW_HARD(why)
         endif
-        call self%plan%fill_lanes(self%lanes, iter)
+        call self%plan%fill_lanes(self%lanes)
         write(logfhandle,'(A)') '>>> '//self%plan%describe(iter)
         call write_resources_plan(iter, self%plan%describe(iter), self%plan%master_threads())
     end subroutine admit_lanes

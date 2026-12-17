@@ -20,6 +20,7 @@ use simple_chash,                only: chash
 use simple_map_reduce,           only: split_nobjs_even
 use simple_qsys_local,           only: qsys_local
 use simple_qsys_ctrl,            only: qsys_ctrl
+use simple_qsys_lanes,           only: qsys_lanes
 use simple_qsys_resident_lane,   only: qsys_resident_lane, LANE_EXIT_OK, LANE_EXIT_CHANNEL
 use simple_forked_process,       only: forked_process, FORK_STATUS_RUNNING, FORK_STATUS_STOPPED
 use simple_test_utils
@@ -57,7 +58,38 @@ contains
         call test_schedule_without_lanes()
         call test_repeated_stop()
         call test_allowed_cpus()
+        call test_lane_kinds()
+        call test_even_lanes()
     end subroutine run_all_qsys_resident_tests
+
+    !> the command line's layout: lanes of the same threads and kind, without allocation records
+    subroutine test_even_lanes()
+        type(qsys_lanes) :: lanes
+        write(*,'(A)') 'test_even_lanes'
+        call lanes%new_even(3, 4, 'gpu')
+        call assert_int(3, lanes%lanes(), 'three lanes')
+        call assert_int(3, lanes%admitted(), 'all admitted')
+        call assert_true(lanes%lane_threads(2) == 4 .and. lanes%lane_label(2) == 'gpu', 'of four threads and its kind')
+        call assert_true(lanes%lane_record(1) == '', 'without an allocation record')
+        call lanes%new_even(2, 1, '')
+        call assert_true(lanes%lane_threads(1) == 1 .and. lanes%lane_label(2) == '', 'an untyped lane of one thread')
+        call lanes%kill
+    end subroutine test_even_lanes
+
+    !> a CPU lane's parts take the CPU route; a GPU lane's and an untyped lane's run as described
+    subroutine test_lane_kinds()
+        type(qsys_resident) :: pool
+        type(framed_pipe)   :: lane_out(NLANES)
+        integer(c_int)      :: lane_ends(2, NLANES)
+        write(*,'(A)') 'test_lane_kinds'
+        call fake_pool(pool, lane_ends, lane_out)
+        call assert_true(pool%get_lane_kind(1) == '' .and. pool%get_lane_route(1) == '', 'an untyped lane runs as described')
+        pool%slots(1)%kind = 'gpu'
+        pool%slots(2)%kind = 'cpu'
+        call assert_true(pool%get_lane_route(1) == '', 'a GPU lane runs as described')
+        call assert_true(pool%get_lane_route(2) == 'no', 'a CPU lane''s parts take the CPU route')
+        call close_fake(pool, lane_ends, lane_out)
+    end subroutine test_lane_kinds
 
     !> a lane whose process ended while another holds its DONE pipe sends no end of file: the pool still sees it end
     subroutine test_lane_ended_without_eof()
@@ -115,23 +147,29 @@ contains
         call a%new_ready(2, 4242)
         call assert_int(DECODE_OK, b%decode(a%encode()), 'READY decodes')
         call assert_true(b%get_kind() == RESIDENT_FRAME_READY .and. b%get_lane() == 2 .and. b%get_pid() == 4242, 'its fields')
-        call a%new_job(7_int64, 3, .true., 1234567890123_int64, '/run/RESIDENT_PART_3.log', 'prg=refine3D fromp=201 top=300')
+        call a%new_job(7_int64, 3, .true., 1234567890123_int64, '/run/RESIDENT_PART_3.log', 'kind: gpu'//new_line('a')//'batch: 8',&
+            &'prg=refine3D fromp=201 top=300')
         p = a%encode()
         call assert_int(DECODE_OK, b%decode(p), 'JOB decodes')
         call assert_true(b%get_pass_id() == 7_int64 .and. b%get_part() == 3 .and. b%has_seed(), 'its pass, part and seed flag')
         call assert_true(b%get_seed() == 1234567890123_int64, 'its 64-bit seed')
         call assert_true(b%get_log() == '/run/RESIDENT_PART_3.log', 'its log')
+        call assert_true(b%get_allocation() == 'kind: gpu'//new_line('a')//'batch: 8', 'its allocation record')
         call assert_true(b%get_command() == 'prg=refine3D fromp=201 top=300', 'its command')
         call assert_int(DECODE_BAD_SIZE, b%decode(p//'x'), 'a JOB with a byte more does not decode')
         call assert_int(DECODE_BAD_SIZE, b%decode(p(1:len(p)-1)), 'a JOB with a byte less does not decode')
-        call a%new_job(7_int64, 3, .false., 0_int64, '', 'prg=x')
+        call a%new_job(7_int64, 3, .false., 0_int64, '', '', 'prg=x')
         call assert_int(DECODE_OK, b%decode(a%encode()), 'a JOB without a log decodes')
+        call assert_true(b%get_allocation() == '', 'nor an allocation record')
         call assert_false(b%has_seed(), 'and without a seed')
-        call a%new_done(7_int64, 3, RESIDENT_JOB_OK, 100_int64, 200_int64, 11_int64, 22_int64, 33_int64)
+        call a%new_done(7_int64, 3, RESIDENT_JOB_OK, 100_int64, 200_int64, 11_int64, 22_int64, 33_int64, 4096_int64,&
+            &-1_int64)
         call assert_int(DECODE_OK, b%decode(a%encode()), 'DONE decodes')
         call assert_true(b%get_part() == 3 .and. b%get_status() == RESIDENT_JOB_OK .and. b%get_rss_end() == 200_int64, 'its fields')
         call assert_true(b%get_t_entry() == 11_int64 .and. b%get_t_return() == 22_int64 .and. b%get_t_release() == 33_int64,&
             &'and its times')
+        call assert_true(b%get_gpu_active() == 4096_int64 .and. b%get_gpu_cached() == -1_int64,&
+            &'and its GPU sizes, one of them not measured')
         call a%new_stop()
         call assert_int(DECODE_OK, b%decode(a%encode()), 'STOP decodes')
         call assert_int(RESIDENT_FRAME_STOP, b%get_kind(), 'as STOP')
@@ -145,13 +183,13 @@ contains
     subroutine test_command_bounds()
         type(qsys_resident_frame) :: job
         write(*,'(A)') 'test_command_bounds'
-        call job%new_job(1_int64, 1, .false., 0_int64, '', command_of(RESIDENT_MAX_COMMAND_ARGS, RESIDENT_MAX_COMMAND_CHARS))
+        call job%new_job(1_int64, 1, .false., 0_int64, '', '', command_of(RESIDENT_MAX_COMMAND_ARGS, RESIDENT_MAX_COMMAND_CHARS))
         call assert_true(job%command_fits(), 'a command of the longest length and the most arguments fits')
-        call job%new_job(1_int64, 1, .false., 0_int64, '', command_of(RESIDENT_MAX_COMMAND_ARGS, RESIDENT_MAX_COMMAND_CHARS + 1))
+        call job%new_job(1_int64, 1, .false., 0_int64, '', '', command_of(RESIDENT_MAX_COMMAND_ARGS, RESIDENT_MAX_COMMAND_CHARS + 1))
         call assert_false(job%command_fits(), 'one character more does not')
-        call job%new_job(1_int64, 1, .false., 0_int64, '', command_of(RESIDENT_MAX_COMMAND_ARGS + 1, 1000))
+        call job%new_job(1_int64, 1, .false., 0_int64, '', '', command_of(RESIDENT_MAX_COMMAND_ARGS + 1, 1000))
         call assert_false(job%command_fits(), 'one argument more does not')
-        call job%new_job(1_int64, 1, .false., 0_int64, '', 'prg=x'//achar(9)//'a=1   b=2')
+        call job%new_job(1_int64, 1, .false., 0_int64, '', '', 'prg=x'//achar(9)//'a=1   b=2')
         call assert_true(job%command_fits(), 'tabs and runs of blanks separate arguments')
         call job%kill()
     end subroutine test_command_bounds
@@ -292,6 +330,7 @@ contains
             pool%slots(i)%fd_to   = int(to_lane(2))
             pool%slots(i)%fd_from = int(from_lane(1))
             pool%slots(i)%state   = SLOT_IDLE
+            pool%slots(i)%kind    = ''
             call pool%slots(i)%chan%new(int(from_lane(1)), int(to_lane(2)), RESIDENT_MAX_FRAME_BYTES, no_sigpipe=.true.)
             lane_ends(1,i) = to_lane(1)
             lane_ends(2,i) = from_lane(2)
@@ -319,7 +358,7 @@ contains
         integer(int64),    intent(in)    :: pass_id
         integer,           intent(in)    :: part
         type(qsys_resident_frame) :: done
-        call done%new_done(pass_id, part, RESIDENT_JOB_OK, 0_int64, 0_int64, 0_int64, 0_int64, 0_int64)
+        call done%new_done(pass_id, part, RESIDENT_JOB_OK, 0_int64, 0_int64, 0_int64, 0_int64, 0_int64, -1_int64, -1_int64)
         call assert_int(SEND_OK, chan%send_frame(done%encode()), 'the lane sends DONE')
         call done%kill()
     end subroutine send_done
@@ -360,14 +399,17 @@ contains
     end function serve_resident_fixture_lane
 
     !> a fixture part: an enter marker (pass, part, range, pid, time), a wait while the part is held, an exit marker
-    subroutine fixture_job( frame, status )
+    subroutine fixture_job( frame, status, gpu_active, gpu_cached )
         class(qsys_resident_frame), intent(in)  :: frame
         integer,                    intent(out) :: status
+        integer(int64),             intent(out) :: gpu_active, gpu_cached
         character(len=:), allocatable :: ctl, command
         character(len=256) :: line
         integer            :: part, fromp, top, rc
-        status  = RESIDENT_JOB_OK
-        ctl     = fixture_dir()
+        status     = RESIDENT_JOB_OK
+        gpu_active = -1_int64
+        gpu_cached = -1_int64
+        ctl        = fixture_dir()
         part    = frame%get_part()
         command = ' '//frame%get_command()//' '
         fromp   = key_int(command, 'fromp')
@@ -738,7 +780,7 @@ contains
             &command_of(RESIDENT_MAX_COMMAND_ARGS, RESIDENT_MAX_COMMAND_CHARS + 1), .false., 0_int64),&
             &'one character beyond is refused by the master')
         ! the same command reaches the lane when the master's check is passed by
-        call job%new_job(9_int64, 3, .false., 0_int64, log, command_of(RESIDENT_MAX_COMMAND_ARGS + 1, 1000))
+        call job%new_job(9_int64, 3, .false., 0_int64, log, '', command_of(RESIDENT_MAX_COMMAND_ARGS + 1, 1000))
         status = pool%slots(1)%chan%send_frame(job%encode())
         pool%slots(1)%state   = SLOT_BUSY
         pool%slots(1)%pass_id = 9_int64

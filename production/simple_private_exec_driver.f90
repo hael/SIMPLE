@@ -79,14 +79,20 @@ contains
     end subroutine run_resident_lane
 
     !> one part on a resident lane: the part's log must lie in the lane's run directory, which it inherited from the
-    !! master; the private command runs there with its output in that log
-    subroutine run_resident_job( frame, status )
-        use simple_qsys_resident_frame, only: qsys_resident_frame
-        use simple_defs_qsys,           only: RESIDENT_JOB_OK, RESIDENT_JOB_REJECTED
+    !! master; the private command runs there with its output in that log, then a lane that spoke to the GPU library
+    !! gives its buffer cache back before DONE
+    subroutine run_resident_job( frame, status, gpu_active, gpu_cached )
+        use, intrinsic :: iso_fortran_env, only: int64
+        use simple_qsys_resident_frame,    only: qsys_resident_frame
+        use simple_defs_qsys,              only: RESIDENT_JOB_OK, RESIDENT_JOB_REJECTED
+        use simple_gpu_device,             only: release_gpu_cache
         class(qsys_resident_frame), intent(in)  :: frame
         integer,                    intent(out) :: status
+        integer(int64),             intent(out) :: gpu_active, gpu_cached
         character(len=:), allocatable :: log, command
         type(string) :: cwd, logdir
+        gpu_active = -1_int64
+        gpu_cached = -1_int64
         status  = RESIDENT_JOB_REJECTED
         log     = frame%get_log()
         command = frame%get_command()
@@ -95,6 +101,7 @@ contains
         logdir = stemname(string(log))
         if( .not. (logdir == cwd) ) return
         call run_private_exec_line(command, log)
+        call release_gpu_cache(gpu_active, gpu_cached)
         status = RESIDENT_JOB_OK
     end subroutine run_resident_job
 

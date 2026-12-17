@@ -46,15 +46,17 @@ integer, parameter :: LOCAL_POLL_US = 100000
 
 !> one part of a resident pass: where it ran and its times, all on the monotonic clock
 type :: resident_part
-    integer        :: lane      = 0
-    integer        :: pid       = 0
-    integer(int64) :: t_sent    = 0_int64 !< the master sent its JOB
-    integer(int64) :: t_entry   = 0_int64 !< the lane entered its handler
-    integer(int64) :: t_return  = 0_int64 !< the handler returned
-    integer(int64) :: t_release = 0_int64 !< the lane gave back the part's freed memory
-    integer(int64) :: t_done    = 0_int64 !< the master accepted its DONE
-    integer(int64) :: rss_start = 0_int64 !< the lane's resident memory at entry and at return, bytes
-    integer(int64) :: rss_end   = 0_int64
+    integer        :: lane       = 0
+    integer        :: pid        = 0
+    integer(int64) :: t_sent     = 0_int64  !< the master sent its JOB
+    integer(int64) :: t_entry    = 0_int64  !< the lane entered its handler
+    integer(int64) :: t_return   = 0_int64  !< the handler returned
+    integer(int64) :: t_release  = 0_int64  !< the lane gave back the part's freed memory
+    integer(int64) :: t_done     = 0_int64  !< the master accepted its DONE
+    integer(int64) :: rss_start  = 0_int64  !< the lane's resident memory at entry and at return, bytes
+    integer(int64) :: rss_end    = 0_int64
+    integer(int64) :: gpu_active = -1_int64 !< the GPU library's active and cached bytes at DONE, -1 where not measured
+    integer(int64) :: gpu_cached = -1_int64
     type(string)   :: command
 end type resident_part
 
@@ -65,7 +67,7 @@ type qsys_ctrl
     private
     ! --- job scripts and sentinel files ---
     type(string)                                       :: exec_binary                      !< executable launched by every generated script
-    type(qsys_lanes),                  pointer         :: lanes => null()                  !< lanes a part is submitted to; none: the units alone
+    type(qsys_lanes),                  pointer         :: lanes => null()                  !< a planner's lanes the parts go to; none: the command line's
     type(string)                                       :: phase_label                      !< prg of the current distributed phase, for the one-line completion summary
     type(string),                      allocatable     :: script_names(:)                  !< per-partition script file paths
     type(string),                      allocatable     :: coarray_job_args(:)              !< direct per-partition command arguments for coarray dispatch
@@ -104,6 +106,7 @@ type qsys_ctrl
     ! CONSTRUCTORS
     procedure          :: new
     procedure          :: set_lanes
+    procedure          :: planned_lanes
     ! GETTERS
     procedure          :: get_jobs_status
     procedure          :: print_jobs_status
@@ -504,13 +507,6 @@ contains
         call write_job_record(funit, self%jobs_exit_code_fnames(ipart))
         ! compose the command line
         job_str = job_descr%chash2str()
-        if( q_descr%get('qsys_name') == 'local' )then
-            ! A claimed lane supplies its CPU range at submission. Run taskset inside the recorded
-            ! job so a rejected range reaches the same log and exit-code file as a worker failure.
-            write(funit,'(a)') 'pin=()'
-            write(funit,'(a)') 'if [[ -n ${1:-} ]] && command -v taskset >/dev/null; then pin=(taskset -c "$1"); fi'
-            write(funit,'(a)',advance='no') '"${pin[@]}" '
-        endif
         write(funit,'(a)',advance='no') self%exec_binary%to_char()//' '//job_str%to_char()
         ! direct output: parts append to the shared subprocess log only; the
         ! master prints one summary line per completed phase instead of
@@ -776,7 +772,7 @@ contains
         use simple_qsys_local, only: qsys_local
         class(qsys_ctrl), intent(inout) :: self
         type(string) :: qsys_cmd, script_name
-        integer      :: ipart, submission_exitstat, submission_retry, lane, first, ncores
+        integer      :: ipart, submission_exitstat, submission_retry
         logical      :: submit_or_not(self%fromto_part(1):self%fromto_part(2))
         select type( pmyqsys => self%myqsys )
             class is(qsys_coarray)
@@ -788,12 +784,6 @@ contains
         do ipart = self%fromto_part(1), self%fromto_part(2)
             if( self%jobs_submitted(ipart) ) cycle ! already in flight
             if( self%ncomputing_units_avail > 0 ) then
-                ! with lanes, a part takes a free admitted lane and its allocation record goes beside its script
-                if( associated(self%lanes) )then
-                    lane = self%lanes%claim(ipart)
-                    if( lane == 0 ) cycle
-                    call self%lanes%write_record(lane, ipart, self%numlen)
-                endif
                 submit_or_not(ipart)       = .true.
                 self%jobs_submitted(ipart) = .true.
                 self%ncomputing_units_avail = self%ncomputing_units_avail - 1
@@ -809,13 +799,7 @@ contains
             if( .not. self%stream ) call clear_job_status(self, ipart)
             select type( pmyqsys => self%myqsys )
                 class is(qsys_local)
-                    qsys_cmd = self%myqsys%submit_cmd()//' '//script_name%to_char()
-                    if( associated(self%lanes) )then
-                        lane = self%lanes%lane_of(ipart)
-                        call self%lanes%lane_cores(lane, first, ncores)
-                        if( first >= 0 .and. ncores > 0 ) qsys_cmd = qsys_cmd//' '//int2str(first)//'-'//int2str(first + ncores - 1)
-                    endif
-                    qsys_cmd = qsys_cmd//' '//SUPPRESS_MSG//'&'
+                    qsys_cmd = self%myqsys%submit_cmd()//' '//script_name%to_char()//' '//SUPPRESS_MSG//'&'
                 class is(qsys_persistent_worker)
                     ! Worker backend: enqueue and move to next partition without blocking.
                     call self%dispatch_task_to_persistent_worker(simple_abspath(script_name), self%nthr_worker)
@@ -976,9 +960,6 @@ contains
                 endif
                 ! Completed jobs must also be marked submitted (in case of external injection).
                 if( self%jobs_done(ipart) ) self%jobs_submitted(ipart) = .true.
-                if( associated(self%lanes) )then
-                    if( self%jobs_done(ipart) .or. self%jobs_failed(ipart) ) call self%lanes%release(ipart)
-                endif
             end do
             ! Available slots = total units minus jobs that are submitted-but-not-yet-done.
             njobs_in_queue             = count(self%jobs_submitted .eqv. (.not. self%jobs_done))
@@ -1053,7 +1034,8 @@ contains
     end function assignment_line
 
     !> runs the parts of this controller's range on the pool's lanes, one at a time each: every lane takes a part,
-    !! then the next unstarted part goes to the first lane whose DONE arrives; a fresh pass identity per call.
+    !! then the next unstarted part goes to the first lane whose DONE arrives; a fresh pass identity per call. With a
+    !! planner's lanes only the admitted ones take parts, each with its lane's allocation record in its JOB.
     !! ok is .false. (the pool stopped, failure saying which lane, part and log) on a lane's failure or a rejected
     !! part; one line per lane records its parts, busy fraction and idle time after its last part
     subroutine schedule_resident( self, pool, job_descr, ok, failure, outfile_body, part_params )
@@ -1069,12 +1051,14 @@ contains
         integer,        allocatable :: nran(:)
         character(len=80) :: buf
         integer(int64)    :: t_start, t_end, seed
-        integer           :: next, ndone, nparts, ilane, ipart, kind, nlanes
+        integer           :: next, ndone, nparts, ilane, ipart, kind, nlanes, nuse
         logical           :: seed_present
         ok      = .false.
         failure = ''
         if( job_descr%isthere('prg') ) self%phase_label = job_descr%get('prg')
         nlanes = pool%get_nlanes()
+        nuse   = nlanes
+        if( associated(self%lanes) ) nuse = min(nlanes, self%lanes%admitted())
         nparts = self%fromto_part(2) - self%fromto_part(1) + 1
         self%res_pass_id = pool%next_pass_id()
         seed_present = has_global_seed()
@@ -1089,7 +1073,7 @@ contains
         t_start = monotonic_ns()
         next    = self%fromto_part(1)
         ndone   = 0
-        do ilane = 1, nlanes
+        do ilane = 1, nuse
             if( next > self%fromto_part(2) ) exit
             if( .not. pool%is_idle(ilane) ) cycle
             if( .not. send_part(ilane, next) ) return
@@ -1124,12 +1108,14 @@ contains
                     self%res_parts(ipart)%t_release = done%get_t_release()
                     self%res_parts(ipart)%rss_start = done%get_rss_start()
                     self%res_parts(ipart)%rss_end   = done%get_rss_end()
+                    self%res_parts(ipart)%gpu_active = done%get_gpu_active()
+                    self%res_parts(ipart)%gpu_cached = done%get_gpu_cached()
                     busy_ns(ilane) = busy_ns(ilane) + (self%res_parts(ipart)%t_done - self%res_parts(ipart)%t_sent)
                     t_last(ilane)  = self%res_parts(ipart)%t_done
                     nran(ilane)    = nran(ilane) + 1
                     ndone          = ndone + 1
                     ! a lane that ended right after its DONE is not given another part: its failure comes next
-                    if( next <= self%fromto_part(2) .and. pool%is_idle(ilane) )then
+                    if( next <= self%fromto_part(2) .and. ilane <= nuse .and. pool%is_idle(ilane) )then
                         if( .not. send_part(ilane, next) ) return
                         next = next + 1
                     endif
@@ -1151,14 +1137,19 @@ contains
         logical function send_part( jlane, jpart ) result( l_sent )
             integer, intent(in) :: jlane, jpart
             type(string) :: line, log
-            line = self%assignment_line(job_descr, jpart, pool%get_lane_nthr(jlane), '', outfile_body, part_params)
+            character(len=:), allocatable :: record
+            line = self%assignment_line(job_descr, jpart, pool%get_lane_nthr(jlane), pool%get_lane_route(jlane), outfile_body,&
+                &part_params)
             log  = filepath(string(CWD_GLOB), string(RESIDENT_PART_LOG_FBODY//int2str_pad(jpart, self%numlen)//'.log'))
             call del_file(log)
             self%res_parts(jpart)%lane    = jlane
             self%res_parts(jpart)%pid     = pool%get_lane_pid(jlane)
             self%res_parts(jpart)%command = line
             self%res_parts(jpart)%t_sent  = monotonic_ns()
-            l_sent = pool%dispatch(jlane, self%res_pass_id, jpart, log%to_char(), line%to_char(), seed_present, seed)
+            record = ''
+            if( associated(self%lanes) ) record = self%lanes%lane_record(jlane)
+            l_sent = pool%dispatch(jlane, self%res_pass_id, jpart, log%to_char(), line%to_char(), seed_present, seed,&
+                &alloc=record)
             if( l_sent )then
                 self%jobs_submitted(jpart) = .true.
             else
@@ -1201,7 +1192,7 @@ contains
 
     !> appends the pass to BENCH/: its identity, program, seed and span, then per part its lane, range, times
     !! (sent, handler entry and return, freed memory given back, DONE accepted), the lane's memory at entry and at
-    !! DONE, and its command
+    !! DONE, the GPU library's active and cached bytes at DONE (-1: the lane never spoke to it), and its command
     subroutine write_resident_bench( self, nlanes, seed_present, seed, t_start, t_end )
         class(qsys_ctrl), intent(in) :: self
         integer,          intent(in) :: nlanes
@@ -1221,13 +1212,14 @@ contains
         write(fnr,'(a,f0.2)') 'load average     : ', load_average()
         write(fnr,'(a,i0)')  'pass start (ns)  : ', t_start
         write(fnr,'(a,i0)')  'master wake (ns) : ', t_end
-        write(fnr,'(a)') 'part lane pid fromp top sent_ns entry_ns return_ns release_ns done_ns rss_start_bytes rss_end_bytes'
+        write(fnr,'(a)') 'part lane pid fromp top sent_ns entry_ns return_ns release_ns done_ns rss_start_bytes rss_end_bytes'//&
+            &' gpu_active_bytes gpu_cached_bytes'
         do ipart = self%fromto_part(1), self%fromto_part(2)
             write(fnr,'(*(i0,:,1x))') ipart, self%res_parts(ipart)%lane, self%res_parts(ipart)%pid,&
                 &self%parts(ipart,1), self%parts(ipart,2), self%res_parts(ipart)%t_sent, self%res_parts(ipart)%t_entry,&
                 &self%res_parts(ipart)%t_return, self%res_parts(ipart)%t_release, self%res_parts(ipart)%t_done,&
-                &self%res_parts(ipart)%rss_start,&
-                &self%res_parts(ipart)%rss_end
+                &self%res_parts(ipart)%rss_start, self%res_parts(ipart)%rss_end, self%res_parts(ipart)%gpu_active,&
+                &self%res_parts(ipart)%gpu_cached
         enddo
         do ipart = self%fromto_part(1), self%fromto_part(2)
             write(fnr,'(a,i0,a,a)') 'command ', ipart, ' : ', self%res_parts(ipart)%command%to_char()
@@ -1521,12 +1513,19 @@ contains
         get_ncomputing_units_avail = self%ncomputing_units_avail
     end function get_ncomputing_units_avail
 
-    !> the lanes parts are submitted to from now on (the controller does not own them); null: the units alone
+    !> a planner's lanes the parts go to from now on (the controller does not own them); null: the command line's
     subroutine set_lanes( self, lanes )
         class(qsys_ctrl),          intent(inout) :: self
         type(qsys_lanes), pointer, intent(in)    :: lanes
         self%lanes => lanes
     end subroutine set_lanes
+
+    !> the lanes a planner set, null without
+    function planned_lanes( self ) result( lanes )
+        class(qsys_ctrl), intent(in) :: self
+        type(qsys_lanes), pointer :: lanes
+        lanes => self%lanes
+    end function planned_lanes
 
     !> Release all allocated state and null scheduler pointers; resets existence to .false.
     subroutine kill( self )

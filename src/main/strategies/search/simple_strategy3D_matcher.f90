@@ -160,7 +160,7 @@ contains
         ! a part of a planned layout takes its budgets, threads and GPU share from its allocation record
         l_alloc = .false.
         if( p_ptr%l_distr_worker )then
-            call alloc%read_part(p_ptr%which_iter, p_ptr%part, p_ptr%numlen, alloc_status)
+            call alloc%read_part(alloc_status)
             l_alloc = alloc_status == 0
             if( l_alloc ) launch_cores = cpu_list(.false.)
         endif

@@ -22,7 +22,10 @@ first try, so this check fails the gate on each of these:
   src/main/ui/simple_ui.f90) that is no accepted key;
 - a program of simple_private_exec that has neither a public UI descriptor nor an
   entry in src/main/ui/simple_private_prgs.f90 (its command line is never checked),
-  a table entry no dispatch case runs, or a name in the table twice.
+  a table entry no dispatch case runs, or a name in the table twice;
+- a retired value of a key (RETIRED_VALUES) named as a word in src/, production/ or
+  docs/: release 4 keeps no alias, so a retired value is gone from the code and the
+  pages, not only from the choices.
 
 A field that parameters derives or sets itself is no key: its declaration's comment
 says "not a command-line key" and the generator leaves it out. The accepted keys are
@@ -50,6 +53,13 @@ KEYS_READ_OUTSIDE = {
     'nrots': 'make_pickrefs reads the number of in-plane rotations of its references '
              '(simple_pick_strategy.f90); the field is the search grid the builder derives',
 }
+
+# Retired values of command-line keys, with what replaced them.
+RETIRED_VALUES = {
+    'local_resident': 'qsys_name=local runs the parts on resident lanes',
+}
+RETIRED_DIRS = ('src', 'production', 'docs')
+RETIRED_EXTS = ('.f90', '.c', '.h', '.cmake', '.txt', '.md', '.py', '.sh')
 
 PARAMS = os.path.join('src', 'main', 'params', 'simple_parameters.f90')
 PARSE = os.path.join('src', 'main', 'params', 'simple_parameters_parse.f90')
@@ -219,9 +229,30 @@ def keyless_utilities(root):
     return set(re.findall(r"'([^']+)'", case.group(1))) if case else set()
 
 
+def retired_values(root):
+    """(file, line, value) for each retired value named as a word under RETIRED_DIRS."""
+    words = re.compile(r'(?<![A-Za-z0-9_])(%s)(?![A-Za-z0-9_])' % '|'.join(map(re.escape, RETIRED_VALUES)))
+    found = []
+    for top in RETIRED_DIRS:
+        for dirpath, dirnames, filenames in os.walk(os.path.join(root, top)):
+            dirnames[:] = sorted(d for d in dirnames if d != 'extlibs' and not d.startswith('.'))
+            for name in sorted(filenames):
+                if not name.endswith(RETIRED_EXTS):
+                    continue
+                path = os.path.join(dirpath, name)
+                for lineno, line in enumerate(read_text(path).split('\n'), 1):
+                    for value in words.findall(line):
+                        found.append((os.path.relpath(path, root), lineno, value))
+    return found
+
+
 def run(ctx):
     root = ctx.root
     errors = []
+
+    # retired values stay out of the code and the pages
+    for rel, lineno, value in retired_values(root):
+        errors.append('%s:%d: %s is a retired value (%s)' % (rel, lineno, value, RETIRED_VALUES[value]))
 
     accepted, declared = accepted_keys(root)
     bound = bindings(root)

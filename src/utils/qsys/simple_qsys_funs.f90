@@ -66,10 +66,10 @@ contains
         endif
     end subroutine qsys_declare_part_finished
 
-    !> whether qsys_name runs its parts on this node's local queue, by scripts or on resident lanes
+    !> whether qsys_name runs its parts on this node's local queue
     logical function qsys_local_base( qsys_name )
         character(len=*), intent(in) :: qsys_name
-        qsys_local_base = trim(qsys_name) == 'local' .or. trim(qsys_name) == 'local_resident'
+        qsys_local_base = trim(qsys_name) == 'local'
     end function qsys_local_base
 
     !>  returns when the inputted file exists in cwd

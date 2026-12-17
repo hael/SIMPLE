@@ -10,7 +10,7 @@ use unix,                          only: c_close, c_kill, c_getpid, c_usleep, SI
 use simple_string,                 only: string
 use simple_string_utils,           only: int2str
 use simple_defs_qsys,              only: RESIDENT_MAX_FRAME_BYTES, RESIDENT_TERM_GRACE_MS, RESIDENT_READY_TIMEOUT_MS,&
-    &RESIDENT_SEND_TIMEOUT_MS, RESIDENT_FRAME_READY, RESIDENT_FRAME_DONE, RESIDENT_MAX_LOG_CHARS
+    &RESIDENT_SEND_TIMEOUT_MS, RESIDENT_FRAME_READY, RESIDENT_FRAME_DONE, RESIDENT_MAX_LOG_CHARS, RESIDENT_MAX_ALLOC_CHARS
 use simple_framed_pipe,            only: framed_pipe, FRAME_OK, FRAME_NONE, FRAME_EOF, FRAME_TRUNCATED, FRAME_BAD_LENGTH,&
     &SEND_OK, SEND_CLOSED
 use simple_qsys_resident_frame,    only: qsys_resident_frame, DECODE_OK
@@ -39,7 +39,7 @@ type :: resident_slot
     logical                       :: l_reaped   = .false.
     type(framed_pipe)             :: chan
     character(len=:), allocatable :: log                  !< the log of the part it runs
-    character(len=:), allocatable :: cores                !< the CPUs it is started on (taskset -c); blank: unmasked
+    character(len=:), allocatable :: kind                 !< 'gpu', 'cpu' (its parts take the CPU route) or blank
 end type resident_slot
 
 !> a DONE accepted or a lane failed, waiting to be returned by wait_event
@@ -64,6 +64,8 @@ type :: qsys_resident
     procedure          :: get_nlanes
     procedure          :: get_lane_pid
     procedure          :: get_lane_nthr
+    procedure          :: get_lane_kind
+    procedure          :: get_lane_route
     procedure          :: is_idle
     procedure          :: get_nbusy
     procedure          :: next_pass_id
@@ -103,17 +105,17 @@ end interface
 
 contains
 
-    !> starts nlanes lanes running argv with '--resident <lane> <this pid>' appended, each under 'taskset -c' with its
-    !! lane_cores when given (a blank list: unmasked), and waits for their READY; ok is .false. (every lane stopped,
-    !! the reason in get_failure) when one could not start or announce itself
-    subroutine new( self, argv, nlanes, ok, lane_nthr, ready_timeout_ms, lane_cores )
+    !> starts nlanes lanes running argv with '--resident <lane> <this pid>' appended, unmasked, each of its lane_kinds
+    !! ('gpu', 'cpu' or blank), and waits for their READY; ok is .false. (every lane stopped, the reason in
+    !! get_failure) when one could not start or announce itself
+    subroutine new( self, argv, nlanes, ok, lane_nthr, ready_timeout_ms, lane_kinds )
         class(qsys_resident),    intent(inout) :: self
         class(string),           intent(in)    :: argv(:)
         integer,                 intent(in)    :: nlanes
         logical,                 intent(out)   :: ok
         integer,       optional, intent(in)    :: lane_nthr(:)
         integer,       optional, intent(in)    :: ready_timeout_ms
-        class(string), optional, intent(in)    :: lane_cores(:)
+        class(string), optional, intent(in)    :: lane_kinds(:)
         integer :: i, timeout_ms
         call self%kill()
         ok = .false.
@@ -125,8 +127,8 @@ contains
         self%lane_nthr = 0
         if( present(lane_nthr) ) self%lane_nthr = lane_nthr(1:nlanes)
         do i = 1, nlanes
-            self%slots(i)%cores = ''
-            if( present(lane_cores) ) self%slots(i)%cores = lane_cores(i)%to_char()
+            self%slots(i)%kind = ''
+            if( present(lane_kinds) ) self%slots(i)%kind = trim(lane_kinds(i)%to_char())
         enddo
         self%failure   = ''
         self%existence = .true.
@@ -165,6 +167,24 @@ contains
         get_lane_nthr = self%lane_nthr(ilane)
     end function get_lane_nthr
 
+    !> lane ilane's kind: 'gpu', 'cpu' or blank (its parts as described)
+    function get_lane_kind( self, ilane ) result( kind )
+        class(qsys_resident), intent(in) :: self
+        integer,              intent(in) :: ilane
+        character(len=:), allocatable :: kind
+        kind = self%slots(ilane)%kind
+    end function get_lane_kind
+
+    !> the GPU route of lane ilane's parts: 'no' on a CPU lane, which never speaks to the GPU library; blank (as
+    !! described) otherwise
+    function get_lane_route( self, ilane ) result( route )
+        class(qsys_resident), intent(in) :: self
+        integer,              intent(in) :: ilane
+        character(len=:), allocatable :: route
+        route = ''
+        if( self%slots(ilane)%kind == 'cpu' ) route = 'no'
+    end function get_lane_route
+
     logical function is_idle( self, ilane )
         class(qsys_resident), intent(in) :: self
         integer,              intent(in) :: ilane
@@ -185,16 +205,18 @@ contains
         next_pass_id = self%npasses
     end function next_pass_id
 
-    !> sends idle lane ilane the part's JOB; .false. (the reason in get_failure) when the command does not fit the
-    !! private parser, the frame does not fit a frame, or the lane cannot be written to (it is then failed)
-    logical function dispatch( self, ilane, pass_id, part, log, command, seed_present, seed ) result( ok )
-        class(qsys_resident), intent(inout) :: self
-        integer,              intent(in)    :: ilane, part
-        integer(int64),       intent(in)    :: pass_id, seed
-        character(len=*),     intent(in)    :: log, command
-        logical,              intent(in)    :: seed_present
+    !> sends idle lane ilane the part's JOB, with its allocation record as text when given; .false. (the reason in
+    !! get_failure) when the command does not fit the private parser, the frame does not fit a frame, or the lane
+    !! cannot be written to (it is then failed)
+    logical function dispatch( self, ilane, pass_id, part, log, command, seed_present, seed, alloc ) result( ok )
+        class(qsys_resident),       intent(inout) :: self
+        integer,                    intent(in)    :: ilane, part
+        integer(int64),             intent(in)    :: pass_id, seed
+        character(len=*),           intent(in)    :: log, command
+        logical,                    intent(in)    :: seed_present
+        character(len=*), optional, intent(in)    :: alloc
         type(qsys_resident_frame) :: job
-        character(len=:), allocatable :: payload
+        character(len=:), allocatable :: payload, record
         integer :: status
         ok = .false.
         if( self%slots(ilane)%state /= SLOT_IDLE )then
@@ -207,7 +229,13 @@ contains
             self%failure = 'the log path of part '//int2str(part)//' is too long; it was not sent'
             return
         endif
-        call job%new_job(pass_id, part, seed_present, seed, log, command)
+        record = ''
+        if( present(alloc) ) record = alloc
+        if( len(record) > RESIDENT_MAX_ALLOC_CHARS )then
+            self%failure = 'the allocation record of part '//int2str(part)//' is too long; it was not sent'
+            return
+        endif
+        call job%new_job(pass_id, part, seed_present, seed, log, record, command)
         if( .not. job%command_fits() )then
             self%failure = 'the command of part '//int2str(part)//' does not fit the private parser; it was not sent'
             return
@@ -348,7 +376,7 @@ contains
         integer,              intent(in)    :: ilane
         type(string), allocatable :: full(:)
         integer(c_int) :: to_lane(2), from_lane(2), rc
-        integer        :: n, pid, nmask
+        integer        :: n, pid
         ok = .false.
         rc = pipe_cloexec(to_lane)
         if( rc /= 0 )then
@@ -362,22 +390,12 @@ contains
             self%failure = 'no pipe for lane '//int2str(ilane)
             return
         endif
-        n     = size(self%argv)
-        nmask = 0
-        if( allocated(self%slots(ilane)%cores) )then
-            if( len_trim(self%slots(ilane)%cores) > 0 ) nmask = 3
-        endif
-        allocate(full(nmask + n + 3))
-        if( nmask > 0 )then
-            ! the mask is in place before the lane's OpenMP runtime starts
-            full(1) = 'taskset'
-            full(2) = '-c'
-            full(3) = trim(self%slots(ilane)%cores)
-        endif
-        full(nmask+1:nmask+n) = self%argv
-        full(nmask+n+1) = '--resident'
-        full(nmask+n+2) = int2str(ilane)
-        full(nmask+n+3) = int2str(int(c_getpid()))
+        n = size(self%argv)
+        allocate(full(n + 3))
+        full(1:n) = self%argv
+        full(n+1) = '--resident'
+        full(n+2) = int2str(ilane)
+        full(n+3) = int2str(int(c_getpid()))
         pid = spawn_lane(full, int(to_lane(1)), int(from_lane(2)))
         rc  = c_close(to_lane(1))
         rc  = c_close(from_lane(2))

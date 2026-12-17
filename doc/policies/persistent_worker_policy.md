@@ -13,8 +13,7 @@ system.
 Standard qsys backends still generate and run SIMPLE bash scripts. The
 persistent-worker overlay changes how those scripts are dispatched:
 
-1. `qsys_env` detects a worker qsys name such as `local_worker` or
-   `slurm_worker`
+1. `qsys_env` detects a worker qsys name such as `slurm_worker`
 2. the underlying base backend launches long-lived `simple_persistent_worker`
    processes
 3. generated SIMPLE job scripts are queued to a TCP worker server instead of
@@ -68,7 +67,8 @@ run) the suffix is dropped and the base backend is used alone.
 
 Examples:
 
-- `local_worker` launches workers through `local`
+- `local_worker` is refused with a message naming `local`: its workers did not start on the local base, and the
+  local queue runs its parts on resident lanes
 - `slurm_worker` launches workers through `slurm`
 - `lsf_worker`, `pbs_worker`, and `sge_worker` follow the same overlay pattern
 

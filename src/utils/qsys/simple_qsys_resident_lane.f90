@@ -2,8 +2,8 @@
 ! A lane is started with '--resident <lane> <master pid>', its JOB pipe as descriptor 3 and its DONE pipe as 4. Before
 ! READY it ignores SIGINT and SIGHUP, keeps its pipes from the programs a part starts and starts a watchdog ending it once the
 ! master is no longer its parent, even inside a part. Every job starts from the lane's starting random state, with
-! SIMPLE_SEED only when the JOB carries a seed, and gives the part's freed memory back to the system before its DONE;
-! a command the private parser cannot take is answered REJECTED unrun.
+! SIMPLE_SEED only when the JOB carries a seed, reads the JOB's allocation record while it runs and gives the part's
+! freed memory back to the system before its DONE; a command the private parser cannot take is answered REJECTED unrun.
 module simple_qsys_resident_lane
 use, intrinsic :: iso_c_binding,   only: c_int, c_funptr
 use, intrinsic :: iso_fortran_env, only: int64
@@ -19,7 +19,7 @@ use simple_syslib,                 only: fd_set_cloexec, parent_watchdog_start, 
     &get_current_rss_bytes, release_free_heap
 implicit none
 
-public :: qsys_resident_lane, resident_job_handler, in_resident_lane
+public :: qsys_resident_lane, resident_job_handler, in_resident_lane, resident_job_allocation
 public :: LANE_EXIT_OK, LANE_EXIT_USAGE, LANE_EXIT_CHANNEL
 private
 
@@ -27,12 +27,17 @@ integer, parameter :: LANE_EXIT_OK      = 0 !< STOP, or the master closed the JO
 integer, parameter :: LANE_EXIT_USAGE   = 2 !< no '--resident <lane> <master pid>', or no channel
 integer, parameter :: LANE_EXIT_CHANNEL = 3 !< a truncated, malformed or unexpected frame, or a DONE that could not be sent
 
+! the allocation record of the JOB this lane process runs: a part reaches its JOB only through its process
+character(len=:), allocatable, save :: job_alloc
+
 abstract interface
-    !> runs the JOB of frame and sets status (RESIDENT_JOB_OK when it ran); a part that fails ends the process
-    subroutine resident_job_handler( frame, status )
-        import :: qsys_resident_frame
+    !> runs the JOB of frame and sets status (RESIDENT_JOB_OK when it ran); a part that fails ends the process.
+    !! gpu_active and gpu_cached: the GPU library's bytes once the part's cache was given back, -1 when not measured
+    subroutine resident_job_handler( frame, status, gpu_active, gpu_cached )
+        import :: qsys_resident_frame, int64
         class(qsys_resident_frame), intent(in)  :: frame
         integer,                    intent(out) :: status
+        integer(int64),             intent(out) :: gpu_active, gpu_cached
     end subroutine resident_job_handler
 end interface
 
@@ -114,7 +119,7 @@ contains
         procedure(resident_job_handler)          :: handler
         type(qsys_resident_frame) :: job, done
         character(len=:), allocatable :: payload
-        integer(int64) :: rss_start, rss_end, t_entry, t_return, t_release
+        integer(int64) :: rss_start, rss_end, t_entry, t_return, t_release, gpu_active, gpu_cached
         integer        :: rstat, job_status, rc
         status = LANE_EXIT_USAGE
         if( .not. self%existence ) return
@@ -139,11 +144,15 @@ contains
             if( job%has_seed() ) call set_run_seed(job%get_seed())
             rss_start = get_current_rss_bytes()
             t_entry   = monotonic_ns()
+            gpu_active = -1_int64
+            gpu_cached = -1_int64
+            job_alloc  = job%get_allocation()
             if( job%command_fits() )then
-                call handler(job, job_status)
+                call handler(job, job_status, gpu_active, gpu_cached)
             else
                 job_status = RESIDENT_JOB_REJECTED
             endif
+            deallocate(job_alloc)
             t_return = monotonic_ns()
             ! what the part freed goes back to the system before DONE, for the master's steps and the next part
             rc        = release_free_heap()
@@ -151,7 +160,7 @@ contains
             rss_end   = get_current_rss_bytes()
             self%njobs = self%njobs + 1
             call done%new_done(job%get_pass_id(), job%get_part(), job_status, rss_start, rss_end, t_entry, t_return,&
-                &t_release)
+                &t_release, gpu_active, gpu_cached)
             if( self%chan%send_frame(done%encode()) /= SEND_OK ) exit
             if( job_status /= RESIDENT_JOB_OK .and. job_status /= RESIDENT_JOB_REJECTED ) exit
         enddo
@@ -173,6 +182,13 @@ contains
             endif
         enddo
     end function in_resident_lane
+
+    !> the allocation record, as text, of the part this resident lane runs; blank outside a part or without one
+    function resident_job_allocation() result( alloc )
+        character(len=:), allocatable :: alloc
+        alloc = ''
+        if( allocated(job_alloc) ) alloc = job_alloc
+    end function resident_job_allocation
 
     integer function get_lane_id( self )
         class(qsys_resident_lane), intent(in) :: self

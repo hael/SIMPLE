@@ -30,7 +30,8 @@ table: the rows, the joint in-plane screen and the shift searches. The *planes* 
 reconstruction observations, what the reconstruction's accumulation consumes.
 
 The [resident qsys plan](../completed/qsys_resident_lanes.md) runs successive whole parts in long-lived local lane processes,
-across iterations, over pipes (`qsys_name=local_resident`). It removes the per-part start-up that over-splitting
+across iterations, over pipes; since [the local backend plan](local_backend_resident.md) they are what
+`qsys_name=local` runs every distributed part on. It removes the per-part start-up that over-splitting
 multiplies by K, and its planned path uses this plan's lane table. The work-claim variant of section 4 changes the
 unit of work and remains a separate proposal.
 

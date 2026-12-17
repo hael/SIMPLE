@@ -36,13 +36,13 @@ stages of `solve3D`. Other programs keep their own rules until they move here on
   caller, `admit` per iteration, `allocation`, `fill_lanes` into the
   `qsys_lanes` table, `describe`, `consistent`) and `check_plan_keys`, the masters' refusal of `nthr`, `mlx` and
   `ncunits` under `nparts=0`.
-- `simple_allocation_record.f90`: a part's allocation as text (`to_text`), read back (`read`) and compared
-  (`same`).
+- `simple_allocation_record.f90`: a part's allocation as text (`to_text`), carried in its resident lane's JOB,
+  read back (`read_text`, `read_part` in the part) and compared (`same`).
 - `simple_resource_records.f90`: the `RESOURCES` bench records (`BENCH/RESOURCES_BENCH.txt` for the survey, the
   master and the native final, `RESOURCES_BENCH_PART<n>.txt` for the parts) and `measured_kind`.
 - Tests: `simple_test_exec test=unit_parallel suite=resource_plan` (survey, demand, the sizes a tester cannot
-  inspect, the planner on synthetic nodes with planted breaches, admission, the lane table and allocation records
-  through a real local submission) and `suite=particle_memory`; the size functions' exact tests sit beside their
+  inspect, the planner on synthetic nodes with planted breaches, admission, the lane table and the records its
+  lanes carry) and `suite=particle_memory`; the size functions' exact tests sit beside their
   owners (`unit_reconstruction`, `unit_pftc_align2D3D`).
 
 ## Records and kinds of measurement

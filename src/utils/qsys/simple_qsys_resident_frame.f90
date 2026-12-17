@@ -1,11 +1,12 @@
 !@descr: the frames of the resident lanes (READY, JOB, DONE, STOP): one encoder and one decoder for master and lane
 ! A payload is its kind and fixed binary fields in this machine's byte order (master and lane are one build on one
-! host); a JOB's log path and private command follow as two counted strings, the command last and the payload's
-! length exactly their sum. decode rejects any other size, so a frame is never read past its own fields.
+! host); a JOB's log path, allocation record and private command follow as three counted strings, the command last
+! and the payload's length exactly their sum. decode rejects any other size, so a frame is never read past its fields.
 module simple_qsys_resident_frame
 use, intrinsic :: iso_fortran_env, only: int32, int64
 use simple_defs_qsys,              only: RESIDENT_FRAME_READY, RESIDENT_FRAME_JOB, RESIDENT_FRAME_DONE, RESIDENT_FRAME_STOP,&
-    &RESIDENT_MAX_FRAME_BYTES, RESIDENT_MAX_COMMAND_CHARS, RESIDENT_MAX_COMMAND_ARGS, RESIDENT_MAX_LOG_CHARS
+    &RESIDENT_MAX_FRAME_BYTES, RESIDENT_MAX_COMMAND_CHARS, RESIDENT_MAX_COMMAND_ARGS, RESIDENT_MAX_LOG_CHARS,&
+    &RESIDENT_MAX_ALLOC_CHARS
 implicit none
 
 public :: qsys_resident_frame, DECODE_OK, DECODE_BAD_KIND, DECODE_BAD_SIZE, DECODE_BAD_FIELD
@@ -14,7 +15,7 @@ private
 integer, parameter :: DECODE_OK = 0, DECODE_BAD_KIND = 1, DECODE_BAD_SIZE = 2, DECODE_BAD_FIELD = 3
 integer, parameter :: I4 = 4, I8 = 8
 integer, parameter :: READY_BYTES = 3 * I4          !< kind, lane, pid
-integer, parameter :: JOB_FIXED   = 5 * I4 + 2 * I8 !< kind, part, seed flag, log and command lengths; pass, seed
+integer, parameter :: JOB_FIXED   = 6 * I4 + 2 * I8 !< kind, part, seed flag, log, allocation and command lengths; pass, seed
 integer, parameter :: DONE_BYTES  = 3 * I4 + 8 * I8 !< kind, part, status; pass, two RSS, two GPU sizes, three times
 integer, parameter :: STOP_BYTES  = I4
 
@@ -36,6 +37,7 @@ type :: qsys_resident_frame
     integer(int64)                :: t_return     = -1_int64 !< monotonic ns: the handler returned
     integer(int64)                :: t_release    = -1_int64 !< monotonic ns: the part's freed memory given back
     character(len=:), allocatable :: log
+    character(len=:), allocatable :: alloc                   !< the part's allocation record as text, blank without one
     character(len=:), allocatable :: command
   contains
     procedure :: new_ready
@@ -54,12 +56,15 @@ type :: qsys_resident_frame
     procedure :: has_seed
     procedure :: get_seed
     procedure :: get_log
+    procedure :: get_allocation
     procedure :: get_command
     procedure :: get_rss_start
     procedure :: get_rss_end
     procedure :: get_t_entry
     procedure :: get_t_return
     procedure :: get_t_release
+    procedure :: get_gpu_active
+    procedure :: get_gpu_cached
     procedure :: kill
 end type qsys_resident_frame
 
@@ -74,12 +79,13 @@ contains
         self%pid  = pid
     end subroutine new_ready
 
-    subroutine new_job( self, pass_id, part, seed_present, seed, log, command )
+    !> a JOB: the part's log, its allocation record as text (blank: none) and its private command
+    subroutine new_job( self, pass_id, part, seed_present, seed, log, alloc, command )
         class(qsys_resident_frame), intent(inout) :: self
         integer(int64),             intent(in)    :: pass_id, seed
         integer,                    intent(in)    :: part
         logical,                    intent(in)    :: seed_present
-        character(len=*),           intent(in)    :: log, command
+        character(len=*),           intent(in)    :: log, alloc, command
         call self%kill()
         self%kind         = RESIDENT_FRAME_JOB
         self%pass_id      = pass_id
@@ -87,13 +93,17 @@ contains
         self%seed_present = seed_present
         self%seed         = seed
         self%log          = log
+        self%alloc        = alloc
         self%command      = command
     end subroutine new_job
 
-    subroutine new_done( self, pass_id, part, status, rss_start, rss_end, t_entry, t_return, t_release )
+    !> a DONE; gpu_active and gpu_cached are the GPU library's bytes after the part, -1 where not measured
+    subroutine new_done( self, pass_id, part, status, rss_start, rss_end, t_entry, t_return, t_release, gpu_active,&
+        &gpu_cached )
         class(qsys_resident_frame), intent(inout) :: self
         integer(int64),             intent(in)    :: pass_id, rss_start, rss_end, t_entry, t_return, t_release
         integer,                    intent(in)    :: part, status
+        integer(int64),             intent(in)    :: gpu_active, gpu_cached
         call self%kill()
         self%kind      = RESIDENT_FRAME_DONE
         self%pass_id   = pass_id
@@ -103,7 +113,9 @@ contains
         self%rss_end   = rss_end
         self%t_entry   = t_entry
         self%t_return  = t_return
-        self%t_release = t_release
+        self%t_release  = t_release
+        self%gpu_active = gpu_active
+        self%gpu_cached = gpu_cached
     end subroutine new_done
 
     subroutine new_stop( self )
@@ -116,19 +128,22 @@ contains
     function encode( self ) result( payload )
         class(qsys_resident_frame), intent(in) :: self
         character(len=:), allocatable :: payload
-        integer :: nlog, ncmd
+        integer :: nlog, nalloc, ncmd
         select case( self%kind )
             case( RESIDENT_FRAME_READY )
                 payload = i4s(self%kind)//i4s(self%lane)//i4s(self%pid)
             case( RESIDENT_FRAME_JOB )
-                nlog = 0
-                ncmd = 0
-                if( allocated(self%log)     ) nlog = len(self%log)
-                if( allocated(self%command) ) ncmd = len(self%command)
-                payload = i4s(self%kind)//i4s(self%part)//i4s(merge(1, 0, self%seed_present))//i4s(nlog)//i4s(ncmd)//&
-                    &i8s(self%pass_id)//i8s(self%seed)
-                if( nlog > 0 ) payload = payload//self%log
-                if( ncmd > 0 ) payload = payload//self%command
+                nlog   = 0
+                nalloc = 0
+                ncmd   = 0
+                if( allocated(self%log)     ) nlog   = len(self%log)
+                if( allocated(self%alloc)   ) nalloc = len(self%alloc)
+                if( allocated(self%command) ) ncmd   = len(self%command)
+                payload = i4s(self%kind)//i4s(self%part)//i4s(merge(1, 0, self%seed_present))//i4s(nlog)//i4s(nalloc)//&
+                    &i4s(ncmd)//i8s(self%pass_id)//i8s(self%seed)
+                if( nlog   > 0 ) payload = payload//self%log
+                if( nalloc > 0 ) payload = payload//self%alloc
+                if( ncmd   > 0 ) payload = payload//self%command
             case( RESIDENT_FRAME_DONE )
                 payload = i4s(self%kind)//i4s(self%part)//i4s(self%status)//i8s(self%pass_id)//i8s(self%rss_start)//&
                     &i8s(self%rss_end)//i8s(self%gpu_active)//i8s(self%gpu_cached)//i8s(self%t_entry)//i8s(self%t_return)//&
@@ -145,7 +160,7 @@ contains
     integer function decode( self, payload ) result( status )
         class(qsys_resident_frame), intent(inout) :: self
         character(len=*),           intent(in)    :: payload
-        integer :: n, nlog, ncmd, kind
+        integer :: n, nlog, nalloc, ncmd, kind
         call self%kill()
         n      = len(payload)
         status = DECODE_BAD_SIZE
@@ -168,19 +183,22 @@ contains
                 self%part         = get_i4(payload, 5)
                 self%seed_present = get_i4(payload, 9) /= 0
                 nlog              = get_i4(payload, 13)
-                ncmd              = get_i4(payload, 17)
-                self%pass_id      = get_i8(payload, 21)
-                self%seed         = get_i8(payload, 29)
-                if( nlog < 0 .or. nlog > RESIDENT_MAX_LOG_CHARS .or. ncmd < 1 .or. ncmd > RESIDENT_MAX_FRAME_BYTES )then
+                nalloc            = get_i4(payload, 17)
+                ncmd              = get_i4(payload, 21)
+                self%pass_id      = get_i8(payload, 25)
+                self%seed         = get_i8(payload, 33)
+                if( nlog < 0 .or. nlog > RESIDENT_MAX_LOG_CHARS .or. nalloc < 0 .or. nalloc > RESIDENT_MAX_ALLOC_CHARS .or.&
+                    &ncmd < 1 .or. ncmd > RESIDENT_MAX_FRAME_BYTES )then
                     status = DECODE_BAD_FIELD
                     return
                 endif
-                if( n /= JOB_FIXED + nlog + ncmd )then
+                if( n /= JOB_FIXED + nlog + nalloc + ncmd )then
                     status = DECODE_BAD_SIZE
                     return
                 endif
                 self%log     = payload(JOB_FIXED+1:JOB_FIXED+nlog)
-                self%command = payload(JOB_FIXED+nlog+1:n)
+                self%alloc   = payload(JOB_FIXED+nlog+1:JOB_FIXED+nlog+nalloc)
+                self%command = payload(JOB_FIXED+nlog+nalloc+1:n)
             case( RESIDENT_FRAME_DONE )
                 if( n /= DONE_BYTES )then
                     status = DECODE_BAD_SIZE
@@ -274,6 +292,13 @@ contains
         if( allocated(self%log) ) log = self%log
     end function get_log
 
+    function get_allocation( self ) result( alloc )
+        class(qsys_resident_frame), intent(in) :: self
+        character(len=:), allocatable :: alloc
+        alloc = ''
+        if( allocated(self%alloc) ) alloc = self%alloc
+    end function get_allocation
+
     function get_command( self ) result( command )
         class(qsys_resident_frame), intent(in) :: self
         character(len=:), allocatable :: command
@@ -306,6 +331,16 @@ contains
         get_t_release = self%t_release
     end function get_t_release
 
+    integer(int64) function get_gpu_active( self )
+        class(qsys_resident_frame), intent(in) :: self
+        get_gpu_active = self%gpu_active
+    end function get_gpu_active
+
+    integer(int64) function get_gpu_cached( self )
+        class(qsys_resident_frame), intent(in) :: self
+        get_gpu_cached = self%gpu_cached
+    end function get_gpu_cached
+
     subroutine kill( self )
         class(qsys_resident_frame), intent(inout) :: self
         self%kind         = 0
@@ -324,6 +359,7 @@ contains
         self%t_return     = -1_int64
         self%t_release    = -1_int64
         if( allocated(self%log)     ) deallocate(self%log)
+        if( allocated(self%alloc)   ) deallocate(self%alloc)
         if( allocated(self%command) ) deallocate(self%command)
     end subroutine kill
 

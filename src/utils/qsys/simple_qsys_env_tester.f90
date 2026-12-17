@@ -1,8 +1,9 @@
 !@descr: unit tests for the queue-system environment's installation-path policy, queue selection, persistent-worker warm-up ownership and particle partitions (simple_qsys_env, simple_map_reduce, sp_project%update_compenv)
 ! The installation path is runtime-local: a distributed run takes the environment's SIMPLE_PATH
 ! (set by CTest) for its queue description and executable, never a simple_path a project carries; an empty project gets the minimum job time. Partitions given an active-particle mask
-! stay contiguous and balance the active particles (split_nobjs_active). A resident queue name, saved or named
-! on the command line, runs on the local queue.
+! stay contiguous and balance the active particles (split_nobjs_active). The local queue, saved or named, runs its
+! parts on resident lanes unless only scripts are written; the lanes start from a lane table on blocks of the allowed
+! CPUs.
 submodule (simple_qsys_env) simple_qsys_env_tester
 use simple_sp_project, only: sp_project
 use simple_test_utils
@@ -21,7 +22,27 @@ contains
         call test_active_balanced_qsys_parts()
         call test_warmup_owner_lifetime()
         call test_forget_warmup_envs()
+        call test_lane_launch_settings()
     end subroutine run_all_qsys_env_tests
+
+    !> what the lanes start with, from a lane table: the lanes' threads and kinds (blank included) and the line that
+    !! tells two launches apart
+    subroutine test_lane_launch_settings()
+        type(qsys_env)   :: qenv
+        type(qsys_lanes) :: lanes
+        type(string),     allocatable :: kinds(:)
+        integer,          allocatable :: lane_nthr(:)
+        character(len=:), allocatable :: settings
+        write(*,'(A)') 'test_lane_launch_settings'
+        call lanes%new_even(2, 4, 'gpu')
+        call qenv%lane_launch_settings(lanes, lane_nthr, kinds, settings)
+        call assert_true(all(lane_nthr == 4) .and. kinds(2) == 'gpu', 'the lanes'' threads and kind')
+        call assert_true(settings == '4/gpu;4/gpu;', 'and the line that tells launches apart')
+        call lanes%new_even(3, 2, '')
+        call qenv%lane_launch_settings(lanes, lane_nthr, kinds, settings)
+        call assert_true(kinds(1) == '' .and. kinds(3) == '' .and. settings == '2/;2/;2/;', 'an untyped lane')
+        call lanes%kill
+    end subroutine test_lane_launch_settings
 
     !> a forked stream stage forgets its parent's warm-up registrants
     subroutine test_forget_warmup_envs()
@@ -168,10 +189,9 @@ contains
         call del_file(projfile)
     end subroutine test_missing_project_scheduler
 
-    !> The rows of the queue selection: a resident name, saved or named on the command line, resolves to the local
-    !! queue and marks the run resident; a named ordinary queue opts a project saved as resident out; the internal
-    !! override stays highest; script generation is never resident; the project's queue metadata stays; no lane
-    !! starts with the environment
+    !> The rows of the queue selection: the local queue, saved, named or the internal override, marks the run
+    !! resident; script generation is never resident; a cluster queue is not; the project's queue metadata stays;
+    !! no lane starts with the environment
     subroutine test_resident_selection()
         class(parameters), allocatable :: params
         class(sp_project), allocatable :: project
@@ -193,63 +213,34 @@ contains
         params%worker_priority = 'normal'
         params%worker_server   = ''
         params%script          = 'no'
-        ! saved local, local_resident named on the command line
+        params%qsys_name       = 'local'
+        ! saved local
         call write_saved('local')
-        params%qsys_name = 'local_resident'
-        call qenv%new(params, 2, qsys_request=string('local_resident'))
-        call check(qenv, 'local', .true., 'saved local, explicit local_resident')
-        call qenv%kill
-        ! the same request reaches a step that is not given it, through params (the default is local)
         call qenv%new(params, 2)
-        call check(qenv, 'local', .true., 'saved local, local_resident in params')
+        call check(qenv, 'local', 'local', .true., 'saved local')
         call qenv%kill
-        ! saved local_resident, inherited
-        call write_saved('local_resident')
-        params%qsys_name = 'local'
+        ! saved local, script generation: no lane
+        params%script = 'yes'
         call qenv%new(params, 2)
-        call check(qenv, 'local', .true., 'saved local_resident, inherited')
-        call qenv%kill
-        ! saved local_resident, local named on the command line: the script path
-        call qenv%new(params, 2, qsys_request=string('local'))
-        call check(qenv, 'local', .false., 'saved local_resident, explicit local')
-        call qenv%kill
-        ! saved local_resident, local_worker named on the command line (script generation: no worker server)
-        params%qsys_name = 'local_worker'
-        params%script    = 'yes'
-        call qenv%new(params, 2, qsys_request=string('local_worker'))
-        call check(qenv, 'local_worker', .false., 'saved local_resident, explicit local_worker')
-        call qenv%kill
-        ! saved local_resident, script generation: the local queue and no lane
-        params%qsys_name = 'local_resident'
-        call qenv%new(params, 2, qsys_request=string('local_resident'))
-        call check(qenv, 'local', .false., 'resident request, script=yes')
+        call check(qenv, 'local', 'local', .false., 'saved local, script=yes')
         call qenv%kill
         params%script = 'no'
-        ! saved local_worker, local_resident named: the request decides (the parameters keep their default)
-        params%qsys_name = 'local'
-        call write_saved('local_worker')
-        call qenv%new(params, 2, qsys_request=string('local_resident'))
-        call check(qenv, 'local', .true., 'saved local_worker, explicit local_resident')
-        call qenv%kill
-        ! the internal launcher override stays highest
-        call write_saved('local_resident')
-        call qenv%new(params, 2, qsys_name=string('local'), qsys_request=string('local_resident'))
-        call check(qenv, 'local', .false., 'the internal override over a resident request and project')
-        call qenv%kill
-        ! a blank saved name: the command line's resident request, or the parameters' name
-        params%qsys_name = 'local'
+        ! a blank saved name: the parameters' local
         call write_saved('')
-        call qenv%new(params, 2, qsys_request=string('local_resident'))
-        call check(qenv, 'local', .true., 'blank saved, explicit local_resident')
-        call qenv%kill
-        params%qsys_name = 'local'
         call qenv%new(params, 2)
-        call check(qenv, 'local', .false., 'blank saved, parameters local')
+        call check(qenv, 'local', 'local', .true., 'blank saved, parameters local')
         call qenv%kill
-        ! a non-resident environment starts no lane
+        ! the internal launcher override
+        call write_saved('slurm')
+        call qenv%new(params, 2, qsys_name=string('local'))
+        call check(qenv, 'local', 'local', .true., 'the internal override over a saved cluster queue')
+        call qenv%kill
+        ! a saved cluster queue runs no lane
         call qenv%new(params, 2)
-        call qenv%start_resident_pool(2, 1)
-        call assert_false(allocated(qenv%pool), 'start_resident_pool leaves a script run without lanes')
+        call check(qenv, 'slurm', 'slurm', .false., 'saved slurm')
+        ! nor does a cluster environment that is asked to start them
+        call qenv%start_resident_pool()
+        call assert_false(allocated(qenv%pool), 'start_resident_pool leaves a cluster run without lanes')
         call qenv%kill
         call project%kill
         call del_file(projfile)
@@ -268,14 +259,14 @@ contains
             call project%write(projfile)
         end subroutine write_saved
 
-        subroutine check( env, qdescr_name, l_resident, what )
+        subroutine check( env, qdescr_name, launcher, l_resident, what )
             class(qsys_env),  intent(in) :: env
-            character(len=*), intent(in) :: qdescr_name, what
+            character(len=*), intent(in) :: qdescr_name, launcher, what
             logical,          intent(in) :: l_resident
             call assert_string_eq(qdescr_name, env%qdescr%get('qsys_name'), what//': the queue description''s name')
-            call assert_string_eq('local', string(env%get_qsys()), what//': the local base launcher')
+            call assert_string_eq(launcher, string(env%get_qsys()), what//': the base launcher')
             call assert_true(env%l_resident .eqv. l_resident, what//': resident or not')
-            call assert_false(allocated(env%pool), what//': no lane before a client starts them')
+            call assert_false(allocated(env%pool), what//': no lane before the first parts')
             call assert_string_eq('retained_account', env%qdescr%get('user_account'), what//': queue metadata kept')
         end subroutine check
 

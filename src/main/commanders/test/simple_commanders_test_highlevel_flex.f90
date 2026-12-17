@@ -202,9 +202,10 @@ contains
         call flex_pca%execute(cline)
         call cline%kill
         deallocate(cline, flex_pca)
-        ! the path: a distributed run's parts ran as worker jobs, each recording exit status 0
-        if( nparts > 1 ) call gate%check(trim(tag)//': every part ran as a worker job that exited cleanly', &
-            &all([(job_exited_cleanly(i), i = 1, nparts)]))
+        ! the path: a distributed run's parts ran on resident lanes, each with its log and no part script (a part that
+        ! fails ends the run)
+        if( nparts > 1 ) call gate%check(trim(tag)//': every part ran on a resident lane', &
+            &all([(ran_on_lane(i), i = 1, nparts)]))
         call inspect_flex_result(tag, truth_a, truth_b, truth_diff, gate, result)
         call simple_chdir(root, status)
         if( status /= 0 ) THROW_HARD('FLEX_PCA_BLOBS FAILED: could not restore fixture directory')
@@ -212,18 +213,13 @@ contains
 
     contains
 
-        !> the queue's record of job ipart in the working directory holds exit status 0
-        logical function job_exited_cleanly( ipart )
+        !> part ipart left its lane's log in the working directory and no part script
+        logical function ran_on_lane( ipart )
+            use simple_defs_qsys, only: RESIDENT_PART_LOG_FBODY
             integer, intent(in) :: ipart
-            integer :: funit, ios, code
-            job_exited_cleanly = .false.
-            open(newunit=funit, file='EXIT_CODE_JOB_'//int2str(ipart), status='old', action='read', iostat=ios)
-            if( ios /= 0 ) return
-            read(funit, *, iostat=ios) code
-            close(funit)
-            if( ios /= 0 ) return
-            job_exited_cleanly = code == 0
-        end function job_exited_cleanly
+            ran_on_lane = file_exists(RESIDENT_PART_LOG_FBODY//int2str(ipart)//'.log') .and. &
+                &.not. file_exists('distr_simple_script_'//int2str(ipart))
+        end function ran_on_lane
 
     end subroutine run_flex_mode
 

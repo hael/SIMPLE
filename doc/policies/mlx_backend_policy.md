@@ -281,8 +281,12 @@ roughly. One run a column: no spread, and the resolutions judge nothing (section
   it is never filled there.
 - The load counts the joint in-plane screen at its least size (one pair of one copy); a pair whose copies alone exceed the budget's
   tile would stop the part after the route is taken.
-- A part is a new process each iteration: every iteration pays the GPU's start-up (0.1 s a part on the M5; on
-  the Blackwell card 0.7 s a dense part with a filled kernel cache and 10.4 s without a directory).
+- On a cluster queue a part is a new process each iteration and pays the GPU's start-up every iteration (0.1 s a
+  part on the M5; on the Blackwell card 0.7 s a dense part with a filled kernel cache and 10.4 s without a
+  directory). On the local queue the parts run on resident lanes: a lane pays the start-up at its first part of a
+  run (a `solve3D` stage is one) and its later parts start in under 0.5 s (6vxx `solve3D` on two GPU lanes, 2026-12-15: 12 of 132 parts paid
+  it), and after every part a lane gives the library's buffer cache back, so the next part starts from the
+  device memory the last one left (none, in that run).
 - The kernel cache is one user's. On an installation several users run, the first on a GPU owns `mlx_kernels`
   and the others compile in every process until they name a directory of their own with `MLX_PTX_CACHE_DIR`.
   Nothing evicts an entry and there is no size limit (nine kernels, 2.8 MB, after the tests and a strep run).

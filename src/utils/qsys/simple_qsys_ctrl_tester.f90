@@ -124,7 +124,7 @@ contains
         end do
         call worker_obj%new()
         call ctrl%new(string(EXEC), worker_obj, parts, [1, NPARTS], NCUNITS, .false.)
-        call q_descr%set('qsys_name', 'local_worker')
+        call q_descr%set('qsys_name', 'slurm_worker')
         call ctrl%prep_part_jobs(job_descr, string(METADATA_EXT), q_descr, outfile_body=string('algndoc_'))
         expected = part_script_lines('#WRITTEN FOR EXECUTION BY SIMPLE_WORKER', trim(seed_line))
         call assert_true(file_lines_equal('distr_simple_script_2', expected), 'the worker part script, line for line')
@@ -139,15 +139,13 @@ contains
 
     contains
 
-        !> the expected lines of part 2 of four (particles 26-50) after the optional dispatch header; the local
-        !! queue's script (no header) takes a lane's CPU range as its argument and runs the part under it
+        !> the expected lines of part 2 of four (particles 26-50) after the optional dispatch header
         function part_script_lines( header, seed ) result( lines )
             character(len=*), intent(in) :: header, seed
             type(string),     allocatable :: lines(:)
             character(len=*), parameter   :: REC = 'EXIT_CODE_JOB_2.job'
-            character(len=:), allocatable :: pin
             integer :: n
-            allocate(lines(13))
+            allocate(lines(11))
             n = 1
             lines(n) = '#!/bin/bash'
             if( len(header) > 0 )then
@@ -164,14 +162,7 @@ contains
                 &' elif [ -n "${LSB_JOBID:-}" ]; then echo "lsf ${LSB_JOBID}"; elif [ -n "${PBS_JOBID:-}" ];'//&
                 &' then echo "pbs ${PBS_JOBID}"; else echo "none 0"; fi; } > '//REC//'.tmp && mv '//REC//'.tmp '//REC
             lines(n+4) = ''
-            pin        = ''
-            if( len(header) == 0 )then
-                lines(n+5) = 'pin=()'
-                lines(n+6) = 'if [[ -n ${1:-} ]] && command -v taskset >/dev/null; then pin=(taskset -c "$1"); fi'
-                pin        = '"${pin[@]}" '
-                n          = n + 2
-            endif
-            lines(n+5) = pin//EXEC//' prg=refine3D projfile=p.simple nthr=1 fromp=26 top=50 part=2 nparts=4'//&
+            lines(n+5) = EXEC//' prg=refine3D projfile=p.simple nthr=1 fromp=26 top=50 part=2 nparts=4'//&
                 &' outfile=algndoc_2'//METADATA_EXT//' >> SIMPLE_SUBPROC_OUTPUT 2>&1'
             lines(n+6) = 'echo $? > EXIT_CODE_JOB_2'
             lines(n+7) = ''
@@ -440,19 +431,18 @@ contains
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine test_failed_parts
 
-    !> Submit to two lanes. A worker failure and a refused CPU range both return a status.
+    !> Local part scripts whose executable fails, submitted for real on two computing units: the master sees both
+    !! failures, each part registered itself and published the worker's own status, and the third part waits.
     subroutine run_local_submission_tests()
-        use simple_qsys_lanes, only: qsys_lanes
         integer,          parameter           :: WAIT_S = 30
         integer,          allocatable, target :: parts(:,:)
         character(len=:), allocatable         :: cwd_glob_saved
         integer,          allocatable         :: failed(:)
         type(qsys_local), target              :: qsys_obj
-        type(qsys_lanes), pointer             :: lanes
         type(qsys_ctrl) :: ctrl
         type(chash)     :: job_descr, q_descr
-        type(string)    :: cwd_saved, root, exit_file, record_file
-        integer         :: nfail0, it, wave, last, lane, ipart, code, pin_status
+        type(string)    :: cwd_saved, root, exit_file
+        integer         :: nfail0, it, ipart, code
         logical         :: err
         write(*,'(A)') '**** running local submission tests ****'
         nfail0 = tests_failed
@@ -462,53 +452,33 @@ contains
         CWD_GLOB = root%to_char()
         call qsys_obj%new()
         parts = split_nobjs_even(NPTCLS, NPARTS)
-        call ctrl%new(string("sh -c 'exit 23'"), qsys_obj, parts, [1, NPARTS], NPARTS, .false.)
-        allocate(lanes)
-        call lanes%new(NCUNITS)
-        call lanes%set_lane(1, 'cpu', 1, -1, 0, 'unpinned')
-        call lanes%set_lane(2, 'cpu', 1, 65535, 1, 'unavailable CPU')
-        call ctrl%set_lanes(lanes)
-        call exec_cmdline('if command -v taskset >/dev/null; then taskset -c 65535-65535 true 2>/dev/null; fi', &
-            &exitstat=pin_status, suppress_errors=.true.)
+        call ctrl%new(string("sh -c 'exit 23'"), qsys_obj, parts, [1, NPARTS], NCUNITS, .false.)
         call job_descr%new(10)
         call job_descr%set('prg', 'none')
         call q_descr%new(10)
         call q_descr%set('qsys_name', 'local')
         call ctrl%prep_part_jobs(job_descr, string('.mrc'), q_descr)
-        do wave = 1, NPARTS / NCUNITS
-            last = wave * NCUNITS
-            call ctrl%submit_scripts
-            if( wave == 1 ) call assert_false(file_exists(lanes%record_fname(3, 1)), 'the third part waits for a lane')
-            do it = 1, WAIT_S
-                failed = ctrl%failed_parts()
-                if( size(failed) == last ) exit
-                call sleep(1)
-            end do
-            call assert_int(last, size(failed), 'the master sees every submitted failure')
-            if( size(failed) /= last ) exit
-            do lane = 1, NCUNITS
-                ipart = last - NCUNITS + lane
-                exit_file = 'EXIT_CODE_JOB_'//int2str(ipart)
-                call assert_true(file_exists(exit_file//JOB_INFO_EXT), 'the part registered before binding')
-                record_file = lanes%record_fname(ipart, 1)
-                call assert_true(index(file_text(record_file%to_char()), 'lane: '//int2str(lane)) > 0, &
-                    &'the controller wrote the allocation of the lane it assigned')
-                call assert_int(0, lanes%lane_of(ipart), 'the ended part released its lane')
-                call read_exit_code(exit_file, code, err)
-                call assert_false(err, 'the part published an exit status')
-                if( lane == 2 .and. pin_status /= 0 )then
-                    call assert_int(pin_status, code, 'the part returned the taskset failure')
-                else
-                    call assert_int(23, code, 'the worker returned its own status')
-                endif
-            end do
+        call ctrl%submit_scripts
+        allocate(failed(0))
+        do it = 1, WAIT_S
+            failed = ctrl%failed_parts()
+            if( size(failed) == NCUNITS ) exit
+            call sleep(1)
         end do
+        call assert_int(NCUNITS, size(failed), 'the master sees both submitted failures')
+        do ipart = 1, NCUNITS
+            exit_file = 'EXIT_CODE_JOB_'//int2str(ipart)
+            call assert_true(file_exists(exit_file//JOB_INFO_EXT), 'the part registered itself')
+            call read_exit_code(exit_file, code, err)
+            call assert_false(err, 'the part published an exit status')
+            call assert_int(23, code, 'the worker returned its own status')
+        end do
+        call assert_false(file_exists(string('EXIT_CODE_JOB_'//int2str(NCUNITS + 1)//JOB_INFO_EXT)), &
+            &'the next part waits for a computing unit')
         CWD_GLOB = cwd_glob_saved
         call job_descr%kill
         call q_descr%kill
         call ctrl%kill
-        call lanes%kill
-        deallocate(lanes)
         call qsys_obj%kill
         call leave_fixture(cwd_saved, root, nfail0)
     end subroutine run_local_submission_tests
