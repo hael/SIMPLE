@@ -59,6 +59,8 @@ type :: polar_student
     private
     ! the geometry, the band, the classes
     integer                       :: pftsz    = 0, pftsz_net = 0, nrots = 0, nk = 0, kfromto(2) = 0, box = 0, box_crop = 0, width = 0
+    character(len=8)              :: arch   = 'hhcnn'
+    integer                       :: planes = 2
     integer                       :: nclass   = 0, nweights = 0
     real(sp)                      :: lp       = 0., smpd = 0., mskdiam = 0.
     logical                       :: with_ctf = .true.
@@ -81,6 +83,7 @@ type :: polar_student
     logical                       :: exists = .false.
   contains
     procedure :: new
+    procedure :: setup_sections
     procedure :: init_templates
     procedure :: train
     procedure :: prepare_predict
@@ -127,14 +130,15 @@ contains
     !> A core for training: the calculator's geometry (half ring, band, box and crop), sampling, mask, low-pass, the
     !! frozen shell weights wk, the CTF treatment, the classes, whether they score the reflected map, the network's width
     !! and seed, and the readout the owner chooses (lse: the log-sum-exp over the rotations; the maximum without it)
-    subroutine new( self, pftsz, kfromto, box, box_crop, smpd, mskdiam, lp, wk, with_ctf, nclass, reflect, width, seed, lse )
-        class(polar_student), intent(inout) :: self
-        integer,              intent(in)    :: pftsz, kfromto(2), box, box_crop, nclass, width
-        real(sp),             intent(in)    :: smpd, mskdiam, lp
-        real(sp),             intent(in)    :: wk(kfromto(1):kfromto(2),2)
-        logical,              intent(in)    :: with_ctf, reflect
-        integer(int64),       intent(in)    :: seed
-        logical, optional,    intent(in)    :: lse
+    subroutine new( self, pftsz, kfromto, box, box_crop, smpd, mskdiam, lp, wk, with_ctf, nclass, reflect, width, seed, lse, arch )
+        class(polar_student),       intent(inout) :: self
+        integer,                    intent(in)    :: pftsz, kfromto(2), box, box_crop, nclass, width
+        real(sp),                   intent(in)    :: smpd, mskdiam, lp
+        real(sp),                   intent(in)    :: wk(kfromto(1):kfromto(2),2)
+        logical,                    intent(in)    :: with_ctf, reflect
+        integer(int64),             intent(in)    :: seed
+        character(len=*), optional, intent(in)    :: arch
+        logical,          optional, intent(in)    :: lse
         call self%kill
         self%pftsz    = pftsz
         self%kfromto  = kfromto
@@ -152,21 +156,31 @@ contains
         self%width    = width
         self%seed     = seed
         allocate(self%wk(kfromto(1):kfromto(2),2), source=wk)
-        call self%feats%new(pftsz, kfromto, box, wk)
+        self%arch = 'hhcnn'
+        if( present(arch) ) self%arch = arch
+        self%planes = merge(2,3,self%arch == 'hhcnn')
+        call self%feats%new(pftsz, kfromto, box, wk, self%planes == 3)
         ! the network works on the features' half ring: the calculator's capped at the band's sampling limit
         self%pftsz_net = self%feats%get_pftsz()
         self%nrots     = 2 * self%pftsz_net
         allocate(self%net)
-        call self%net%new(self%pftsz_net, self%nk, nclass, width, seed, reflect, self%l_lse)
+        call self%net%new(self%pftsz_net, self%nk, nclass, width, seed, reflect, self%l_lse, arch)
         self%nweights = self%net%get_nweights()
         self%exists   = .true.
     end subroutine new
+
+    subroutine setup_sections( self, rotations )
+        class(polar_student), intent(inout) :: self
+        real(sp),             intent(in)    :: rotations(:,:,:,:)
+        call self%net%setup_sections(self%kfromto(1),rotations)
+        self%nweights = self%net%get_nweights()
+    end subroutine setup_sections
 
     !> the readout's templates from the classes' references: xtmpl(pftsz_net, nk, 2, nclass) their tensors through the
     !! features (no CTF: the ring-averaged CTF squared one); done on every new network before its training
     subroutine init_templates( self, xtmpl )
         class(polar_student), intent(inout) :: self
-        real(sp),             intent(in)    :: xtmpl(self%pftsz_net, self%nk, 2, self%nclass)
+        real(sp),             intent(in)    :: xtmpl(self%pftsz_net, self%nk, self%planes, self%nclass)
         real(sp) :: g(self%nk)
         if( .not. self%exists ) THROW_HARD('student not constructed; polar_student%init_templates')
         g = 1.
@@ -290,7 +304,7 @@ contains
         &log_unit, rot_targets, rot_classes )
         class(polar_student), intent(inout) :: self
         integer,              intent(in)    :: n, max_epochs, patience, nthr, log_unit
-        real(sp),             intent(in)    :: x(self%pftsz_net, self%nk, 2, n), ctf2(self%nk, n), side(n)
+        real(sp),             intent(in)    :: x(self%pftsz_net, self%nk, self%planes, n), ctf2(self%nk, n), side(n)
         real(sp),             intent(in)    :: targets(self%nclass, n), prob_beta, shift_aug_px
         logical,              intent(in)    :: held(n)
         real(sp), optional,   intent(in)    :: rot_targets(:,:,:)
@@ -337,7 +351,7 @@ contains
         nthr_here = nthr
         !$ nthr_here = omp_get_max_threads()
         call self%net%prepare_work(nthr_here)
-        allocate(xb(self%pftsz_net, self%nk, 2, BATCH_MAX), gb(self%nk, BATCH_MAX), sb(BATCH_MAX), tb(self%nclass, BATCH_MAX))
+        allocate(xb(self%pftsz_net, self%nk, self%planes, BATCH_MAX), gb(self%nk, BATCH_MAX), sb(BATCH_MAX), tb(self%nclass, BATCH_MAX))
         l_rot = present(rot_targets)
         if( l_rot )then
             if( .not. present(rot_classes) ) THROW_HARD('rotation targets without their classes; polar_student%train')
@@ -345,7 +359,7 @@ contains
             allocate(tcb(size(rot_classes,1), BATCH_MAX), source=0)
         endif
         allocate(best)
-        call best%new(self%pftsz_net, self%nk, self%nclass, self%width, self%seed, self%l_refl, self%l_lse)
+        call best%new(self%pftsz_net, self%nk, self%nclass, self%width, self%seed, self%l_refl, self%l_lse, self%arch)
         best_loss  = huge(best_loss)
         since_best = 0
         bsz        = min(BATCH_MAX, max(BATCH_MIN, ntr / BATCH_FRAC))
@@ -465,7 +479,7 @@ contains
     subroutine predict_tensor( self, ithr, x, ctf2, side, pc )
         class(polar_student), intent(inout) :: self
         integer,              intent(in)    :: ithr
-        real(sp),             intent(in)    :: x(self%pftsz_net, self%nk, 2), ctf2(self%nk), side
+        real(sp),             intent(in)    :: x(self%pftsz_net, self%nk, self%planes), ctf2(self%nk), side
         real(sp),             intent(out)   :: pc(self%nclass)
         call self%net%predict(ithr, x, ctf2, (side - self%side_mean) / self%side_sd, pc)
     end subroutine predict_tensor
@@ -498,8 +512,8 @@ contains
     !> the packed tensor shifted by shift (pixels of the box) through the features' phase ramp
     subroutine shift_feat( self, x, shift, x_sh )
         class(polar_student), intent(in)  :: self
-        real(sp),             intent(in)  :: x(self%pftsz_net, self%nk, 2), shift(2)
-        real(sp),             intent(out) :: x_sh(self%pftsz_net, self%nk, 2)
+        real(sp),             intent(in)  :: x(self%pftsz_net, self%nk, self%planes), shift(2)
+        real(sp),             intent(out) :: x_sh(self%pftsz_net, self%nk, self%planes)
         call self%feats%shift_feat(x, shift, x_sh)
     end subroutine shift_feat
 

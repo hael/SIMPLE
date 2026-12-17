@@ -69,24 +69,36 @@ contains
         ! PROGRAM SPECIFICATION
         call validate_pose_student%new(&
             &'validate_pose_student',& ! name
-            &'Validate the pose student: solve3D teacher, training, prediction and alignment',& ! summary
-            &'is a developer workflow that draws a class-balanced greedy sample of nsample particles from the 2D '//&
-            &'solution, runs solve3D on every sampled particle in every iteration (or takes the frozen teacher of '//&
-            &'dir_refine), trains the pose student on the resulting poses and map, predicts the other selected '//&
-            &'particles at their 2D shifts and aligns them over the predicted cone, and reports their agreement '//&
-            &'with the physical posterior''s best pose, the maps and the timings of the phases',& ! help
+            &'Validate pose-student predictions on held-out particles',& ! summary
+            &'trains on nsample particles using a solve3D teacher, a frozen teacher, or a map reconstructed at '//&
+            &'supplied poses. It aligns unseen particles over the predicted cone and compares their committed '//&
+            &'poses with the supplied poses or the dense physical posterior. It reports pose agreement, maps and timings',&
             &'simple_exec',& ! executable
             &.true., visibility=UI_VIS_DEVELOPER, display_name='Validate Pose Student') ! requires sp_project
         ! INPUT PARAMETER SPECIFICATIONS
         call validate_pose_student%add_input(UI_SRCH, 'nsample', 'num', 'Training particles', &
-            &'Size of the class-balanced greedy sample of the 2D solution (best class scores first) that trains the pose '//&
-            &'student; solve3D runs on all of it every iteration, the rest of the selected particles are predicted unseen', &
+            &'Number of training particles. Selected 2D classes supply a balanced sample. A posed stack without '//&
+            &'classes uses a repeatable random sample. The remaining selected particles are predicted unseen', &
             &'# particles', .true., 0., group='search', visibility=UI_VIS_STANDARD)
         call add_solve3D_base_inputs(validate_pose_student, l_stream_compatible=.false., l_include_nsample=.false., &
             &l_include_rec=.true.)
+        call validate_pose_student%add_input(UI_SRCH, 'student_arch', 'multi', 'Pose student architecture', &
+            &'Encoder and direction templates used by the pose student(hhcnn|radial|volume){volume}', '', .false., 'volume', &
+            &group='search', choices=ui_choices([character(len=6) :: 'hhcnn', 'radial', 'volume']), visibility=UI_VIS_DEVELOPER)
+        call validate_pose_student%add_input(UI_SRCH, 'student_k', 'num', 'Shortlist length', &
+            &'Number of ranked mirror pairs to align per particle (0 uses the adaptive cone)', '# pairs', .false., 0., group='search', visibility=UI_VIS_DEVELOPER)
+        call validate_pose_student%add_input(UI_SRCH, 'student_width', 'num', 'Fixed channel width', &
+            &'Width to use for a paired architecture comparison (0 selects by held-out recovery)', '# channels', .false., 0., group='search', visibility=UI_VIS_DEVELOPER)
+        call validate_pose_student%add_input(UI_FILE, 'infile', 'file', 'Frozen training rows', &
+            &'Pose student model header of a previous run on the same teacher and sample. Its adjacent rows supply the training targets', &
+            &'e.g. learn/pose_student.txt', .false., '', group='data', visibility=UI_VIS_DEVELOPER)
+        call validate_pose_student%add_input(UI_FILE, projfile_ref, required_override=.false., &
+            &label_override='Project with known poses', help_override='ptcl3D angles and shifts for the same particle '//&
+            &'rows. Supplies the unseen reference and, unless dir_refine supplies the teacher, the training reconstruction poses', &
+            &group='data', visibility=UI_VIS_DEVELOPER)
         call validate_pose_student%add_input(UI_FILE, 'dir_refine', 'file', 'Frozen teacher', &
-            &'A solve3D directory of an earlier validation on the same sample (its training_set.simple and map), used '//&
-            &'instead of a new solve3D; its pose_reference.txt, when present, replaces the reference pass', &
+            &'Teacher directory of an earlier validation with its training_set.simple and map. A supplied projfile_ref '//&
+            &'takes precedence over a cached pose_reference.txt for the unseen particles', &
             &'e.g. 1_validate_pose_student/1_solve3D', .false., '', group='data', visibility=UI_VIS_DEVELOPER)
         ! add to ui_hash
         call add_ui_program('validate_pose_student', validate_pose_student, prgtab, UI_CATEGORY)

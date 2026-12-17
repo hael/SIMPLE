@@ -24,11 +24,16 @@ contains
         class(commander_test_pose_student), intent(inout) :: self
         class(cmdline),                     intent(inout) :: cline
         class(parameters), allocatable :: params
-        type(string) :: cwd_saved, fixture_root
+        type(string) :: cwd_saved, fixture_root, frozen_model
         integer      :: status
         logical      :: all_ok
         allocate(params)
         call simple_getcwd(cwd_saved)
+        frozen_model = ''
+        if( cline%defined('infile') )then
+            frozen_model = simple_abspath(cline%get_carg('infile'))
+            call cline%set('infile',frozen_model)
+        endif
         fixture_root = filepath(cwd_saved, 'test_pose_student_'//int2str(get_process_id()))
         if( dir_exists(fixture_root) ) call simple_rmdir(fixture_root)
         call simple_mkdir(fixture_root)
@@ -36,7 +41,8 @@ contains
         if( status /= 0 ) THROW_HARD('TEST_POSE_STUDENT FAILED: could not enter fixture directory')
         call params%new(cline)
         all_ok = .true.
-        call run_pose_student_gate(params%nthr, filepath(cwd_saved, 'metrics.tsv'), all_ok)
+        call run_pose_student_gate(params%nthr, trim(params%student_arch), params%student_width, params%student_k, frozen_model, &
+            &filepath(cwd_saved, 'metrics.tsv'), all_ok)
         call simple_chdir(cwd_saved, status)
         if( status /= 0 ) THROW_HARD('TEST_POSE_STUDENT FAILED: could not restore original directory')
         if( all_ok )then
@@ -86,7 +92,7 @@ contains
         call simple_end('**** SIMPLE_TEST_POSE_STUDENT_BENCH NORMAL STOP ****')
     end subroutine exec_test_pose_student_bench
 
-    subroutine run_pose_student_gate( nthr, metrics_file, all_ok )
+    subroutine run_pose_student_gate( nthr, arch, width, shortlist, frozen_model, metrics_file, all_ok )
         use, intrinsic :: ieee_arithmetic,  only: ieee_is_finite
         use simple_test_state_fixture,      only: state_fixture, FIX_KNOWN
         use simple_ui,                      only: make_ui
@@ -95,14 +101,15 @@ contains
         use simple_ori_utils,               only: euler_mirror
         use simple_timer,                   only: tic, toc, timer_int_kind
         use simple_estimate_ssnr,           only: get_resolution
-        use simple_commanders_pose_student, only: commander_learn_pose_student, commander_predict_poses
+        use simple_commanders_pose_student, only: commander_learn_pose_student, commander_predict_poses, commander_validate_pose_student
         use simple_commanders_refine3D,     only: commander_refine3D
         use simple_commanders_rec,          only: commander_rec3D
         use simple_test_gate,               only: test_gate
         use simple_defs_hhcnn,              only: NSPACE_STUDENT, POSE_AGREE_DEG, POSE_TWO_STEPS_DEG
-        integer,       intent(in)    :: nthr
-        class(string), intent(in)    :: metrics_file
-        logical,       intent(inout) :: all_ok
+        integer,          intent(in)    :: nthr, width, shortlist
+        character(len=*), intent(in)    :: arch
+        class(string),    intent(in)    :: frozen_model, metrics_file
+        logical,          intent(inout) :: all_ok
         character(len=*),   parameter   :: GATE_DIR                  = 'pose_student_gate'
         character(len=*),   parameter   :: TRUTH_VOL                 = 'truth.mrc'
         character(len=*),   parameter   :: PROJNAME                  = 'pose_gate'
@@ -199,6 +206,9 @@ contains
         call cl%set('nthr',        nthr)
         call cl%set('shift_sigma', SHIFT_SIGMA)
         call cl%set('fname',       MODEL)
+        if( frozen_model%strlen_trim() > 0 ) call cl%set('infile',frozen_model)
+        call cl%set('student_arch', arch)
+        call cl%set('student_width', width)
         call xlearn%execute(cl)
         call cl%kill
         wall_learn = real(toc(t0))
@@ -226,6 +236,7 @@ contains
         call cl%set('mskdiam',  mskdiam)
         call cl%set('nthr',     nthr)
         call cl%set('fname',    MODEL)
+        call cl%set('student_k', shortlist)
         call xpredict%execute(cl)
         call cl%kill
         wall_predict = real(toc(t0))
@@ -287,6 +298,7 @@ contains
         call cl%set('mskdiam',  mskdiam)
         call cl%set('nthr',     nthr)
         call cl%set('fname',    'relocated.txt')
+        call cl%set('student_k', shortlist)
         call xpredict%execute(cl)
         call cl%kill
         call read_table_rows(string('relocated_pred.txt'), rows_part)
@@ -311,6 +323,7 @@ contains
             call cl%set('fromp',    PART_RANGES(1,ipart))
             call cl%set('top',      PART_RANGES(2,ipart))
             call cl%set('outfile',  'part'//int2str(ipart)//'.simple')
+            call cl%set('student_k', shortlist)
             call xpredict%execute(cl)
             call cl%kill
             call read_table_rows(string('student_part'//int2str(ipart)//'_pred.txt'), rows_part)
@@ -343,6 +356,13 @@ contains
         ! ---- the distributed master (two parts) against shared memory, both registering shifts against the truth map:
         !      the joined table and the merged records the shared-memory run's, byte for byte ----
         call enter_stage('master')
+        ! With a fixed search budget the stored angles identify the simulation reference in the prediction table.
+        ! Raw alignment searches the ranked directions at the input shift.
+        if( shortlist > 0 )then
+            do i = 1,NPTCLS
+                if( l_sel(i) ) call proj%os_ptcl3D%set_euler(i,truth%get_euler(i))
+            enddo
+        endif
         call master_as_shared_memory(l_master_table, l_master_records, l_master_clean)
         call gate%check('master_table_as_shared_memory',   l_master_table)
         call gate%check('master_records_as_shared_memory', l_master_records)
@@ -432,6 +452,13 @@ contains
             res(k) = real(box)*smpd/real(k)
         enddo
         nk12 = max(1, min(nshell, nint(real(box)*smpd/12.)))
+        if( shortlist > 0 )then
+            call simple_chdir(string('master/shm'), status)
+            call reconstruct_here(fsc05,fsc0143,d1)
+            call gate%report('shortlist_map_mean_fsc_finer_than_20A_vs_truth', sum(corrs,mask=res<20.)/real(count(res<20.)))
+            call gate%report('shortlist_map_fsc_0143_vs_truth_A', fsc0143)
+            call simple_chdir(gate_root, status)
+        endif
         call enter_stage('merged')
         do i = 1, NPTCLS
             if( .not. l_sel(i) ) cycle
@@ -455,6 +482,7 @@ contains
         call gate%report('dense_map_fsc_05_vs_truth_A',   fsc05_d)
         call gate%report('dense_map_fsc_at_12A_vs_truth', d1)
         call simple_chdir(gate_root, status)
+        call check_posed_project_validation
         all_ok = all_ok .and. gate%passed()
         call gate%kill
         call simple_chdir(root, status)
@@ -470,6 +498,69 @@ contains
         deallocate(cl, proj, pred, searched, control, dense, corrs, res)
 
     contains
+
+        !> A separate reference project supplies the teacher and unseen reconstruction poses for disjoint rows.
+        subroutine check_posed_project_validation
+            integer, parameter :: NACTIVE = 120, NTRAIN = 80
+            type(commander_validate_pose_student) :: validate
+            integer                               :: row, nt(2), nu
+            logical                               :: split_ok, poses_ok, is_train, is_unseen
+            real                                  :: expected_shift(2)
+            call enter_stage('known_poses')
+            do row = 1,NPTCLS
+                call proj%os_ptcl2D%set_state(row, merge(1,0,row <= NACTIVE))
+                call proj%os_ptcl3D%set_state(row, merge(1,0,row <= NACTIVE))
+                call proj%os_ptcl3D%set_euler(row, truth%get_euler(row))
+                call proj%os_ptcl3D%set_shift(row, [0.25*mod(row,3), -0.5])
+            enddo
+            call proj%write(string('posed.simple'))
+            call proj%os_cls2D%new(2, is_ptcl=.false.)
+            call proj%os_cls2D%set_all2single('state', 1.)
+            do row = 1,NACTIVE
+                call proj%os_ptcl2D%set_class(row, 1+mod(row,2))
+                call proj%os_ptcl2D%set(row, 'corr', real(row)/NACTIVE)
+                call proj%os_ptcl3D%set_euler(row, [0.,0.,0.])
+                call proj%os_ptcl3D%set_shift(row, [0.,0.])
+            enddo
+            call proj%write(string('particles.simple'))
+            call cl%set('prg', 'validate_pose_student')
+            call cl%set('projfile', simple_abspath(string('particles.simple')))
+            call cl%set('projfile_ref', simple_abspath(string('posed.simple')))
+            call cl%set('outdir', 'validation')
+            call cl%set('nsample', NTRAIN)
+            call cl%set('nthr', nthr)
+            call cl%set('student_width', 4)
+            call cl%set('mskdiam', mskdiam)
+            call validate%execute(cl)
+            call cl%kill
+            call simple_chdir(filepath(gate_root, 'known_poses/validation'), status)
+            call control%read(string('teacher/training_set.simple'))
+            call searched%read(string('rec_unseen_reference/rec.simple'))
+            split_ok = .true.
+            poses_ok = .true.
+            nt = 0
+            nu = 0
+            do row = 1,NPTCLS
+                is_train = control%os_ptcl3D%get_state(row) > 0
+                is_unseen = searched%os_ptcl3D%get_state(row) > 0
+                if( (is_train .or. is_unseen) .neqv. (row <= NACTIVE) ) split_ok = .false.
+                if( is_train .and. is_unseen ) split_ok = .false.
+                expected_shift = [0.25*mod(row,3), -0.5]
+                if( is_train )then
+                    nt(1+mod(row,2)) = nt(1+mod(row,2)) + 1
+                    if( any(abs(control%os_ptcl3D%get_euler(row) - truth%get_euler(row)) > 1.e-3) .or. &
+                        &any(control%os_ptcl3D%get_2Dshift(row) /= expected_shift) ) poses_ok = .false.
+                else if( is_unseen )then
+                    nu = nu + 1
+                    if( any(abs(searched%os_ptcl3D%get_euler(row) - truth%get_euler(row)) > 1.e-3) .or. &
+                        &any(searched%os_ptcl3D%get_2Dshift(row) /= expected_shift) ) poses_ok = .false.
+                endif
+            enddo
+            call gate%check('known_pose_training_and_unseen_rows_are_disjoint', split_ok .and. all(nt == NTRAIN/2) .and. nu == NACTIVE-NTRAIN)
+            call gate%check('known_pose_maps_use_supplied_angles_and_shifts', poses_ok)
+            call gate%check('known_pose_reference_skips_dense_search', .not.dir_exists('reference'))
+            call simple_chdir(gate_root, status)
+        end subroutine check_posed_project_validation
 
         !> the test half predicted with the shift registration in shared memory (shm/) and by the master over two
         !! parts (distr/): the tables' bytes and the records compared
@@ -495,6 +586,7 @@ contains
                 call cl%set('nthr',     nthr)
                 call cl%set('fname',    MODEL)
                 if( irun == 2 ) call cl%set('nparts', 2)
+                call cl%set('student_k', shortlist)
                 call xpredict%execute(cl)
                 call cl%kill
                 call runs(irun)%read(simple_abspath(string(PROJNAME//'.simple')))
@@ -510,6 +602,16 @@ contains
                 do i = 1,runs(1)%os_ptcl3D%get_noris()
                     if( runs(1)%os_ptcl3D%ori2str(i) /= runs(2)%os_ptcl3D%ori2str(i) ) l_records = .false.
                 enddo
+            endif
+            if( shortlist > 0 )then
+                call read_pred_table(string('shm/'//PRED_TABLE), judge_shortlist=.true.)
+                d2 = 0.
+                do i = 1,NPTCLS
+                    if( .not. l_sel(i) ) cycle
+                    call symop%sym_dists(runs(1)%os_ptcl3D%get_euler(i), truth%get_euler(i), euls_sym, d1, inpld)
+                    d2 = d2 + d1
+                enddo
+                call gate%report('shortlist_mean_aligned_direction_error_deg',d2/real(nsel))
             endif
             call runs(1)%kill
             call runs(2)%kill
@@ -613,11 +715,14 @@ contains
         end subroutine read_table_rows
 
         !> the prediction table's cone radius per particle (the folded 99% set's spread before the route's floor)
-        subroutine read_pred_table( fname )
-            class(string), intent(in) :: fname
+        subroutine read_pred_table( fname, judge_shortlist )
+            class(string),     intent(in) :: fname
+            logical, optional, intent(in) :: judge_shortlist
             character(len=512) :: line
             real               :: vals(14)
-            integer            :: funit, io_stat, iptcl
+            integer            :: funit, io_stat, iptcl, nhit, nfixed
+            nhit = 0
+            nfixed = 0
             radius = 0.
             call fopen(funit, fname, status='old', action='read', iostat=io_stat)
             if( io_stat /= 0 ) THROW_HARD('cannot open the prediction table '//fname%to_char())
@@ -628,9 +733,18 @@ contains
                 read(line,*, iostat=io_stat) vals
                 if( io_stat /= 0 ) cycle
                 iptcl = nint(vals(1))
-                if( iptcl >= 1 .and. iptcl <= NPTCLS ) radius(iptcl) = vals(8)
+                if( iptcl < 1 .or. iptcl > NPTCLS ) cycle
+                radius(iptcl) = vals(8)
+                if( nint(vals(6)) == shortlist ) nfixed = nfixed + 1
+                nhit = nhit + nint(vals(13))
             enddo
             call fclose(funit)
+            if( present(judge_shortlist) )then
+                if( judge_shortlist )then
+                    call gate%check('searched_requested_number_of_pairs_on_every_unseen_row', nfixed == nsel)
+                    call gate%report('shortlist_truth_pair_inclusion', real(nhit)/real(nsel))
+                endif
+            endif
         end subroutine read_pred_table
 
     end subroutine run_pose_student_gate

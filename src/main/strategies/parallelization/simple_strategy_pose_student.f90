@@ -14,7 +14,7 @@ use simple_image,                   only: image
 use simple_ori,                     only: ori
 use simple_eo_partition,            only: ensure_field_halves
 use simple_eul_prob_tab,            only: eul_prob_tab
-use simple_eul_prob_tab_utils,      only: prob_row_record, prob_row_file, prob_fill_profile, write_fill_profile_bench, &
+use simple_eul_prob_tab_utils,      only: prob_row_record, prob_row_file, prob_row_marginal, prob_fill_profile, write_fill_profile_bench, &
     &temperature_or_argmin, record_shift_state, disk_radius_px
 use simple_matcher_refvol_utils,    only: materialize_reprojection_model_from_volumes, read_reprojection_model, &
     &complete_volume_source_available
@@ -29,7 +29,7 @@ use simple_polar_feats,             only: polar_feats, polar_feat, polar_feat_wo
 use simple_pose_student,            only: pose_student, student_pred, physical_row_audit
 use simple_pose_student_align,      only: pose_student_align, pose_align_result
 use simple_shiftmap_srch,           only: setup_shiftmap_srch
-use simple_polar_student,           only: student_train_profile
+use simple_polar_student,           only: student_train_profile, polar_student_header
 use simple_strategy_student_common, only: student_holdout_split, student_conf_threshold, student_geometry_mismatch, &
     &student_part_pinds, file_hash, choose_student_design, fname_base, student_predict_parts, student_sigma2_for_pass
 use simple_defs_hhcnn,              only: NSPACE_STUDENT, KMAX_STUDENT, STUDENT_CONF_FRACTION, STUDENT_DESIGN_QUANTILE, STUDENT_KMAX_ROW, &
@@ -83,7 +83,7 @@ contains
         logical,          optional, intent(in)    :: mode
         class(eul_prob_tab), allocatable :: tab
         type(image),         allocatable :: ptcl_imgs(:), ptcl_imgs_pad(:)
-        real,                allocatable :: dists(:), wk(:,:)
+        real,                allocatable :: dists(:), wk(:,:), grid_normals(:,:)
         real,                allocatable :: x_all(:,:,:,:), ctf2_all(:,:), side_all(:), dists_all(:,:), temps_all(:), xrefs(:,:,:,:), ctf_one(:,:)
         complex,             allocatable :: pft_ref(:,:)
         real,                allocatable :: prob(:,:), conf_held(:), radius_held(:)
@@ -97,7 +97,8 @@ contains
         type(polar_feat)            :: feat
         type(polar_feat_work)       :: feat_wk
         type(polar_feats_cache)     :: cache
-        type(prob_row_file)         :: rows
+        type(prob_row_file)         :: rows, frozen_rows
+        type(prob_row_marginal)     :: unused_marginal
         type(prob_row_record)       :: rec
         type(prob_fill_profile)     :: profile
         type(pose_student)          :: student
@@ -110,7 +111,7 @@ contains
         real(timer_int_kind)        :: rt_heldpred(size(STUDENT_WIDTHS)), rt_boot(size(STUDENT_WIDTHS)), rt_write, rt_kept
         type(student_train_profile) :: prof_cand(size(STUDENT_WIDTHS))
         integer(timer_int_kind)     :: tb
-        integer                     :: ntried, ntry
+        integer                     :: ntried, ntry, widths(size(STUDENT_WIDTHS)), planes
         real                        :: euls_ref(3), euls_mode(3), euls_sym(3), euldist, inpldist, temp, dmin, w_ref, shift_aug
         real                        :: recov_cand(size(STUDENT_WIDTHS)), loss_cand(size(STUDENT_WIDTHS)), gain_q(size(STUDENT_WIDTHS))
         real                        :: conf_threshold, heldout_seeded, heldout_recovered, cone_bound
@@ -125,10 +126,11 @@ contains
         type(prob_row_record)       :: rec_phys
         real(dp)                    :: audit_dev(2), audit_rep(4)
         integer                     :: nsel
-        logical                     :: l_mode
+        logical                     :: l_mode, replay
         t_all = tic()
         l_mode = .false.
         if( present(mode) ) l_mode = mode
+        replay = cline%defined('infile') .and. .not. l_mode
         audit_rep  = 0.d0
         call check_pass_team('learn_pose_student')
         ! the contract
@@ -137,6 +139,15 @@ contains
         if( params%nstates /= 1 ) THROW_HARD('the pose student is single-state; learn_pose_student')
         if( trim(params%oritype) /= 'ptcl3D' ) THROW_HARD('the rows are ptcl3D''s; learn_pose_student')
         if( .not. complete_volume_source_available(params) ) THROW_HARD('the references are vol1; learn_pose_student')
+        select case(trim(params%student_arch))
+            case('hhcnn')
+                planes = 2
+            case('radial','volume')
+                planes = 3
+            case default
+                THROW_HARD('student_arch must be hhcnn, radial or volume')
+        end select
+        if( params%student_width < 0 ) THROW_HARD('student_width must be nonnegative')
         base = fname_base(params%fname)
         fname_rows   = base%to_char()//'_rows.bin'
         fname_feats  = base%to_char()//'_feats.bin'
@@ -184,10 +195,10 @@ contains
         call build%pftc%memoize_refs(eulspace=build%eulspace)
         ! the features' geometry and the frozen weights: the calculator's band and the spectra the rows are whitened with
         call build%pftc%get_sigma2_weights(wk)
-        call feats%new(build%pftc%get_pftsz(), params%kfromto, params%box, wk)
+        call feats%new(build%pftc%get_pftsz(), params%kfromto, params%box, wk, planes == 3)
         nk = params%kfromto(2) - params%kfromto(1) + 1
         ! the grid's reprojections through the features (no CTF): the readout's templates start from them
-        allocate(xrefs(feats%get_pftsz(), nk, 2, params%nspace), source=0.)
+        allocate(xrefs(feats%get_pftsz(), nk, planes, params%nspace), source=0.)
         allocate(pft_ref(feats%get_pftsz_in(), params%kfromto(1):params%kfromto(2)))
         allocate(ctf_one(feats%get_pftsz_in(), params%kfromto(1):params%kfromto(2)), source=1.)
         do i = 1,params%nspace
@@ -201,7 +212,7 @@ contains
         if( stat_status /= 0 ) THROW_HARD('could not stat the project file; learn_pose_student')
         mtime = int(statbuf(10),int64)
         key   = polar_feats_contract(projpath%to_char(), mtime, build%spproj_field%get_noris(), params%box, params%box_crop, &
-            &params%smpd, pinds, build%pftc%get_pftsz(), params%kfromto, wk, trim(params%ctf) /= 'no')
+            &params%smpd, pinds, build%pftc%get_pftsz(), params%kfromto, wk, trim(params%ctf) /= 'no', planes == 3)
         l_cache = .false.
         if( .not. l_mode )then
             call cache%new(fname_feats)
@@ -211,22 +222,32 @@ contains
         vol_hash  = file_hash(params%vols(1))
         ! the table of the pass: the iteration's model from the complete field, the assignment opened; the references
         ! are memoized, so the table asks for the block kernel's memo its fill scores with
-        allocate(eul_prob_tab :: tab)
-        call tab%new_pipeline(params, build, pinds)
-        call tab%set_model_from_field
-        call tab%open_assignment
+        if( replay )then
+            call open_frozen_rows
+        else
+            allocate(eul_prob_tab :: tab)
+            call tab%new_pipeline(params, build, pinds)
+            call tab%set_model_from_field
+            call tab%open_assignment
+        endif
         call rows%open_write(fname_rows, nptcls, params%nspace)
         call fopen(stat_unit, fname_stats, status='replace', action='write', iostat=io_stat)
         call fileiochk('learn_pose_student; open '//fname_stats%to_char(), io_stat)
         write(stat_unit,'(A)') '# iptcl eo temp nvalid iproj_mode pmax neff k99 nkept wtail lmin inpl_mode x_mode y_mode '//&
             &'dist_mode_deg iproj_ref w_ref rank_ref in_cone in_k99 wsq logpow dfx tazim'
         call write_grid
+        if( build%pgrpsyms%get_nsym() > 1 )then
+            allocate(grid_normals(3,params%nspace))
+            do i = 1,params%nspace
+                grid_normals(:,i) = build%eulspace%get_normal(i)
+            enddo
+        endif
         ! the training set in memory: the tensors, the rows' losses and temperatures; the mode's pass keeps the poses
         if( l_mode )then
             allocate(x_all(0,0,0,0), ctf2_all(0,0), side_all(0))
             allocate(pose_m(3,nptcls), shift_m(2,nptcls), lmin_m(nptcls), source=0.)
         else
-            allocate(x_all(feats%get_pftsz(), nk, 2, nptcls), ctf2_all(nk, nptcls), side_all(nptcls), source=0.)
+            allocate(x_all(feats%get_pftsz(), nk, planes, nptcls), ctf2_all(nk, nptcls), side_all(nptcls), source=0.)
         endif
         allocate(dists_all(params%nspace, nptcls), temps_all(nptcls), source=0.)
         allocate(mode_all(nptcls), source=0)
@@ -245,12 +266,18 @@ contains
             call build_batch_particles3D(params, build, batchsz, pinds(b0:b1), ptcl_imgs, ptcl_imgs_pad, reads)
             rt_batch = rt_batch + toc(t0)
             t0 = tic()
-            call tab%fill_tab_range(b0, b1)
+            if( .not. replay ) call tab%fill_tab_range(b0, b1)
             rt_fill = rt_fill + toc(t0)
             t0 = tic()
             do i = b0,b1
                 iptcl = pinds(i)
-                call tab%get_posterior_row(i, params%prob_beta, STUDENT_KMAX_ROW, rec, dists)
+                if( replay )then
+                    call frozen_rows%get(rec,dists,unused_marginal)
+                    if( rec%iptcl /= iptcl ) THROW_HARD('frozen teacher rows are in another particle order')
+                else
+                    call tab%get_posterior_row(i, params%prob_beta, STUDENT_KMAX_ROW, rec, dists)
+                    call audit_row
+                endif
                 call rows%put(rec, dists)
                 if( .not. l_mode )then
                     call feats%build(build%pftc, iptcl, feat, feat_wk)
@@ -261,16 +288,22 @@ contains
                 endif
                 dists_all(:,i)  = dists(1:params%nspace)
                 temps_all(i)    = rec%temp
-                if( rec%imin > 0 ) mode_all(i) = tab%ref_proj(rec%imin)
-                call audit_row
+                if( rec%imin > 0 ) mode_all(i) = rec%imin ! single-state reference index
                 if( l_mode ) call keep_mode_pose
                 call write_stats_line
             enddo
             rt_rows = rt_rows + toc(t0)
-            call tab%assign_batch(b0, b1)
+            if( .not. replay ) call tab%assign_batch(b0, b1)
         enddo
-        call tab%close_assignment
-        profile = tab%get_fill_profile()
+        if( replay )then
+            call frozen_rows%close
+            call unused_marginal%kill
+        else
+            call tab%close_assignment
+            profile = tab%get_fill_profile()
+            call tab%kill
+            deallocate(tab)
+        endif
         call rows%close
         call fclose(stat_unit)
         if( l_cache ) call cache%seal(key)
@@ -280,13 +313,11 @@ contains
         call rec%kill
         call rec_phys%kill
         call clean_batch_particles3D(build, ptcl_imgs, ptcl_imgs_pad)
-        call tab%kill
-        deallocate(tab)
         call build%pftc%kill
         call build%esig%kill
         write(logfhandle,'(A,F9.2,A,F9.2,A)') '>>> POSE STUDENT ROWS: fill ', rt_fill, ' s wall, ', &
             &rt_fill / real(nptcls,timer_int_kind) * 1000., ' ms per particle'
-        call report_audit
+        if( .not. replay ) call report_audit
         if( l_mode )then
             ! the mode's pass: each row's best pose to the particle field and beside the rows; no student
             call write_mode_poses
@@ -333,7 +364,12 @@ contains
         rt_write    = 0.
         ntry = size(STUDENT_WIDTHS)
         if( nptcls - nheld < STUDENT_WIDEST_MIN_ROWS ) ntry = size(STUDENT_WIDTHS) - 1
-        call choose_student_design('POSE STUDENT', STUDENT_WIDTHS, ntry, nheld, group_held, rnd_run_seed(), try_design, &
+        widths = STUDENT_WIDTHS
+        if( params%student_width > 0 )then
+            ntry = 1
+            widths(1) = params%student_width
+        endif
+        call choose_student_design('POSE STUDENT', widths, ntry, nheld, group_held, rnd_run_seed(), try_design, &
             &keep_design, recov, iw_best, ntried, gain_q, rt_boot)
         ! the kept design back from its file (the loop's last candidate may have lost), its threshold on the held-out
         ! rows and the held-out table
@@ -365,7 +401,7 @@ contains
             &time_train_s, nweights)
         rt_kept  = toc(tb)
         rt_train = toc(t0)
-        write(logfhandle,'(A,I0,A,F8.5,A,F8.4,A,F8.4,A,F6.2,A,F9.1,A)') '>>> POSE STUDENT KEPT: width ', STUDENT_WIDTHS(iw_best), &
+        write(logfhandle,'(A,I0,A,F8.5,A,F8.4,A,F8.4,A,F6.2,A,F9.1,A)') '>>> POSE STUDENT KEPT: width ', widths(iw_best), &
             &', confidence threshold ', conf_threshold, ' seeding ', heldout_seeded, ' of the held-out rows with ', &
             &heldout_recovered, ' of their teacher directions in the folded cone (its radius within ', cone_bound, &
             &' deg); the designs ', rt_train, ' s'
@@ -381,6 +417,46 @@ contains
         if( allocated(statbuf) ) deallocate(statbuf)
 
     contains
+
+        !> Reuse the loss vectors and temperatures of an earlier supervised run. Check
+        !! the grid, teacher map, selection and shell weights against its model header.
+        subroutine open_frozen_rows
+            type(polar_student_header) :: hdr
+            type(string)               :: source_base, source_rows, output_rows
+            character(len=:), allocatable :: value
+            integer(int64) :: source_hash
+            logical        :: same_map, same_group
+            integer        :: k
+            call hdr%read(params%infile)
+            msg = student_geometry_mismatch(hdr%pftsz,hdr%box,hdr%box_crop,hdr%smpd,hdr%mskdiam,hdr%with_ctf, &
+                &feats%get_pftsz_in(),params%box,params%box_crop,params%smpd,params%mskdiam,trim(params%ctf) /= 'no')
+            if( len(msg) > 0 ) THROW_HARD(msg)
+            if( any(hdr%kfromto /= params%kfromto) .or. hdr%selection_hash /= polar_feats_hash_ints(pinds) ) &
+                &THROW_HARD('frozen teacher band or particle selection differs')
+            if( any(hdr%wk /= wk) .or. hdr%prob_beta /= 1. ) THROW_HARD('frozen teacher weights or temperature differ')
+            same_map = .false.
+            same_group = .false.
+            do k = 1,hdr%nextra
+                value = hdr%vals(k)%to_char()
+                select case(hdr%keys(k)%to_char())
+                    case('vol1_hash')
+                        read(value,*) source_hash
+                        same_map = source_hash == vol_hash
+                    case('pgrp')
+                        same_group = value == trim(params%pgrp)
+                end select
+            enddo
+            if( .not. (same_map .and. same_group) ) THROW_HARD('frozen teacher map or point group differs')
+            call hdr%kill
+            source_base = fname_base(params%infile)
+            source_rows = simple_abspath(string(source_base%to_char()//'_rows.bin'))
+            output_rows = simple_abspath(fname_rows,check_exists=.false.)
+            if( source_rows == output_rows ) THROW_HARD('choose a separate output directory to preserve the frozen rows')
+            call frozen_rows%open_read(source_rows)
+            if( frozen_rows%get_nrefs() /= params%nspace .or. frozen_rows%get_nrecs() /= nptcls ) &
+                &THROW_HARD('frozen teacher row dimensions differ')
+            write(logfhandle,'(A,A)') '>>> POSE STUDENT USING FROZEN TEACHER ROWS FROM ', source_rows%to_char()
+        end subroutine open_frozen_rows
 
         !> the row the student trains on against the physical posterior at the table's own temperature (audit_rep: the
         !! rows, those read off the physical temperature, the largest mass difference and its ratio to the rounding bound)
@@ -493,7 +569,7 @@ contains
             write(fnr,'(a,l1)')   'student feature cache used          : ', l_cache
             write(fnr,'(a,f0.2)') 'student shift augmentation (px)     : ', shift_aug
             write(fnr,'(a,i0)')   'student designs trained             : ', ntried
-            write(fnr,'(a,i0)')   'student kept width                  : ', STUDENT_WIDTHS(iw_best)
+            write(fnr,'(a,i0)')   'student kept width                  : ', widths(iw_best)
             write(fnr,'(a,i0)')   'student kept weights                : ', nweights
             write(fnr,'(a)') ''
             write(fnr,'(a)') '*** TIMINGS (s) ***'
@@ -506,31 +582,31 @@ contains
             do jw = 1,ntried
                 acc = prof_cand(jw)%rt_assemble + prof_cand(jw)%net%rt_grad + prof_cand(jw)%net%rt_step + &
                     &prof_cand(jw)%net%rt_eval
-                write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', STUDENT_WIDTHS(jw), ' training total               :', rt_cand(jw)
-                write(fnr,'(a,i0,a,1x,i0,1x,i0,1x,i0)') 'design width ', STUDENT_WIDTHS(jw), &
+                write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', widths(jw), ' training total               :', rt_cand(jw)
+                write(fnr,'(a,i0,a,1x,i0,1x,i0,1x,i0)') 'design width ', widths(jw), &
                     &' epochs / batch / batches per epoch:', prof_cand(jw)%epochs, prof_cand(jw)%batch_size, &
                     &prof_cand(jw)%nbatches_epoch
-                write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', STUDENT_WIDTHS(jw), '   batch assembly             :', &
+                write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', widths(jw), '   batch assembly             :', &
                     &prof_cand(jw)%rt_assemble
-                write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', STUDENT_WIDTHS(jw), '   gradients (parallel)       :', &
+                write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', widths(jw), '   gradients (parallel)       :', &
                     &prof_cand(jw)%net%rt_grad
-                write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', STUDENT_WIDTHS(jw), '   reduction and Adam steps   :', &
+                write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', widths(jw), '   reduction and Adam steps   :', &
                     &prof_cand(jw)%net%rt_step
-                write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', STUDENT_WIDTHS(jw), '   held-out evaluation        :', &
+                write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', widths(jw), '   held-out evaluation        :', &
                     &prof_cand(jw)%net%rt_eval
-                write(fnr,'(a,i0,a,1x,i0)')   'design width ', STUDENT_WIDTHS(jw), '   optimiser steps            :', &
+                write(fnr,'(a,i0,a,1x,i0)')   'design width ', widths(jw), '   optimiser steps            :', &
                     &prof_cand(jw)%net%nsteps
                 if( prof_cand(jw)%net%nsteps > 0 ) write(fnr,'(a,i0,a,1x,f0.1,1x,i0,1x,f0.3)') 'design width ', &
-                    &STUDENT_WIDTHS(jw), '   chunks per step / team / occupancy:', &
+                    &widths(jw), '   chunks per step / team / occupancy:', &
                     &real(prof_cand(jw)%net%nchunks,dp) / real(prof_cand(jw)%net%nsteps,dp), prof_cand(jw)%net%nthr, &
                     &real(prof_cand(jw)%net%nchunks,dp) / max(1.d0, real(prof_cand(jw)%net%nslots,dp))
                 if( prof_cand(jw)%net%nsamples_train > 0 ) write(fnr,'(a,i0,a,1x,f0.1)') 'design width ', &
-                    &STUDENT_WIDTHS(jw), '   training samples per second:', &
+                    &widths(jw), '   training samples per second:', &
                     &real(prof_cand(jw)%net%nsamples_train,dp) / max(prof_cand(jw)%net%rt_grad + prof_cand(jw)%net%rt_step, 1.d-9)
-                if( rt_cand(jw) > 0. ) write(fnr,'(a,i0,a,1x,f0.1)') 'design width ', STUDENT_WIDTHS(jw), &
+                if( rt_cand(jw) > 0. ) write(fnr,'(a,i0,a,1x,f0.1)') 'design width ', widths(jw), &
                     &'   % of its training accounted  :', 100.d0 * acc / real(rt_cand(jw),dp)
-                write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', STUDENT_WIDTHS(jw), '   held-out prediction        :', rt_heldpred(jw)
-                if( jw > 1 ) write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', STUDENT_WIDTHS(jw), &
+                write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', widths(jw), '   held-out prediction        :', rt_heldpred(jw)
+                if( jw > 1 ) write(fnr,'(a,i0,a,1x,f0.2)') 'design width ', widths(jw), &
                     &'   resampled design choice    :', rt_boot(jw)
                 rt_designs = rt_designs + real(rt_cand(jw) + rt_heldpred(jw) + rt_boot(jw),dp)
             enddo
@@ -553,7 +629,7 @@ contains
             integer            :: jj, ii, ithr_loc
             type(student_pred) :: pred_loc
             call student%new(feats%get_pftsz_in(), params%kfromto, params%box, params%box_crop, params%smpd, params%mskdiam, &
-                &trim(params%pgrp), params%nspace, params%lp, wk, trim(params%ctf) /= 'no', STUDENT_WIDTHS(iw_here), rnd_run_seed())
+                &trim(params%pgrp), params%nspace, params%lp, wk, trim(params%ctf) /= 'no', widths(iw_here), rnd_run_seed(), trim(params%student_arch))
             call student%init_readout(xrefs)
             if( l_by_stack )then
                 call student%set_provenance(projpath%to_char(), polar_feats_hash_ints(pinds), vol_hash, 'every_10th_selected_stack')
@@ -562,7 +638,7 @@ contains
             endif
             if( iw_here == 1 ) cone_bound = max(params%prob_athres, student%grid_spacing())
             call student%set_cone_bound(cone_bound)
-            write(logfhandle,'(A,I0,A,I0,A,I0,A,F6.2,A)') '>>> POSE STUDENT TRAINING: width ', STUDENT_WIDTHS(iw_here), ', ', &
+            write(logfhandle,'(A,I0,A,I0,A,I0,A,F6.2,A)') '>>> POSE STUDENT TRAINING: width ', widths(iw_here), ', ', &
                 &nptcls - nheld, ' rows, ', nheld, ' held out, shifts augmented within ', shift_aug, ' px'
             call student%train(nptcls, x_all, ctf2_all, side_all, dists_all, temps_all, held, params%prob_beta, &
                 &shift_aug, STUDENT_MAX_EPOCHS, STUDENT_PATIENCE_EPOCHS, params%nthr, logfhandle)
@@ -592,7 +668,7 @@ contains
             recov_cand(iw_here)  = real(count(recov_iw(1:nheld))) / real(nheld)
             rt_heldpred(iw_here) = toc(tb)
             write(logfhandle,'(A,I0,A,I0,A,I0,A,F9.5,A,F7.4,A,F7.4,A,F9.1,A)') '>>> POSE STUDENT TRAINED: width ', &
-                &STUDENT_WIDTHS(iw_here), ', best epoch ', best_epoch, ' of ', epochs_run, ', held-out loss ', loss_held, &
+                &widths(iw_here), ', best epoch ', best_epoch, ' of ', epochs_run, ', held-out loss ', loss_held, &
                 &', held-out mode agreement ', mode_held, ', held-out seeds recovered ', recov_cand(iw_here), ', ', time_train_s, ' s'
         end subroutine try_design
 
@@ -691,11 +767,15 @@ contains
             endif
             call build%spproj_field%get_ori(iptcl, o)
             euls_ref   = o%get_euler()
-            iproj_ref  = build%eulspace%find_closest_proj(o)
+            if( allocated(grid_normals) )then
+                iproj_ref = build%pgrpsyms%find_closest_proj(grid_normals, o)
+            else
+                iproj_ref = build%eulspace%find_closest_proj(o)
+            endif
             iproj_mode = 0
             euldist    = -1.
             if( rec%imin > 0 )then
-                iproj_mode = tab%ref_proj(rec%imin)
+                iproj_mode = mode_all(i)
                 euls_mode  = build%eulspace%get_euler(iproj_mode)
                 call build%pgrpsyms%sym_dists(euls_mode, euls_ref, euls_sym, euldist, inpldist)
             endif
@@ -753,6 +833,7 @@ contains
             call fileiochk('learn_pose_student; open '//fname_header%to_char(), io_stat)
             write(head_unit,'(A)')        '# pose student teacher rows'
             write(head_unit,'(A)')        'rows_version=1'
+            if( replay ) write(head_unit,'(A,A)') 'frozen_rows_model=', params%infile%to_char()
             write(head_unit,'(A,A)')      'projfile=', projpath%to_char()
             write(head_unit,'(A,I0)')     'project_mtime=', mtime
             write(head_unit,'(A,I0)')     'project_rows=', build%spproj_field%get_noris()
@@ -790,12 +871,13 @@ contains
             write(head_unit,'(A,F12.5)')  'fill_s_per_ptcl=', rt_fill / real(nptcls,timer_int_kind)
             write(head_unit,'(A,F12.5)')  'total_s_per_ptcl=', rt_all / real(nptcls,timer_int_kind)
             write(head_unit,'(A,A)')      'model=', params%fname%to_char()
-            write(head_unit,'(A,I0)')     'student_width=', STUDENT_WIDTHS(iw_best)
+            write(head_unit,'(A,A)')      'student_arch=',trim(params%student_arch)
+            write(head_unit,'(A,I0)')     'student_width=', widths(iw_best)
             write(head_unit,'(A,I0)')     'student_nweights=', nweights
             do iw = 1,size(STUDENT_WIDTHS)
                 if( rt_cand(iw) <= 0. ) cycle
-                write(head_unit,'(A,I0,A,I0,A,F8.5,A,F9.5,A,I0,A,F9.1,A,F8.5)') 'candidate_width_', STUDENT_WIDTHS(iw), '=', &
-                    &STUDENT_WIDTHS(iw), ' recovered=', recov_cand(iw), ' loss_heldout=', loss_cand(iw), ' best_epoch=', &
+                write(head_unit,'(A,I0,A,I0,A,F8.5,A,F9.5,A,I0,A,F9.1,A,F8.5)') 'candidate_width_', widths(iw), '=', &
+                    &widths(iw), ' recovered=', recov_cand(iw), ' loss_heldout=', loss_cand(iw), ' best_epoch=', &
                     &epoch_cand(iw), ' time_s=', rt_cand(iw), ' gain_quantile=', gain_q(iw)
             enddo
             write(head_unit,'(A,A)')      'holdout_rule=', trim(merge('every_10th_stack            ', 'every_10th_selected_particle', l_by_stack))
@@ -958,7 +1040,9 @@ contains
         params%kfromto = kfromto
         params%lp      = student%get_lp()
         call student%get_weights(wk)
-        call feats%new(student%get_pftsz(), kfromto, params%box, wk)
+        call feats%new(student%get_pftsz(), kfromto, params%box, wk, student%radial_input())
+        if( params%student_k < 0 .or. params%student_k > min(KMAX_STUDENT,student%get_nspace()/2) ) &
+            &THROW_HARD('student_k exceeds the available mirror pairs or cone cap')
         base = fname_base(params%fname)
         ! a part's tables carry its number: the parts of one caller share fname
         if( l_part ) base = base%to_char()//'_part'//int2str(params%part)
@@ -1310,7 +1394,7 @@ contains
             call lap(1, ithr_here, c0)
             call student%predict_feat(ithr_here, feat_t(ithr_here), prob(:,islot))
             call lap(2, ithr_here, c0)
-            call student%cone_of(prob(:,islot), preds(i_here))
+            call student%cone_of(prob(:,islot), preds(i_here), params%student_k)
             call student%pose_of(ithr_here, preds(i_here)%mode, euls_pose(:,i_here), ip_pose) ! before the shift check reuses the readout
             call lap(3, ithr_here, c0)
             sh_in(:,i_here) = build%spproj_field%get_2Dshift(iptcl_here)
@@ -1373,7 +1457,7 @@ contains
             integer,          intent(in) :: i_here, ithr_here, islot
             type(polar_feat), intent(in) :: feat_here
             type(student_pred) :: pred_sh
-            real               :: x_sh(size(feat_here%x,1), size(feat_here%x,2), 2), prob_sh(size(prob,1)), f0(nfeat), f1(nfeat)
+            real               :: x_sh(size(feat_here%x,1), size(feat_here%x,2), size(feat_here%x,3)), prob_sh(size(prob,1)), f0(nfeat), f1(nfeat)
             real               :: shift(2), ang, tv, num, den
             integer            :: im, id, g, lo, hi, nint_set, nuni, j, k, ip0
             integer            :: set0(KMAX_STUDENT), set1(KMAX_STUDENT), n0, n1
@@ -1397,7 +1481,7 @@ contains
                     call feats%shift_feat(feat_here%x, shift, x_sh)
                     call student%predict_tensor(ithr_here, x_sh, feat_here%ctf2, feat_here%logpow, prob_sh)
                     call student%get_features(ithr_here, f1)
-                    call student%cone_of(prob_sh, pred_sh)
+                    call student%cone_of(prob_sh, pred_sh, params%student_k)
                     tv = 0.5 * sum(abs(prob_sh - prob(:,islot)))
                     chk_tv(i_here,im) = max(chk_tv(i_here,im), tv)
                     if( student%fold_index(pred_sh%mode) == ip0 ) chk_mode(i_here,im) = chk_mode(i_here,im) + 1

@@ -66,6 +66,7 @@ type :: polar_feats
     real(dp), allocatable :: ax(:,:), ay(:,:)       !< (pftsz, kfromto(1):kfromto(2)) the phase ramp's shift arguments on the network's half ring
     real(dp), allocatable :: ax_in(:,:), ay_in(:,:) !< (pftsz_in, kfromto(1):kfromto(2)) the same on the calculator's half ring
     real(sp), allocatable :: rs_re(:,:), rs_im(:,:) !< (pftsz, pftsz_in) the band-limited resampling of the real and imaginary channels
+    integer               :: planes     = 2         !< a radial input carries the line CTF in plane 3
     logical               :: l_resample = .false.
     logical               :: exists     = .false.
   contains
@@ -91,7 +92,7 @@ type :: polar_feats_cache
     private
     type(string)   :: fname, tmpname
     integer        :: funit = -1
-    integer        :: pftsz     = 0, nk = 0, kfrom = 0, reclen = 0
+    integer        :: pftsz     = 0, nk = 0, kfrom = 0, reclen = 0, planes = 2
     integer(int64) :: highrow   = 0_int64
     logical        :: l_open    = .false.
     logical        :: l_writing = .false.
@@ -115,17 +116,22 @@ contains
     !> the geometry of the calculator's half ring (pftsz_in angles over the half turn, the band kfromto, the box the
     !! shifts are measured in) and the shell weights wk(kfromto(1):kfromto(2), 2) of the two halves; the network's
     !! half ring is the calculator's capped by polar_feats_net_pftsz
-    subroutine new( self, pftsz_in, kfromto, box, wk )
+    subroutine new( self, pftsz_in, kfromto, box, wk, radial )
         class(polar_feats), intent(inout) :: self
         integer,            intent(in)    :: pftsz_in, kfromto(2), box
         real(sp),           intent(in)    :: wk(kfromto(1):kfromto(2),2)
+        logical, optional,  intent(in)    :: radial
         call self%kill
+        self%planes = 2
+        if( present(radial) ) self%planes = merge(3, 2, radial)
         if( pftsz_in < 1 ) THROW_HARD('pftsz must be positive; polar_feats%new')
         if( kfromto(1) < 1 .or. kfromto(2) < kfromto(1) ) THROW_HARD('invalid band; polar_feats%new')
         if( box < 2 ) THROW_HARD('box must be at least 2; polar_feats%new')
         if( any(wk < 0.) ) THROW_HARD('negative shell weights; polar_feats%new')
         self%pftsz_in   = pftsz_in
         self%pftsz      = polar_feats_net_pftsz(pftsz_in, kfromto(2))
+        ! A radial network sees each calculator ray independently, including when the HHCNN caps the angular grid.
+        if( self%planes == 3 ) self%pftsz = pftsz_in
         self%l_resample = self%pftsz < pftsz_in
         self%nrots      = 2 * self%pftsz
         self%box        = box
@@ -133,6 +139,10 @@ contains
         self%nk         = kfromto(2) - kfromto(1) + 1
         allocate(self%wk(kfromto(1):kfromto(2),2), source=wk)
         allocate(self%sqw(kfromto(1):kfromto(2),2), source=sqrt(wk))
+        if( self%planes == 3 )then
+            self%sqw(:,1) = sqrt(0.5_sp * sum(wk,dim=2))
+            self%sqw(:,2) = self%sqw(:,1)
+        endif
         call ramp_args(self%pftsz, self%ax, self%ay)
         call ramp_args(pftsz_in, self%ax_in, self%ay_in)
         if( self%l_resample ) call resampling_matrices(pftsz_in, self%pftsz, self%rs_re, self%rs_im)
@@ -234,7 +244,7 @@ contains
         nk     = self%kfromto(2) - self%kfromto(1) + 1
         l_fits = .false.
         if( allocated(feat%x) .and. allocated(feat%ctf2) )then
-            l_fits = all(shape(feat%x) == [self%pftsz, nk, 2]) .and. lbound(feat%x, 2) == self%kfromto(1) .and. &
+            l_fits = all(shape(feat%x) == [self%pftsz, nk, self%planes]) .and. lbound(feat%x, 2) == self%kfromto(1) .and. &
                 &size(feat%ctf2) == nk .and. lbound(feat%ctf2, 1) == self%kfromto(1)
         endif
         if( l_fits )then
@@ -246,7 +256,7 @@ contains
             feat%iseven = .true.
         else
             call feat%kill
-            allocate(feat%x(self%pftsz,self%kfromto(1):self%kfromto(2),2), source=0.)
+            allocate(feat%x(self%pftsz,self%kfromto(1):self%kfromto(2),self%planes), source=0.)
             allocate(feat%ctf2(self%kfromto(1):self%kfromto(2)), source=0.)
         endif
     end subroutine alloc_feat
@@ -305,6 +315,7 @@ contains
         if( .not. self%exists ) THROW_HARD('polar_feats not constructed; build_from_pft')
         l_norm = .true.
         if( present(normalise) ) l_norm = normalise
+        if( self%planes == 3 ) l_norm = .false.
         call self%alloc_feat(feat)
         ih  = merge(1, 2, iseven)
         wsq = 0.d0
@@ -318,8 +329,9 @@ contains
         taz    = 0.d0
         nrings = 0
         do k = self%kfromto(1),self%kfromto(2)
-            c  = pft(:,k) * ctfmat(:,k)
-            s  = real(self%sqw(k,ih),dp) * scale
+            c = pft(:,k)
+            if( self%planes == 2 ) c = c * ctfmat(:,k)
+            s = real(self%sqw(k,ih),dp) * scale
             xin(:,k,1) = real(real(real(c),dp)  * s)
             xin(:,k,2) = real(real(aimag(c),dp) * s)
             t2 = real(ctfmat(:,k),dp)**2
@@ -335,8 +347,9 @@ contains
             feat%x(:,:,1) = matmul(self%rs_re, xin(:,:,1))
             feat%x(:,:,2) = matmul(self%rs_im, xin(:,:,2))
         else
-            feat%x = xin
+            feat%x(:,:,1:2) = xin
         endif
+        if( self%planes == 3 ) feat%x(:,:,3) = ctfmat
         feat%iseven = iseven
         feat%wsq    = wsq
         feat%tazim  = 0.
@@ -366,12 +379,13 @@ contains
     !! scalings of the packing commuting with it; the augmentation's shift on a cached tensor
     subroutine shift_feat( self, x, shift, x_sh )
         class(polar_feats), intent(in)  :: self
-        real(sp),           intent(in)  :: x(self%pftsz,self%kfromto(1):self%kfromto(2),2)
+        real(sp),           intent(in)  :: x(self%pftsz,self%kfromto(1):self%kfromto(2),self%planes)
         real(sp),           intent(in)  :: shift(2)
-        real(sp),           intent(out) :: x_sh(self%pftsz,self%kfromto(1):self%kfromto(2),2)
+        real(sp),           intent(out) :: x_sh(self%pftsz,self%kfromto(1):self%kfromto(2),self%planes)
         real(dp) :: arg, c, s
         integer  :: p, k
         if( .not. self%exists ) THROW_HARD('polar_feats not constructed; shift_feat')
+        if( self%planes == 3 ) x_sh(:,:,3) = x(:,:,3)
         do k = self%kfromto(1),self%kfromto(2)
             do p = 1,self%pftsz
                 arg = self%ax(p,k) * real(shift(1),dp) + self%ay(p,k) * real(shift(2),dp)
@@ -388,16 +402,16 @@ contains
     !! end returns with its imaginary channel negated (the conjugate wrap)
     subroutine rotate( self, x, irot, xrot )
         class(polar_feats), intent(in)  :: self
-        real(sp),           intent(in)  :: x(self%pftsz,self%kfromto(1):self%kfromto(2),2)
+        real(sp),           intent(in)  :: x(self%pftsz,self%kfromto(1):self%kfromto(2),self%planes)
         integer,            intent(in)  :: irot
-        real(sp),           intent(out) :: xrot(self%pftsz,self%kfromto(1):self%kfromto(2),2)
+        real(sp),           intent(out) :: xrot(self%pftsz,self%kfromto(1):self%kfromto(2),self%planes)
         integer :: p, q
         do p = 1,self%pftsz
             q = modulo(p - irot, self%nrots) + 1
             if( q <= self%pftsz )then
                 xrot(p,:,:) = x(q,:,:)
             else
-                xrot(p,:,1) =  x(q-self%pftsz,:,1)
+                xrot(p,:,:) =  x(q-self%pftsz,:,:)
                 xrot(p,:,2) = -x(q-self%pftsz,:,2)
             endif
         enddo
@@ -407,16 +421,16 @@ contains
     !! the convolution's padding, which makes the half ring compute what the full ring would
     subroutine pad( self, x, npad, xpad )
         class(polar_feats), intent(in)  :: self
-        real(sp),           intent(in)  :: x(self%pftsz,self%kfromto(1):self%kfromto(2),2)
+        real(sp),           intent(in)  :: x(self%pftsz,self%kfromto(1):self%kfromto(2),self%planes)
         integer,            intent(in)  :: npad
-        real(sp),           intent(out) :: xpad(1-npad:self%pftsz+npad,self%kfromto(1):self%kfromto(2),2)
+        real(sp),           intent(out) :: xpad(1-npad:self%pftsz+npad,self%kfromto(1):self%kfromto(2),self%planes)
         integer :: j
         if( npad < 0 .or. npad > self%pftsz ) THROW_HARD('npad must lie in [0, pftsz]; polar_feats%pad')
         xpad(1:self%pftsz,:,:) = x
         do j = 1,npad
-            xpad(1-j,:,1)          =  x(self%pftsz+1-j,:,1)
+            xpad(1-j,:,:)          =  x(self%pftsz+1-j,:,:)
             xpad(1-j,:,2)          = -x(self%pftsz+1-j,:,2)
-            xpad(self%pftsz+j,:,1) =  x(j,:,1)
+            xpad(self%pftsz+j,:,:) =  x(j,:,:)
             xpad(self%pftsz+j,:,2) = -x(j,:,2)
         enddo
     end subroutine pad
@@ -516,16 +530,20 @@ contains
     !! weights' hash and whether the CTF is applied. A changed project, selection, geometry or spectrum changes
     !! the key and the cache is refused
     function polar_feats_contract( project_path, project_mtime, project_rows, box, box_crop, smpd, pinds, pftsz, kfromto, &
-        &wk, with_ctf ) result( key )
-        character(len=*), intent(in) :: project_path
-        integer(int64),   intent(in) :: project_mtime
-        integer,          intent(in) :: project_rows, box, box_crop, pinds(:), pftsz, kfromto(2)
-        real,             intent(in) :: smpd
-        real(sp),         intent(in) :: wk(:,:)
-        logical,          intent(in) :: with_ctf
+        &wk, with_ctf, radial ) result( key )
+        character(len=*),  intent(in) :: project_path
+        integer(int64),    intent(in) :: project_mtime
+        integer,           intent(in) :: project_rows, box, box_crop, pinds(:), pftsz, kfromto(2)
+        real,              intent(in) :: smpd
+        real(sp),          intent(in) :: wk(:,:)
+        logical,           intent(in) :: with_ctf
+        logical, optional, intent(in) :: radial
         integer(int64) :: key(POLAR_FEATS_NHEAD)
         key(IH_MAGIC)   = FEATS_CACHE_MAGIC
         key(IH_VERSION) = FEATS_CACHE_VERSION
+        if( present(radial) )then
+            if( radial ) key(IH_VERSION) = FEATS_CACHE_VERSION + 1_int64
+        endif
         key(IH_PATH)    = path_hash(project_path)
         key(IH_MTIME)   = project_mtime
         key(IH_ROWS)    = int(project_rows,int64)
@@ -561,6 +579,7 @@ contains
         integer :: kfromto(2), reclen, ieven
         kfromto    = feats%get_kfromto()
         self%pftsz = feats%get_pftsz()
+        self%planes = feats%planes
         self%kfrom = kfromto(1)
         self%nk    = kfromto(2) - kfromto(1) + 1
         call feats%alloc_feat(feat)
@@ -617,6 +636,7 @@ contains
         if( .not. (self%l_open .and. self%l_writing) ) THROW_HARD('the cache is not open for writing; polar_feats_cache%put')
         if( iptcl < 1 .or. int(iptcl,int64) > self%highrow ) THROW_HARD('iptcl outside the cache; polar_feats_cache%put')
         if( .not. allocated(feat%x) ) THROW_HARD('empty feature; polar_feats_cache%put')
+        if( any(shape(feat%x) /= [self%pftsz,self%nk,self%planes]) ) THROW_HARD('wrong cached feature shape')
         ieven = merge(1, 0, feat%iseven)
         write(self%funit, rec=iptcl+1) feat%x, feat%ctf2, feat%tazim, feat%logpow, feat%wsq, ieven
     end subroutine cache_put
@@ -626,6 +646,7 @@ contains
         class(polar_feats_cache), intent(inout) :: self
         integer(int64),           intent(in)    :: key(POLAR_FEATS_NHEAD)
         if( .not. (self%l_open .and. self%l_writing) ) THROW_HARD('the cache is not open for writing; polar_feats_cache%seal')
+        if( key(IH_VERSION) /= FEATS_CACHE_VERSION+self%planes-2 ) THROW_HARD('feature cache contract does not match the record layout')
         if( key(IH_HIGHROW) > self%highrow ) THROW_HARD('the contract''s highest row exceeds the cache; polar_feats_cache%seal')
         write(self%funit, rec=1) key
         call fclose(self%funit)
@@ -645,6 +666,7 @@ contains
         integer(int64)   :: stored(POLAR_FEATS_NHEAD), fsize
         integer          :: funit, io_stat
         l_avail = .false.
+        if( key(IH_VERSION) /= FEATS_CACHE_VERSION + feats%planes - 2 ) return
         if( self%l_open ) THROW_HARD('the cache is open; polar_feats_cache%probe')
         if( .not. file_exists(self%fname) ) return
         call cache_reclen(self, feats, feat)
@@ -682,7 +704,7 @@ contains
         if( .not. (self%l_open .and. .not. self%l_writing) ) THROW_HARD('the cache is not open for reading; polar_feats_cache%get')
         if( iptcl < 1 .or. int(iptcl,int64) > self%highrow ) THROW_HARD('iptcl outside the cache; polar_feats_cache%get')
         if( .not. allocated(feat%x) ) THROW_HARD('allocate the feature first (alloc_feat); polar_feats_cache%get')
-        if( size(feat%x,1) /= self%pftsz .or. size(feat%x,2) /= self%nk ) THROW_HARD('the feature does not match the cache''s geometry; polar_feats_cache%get')
+        if( any(shape(feat%x) /= [self%pftsz,self%nk,self%planes]) ) THROW_HARD('the feature does not match the cache''s geometry; polar_feats_cache%get')
         read(self%funit, rec=iptcl+1) feat%x, feat%ctf2, feat%tazim, feat%logpow, feat%wsq, ieven
         feat%iseven = ieven == 1
     end subroutine cache_get

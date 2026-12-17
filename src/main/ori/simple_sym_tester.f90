@@ -491,7 +491,7 @@ contains
         type(sym)  :: se
         type(oris) :: os
         type(ori)  :: o, oasym, osym, orep
-        real       :: dmin(NSP), sorted(NSP), euls(3), euldist, inpldist, kth
+        real       :: dmin(NSP), sorted(NSP), euls(3), euldist, inpldist, kth, normals(3,NSP)
         integer    :: ig, ip, i, isym, closest, oris_closest, nsel
         logical    :: lnns(NSP), lnns_oris(NSP), expected(NSP), ok
         write(*,'(A)') 'test_neighbour_searches'
@@ -499,6 +499,9 @@ contains
             call se%new(GROUPS(ig))
             call os%new(NSP, is_ptcl=.false.)
             call se%build_refspiral(os)
+            do i=1,NSP
+                normals(:,i) = os%get_normal(i)
+            enddo
             do ip = 1,NPROBE
                 ! a probe near a spiral direction, off the grid, with an in-plane angle
                 call os%get_ori(PROBE_IND(ip), o)
@@ -518,6 +521,8 @@ contains
                 closest = se%find_closest_proj(os, o)
                 call assert_true(closest >= 1 .and. closest <= NSP, 'find_closest_proj: index in range '//GROUPS(ig))
                 call assert_true(abs(dmin(closest) - minval(dmin)) < 1.0e-6, 'find_closest_proj: the minimum of the symmetry-expanded distances '//GROUPS(ig))
+                call assert_true(abs(dmin(se%find_closest_proj(normals,o)) - minval(dmin)) < 1.e-6, &
+                    &'cached projection normals give the minimum symmetry-expanded distance '//GROUPS(ig))
                 if( GROUPS(ig) == 'c1' )then
                     oris_closest = os%find_closest_proj(o)
                     call assert_int(oris_closest, closest, 'find_closest_proj: the sym form is the oris form for c1')

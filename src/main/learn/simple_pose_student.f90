@@ -33,29 +33,33 @@ type :: student_pred
     integer  :: mode               = 0  !< the direction of largest folded mass (its heavier partner)
     real(sp) :: pmax               = 0. !< the folded mass of the mode
     integer  :: k99                = 0  !< folded directions holding CONE_MASS
-    integer  :: ncone              = 0  !< the cone's size (k99 capped)
-    real(sp) :: conf               = 0. !< the folded mass inside the cone
-    real(sp) :: radius             = 0. !< the cone's angular radius about the mode on the folded sphere (degrees)
+    integer  :: ncone              = 0  !< searched pairs, fixed K when requested or k99 capped
+    real(sp) :: conf               = 0. !< the folded mass in the calibrated cone
+    real(sp) :: radius             = 0. !< the calibrated cone's angular radius about the mode on the folded sphere (degrees)
     integer  :: cone(KMAX_STUDENT) = 0
 end type student_pred
 
 type :: pose_student
     private
-    type(polar_student), allocatable :: core            !< the network, the features, the band, the training, the common model file
+    type(polar_student), allocatable :: core              !< the network, the features, the band, the training, the common model file
+    character(len=8)                 :: arch   = 'hhcnn'
     integer                          :: nspace = 0
     character(len=:),    allocatable :: pgrp
     type(oris),          allocatable :: grid
-    integer,             allocatable :: mirr(:)         !< the grid's mirror partner per direction (the antipode's class)
-    integer,             allocatable :: rep(:)          !< (nspace/2) the network's classes: the unmirrored direction of each mirror pair
-    integer,             allocatable :: pair_of(:)      !< (nspace) the class of each direction, the pair it belongs to
-    real(sp),            allocatable :: frame(:)        !< (nspace/2) each pair's mirror frame angle (the partner's psi, degrees)
+    real(sp),            allocatable :: grid_normals(:,:) !< direction cosines for finding the reference pair across the point group
+    integer,             allocatable :: mirr(:)           !< the grid's mirror partner per direction (the antipode's class)
+    integer,             allocatable :: rep(:)            !< (nspace/2) the network's classes: the unmirrored direction of each mirror pair
+    integer,             allocatable :: pair_of(:)        !< (nspace) the class of each direction, the pair it belongs to
+    real(sp),            allocatable :: frame(:)          !< (nspace/2) each pair's mirror frame angle (the partner's psi, degrees)
     integer                          :: nclass = 0
     type(sym),           allocatable :: symop
-    real(sp)                         :: cone_bound = 0. !< the route's bound on the folded cone's radius (degrees; the dense search's cell), recorded with the threshold it was calibrated with
+    real(sp)                         :: cone_bound = 0.   !< the route's bound on the folded cone's radius (degrees; the dense search's cell), recorded with the threshold it was calibrated with
     integer(int64)                   :: vol1_hash  = 0_int64
     logical                          :: exists     = .false.
   contains
     procedure          :: new
+    procedure          :: radial_input
+    procedure, private :: setup_sections
     procedure          :: init_readout
     procedure          :: train
     procedure          :: prepare_predict
@@ -107,14 +111,15 @@ contains
     !! shifts are measured in and the cropped box), the band's low-pass lp, the sampling, the mask, the point group,
     !! the grid's size, the shell weights wk the rows were whitened with (frozen), whether the CTF is applied, the
     !! network's width, and the seed its weights start from
-    subroutine new( self, pftsz, kfromto, box, box_crop, smpd, mskdiam, pgrp, nspace, lp, wk, with_ctf, width, seed )
-        class(pose_student), intent(inout) :: self
-        integer,             intent(in)    :: pftsz, kfromto(2), box, box_crop, nspace, width
-        real(sp),            intent(in)    :: smpd, mskdiam, lp
-        character(len=*),    intent(in)    :: pgrp
-        real(sp),            intent(in)    :: wk(kfromto(1):kfromto(2),2)
-        logical,             intent(in)    :: with_ctf
-        integer(int64),      intent(in)    :: seed
+    subroutine new( self, pftsz, kfromto, box, box_crop, smpd, mskdiam, pgrp, nspace, lp, wk, with_ctf, width, seed, arch )
+        class(pose_student),        intent(inout) :: self
+        integer,                    intent(in)    :: pftsz, kfromto(2), box, box_crop, nspace, width
+        real(sp),                   intent(in)    :: smpd, mskdiam, lp
+        character(len=*),           intent(in)    :: pgrp
+        real(sp),                   intent(in)    :: wk(kfromto(1):kfromto(2),2)
+        logical,                    intent(in)    :: with_ctf
+        integer(int64),             intent(in)    :: seed
+        character(len=*), optional, intent(in)    :: arch
         integer, allocatable :: half_partners(:)
         real,    allocatable :: half_frames(:)
         integer :: k
@@ -125,6 +130,12 @@ contains
         call self%symop%new(trim(pgrp))
         call self%grid%new(nspace, is_ptcl=.false.)
         call self%symop%build_refspiral(self%grid)
+        if( self%symop%get_nsym() > 1 )then
+            allocate(self%grid_normals(3,nspace))
+            do k = 1,nspace
+                self%grid_normals(:,k) = self%grid%get_normal(k)
+            enddo
+        endif
         ! the spiral's mirror pairs (the second half mirrors the first): the folded sphere's classes
         allocate(self%mirr(nspace), source=0)
         do k = 1,nspace
@@ -144,22 +155,47 @@ contains
             self%frame(k)                = half_frames(k)
         enddo
         allocate(self%core)
-        call self%core%new(pftsz, kfromto, box, box_crop, smpd, mskdiam, lp, wk, with_ctf, self%nclass, .true., width, seed)
+        call self%core%new(pftsz, kfromto, box, box_crop, smpd, mskdiam, lp, wk, with_ctf, self%nclass, .true., width, seed, arch=arch)
+        self%arch = 'hhcnn'
+        if( present(arch) ) self%arch = arch
         self%exists = .true.
     end subroutine new
 
-    !> the readout's templates from the classes' reprojections: xrefs(pftsz_net, nk, 2, nspace) the tensors
+    pure logical function radial_input( self )
+        class(pose_student), intent(in) :: self
+        radial_input = self%arch /= 'hhcnn'
+    end function radial_input
+
+    subroutine setup_sections( self )
+        class(pose_student), intent(inout) :: self
+        real(sp), allocatable :: rotations(:,:,:,:)
+        real(sp) :: op(3,3)
+        integer  :: g,c
+        allocate(rotations(3,3,self%symop%get_nsym(),self%nclass))
+        do g = 1,size(rotations,3)
+            call self%symop%get_sym_rmat(g,op)
+            do c = 1,self%nclass
+                rotations(:,:,g,c) = matmul(self%grid%get_mat(self%rep(c)),op)
+            enddo
+        enddo
+        call self%core%setup_sections(rotations)
+    end subroutine setup_sections
+
+    !> the readout's templates from the classes' reprojections: xrefs(pftsz_net, nk, planes, nspace) the tensors
     !! of the grid's references through the features (no CTF: the ring-averaged CTF squared one); done on every new
     !! network before its training
     subroutine init_readout( self, xrefs )
         class(pose_student), intent(inout) :: self
         real(sp),            intent(in)    :: xrefs(:,:,:,:)
         if( .not. self%exists ) THROW_HARD('student not constructed; pose_student%init_readout')
+        if( any(shape(xrefs) /= [self%core%get_pftsz_net(), self%core%get_nk(), merge(3,2,self%radial_input()), self%nspace]) ) &
+            &THROW_HARD('reference bank does not match pose student geometry')
+        if( self%radial_input() ) call self%setup_sections
         call self%core%init_templates(xrefs(:,:,:,self%rep))
     end subroutine init_readout
 
     !> The training on the teacher's rows of n particles (the core's training, simple_polar_student): x(pftsz_net, nk,
-    !! 2, n) the packed tensors, ctf2(nk, n), side(n), dists(nspace, n) the rows' losses and temps(n) their
+    !! planes, n) the packed tensors, ctf2(nk, n), side(n), dists(nspace, n) the rows' losses and temps(n) their
     !! temperatures, whose posterior over the grid folded onto the mirror pairs is each row's soft target
     subroutine train( self, n, x, ctf2, side, dists, temps, held, prob_beta, shift_aug_px, max_epochs, patience, &
         &nthr, log_unit )
@@ -172,6 +208,8 @@ contains
         real(sp) :: tdir(self%nspace)
         integer  :: isample, idir
         if( .not. self%exists ) THROW_HARD('student not constructed; pose_student%train')
+        if( any(shape(x) /= [self%core%get_pftsz_net(), self%core%get_nk(), merge(3,2,self%radial_input()), n]) .or. &
+            &any(shape(ctf2) /= [self%core%get_nk(),n]) ) THROW_HARD('training tensors do not match pose student geometry')
         allocate(targets(self%nclass, n))
         !$omp parallel do default(shared) private(isample,idir,tdir) schedule(static) proc_bind(close)
         do isample = 1,n
@@ -247,6 +285,8 @@ contains
         real(sp),            intent(in)    :: x(:,:,:), ctf2(:), side
         real(sp),            intent(out)   :: prob(self%nspace)
         real(sp) :: pc(self%nclass)
+        if( any(shape(x) /= [self%core%get_pftsz_net(), self%core%get_nk(), merge(3,2,self%radial_input())]) .or. &
+            &size(ctf2) /= self%core%get_nk() ) THROW_HARD('prediction tensor does not match pose student geometry')
         call self%core%predict_tensor(ithr, x, ctf2, side, pc)
         ! a pair's mass on its unmirrored direction; the search tests that direction and its mirror
         prob = 0.
@@ -267,12 +307,13 @@ contains
         get_nfeat = self%core%get_nfeat()
     end function get_nfeat
 
-    subroutine cone_of( self, prob, pred )
+    subroutine cone_of( self, prob, pred, shortlist )
         class(pose_student), intent(in)  :: self
         real(sp),            intent(in)  :: prob(self%nspace)
         type(student_pred),  intent(out) :: pred
+        integer, optional,   intent(in)  :: shortlist
         real(sp) :: wf(self%nspace), euls_mode(3), d
-        integer  :: inds(self%nspace), i, j, k, p, npair, imode
+        integer  :: inds(self%nspace), i, j, k, p, npair, imode, nadaptive, rep
         real(dp) :: csum
         wf = 0.
         do i = 1,self%nspace
@@ -296,18 +337,25 @@ contains
             pred%k99 = pred%k99 + 1
             if( csum >= real(CONE_MASS,dp) ) exit
         enddo
-        pred%ncone = min(pred%k99, KMAX_STUDENT)
+        nadaptive = min(pred%k99, KMAX_STUDENT)
+        pred%ncone = nadaptive
+        if( present(shortlist) )then
+            if( shortlist < 0 .or. shortlist > min(npair,KMAX_STUDENT) ) THROW_HARD('invalid fixed pose shortlist size')
+            if( shortlist > 0 ) pred%ncone = shortlist
+        endif
         pred%cone  = 0
         pred%conf  = 0.
-        do j = 1,pred%ncone
-            k            = inds(npair - j + 1)
-            pred%cone(j) = self%heavier(k, prob)
-            pred%conf    = pred%conf + wf(k)
-        enddo
         euls_mode   = self%grid%get_euler(pred%mode)
         pred%radius = 0.
-        do j = 2,pred%ncone
-            d = min(self%angle_between(pred%cone(j), euls_mode), self%angle_between(self%mirr(pred%cone(j)), euls_mode))
+        ! The calibrated route always uses the mass and radius on which its threshold was fitted.
+        do j = 1,max(pred%ncone,nadaptive)
+            k = inds(npair-j+1)
+            rep = self%heavier(k, prob)
+            if( j <= pred%ncone ) pred%cone(j) = rep
+            if( j > nadaptive ) cycle
+            pred%conf = pred%conf + wf(k)
+            if( j == 1 ) cycle
+            d = min(self%angle_between(rep, euls_mode), self%angle_between(self%mirr(rep), euls_mode))
             pred%radius = max(pred%radius, d)
         enddo
 
@@ -381,7 +429,7 @@ contains
         class(pose_student),        intent(in) :: self
         class(string),              intent(in) :: fname
         character(len=*), optional, intent(in) :: extra_keys(:), extra_vals(:)
-        integer,             parameter   :: NOWN = 6
+        integer,             parameter   :: NOWN = 7
         character(len=64),   allocatable :: allkeys(:)
         character(len=1024), allocatable :: allvals(:)
         character(len=64)   :: keys(NOWN)
@@ -394,6 +442,7 @@ contains
         keys(4) = 'cone_mass';      write(vals(4),'(F6.3)')  CONE_MASS
         keys(5) = 'cone_bound_deg'; write(vals(5),'(ES17.9)') self%cone_bound
         keys(6) = 'vol1_hash';      write(vals(6),'(I0)')    self%vol1_hash
+        keys(7) = 'student_arch';   vals(7) = self%arch
         nextra = 0
         if( present(extra_keys) ) nextra = size(extra_keys)
         allocate(allkeys(NOWN + nextra), allvals(NOWN + nextra))
@@ -412,13 +461,14 @@ contains
     subroutine read( self, fname )
         class(pose_student), intent(inout) :: self
         class(string),       intent(in)    :: fname
-        character(len=:), allocatable :: pgrp, key, val
+        character(len=:), allocatable :: pgrp, key, val, arch
         type(polar_student_header) :: hdr
         real(sp)                   :: cone_bound
         integer(int64)             :: vol1_hash
         integer                    :: nspace, i
         call hdr%read(fname)
         if( hdr%version /= POSE_STUDENT_VERSION ) THROW_HARD('model_version mismatch; pose_student%read')
+        arch = 'hhcnn'
         nspace     = 0
         pgrp       = 'c1'
         cone_bound = 0.
@@ -428,6 +478,7 @@ contains
             val = hdr%vals(i)%to_char()
             select case(key)
                 case('nspace');         read(val,*) nspace
+                case('student_arch');   arch = val
                 case('pgrp');           pgrp = val
                 case('cone_bound_deg'); read(val,*) cone_bound
                 case('vol1_hash');      read(val,*) vol1_hash
@@ -436,7 +487,8 @@ contains
         enddo
         if( nspace < 2 ) THROW_HARD('incomplete geometry in the model header; pose_student%read')
         call self%new(hdr%pftsz, hdr%kfromto, hdr%box, hdr%box_crop, hdr%smpd, hdr%mskdiam, pgrp, nspace, hdr%lp, &
-            &hdr%wk, hdr%with_ctf, hdr%width, hdr%seed)
+            &hdr%wk, hdr%with_ctf, hdr%width, hdr%seed, arch)
+        if( arch == 'volume' ) call self%setup_sections
         call self%core%load(hdr, fname)
         self%cone_bound = cone_bound
         self%vol1_hash  = vol1_hash
@@ -522,7 +574,11 @@ contains
         use simple_ori, only: ori
         class(pose_student), intent(in) :: self
         class(ori),          intent(in) :: o
-        grid_closest = self%grid%find_closest_proj(o)
+        if( allocated(self%grid_normals) )then
+            grid_closest = self%symop%find_closest_proj(self%grid_normals,o)
+        else
+            grid_closest = self%grid%find_closest_proj(o)
+        endif
     end function grid_closest
 
     !> the grid's spacing: the angle (degrees) from the first direction to its nearest neighbour across the point group
@@ -611,6 +667,7 @@ contains
             call self%grid%kill
             deallocate(self%grid)
         endif
+        if( allocated(self%grid_normals) ) deallocate(self%grid_normals)
         if( allocated(self%mirr)    ) deallocate(self%mirr)
         if( allocated(self%rep)     ) deallocate(self%rep, self%pair_of, self%frame)
         if( allocated(self%symop) )then

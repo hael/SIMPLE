@@ -79,7 +79,7 @@ threads on the Dell:
   low-pass crop of `box_crop` showed (`doc/implementation_notes/rejected/pose_student_working_grid.md`),
   so it came from the angles.
 
-**The network is HHCNN, the Harmonic Hermitian convolutional neural
+**The original network is HHCNN, the Harmonic Hermitian convolutional neural
 network**: Hermitian because every layer commutes with conjugation on the half
 ring with the conjugate wrap, so the network is a model of the Fourier
 transform of a real image; harmonic because the readout's class templates live
@@ -101,6 +101,21 @@ block's filters are CTF-free and each response is divided by the filter's
 energy under the particle's ring-averaged CTF squared and the shell weights,
 so that the CTF's envelope never reaches the deeper blocks as structure and a
 shell near a zero enters at no weight.
+
+**The two experimental radial students** process each native calculator ray with three one-dimensional
+convolutions and the same modulus gates and radial pooling. The inputs are the centred complex ray, scaled
+by the square root of the mean shell weight across halves, and its angularly resolved observation CTF.
+The first output channel multiplies the scaled complex ray by its signed CTF at each ring, then averages
+over each group of eight rings. This applies the CTF in the particle–reprojection cross term before
+pooling across a CTF zero. The seven learned channels receive the scaled ray and CTF separately.
+Both radial students start from the same encoder and direction templates for a given seed and
+width. The starting templates come from backprojecting unit-CTF teacher reprojections through the
+untrained encoder, dividing by sampling density, and projecting the resulting feature volume.
+Training with `student_arch=radial` updates each direction template independently. With
+`student_arch=volume`, Adam updates the Hermitian Fourier coefficients through the adjoint of the
+symmetry-averaged polar projector. Both use the harmonic rotation and mirror search below.
+Radial and volume checkpoints trained with the earlier unweighted channel require retraining. The saved
+physical teacher rows can be reused.
 
 **The readout is a learned matched-filter bank with a rotation search.** A
 pointwise map with real weights reduces the last block's channels to eight, an
@@ -390,8 +405,8 @@ designs, the calibration, the teacher and the alignment, the validation's settin
 `src/defs/simple_defs_hhcnn.f90`. The programs
 `learn_pose_student` and `predict_poses` are
 strategy routines on the caller's `(params, build)` with thin private
-commanders; the band is `lp`, the grid `nspace`, the model `infile` and
-`fname`; no other key. The per-particle cone of the neighbourhood search lives
+commanders. Learning uses `lp` for the band, `nspace` for the grid and `fname` for the output model.
+Prediction reads the model named by `infile`. The per-particle cone of the neighbourhood search lives
 in `simple_eul_prob_tab_neigh`. The design, the rulings that shaped it and
 every measurement are in
 `doc/implementation_notes/completed/learned_pose_state_assignment.md`.
@@ -410,8 +425,55 @@ three times 2 Å since every training particle is centred by the 2D or 3D
 solution. The other selected particles are the unseen ones, predicted at
 their 2D shifts (the centring policy above) and aligned after the prediction.
 
-They are judged against **the reference, the physical posterior's best
-pose**: the dense table at the physical temperature against the teacher's map,
+**Validation with known poses.** Give `projfile_ref` a SIMPLE project containing the
+reference Euler angles and shifts in `ptcl3D`. It may be the input project itself.
+Both projects must identify the same stack image at each selected row and use the same
+box and pixel size. The first run reconstructs the teacher map from the training particles
+at their supplied poses. It reads the unseen reference angles and shifts directly.
+Prediction still starts at the input particles' 2D shifts and searches the student's shortlist.
+Selected particles with positive reference state participate. With 2D classes the usual
+class-balanced split applies. A posed stack without classes uses a fixed random split
+independent of the training seed.
+
+```shell
+simple_exec prg=validate_pose_student projfile=refined.simple projfile_ref=refined.simple \
+  nsample=1000 mskdiam=180 pgrp=c1 student_arch=radial
+```
+
+To test another student on the same split, add `dir_refine=1_validate_pose_student/teacher`
+and `infile=1_validate_pose_student/learn/pose_student.txt` to that command, adjusting the
+directory to the first run. Together these reuse the training map and the dense training
+targets. Keep the model header, rows and training noise spectra (`sigma2_state.bin`) together
+when moving the run. Keep `projfile_ref` to score against the same unseen poses. An earlier solve3D
+teacher also works if the supplied poses use its map's coordinate frame. In either case
+the frozen teacher supplies the training rows, and the reference project only needs active
+poses for the unseen particles to be scored. A previous dense validation writes precisely
+this project in `reference/unseen_particles.simple`. Point `projfile_ref` there and
+`dir_refine` at that validation's teacher directory to reuse its reference search.
+
+For a paired architecture comparison, run each model in its own directory with the same `SIMPLE_SEED`,
+`nsample`, teacher and `student_width`. Validation defaults to the shared-volume student
+(`student_arch=volume`). Select `hhcnn` for the original network or `radial` for independent radial templates.
+A positive `student_width` sets the number of channels in the first block. Zero selects a width using
+held-out recovery. To reuse a previous run's exact training targets, give `infile` the path to its
+`learn/pose_student.txt` and keep the adjacent `pose_student_rows.bin`. Use the same `dir_refine` with
+a saved `pose_reference.txt` for a paired unseen reference.
+
+`student_k=16`, for example, aligns the top 16 mirror pairs per particle. It accepts any length from
+one to the smaller of 64 and the number of pairs. The default zero uses the calibrated shortlist.
+In the prediction table, `ncone` is the number searched and `in_cone` reports reference inclusion
+in that list. Confidence, radius, `k99` and the seeded fraction use the calibration learned on held-out rows.
+A trained model can be rescored at several lengths with `predict_poses` and `vol1` for the raw alignment.
+The simulated split-half test accepts the same architecture, width, shortlist length and optional frozen
+training rows. For example, the following command reports truth-pair inclusion, aligned direction error and
+map FSC on 1,000 unseen simulated particles.
+
+```shell
+simple_test_exec test=pose_student student_arch=volume student_width=4 student_k=16 nthr=3
+```
+
+By default the unseen particles are judged against **the physical posterior's best pose**,
+obtained from the dense table at the physical temperature against the teacher's map,
 at the student's grid and band, over the 30 Å disk, started from the 2D
 solution's shifts (from the raw picks the table's joint in-plane screen misses off-centre
 modes), each particle's mode with its in-plane angle and refined shift

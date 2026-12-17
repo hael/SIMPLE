@@ -25,6 +25,7 @@ contains
         call test_hermitian_contract()
         call test_mirror_invariance()
         call test_ctf_normalisation()
+        call test_radial_geometry()
         call test_gradient_check(.true.,  .false., .false.)
         call test_gradient_check(.false., .false., .false.)
         call test_gradient_check(.true.,  .true.,  .false.)
@@ -39,6 +40,147 @@ contains
         call test_weights_roundtrip()
         call test_toy_problem()
     end subroutine run_all_hhcnn_tests
+
+    ! Two tilted planes share their first basis vector. Sample an analytic Hermitian
+    ! transform in each plane; changing any other ray cannot move that line's features.
+    subroutine test_radial_geometry()
+        use simple_defs, only: OSMPL_PAD_FAC
+        integer, parameter :: nang=12, nk=16, nc=4, nr=2
+        integer, parameter :: shared = nang/2+1
+        real(sp) :: rotations(3,3,2,nc), op(3,3), x(nang,nk,3,nc), g(nk), ang, az, tilt, v(3), basis(3,3)
+        real(sp) :: lines(CNN_NREAD,nang,nr,2), reference(CNN_NREAD,nr,2), residual(CNN_NREAD,nang,nr,2)
+        real(sp), allocatable :: field(:,:,:), adjoint(:,:,:)
+        real(dp) :: lhs,rhs
+        integer  :: j,c,k,p,i
+        class(hhcnn), allocatable :: net
+        allocate(net)
+        g = 1.
+        op = 0.
+        op(1,1) = -1.
+        op(2,2) = -1.
+        op(3,3) = 1.
+        az = 0.33
+        do c = 1,nc
+            tilt = 0.29*c
+            basis(1,:) = [cos(az),sin(az),0.]
+            basis(2,:) = [-sin(az)*cos(tilt),cos(az)*cos(tilt),sin(tilt)]
+            basis(3,:) = [sin(az)*sin(tilt),-cos(az)*sin(tilt),cos(tilt)]
+            rotations(:,:,1,c) = basis
+            rotations(:,:,2,c) = matmul(basis,op)
+            do p=1,nang
+                ang = real(DTWOPI*(p-1)/(2*nang))
+                do k=1,nk
+                    v = k*(sin(ang)*basis(1,:)-cos(ang)*basis(2,:))
+                    x(p,k,1,c) = cos(dot_product(v,[0.3,0.6,0.2]))
+                    x(p,k,2,c) = sin(dot_product(v,[0.1,0.5,0.2]))
+                enddo
+            enddo
+        enddo
+        x(:,:,3,:) = 1.
+        call net%new(nang,nk,nc,3,97_int64,.true.,.false.,'volume')
+        call net%prepare_work(1)
+        do c=1,nc
+            call net%forward_sample(net%work(1),x(:,:,:,c),g,0.)
+            if( c == 1 ) reference = net%work(1)%line_map(:,shared,:,:)
+            call assert_true(maxval(abs(reference-net%work(1)%line_map(:,shared,:,:))) < 2.e-5, &
+                &'oblique clean sections have the same encoded common line')
+        enddo
+        call assert_real(sum(x(shared,1:8,1,nc))/8.,reference(1,1,1),2.e-6,'the first feature passes through the scaled line')
+        x(shared,:,3,nc) = 0.
+        call net%forward_sample(net%work(1),x(:,:,:,nc),g,0.)
+        call assert_true(maxval(abs(reference(2:,:,:)-net%work(1)%line_map(2:,shared,:,:))) > 1.e-4, &
+            &'the learned channels respond to the CTF on the shared line')
+        ! Alternating CTF signs cancel the observed line in each band. Multiplication by the CTF
+        ! recovers the clean complex amplitude (4,-8) scaled by the band's mean squared CTF.
+        do k = 1,nk
+            x(shared,k,3,nc) = merge(0.5,1.,k <= 8) * merge(-1.,1.,mod(k,2) == 0)
+        enddo
+        x(shared,:,1,nc) =  4. * x(shared,:,3,nc)
+        x(shared,:,2,nc) = -8. * x(shared,:,3,nc)
+        call net%forward_sample(net%work(1),x(:,:,:,nc),g,0.)
+        call assert_true(all(net%work(1)%line_map(1,shared,:,1) == [1.,4.]), 'real pass-through weights each ring before pooling')
+        call assert_true(all(net%work(1)%line_map(1,shared,:,2) == [-2.,-8.]), 'imaginary pass-through uses the same signed CTF')
+        call net%setup_sections(1,rotations)
+        allocate(field,mold=net%voxels)
+        allocate(adjoint,mold=field)
+        adjoint = 0.
+        ! A constant real volume fixes both axis normalization and the padded projector scale.
+        field(:,:,1) = 1.
+        field(:,:,2) = 0.
+        call net%sections%project(1,field,lines)
+        call assert_true(maxval(abs(lines(:,:,:,1)-real(OSMPL_PAD_FAC**3))) < 2.e-5, 'polar sections have the padded projector scale')
+        lhs = 0.d0
+        do i=1,size(field,2)
+            do j=1,CNN_NREAD
+                field(j,i,1) = cos(0.003*i*j)
+                field(j,i,2) = sin(0.007*i*j)
+            enddo
+        enddo
+        do c=1,nc
+            call net%sections%project(c,field,lines)
+            do k=1,nr
+                do p=1,nang
+                    do j=1,CNN_NREAD
+                        residual(j,p,k,:) = [sin(0.11*j*p+k*c),cos(0.09*p*k-j*c)]
+                    enddo
+                enddo
+            enddo
+            lhs = lhs + sum(real(residual,dp)*real(lines,dp))
+            call net%sections%backproject(c,residual,adjoint)
+        enddo
+        rhs = sum(real(adjoint,dp)*real(field,dp))
+        call assert_true(abs(lhs-rhs) <= 2.e-5_dp*max(1._dp,abs(lhs)), 'symmetrized polar scatter is the real adjoint of gather')
+        ! Apply an arbitrary linear loss directly to the cached harmonic templates. Its voxel
+        ! derivative must give the same directional derivative through the complete readout.
+        net%voxels = field
+        call net%project_templates
+        allocate(net%gtmpl(net%ntmpl))
+        do i = 1,net%ntmpl
+            net%gtmpl(i) = sin(0.031*i)
+        enddo
+        call net%volume_gradient(adjoint)
+        lhs = sum(real(net%rd%tmpl,dp)*real(net%gtmpl,dp))
+        rhs = sum(real(adjoint,dp)*real(field,dp))
+        call assert_true(abs(lhs-rhs) <= 3.e-5_dp*max(1._dp,abs(lhs)), 'volume gradient includes the harmonic and radial readout')
+        call net%kill
+        call test_volume_training_team(x, rotations)
+    end subroutine test_radial_geometry
+
+    subroutine test_volume_training_team( x, rotations )
+        !$ use omp_lib, only: omp_get_max_threads, omp_set_num_threads
+        real(sp), intent(in) :: x(:,:,:,:), rotations(:,:,:,:)
+        class(hhcnn), allocatable :: models(:)
+        real(sp) :: g(size(x,2),size(x,4)), side(size(x,4)), targets(size(x,4),size(x,4)), loss, frac
+        integer  :: c, step, run, previous
+        write(*,'(A)') 'test_volume_training_team'
+        allocate(hhcnn :: models(2))
+        previous = 1
+        !$ previous = omp_get_max_threads()
+        g = 1.
+        side = 0.
+        targets = 0.
+        do c=1,size(x,4)
+            targets(c,c) = 1.
+        enddo
+        do run=1,2
+            !$ call omp_set_num_threads(2*run-1)
+            call models(run)%new(size(x,1),size(x,2),size(x,4),3,97_int64,.true.,.false.,'volume')
+            call models(run)%setup_sections(1,rotations)
+            call models(run)%init_templates(x,g(:,1))
+        enddo
+        call assert_true(models(1)%weights_identical(models(2)), 'volume initialization and projected templates match on one and three threads')
+        do step=1,2
+            do run=1,2
+                !$ call omp_set_num_threads(2*run-1)
+                call models(run)%train_batch(size(x,4),x,g,side,targets,1.e-3,0.,loss,frac)
+            enddo
+            call assert_true(models(1)%weights_identical(models(2)), 'volume optimizer and projected templates match bitwise after each step')
+        enddo
+        !$ call omp_set_num_threads(previous)
+        do run=1,2
+            call models(run)%kill
+        enddo
+    end subroutine test_volume_training_team
 
     !> a random packed input and a positive weight profile from the tester's own generator
     subroutine random_input( x, g, side )

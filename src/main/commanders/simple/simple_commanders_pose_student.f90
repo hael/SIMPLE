@@ -97,11 +97,8 @@ contains
         call run_pose_posterior_mode(cline)
     end subroutine pose_posterior_mode
 
-    !> validate_pose_student: a class-balanced greedy sample of nsample particles of the 2D solution, solve3D on all of
-    !! it (the teacher; or the frozen teacher of a solve3D directory dir_refine run on the same sample), the student
-    !! trained on its poses and map, the other selected particles predicted at their 2D shifts (centred by the prior
-    !! solve2D, as the training particles) and aligned after the prediction, judged against the physical posterior's best
-    !! pose
+    !> Train on a particle sample with a solve3D, reconstructed or frozen teacher. Align the unseen particles
+    !! from their 2D shifts and compare with supplied poses or the dense physical posterior.
     subroutine exec_validate_pose_student( self, cline )
         use simple_core_module_api
         use simple_parameters,              only: parameters
@@ -110,13 +107,16 @@ contains
         use simple_view_partition_sampling, only: make_class_samples
         use simple_bench_io,                only: open_bench_report
         use simple_commanders_rec,          only: commander_rec3D
+        use simple_rnd,                     only: rnd_key, rnd_keyed_partial_shuffle, RND_FAM_SAMPLE
+        use simple_sigma2_state_file,       only: SIGMA2_STATE_FNAME
+        use simple_ori,                     only: ori
         class(commander_validate_pose_student), intent(inout) :: self
         class(cmdline),                         intent(inout) :: cline
         integer,            parameter   :: NPHASES = 8 !< the validation's timed phases
         integer,            parameter   :: NRECS   = 2 !< the unseen particles' maps
         character(len=*),   parameter   :: PHASE_NAMES(NPHASES) = [character(len=48) :: &
-            &'class-balanced training sample', 'solve3D on the training set (teacher)', &
-            &'student training (learn_pose_student)', 'reference and dense search (the dense table)', &
+            &'training sample', 'training map', &
+            &'student training (learn_pose_student)', 'unseen reference poses', &
             &'prediction and alignment (predict_poses)', 'statistics', 'reconstructions from the poses', &
             &'project copies and bookkeeping']
         character(len=*),   parameter   :: REC_NAMES(NRECS) = [character(len=32) :: 'unseen_aligned_cone', &
@@ -125,7 +125,7 @@ contains
             &'the unseen particles at the alignment over the cone''s poses and shifts (SK)', &
             &'the unseen particles at the reference''s poses and shifts']
         type(class_sample), allocatable :: clssmp(:)
-        integer,            allocatable :: states(:)
+        integer,            allocatable :: states(:), candidates(:)
         logical,            allocatable :: active(:), train(:), unseen(:), has_ref(:)
         real,               allocatable :: sh_2D(:,:), euls_ref(:,:), sh_ref(:,:)
         real,               allocatable :: euls_sk(:,:), sh_sk(:,:)
@@ -135,8 +135,10 @@ contains
         type(commander_rec3D)              :: xrec3D
         type(parameters)                   :: params
         type(sp_project)                   :: spproj, res, tproj
+        type(ori)                          :: source_info
         type(cmdline)                      :: cline_entry, cl
-        type(string)                       :: edir, result_proj, vol_fname, model_abs, table_abs, times_abs, fname, teacher_dir
+        type(string)                       :: edir, result_proj, vol_fname, model_abs, table_abs, times_abs, fname, teacher_dir, frozen_model
+        type(string)                       :: frozen_sigma
         real(dp)                           :: ref_cost(2)      ! the reference pass per particle (s): the table fill; setup, particles and fill
         real                               :: rec_res(4,NRECS) ! per map: FSC 0.5 and 0.143 against the teacher's map, then of its halves
         real                               :: times(2)         ! the prediction's and the alignment's walls (s)
@@ -145,7 +147,7 @@ contains
         integer(timer_int_kind)            :: t0, t_all
         real                               :: smpd_vol
         integer                            :: nptcls, navail, ntrain, nactive, nunseen, i, box_vol, funit, dunit, fnr, io_stat, ncls2D
-        logical                            :: l_frozen
+        logical                            :: l_frozen, l_known
         t_all = tic()
         rt    = 0.
         ! ---- the command line: one state, an execution directory, the training sample's size
@@ -156,39 +158,75 @@ contains
         if( cline%defined('mkdir') )then
             if( .not. (cline%get_carg('mkdir') == 'yes') ) THROW_HARD('validate_pose_student needs mkdir=yes: its steps live in its execution directory')
         endif
+        if( .not. cline%defined('student_arch') ) call cline%set('student_arch', 'volume')
         call cline%set('mkdir', 'yes')
         l_frozen = cline%defined('dir_refine')
+        l_known  = cline%defined('projfile_ref')
         cline_entry = cline
         call params%new(cline)
         call simple_getcwd(edir)
+        if( cline_entry%defined('infile') )then
+            frozen_model = simple_abspath(params%infile)
+            frozen_sigma = filepath(stemname(frozen_model), SIGMA2_STATE_FNAME)
+            if( .not. file_exists(frozen_sigma) ) THROW_HARD('frozen teacher noise spectra missing: '//frozen_sigma%to_char())
+        endif
         if( l_frozen ) teacher_dir = simple_abspath(params%dir_refine)
-        ! ---- the training sample: class-balanced and greedy (best 2D scores first) over the selected classes
+        ! Select the split before copying any reference poses into the training project.
         t0 = tic()
         call spproj%read(params%projfile)
         nptcls = spproj%os_ptcl2D%get_noris()
         if( nptcls < 1 ) THROW_HARD('the project has no particles (ptcl2D)')
         if( spproj%os_ptcl3D%get_noris() /= nptcls ) THROW_HARD('ptcl2D and ptcl3D differ in size')
-        if( spproj%os_cls2D%get_noris() < 1 ) THROW_HARD('validate_pose_student needs a 2D solution (cls2D)')
         allocate(active(nptcls), train(nptcls), unseen(nptcls), has_ref(nptcls), source=.false.)
+        allocate(euls_ref(3,nptcls), sh_ref(2,nptcls), source=0.)
         do i = 1,nptcls
             active(i) = spproj%os_ptcl2D%get_state(i) > 0
         enddo
-        nactive = count(active)
         ncls2D  = spproj%os_cls2D%get_noris()
-        call make_class_samples(params, spproj, 'class', params%nthr, .false., clssmp)
-        ! the training set takes each class's best 2D scores
-        call spproj%os_ptcl2D%rank_class_samples(clssmp, 'corr')
-        navail = sum(clssmp(:)%pop)
-        ntrain = min(params%nsample, navail)
-        if( ntrain < params%nsample )then
-            write(logfhandle,'(A,I0,A,I0,A)') '>>> VALIDATE_POSE_STUDENT: nsample ', params%nsample, ' exceeds the ', navail, &
-                &' particles of the selected classes; all of them train'
+        if( params%nsample < 1 ) THROW_HARD('validate_pose_student needs positive nsample')
+        if( l_known )then
+            call read_project_poses
+            if( .not.l_frozen )then
+                active = active .and. has_ref
+                do i = 1,nptcls
+                    if( .not.active(i) ) call spproj%os_ptcl2D%set_state(i, 0)
+                enddo
+            endif
         endif
-        allocate(states(nptcls), source=0)
-        call spproj%os_ptcl2D%sample_balanced(clssmp, ntrain, .true., states, exact=.true.)
-        call deallocate_class_samples(clssmp)
-        train   = states > 0
+        if( l_frozen )then
+            fname = teacher_dir%to_char()//'/'//STUDENT_TRAIN_PROJ
+            if( .not. file_exists(fname) ) THROW_HARD('dir_refine holds no training_set.simple')
+            call tproj%read(fname)
+            if( tproj%os_ptcl3D%get_noris() /= nptcls ) THROW_HARD('the frozen teacher holds another particle count')
+            result_proj = simple_abspath(fname)
+        endif
+        if( l_frozen .and. (l_known .or. ncls2D == 0) )then
+            call check_particle_layout(tproj)
+            train = tproj%os_ptcl3D%get_all_asint('state') > 0
+            if( any(train .and. .not.active) .or. count(train) /= params%nsample ) &
+                &THROW_HARD('frozen teacher training rows must be selected in projfile and match nsample')
+            if( l_known ) active = active .and. (has_ref .or. train)
+        else if( ncls2D > 0 )then
+            call make_class_samples(params, spproj, 'class', params%nthr, .false., clssmp)
+            call spproj%os_ptcl2D%rank_class_samples(clssmp, 'corr')
+            navail = sum(clssmp(:)%pop)
+            ntrain = min(params%nsample, navail)
+            allocate(states(nptcls), source=0)
+            call spproj%os_ptcl2D%sample_balanced(clssmp, ntrain, .true., states, exact=.true.)
+            call deallocate_class_samples(clssmp)
+            train = states > 0
+        else if( l_known )then
+            ! A posed stack can lack 2D classes. Keep its split fixed across training seeds and architectures.
+            candidates = pack([(i,i=1,nptcls)], active)
+            ntrain = min(params%nsample, size(candidates))
+            call rnd_keyed_partial_shuffle(rnd_key(family=RND_FAM_SAMPLE), candidates, ntrain)
+            train(candidates(1:ntrain)) = .true.
+        else
+            THROW_HARD('validate_pose_student needs a 2D solution (cls2D) or a posed project (projfile_ref)')
+        endif
+        nactive = count(active)
         ntrain  = count(train)
+        if( ntrain < 1 ) THROW_HARD('no training particles available for validate_pose_student')
         unseen  = active .and. .not. train
         nunseen = count(unseen)
         if( nunseen < 1 ) THROW_HARD('validate_pose_student: no selected particle is left unseen; lower nsample')
@@ -199,61 +237,77 @@ contains
             ! ---- the frozen teacher: a solve3D directory's result, trained on this sample
             t0 = tic()
             call spproj%kill
-            fname = teacher_dir%to_char()//'/'//STUDENT_TRAIN_PROJ
-            if( .not. file_exists(fname) ) THROW_HARD('dir_refine holds no training_set.simple: not a teacher''s solve3D directory')
-            call tproj%read(fname)
-            if( tproj%os_ptcl3D%get_noris() /= nptcls ) THROW_HARD('the frozen teacher holds another particle count')
-            do i = 1,nptcls
-                if( (tproj%os_ptcl3D%get_state(i) > 0) .neqv. train(i) ) THROW_HARD('the frozen teacher was trained on another sample')
-            enddo
+            if( any((tproj%os_ptcl3D%get_all_asint('state') > 0) .neqv. train) ) &
+                &THROW_HARD('the frozen teacher was trained on another sample')
             call tproj%kill
-            result_proj = simple_abspath(fname)
             write(logfhandle,'(A,A)') '>>> VALIDATE_POSE_STUDENT: THE FROZEN TEACHER ', result_proj%to_char()
             rt(8) = rt(8) + toc(t0)
         else
             ! ---- the training project: the sample alone selected
             t0 = tic()
+            if( l_known ) call spproj%remove_state_artifacts_from_osout(1)
             do i = 1,nptcls
-                if( train(i) ) cycle
-                call spproj%os_ptcl2D%set_state(i, 0)
-                call spproj%os_ptcl3D%set_state(i, 0)
+                if( train(i) )then
+                    if( .not.l_known ) cycle
+                    call spproj%os_ptcl3D%set_state(i, 1)
+                    call spproj%os_ptcl3D%set_euler(i, euls_ref(:,i))
+                    call spproj%os_ptcl3D%set_shift(i, sh_ref(:,i))
+                else
+                    call spproj%os_ptcl2D%set_state(i, 0)
+                    call spproj%os_ptcl3D%set_state(i, 0)
+                endif
             enddo
-            fname = edir%to_char()//'/'//STUDENT_TRAIN_PROJ
+            fname = simple_abspath(string(STUDENT_TRAIN_PROJ), check_exists=.false.)
             call spproj%projinfo%set(1, 'projfile', fname%to_char())
             call spproj%projinfo%set(1, 'projname', 'training_set')
             call spproj%write(fname)
             call spproj%kill
             rt(8) = rt(8) + toc(t0)
-            ! ---- the teacher: solve3D on every training particle in every iteration (nsample at the sample's size forces
-            !      full sampling: no fractional update, no trailing reconstruction)
-            write(logfhandle,'(A)') '>>> VALIDATE_POSE_STUDENT: SOLVE3D ON THE TRAINING SET'
             t0 = tic()
-            cl = cline_entry
-            call cl%set('prg',      'solve3D')
-            call cl%set('projfile', fname%to_char())
-            call cl%set('nsample',  ntrain)
-            call cl%set('mkdir',    'yes')
-            call xsolve3D%execute(cl)
-            call simple_chdir(edir)
-            result_proj = simple_abspath(cl%get_carg('projfile'))
-            call cl%kill
+            if( l_known )then
+                write(logfhandle,'(A)') '>>> VALIDATE_POSE_STUDENT: RECONSTRUCTING THE TRAINING MAP AT THE SUPPLIED POSES'
+                result_proj = fname
+                call reconstruct_project(result_proj, 'teacher')
+            else
+                write(logfhandle,'(A)') '>>> VALIDATE_POSE_STUDENT: SOLVE3D ON THE TRAINING SET'
+                cl = cline_entry
+                call cl%delete('infile')
+                call cl%set('prg',      'solve3D')
+                call cl%set('projfile', fname%to_char())
+                call cl%set('nsample',  ntrain)
+                call cl%set('mkdir',    'yes')
+                call xsolve3D%execute(cl)
+                call simple_chdir(edir)
+                result_proj = simple_abspath(cl%get_carg('projfile'))
+                call cl%kill
+            endif
             rt(2) = toc(t0)
         endif
         ! ---- the student: trained on the teacher's poses and map
         t0 = tic()
         call res%read(result_proj)
-        if( .not. res%isthere_in_osout('vol', 1) ) THROW_HARD('the solve3D result registers no volume')
+        if( .not. res%isthere_in_osout('vol', 1) ) THROW_HARD('the training project registers no volume')
         call res%get_vol('vol', 1, vol_fname, smpd_vol, box_vol)
         vol_fname = simple_abspath(vol_fname)
-        allocate(sh_2D(2,nptcls), euls_ref(3,nptcls), sh_ref(2,nptcls), &
-            &euls_sk(3,nptcls), sh_sk(2,nptcls), source=0.)
+        allocate(sh_2D(2,nptcls), euls_sk(3,nptcls), sh_sk(2,nptcls), source=0.)
         do i = 1,nptcls
             sh_2D(:,i) = res%os_ptcl2D%get_2Dshift(i)
         enddo
         call enter_subdir('learn')
         fname = edir%to_char()//'/learn/'//STUDENT_TRAIN_PROJ
+        call res%projinfo%get_ori(1, source_info)
         call res%projinfo%set(1, 'projfile', fname%to_char())
+        if( cline_entry%defined('infile') )then
+            ! Reuse the noise spectra that produced the frozen rows, including their exact summation order.
+            if( frozen_sigma /= simple_abspath(string(SIGMA2_STATE_FNAME), check_exists=.false.) )then
+                call simple_copy_file(frozen_sigma, string(SIGMA2_STATE_FNAME), io_stat)
+                if( io_stat /= 0 ) THROW_HARD('could not copy frozen teacher noise spectra from '//frozen_sigma%to_char())
+            endif
+            call res%set_sigma2_state_path(string(SIGMA2_STATE_FNAME))
+        endif
         call res%write(fname)
+        call res%projinfo%set_ori(1, source_info)
+        call source_info%kill
         rt(8) = rt(8) + toc(t0)
         write(logfhandle,'(A)') '>>> VALIDATE_POSE_STUDENT: STUDENT TRAINING'
         t0 = tic()
@@ -266,6 +320,9 @@ contains
         call cl%set('nthr',     params%nthr)
         call cl%set('fname',    POSE_STUDENT_MODEL_FNAME)
         call cl%set('shift_sigma', STUDENT_SHIFT_SIGMA)
+        call cl%set('student_arch', trim(params%student_arch))
+        call cl%set('student_width', params%student_width)
+        if( cline_entry%defined('infile') ) call cl%set('infile', frozen_model)
         call xlearn%execute(cl)
         call cl%kill
         call simple_chdir(edir)
@@ -274,7 +331,12 @@ contains
         ! ---- the reference (the physical posterior's best pose, from the 2D solution's shifts): a frozen teacher's
         !      directory may hold it, else the dense table's pass makes it
         t0 = tic()
-        call dense_pass('reference', POSE_REFERENCE_FNAME, has_ref, euls_ref, sh_ref, ref_cost)
+        if( l_known )then
+            ref_cost = 0.d0
+            write(logfhandle,'(A,A)') '>>> VALIDATE_POSE_STUDENT: UNSEEN REFERENCE POSES FROM ', params%projfile_ref%to_char()
+        else
+            call dense_pass('reference', POSE_REFERENCE_FNAME, has_ref, euls_ref, sh_ref, ref_cost)
+        endif
         rt(4) = toc(t0)
         ! ---- the prediction and the alignment: the unseen particles at their 2D shifts, the reference's pose stored for
         !      the table's reference columns
@@ -301,6 +363,7 @@ contains
         call cl%set('nthr',     params%nthr)
         call cl%set('fname',    POSE_STUDENT_MODEL_FNAME)
         call set_parts(cl)
+        call cl%set('student_k', params%student_k)
         call xpredict%execute(cl)
         call cl%kill
         call simple_chdir(edir)
@@ -346,10 +409,44 @@ contains
         endif
         call cline_entry%kill
         call res%kill
-        deallocate(states, active, train, unseen, has_ref, sh_2D, euls_ref, sh_ref, euls_sk, sh_sk)
+        deallocate(active, train, unseen, has_ref, sh_2D, euls_ref, sh_ref, euls_sk, sh_sk)
         call simple_end('**** VALIDATE_POSE_STUDENT NORMAL STOP ****')
 
     contains
+
+        !> Verify physical stack images irrespective of project name or the numbering of stack records.
+        subroutine check_particle_layout( other )
+            type(sp_project), intent(inout) :: other
+            type(string) :: img_stack, ref_stack
+            integer      :: row, img_index, ref_index
+            if( other%os_ptcl3D%get_noris() /= nptcls ) THROW_HARD('pose project and input have different particle counts')
+            if( other%get_box() /= spproj%get_box() .or. abs(other%get_smpd()-spproj%get_smpd()) > 1.e-4 ) &
+                &THROW_HARD('pose project and input have different box sizes or sampling')
+            do row = 1,nptcls
+                if( .not.active(row) ) cycle
+                call spproj%get_stkname_and_ind('ptcl2D', row, img_stack, img_index)
+                call other%get_stkname_and_ind('ptcl3D', row, ref_stack, ref_index)
+                if( img_stack /= ref_stack .or. img_index /= ref_index ) &
+                    &THROW_HARD('pose project and input identify different stack images at row '//int2str(row))
+            enddo
+        end subroutine check_particle_layout
+
+        subroutine read_project_poses
+            use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+            type(sp_project) :: posed
+            integer          :: row
+            call posed%read(params%projfile_ref)
+            call check_particle_layout(posed)
+            do row = 1,nptcls
+                if( .not.active(row) .or. posed%os_ptcl3D%get_state(row) < 1 ) cycle
+                euls_ref(:,row) = posed%os_ptcl3D%get_euler(row)
+                sh_ref(:,row)   = posed%os_ptcl3D%get_2Dshift(row)
+                if( .not.all(ieee_is_finite(euls_ref(:,row))) .or. .not.all(ieee_is_finite(sh_ref(:,row))) ) &
+                    &THROW_HARD('non-finite reference pose at row '//int2str(row))
+                has_ref(row) = .true.
+            enddo
+            call posed%kill
+        end subroutine read_project_poses
 
         !> a step's command line given the entry's parts (the teacher's solve3D inherits them with the entry's line)
         subroutine set_parts( cl_here )
@@ -439,8 +536,16 @@ contains
             units = [u, logfhandle]
             do iu = 1,2
                 write(units(iu),'(a)') '*** POSE STUDENT VALIDATION ***'
+                write(units(iu),'(a,a)') 'student_arch=', trim(params%student_arch)
+                write(units(iu),'(a,i0)') 'requested student_width (0 selects on held-out rows)=', params%student_width
+                write(units(iu),'(a,i0)') 'student_k (0 uses calibrated cones)=', params%student_k
                 write(units(iu),'(a,a)') 'teacher: ', result_proj%to_char()
                 write(units(iu),'(a,l1)') 'teacher frozen (dir_refine): ', l_frozen
+                if( l_known )then
+                    write(units(iu),'(a,a)') 'reference poses (projfile_ref): ', params%projfile_ref%to_char()
+                else
+                    write(units(iu),'(a)') 'reference poses: best pose of the dense physical posterior'
+                endif
                 write(units(iu),'(a,i0,a,i0,a,i0,a)') 'particles: ', nactive, ' selected, ', ntrain, ' training, ', &
                     &nunseen, ' unseen (predicted at their 2D shifts)'
             enddo
@@ -474,16 +579,7 @@ contains
             call proj%projinfo%set(1, 'projname', 'rec')
             call proj%write(recname)
             call proj%kill
-            call cl%set('prg',      'reconstruct3D')
-            call cl%set('projfile', recname%to_char())
-            call cl%set('mkdir',    'no')
-            call cl%set('mskdiam',  params%mskdiam)
-            call cl%set('pgrp',     trim(params%pgrp))
-            call cl%set('nthr',     params%nthr)
-            call set_parts(cl)
-            call xrec3D%execute(cl)
-            call cl%kill
-            call simple_chdir(edir)
+            call reconstruct_project(recname)
             rec_n(ir) = count(mask)
             recname = dir%to_char()//'/recvol_state01.mrc'
             even    = dir%to_char()//'/recvol_state01_even_unfil.mrc'
@@ -496,6 +592,26 @@ contains
                 &rec_res(1,ir), rec_res(2,ir))
             call map_fsc(even, odd, params%box, params%smpd, 0.5 * params%mskdiam / params%smpd, rec_res(3,ir), rec_res(4,ir))
         end subroutine rec_from_poses
+
+        subroutine reconstruct_project( project_file, outdir )
+            type(string),               intent(inout) :: project_file
+            character(len=*), optional, intent(in)    :: outdir
+            call cl%set('prg',      'reconstruct3D')
+            call cl%set('projfile', project_file%to_char())
+            call cl%set('mkdir',    'no')
+            if( present(outdir) )then
+                call cl%set('mkdir', 'yes')
+                call cl%set('outdir', outdir)
+            endif
+            call cl%set('mskdiam',  params%mskdiam)
+            call cl%set('pgrp',     trim(params%pgrp))
+            call cl%set('nthr',     params%nthr)
+            call set_parts(cl)
+            call xrec3D%execute(cl)
+            if( present(outdir) ) project_file = simple_abspath(cl%get_carg('projfile'))
+            call cl%kill
+            call simple_chdir(edir)
+        end subroutine reconstruct_project
 
         subroutine write_recs( u )
             integer, intent(in) :: u
@@ -511,7 +627,7 @@ contains
                 do j = 1,NRECS
                     write(units(iu),'(a,a,a,a)') '  ', trim(REC_NAMES(j)), ': ', trim(REC_HELP(j))
                 enddo
-                write(units(iu),'(a)') '  an unseen map against the teacher''s is cross-validated: the two share no particle'
+                write(units(iu),'(a)') '  the unseen and teacher reconstructions use disjoint particle images'
             enddo
         end subroutine write_recs
 
@@ -530,10 +646,9 @@ contains
                 enddo
                 write(units(iu),'(a48,a,1x,f10.2)') 'total time', ':', rt_all
                 write(units(iu),'(a48,a,1x,f10.1)') '% accounted for', ':', 100. * sum(rt) / max(rt_all, real(1.e-9,timer_int_kind))
-                write(units(iu),'(a48,a,1x,f10.3)') 'solve3D per training particle (ms)', ':', 1000. * rt(2) / real(max(1,ntrain))
+                write(units(iu),'(a48,a,1x,f10.3)') 'training map per training particle (ms)', ':', 1000. * rt(2) / real(max(1,ntrain))
                 write(units(iu),'(a48,a,1x,f10.3)') 'training per training particle (ms)', ':', 1000. * rt(3) / real(max(1,ntrain))
-                write(units(iu),'(a)') 'phase breakdowns: BENCH/ of the solve3D directory, learn/BENCH/POSE_STUDENT_LEARN_BENCH.txt, '//&
-                    &'predict/BENCH/POSE_STUDENT_PREDICT_BENCH.txt'
+                write(units(iu),'(a)') 'phase breakdowns: learn/BENCH/POSE_STUDENT_LEARN_BENCH.txt, predict/BENCH/POSE_STUDENT_PREDICT_BENCH.txt'
             enddo
         end subroutine write_timings
 
@@ -680,7 +795,7 @@ contains
             write(units(iu),'(a,f0.4,a,f0.3,a)') 'model: confidence threshold ', conf_threshold, ' (teacher in the cone for ', &
                 &conf_fraction, ' of the held-out rows)'
             write(units(iu),'(a,f0.4,a,f0.4)') 'model: held-out rows seeded ', heldout_seeded, ', recovered ', heldout_recovered
-            write(units(iu),'(a)') '*** THE UNSEEN PARTICLES AGAINST THE REFERENCE (the physical posterior''s best pose) ***'
+            write(units(iu),'(a)') '*** THE UNSEEN PARTICLES AGAINST THE REFERENCE POSES ***'
             write(units(iu),'(a,i0,a,i0,a,i0)') 'unseen particles ', count(unseen), ', with a reference ', &
                 &count(unseen .and. has_ref), ', predicted ', count(unseen .and. has)
             call quant(pack(sqrt(sh_ref(1,:)**2 + sh_ref(2,:)**2) * smpd, unseen .and. has_ref), q(1:3))

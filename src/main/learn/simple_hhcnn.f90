@@ -16,6 +16,7 @@ use, intrinsic :: iso_fortran_env, only: int64, int32
 use simple_defs,                   only: sp, dp, logfhandle, DTWOPI
 use simple_error,                  only: simple_exception
 use simple_string,                 only: string
+use simple_feature_volume,         only: feature_volume
 use simple_fileio,                 only: fopen, fclose, fileiochk
 use simple_syslib,                 only: file_exists
 use simple_timer,                  only: tic, toc, timer_int_kind
@@ -38,26 +39,27 @@ public :: CNN_NBLK, CNN_NREAD, CNN_KREAD, CNN_MREAD, CNN_NCHUNK, CNN_WEIGHTS_VER
 private
 #include "simple_local_flags.inc"
 
-integer,        parameter :: CNN_NBLK            = 3    !< convolution blocks
-integer,        parameter :: CNN_NREAD           = 8    !< the readout map's channels
-integer,        parameter :: CNN_KREAD           = 8    !< its ring bands (fewer when the last block has fewer rings)
-integer,        parameter :: CNN_MREAD           = 16   !< the templates' band limit: full-ring angular orders 0..CNN_MREAD
-integer,        parameter :: CNN_LT              = 2 * CNN_NREAD * CNN_KREAD !< a template's rows per order (part, channel, band)
-integer,        parameter :: CNN_NQ              = 1 + 2 * CNN_MREAD !< a class's score coefficients: Re P(0), Re P(1..), Im P(1..)
-integer,        parameter :: CNN_NCHUNK          = 96   !< a mini-batch's target chunk count: the samples per chunk follow the batch alone, never the team; a batch of 256 gives 86 chunks, enough for a 24-thread team of fast and slow cores to balance over dynamically scheduled rounds
-integer,        parameter :: CNN_SLICE           = 4096 !< the templates' Adam step's unit: a slice of the templates per task
-integer,        parameter :: CNN_LOOP_ROWS       = 64   !< without a team-safe BLAS: the rows of a transposed product per block (by 256 inner terms at most: 64 kB on the stack)
-integer,        parameter :: CNN_MATMUL_ROWS     = 16   !< without a team-safe BLAS: a transposed product of fewer rows takes matmul in any build (the loops' vectors are too short)
-integer,        parameter :: CNN_TILE            = 128  !< blocks 2 and 3 build their im2col matrix in tiles of this many columns, which stay in a core's cache (0.6 MB at most)
-integer,        parameter :: CNN_TCOLS           = 64   !< the templates' gradient's unit: one order's product over the batch for this many classes per task (eight tasks per order at 500 classes)
-integer(int64), parameter :: CNN_WEIGHTS_MAGIC   = 5417389302_int64
-integer(int64), parameter :: CNN_WEIGHTS_VERSION = 2_int64
-real(sp),       parameter :: SCALE_INIT_LOGIT    = 8.   !< the learned scale starts so that a class's own reprojection scores this logit on average
-real(sp),       parameter :: GATE_DELTA2         = 1.e-12 !< the modulus is sqrt(re^2 + im^2 + delta^2): the gate is smooth at zero
-real(sp),       parameter :: NORM_EPS            = 1.e-3  !< the first block's normaliser: the filter's energy under the CTF squared plus this share of its band mean
-real(sp),       parameter :: ADAM_BETA1          = 0.9
-real(sp),       parameter :: ADAM_BETA2          = 0.999
-real(sp),       parameter :: ADAM_EPS            = 1.e-8
+integer,        parameter :: CNN_NBLK                   = 3    !< convolution blocks
+integer,        parameter :: CNN_NREAD                  = 8    !< the readout map's channels
+integer,        parameter :: CNN_KREAD                  = 8    !< its ring bands (fewer when the last block has fewer rings)
+integer,        parameter :: CNN_MREAD                  = 16   !< the templates' band limit: full-ring angular orders 0..CNN_MREAD
+integer,        parameter :: CNN_LT                     = 2 * CNN_NREAD * CNN_KREAD !< a template's rows per order (part, channel, band)
+integer,        parameter :: CNN_NQ                     = 1 + 2 * CNN_MREAD !< a class's score coefficients: Re P(0), Re P(1..), Im P(1..)
+integer,        parameter :: CNN_NCHUNK                 = 96   !< a mini-batch's target chunk count: the samples per chunk follow the batch alone, never the team; a batch of 256 gives 86 chunks, enough for a 24-thread team of fast and slow cores to balance over dynamically scheduled rounds
+integer,        parameter :: CNN_SLICE                  = 4096 !< the templates' Adam step's unit: a slice of the templates per task
+integer,        parameter :: CNN_LOOP_ROWS              = 64   !< without a team-safe BLAS: the rows of a transposed product per block (by 256 inner terms at most: 64 kB on the stack)
+integer,        parameter :: CNN_MATMUL_ROWS            = 16   !< without a team-safe BLAS: a transposed product of fewer rows takes matmul in any build (the loops' vectors are too short)
+integer,        parameter :: CNN_TILE                   = 128  !< blocks 2 and 3 build their im2col matrix in tiles of this many columns, which stay in a core's cache (0.6 MB at most)
+integer,        parameter :: CNN_TCOLS                  = 64   !< the templates' gradient's unit: one order's product over the batch for this many classes per task (eight tasks per order at 500 classes)
+integer(int64), parameter :: CNN_WEIGHTS_MAGIC          = 5417389302_int64
+integer(int64), parameter :: CNN_WEIGHTS_VERSION        = 2_int64
+integer(int64), parameter :: CNN_RADIAL_WEIGHTS_VERSION = 4_int64
+real(sp),       parameter :: SCALE_INIT_LOGIT           = 8.   !< the learned scale starts so that a class's own reprojection scores this logit on average
+real(sp),       parameter :: GATE_DELTA2                = 1.e-12 !< the modulus is sqrt(re^2 + im^2 + delta^2): the gate is smooth at zero
+real(sp),       parameter :: NORM_EPS                   = 1.e-3  !< the first block's normaliser: the filter's energy under the CTF squared plus this share of its band mean
+real(sp),       parameter :: ADAM_BETA1                 = 0.9
+real(sp),       parameter :: ADAM_BETA2                 = 0.999
+real(sp),       parameter :: ADAM_EPS                   = 1.e-8
 ! Products use team-safe BLAS or a shape-dependent choice of loops and matmul, independent of thread count.
 #ifdef SIMPLE_BLAS_TEAM_SAFE
 logical, parameter :: L_BLAS_TEAM_SAFE = .true.
@@ -101,6 +103,7 @@ end type blk_buf
 !> one thread's workspace
 type :: cnn_work
     type(blk_buf)         :: blk(CNN_NBLK)
+    real(sp), allocatable :: line_input(:,:,:,:), line_map(:,:,:,:)
     real(sp), allocatable :: fmap(:,:,:,:)                           !< (CNN_NREAD, pftsz, kread, 2) the readout map on the half ring
     real(sp), allocatable :: fhat(:,:,:,:)                           !< (2, CNN_NREAD, kread, 0:CNN_MREAD) its full-ring angular spectrum (Re, Im)
     real(sp), allocatable :: dfmap(:,:,:,:), dfhat(:,:,:,:)          !< their gradients
@@ -155,20 +158,24 @@ end type cnn_grad
 
 type :: hhcnn
     private
-    integer                     :: pftsz     = 0, nrots = 0, nk = 0, nclasses = 0, width = 0, nfeat = 0, ntmpl = 0
-    integer                     :: adam_step = 0
-    logical                     :: l_refl    = .true.  !< a class also scores the reflected map (the pose student's mirror pairs); off for classes without mirrors
-    logical                     :: l_lse     = .false. !< a class's logit is the log-sum-exp over its rotations (and reflections) at the scale, the in-plane marginal; off, the scale times the maximum
-    integer(int64)              :: seed      = 0_int64
-    type(conv_layer)            :: conv(CNN_NBLK)
-    type(readout_layer)         :: rd
-    type(cnn_work), allocatable :: work(:)
-    type(cnn_grad), allocatable :: gchunk(:)
-    real(sp),       allocatable :: xsb(:,:,:,:)        !< (CNN_LT, 4, batch, 0:CNN_MREAD) the batch's spectrum columns, by sample
-    real(sp),       allocatable :: gqb(:,:,:,:)        !< (4, batch, nclasses, 0:CNN_MREAD) the batch's products' gradients, by sample
-    real(sp),       allocatable :: gtmpl(:)            !< (ntmpl) the templates' gradient summed over the batch
-    type(hhcnn_profile)         :: prof
-    logical                     :: exists = .false.
+    integer                           :: pftsz     = 0, nrots = 0, nk = 0, nclasses = 0, width = 0, nfeat = 0, ntmpl = 0
+    integer                           :: planes = 2, angular_taps = 3
+    character(len=8)                  :: arch      = 'hhcnn'
+    integer                           :: adam_step = 0
+    logical                           :: l_refl    = .true.  !< a class also scores the reflected map (the pose student's mirror pairs); off for classes without mirrors
+    logical                           :: l_lse     = .false. !< a class's logit is the log-sum-exp over its rotations (and reflections) at the scale, the in-plane marginal; off, the scale times the maximum
+    integer(int64)                    :: seed      = 0_int64
+    type(conv_layer)                  :: conv(CNN_NBLK)
+    type(feature_volume), allocatable :: sections
+    real(sp),             allocatable :: voxels(:,:,:), mvox(:,:,:), vvox(:,:,:)
+    type(readout_layer)               :: rd
+    type(cnn_work),       allocatable :: work(:)
+    type(cnn_grad),       allocatable :: gchunk(:)
+    real(sp),             allocatable :: xsb(:,:,:,:)        !< (CNN_LT, 4, batch, 0:CNN_MREAD) the batch's spectrum columns, by sample
+    real(sp),             allocatable :: gqb(:,:,:,:)        !< (4, batch, nclasses, 0:CNN_MREAD) the batch's products' gradients, by sample
+    real(sp),             allocatable :: gtmpl(:)            !< (ntmpl) the templates' gradient summed over the batch
+    type(hhcnn_profile)               :: prof
+    logical                           :: exists = .false.
   contains
     procedure                  :: new
     procedure                  :: get_nweights
@@ -180,6 +187,8 @@ type :: hhcnn
     procedure                  :: get_features
     procedure                  :: get_scores
     procedure                  :: get_class_rotation
+    procedure                  :: setup_sections
+    procedure, private         :: project_templates, volume_gradient, update_volume, init_radial_templates
     procedure                  :: init_templates
     procedure                  :: train_batch
     procedure                  :: eval_batch
@@ -200,6 +209,7 @@ type :: hhcnn
     procedure, private         :: alloc_grad
     procedure, private         :: ensure_chunks
     procedure, private         :: readout_forward
+    procedure, private         :: band_average, harmonics, harmonics_adjoint
     procedure, private         :: readout_spectrum
     procedure, private         :: readout_products
     procedure, private         :: readout_rotations
@@ -237,17 +247,18 @@ contains
 
     ! ===== CONSTRUCTION =====
 
-    !> the network of width channels in the first block (doubling per block) over pftsz angles and nk rings, with
-    !! nclasses outputs (one template each), its weights drawn from seed (recorded in the model); the templates start
-    !! at zero until init_templates sets them from the classes' reprojections; lse the log-sum-exp readout
-    subroutine new( self, pftsz, nk, nclasses, width, seed, reflect, lse )
-        class(hhcnn),   intent(inout) :: self
-        integer,        intent(in)    :: pftsz, nk, nclasses, width
-        integer(int64), intent(in)    :: seed
-        logical,        intent(in)    :: reflect, lse
+    !> Seeded encoder with width channels in the first block and one template per class.
+    !! arch selects HHCNN, independent radial templates or shared volume sections; lse selects log-sum-exp.
+    subroutine new( self, pftsz, nk, nclasses, width, seed, reflect, lse, arch )
+        class(hhcnn),               intent(inout) :: self
+        integer,                    intent(in)    :: pftsz, nk, nclasses, width
+        integer(int64),             intent(in)    :: seed
+        logical,                    intent(in)    :: reflect, lse
+        character(len=*), optional, intent(in)    :: arch
         integer(int64) :: state
-        integer        :: b, nkin, cin, kb, nper, r, m
-        real(sp)       :: scale
+        integer        :: b, nkin, cin, kb, nper, r, m, first
+        real(sp), allocatable :: initial_readout(:,:)
+        real(sp) :: scale
         call self%kill
         if( pftsz < 2 .or. nk < 1 .or. nclasses < 2 .or. width < 1 ) THROW_HARD('invalid network shape; hhcnn%new')
         self%pftsz    = pftsz
@@ -260,7 +271,18 @@ contains
         self%l_lse    = lse
         state         = modulo(seed, 2147483646_int64) + 1_int64
         nkin = nk
-        cin  = 1
+        self%arch = 'hhcnn'
+        if( present(arch) )then
+            select case(arch)
+                case('hhcnn','radial','volume')
+                    self%arch = arch
+                case default
+                    THROW_HARD('unknown pose student architecture: '//arch)
+            end select
+        endif
+        self%planes = merge(2, 3, self%arch == 'hhcnn')
+        self%angular_taps = merge(3,1,self%planes == 2)
+        cin = self%planes - 1
         do b = 1,CNN_NBLK
             self%conv(b)%cin   = cin
             self%conv(b)%cout  = width * 2**(b-1)
@@ -268,13 +290,13 @@ contains
             self%conv(b)%nkout = nkin / 2
             self%conv(b)%npos  = pftsz * nkin
             if( self%conv(b)%nkout < 1 ) THROW_HARD('too few rings for the ring pooling; hhcnn%new')
-            allocate(self%conv(b)%w(self%conv(b)%cout, 9*cin), self%conv(b)%b(self%conv(b)%cout))
-            allocate(self%conv(b)%mw(self%conv(b)%cout, 9*cin), self%conv(b)%vw(self%conv(b)%cout, 9*cin), &
+            allocate(self%conv(b)%w(self%conv(b)%cout, 3*self%angular_taps*cin), self%conv(b)%b(self%conv(b)%cout))
+            allocate(self%conv(b)%mw(self%conv(b)%cout, 3*self%angular_taps*cin), self%conv(b)%vw(self%conv(b)%cout, 3*self%angular_taps*cin), &
                 &self%conv(b)%mb(self%conv(b)%cout), self%conv(b)%vb(self%conv(b)%cout))
             ! He-type scale over the taps and input channels; the gate's bias starts at zero (a plain modulus)
-            scale = sqrt(2. / real(9*cin))
+            scale = sqrt(2. / real(size(self%conv(b)%w,2)))
             call fill_normal(state, self%conv(b)%w, scale)
-            if( b == CNN_NBLK ) call self%impose_symmetry
+            if( b == CNN_NBLK .and. self%planes == 2 ) call self%impose_symmetry
             self%conv(b)%b  = 0.
             self%conv(b)%mw = 0.
             self%conv(b)%vw = 0.
@@ -294,9 +316,12 @@ contains
             self%rd%kb1(kb) = kb * nper
         enddo
         self%rd%kb1(self%rd%kread) = self%conv(CNN_NBLK)%nkout
-        allocate(self%rd%wread(CNN_NREAD, self%rd%cout), self%rd%mwread(CNN_NREAD, self%rd%cout), &
-            &self%rd%vwread(CNN_NREAD, self%rd%cout))
-        call fill_normal(state, self%rd%wread, sqrt(1. / real(self%rd%cout)))
+        ! Draw by output channel so the learned channels keep the same seeded initialization.
+        first = merge(2, 1, self%planes == 3)
+        allocate(initial_readout(CNN_NREAD,self%rd%cout))
+        call fill_normal(state, initial_readout, sqrt(1. / real(self%rd%cout)))
+        allocate(self%rd%wread(first:CNN_NREAD,self%rd%cout), source=initial_readout(first:,:))
+        allocate(self%rd%mwread, self%rd%vwread, mold=self%rd%wread)
         self%rd%mwread = 0.
         self%rd%vwread = 0.
         self%ntmpl = 2 * CNN_NREAD * CNN_KREAD * (CNN_MREAD + 1) * nclasses
@@ -319,6 +344,142 @@ contains
         self%prof      = hhcnn_profile()
         self%exists    = .true.
     end subroutine new
+
+    subroutine setup_sections( self, kfrom, rotations )
+        class(hhcnn), intent(inout) :: self
+        integer,      intent(in)    :: kfrom
+        real(sp),     intent(in)    :: rotations(:,:,:,:)
+        integer  :: k,n
+        real(sp) :: radii(self%conv(CNN_NBLK)%nkout)
+        do k = 1,size(radii)
+            radii(k) = kfrom + (k-1)*2**CNN_NBLK + 0.5_sp*(2**CNN_NBLK-1)
+        enddo
+        if( allocated(self%sections) ) deallocate(self%sections)
+        if( allocated(self%voxels) ) deallocate(self%voxels)
+        if( allocated(self%mvox) ) deallocate(self%mvox,self%vvox)
+        allocate(self%sections)
+        call self%sections%new(self%pftsz,radii,rotations)
+        n = self%sections%voxel_count()
+        allocate(self%voxels(CNN_NREAD,n,2), source=0.)
+        if( self%arch == 'volume' ) allocate(self%mvox(CNN_NREAD,n,2), self%vvox(CNN_NREAD,n,2), source=0.)
+    end subroutine setup_sections
+
+    ! The harmonic templates are a derived cache. Inference needs one projection per
+    ! direction after loading the volume, independent of the number of particles.
+    subroutine project_templates( self )
+        class(hhcnn), intent(inout) :: self
+        real(sp), allocatable :: lines(:,:,:,:), fmap(:,:,:,:), fhat(:,:,:,:)
+        integer :: c,k,m,n
+        call self%prepare_work(1)
+        !$omp parallel default(shared) private(lines,fmap,fhat,c,k,m,n) proc_bind(close)
+        allocate(lines, mold=self%work(1)%line_map)
+        allocate(fmap, mold=self%work(1)%fmap)
+        allocate(fhat(2,CNN_NREAD,self%rd%kread,0:CNN_MREAD))
+        !$omp do schedule(static)
+        do c = 1,self%nclasses
+            call self%sections%project(c,self%voxels,lines)
+            call self%band_average(lines,fmap)
+            call self%harmonics(fmap,self%work(1)%cosm,self%work(1)%sinm,fhat)
+            do m = 0,CNN_MREAD
+                do k = 1,self%rd%kread
+                    do n = 1,CNN_NREAD
+                        self%rd%tmpl(tix(n,k,m,c,1):tix(n,k,m,c,2)) = fhat(:,n,k,m)
+                    enddo
+                enddo
+            enddo
+        enddo
+        !$omp end do
+        deallocate(lines,fmap,fhat)
+        !$omp end parallel
+    end subroutine project_templates
+
+    subroutine init_radial_templates( self, xrefs, g )
+        class(hhcnn), intent(inout) :: self
+        real(sp),     intent(in)    :: xrefs(:,:,:,:), g(:)
+        real(sp), allocatable :: coverage(:), lines(:,:,:,:,:)
+        real(dp) :: sself
+        integer  :: c,v,first,last,ithr,block_size
+        if( .not. allocated(self%sections) ) THROW_HARD('radial templates need the pose grid')
+        self%voxels = 0.
+        allocate(coverage(size(self%voxels,2)),source=0.)
+        block_size = min(CNN_TCOLS,self%nclasses)
+        allocate(lines(CNN_NREAD,self%pftsz,self%conv(CNN_NBLK)%nkout,2,block_size))
+        do first=1,self%nclasses,block_size
+            last = min(first+block_size-1,self%nclasses)
+            !$omp parallel do default(shared) private(c,ithr) schedule(static) proc_bind(close)
+            do c=first,last
+                ithr = 1
+                !$ ithr = omp_get_thread_num()+1
+                call self%forward_sample(self%work(ithr),xrefs(:,:,:,c),g,0.)
+                lines(:,:,:,:,c-first+1) = self%work(ithr)%line_map
+            enddo
+            !$omp end parallel do
+            call self%sections%backproject_batch(first,lines(:,:,:,:,1:last-first+1),self%voxels,coverage)
+        enddo
+        do v = 1,size(coverage)
+            if( coverage(v) > 0. ) self%voxels(:,v,:) = self%voxels(:,v,:)/coverage(v)
+        enddo
+        call self%project_templates
+        sself = 0.d0
+        do c = 1,self%nclasses
+            call self%forward_sample(self%work(1),xrefs(:,:,:,c),g,0.)
+            sself = sself + self%work(1)%smax(c)
+        enddo
+        if( sself > 0.d0 ) self%rd%scale = real(self%nclasses*SCALE_INIT_LOGIT/sself)
+        if( self%arch == 'radial' ) deallocate(self%sections,self%voxels)
+    end subroutine init_radial_templates
+
+    subroutine update_volume( self, scl, lr, bc1, bc2 )
+        class(hhcnn), intent(inout) :: self
+        real(dp),     intent(in)    :: scl, bc1, bc2
+        real(sp),     intent(in)    :: lr
+        real(sp), allocatable :: grad(:,:,:)
+        allocate(grad, mold=self%voxels)
+        call self%volume_gradient(grad)
+        call adam_elem_vec(self%voxels,self%mvox,self%vvox,real(scl*grad,sp),lr,bc1,bc2)
+        call self%project_templates
+    end subroutine update_volume
+
+    !> The adjoint of the entire template bank, including angular harmonics and band means.
+    subroutine volume_gradient( self, grad )
+        class(hhcnn), intent(inout) :: self
+        real(sp),     intent(out)   :: grad(:,:,:)
+        real(sp), allocatable :: lines(:,:,:,:,:)
+        integer :: c,k,m,n,r,lo,hi,first,last,block_size,ithr,nthr
+        grad = 0.
+        block_size = min(CNN_TCOLS,self%nclasses)
+        allocate(lines(CNN_NREAD,self%pftsz,self%conv(CNN_NBLK)%nkout,2,block_size))
+        nthr = 1
+        !$ nthr = min(block_size,omp_get_max_threads())
+        call self%prepare_work(nthr)
+        do first=1,self%nclasses,block_size
+            last = min(first+block_size-1,self%nclasses)
+            !$omp parallel do default(shared) private(c,k,m,n,r,lo,hi,ithr) num_threads(nthr) schedule(static) proc_bind(close)
+            do c=first,last
+                ithr = 1
+                !$ ithr = omp_get_thread_num()+1
+                associate(wk => self%work(ithr))
+                    do m = 0,CNN_MREAD
+                        do k = 1,self%rd%kread
+                            do n = 1,CNN_NREAD
+                                wk%dfhat(:,n,k,m) = self%gtmpl(tix(n,k,m,c,1):tix(n,k,m,c,2))
+                            enddo
+                        enddo
+                    enddo
+                    call self%harmonics_adjoint(wk)
+                    do k = 1,self%rd%kread
+                        lo = self%rd%kb0(k)
+                        hi = self%rd%kb1(k)
+                        do r = lo,hi
+                            lines(:,:,r,:,c-first+1) = wk%dfmap(:,:,k,:) / real(hi-lo+1)
+                        enddo
+                    enddo
+                end associate
+            enddo
+            !$omp end parallel do
+            call self%sections%backproject_batch(first,lines(:,:,:,:,1:last-first+1),grad)
+        enddo
+    end subroutine volume_gradient
 
     !> the templates' index: part (1 Re, 2 Im), channel n, band kb, order m (0..CNN_MREAD), class c
     pure integer function tix( n, kb, m, c, part )
@@ -359,7 +520,12 @@ contains
         do b = 1,CNN_NBLK
             get_nweights = get_nweights + size(self%conv(b)%w) + size(self%conv(b)%b)
         enddo
-        get_nweights = get_nweights + size(self%rd%wread) + 2 * CNN_NREAD * self%rd%kread * (CNN_MREAD + 1) * self%nclasses + 1
+        get_nweights = get_nweights + size(self%rd%wread) + 1
+        if( self%arch == 'volume' )then
+            if( allocated(self%voxels) ) get_nweights = get_nweights + size(self%voxels)
+        else
+            get_nweights = get_nweights + 2 * CNN_NREAD * self%rd%kread * (CNN_MREAD+1)*self%nclasses
+        endif
     end function get_nweights
 
     !> the shape; nfeat the readout map's size (the features get_features returns)
@@ -416,9 +582,9 @@ contains
             nkout = self%conv(b)%nkout
             npos  = self%conv(b)%npos
             if( b == 1 )then
-                allocate(wk%blk(b)%col(9*cin, 2*npos), wk%blk(b)%dcol(9*cin, 1), source=0.)
+                allocate(wk%blk(b)%col(3*self%angular_taps*cin, 2*npos), wk%blk(b)%dcol(3*self%angular_taps*cin, 1), source=0.)
             else
-                allocate(wk%blk(b)%col(9*cin, min(2*npos, CNN_TILE)), wk%blk(b)%dcol(9*cin, min(2*npos, CNN_TILE)), source=0.)
+                allocate(wk%blk(b)%col(3*self%angular_taps*cin, min(2*npos, CNN_TILE)), wk%blk(b)%dcol(3*self%angular_taps*cin, min(2*npos, CNN_TILE)), source=0.)
             endif
             allocate(wk%blk(b)%pre(cout, self%pftsz, nkin, 2), wk%blk(b)%gated(cout, self%pftsz, nkin, 2), source=0.)
             allocate(wk%blk(b)%pooled(cout, self%pftsz, nkout, 2), source=0.)
@@ -429,6 +595,10 @@ contains
                 allocate(wk%blk(b)%dnorm(cout, nkin), source=1.)
             endif
         enddo
+        if( self%planes == 3 )then
+            allocate(wk%line_input(2,self%pftsz,self%nk,2), source=0.)
+            allocate(wk%line_map(CNN_NREAD,self%pftsz,self%conv(CNN_NBLK)%nkout,2))
+        endif
         allocate(wk%fmap(CNN_NREAD, self%pftsz, self%rd%kread, 2), wk%dfmap(CNN_NREAD, self%pftsz, self%rd%kread, 2), source=0.)
         allocate(wk%fhat(2, CNN_NREAD, self%rd%kread, 0:CNN_MREAD), wk%dfhat(2, CNN_NREAD, self%rd%kread, 0:CNN_MREAD), source=0.)
         allocate(wk%smax(self%nclasses), wk%logits(self%nclasses), wk%prob(self%nclasses), wk%dlogits(self%nclasses), source=0.)
@@ -463,9 +633,10 @@ contains
         type(cnn_grad), intent(inout) :: gr
         integer :: b
         do b = 1,CNN_NBLK
-            allocate(gr%blk(b)%dw(self%conv(b)%cout, 9*self%conv(b)%cin), gr%blk(b)%db(self%conv(b)%cout), source=0.)
+            allocate(gr%blk(b)%dw(self%conv(b)%cout, size(self%conv(b)%w,2)), gr%blk(b)%db(self%conv(b)%cout), source=0.)
         enddo
-        allocate(gr%dwread(CNN_NREAD, self%rd%cout), source=0.)
+        allocate(gr%dwread, mold=self%rd%wread)
+        gr%dwread = 0.
         gr%dscale = 0.
         gr%loss   = 0.d0
         gr%nmode  = 0
@@ -608,15 +779,15 @@ contains
         real(sp), intent(in)  :: a(cin, nang, nring, *)
         logical,  intent(in)  :: l_conj
         real(sp), intent(out) :: col(9*cin, *)
-        call im2col_cols(cin, nang, nring, a, l_conj, 1, 2*nang*nring, col)
+        call im2col_cols(cin, 3, nang, nring, a, l_conj, 1, 2*nang*nring, col)
     end subroutine im2col
 
     !> im2col's columns q0..q1 into col(:, 1..q1-q0+1)
-    subroutine im2col_cols( cin, nang, nring, a, l_conj, q0, q1, colt )
-        integer,  intent(in)  :: cin, nang, nring, q0, q1
+    subroutine im2col_cols( cin, na, nang, nring, a, l_conj, q0, q1, colt )
+        integer,  intent(in)  :: cin, na, nang, nring, q0, q1
         real(sp), intent(in)  :: a(cin, nang, nring, *)
         logical,  intent(in)  :: l_conj
-        real(sp), intent(out) :: colt(9*cin, *)
+        real(sp), intent(out) :: colt(3*na*cin, *)
         integer  :: part, k, p, ik, ia, kk, pp, q, r0, qq
         real(sp) :: sgn
         do qq = q0,q1
@@ -625,11 +796,11 @@ contains
             do ik = -1,1
                 kk = k + ik
                 if( kk < 1 .or. kk > nring )then
-                    r0 = 3*cin*(ik+1)
-                    colt(r0+1:r0+3*cin, q) = 0.
+                    r0 = na*cin*(ik+1)
+                    colt(r0+1:r0+na*cin, q) = 0.
                     cycle
                 endif
-                do ia = -1,1
+                do ia = -(na/2),na/2
                     pp  = p + ia
                     sgn = 1.
                     if( pp == 0 )then
@@ -639,7 +810,7 @@ contains
                         pp = 1
                         if( l_conj .and. part == 2 ) sgn = -1.
                     endif
-                    r0 = cin*(ia+1) + 3*cin*(ik+1)
+                    r0 = cin*(ia+na/2) + na*cin*(ik+1)
                     colt(r0+1:r0+cin, q) = sgn * a(1:cin, pp, kk, part)
                 enddo
             enddo
@@ -664,13 +835,13 @@ contains
         logical,  intent(in)  :: l_conj
         real(sp), intent(out) :: da(cin, nang, nring, 2)
         da = 0.
-        call col2im_cols(cin, nang, nring, dcol, l_conj, 1, 2*nang*nring, da)
+        call col2im_cols(cin, 3, nang, nring, dcol, l_conj, 1, 2*nang*nring, da)
     end subroutine col2im
 
     !> col2im's columns q0..q1 from dcolt(:, 1..q1-q0+1), added onto da
-    subroutine col2im_cols( cin, nang, nring, dcolt, l_conj, q0, q1, da )
-        integer,  intent(in)    :: cin, nang, nring, q0, q1
-        real(sp), intent(in)    :: dcolt(9*cin, *)
+    subroutine col2im_cols( cin, na, nang, nring, dcolt, l_conj, q0, q1, da )
+        integer,  intent(in)    :: cin, na, nang, nring, q0, q1
+        real(sp), intent(in)    :: dcolt(3*na*cin, *)
         logical,  intent(in)    :: l_conj
         real(sp), intent(inout) :: da(cin, nang, nring, 2)
         integer  :: part, k, p, ik, ia, kk, pp, q, r0, qq
@@ -681,7 +852,7 @@ contains
             do ik = -1,1
                 kk = k + ik
                 if( kk < 1 .or. kk > nring ) cycle
-                do ia = -1,1
+                do ia = -(na/2),na/2
                     pp  = p + ia
                     sgn = 1.
                     if( pp == 0 )then
@@ -691,7 +862,7 @@ contains
                         pp = 1
                         if( l_conj .and. part == 2 ) sgn = -1.
                     endif
-                    r0 = cin*(ia+1) + 3*cin*(ik+1)
+                    r0 = cin*(ia+na/2) + na*cin*(ik+1)
                     da(1:cin, pp, kk, part) = da(1:cin, pp, kk, part) + sgn * dcolt(r0+1:r0+cin, q)
                 enddo
             enddo
@@ -811,7 +982,7 @@ contains
     subroutine forward_sample( self, wk, x, g, side )
         class(hhcnn),   intent(in)    :: self
         type(cnn_work), intent(inout) :: wk
-        real(sp),       intent(in)    :: x(self%pftsz, self%nk, 2), g(self%nk), side
+        real(sp),       intent(in)    :: x(self%pftsz, self%nk, self%planes), g(self%nk), side
         integer :: b, cin, cout, nkin, nkout, npos, c, k, p, q0, q1, pp0, kk0, pa0
         wk%g = g
         do b = 1,CNN_NBLK
@@ -821,12 +992,19 @@ contains
             nkout = self%conv(b)%nkout
             npos  = self%conv(b)%npos
             if( b == 1 )then
-                call im2col(1, self%pftsz, nkin, x, .true., wk%blk(1)%col)
+                if( self%planes == 3 )then
+                    wk%line_input(1,:,:,:) = x(:,:,1:2)
+                    wk%line_input(2,:,:,1) = x(:,:,3)
+                    call im2col_cols(cin, 1, self%pftsz, nkin, wk%line_input, .true., 1, 2*npos, wk%blk(1)%col)
+                    call gemm_nn(cout, 2*npos, 3*self%angular_taps*cin, self%conv(b)%w, cout, wk%blk(b)%col, 3*self%angular_taps*cin, wk%blk(b)%pre, cout, 0.)
+                else
+                    call im2col(1, self%pftsz, nkin, x, .true., wk%blk(1)%col)
+                endif
             endif
-            if( b == 1 )then
+            if( b == 1 .and. self%planes == 2 )then
                 ! the normalisation of the unit-norm filter: the raw response times the filter's norm, divided by its
                 ! energy under the weights and the CTF squared (one factor per channel and ring); the raw response kept
-                call gemm_nn(cout, 2*npos, 9*cin, self%conv(b)%w, cout, wk%blk(b)%col, 9*cin, wk%blk(1)%raw, cout, 0.0)
+                call gemm_nn(cout, 2*npos, 3*self%angular_taps*cin, self%conv(b)%w, cout, wk%blk(b)%col, 3*self%angular_taps*cin, wk%blk(1)%raw, cout, 0.0)
                 call norm_factors(cout, self%nk, self%conv(1)%w, wk%g, wk%blk(1)%dnorm)
                 do c = 1,cout
                     wk%wnorm(c) = sqrt(sum(self%conv(1)%w(c,:)**2))
@@ -838,12 +1016,12 @@ contains
                         wk%blk(1)%pre(:,p,k,2) = wk%blk(1)%raw(:,p,k,2) * wk%nscale(:,k)
                     enddo
                 enddo
-            else
+            else if( b > 1 )then
                 do q0 = 1,2*npos,CNN_TILE
                     q1 = min(2*npos, q0 + CNN_TILE - 1)
-                    call im2col_cols(cin, self%pftsz, nkin, wk%blk(b-1)%pooled, .true., q0, q1, wk%blk(b)%col)
+                    call im2col_cols(cin, self%angular_taps, self%pftsz, nkin, wk%blk(b-1)%pooled, .true., q0, q1, wk%blk(b)%col)
                     call col_of(q0, self%pftsz, nkin, pp0, kk0, pa0)
-                    call gemm_nn(cout, q1-q0+1, 9*cin, self%conv(b)%w, cout, wk%blk(b)%col, 9*cin, &
+                    call gemm_nn(cout, q1-q0+1, 3*self%angular_taps*cin, self%conv(b)%w, cout, wk%blk(b)%col, 3*self%angular_taps*cin, &
                         &wk%blk(b)%pre(1,pp0,kk0,pa0), cout, 0.0)
                 enddo
             endif
@@ -985,26 +1163,64 @@ contains
     subroutine readout_spectrum( self, wk )
         class(hhcnn),   intent(in)    :: self
         type(cnn_work), intent(inout) :: wk
-        integer  :: cout, kb, part, p, n, kk, c, m, nb
-        real(dp) :: acc, sr, si
+        integer  :: cout, kb, part, p, n, kk, c, nb, lo, hi
+        real(dp) :: acc
         cout = self%rd%cout
-        ! the readout map
-        do part = 1,2
-            do kb = 1,self%rd%kread
-                nb = self%rd%kb1(kb) - self%rd%kb0(kb) + 1
-                do p = 1,self%pftsz
-                    do n = 1,CNN_NREAD
-                        acc = 0.d0
-                        do kk = self%rd%kb0(kb),self%rd%kb1(kb)
-                            do c = 1,cout
-                                acc = acc + real(self%rd%wread(n,c) * wk%blk(CNN_NBLK)%pooled(c,p,kk,part),dp)
-                            enddo
-                        enddo
-                        wk%fmap(n,p,kb,part) = real(acc / real(nb,dp))
+        if( self%planes == 3 )then
+            do part = 1,2
+                do kk = 1,self%conv(CNN_NBLK)%nkout
+                    lo = (kk-1)*2**CNN_NBLK + 1
+                    hi = kk*2**CNN_NBLK
+                    do p = 1,self%pftsz
+                        wk%line_map(2:,p,kk,part) = matmul(self%rd%wread, wk%blk(CNN_NBLK)%pooled(:,p,kk,part))
+                        wk%line_map(1,p,kk,part) = dot_product(wk%line_input(1,p,lo:hi,part), &
+                            &wk%line_input(2,p,lo:hi,1)) / real(2**CNN_NBLK)
                     enddo
                 enddo
             enddo
+            call self%band_average(wk%line_map, wk%fmap)
+        else
+            ! the readout map
+            do part = 1,2
+                do kb = 1,self%rd%kread
+                    nb = self%rd%kb1(kb) - self%rd%kb0(kb) + 1
+                    do p = 1,self%pftsz
+                        do n = 1,CNN_NREAD
+                            acc = 0.d0
+                            do kk = self%rd%kb0(kb),self%rd%kb1(kb)
+                                do c = 1,cout
+                                    acc = acc + real(self%rd%wread(n,c) * wk%blk(CNN_NBLK)%pooled(c,p,kk,part),dp)
+                                enddo
+                            enddo
+                            wk%fmap(n,p,kb,part) = real(acc / real(nb,dp))
+                        enddo
+                    enddo
+                enddo
+            enddo
+        endif
+        call self%harmonics(wk%fmap,wk%cosm,wk%sinm,wk%fhat)
+    end subroutine readout_spectrum
+
+    subroutine band_average( self, lines, fmap )
+        class(hhcnn), intent(in)  :: self
+        real(sp),     intent(in)  :: lines(:,:,:,:)
+        real(sp),     intent(out) :: fmap(:,:,:,:)
+        integer :: kb, part, lo, hi
+        do part = 1,2
+            do kb = 1,self%rd%kread
+                lo = self%rd%kb0(kb)
+                hi = self%rd%kb1(kb)
+                fmap(:,:,kb,part) = sum(lines(:,:,lo:hi,part),dim=3) / real(hi-lo+1)
+            enddo
         enddo
+    end subroutine band_average
+
+    subroutine harmonics( self, fmap, cosm, sinm, fhat )
+        class(hhcnn), intent(in)  :: self
+        real(sp),     intent(in)  :: fmap(CNN_NREAD,self%pftsz,self%rd%kread,2), cosm(self%pftsz,0:CNN_MREAD), sinm(self%pftsz,0:CNN_MREAD)
+        real(sp),     intent(out) :: fhat(2,CNN_NREAD,self%rd%kread,0:CNN_MREAD)
+        integer  :: kb,n,m,p
+        real(dp) :: sr,si
         ! its spectrum over the full ring: F(m) = sum_p [z_p + (-1)^m conj z_p] e^{-i theta_{m,p}}
         do m = 0,CNN_MREAD
             do kb = 1,self%rd%kread
@@ -1013,21 +1229,21 @@ contains
                     si = 0.d0
                     if( mod(m,2) == 0 )then
                         do p = 1,self%pftsz
-                            sr = sr + real(wk%fmap(n,p,kb,1) * wk%cosm(p,m),dp)
-                            si = si - real(wk%fmap(n,p,kb,1) * wk%sinm(p,m),dp)
+                            sr = sr + real(fmap(n,p,kb,1) * cosm(p,m),dp)
+                            si = si - real(fmap(n,p,kb,1) * sinm(p,m),dp)
                         enddo
                     else
                         do p = 1,self%pftsz
-                            sr = sr + real(wk%fmap(n,p,kb,2) * wk%sinm(p,m),dp)
-                            si = si + real(wk%fmap(n,p,kb,2) * wk%cosm(p,m),dp)
+                            sr = sr + real(fmap(n,p,kb,2) * sinm(p,m),dp)
+                            si = si + real(fmap(n,p,kb,2) * cosm(p,m),dp)
                         enddo
                     endif
-                    wk%fhat(1,n,kb,m) = real(2.d0 * sr)
-                    wk%fhat(2,n,kb,m) = real(2.d0 * si)
+                    fhat(1,n,kb,m) = real(2.d0 * sr)
+                    fhat(2,n,kb,m) = real(2.d0 * si)
                 enddo
             enddo
         enddo
-    end subroutine readout_spectrum
+    end subroutine harmonics
 
     !> the readout's backward from the logits' gradient wk%dlogits for sample isample of the batch: the scale's and the
     !! map's gradients into gr, the last block's dpooled, the sample's spectrum columns and products' gradients kept
@@ -1099,25 +1315,7 @@ contains
             enddo
         enddo
         gr%dscale = gr%dscale + real(dsc)
-        ! the spectrum's backward onto the half-ring map
-        wk%dfmap = 0.
-        do m = 0,CNN_MREAD
-            do kb = 1,self%rd%kread
-                do n = 1,CNN_NREAD
-                    fr = 2. * wk%dfhat(1,n,kb,m)
-                    fi = 2. * wk%dfhat(2,n,kb,m)
-                    if( mod(m,2) == 0 )then
-                        do p = 1,self%pftsz
-                            wk%dfmap(n,p,kb,1) = wk%dfmap(n,p,kb,1) + fr * wk%cosm(p,m) - fi * wk%sinm(p,m)
-                        enddo
-                    else
-                        do p = 1,self%pftsz
-                            wk%dfmap(n,p,kb,2) = wk%dfmap(n,p,kb,2) + fr * wk%sinm(p,m) + fi * wk%cosm(p,m)
-                        enddo
-                    endif
-                enddo
-            enddo
-        enddo
+        call self%harmonics_adjoint(wk)
         ! the map's backward: the pointwise weights and the pooled maps
         wk%blk(CNN_NBLK)%dpooled = 0.
         do part = 1,2
@@ -1127,7 +1325,7 @@ contains
                     do kk = self%rd%kb0(kb),self%rd%kb1(kb)
                         do c = 1,cout
                             acc = 0.d0
-                            do n = 1,CNN_NREAD
+                            do n = lbound(self%rd%wread,1),CNN_NREAD
                                 acc = acc + real(self%rd%wread(n,c) * wk%dfmap(n,p,kb,part),dp)
                             enddo
                             wk%blk(CNN_NBLK)%dpooled(c,p,kk,part) = wk%blk(CNN_NBLK)%dpooled(c,p,kk,part) + real(acc / real(nb,dp))
@@ -1139,7 +1337,7 @@ contains
                             acc = acc + real(wk%blk(CNN_NBLK)%pooled(c,p,kk,part),dp)
                         enddo
                         acc = acc / real(nb,dp)
-                        do n = 1,CNN_NREAD
+                        do n = lbound(self%rd%wread,1),CNN_NREAD
                             gr%dwread(n,c) = gr%dwread(n,c) + real(acc * real(wk%dfmap(n,p,kb,part),dp))
                         enddo
                     enddo
@@ -1191,12 +1389,37 @@ contains
 
     end subroutine readout_backward
 
+    subroutine harmonics_adjoint( self, wk )
+        class(hhcnn),   intent(in)    :: self
+        type(cnn_work), intent(inout) :: wk
+        integer  :: m,kb,n,p
+        real(sp) :: fr,fi
+        wk%dfmap = 0.
+        do m = 0,CNN_MREAD
+            do kb = 1,self%rd%kread
+                do n = 1,CNN_NREAD
+                    fr = 2. * wk%dfhat(1,n,kb,m)
+                    fi = 2. * wk%dfhat(2,n,kb,m)
+                    if( mod(m,2) == 0 )then
+                        do p = 1,self%pftsz
+                            wk%dfmap(n,p,kb,1) = wk%dfmap(n,p,kb,1) + fr * wk%cosm(p,m) - fi * wk%sinm(p,m)
+                        enddo
+                    else
+                        do p = 1,self%pftsz
+                            wk%dfmap(n,p,kb,2) = wk%dfmap(n,p,kb,2) + fr * wk%sinm(p,m) + fi * wk%cosm(p,m)
+                        enddo
+                    endif
+                enddo
+            enddo
+        enddo
+    end subroutine harmonics_adjoint
+
     !> The templates from geometry: each class's template is the readout spectrum of that class's
     !! reprojection xrefs(:,:,:,class) under g through the network as it stands, and the scale is set so that a
     !! class's own reprojection scores SCALE_INIT_LOGIT on average; the classes on the team, summed in class order
     subroutine init_templates( self, xrefs, g )
         class(hhcnn), intent(inout) :: self
-        real(sp),     intent(in)    :: xrefs(self%pftsz, self%nk, 2, self%nclasses), g(self%nk)
+        real(sp),     intent(in)    :: xrefs(self%pftsz, self%nk, self%planes, self%nclasses), g(self%nk)
         real(sp), allocatable :: tmpl(:)
         real(dp), allocatable :: sselfs(:)
         integer  :: ic, m, kb, n, ithr, nthr
@@ -1206,6 +1429,10 @@ contains
         call self%prepare_work(nthr)
         self%rd%tmpl  = 0.
         self%rd%scale = 1.
+        if( self%planes == 3 )then
+            call self%init_radial_templates(xrefs,g)
+            return
+        endif
         ! the passes read the zero templates, so the new ones are written apart and copied after the region
         allocate(tmpl(self%ntmpl), source=0.)
         allocate(sselfs(self%nclasses))
@@ -1314,7 +1541,7 @@ contains
             npos  = self%conv(b)%npos
             call pool_backward(cout, self%pftsz, nkin, nkout, wk%blk(b)%dpooled, wk%blk(b)%dgated)
             call gate_backward(cout, self%pftsz, nkin, self%conv(b)%b, wk%blk(b)%pre, wk%blk(b)%dgated, wk%blk(b)%dpre, gr%blk(b)%db)
-            if( b == 1 )then
+            if( b == 1 .and. self%planes == 2 )then
                 ! through the normalisation: the response's gradient, the normaliser's and the filter norm's
                 ! dependence on the weights (y = raw |w| / d: dy/dd = -y/d, dy/d|w| = y/|w|)
                 ysum = 0.
@@ -1360,18 +1587,18 @@ contains
             endif
             ! the convolution's weights and, except for the first block, its input
             if( b == 1 )then
-                call gemm_nt_acc(cout, 9*cin, 2*npos, wk%blk(b)%dpre, cout, wk%blk(b)%col, 9*cin, gr%blk(b)%dw, cout)
+                call gemm_nt_acc(cout, 3*self%angular_taps*cin, 2*npos, wk%blk(b)%dpre, cout, wk%blk(b)%col, 3*self%angular_taps*cin, gr%blk(b)%dw, cout)
             else
                 wk%blk(b-1)%dpooled = 0.
                 do q0 = 1,2*npos,CNN_TILE
                     q1 = min(2*npos, q0 + CNN_TILE - 1)
                     call col_of(q0, self%pftsz, nkin, pp0, kk0, pa0)
-                    call im2col_cols(cin, self%pftsz, nkin, wk%blk(b-1)%pooled, .true., q0, q1, wk%blk(b)%col)
-                    call gemm_nt_acc(cout, 9*cin, q1-q0+1, wk%blk(b)%dpre(1,pp0,kk0,pa0), cout, wk%blk(b)%col, 9*cin, &
+                    call im2col_cols(cin, self%angular_taps, self%pftsz, nkin, wk%blk(b-1)%pooled, .true., q0, q1, wk%blk(b)%col)
+                    call gemm_nt_acc(cout, 3*self%angular_taps*cin, q1-q0+1, wk%blk(b)%dpre(1,pp0,kk0,pa0), cout, wk%blk(b)%col, 3*self%angular_taps*cin, &
                         &gr%blk(b)%dw, cout)
-                    call gemm_tn(9*cin, q1-q0+1, cout, self%conv(b)%w, cout, wk%blk(b)%dpre(1,pp0,kk0,pa0), cout, &
-                        &wk%blk(b)%dcol, 9*cin)
-                    call col2im_cols(cin, self%pftsz, nkin, wk%blk(b)%dcol, .true., q0, q1, wk%blk(b-1)%dpooled)
+                    call gemm_tn(3*self%angular_taps*cin, q1-q0+1, cout, self%conv(b)%w, cout, wk%blk(b)%dpre(1,pp0,kk0,pa0), cout, &
+                        &wk%blk(b)%dcol, 3*self%angular_taps*cin)
+                    call col2im_cols(cin, self%angular_taps, self%pftsz, nkin, wk%blk(b)%dcol, .true., q0, q1, wk%blk(b-1)%dpooled)
                 enddo
             endif
         enddo
@@ -1393,7 +1620,7 @@ contains
     subroutine grad_chunk( self, ic, ithr, i0, i1, x, g, side, t, tq, tqc )
         class(hhcnn),       intent(inout) :: self
         integer,            intent(in)    :: ic, ithr, i0, i1
-        real(sp),           intent(in)    :: x(self%pftsz, self%nk, 2, *), g(self%nk, *), side(*), t(self%nclasses, *)
+        real(sp),           intent(in)    :: x(self%pftsz, self%nk, self%planes, *), g(self%nk, *), side(*), t(self%nclasses, *)
         real(sp), optional, intent(in)    :: tq(:,:,:)
         integer,  optional, intent(in)    :: tqc(:,:)
         real(dp) :: loss
@@ -1417,7 +1644,7 @@ contains
     subroutine train_batch( self, n, x, g, side, t, lr, wd, loss_mean, frac_mode, tq, tqc )
         class(hhcnn),       intent(inout) :: self
         integer,            intent(in)    :: n
-        real(sp),           intent(in)    :: x(self%pftsz, self%nk, 2, n), g(self%nk, n), side(n), t(self%nclasses, n)
+        real(sp),           intent(in)    :: x(self%pftsz, self%nk, self%planes, n), g(self%nk, n), side(n), t(self%nclasses, n)
         real(sp),           intent(in)    :: lr, wd
         real(sp),           intent(out)   :: loss_mean, frac_mode
         real(sp), optional, intent(in)    :: tq(:,:,:)
@@ -1478,9 +1705,9 @@ contains
         bc2 = 1.d0 - real(ADAM_BETA2,dp)**self%adam_step
         ! the kernels: their columns summed in parallel, the symmetric offsets tied, the Adam step in parallel
         do b = 1,CNN_NBLK
-            allocate(acc(b)%dw(self%conv(b)%cout, 9*self%conv(b)%cin), acc(b)%db(self%conv(b)%cout), source=0.d0)
+            allocate(acc(b)%dw(self%conv(b)%cout, size(self%conv(b)%w,2)), acc(b)%db(self%conv(b)%cout), source=0.d0)
             !$omp parallel do default(shared) private(j,ic) schedule(static) proc_bind(close)
-            do j = 1,9*self%conv(b)%cin
+            do j = 1,size(self%conv(b)%w,2)
                 do ic = 1,nchunks
                     acc(b)%dw(:,j) = acc(b)%dw(:,j) + real(self%gchunk(ic)%blk(b)%dw(:,j),dp)
                 enddo
@@ -1490,10 +1717,10 @@ contains
                 acc(b)%db = acc(b)%db + real(self%gchunk(ic)%blk(b)%db,dp)
             enddo
         enddo
-        call self%tie_kernel_grads(acc)
+        if( self%planes == 2 ) call self%tie_kernel_grads(acc)
         do b = 1,CNN_NBLK
             !$omp parallel do default(shared) private(j) schedule(static) proc_bind(close)
-            do j = 1,9*self%conv(b)%cin
+            do j = 1,size(self%conv(b)%w,2)
                 call adam_elem(self%conv(b)%w(:,j), self%conv(b)%mw(:,j), self%conv(b)%vw(:,j), real(acc(b)%dw(:,j) * scl), &
                     &lr, wd, bc1, bc2)
             enddo
@@ -1503,17 +1730,21 @@ contains
         enddo
         ! the templates: their gradient over the batch (template_grads), then the Adam step per slice
         call self%template_grads(n)
-        nslice = (self%ntmpl + CNN_SLICE - 1) / CNN_SLICE
+        if( self%arch == 'volume' )then
+            call self%update_volume(scl, lr, bc1, bc2)
+        else
+            nslice = (self%ntmpl + CNN_SLICE - 1) / CNN_SLICE
         !$omp parallel do default(shared) private(is,i0,i1) schedule(dynamic) proc_bind(close)
-        do is = 1,nslice
-            i0 = (is-1) * CNN_SLICE + 1
-            i1 = min(self%ntmpl, is * CNN_SLICE)
-            call adam_elem_vec(self%rd%tmpl(i0:i1), self%rd%mtmpl(i0:i1), self%rd%vtmpl(i0:i1), &
-                &real(real(self%gtmpl(i0:i1),dp) * scl), lr, bc1, bc2)
-        enddo
+            do is = 1,nslice
+                i0 = (is-1) * CNN_SLICE + 1
+                i1 = min(self%ntmpl, is * CNN_SLICE)
+                call adam_elem_vec(self%rd%tmpl(i0:i1), self%rd%mtmpl(i0:i1), self%rd%vtmpl(i0:i1), &
+                    &real(real(self%gtmpl(i0:i1),dp) * scl), lr, bc1, bc2)
+            enddo
         !$omp end parallel do
+        endif
         ! the readout's map, the scale, the loss and the mode agreement
-        allocate(dwread(CNN_NREAD, self%rd%cout), source=0.d0)
+        allocate(dwread(size(self%rd%wread,1), self%rd%cout), source=0.d0)
         dscale = 0.d0
         loss   = 0.d0
         nmode  = 0
@@ -1584,7 +1815,7 @@ contains
     subroutine eval_batch( self, n, x, g, side, t, loss_mean, frac_mode )
         class(hhcnn), intent(inout) :: self
         integer,      intent(in)    :: n
-        real(sp),     intent(in)    :: x(self%pftsz, self%nk, 2, n), g(self%nk, n), side(n), t(self%nclasses, n)
+        real(sp),     intent(in)    :: x(self%pftsz, self%nk, self%planes, n), g(self%nk, n), side(n), t(self%nclasses, n)
         real(sp),     intent(out)   :: loss_mean, frac_mode
         real(dp)                :: loss
         integer                 :: nchunks, ic, ithr, i0, i1, i, nmode, csz
@@ -1636,7 +1867,7 @@ contains
     subroutine predict( self, ithr, x, g, side, prob )
         class(hhcnn), intent(inout) :: self
         integer,      intent(in)    :: ithr
-        real(sp),     intent(in)    :: x(self%pftsz, self%nk, 2), g(self%nk), side
+        real(sp),     intent(in)    :: x(self%pftsz, self%nk, self%planes), g(self%nk), side
         real(sp),     intent(out)   :: prob(self%nclasses)
         if( .not. allocated(self%work) ) THROW_HARD('no workspace: prepare_work first; hhcnn%predict')
         if( ithr < 1 .or. ithr > size(self%work) ) THROW_HARD('thread index outside the workspaces; hhcnn%predict')
@@ -1690,13 +1921,21 @@ contains
         if( .not. self%exists ) THROW_HARD('network not constructed; hhcnn%write_weights')
         call fopen(funit, fname, 'replace', 'write', iostat=io_stat, access='stream', form='unformatted')
         call fileiochk('hhcnn%write_weights; open '//fname%to_char(), io_stat)
-        write(funit) CNN_WEIGHTS_MAGIC, CNN_WEIGHTS_VERSION
+        if( self%planes == 3 )then
+            write(funit) CNN_WEIGHTS_MAGIC, CNN_RADIAL_WEIGHTS_VERSION, self%arch
+        else
+            write(funit) CNN_WEIGHTS_MAGIC, CNN_WEIGHTS_VERSION
+        endif
         write(funit) self%pftsz, self%nk, self%nclasses, self%width, CNN_NBLK, CNN_NREAD, CNN_KREAD, CNN_MREAD
         write(funit) self%seed
         do b = 1,CNN_NBLK
             write(funit) self%conv(b)%w, self%conv(b)%b
         enddo
-        write(funit) self%rd%wread, self%rd%tmpl, self%rd%scale
+        if( self%arch == 'volume' )then
+            write(funit) size(self%voxels,2), self%rd%wread, self%voxels, self%rd%scale
+        else
+            write(funit) self%rd%wread, self%rd%tmpl, self%rd%scale
+        endif
         call fclose(funit)
     end subroutine write_weights
 
@@ -1704,15 +1943,19 @@ contains
     subroutine read_weights( self, fname )
         class(hhcnn),  intent(inout) :: self
         class(string), intent(in)    :: fname
-        integer(int64) :: magic, version, seed
-        integer        :: funit, io_stat, b, pftsz, nk, nclasses, width, nblk, nread, kread, mread
-        logical        :: l_refl_here, l_lse_here
+        integer(int64)   :: magic, version, seed
+        integer          :: funit, io_stat, b, pftsz, nk, nclasses, width, nblk, nread, kread, mread, nvox
+        character(len=8) :: arch
+        logical          :: l_refl_here, l_lse_here
         if( .not. file_exists(fname) ) THROW_HARD('no weights file '//fname%to_char()//'; hhcnn%read_weights')
         call fopen(funit, fname, 'old', 'read', iostat=io_stat, access='stream', form='unformatted')
         call fileiochk('hhcnn%read_weights; open '//fname%to_char(), io_stat)
         read(funit) magic, version
         if( magic /= CNN_WEIGHTS_MAGIC )     THROW_HARD(fname%to_char()//' is no weights file; hhcnn%read_weights')
-        if( version /= CNN_WEIGHTS_VERSION ) THROW_HARD(fname%to_char()//' has another version (the readout changed); hhcnn%read_weights')
+        arch = 'hhcnn'
+        if( version /= CNN_WEIGHTS_VERSION .and. version /= CNN_RADIAL_WEIGHTS_VERSION ) THROW_HARD('unsupported weights version; retrain the student: '//fname%to_char())
+        if( version == CNN_RADIAL_WEIGHTS_VERSION ) read(funit) arch
+        if( arch /= self%arch ) THROW_HARD('weights and header name different student architectures')
         read(funit) pftsz, nk, nclasses, width, nblk, nread, kread, mread
         if( nblk /= CNN_NBLK ) THROW_HARD(fname%to_char()//' has another block count; hhcnn%read_weights')
         if( nread /= CNN_NREAD .or. kread /= CNN_KREAD .or. mread /= CNN_MREAD ) THROW_HARD(fname%to_char()//' has another readout shape; hhcnn%read_weights')
@@ -1720,11 +1963,22 @@ contains
         ! the reflection and the readout are the owner's construction, not the file's: the network keeps those it was built with
         l_refl_here = self%l_refl
         l_lse_here  = self%l_lse
-        call self%new(pftsz, nk, nclasses, width, seed, l_refl_here, l_lse_here)
+        if( arch == 'hhcnn' )then
+            call self%new(pftsz, nk, nclasses, width, seed, l_refl_here, l_lse_here, arch)
+        else if( any([pftsz,nk,nclasses,width] /= [self%pftsz,self%nk,self%nclasses,self%width]) .or. seed /= self%seed )then
+            THROW_HARD('incompatible radial weights geometry or seed')
+        endif
         do b = 1,CNN_NBLK
             read(funit) self%conv(b)%w, self%conv(b)%b
         enddo
-        read(funit) self%rd%wread, self%rd%tmpl, self%rd%scale
+        if( arch == 'volume' )then
+            read(funit) nvox
+            if( nvox /= size(self%voxels,2) ) THROW_HARD('incompatible feature volume size')
+            read(funit) self%rd%wread, self%voxels, self%rd%scale
+            call self%project_templates
+        else
+            read(funit) self%rd%wread, self%rd%tmpl, self%rd%scale
+        endif
         call fclose(funit)
     end subroutine read_weights
 
@@ -1734,6 +1988,7 @@ contains
         class(hhcnn), intent(in)    :: other
         integer :: b
         if( .not. (self%exists .and. other%exists) ) THROW_HARD('both networks must exist; hhcnn%copy_weights_from')
+        if( self%arch /= other%arch ) THROW_HARD('incompatible student architectures')
         if( self%l_lse .neqv. other%l_lse ) THROW_HARD('the networks read out differently; hhcnn%copy_weights_from')
         do b = 1,CNN_NBLK
             if( any(shape(self%conv(b)%w) /= shape(other%conv(b)%w)) ) THROW_HARD('shapes differ; hhcnn%copy_weights_from')
@@ -1745,6 +2000,7 @@ contains
         self%rd%wread = other%rd%wread
         self%rd%tmpl  = other%rd%tmpl
         self%rd%scale = other%rd%scale
+        if( allocated(other%voxels) ) self%voxels = other%voxels
     end subroutine copy_weights_from
 
     !> whether two networks hold the same weights bit for bit
@@ -1753,6 +2009,14 @@ contains
         integer :: b
         weights_identical = .false.
         if( .not. (self%exists .and. other%exists) ) return
+        if( self%arch /= other%arch ) return
+        if( allocated(self%voxels) .neqv. allocated(other%voxels) ) return
+        if( allocated(self%voxels) )then
+            if( any(shape(self%voxels) /= shape(other%voxels)) ) return
+            do b = 1,size(self%voxels,3)
+                if( .not. same_bits2(self%voxels(:,:,b), other%voxels(:,:,b)) ) return
+            enddo
+        endif
         do b = 1,CNN_NBLK
             if( any(shape(self%conv(b)%w) /= shape(other%conv(b)%w)) ) return
             if( .not. same_bits2(self%conv(b)%w, other%conv(b)%w) ) return
@@ -1778,6 +2042,9 @@ contains
     subroutine kill( self )
         class(hhcnn), intent(inout) :: self
         integer :: b, i
+        if( allocated(self%sections) ) deallocate(self%sections)
+        if( allocated(self%voxels) ) deallocate(self%voxels)
+        if( allocated(self%mvox) ) deallocate(self%mvox,self%vvox)
         do b = 1,CNN_NBLK
             if( allocated(self%conv(b)%w)  ) deallocate(self%conv(b)%w)
             if( allocated(self%conv(b)%b)  ) deallocate(self%conv(b)%b)
@@ -1842,6 +2109,7 @@ contains
             if( allocated(wk%blk(b)%dpooled) ) deallocate(wk%blk(b)%dpooled)
             if( allocated(wk%blk(b)%dcol)    ) deallocate(wk%blk(b)%dcol)
         enddo
+        if( allocated(wk%line_map) ) deallocate(wk%line_map, wk%line_input)
         if( allocated(wk%fmap)    ) deallocate(wk%fmap, wk%dfmap, wk%fhat, wk%dfhat)
         if( allocated(wk%smax)    ) deallocate(wk%smax, wk%logits, wk%prob, wk%dlogits, wk%rbest, wk%refl)
         if( allocated(wk%g)       ) deallocate(wk%g)

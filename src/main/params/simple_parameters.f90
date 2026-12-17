@@ -303,6 +303,9 @@ type :: parameters
     character(len=STDLEN)          :: subset_mode      = 'quality_coverage' !< select_micrographs objective(quality_coverage|particles)
     character(len=STDLEN)          :: subset_score     = 'corr'        !< particle subset score(corr|corr_cart|none); none is micrograph-only
     character(len=STDLEN)          :: pose_policy      = 'global'      !< state-refinement pose policy(local|global){global}
+    character(len=STDLEN)          :: student_arch     = 'hhcnn'       !< pose student architecture(hhcnn|radial|volume){hhcnn}
+    integer                        :: student_k        = 0             !< fixed number of mirror pairs to search, zero uses the calibrated cone{0}
+    integer                        :: student_width    = 0             !< fixed pose student channel width, zero selects by held-out recovery{0}
     character(len=STDLEN)          :: prob_neigh_mode  = 'state'       !< prob_neigh neighborhood mode(state|geom|shc|snhc){state}
     character(len=STDLEN)          :: qsys_name        = 'local'       !< name of queue system (local|coarray|slurm|pbs|lsf|sge)
     character(len=STDLEN)          :: qsys_partition2D = ''            !< partition name for streaming 2D analysis

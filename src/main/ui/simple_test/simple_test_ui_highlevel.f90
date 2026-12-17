@@ -219,6 +219,15 @@ contains
             &'identical to a search without student records, the reads against the truth reported',&
             &'simple_test_exec',& ! executable
             &.false., display_name='Pose Student Validation') ! requires sp_project
+        call pose_student%add_input(UI_SRCH, 'student_arch', 'multi', 'Pose student architecture', &
+            &'Architecture tested on the simulated split halves(hhcnn|radial|volume){hhcnn}', '', .false., 'hhcnn', &
+            &choices=ui_choices([character(len=6) :: 'hhcnn', 'radial', 'volume']))
+        call pose_student%add_input(UI_SRCH, 'student_width', 'num', 'Fixed channel width', &
+            &'First block width for a paired comparison (zero selects on the held-out rows)', '# channels', .false., 0.)
+        call pose_student%add_input(UI_SRCH, 'student_k', 'num', 'Fixed shortlist', &
+            &'Search this many mirror pairs and report truth inclusion and aligned map FSC (zero uses calibrated cones)', '# pairs', .false., 0.)
+        call pose_student%add_input(UI_FILE, 'infile', 'file', 'Frozen training rows', &
+            &'Pose student model header beside the saved simulation teacher rows', 'e.g. train/student.txt', .false., '')
         call add_ui_program('pose_student', pose_student, tsttab, UI_CATEGORY)
     end subroutine new_pose_student
 

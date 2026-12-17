@@ -43,7 +43,8 @@ type sym
     generic            :: apply                  => apply_ori, apply_euls
     procedure, private :: apply2all
     procedure          :: apply_sym_with_shift
-    procedure          :: find_closest_proj
+    procedure, private :: find_closest_proj_oris, find_closest_proj_normals
+    generic            :: find_closest_proj => find_closest_proj_oris, find_closest_proj_normals
     procedure, private :: nearest_proj_neighbors_thres
     procedure, private :: nearest_proj_neighbors_k
     generic            :: nearest_proj_neighbors => nearest_proj_neighbors_thres, nearest_proj_neighbors_k
@@ -650,7 +651,7 @@ contains
 
     !>  \brief  to find the closest matching projection direction
     !! KEEP THIS ROUTINE SERIAL
-    function find_closest_proj( self, os_asym_unit, o_in ) result( closest )
+    function find_closest_proj_oris( self, os_asym_unit, o_in ) result( closest )
         class(sym),  intent(inout) :: self
         class(oris), intent(in)    :: os_asym_unit
         class(ori),  intent(in)    :: o_in
@@ -676,7 +677,28 @@ contains
         endif
         call oasym%kill
         call osym%kill
-    end function find_closest_proj
+    end function find_closest_proj_oris
+
+    !> Nearest direction across the point group for a grid of precomputed unit normals (3,n).
+    pure integer function find_closest_proj_normals( self, normals, o_in ) result( closest )
+        class(sym), intent(in) :: self
+        real,       intent(in) :: normals(:,:)
+        class(ori), intent(in) :: o_in
+        real    :: normal(3), op(3,3), dots(size(normals,2)), best
+        integer :: g, pos
+        normal = o_in%get_normal()
+        best = -huge(best)
+        closest = 1
+        do g = 1,self%n
+            call self%get_sym_rmat(g,op)
+            dots = matmul(matmul(normal,op),normals)
+            pos = maxloc(dots,dim=1)
+            if( dots(pos) > best )then
+                best = dots(pos)
+                closest = pos
+            endif
+        enddo
+    end function find_closest_proj_normals
 
     !>  \brief  is for retrieving nearest neighbors in symmetric cases
     !! the policy here is based solely on angular distance and initialization of lnns is

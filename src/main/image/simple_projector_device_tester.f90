@@ -69,6 +69,7 @@ contains
         saved_global = nthr_glob
         call test_factory_without_gpu_build()
         call test_host_bank(saved_team)
+        call test_feature_sections(saved_team)
         call test_gpu_refusals()
         call test_gpu_bank('small',                    SMALL,  1, .false., MIB,            saved_team)
         call test_gpu_bank('small, mirrored',          SMALL,  1, .true.,  MIB,            saved_team)
@@ -376,6 +377,46 @@ contains
         end do
         deallocate(f)
     end subroutine test_host_bank
+
+    !> Pack the physical projector's Fourier lattice into a Hermitian feature channel.
+    !! Its sections must reproduce the host's bank on the same oblique views and radii.
+    subroutine test_feature_sections( nteam )
+        use simple_feature_volume, only: feature_volume
+        integer, intent(in) :: nteam
+        integer,            parameter   :: nang=16, nr=3, nc=8, klo=2, khi=klo+nr-1
+        type(bank_fixture), allocatable :: f
+        type(feature_volume) :: geometry
+        real(sp)             :: rotations(3,3,1,nc), section(1,nang,nr,2), err
+        real(sp), allocatable :: field(:,:,:)
+        complex(sp) :: host(nang,nr,nc)
+        integer     :: x,y,z,c,idx,b
+        allocate(f)
+        call make_fixture(f,[40,nang,klo,khi,nc],1,.false.,nteam)
+        call project_bank(f,1,1,host)
+        do c = 1,nc
+            rotations(:,:,1,c) = f%dirs%get_mat(c)
+        enddo
+        call geometry%new(nang,real([(x,x=klo,khi)],sp),rotations)
+        allocate(field(1,geometry%voxel_count(),2),source=0.)
+        b = OSMPL_PAD_FAC*khi + 1
+        do z = -b,b
+            do y = -b,b
+                do x = -b,b
+                    idx = geometry%voxel_index(x,y,z)
+                    if( idx <= 0 ) cycle
+                    field(1,idx,:) = [real(f%padded%cmat_exp(x,y,z)),aimag(f%padded%cmat_exp(x,y,z))]
+                enddo
+            enddo
+        enddo
+        err = 0.
+        do c = 1,nc
+            call geometry%project(c,field,section)
+            err = max(err,maxval(abs(host(:,:,c)-cmplx(section(1,:,:,1),section(1,:,:,2)))))
+        enddo
+        call assert_true(err < 2.e-5 * maxval(abs(host)), 'feature sections agree with the host polar projector on its Fourier lattice')
+        call kill_fixture(f)
+        call geometry%kill
+    end subroutine test_feature_sections
 
     !> What the device refuses, with its reason and nothing left on the GPU: a window other than the default at its
     !! construction; at a projection a volume a sample reaches beyond, one above the largest buffer, a bank too small

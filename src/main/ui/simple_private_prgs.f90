@@ -370,6 +370,9 @@ contains
         call push_req('lp')
         call push_req('mskdiam')
         ! optional keys
+        call push_opt('student_arch')
+        call push_opt('student_width')
+        call push_opt('infile')
         call push_opt('nspace')
         call push_opt('pgrp')
         call push_opt('nthr')
@@ -416,6 +419,7 @@ contains
         call push_req('infile')
         call push_req('mskdiam')
         ! optional keys
+        call push_opt('student_k')
         call push_opt('nthr')
         call push_opt('vol1')
         call push_opt('fname')

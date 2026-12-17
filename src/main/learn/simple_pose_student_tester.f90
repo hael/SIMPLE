@@ -16,6 +16,7 @@ contains
         write(*,'(A)') '**** running all pose_student tests ****'
         call test_pairs()
         call test_cone()
+        call test_radial_students()
         call test_file_roundtrip()
         call test_weights_contract()
         call test_threshold_roundtrip()
@@ -198,6 +199,79 @@ contains
         call assert_real(0., pred%radius, 0., 'at zero radius')
         call student%kill
     end subroutine test_cone
+
+    subroutine test_radial_students()
+        use simple_ori, only: ori
+        integer,             parameter   :: n=12, ns=24
+        character(len=6),    parameter   :: designs(2) = ['radial','volume']
+        class(pose_student), allocatable :: model, loaded
+        type(string)       :: cwd_saved, root, fname
+        type(ori)          :: equiv
+        real(sp)           :: euls(3)
+        type(student_pred) :: pred, adaptive
+        real(sp)           :: refs(PFTSZ,NK,3,ns), x(PFTSZ,NK,3,n), wk(NK,2), ctf2(NK,n), side(n), temp(n)
+        real(sp)           :: losses(ns,n), before(ns,2), trained(ns,2), after(ns), back(ns)
+        logical            :: held(n)
+        integer            :: i,j,k,p,arm,nfail
+        allocate(model,loaded)
+        nfail = tests_failed
+        call enter_fixture('radial_pose_student',cwd_saved,root)
+        fname = 'model.txt'
+        wk = 1.
+        ctf2 = 1.
+        side = 0.
+        temp = 2.
+        held = .false.
+        held(n-1:n) = .true.
+        do j=1,ns
+            do k=1,NK
+                do p=1,PFTSZ
+                    refs(p,k,:,j) = [cos(0.1*j+k*0.3*p),sin(0.2*j*p-k*0.7),1.]
+                enddo
+            enddo
+        enddo
+        do i=1,n
+            x(:,:,:,i) = refs(:,:,:,i)
+            do j=1,ns
+                losses(j,i) = abs(real(i-j))
+            enddo
+        enddo
+        do arm=1,2
+            call model%new(PFTSZ,KFROMTO,BOX,BOX,SMPD,MSKDIAM,'c2',ns,LP,wk,.true.,WIDTH,61_int64,designs(arm))
+            call model%symop%apply(model%grid_euler(5),2,euls)
+            call equiv%new_ori(.false.)
+            call equiv%set_euler(euls)
+            call assert_int(5,model%grid_closest(equiv),'the same reference pair is found outside the asymmetric unit')
+            call equiv%kill
+            call model%init_readout(refs)
+            call model%prepare_predict(1)
+            call model%predict_tensor(1,x(:,:,:,1),ctf2(:,1),0.,before(:,arm))
+            call model%train(n,x,ctf2,side,losses,temp,held,1.,0.25,2,2,1,-1)
+            call model%predict_tensor(1,x(:,:,:,1),ctf2(:,1),0.,after)
+            call assert_true(maxval(abs(after-before(:,arm))) > 1.e-6,'training changes the '//designs(arm)//' posterior')
+            trained(:,arm) = after
+            call model%write(fname)
+            call loaded%read(fname)
+            call loaded%prepare_predict(1)
+            call loaded%predict_tensor(1,x(:,:,:,1),ctf2(:,1),0.,back)
+            call assert_true(all(after == back),'the trained '//designs(arm)//' posterior survives a model round trip')
+            call loaded%cone_of(back,adaptive)
+            call loaded%cone_of(back,pred,3)
+            call assert_true(adaptive%conf == pred%conf .and. adaptive%radius == pred%radius, &
+                &'the fixed search budget preserves the calibrated route')
+            call assert_int(3,pred%ncone,'fixed search evaluates three folded pairs')
+            do j=1,3
+                k = maxloc(back,dim=1)
+                call assert_int(k,pred%cone(j),'fixed shortlist follows descending pair mass')
+                back(k) = -1.
+            enddo
+            call model%kill
+            call loaded%kill
+        enddo
+        call assert_true(any(trained(:,1) /= trained(:,2)), 'independent and shared templates learn different posteriors')
+        call assert_true(all(before(:,1) == before(:,2)), 'radial control and volume start with identical logits and templates')
+        call leave_fixture(cwd_saved,root,nfail)
+    end subroutine test_radial_students
 
     !> The model file: the header and the weights written and read back give the same geometry, grid, weights
     !! and, bit for bit, the same prediction

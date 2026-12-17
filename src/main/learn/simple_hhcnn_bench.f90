@@ -257,7 +257,7 @@ contains
                         if( bb == 1 )then
                             call im2col(1, pftsz, nkin, x(:,:,:,BENCH_NONE), .true., net%work(1)%blk(1)%col)
                         else
-                            call im2col_cols(cin, pftsz, nkin, net%work(1)%blk(bb-1)%pooled, .true., 1, &
+                            call im2col_cols(cin, 3, pftsz, nkin, net%work(1)%blk(bb-1)%pooled, .true., 1, &
                                 &size(net%work(1)%blk(bb)%col,2), net%work(1)%blk(bb)%col)
                         endif
                     case(2)
@@ -270,7 +270,7 @@ contains
                         call gate_backward(cout, pftsz, nkin, net%conv(bb)%b, net%work(1)%blk(bb)%pre, &
                             &net%work(1)%blk(bb)%dgated, net%work(1)%blk(bb)%dpre, net%gchunk(1)%blk(bb)%db)
                     case(6)
-                        if( bb > 1 ) call col2im_cols(cin, pftsz, nkin, net%work(1)%blk(bb)%dcol, .true., 1, &
+                        if( bb > 1 ) call col2im_cols(cin, 3, pftsz, nkin, net%work(1)%blk(bb)%dcol, .true., 1, &
                             &size(net%work(1)%blk(bb)%dcol,2), net%work(1)%blk(bb-1)%dpooled)
                 end select
             enddo

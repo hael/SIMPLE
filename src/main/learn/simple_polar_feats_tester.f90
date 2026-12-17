@@ -31,7 +31,38 @@ contains
         call test_ctf_ring_mean()
         call test_cache_contract()
         call test_net_half_ring()
+        call test_radial_input()
     end subroutine run_all_polar_feats_tests
+
+    subroutine test_radial_input()
+        integer, parameter :: nang=128, nk=8
+        type(polar_feats) :: feats
+        type(polar_feat)  :: feat
+        complex(sp)       :: pft(nang,nk)
+        real(sp)          :: wk(nk,2), ctf(nang,nk), shifted(nang,nk,3)
+        integer           :: p,k
+        wk(:,1) = 2.
+        wk(:,2) = 6.
+        call feats%new(nang,[1,nk],BOX,wk,.true.)
+        call assert_int(nang,feats%get_pftsz(),'radial inputs keep each native ray')
+        do k = 1,nk
+            do p = 1,nang
+                pft(p,k) = cmplx(sin(0.13*p*k),cos(0.23*p*k))
+                ctf(p,k) = abs(sin(0.01*p*k))
+            enddo
+        enddo
+        call feats%build_from_pft(pft,ctf,.false.,feat)
+        call assert_true(all(feat%x(:,:,1) == 2.*real(pft)) .and. all(feat%x(:,:,2) == 2.*aimag(pft)), &
+            &'radial complex input carries the common shell scale at every CTF')
+        call assert_true(all(feat%x(:,:,3) == ctf),'radial input preserves the azimuthal CTF')
+        call feats%shift_feat(feat%x,[1.3,-0.7],shifted)
+        call assert_true(all(shifted(:,:,3) == ctf),'centring leaves the observation CTF in place')
+        pft(2:,:) = 10.*pft(2:,:)
+        call feats%build_from_pft(pft,ctf,.true.,feat)
+        call assert_true(all(feat%x(1,:,1) == 2.*real(pft(1,:))), 'changing other rays and the half set preserves the common line')
+        call feat%kill
+        call feats%kill
+    end subroutine test_radial_input
 
     !> a calculator of NPTCLS random particles without a CTF (the CTF matrices are ones), the Euclidean weights of
     !! two unequal spectra memoised; the particles' rings and the weights are returned beside it
