@@ -1,6 +1,8 @@
 # GPU practices of RELION, CryoLike and cryojax, tested in SIMPLE's matching part
 
-Status, 2026-12-15: planned, review draft for one unattended run on the M5 Ultra (`relion_gpu`). Supersedes: none.
+Status, 2026-12-16: superseded by [`gpu_particle_flow.md`](gpu_particle_flow.md). The unattended run `relion_gpu` on the
+M5 Ultra ended on 2026-12-16 and kept nothing; its report is in the run's folder,
+`~/agent_runs/relion_gpu/repo/doc/implementation_notes/planned/relion_gpu_practices_report.md`. As planned on 2026-12-15:
 No pinned base (ruled 2026-12-08 and 2026-12-13; this departs from `doc/how2s/how2write_agent_plans.md`, "Pin the
 base"): written against SIMPLE `a1dcb9748` and mlx-fortran `f0c2ac2`; Phase 0 re-reads every premise on the two heads
 and records the commits it builds. Depends on: the dense tile pipeline
