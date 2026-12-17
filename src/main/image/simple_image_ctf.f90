@@ -1,8 +1,7 @@
 !@descr: for applying CTF to images
 submodule (simple_image) simple_image_ctf
 use simple_memoize_ft_maps
-use simple_math_ctf,   only: ft_map_ctf_kernel
-use simple_parameters, only: parameters
+use simple_math_ctf, only: ft_map_ctf_kernel
 implicit none
 #include "simple_local_flags.inc"
 

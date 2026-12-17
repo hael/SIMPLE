@@ -821,10 +821,10 @@ def main() -> int:
     commander_paths = sorted((root / "src/main/commanders").rglob("*.f90"))
     exec_paths = sorted((root / "src/main/exec").rglob("*.f90"))
     stream_paths = sorted((root / "src/main/stream").rglob("*.f90"))
-    helper_paths = [root / "src/defs/simple_default_clines.f90"]
+    helper_paths = [root / "src/main/params/simple_default_clines.f90"]
     parameter_paths = [root / "src/main/params/simple_parameters.f90", root / "src/main/params/simple_parameters_core.f90"]
     definition_paths = sorted((root / "src/defs").glob("*.f90"))
-    constants = extract_named_constants(parameter_paths + definition_paths + stream_paths)
+    constants = extract_named_constants(parameter_paths + definition_paths + helper_paths + stream_paths)
     baselines = extract_parameter_defaults(root, constants)
     bindings = extract_parameter_bindings(root)
     procedures = extract_procedures(exec_paths + commander_paths + stream_paths)

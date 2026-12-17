@@ -10,7 +10,7 @@ cc and Euclidean objectives with their shift gradients, the in-plane draws, the 
 the shift search of one pair (`pftc_shsrch_grad`). It scores pairs; it does not decide which
 references a particle sees, how particles are sampled or what goes into a probability table: that
 is `strategies/search`. Sigma2 is estimated in `sigma2/`; polar sections are cut by `image/`
-(`simple_image_polar`, `simple_projector*`).
+(`simple_image_polar`, `simple_projector*`), batched by `simple_projector_pft_batch.f90` here.
 
 ## Rules
 
@@ -64,7 +64,7 @@ Silent ones first: nothing reports these.
   and a draw without one stops. `shiftmap_draw`'s disk draw is keyed the same way (`RND_FAM_DISK`);
   production calls only `shiftmap_mode`, which draws nothing. `gen_euclid_dists(_bank)` return the row
   without the draw (bench, testers). The SHC samplers (`sample_bounded_dists`, `sample_power_dists` in
-  `strategies/search/probabilistic/simple_eul_prob_tab_utils.f90`, used by the classic `*_smpl` and
+  `simple_eul_prob_tab_utils.f90`, the probability tables' shared routines, used by the classic `*_smpl` and
   `neigh` routes) take distance arrays filled in the thread's buffers and draw from the thread's `ran3`
   stream.
 - `gen_sect_euclid_inframe` is the view cost of `polarft_cont_calc%eval`: the raw Euclidean loss of a section

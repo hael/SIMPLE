@@ -644,7 +644,7 @@ contains
     !! or final curve is rebuilt with particle weights and a cold spherical PCG solve.
     subroutine ensure_spherical_startup(params,cline,project,box,smpd,require_curve)
         use simple_magic_boxes,      only: cropped_mask_radius
-        use simple_commanders_rec,   only: commander_rec3D
+        use simple_rec3D_strategy,   only: run_rec3D
         use simple_sigma2_bootstrap, only: ensure_sigma2_for_iteration
         class(parameters), intent(in)    :: params
         class(cmdline),    intent(in)    :: cline
@@ -652,13 +652,12 @@ contains
         integer,           intent(in)    :: box
         real,              intent(in)    :: smpd
         logical, optional, intent(in)    :: require_curve
-        type(cmdline)         :: child
-        type(commander_rec3D) :: rec
-        integer               :: s
-        real                  :: radius
-        logical               :: rebuild,rebuilt_sigma,need_curve
-        type(string)          :: curve
-        character(len=8)      :: recorded, requested
+        type(cmdline)    :: child
+        integer          :: s
+        real             :: radius
+        logical          :: rebuild,rebuilt_sigma,need_curve
+        type(string)     :: curve
+        character(len=8) :: recorded, requested
         if( params%oritype /= 'ptcl3D' ) return
         need_curve = .not. cline%defined('lp') .or. params%continue == 'yes'
         if( present(require_curve) ) need_curve = need_curve .or. require_curve
@@ -709,7 +708,7 @@ contains
                 &params%box,params%smpd,'SPHERICAL STARTUP',rebuilt_sigma)
             if( rebuilt_sigma ) call project%read_segment('projinfo',params%projfile)
         endif
-        call rec%execute(child)
+        call run_rec3D(child)
         call project%read_segment('ptcl3D',params%projfile)
         do s = 1,params%nstates
             curve = refine3D_fsc_fname(s)
@@ -1638,7 +1637,7 @@ contains
 
     subroutine distr_initialize(self, params, build, cline)
         use simple_exec_helpers,            only: set_master_num_threads
-        use simple_commanders_rec,          only: commander_rec3D
+        use simple_rec3D_strategy,          only: run_rec3D
         use simple_matcher_smpl_and_lplims, only: adopt_run_seed
         use simple_eul_prob_tab_utils,      only: start_shift_state
         use simple_resource_records,        only: write_resources_survey
@@ -1646,13 +1645,12 @@ contains
         type(parameters),               intent(inout) :: params
         type(builder),                  intent(inout) :: build
         type(cmdline),                  intent(inout) :: cline
-        type(commander_rec3D) :: xrec3D
-        type(cmdline)         :: cline_tmp
-        type(string)          :: prev_refine_path, fname_vol, vol, fsc_file, chain_files(2), manifest
-        real                  :: smpd
-        integer               :: state, box
-        logical               :: fall_over, vol_defined
-        character(len=8)      :: recorded
+        type(cmdline)    :: cline_tmp
+        type(string)     :: prev_refine_path, fname_vol, vol, fsc_file, chain_files(2), manifest
+        real             :: smpd
+        integer          :: state, box
+        logical          :: fall_over, vol_defined
+        character(len=8) :: recorded
         ! deal with #threads for the master process
         call set_master_num_threads(self%nthr_master, string('REFINE3D'))
         ! Local options / flags
@@ -1799,7 +1797,7 @@ contains
                 if( params%l_trail_rec .and. params%cc_objfun == OBJFUN_CC ) call cline_tmp%set('trail_seed', 'yes')
                 call cline_tmp%delete('objfun')
                 call cline_tmp%set('objfun', 'cc')
-                call xrec3D%execute( cline_tmp )
+                call run_rec3D( cline_tmp )
                 do state = 1,params%nstates
                     ! rename volumes and update cline/params
                     call simple_rename(refine3D_state_vol_fname(state), refine3D_startvol_fname(state))

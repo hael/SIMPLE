@@ -14,12 +14,12 @@ Choose the folder that owns the operation. The [library owners table](../simple-
 | `filter/` | Filtering, smoothing, dose curves and Fourier shell correlation. |
 | `text/` | The string type, conversions and quoting. |
 | `structs/` | Hash tables, lists and trees. |
-| `parallel/` | Contiguous work partitions (`simple_map_reduce`) and the POSIX child-process lifecycle (`simple_forked_process`). |
-| `qsys/` | Queue backends, job submission and execution environments. These consume the partitions from `parallel/`. |
+| `parallel/` | Contiguous work partitions (`simple_map_reduce`) and the guard of dynamic OpenMP loop starts. |
+| `qsys/` | Queue backends, job submission and execution environments, which consume the partitions from `parallel/`; the POSIX child-process lifecycle (`simple_forked_process`), a part's allocation record and the process memory monitor (`simple_memory_monitor`). |
 | `comm/` | TCP sockets, HTTP and stream communication. |
 | `persistent_worker/` | The server that assigns tasks to workers. Its `message/` folder defines the task, heartbeat, status and termination messages. |
 | `gui/` | Assembling and communicating GUI updates. `metadata/` owns the data types, with stream-stage payloads under `metadata/stream/`. |
-| `runtime/` | Timers, process memory sampling and job progress. `simple_jiffys` supplies console progress, program completion and the shared `swap` generic. |
+| `runtime/` | Timers and job progress. `simple_jiffys` supplies console progress, program completion and the shared `swap` generic. |
 | `testing/` | The `simple_test_utils` assertions, suite reports, fixed seeds and fixture directories. Each module's `*_tester.f90` lives beside the module it exercises. |
 
 The fast gate exercises utilities through `unit_core`, `unit_numerics`, `unit_parallel` and

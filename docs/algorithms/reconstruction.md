@@ -233,7 +233,7 @@ is exact.
 - KB kernel: `src/main/interp/simple_kbinterpol.f90`; envelope in
   `src/main/interp/simple_gridding.f90`.
 - Observation batches (`read_rec_obs_batch`):
-  `src/main/strategies/search/simple_matcher_ptcl_io.f90`.
+  `src/main/builder/simple_matcher_ptcl_io.f90`.
 - Reconstruction service (weight source, dispatch):
   `src/main/strategies/parallelization/simple_rec3D_service.f90`; weighted
   membership in `rec3D_worker_exec`.

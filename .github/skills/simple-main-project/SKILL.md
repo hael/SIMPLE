@@ -10,7 +10,7 @@ description: Use when working in SIMPLE's src/main/project subsystem, including 
 their I/O, the part-document merge and the `out` registry; companions own one-maker state
 (`simple_eo_partition`, `simple_state_weight_set`, `simple_ptcl_layout`, `simple_project_superset`).
 When the file is written is the caller's decision: one owner per file, workers write part files
-(`doc/policies/layering_and_project_ownership_policy.md` section 5). Format: `src/fileio/simple_binoris.f90`.
+(`doc/policies/layering_and_project_ownership_policy.md` section 5). Format: `simple_binoris.f90`.
 
 ## Rules
 

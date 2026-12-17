@@ -36,7 +36,7 @@ stages of `solve3D`. Other programs keep their own rules until they move here on
   caller, `admit` per iteration, `allocation`, `fill_lanes` into the
   `qsys_lanes` table, `describe`, `consistent`) and `check_plan_keys`, the masters' refusal of `nthr`, `mlx` and
   `ncunits` under `nparts=0`.
-- `simple_allocation_record.f90`: a part's allocation as text (`to_text`), carried in its resident lane's JOB,
+- `src/utils/qsys/simple_allocation_record.f90`: a part's allocation as text (`to_text`), carried in its resident lane's JOB,
   read back (`read_text`, `read_part` in the part) and compared (`same`).
 - `simple_resource_records.f90`: the `RESOURCES` bench records (`BENCH/RESOURCES_BENCH.txt` for the survey, the
   master and the native final, `RESOURCES_BENCH_PART<n>.txt` for the parts) and `measured_kind`.

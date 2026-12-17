@@ -245,7 +245,7 @@ merged.
 - Commander: `src/main/commanders/simple/simple_commanders_refine3D.f90`.
 - Iteration strategy: `src/main/strategies/parallelization/simple_refine3D_strategy.f90`.
 - Reference preparation: `src/main/strategies/search/simple_matcher_refvol_utils.f90`;
-  polar gather in `src/main/image/simple_projector_pft_batch.f90`.
+  polar gather in `src/main/pftc/simple_projector_pft_batch.f90`.
 - Search strategies: `src/main/strategies/search/simple_strategy3D_*.f90`.
 - Volume assembly, FSC, regularization:
   `src/main/strategies/parallelization/simple_rec3D_exec.f90`,

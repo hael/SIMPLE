@@ -18,7 +18,7 @@ is tested image for image against a single read of each image
 ## The read session
 
 Every pass that reads particles reads them through one read session
-(`stack_read_session`, `src/fileio/simple_stack_read_session.f90`). A pass is a
+(`stack_read_session`, `src/main/image/simple_stack_read_session.f90`). A pass is a
 search (with, under the probabilistic modes, the table fill and the draw of
 each batch inside it), a reconstruction, power spectra, class sums or a FLEX
 batch loop. Each wraps the session in `ptcl_read_session`

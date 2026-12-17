@@ -78,8 +78,8 @@ Silent ones first: nothing reports these.
   gather `S`, one `volume/simple_rec_samples` set per thread). `fit/simple_flex_pca_coupled_op.f90`:
   `flex_coupled_op` extends `volume/simple_rec_lattice`, accumulates the pair kernels and right-hand sides
   whose transpose `S` is, and solves from zero with `opt/simple_pcg_solver` at `maxits_rec` (default 2).
-- Particle reads use `strategies/search/simple_matcher_ptcl_io.f90` and `simple_matcher_3Drec.f90`
-  (`prep_imgs4rec`), a known deviation (layering policy, section 8).
+- Particle reads use `builder/simple_matcher_ptcl_io.f90` and
+  `volume/simple_matcher_3Drec.f90` (`prep_imgs4rec`).
 
 ## Tests
 

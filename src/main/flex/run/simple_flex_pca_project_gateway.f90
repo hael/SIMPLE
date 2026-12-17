@@ -281,16 +281,15 @@ contains
     !! registered as the project's ordinary vol and FSC entries of every state; the vol and FSC
     !! entries of states it does not deliver, and an earlier release's vol_flex entries, are removed
     subroutine deliver_state_maps( params, build, nstates, nparts )
-        use simple_commanders_rec,  only: commander_rec3D
+        use simple_rec3D_strategy,  only: run_rec3D
         use simple_refine3D_fnames, only: refine3D_state_vol_fname, refine3D_fsc_fname
         use simple_syslib,          only: simple_abspath
         class(parameters), intent(in)    :: params
         class(builder),    intent(inout) :: build
         integer,           intent(in)    :: nstates, nparts
-        type(commander_rec3D) :: xrec3D
-        type(cmdline)         :: cline_rec
-        type(string)          :: vol_fname, fsc_fname
-        integer               :: state, nstates_out
+        type(cmdline) :: cline_rec
+        type(string)  :: vol_fname, fsc_fname
+        integer       :: state, nstates_out
         call cline_rec%set('prg',         'reconstruct3D')
         call cline_rec%set('projfile',    params%projfile%to_char())
         call cline_rec%set('mkdir',       'no')
@@ -313,7 +312,7 @@ contains
         write(logfhandle,'(A,I0,A)') '>>> FLEX_PCA DELIVERED STATE MAPS: reconstruct3D m_estimator=flex nstates=', nstates, &
             &' from the published state weight set'
         call flush(logfhandle)
-        call xrec3D%execute(cline_rec)
+        call run_rec3D(cline_rec)
         call cline_rec%kill
         ! the reconstruction updated the project file: register on top of what it holds
         call build%spproj%read_segment('out', params%projfile)

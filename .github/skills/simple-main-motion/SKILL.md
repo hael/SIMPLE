@@ -8,8 +8,9 @@ description: Use when working in SIMPLE's src/main/motion or src/main/preprocess
 `motion/` corrects one movie without references: `motion_correct_iter` (one movie, its products and
 micrograph row), `simple_motion_correct` (frames, gain, defects, scaling, global then patch
 alignment, sums), `motion_align_hybrid`, `motion_patched`, `motion_model` (the `.mmodel`),
-`motion_correct_utils` (gain, EER fractions, polynomial basis), the gain-flip analysis and
-`motion_align_nano` (SINGLE time series). `preprocess/` holds `ptcl_extractor` (particles from the
+`motion_correct_utils` (gain, EER fractions, polynomial basis), the gain-flip analysis,
+`eer_factory` (EER movies) and `motion_align_nano` (SINGLE time series). `preprocess/` holds
+`ptcl_extractor` (particles from the
 micrograph, or from the movie through the `.mmodel`) and `pspec_thumb_iter`. `motion/` also holds
 `simple_dose_series_manifest` (the dose-series half maps of `fractionate_model`, `dose_series.txt`;
 its tests run in `unit_reconstruction suite=dose_series_manifest`). Scheduling, gain

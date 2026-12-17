@@ -54,7 +54,8 @@ Silent ones first.
   the 2D shifts); predicting on raw picks was measured and rejected (`docs/algorithms/pose_student.md`).
 - `predict_poses`' distributed master bootstraps sigma2 in its own process (`nparts` off that command line): a
   bootstrap over the parts sums the spectra in another order, and the master no longer equals shared memory.
-- Do not import a concrete commander module into a strategy module beyond those the policy's section 8 lists.
+- Do not import a concrete commander module into a strategy module beyond those frozen in
+  `scripts/checks/import_tiers.py`, whose list only shrinks.
   A nested reconstruction calls the strategy routine `run_rec3D(cline)` (`simple_rec3D_strategy.f90`), whose
   thin wrapper is `commander_rec3D`.
 
@@ -69,7 +70,10 @@ Silent ones first.
   master's order. `simple_rec3D_exec.f90` (worker, master), `simple_cavgassemble_strategy.f90`,
   `simple_strategy_sigma2.f90`: the master steps and their `run_<x>`. The sample draws and the run seed are in
   `search/simple_matcher_smpl_and_lplims.f90`; `merge_prob_readouts` is in
-  `search/probabilistic/simple_eul_prob_tab_utils.f90`.
+  `pftc/simple_eul_prob_tab_utils.f90`.
+- `simple_sigma2_bootstrap.f90` (`ensure_sigma2_for_iteration`, the one rebuild entry of the sigma2 store),
+  `simple_exec_helpers.f90` (restarted, scripted and asynchronous execution, the master's thread count) and
+  `simple_projfile_utils.f90` (merging, repairing and relocating project files).
 - `simple_rec3D_*`: reconstruct3D (strategy, service, PCG, wave; PCG is the only 3D reconstruction). Preprocessing strategies share one pattern:
   mic-row part documents merged by `merge_algndocs`; extract-type steps assemble part projects.
 - `simple_strategy_*_student.f90` and `simple_strategy_student_common.f90`: the class and pose students' learn

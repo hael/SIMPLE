@@ -69,12 +69,12 @@ Silent ones first.
 
 ## Where to start
 
-- The matchers; `simple_matcher_ptcl_batch.f90` (batches, `prep_sigmas_objfun`), `simple_matcher_ptcl_io.f90`
+- The matchers; `simple_matcher_ptcl_batch.f90` (batches, `prep_sigmas_objfun`), `builder/simple_matcher_ptcl_io.f90`
   (read sessions, particle and record buffers), `simple_matcher_refvol_utils.f90` (3D references),
   `simple_matcher_pftc_prep.f90` (2D references), `simple_matcher_smpl_and_lplims.f90` (sampling, band),
   `simple_strategy3D_srch.f90`/`simple_strategy2D_srch.f90` (the per-particle base), `simple_strategy3D_cont.f90`
-  (Cartesian `refine=cont`), `simple_strategy2D_utils.f90` (class-average registration, clustering) and
-  `simple_pspecs.f90` (the class averages' power spectra it compares).
+  (Cartesian `refine=cont`), `class/simple_strategy2D_utils.f90` (class-average registration, clustering) and
+  `class/simple_pspecs.f90` (the class averages' power spectra it compares).
 
 ## Tests
 

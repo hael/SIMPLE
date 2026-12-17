@@ -6,6 +6,8 @@ description: Use when constructing the SIMPLE project and general, 2D or 3D tool
 # Builder
 
 `src/main/builder/simple_builder.f90` owns the project and the general, 2D and 3D toolboxes used by commanders and strategies.
+`simple_matcher_ptcl_io.f90` reads particles for the matchers, the class averager, FLEX and the reconstruction:
+read sessions, the pass buffer and the record buffer (`doc/policies/particle_read_path_policy.md`).
 
 - The `init_params_and_build_*` entry points call `params%new`. For an explicit build, the order is
   `build_spproj`, `build_general_tbox`, then `build_strategy2D_tbox` or `build_strategy3D_tbox`.

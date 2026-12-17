@@ -48,7 +48,7 @@ Silent ones first: nothing reports these.
   of lines.
 - New code imports `builder`, `parameters`, `cmdline`, `sp_project` directly, not
   `simple_commanders_api`; command-line defaults several commanders apply go in
-  `src/defs/simple_default_clines.f90`.
+  `src/main/params/simple_default_clines.f90`.
 - No module-scope tunables or file names in a commander: they go in `src/defs/simple_defs_<domain>.f90`,
   and no helper that duplicates a library routine (both rules in skill `simple-modern-fortran`).
 

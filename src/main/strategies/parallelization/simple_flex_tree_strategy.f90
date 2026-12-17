@@ -24,7 +24,7 @@ type, abstract :: flex_tree_strategy
     type(flex_tree),       allocatable :: tree
     type(flex_tree_node),  allocatable :: jparent
     type(string)                       :: workdir
-    class(commander_base), pointer     :: flex_runner => null(), refine_runner => null()
+    class(commander_base), pointer     :: flex_runner => null(), refine_runner => null(), rec_runner => null()
     logical,               allocatable :: entry_rows(:)
     integer                            :: nrows = 0, part_nthr = 0, node_np = 0, ncores = 0, maxthr = 0, memcap = 0, node_mem = 0
     integer                            :: minpop       = 3000    ! the tree's own default (the global one is cls_expansion's)
@@ -104,11 +104,12 @@ contains
         endif
     end function create_flex_tree_strategy
 
-    subroutine set_runners( self, flex_runner, refine_runner )
+    subroutine set_runners( self, flex_runner, refine_runner, rec_runner )
         class(flex_tree_strategy),     intent(inout) :: self
-        class(commander_base), target, intent(inout) :: flex_runner, refine_runner
+        class(commander_base), target, intent(inout) :: flex_runner, refine_runner, rec_runner
         self%flex_runner   => flex_runner
         self%refine_runner => refine_runner
+        self%rec_runner    => rec_runner
     end subroutine set_runners
 
     ! Initialize parameters once and read the project through its builder owner.
@@ -542,7 +543,6 @@ contains
         use simple_syslib,                    only: file_exists, simple_abspath
         use simple_defs,                      only: logfhandle
         use simple_refine3D_fnames,           only: refine3D_state_vol_fname
-        use simple_commanders_rec,            only: commander_rec3D
         use simple_flex_tree_project_gateway, only: prepare_tree_flex, collect_tree_fit, write_tree_mask, write_tree_groups, &
             &tree_node_rows, set_tree_sigma2
         class(flex_tree_strategy), intent(inout) :: self
@@ -557,11 +557,10 @@ contains
             'neigs', 'npreimages', 'n_probe_iters', 'nkern', 'state_axis', &
             'min_neff', 'min_state_frac', 'column_separation', &
             'maxits_rec', 'rtol', 'lp', 'box_crop', 'smpd_target', 'umap']
-        type(commander_rec3D) :: xrec3D
-        type(flex_tree_node)  :: parent
-        type(string)          :: directory, project, mean, mask, gdir, gproj, pmap
-        integer               :: ngroups, nmaps
-        logical               :: l_done, l_gdone
+        type(flex_tree_node) :: parent
+        type(string)         :: directory, project, mean, mask, gdir, gproj, pmap
+        integer              :: ngroups, nmaps
+        logical              :: l_done, l_gdone
         directory = self%stage_directory(inode, 'flex', l_done)
         project = directory%to_char()//'/flex.simple'
         ! a child's mean: its parent's recB map (stage B's starting map, all rows) of the state it holds
@@ -602,7 +601,7 @@ contains
                     call rec_cline%set('nstates', ngroups)
                     call rec_cline%set('ml_reg', 'no')
                     call rec_cline%set('postprocess', 'no')
-                    call self%execute_stage(xrec3D, rec_cline, gdir)
+                    call self%execute_stage(self%rec_runner, rec_cline, gdir)
                     call rec_cline%kill
                 endif
                 call write_tree_mask(gproj, params%mskdiam, mask, nmaps)
@@ -782,7 +781,6 @@ contains
     ! A reconstruct3D stage at box_crop (0 = the full box): the maps of the node's states, or of labels (one per project
     ! row) over the node's entry rows; the maps are registered as the stage project's state volumes and the node moves to it.
     subroutine rec_stage( self, params, inode, node, stage, box_crop, labels )
-        use simple_commanders_rec,            only: commander_rec3D
         use simple_flex_tree_project_gateway, only: prepare_tree_refine, write_tree_labels, register_tree_maps
         class(flex_tree_strategy), intent(inout) :: self
         type(parameters),          intent(in)    :: params
@@ -792,10 +790,9 @@ contains
         integer, optional,         intent(in)    :: labels(:)
         type(cmdline), allocatable :: rec_cline
         type(string),  allocatable :: volumes(:)
-        type(commander_rec3D) :: xrec3D
-        type(string)          :: directory, project
-        integer               :: nmaps
-        logical               :: l_sdone
+        type(string) :: directory, project
+        integer      :: nmaps
+        logical      :: l_sdone
         directory = self%stage_directory(inode, stage, l_sdone)
         project   = directory%to_char()//'/rec.simple'
         if( present(labels) )then
@@ -812,7 +809,7 @@ contains
             if( box_crop > 0 ) call rec_cline%set('box_crop', box_crop)
             call rec_cline%set('ml_reg', 'no')
             call rec_cline%set('postprocess', 'no')
-            call self%execute_stage(xrec3D, rec_cline, directory)
+            call self%execute_stage(self%rec_runner, rec_cline, directory)
             call rec_cline%kill
         endif
         call register_tree_maps(project, nmaps)
@@ -1127,7 +1124,6 @@ contains
         use simple_string_utils,              only: int2str, int2str_pad
         use simple_syslib,                    only: dir_exists, simple_rmdir, del_file
         use simple_refine3D_fnames,           only: refine3D_state_vol_fname, refine3D_rec_raw_accum_fname
-        use simple_commanders_rec,            only: commander_rec3D
         use simple_flex_tree_project_gateway, only: tree_node_source_rows, tree_row_halves, write_tree_labels, register_tree_maps, &
             &write_tree_leaves, set_tree_sigma2
         class(flex_tree_strategy), intent(inout) :: self
@@ -1137,11 +1133,10 @@ contains
         integer,              allocatable :: ids(:), labels(:), counts(:), eo(:), keep(:), newidx(:), blabels(:)
         logical,              allocatable :: rows(:)
         type(cmdline),        allocatable :: rec_cline
-        type(commander_rec3D) :: xrec3D
-        type(flex_tree_node)  :: node, src
-        type(string)          :: directory, project
-        integer               :: i, l, nleaf, nover, nhalf, b, lo, hi, nb
-        logical               :: l_sdone
+        type(flex_tree_node) :: node, src
+        type(string)         :: directory, project
+        integer              :: i, l, nleaf, nover, nhalf, b, lo, hi, nb
+        logical              :: l_sdone
         call set_tree_sigma2(string(''))
         allocate(leaves(0), ids(0))
         do i = 1, self%tree%get_nnodes()
@@ -1196,7 +1191,7 @@ contains
                 call rec_cline%delete('nparts')
                 call rec_cline%set('nstates', nb)
                 call rec_cline%set('ml_reg', 'no')
-                call self%run_stage(params, xrec3D, rec_cline, directory, 'simple_exec', wide_mem(params, self%nrows), &
+                call self%run_stage(params, self%rec_runner, rec_cline, directory, 'simple_exec', wide_mem(params, self%nrows), &
                     &l_job=self%l_controller)
                 call rec_cline%kill
                 deallocate(rec_cline)

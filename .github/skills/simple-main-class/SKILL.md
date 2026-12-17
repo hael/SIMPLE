@@ -10,7 +10,9 @@ restoration state in `_restore`), its sums on disk (`simple_cavg_sums.f90`: the 
 `cavg_state.bin`, a worker's contribution `cavg_contrib_fname(part)`), class FRCs (`simple_class_frcs.f90`),
 class averages matched to state volumes (`simple_cavgs_state_match.f90`, for `assign_cavgs_states`) and the
 size-based compatibility of the particle sieve and the stream's initial analysis
-(`simple_class_compatibility.f90`). It does not decide whether an iteration blends, which particles are
+(`simple_class_compatibility.f90`), class-average registration and clustering (`simple_strategy2D_utils.f90`) and
+the averages' power spectra (`simple_pspecs.f90`).
+It does not decide whether an iteration blends, which particles are
 summed or who assembles: `refine2D_blends_carryover`, `carryover_needs_full_update`, the 2D matcher
 (`strategies/`); assembly is `cavgassemble_exec` (distributed) or `restore_cavgs_inmem` (shared memory).
 
@@ -50,8 +52,7 @@ Silent ones first.
   `cavger_transf_oridat`, `cavger_update_sums` -> `cavger_dealloc_online` -> contribution or carry-over commit
   -> `cavger_restore_cavgs(frcs)` -> `cavger_gen2Dclassdoc` -> write -> `cavger_kill`. Offline (`make_cavgs`):
   `cavger_new`, `cavger_read_euclid_sigma2`, `cavger_assemble_sums`, restore.
-- The averager reads particles through `ptcl_read_session` (`strategies/search/simple_matcher_ptcl_io.f90`),
-  a domain-to-strategy import listed in the layering policy's section 8.
+- The averager reads particles through `ptcl_read_session` (`builder/simple_matcher_ptcl_io.f90`).
 
 ## Tests
 

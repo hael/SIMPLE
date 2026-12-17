@@ -56,7 +56,7 @@ Silent ones first: nothing reports these.
 - KB constants: every user above, `KB_BETA_KB15_A2`, the polynomial coefficients, the kbinterpol
   tester's closed-form values and `doc/policies/KB_Interpolation_Policy.md`.
 - Gather signatures: `volume/simple_rec_lattice.f90`, `volume/simple_reconstructor.f90`,
-  `cftc/simple_cartft_calc.f90`, `strategies/search/simple_matcher_ptcl_io.f90`
+  `cftc/simple_cartft_calc.f90`, `builder/simple_matcher_ptcl_io.f90`
   (`extract_native_fourier_plane`).
 
 ## Tests

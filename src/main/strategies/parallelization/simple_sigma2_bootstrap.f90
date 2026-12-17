@@ -2,8 +2,8 @@
 ! Refinement replaces the image-power seed with measured residuals.
 module simple_sigma2_bootstrap
 use simple_commanders_api
-use simple_commanders_euclid, only: commander_calc_pspec
-use simple_sigma2_files,      only: canonical_sigma2_consumable
+use simple_calc_pspec_strategy, only: run_calc_pspec
+use simple_sigma2_files,        only: canonical_sigma2_consumable
 implicit none
 
 public :: sigma2_estimate_available, ensure_sigma2_for_iteration
@@ -65,14 +65,13 @@ contains
         real,             intent(in)  :: smpd
         character(len=*), intent(in)  :: label
         logical,          intent(out) :: l_bootstrapped
-        type(commander_calc_pspec) :: xcalc_pspec
-        type(cmdline)              :: cline_pspec
+        type(cmdline) :: cline_pspec
         l_bootstrapped = .false.
         if( sigma2_estimate_available(projfile, oritype, box, smpd) ) return
         call prepare_pspec_cline(template_cline, projfile, oritype, iter, cline_pspec)
         write(logfhandle,'(A,I0)') '>>> '//trim(label)// &
             &': no compatible canonical sigma2 state; seeding from particle power spectra at iteration ', max(1, iter)
-        call xcalc_pspec%execute(cline_pspec)
+        call run_calc_pspec(cline_pspec)
         call cline_pspec%kill
         l_bootstrapped = .true.
     end subroutine ensure_sigma2_for_iteration

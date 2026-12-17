@@ -61,7 +61,7 @@ domain module imports a strategy.
 
 | File | Contents |
 | --- | --- |
-| `src/utils/math/simple_math_ctf.f90` | `electron_wavelength(kv)`, `electron_interaction_constant(kv)` and `electron_scale_link(total_dose, kv, smpd, box)`, the one home of each (the CTF's wavelength; the scale link of section 5) |
+| `src/main/ctf/simple_math_ctf.f90` | `electron_wavelength(kv)`, `electron_interaction_constant(kv)` and `electron_scale_link(total_dose, kv, smpd, box)`, the one home of each (the CTF's wavelength; the scale link of section 5) |
 | `src/utils/math/simple_rnd.f90` | `poisson_rnd`, the detector's Poisson sampler |
 | `src/main/ctf/simple_ctf.f90` | public `eval_phase`, the CTF's aberration phase including the phase shift (a required argument), used for the lens transfer |
 | `src/main/volume/simple_rec_lattice.f90` | the padded lattice shared with the PCG backend: `gather_plane` and `scatter_plane` with the curvature (`ewald_curv`, `plane_loc`, `rim_free`, `win_wraps`), `fold_lattice_accum` (with the Hermitian option for the two-cap planes of the curved models), and `gather_cube` and `scatter_cube`, a particle's rotated spectrum cube for multislice; the scatters' serial rim passes visit only each row's outer segments |
@@ -70,7 +70,7 @@ domain module imports a strategy.
 | `src/main/volume/simple_wave_multislice.f90` | `wave_multislice`: one thread's multislice of a particle from its rotated cube's spectrum, with its linearisation and the adjoint sweep |
 | `src/main/volume/simple_wave_projector.f90` | `wave_projector extends rec_lattice`: the operator over a particle set (the volume's padded transform, the particles' geometry and optics, one `wave_imaging` and one `wave_multislice` per thread); loss and gradient, curvature along a direction, line losses, linearised planes, predictions, exit waves, the terms of the fitted gain; a lens B-factor per particle; `plane_to_image`, a predicted plane as the relative intensity of the native box; per-thread work buffers |
 | `src/main/opt/simple_nlcg_solver.f90` | `nlcg_objective` (abstract) and `nlcg_solve`: preconditioned Polak-Ribiere nonlinear conjugate gradients with a Gauss-Newton step refined by a parabola, generic for later CTF and pose refinement |
-| `src/main/strategies/search/simple_matcher_ptcl_io.f90` | the observation-batch frame of reconstruction (`rec_state_half`, `rec_obs_oris`, `read_rec_obs_batch`), one copy shared by the PCG worker and the wave objective |
+| `src/main/builder/simple_matcher_ptcl_io.f90` | the observation-batch frame of reconstruction (`rec_state_half`, `rec_obs_oris`, `read_rec_obs_batch`), one copy shared by the PCG worker and the wave objective |
 | `src/main/strategies/parallelization/simple_rec3D_wave_strategy.f90` | `exec_rec3D_wave(params, build)`, the program body, and `rec3D_wave_objective extends nlcg_objective`, whose passes run on the caller's `params` and `build` |
 | `src/main/commanders/simple/simple_commanders_rec.f90` | `commander_rec3D_wave`: defaults and refusals on `cline`, one `params` and builder, the strategy call |
 | `src/main/image_processing/simple_simulator.f90` | `simimg_wave`, the detector and the particle units of `simulate_particles`' wave mode (section 11) |

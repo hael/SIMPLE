@@ -12,6 +12,7 @@ use simple_sigma2_pspec_sums, only: pspec_part_sums_fname, write_pspec_part_sums
 implicit none
 
 public :: calc_pspec_strategy, calc_pspec_inmem_strategy, calc_pspec_partitioned_strategy, create_calc_pspec_strategy
+public :: run_calc_pspec
 private
 #include "simple_local_flags.inc"
 
@@ -110,6 +111,24 @@ contains
             if( L_VERBOSE_GLOB ) write(logfhandle,'(A)') '>>> SHARED-MEMORY/WORKER EXECUTION'
         endif
     end function create_calc_pspec_strategy
+
+    !> calc_pspec on its own parameters and builder, built from cline by the strategy it selects
+    subroutine run_calc_pspec( cline )
+        class(cmdline), intent(inout) :: cline
+        class(calc_pspec_strategy), allocatable :: strategy
+        type(parameters) :: params
+        type(builder)    :: build
+        call cline%set('stream','no')
+        if( .not. cline%defined('mkdir')   ) call cline%set('mkdir',  'yes')
+        if( .not. cline%defined('oritype') ) call cline%set('oritype','ptcl3D')
+        strategy = create_calc_pspec_strategy(cline)
+        call strategy%initialize(params, build, cline)
+        call strategy%execute(params, build, cline)
+        call strategy%finalize_run(params, build, cline)
+        call strategy%cleanup(params, build, cline)
+        call simple_end(strategy%end_msg, print_simple=strategy%end_print_simple)
+        if( allocated(strategy) ) deallocate(strategy)
+    end subroutine run_calc_pspec
 
     ! =====================================================================
     ! SHARED-MEMORY / DISTRIBUTED WORKER IMPLEMENTATION

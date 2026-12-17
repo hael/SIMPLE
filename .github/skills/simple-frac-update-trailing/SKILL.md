@@ -36,7 +36,7 @@ Then inspect the current code in this order:
 3. `src/main/ori/simple_oris_sampling.f90`
 4. `src/main/ori/simple_oris_getters.f90`
 5. `src/main/strategies/search/simple_strategy3D_matcher.f90` and
-   `simple_matcher_3Drec.f90`
+   `src/main/volume/simple_matcher_3Drec.f90`
 6. `src/main/strategies/parallelization/simple_refine3D_strategy.f90`
 7. `src/main/strategies/parallelization/simple_rec3D_exec.f90`
    (`rec3D_master_exec`: the trailing blend

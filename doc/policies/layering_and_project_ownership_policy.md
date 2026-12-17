@@ -33,8 +33,8 @@ rules they share.
    command line, and for a change that should not move results run the
    identity check (`simple_test_exec test=identity`,
    `test_environment_policy.md`).
-6. **Run `scripts/layering_audit.py`** once it exists (section 9) and do not
-   raise any count.
+6. **Run `scripts/simple_check.py import_tiers`** (section 2.1; the fast gate runs it). An
+   import it reports means the step, or the module, sits in the wrong tier.
 
 ## 2. Layers
 
@@ -54,11 +54,10 @@ The flow is `ui -> exec -> commander -> strategy/domain object`.
   `sigma2`, ...) own what the data means and know nothing of commanders or
   strategies.
 
-Imports point downward. A strategy or domain module does not import a concrete
-commander module (`simple_commanders_<topic>`) **(proposed)**; the controllers
-(`src/main/solve`, the multi-state controller, the final reconstruction, the
-external-reference pose initialization, `particle_sieving_2`'s `simple_ptcl_sieve2`
-in `src/main/sieve`) may, to run whole programs (section 4).
+Imports point downward (section 2.1). A workflow or a module below it does not import a
+concrete commander module (`simple_commanders_<topic>`). A controller that
+runs a whole program as a stage (section 4) calls the program's `run_<x>(cline)`, or takes
+the command as a `commander_base` dummy; the imports that do not yet are frozen in the check.
 The strategy modules of the three master steps (volume assembly, class-average
 assembly, the sigma2 commit) never import the commander that wraps them: a body
 that needs an in-process commander takes it as a `commander_base` dummy
@@ -73,6 +72,35 @@ workers were retired on 2026-11-05.
 `builder`, `parameters`, `cmdline`, `sp_project` and the queue helpers. New
 strategy code imports those directly (`compile_time_policy.md` forbids
 widening the umbrella).
+
+### 2.1 Import tiers (checked)
+
+Every source belongs to one of six tiers. **The modules of one tier use each other freely; none
+imports from a tier above its own.** The folders of a tier need each other (`image` and `ctf`,
+`project` and `params`), so no order is asked of them; the compiler already refuses a cycle of
+module interfaces.
+
+| Tier | What it holds | Folders |
+|---|---|---|
+| 6 programs | what the user starts | `commanders`, `exec`, `gtk`, `production/` |
+| 5 workflows | how a run proceeds | `strategies`, `solve`, `refine3D`, `sieve`, `stream`, `resources` |
+| 4 methods | the numerical work, whatever workflow asks for it | `pftc`, `cftc`, `volume`, `nu_filt`, `class`, `sigma2`, `motion`, `preprocess`, `pick`, `cavg_quality`, `learn`, `nano`, `flex`, `builder`, `utils/clustering` |
+| 3 run state | what a run holds | `project`, `star`, `params`, `ui`, `utils/{gui,qsys,persistent_worker}` |
+| 2 primitives | the objects of cryo-EM, whatever run they are in | `image`, `image_processing`, `interp`, `ori`, `ctf`, `opt`, `quality`, `mlx`, `utils/filter` |
+| 1 foundation | nothing of cryo-EM | `defs`, `fileio`, the other folders of `utils` |
+
+- The table the check reads is `TIERS` in `scripts/checks/import_tiers.py`; `scripts/simple_check.py
+  import_tiers --table` prints it with the exceptions.
+- A module is filed by what it needs, not by what it is called: a stack reader that returns an
+  `image` is a primitive, not file I/O.
+- A primitive takes the values it needs, never `parameters`, a `cmdline` or an `sp_project`.
+- The umbrellas of `src/main/apis` have no tier. An import of one counts as an import of the
+  modules that declare the names taken, so an umbrella hides nothing.
+- `MODULES` places the few modules that do not follow their folder, each with its reason
+  (`simple_commander_base` is an interface that workflows take, not a program).
+- `FROZEN` lists the upward imports there still are, each with what removes it. It may only
+  shrink: a new upward import fails the gate, and so does an entry nothing needs any more.
+- Test code is exempt.
 
 ## 3. Kinds of step, and where the body lives
 
@@ -229,20 +257,13 @@ precedent. The entries the batch pipeline of probabilistic alignment closed
 `prob_align` commanders imported by the strategies, the shared-memory
 write-and-reread around the `prob_align` step) are gone from the list.
 
-- **Concrete commander modules imported by strategies.**
-  `simple_refine3D_strategy` (`rec3D`),
-  `simple_refine2D_strategy` (`make_cavgs`, `make_cavgs_distr`, `scale`), `simple_calc_pspec_strategy`
-  (`calc_pspec_assemble`) and `simple_pick_strategy` (`cluster_cavgs`). The controllers import them by design
-  (`simple_solve3D_utils`, `simple_refine3D_states_controller`,
-  `simple_external_reference_pose_initialization`, `simple_sigma2_bootstrap`,
-  `simple_flex_pca_project_gateway`, `simple_ptcl_sieve2`).
+- **Upward imports.** The ledger is `FROZEN` in `scripts/checks/import_tiers.py`, which the gate
+  holds to the code: 19 imports, 12 of them of commanders by workflows (`make_cavgs` accounts for
+  three) and five of the run state by primitives.
 - **The PCG master writes the project.** `rec3D_master_exec`
   writes the particle field once per call, with no `write` flag
   (`simple_rec3D_exec.f90`, after the `res`, `res05`, `cfar` update),
   so a distributed refine3D iteration writes the field once more than `3D/refine3D_policy.md` section 4 counts.
-- **A domain module imports a strategy module.** `ptcl_read_session` lives in
-  `strategies/search/simple_matcher_ptcl_io.f90` but `class/`, `volume/` and
-  `flex/` use it.
 - **The preprocessing steps use four patterns and no policy states them.** Mic-row
   part documents merged by `merge_algndocs` (`motion_correct`, `ctf_estimate`,
   `pick`, `gen_pspecs_and_thumbs`, `preprocess`); whole part projects assembled
@@ -282,7 +303,7 @@ write-and-reread around the `prob_align` step) are gone from the list.
 - **Routers rerun programs.** With `nrestarts` given, the routers of `solve2D`,
   `refine3D` (`_auto`, `_local`, `_states`, `_states_cavgs`), `classify3D_refs`,
   `solve3D`, `solve3D_cavgs` and `autorefine3D_nano` call `restarted_exec`
-  (`exec/simple_exec_helpers.f90`), which runs the program `nrestarts` times as
+  (`strategies/parallelization/simple_exec_helpers.f90`), which runs the program `nrestarts` times as
   a child process instead of dispatching to its commander.
 - **Long commander routines.** Measured on 2026-11-04 with contained procedures
   counted (less `exec_bootstrap_cavgs`, removed 2026-11-17), 34 `exec_*` routines
@@ -298,15 +319,15 @@ write-and-reread around the `prob_align` step) are gone from the list.
 ## 9. Checks
 
 Existing: the fast gate (`scripts/run_fast_gate.sh`) runs
-`simple_check.py test_registry`, `simple_check.py descr` and `simple_check.py flex_dag`; the
+`simple_check.py import_tiers` (section 2.1), `simple_check.py test_registry`,
+`simple_check.py descr` and `simple_check.py flex_dag`; the
 identity and truth suites (`test_environment_policy.md`) catch a moved step that
 changes results.
 
 Proposed, not built:
 
-- `scripts/layering_audit.py`, report-only with a committed baseline, so a
-  count may fall but not rise: strategy/domain modules that import commander
-  modules; commander `exec_*` routines over 150 lines; `params%new` and
+- A second check beside `import_tiers`, report-only with a committed baseline, so a
+  count may fall but not rise: commander `exec_*` routines over 150 lines; `params%new` and
   builder construction in strategy modules; `sample4update_reprod` outside the
   matchers; `write`/`write_segment_inside` in code
   that runs as a worker. Add it to the fast gate once the baseline is clean of

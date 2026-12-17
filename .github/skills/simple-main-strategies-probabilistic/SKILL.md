@@ -66,7 +66,7 @@ Silent ones first.
   `pipeline_batch`): the pipeline's order.
 - `simple_eul_prob_tab.f90` (dense 3D: model, fill, `assign_rows`, extras, readout), `simple_eul_prob_tab_neigh.f90`
   (extends it: `assign_rows_neigh`, the re-seed), `simple_eul_prob_tab2D.f90` (`assign_rows_dense`/`_sparse`),
-  `simple_eul_prob_tab_utils.f90` (`draw_posterior_row`, temperatures, `prob_beta_at`, shift prior, insertion cone
+  `pftc/simple_eul_prob_tab_utils.f90` (`draw_posterior_row`, temperatures, `prob_beta_at`, shift prior, insertion cone
   and table, n_eff and readout records, `prob_rnd_scope`, `keyed_candidate_order`, the classic modes' samplers on
   `ran3`). Generator: `src/utils/math/simple_rnd.f90`; sample and seed: `search/simple_matcher_smpl_and_lplims.f90`.
 

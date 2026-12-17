@@ -6,7 +6,8 @@ description: Use when working in SIMPLE's src/main/exec subsystem, including the
 # `src/main/exec`: the routers between the front doors and the commanders
 
 Owns the routers `exec_<topic>_commander(which, cline, l_silent, l_did_execute)` of `simple_exec`,
-`single_exec` and `simple_test_exec`, and `simple_exec_helpers.f90`. A router dispatches a program
+`single_exec` and `simple_test_exec`; the helpers they share are
+`strategies/parallelization/simple_exec_helpers.f90`. A router dispatches a program
 name to a commander and nothing else (layering policy section 2). Not here: registration and keys
 (`ui/`, `params/`), the workers (`dispatch_private_prg` in `production/simple_private_exec_driver.f90`)
 and the stream programs (the `select case` in `production/simple_stream.f90`).
@@ -35,7 +36,7 @@ Silent ones first: nothing reports these.
   (`script_exec`). `solve3D_cavgs` with `nrestarts_collapse` routes to a second commander, and
   `solve3D` with `screen` to `exec_screen` (unreachable: `screen` is no accepted key); the front
   doors rewrite the project's job descriptions after the commander (policy section 8).
-- `simple_exec_helpers.f90` is library code: commanders get `set_shmem_flag` (deletes `nparts` when
+- `strategies/parallelization/simple_exec_helpers.f90` is library code: commanders get `set_shmem_flag` (deletes `nparts` when
   it is 1) and `set_master_num_threads` (sets the OpenMP team from `SLURM_CPUS_PER_TASK`, else at
   most `NTHR_SHMEM_MAX`) through `simple_commanders_api`, and strategies call them too. A module-level
   import added there reaches every importer of that umbrella (skill `simple-main-apis`).

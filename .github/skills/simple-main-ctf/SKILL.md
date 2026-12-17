@@ -8,7 +8,7 @@ description: Use when working in SIMPLE's src/main/ctf subsystem, including the 
 Owns the `ctf` type (CTFFIND4's transfer function) and the fit of one micrograph:
 `ctf_estimate_iter` (fit, diagnostics, the micrograph's row), `ctf_estimate_fit` (tiled spectra,
 search, refinement, patch polynomials, the `ctfdoc`) and its costs. Applying a CTF to images is
-`image/` (`simple_image_ctf`, `gen_fplane4rec`) and `utils/math/simple_math_ctf`; polar CTFs are
+`image/` (`simple_image_ctf`, `gen_fplane4rec`) with the kernels of `simple_math_ctf` here; polar CTFs are
 `pftc/`; the parameters live in `project/`; choosing micrographs and writing the project is the
 ctf_estimate, preprocess and extract strategies in `strategies/parallelization` (the stream runs
 `preprocess` jobs). `canonical_phshift` is in `src/defs/simple_type_defs.f90`.
@@ -33,7 +33,7 @@ Silent ones first: nothing reports these.
 - A fit leaves `dfx >= dfy` and `angast` in [0, 180] (`apply_convention`): compare fits up to the
   swap of `dfx` and `dfy` with `angast` + 90.
 - The CTF formula has copies: `simple_ctf` (`eval_phase`, `eval_canonical`), `ft_map_ctf_kernel`
-  (`utils/math/simple_math_ctf`), inline in `volume/simple_reconstructor` and
+  (`simple_math_ctf`), inline in `volume/simple_reconstructor` and
   `strategies/parallelization/simple_cls_expansion_strategy`, and the analytic-gradient cost of
   `ctf_estimate_cost4Dcont`. A change to the model changes all of them.
 - `ctf_estimate_fit%new` memoises the process-wide tables of `image/simple_memoize_ft_maps` at its

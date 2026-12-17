@@ -844,10 +844,9 @@ contains
     end subroutine reseed_state_labels
 
     subroutine commit_deferred_sigma_update( params )
-        use simple_commanders_euclid, only: commander_commit_sigma2
+        use simple_strategy_sigma2, only: run_commit_sigma2
         class(parameters), intent(in) :: params
-        type(commander_commit_sigma2) :: xcommit_sigma2
-        type(cmdline)                 :: cline_commit_sigma2
+        type(cmdline) :: cline_commit_sigma2
         if( params%cc_objfun /= OBJFUN_EUCLID .and. trim(params%cc_emit_sigma) /= 'yes' ) return
         if( .not. cline_refine3D%defined('sigma_commit_deferred') ) return
         if( cline_refine3D%get_carg('sigma_commit_deferred') /= 'yes' ) return
@@ -857,7 +856,7 @@ contains
         call cline_commit_sigma2%set('mkdir',                 'no')
         call cline_commit_sigma2%set('which_iter',            cline_refine3D%get_iarg('endit'))
         call cline_commit_sigma2%set('sigma_commit_deferred', 'no')
-        call xcommit_sigma2%execute(cline_commit_sigma2)
+        call run_commit_sigma2(cline_commit_sigma2)
         call cline_commit_sigma2%kill
         call cline_refine3D%set('sigma_commit_deferred', 'no')
         write(logfhandle,'(A)') '>>> SIGMA2 UPDATE: committed canonical state after stage reconstruction'

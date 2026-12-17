@@ -9,7 +9,7 @@ Owns `ori` (a record), `oris` (a collection: each project segment, `build%eulspa
 groups, asymmetric unit, reference spiral), the Euler utilities, the `key=value` parser
 (`simple_sauron`) and the mechanics of the sample draws. Particle slots: `src/defs/simple_defs_ori.f90`.
 It does not decide which particles a pass samples (`strategies/search/simple_matcher_smpl_and_lplims.f90`),
-the even/odd halves (`project/simple_eo_partition.f90`) or project I/O (`fileio/simple_binoris.f90`).
+the even/odd halves (`project/simple_eo_partition.f90`) or project I/O (`project/simple_binoris.f90`).
 
 ## Rules
 
@@ -69,7 +69,8 @@ Silent ones first: nothing reports these.
 ## Where to start
 
 `simple_ori.f90`, `simple_oris.f90` (interface; bodies in its submodules), `simple_sym.f90`,
-`simple_ori_utils.f90`. Stack indexing: `doc/policies/project_stack_indexing_policy.md`. Conventions
+`simple_ori_utils.f90`, `simple_srchspace_map.f90` (a full search space and its
+subsampled one). Stack indexing: `doc/policies/project_stack_indexing_policy.md`. Conventions
 against RELION: the table in `doc/implementation_notes/completed/ghostbuster_operators.md` 5.2.
 
 ## Tests

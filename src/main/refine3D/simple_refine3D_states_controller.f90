@@ -567,14 +567,13 @@ contains
     end subroutine set_downscaling
 
     subroutine initialize_state_volumes( self, params, cline )
-        use simple_commanders_rec,  only: commander_rec3D
+        use simple_rec3D_strategy,  only: run_rec3D
         use simple_refine3D_fnames, only: refine3D_state_vol_fname
         class(refine3D_states_controller), intent(inout) :: self
         class(parameters),                 intent(in)    :: params
         class(cmdline),                    intent(inout) :: cline
-        type(commander_rec3D) :: xrec3D
-        type(cmdline)         :: cline_rec3D
-        integer               :: state
+        type(cmdline) :: cline_rec3D
+        integer       :: state
         allocate(self%init_vols(self%nstates_project))
         if( self%project_state_volumes_compatible(params) )then
             do state = 1,self%nstates_project
@@ -595,7 +594,7 @@ contains
         call cline_rec3D%delete('smpd_crop')
         call cline_rec3D%set('objfun', 'cc')
         call cline_rec3D%set('postprocess', 'no')
-        call xrec3D%execute(cline_rec3D)
+        call run_rec3D(cline_rec3D)
         do state = 1,self%nstates_project
             call cline%set('vol'//int2str(state), refine3D_state_vol_fname(state))
         enddo

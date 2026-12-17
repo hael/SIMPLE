@@ -197,7 +197,8 @@ This is the most important contract in the whole workflow.
 
 `src/main/strategies/search/probabilistic/simple_eul_prob_tab.f90` and
 `simple_eul_prob_tab_neigh.f90` implement the inner importance-style sampling
-logic, with the samplers in `simple_eul_prob_tab_utils.f90`.
+logic, with the samplers in
+`src/main/pftc/simple_eul_prob_tab_utils.f90`.
 
 Important points:
 

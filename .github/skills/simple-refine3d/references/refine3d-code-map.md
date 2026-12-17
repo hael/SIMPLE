@@ -67,7 +67,7 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   Reference preparation and the reprojection model files
   (`materialize_reprojection_model_from_volumes`, `read_reprojection_model`,
   `adopt_reprojection_model_range`, `read_cart_refvols`).
-- `simple_matcher_ptcl_io.f90`, `simple_matcher_ptcl_batch.f90`
+- `src/main/builder/simple_matcher_ptcl_io.f90`, `simple_matcher_ptcl_batch.f90`
   Read sessions, the pass buffer and the cropped-record buffer;
   `build_batch_particles3D`.
 - `simple_matcher_smpl_and_lplims.f90`
@@ -94,7 +94,7 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   Neighbourhood table (`prob_neigh`): per-thread candidate buffers gathered
   into the batch's candidate store (`assign_batch` -> `batch_store_from_buffers`),
   then drawn (`assign_rows_neigh`).
-- `simple_eul_prob_tab_utils.f90`
+- `src/main/pftc/simple_eul_prob_tab_utils.f90`
   The posterior primitives (`posterior_temperature`, `draw_posterior_row`,
   `posterior_row_stats`, `prob_beta_at`), the SHC strategies' samplers
   (`angle_sampling`, `sample_bounded_dists`, `sample_power_dists`), the row and
@@ -118,7 +118,7 @@ For public workflow policy, read `doc/policies/3D/refine3D_policy.md` first.
   validation (`final_fsc_valid`), its set (`remove_stale_final_names`) and the
   replay binding (`find_final_record`, `read_final_record`);
   `doc/policies/3D/final_delivery_policy.md`.
-- `simple_matcher_3Drec.f90`
+- `src/main/volume/simple_matcher_3Drec.f90`
   The reconstruction planes (`init_rec`, `prep_imgs4rec`, `gen_rec_plane`)
   and the reconstruction pass's bench record; the PCG worker groups the
   sample by `(state, half)` (or by weights under `m_estimator=flex`).

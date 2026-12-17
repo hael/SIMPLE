@@ -8,10 +8,10 @@ description: Use when working in SIMPLE's src/main/sigma2 subsystem: the euclid_
 Owns the noise power of `objfun=euclid`: `euclid_sigma2` (`build%esig`: the two global spectra, column
 `sigma2_half(eo)`, and a part's residual records), the store's transaction (`simple_sigma2_state.f90`),
 the power-spectrum bootstrap's part sums (`simple_sigma2_pspec_sums.f90`) and the one rebuild entry
-(`simple_sigma2_bootstrap.f90`, a controller that runs the `calc_pspec` commander), and the scoring
-anchor (`simple_sigma2_anchor.f90`). The file format is
-`src/fileio/simple_sigma2_state_file.f90`, the consumability check `src/fileio/simple_sigma2_files.f90`, the
-commit step `commit_sigma2_exec` (`strategies/parallelization/simple_strategy_sigma2.f90`); the scoring that
+(`strategies/parallelization/simple_sigma2_bootstrap.f90`, which calls `run_calc_pspec`), the consumability check
+(`simple_sigma2_files.f90`) and the scoring anchor (`simple_sigma2_anchor.f90`). The file format is
+`src/fileio/simple_sigma2_state_file.f90`, the commit step `commit_sigma2_exec`
+(`strategies/parallelization/simple_strategy_sigma2.f90`); the scoring that
 weights by the spectra is `pftc/` and `cartft_calc`.
 
 ## Rules
@@ -76,7 +76,7 @@ Silent ones first.
 
 - `simple_euclid_sigma2.f90` (a pass's view), `simple_sigma2_state.f90` (transaction names, the records' commit,
   concatenation for merged projects and chunks, `sigma2_state_extend`/`union_means` for `solve3D_addon`),
-  `simple_sigma2_bootstrap.f90`, `simple_sigma2_anchor.f90` (anchor companion, `blend_sigma2`,
+  `strategies/parallelization/simple_sigma2_bootstrap.f90`, `simple_sigma2_anchor.f90` (anchor companion, `blend_sigma2`,
   `sigma2_stage_weight`, the `>>> SIGMA2 ANNEAL` readout's band statistics); callers that show the order: `prep_sigmas_objfun`
   (`strategies/search/simple_matcher_ptcl_batch.f90`) and the masters' `execute_iteration`.
 

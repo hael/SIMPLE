@@ -1,9 +1,9 @@
 !@descr: fixed-reference CC pose initialization shared by 3D refinement workflows
 module simple_external_reference_pose_initialization
 use simple_commanders_api
-use simple_commanders_euclid, only: commander_calc_pspec
-use simple_estimate_ssnr,     only: lpstages_setlims
-use simple_refine3D_fnames,   only: refine3D_startvol_fname, refine3D_state_vol_fname
+use simple_calc_pspec_strategy, only: run_calc_pspec
+use simple_estimate_ssnr,       only: lpstages_setlims
+use simple_refine3D_fnames,     only: refine3D_startvol_fname, refine3D_state_vol_fname
 implicit none
 #include "simple_local_flags.inc"
 
@@ -35,13 +35,12 @@ contains
         integer, parameter :: NSAMPLE_POSE_INIT_CAP = 100000
         integer, parameter :: NSPACE_POSE_INIT      = 2500
         real,    parameter :: LP_POSE_INIT          = 15.0
-        type(commander_calc_pspec) :: xcalc_pspec
-        type(cmdline)              :: cline_sigma_bootstrap, cline_pose_init, cline_checkpoint
-        type(lp_crop_inf)          :: lpinfo_pose_init(1)
-        type(string)               :: startvol
-        integer                    :: state, nsample_pose_init
-        real                       :: ufrac_pose_init, lp
-        logical                    :: l_all
+        type(cmdline)     :: cline_sigma_bootstrap, cline_pose_init, cline_checkpoint
+        type(lp_crop_inf) :: lpinfo_pose_init(1)
+        type(string)      :: startvol
+        integer           :: state, nsample_pose_init
+        real              :: ufrac_pose_init, lp
+        logical           :: l_all
         if( nactive < 1 ) THROW_HARD('external-reference pose initialization requires active particles')
         if( size(reference_vols) < 1 ) THROW_HARD('external-reference pose initialization requires references')
         if( size(checkpoint_vols) /= size(reference_vols) )then
@@ -122,7 +121,7 @@ contains
         call cline_sigma_bootstrap%delete('nsample')
         call cline_sigma_bootstrap%delete('endit')
         write(logfhandle,'(A,I0)') '>>> EXTERNAL-REFERENCE IMAGE-POWER SIGMA2 BOOTSTRAP ITERATION: ', pose_init_iter
-        call xcalc_pspec%execute(cline_sigma_bootstrap)
+        call run_calc_pspec(cline_sigma_bootstrap)
         call cline_sigma_bootstrap%kill
         call cline_pose_init%delete('endit')
         write(logfhandle,'(A,I0,A,I0,A,F8.4,A,F6.1)') &

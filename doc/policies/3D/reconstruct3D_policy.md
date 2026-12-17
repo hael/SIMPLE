@@ -272,7 +272,7 @@ to the reachable Fourier sphere.
 | `src/main/ui/simple/simple_ui_reconstruct3D.f90` | `reconstruct3D` UI |
 | `src/main/strategies/parallelization/simple_rec3D_strategy.f90` | shared-memory and distributed strategies around the service |
 | `src/main/params/simple_parameters*.f90` | `rtol` and the other PCG parameters |
-| `src/fileio/simple_sigma2_files.f90` | shared, builder-free sigma2 discovery/loading |
+| `src/main/sigma2/simple_sigma2_files.f90` | shared, builder-free sigma2 discovery/loading |
 | `src/main/commanders/test/simple_commanders_test_highlevel_rec.f90` | operator/solver tests (`test=rec3D_solve`) |
 
 ## 3. Statistical model
@@ -825,7 +825,7 @@ reads no sigma2, since its start, prior and preconditioner are this operator's
 both shared memory and distributed execution. Matching owns sigma2 setup.
 Only operator tests pass a shell spectrum to `prep_particles(inv_sig2=)`.
 Validation and loading (`load_sigma2`) live once in
-`src/fileio/simple_sigma2_files.f90`, called by
+`src/main/sigma2/simple_sigma2_files.f90`, called by
 `cls_expansion` and `flex_pca`. That module is
 deliberately builder-free: `builder` depends on `euclid_sigma2`, so the sigma2
 side must not depend back on `builder`; callers pass `pftc`, `esig` and

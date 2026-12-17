@@ -60,6 +60,9 @@ Silent ones first: nothing reports these.
 - `image_processing/simple_simulator.f90` applies CTF and detector effects to simulated particles.
   `simimg_wave` converts the wave model's relative intensity to particle units.
 - `simple_image.f90`: the type, every binding (grouped under the name of its submodule) and interface.
+- Stacks: `simple_stack_io.f90` (buffered, contiguous), `simple_discrete_stack_io.f90` (cached, scattered),
+  `simple_stack_read_session.f90` (one pass over many stacks, `doc/policies/particle_read_path_policy.md`),
+  `simple_image_slab.f90` (the particle buffer's storage). Also `simple_histogram.f90`.
 - `simple_ftiter.f90` (addressing, loop limits); `simple_image_tester.f90` (the conventions as assertions).
 - Callers that show the order: `strategies/search/simple_matcher_refvol_utils.f90` (projector),
   `simple_matcher_ptcl_batch.f90` (polarizer and CTF maps around the particle loop).

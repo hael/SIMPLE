@@ -7,7 +7,8 @@ description: Use when working in SIMPLE's src/main/params subsystem, including t
 
 `simple_cmdline.f90` parses command lines and serializes worker jobs. `params%new(cline)` binds
 values onto typed fields, derives settings using the program's UI and project records, and checks
-combinations of keys. Commanders, solve controllers and strategies choose their workflow defaults.
+combinations of keys. Commanders, solve controllers and strategies choose their workflow defaults;
+those that several of them apply are in `simple_default_clines.f90`.
 
 ## Rules
 

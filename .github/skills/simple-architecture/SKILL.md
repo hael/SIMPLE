@@ -40,6 +40,11 @@ The common pattern is:
 Rules for the layers, for where each kind of step lives (program, master step, worker
 step) and for project reads and writes: `doc/policies/layering_and_project_ownership_policy.md`.
 
+Import tiers, bottom to top: foundation, primitives, run state, methods, workflows, programs. Modules of one
+tier use each other freely; none imports from a tier above its own. File a module by what it needs, not by its
+name. Section 2.1 of that policy has the folders; `scripts/simple_check.py import_tiers` (fast gate) enforces
+it, `--table` prints the tiers and the frozen exceptions, a list that only shrinks.
+
 Distributed `refine3D`/`refine2D`: the strategy's master owns its project; it draws
 the iteration's sample (always under `refine=prob*`, otherwise when
 `master_draws_sample3D/2D` holds), schedules the parts (a second time for the
@@ -88,7 +93,7 @@ part. See `doc/policies/3D/refine3D_policy.md` (sections 4 and 8) and
   `--exclude-tests`) through `scripts/run_fast_gate.sh`, after
   `scripts/simple_check.py all` (`--list` names the checks: test registry, `!@descr:` headers and one module
   per source, FLEX dependency DAG, guide imports, final-reconstruction cleanup, command-line chain, submodule
-  linkage, declaration layout), which runs under the build's Python (`SIMPLE_PYTHON3`, floor 3.7; policy
+  linkage, import tiers, declaration layout), which runs under the build's Python (`SIMPLE_PYTHON3`, floor 3.7; policy
   section 4.5); a failed gate installs nothing. `library` runs nightly; `highlevel` only when
   selected, or as a whole with `simple_test_exec test=nightly` (also
   `test=profile` over seeds and `test=identity` between run directories).
