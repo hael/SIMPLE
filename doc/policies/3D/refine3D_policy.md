@@ -511,6 +511,22 @@ before evaluating candidates:
 - `snhc`: use the same direct stochastic candidate path without the initial
   shift seed. It is consequently also the zero-shift default for this mode.
 
+*What each compute route scores in these modes* (`mlx`, [MLX backend policy](../mlx_backend_policy.md)). The
+loss, the temperatures, the keyed draws and the assignment are the same on both routes; what differs is which
+pairs are scored and how a shift is searched.
+
+| Mode | CPU route | GPU route (the matching device) |
+| --- | --- | --- |
+| `state`, shifts on the map path | every state's subspace representatives; then the members of the pooled cells (the top `npeaks` cells a state and the previous cell); each state's best `npeaks_inpl` refined in their cells | every reference of every state, with its keyed draw; each state's pool screened on the hexagonal lattice and its best `npeaks_inpl` fitted. No cell is left out by a coarse stage |
+| `geom`, shifts on the map path, without `cont_view` | the references inside the particle's cone, as above | the same references: one outside the cone gets no row and no place in the pool; screen and fit as above |
+| `shc`, `snhc` without shifts | the references the keyed walk reaches before its stop rule, one at a time | every reference scored at once, with its least loss; the host walks the same keyed order with the same stop rule over those rows and keeps the same references |
+| `shc`, `snhc` with shifts; any mode with `shift_sigma=0` or `objfun=cc`; `geom` under `cont_view` (it scores nothing: its seeds are geometric) | as described above | the CPU route's code |
+
+On the GPU route a particle's candidates in `state` and `geom` are its refined pairs that beat their drawn rows
+and the drawn rows within 18 tempered units of its best (a row further off weighs below 2e-8 of it); under
+`cont_view` they are the refined pairs alone, whatever their rows drew, from which each state's view seed is
+drawn as below.
+
 The probabilistic tables score with the calibrated likelihood path: the
 stored distances are noise-normalized negative log-likelihoods for the
 Euclidean objective (`objfun=euclid`; the tables' constructors refuse the
@@ -994,15 +1010,16 @@ forms the in-plane marginal (`simple_eul_prob_marginal`).
 The neighbourhood tables (`refine=prob_neigh`, solve3D's stages 1-2 and
 6-8; section 4.5 of the note, built 2026-10-23) follow the same rule on
 their candidate store, whatever the neighbourhood (`prob_neigh_mode`). A
-particle without a valid candidate is first re-seeded at its previous
+particle whose candidates are all invalid is first re-seeded at its previous
 orientation (its state's reference at its closest direction, scored at the
 seed shift; `seed_fallback_if_empty`). Then the particle's state and
 candidate are one draw from exp(-beta T_i (L - L_min)) over its valid
 candidates of every state together (an active reference with an in-plane
 index; the pooled row of `assign_rows_neigh`, since 2026-11-05), the drawn
 candidate committed with its shift, `frac` the evaluated fraction. A particle
-whose valid candidates all carry a non-finite distance, or whose state emptied
-mid-run, keeps its orientation. The weighted insertion's extras gather the
+without any candidate (no reference within its cone), one whose valid
+candidates all carry a non-finite distance, and one whose state emptied
+mid-run keep their orientation. The weighted insertion's extras gather the
 committed state's candidates alone, and the committed candidate is found among
 them by its position in the candidate store, so the cone and the
 renormalisation are the committed state's and the committed entry is never an

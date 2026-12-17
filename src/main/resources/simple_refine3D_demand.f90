@@ -14,9 +14,9 @@ contains
 
     ! a part's iteration: its matcher at a batch of batchsz over nptcls particles in nbatches batches at nthr
     ! threads, its pass buffer (records at the cropped box when l_records), its half of the reconstruction, and on
-    ! the GPU route the resident references, the tile and the MLX cache limit (gpu_* bytes; 0 on the CPU route)
+    ! the GPU route the resident references, the match's work in flight and the MLX cache limit (gpu_* bytes; 0 on the CPU route)
     subroutine refine3D_part_demand( params, nptcls, batchsz, nbatches, nthr, l_block, l_rows, l_records, &
-        &gpu_resident, gpu_tile, gpu_cache, held, d )
+        &gpu_resident, gpu_work, gpu_cache, held, d )
         use simple_defs,               only: MAXIMGBATCHSZ
         use simple_matcher_memory,     only: matcher_memory_terms, matcher_block_kernel_bytes, matcher_shiftmap_bytes
         use simple_matcher_ptcl_io,    only: imgbatch_bytes, pass_buffer_need_bytes
@@ -26,7 +26,7 @@ contains
         class(parameters), intent(in)    :: params
         integer,           intent(in)    :: nptcls, batchsz, nbatches, nthr
         logical,           intent(in)    :: l_block, l_rows, l_records
-        integer(int64),    intent(in)    :: gpu_resident, gpu_tile, gpu_cache
+        integer(int64),    intent(in)    :: gpu_resident, gpu_work, gpu_cache
         integer(int64),    intent(in)    :: held ! what the process holds when its pass starts (project, builder)
         class(demand),     intent(inout) :: d
         integer(int64) :: fixed, per_ptcl
@@ -54,7 +54,7 @@ contains
         call d%add_host('reconstruction walk', reconstructor_walk_bytes(params%box_crop, min(nhalf, MAXIMGBATCHSZ)), DEMAND_FIXED)
         call d%add_host('reconstruction planes', rec_obs_batch_bytes(params%box_crop, nthr), DEMAND_FIXED)
         if( gpu_resident > 0_int64 ) call d%add_device('GPU references', gpu_resident, DEMAND_FIXED)
-        if( gpu_tile     > 0_int64 ) call d%add_device('GPU tile',       gpu_tile,     DEMAND_FIXED)
+        if( gpu_work     > 0_int64 ) call d%add_device('GPU work',       gpu_work,     DEMAND_FIXED)
         if( gpu_cache    > 0_int64 ) call d%add_device('MLX cache limit', gpu_cache,   DEMAND_FIXED)
         call d%set_threads(1, 0)
     end subroutine refine3D_part_demand
@@ -188,30 +188,30 @@ contains
     subroutine planned_demands( params, nptcls_part, team, l_gpu, held, part_cpu, part_gpu, master )
         use simple_defs,         only: BATCHTHRSZ
         use simple_polarft_calc, only: polarft_refs_bytes
+        use simple_gpu_budget,   only: GPU_WORK_CAP
         class(parameters), intent(in)    :: params
         integer,           intent(in)    :: nptcls_part, team
         logical,           intent(in)    :: l_gpu
         integer(int64),    intent(in)    :: held
         class(demand),     intent(inout) :: part_cpu, part_gpu, master
-        integer(int64), parameter :: TILE_BYTES = 1073741824_int64
-        integer(int64) :: resident, tile
+        integer(int64) :: resident, work
         integer        :: batch, nbatches
         logical        :: l_neigh
         batch    = max(1, min(nptcls_part, team * BATCHTHRSZ))
         nbatches = (nptcls_part + batch - 1) / batch
         l_neigh  = trim(params%refine) == 'prob_neigh'
         resident = 0_int64
-        tile     = 0_int64
+        work     = 0_int64
         call refine3D_part_demand(params, nptcls_part, batch, nbatches, team, .not. l_neigh, .not. l_neigh, &
-            &params%box_crop < params%box, resident, tile, 0_int64, 0_int64, part_cpu)
+            &params%box_crop < params%box, resident, work, 0_int64, 0_int64, part_cpu)
         if( l_gpu )then
-            ! the device holds the reference bank in both of its forms and one tile
+            ! the device holds the reference bank in both of its forms and a match's work in flight, at its cap
             resident = 2_int64 * polarft_refs_bytes(params%pftsz, max(1, params%kfromto(1)), params%box_crop, &
                 &params%nspace * params%nstates)
-            tile     = TILE_BYTES
+            work     = GPU_WORK_CAP
         endif
         call refine3D_part_demand(params, nptcls_part, batch, nbatches, team, .not. l_neigh, .not. l_neigh, &
-            &params%box_crop < params%box, resident, tile, 0_int64, 0_int64, part_gpu)
+            &params%box_crop < params%box, resident, work, 0_int64, 0_int64, part_gpu)
         call refine3D_master_demand(params, params%nptcls, l_gpu, params%l_trail_rec, held, master)
     end subroutine planned_demands
 

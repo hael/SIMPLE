@@ -216,7 +216,7 @@ contains
             &'simple_test_exec',&
             &.false., display_name='Unit Tests: Polar Alignment')
         call unit_pftc_align2D3D%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this area to run alone (polar_correlation, mirrored_references, polar_shift_map, polar_shift_map_kernel, polar_shift_rows, continuous_in_plane, polar_device, refine3d_in_plane_state, 2d_probability_table, 3d_probability_table, fill_tiles, matcher_memory, sigma2_state, sigma2_bootstrap, sigma2_anchor, cavg_registration, cavgs_state_match, solve2d_stage_rules)', '', .false., '')
+            &'One sub-suite of this area to run alone (polar_correlation, mirrored_references, polar_shift_map, polar_shift_map_kernel, polar_shift_rows, continuous_in_plane, polar_match, polar_device, polar_reference, refine3d_in_plane_state, 2d_probability_table, 3d_probability_table, fill_flow, matcher_memory, sigma2_state, sigma2_bootstrap, sigma2_anchor, cavg_registration, cavgs_state_match, solve2d_stage_rules)', '', .false., '')
         call add_ui_program('unit_pftc_align2D3D', unit_pftc_align2D3D, tsttab, UI_CATEGORY)
     end subroutine new_unit_pftc_align2D3D
 
@@ -253,11 +253,11 @@ contains
         call lib_polar_matching%new(&
             &'lib_polar_matching',&
             &'library tests: polar matching too heavy for the fast gate',&
-            &'is the nightly library suite of polar matching: the dense table''s tile fill on the stand-in device against its block fill at one, two and four states, tile capacities 1, 7 and a whole half, one thread and a team, and the tile fill on the GPU where one is usable',&
+            &'is the nightly library suite of polar matching: the dense table''s fill on the matching device''s stand-in against its block fill at one to three states and on the GPU where one is usable, the double-precision reference against the host, and the device''s stages on the GPU against the reference',&
             &'simple_test_exec',&
             &.false., display_name='Library Tests: Polar Matching')
         call lib_polar_matching%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this suite to run alone (fill_tiles_matrix)', '', .false., '')
+            &'One sub-suite of this suite to run alone (fill_flow_matrix, polar_reference_matrix, matching_device_matrix)', '', .false., '')
         call add_ui_program('lib_polar_matching', lib_polar_matching, tsttab, UI_CATEGORY)
     end subroutine new_lib_polar_matching
 
@@ -392,7 +392,7 @@ contains
             &'simple_test_exec',&
             &.false., display_name='GPU Route Test')
         call gpu_route%add_input(UI_PARM, 'suite', 'str', 'Run one sub-suite', &
-            &'One sub-suite of this suite to run alone (compute_route, gpu_traffic, polar_device, polar_device_joint_inpl_screen, projector_device, continuous_view, pcg_reconstruction, gpu_node)', '', .false., '')
+            &'One sub-suite of this suite to run alone (compute_route, gpu_traffic, polar_device, polar_matching_device, projector_device, continuous_view, pcg_reconstruction, gpu_node)', '', .false., '')
         call gpu_route%add_input(UI_PARM, 'mlx', 'multi', 'Key the node is looked at with', &
             &'auto = the CPU route with its reason passes where no GPU can be used, yes = a node without a usable GPU '//&
             &'fails(yes|auto){auto}', '', .false., 'auto', choices=ui_choices([character(len=4) :: 'yes', 'auto']))

@@ -116,7 +116,9 @@ use simple_wave_multislice_tester,            only: run_all_wave_multislice_test
 use simple_wave_projector,                    only: run_all_wave_projector_tests
 use simple_simulator_tester,                  only: run_all_simulator_tests
 use simple_pftc_inplane_tester,               only: run_all_pftc_inplane_tests
-use simple_polarft_mlx_tester,                only: run_all_polarft_mlx_tests, run_all_polarft_mlx_joint_inpl_screen_tests
+use simple_polarft_match_tester,              only: run_all_polarft_match_tests
+use simple_polarft_mlx_tester,                only: run_all_polarft_mlx_tests,&
+    &run_all_polarft_match_device_tests, run_all_polarft_match_device_matrix_tests
 use simple_projector_device_tester,           only: run_all_projector_device_tests
 use simple_polarft_cont_calc,                 only: run_gpu_view_tests
 use simple_compute_route_tester,              only: run_all_compute_route_tests, test_gpu_node
@@ -145,6 +147,7 @@ use simple_stream_pipe_tester,                only: run_all_stream_pipe_tests
 use simple_forked_process_tester,             only: run_all_forked_process_tests
 use simple_gtk_tester,                        only: run_all_gtk_tile_tests, run_all_gtk_window_tests
 use simple_test_dispatch_tester,              only: run_all_test_dispatch_tests
+use simple_test_pftc_ref_fixture_tester,      only: run_all_pftc_reference_tests, run_all_pftc_reference_matrix_tests
 use simple_test_tools_tester,                 only: run_all_test_tools_tests
 use simple_test_truth_metrics_tester,         only: run_all_truth_metrics_tests, run_all_truth_docking_tests
 use simple_imghead_tester,                    only: run_all_imghead_tests
@@ -569,11 +572,13 @@ contains
         call add_suite(s, n, 'polar shift map kernel',   run_all_polarft_shiftmap_tests)
         call add_suite(s, n, 'polar shift rows',         run_all_polarft_shiftrows_tests)
         call add_suite(s, n, 'continuous in-plane',      run_all_pftc_inplane_tests)
+        call add_suite(s, n, 'polar match',              run_all_polarft_match_tests)
         call add_suite(s, n, 'polar device',             run_all_polarft_mlx_tests)
+        call add_suite(s, n, 'polar reference',          run_all_pftc_reference_tests)
         call add_suite(s, n, 'refine3D in-plane state',  run_all_strategy3D_inplane_tests)
         call add_suite(s, n, '2D probability table',     run_all_eul_prob_tab2D_tests)
         call add_suite(s, n, '3D probability table',     run_all_eul_prob_tab_tests)
-        call add_suite(s, n, 'fill tiles',               run_all_eul_prob_fill_tests)
+        call add_suite(s, n, 'fill flow',                run_all_eul_prob_fill_tests)
         call add_suite(s, n, 'matcher memory',           run_all_matcher_memory_tests)
         call add_suite(s, n, 'sigma2 state',             run_all_sigma2_state_tests)
         call add_suite(s, n, 'sigma2 bootstrap',         run_all_sigma2_bootstrap_tests)
@@ -583,12 +588,14 @@ contains
         call add_suite(s, n, 'solve2D stage rules',        run_all_solve2D_stage_rule_tests)
     end subroutine suites_pftc_align2D3D
 
-    ! nightly: the polar matching tests too heavy for the fast gate: the stand-in device's matrix of the dense
-    ! table's tile fill against its block fill, and the tile fill on the GPU
+    ! nightly: the polar matching tests too heavy for the fast gate: the dense table's fill on the matching device's
+    ! stand-in against its block fill and on the GPU, the reference against the host, the device's stages on the GPU
     subroutine suites_lib_polar_matching( s, n )
         type(unit_suite), intent(inout) :: s(:)
         integer,          intent(inout) :: n
-        call add_suite(s, n, 'fill tiles matrix', run_all_eul_prob_fill_matrix_tests)
+        call add_suite(s, n, 'fill flow matrix',       run_all_eul_prob_fill_matrix_tests)
+        call add_suite(s, n, 'polar reference matrix', run_all_pftc_reference_matrix_tests)
+        call add_suite(s, n, 'matching device matrix', run_all_polarft_match_device_matrix_tests)
     end subroutine suites_lib_polar_matching
 
     ! the Cartesian (continuous) 3D registration: the neutral Cartesian Fourier layer (shared
@@ -1046,7 +1053,7 @@ contains
     subroutine exec_test_gpu_route( self, cline )
         class(commander_test_gpu_route), intent(inout) :: self
         class(cmdline),                  intent(inout) :: cline
-        type(unit_suite) :: s(8)
+        type(unit_suite) :: s(MAX_SUITES)
         type(string)     :: key
         integer          :: n
         key = 'auto'
@@ -1055,7 +1062,7 @@ contains
         call add_suite(s, n, 'compute route', run_all_compute_route_tests)
         call add_suite(s, n, 'GPU traffic',   run_all_gpu_traffic_tests)
         call add_suite(s, n, 'polar device',  run_all_polarft_mlx_tests)
-        call add_suite(s, n, 'polar device joint inpl screen', run_all_polarft_mlx_joint_inpl_screen_tests)
+        call add_suite(s, n, 'polar matching device', run_all_polarft_match_device_tests)
         call add_suite(s, n, 'projector device', run_all_projector_device_tests)
         call add_suite(s, n, 'continuous view', with_arg=run_gpu_view_tests)
         if( key /= 'auto' .and. key /= 'yes' ) THROW_HARD('mlx must be yes or auto; test=gpu_route')

@@ -24,9 +24,10 @@ contains
         class(commander_test_pose_student), intent(inout) :: self
         class(cmdline),                     intent(inout) :: cline
         class(parameters), allocatable :: params
-        type(string) :: cwd_saved, fixture_root, frozen_model
-        integer      :: status
-        logical      :: all_ok
+        type(string)     :: cwd_saved, fixture_root, frozen_model
+        character(len=8) :: mlx_route
+        integer          :: status
+        logical          :: all_ok
         allocate(params)
         call simple_getcwd(cwd_saved)
         frozen_model = ''
@@ -41,8 +42,11 @@ contains
         if( status /= 0 ) THROW_HARD('TEST_POSE_STUDENT FAILED: could not enter fixture directory')
         call params%new(cline)
         all_ok = .true.
+        ! mlx is handed to the searches of the gate
+        mlx_route = ''
+        if( cline%defined('mlx') ) mlx_route = trim(params%mlx)
         call run_pose_student_gate(params%nthr, trim(params%student_arch), params%student_width, params%student_k, frozen_model, &
-            &filepath(cwd_saved, 'metrics.tsv'), all_ok)
+            &filepath(cwd_saved, 'metrics.tsv'), all_ok, mlx_route)
         call simple_chdir(cwd_saved, status)
         if( status /= 0 ) THROW_HARD('TEST_POSE_STUDENT FAILED: could not restore original directory')
         if( all_ok )then
@@ -92,7 +96,7 @@ contains
         call simple_end('**** SIMPLE_TEST_POSE_STUDENT_BENCH NORMAL STOP ****')
     end subroutine exec_test_pose_student_bench
 
-    subroutine run_pose_student_gate( nthr, arch, width, shortlist, frozen_model, metrics_file, all_ok )
+    subroutine run_pose_student_gate( nthr, arch, width, shortlist, frozen_model, metrics_file, all_ok, mlx_route )
         use, intrinsic :: ieee_arithmetic,  only: ieee_is_finite
         use simple_test_state_fixture,      only: state_fixture, FIX_KNOWN
         use simple_ui,                      only: make_ui
@@ -110,6 +114,7 @@ contains
         character(len=*), intent(in)    :: arch
         class(string),    intent(in)    :: frozen_model, metrics_file
         logical,          intent(inout) :: all_ok
+        character(len=*), intent(in)    :: mlx_route ! blank: the searches' default route
         character(len=*),   parameter   :: GATE_DIR                  = 'pose_student_gate'
         character(len=*),   parameter   :: TRUTH_VOL                 = 'truth.mrc'
         character(len=*),   parameter   :: PROJNAME                  = 'pose_gate'
@@ -643,6 +648,7 @@ contains
             call cl%set('center',          'no')
             call cl%set('maxits',          1)
             call cl%set('nthr',            nthr)
+            if( len_trim(mlx_route) > 0 ) call cl%set('mlx', trim(mlx_route))
             call xrefine3D%execute(cl)
             call cl%kill
         end subroutine run_search

@@ -205,6 +205,7 @@ contains
             &'envfsc runs the mask-corrected iteration FSC cases. automsk= and envfsc= on the command line set the '//&
             &'masked stages (e, g, h and the in-place continuation) of the gate', '', .false., '')
         ! add to ui_hash
+        call cont_refine3D_1jxy%add_input(UI_COMP, mlx, required_override=.false.)
         call add_ui_program('cont_refine3D_1jxy', cont_refine3D_1jxy, tsttab, UI_CATEGORY)
     end subroutine new_cont_refine3D_1jxy
 
@@ -228,6 +229,7 @@ contains
             &'Search this many mirror pairs and report truth inclusion and aligned map FSC (zero uses calibrated cones)', '# pairs', .false., 0.)
         call pose_student%add_input(UI_FILE, 'infile', 'file', 'Frozen training rows', &
             &'Pose student model header beside the saved simulation teacher rows', 'e.g. train/student.txt', .false., '')
+        call pose_student%add_input(UI_COMP, mlx, required_override=.false.)
         call add_ui_program('pose_student', pose_student, tsttab, UI_CATEGORY)
     end subroutine new_pose_student
 
@@ -356,10 +358,7 @@ contains
             &'rows of shifted particles against the maps (rows: both screens on the same candidate pools of 16, 64, 80 and 256 '//&
             &'references, both maps, interleaved per team, at 2500 directions and 1 and 4 states unless given; the '//&
             &'agreement at whole direction steps, the team identity and the refinement''s outcome under either '//&
-            &'joint in-plane screen at the candidate pool of 80; rows to ./polar_rows_bench.tsv and ./polar_rows_check.tsv), or the dense '//&
-            &'rows on the GPU (mlx: the calculator''s device against the block kernel on the same pairs, 256 particles '//&
-            &'unless given; the agreement, the changed draws, repeatability and independence of the tile; rows to '//&
-            &'./polar_mlx_check.tsv; needs a build with MLX and a usable GPU); list '//&
+            &'joint in-plane screen at the candidate pool of 80; rows to ./polar_rows_bench.tsv and ./polar_rows_check.tsv); list '//&
             &'prints them. Default times all euclid layouts', '', .false., '')
         call polar_matching_bench%add_input(UI_PARM, 'nspace', 'num', 'Directions', &
             &'Run one number of projection directions. Default runs 1000 and 2500', '', .false., 0.)
@@ -430,6 +429,7 @@ contains
             &'Default (the CTest entry) runs shc, the route held to floors', '', .false., '')
         call multistate_workflows%add_input(UI_COMP, nthr, required_override=.false.)
         ! add to ui_hash
+        call multistate_workflows%add_input(UI_COMP, mlx, required_override=.false.)
         call add_ui_program('multistate_workflows', multistate_workflows, tsttab, UI_CATEGORY)
     end subroutine new_multistate_workflows
 
@@ -483,6 +483,7 @@ contains
         ! computer controls
         !call simulated_workflow%add_input(UI_COMP, nthr)
         ! add to ui_hash
+        call simulated_workflow%add_input(UI_COMP, mlx, required_override=.false.)
         call add_ui_program('simulated_workflow', simulated_workflow, tsttab, UI_CATEGORY)
     end subroutine new_simulated_workflow
 

@@ -201,15 +201,15 @@ def selftest():
         "src/main/pftc/simple_pftc_device.f90":
             "module simple_pftc_device\nuse, intrinsic :: iso_fortran_env, only: int64\nend module simple_pftc_device\n",
         "src/main/pftc/simple_pftc_device_factory.f90":
-            "module simple_pftc_device_factory\nuse simple_pftc_device, only: pftc_device\n#ifdef USE_MLX\n"
-            "use simple_pftc_device_mlx, only: pftc_device_mlx\n#else\n#endif\nend module simple_pftc_device_factory\n",
-        "src/main/pftc/mlx/simple_pftc_device_mlx.f90":
-            "module simple_pftc_device_mlx\nuse mlxf, only: mlx_array\nuse simple_pftc_device, only: pftc_device\n"
-            "use simple_gpu_budget, only: gpu_budget\nuse simple_pftc_refs_mlx, only: pftc_refs_mlx\n"
-            "end module simple_pftc_device_mlx\n",
-        "src/main/pftc/mlx/simple_pftc_refs_mlx.f90":
-            "module simple_pftc_refs_mlx\nuse mlxf, only: mlx_array\nuse simple_defs_pftc, only: N_REF_PARITIES\n"
-            "end module simple_pftc_refs_mlx\n",
+            "module simple_pftc_device_factory\nuse simple_pftc_device, only: pftc_match_device\n#ifdef USE_MLX\n"
+            "use simple_pftc_match_device_mlx, only: pftc_match_device_mlx\n#else\n#endif\nend module simple_pftc_device_factory\n",
+        "src/main/pftc/mlx/simple_pftc_match_device_mlx.f90":
+            "module simple_pftc_match_device_mlx\nuse mlxf, only: mlx_array\nuse simple_pftc_device, only: pftc_match_device\n"
+            "use simple_gpu_budget, only: gpu_budget\nuse simple_pftc_view_device_mlx, only: pftc_view_device_mlx\n"
+            "end module simple_pftc_match_device_mlx\n",
+        "src/main/pftc/mlx/simple_pftc_view_device_mlx.f90":
+            "module simple_pftc_view_device_mlx\nuse mlxf, only: mlx_array\nuse simple_defs_pftc, only: N_REF_PARITIES\n"
+            "end module simple_pftc_view_device_mlx\n",
         "src/defs/simple_defs_pftc.f90": "module simple_defs_pftc\nend module simple_defs_pftc\n",
         "src/defs/simple_defs_stream.f90": "module simple_defs_stream\nend module simple_defs_stream\n",
         "src/main/mlx/simple_gpu_budget.f90": "module simple_gpu_budget\nend module simple_gpu_budget\n",
@@ -217,8 +217,8 @@ def selftest():
             "module simple_gpu_device\n#ifdef USE_MLX\nuse mlxf, only: mlx_device_count, matmul\n#else\n#endif\n"
             "end module simple_gpu_device\n",
         "src/main/pftc/simple_polarft_calc.f90":
-            "module simple_polarft_calc\nuse simple_pftc_device, only: pftc_device\n"
-            "! a comment may say simple_pftc_device_mlx\nend module simple_polarft_calc\n",
+            "module simple_polarft_calc\nuse simple_pftc_device, only: pftc_match_device\n"
+            "! a comment may say simple_pftc_match_device_mlx\nend module simple_polarft_calc\n",
         "src/main/opt/simple_pcg_workspace.f90": "module simple_pcg_workspace\nend module simple_pcg_workspace\n",
         "src/main/volume/simple_rec_device.f90":
             "module simple_rec_device\nuse simple_pcg_workspace, only: pcg_workspace\nend module simple_rec_device\n",
@@ -233,10 +233,10 @@ def selftest():
                                         base["src/main/pftc/simple_pftc_device_factory.f90"].replace("#else\n", "")}),
         (2, "mlxf in a host file", {host: base[host].replace("use simple_pftc_device,", "use mlxf, only: mlx_array\nuse simple_pftc_device,")}),
         (3, "a device module imported by a host file",
-         {host: base[host].replace("use simple_pftc_device,", "use simple_pftc_refs_mlx, only: pftc_refs_mlx\nuse simple_pftc_device,")}),
+         {host: base[host].replace("use simple_pftc_device,", "use simple_pftc_view_device_mlx, only: pftc_view_device_mlx\nuse simple_pftc_device,")}),
         (3, "a device module imported by another class's factory",
          {"src/main/volume/simple_rec_device_factory.f90":
-          "module simple_rec_device_factory\n#ifdef USE_MLX\nuse simple_pftc_refs_mlx, only: pftc_refs_mlx\n#else\n#endif\n"
+          "module simple_rec_device_factory\n#ifdef USE_MLX\nuse simple_pftc_view_device_mlx, only: pftc_view_device_mlx\n#else\n#endif\n"
           "end module simple_rec_device_factory\n"}),
         (1, "the look without #else", {"src/main/mlx/simple_gpu_device.f90":
                                        base["src/main/mlx/simple_gpu_device.f90"].replace("#else\n", "")}),
@@ -250,20 +250,20 @@ def selftest():
                                   base["src/main/pftc/simple_pftc_device_factory.f90"].replace(
                                       "#ifdef USE_MLX\n", "#ifdef USE_MLX\nuse mlxf, only: mlx_array\n")}),
         (4, "a device file that is a submodule of a host class",
-         {"src/main/pftc/mlx/simple_polarft_tiles_dev.f90":
-          "submodule (simple_polarft_calc) simple_polarft_tiles_dev\nuse mlxf, only: mlx_array\n"
-          "end submodule simple_polarft_tiles_dev\n"}),
+         {"src/main/pftc/mlx/simple_polarft_match_dev.f90":
+          "submodule (simple_polarft_calc) simple_polarft_match_dev\nuse mlxf, only: mlx_array\n"
+          "end submodule simple_polarft_match_dev\n"}),
         (6, "a name ending in _mlx in a port",
          {"src/main/pftc/simple_pftc_device.f90":
-          base["src/main/pftc/simple_pftc_device.f90"].replace("end module", "integer :: tiles_mlx\nend module")}),
+          base["src/main/pftc/simple_pftc_device.f90"].replace("end module", "integer :: rows_mlx\nend module")}),
         (4, "a device module importing a host class",
-         {"src/main/pftc/mlx/simple_pftc_refs_mlx.f90":
-          "module simple_pftc_refs_mlx\nuse mlxf, only: mlx_array\nuse simple_polarft_calc, only: polarft_calc\n"
-          "end module simple_pftc_refs_mlx\n"}),
+         {"src/main/pftc/mlx/simple_pftc_view_device_mlx.f90":
+          "module simple_pftc_view_device_mlx\nuse mlxf, only: mlx_array\nuse simple_polarft_calc, only: polarft_calc\n"
+          "end module simple_pftc_view_device_mlx\n"}),
         (4, "a device module importing another class's constants",
-         {"src/main/pftc/mlx/simple_pftc_refs_mlx.f90":
-          "module simple_pftc_refs_mlx\nuse mlxf, only: mlx_array\nuse simple_defs_stream, only: STREAM_NTHR\n"
-          "end module simple_pftc_refs_mlx\n"}),
+         {"src/main/pftc/mlx/simple_pftc_view_device_mlx.f90":
+          "module simple_pftc_view_device_mlx\nuse mlxf, only: mlx_array\nuse simple_defs_stream, only: STREAM_NTHR\n"
+          "end module simple_pftc_view_device_mlx\n"}),
         (5, "the shared PCG workspace importing a host module",
          {"src/main/opt/simple_pcg_workspace.f90":
           "module simple_pcg_workspace\nuse simple_image, only: image\nend module simple_pcg_workspace\n"}),
@@ -276,13 +276,13 @@ def selftest():
          {"src/main/pftc/simple_pftc_device.f90": "module simple_pftc_device\nuse simple_defs\nend module simple_pftc_device\n"}),
         (6, "a name ending in _mlx in a host file", {host: base[host].replace("end module", "logical :: route_mlx\nend module")}),
         (7, "the library's matrix product in a device file",
-         {"src/main/pftc/mlx/simple_pftc_refs_mlx.f90":
-          "module simple_pftc_refs_mlx\nuse mlxf, only: mlx_array, &\n    &matmul\nend module simple_pftc_refs_mlx\n"}),
+         {"src/main/pftc/mlx/simple_pftc_view_device_mlx.f90":
+          "module simple_pftc_view_device_mlx\nuse mlxf, only: mlx_array, &\n    &matmul\nend module simple_pftc_view_device_mlx\n"}),
         (7, "the library's matrix product under another name in a device file",
-         {"src/main/pftc/mlx/simple_pftc_refs_mlx.f90":
-          "module simple_pftc_refs_mlx\nuse mlxf, only: mlx_array, mm => matmul\nend module simple_pftc_refs_mlx\n"}),
+         {"src/main/pftc/mlx/simple_pftc_view_device_mlx.f90":
+          "module simple_pftc_view_device_mlx\nuse mlxf, only: mlx_array, mm => matmul\nend module simple_pftc_view_device_mlx\n"}),
         (7, "mlxf without an only-list in a device file",
-         {"src/main/pftc/mlx/simple_pftc_refs_mlx.f90": "module simple_pftc_refs_mlx\nuse mlxf\nend module simple_pftc_refs_mlx\n"}),
+         {"src/main/pftc/mlx/simple_pftc_view_device_mlx.f90": "module simple_pftc_view_device_mlx\nuse mlxf\nend module simple_pftc_view_device_mlx\n"}),
         (6, "a host file named *_mlx", {"src/main/pftc/simple_polarft_block_mlx.f90":
                                         "submodule (simple_polarft_calc) simple_polarft_block2\nend submodule\n"}),
     ]

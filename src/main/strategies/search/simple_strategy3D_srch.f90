@@ -183,7 +183,8 @@ contains
                 &maxits=self%p_ptr%maxits_sh)
             if( .not. self%l_map ) call self%grad_shsrch_first_obj%new_alternating(self%b_ptr, lims, &
                 &lims_init=lims_init, maxits=self%p_ptr%maxits_sh, coarse_init=.true.)
-            if( self%continuous_active )then
+            ! the shift diagnostic solves its one pair jointly whatever the committed pose's route
+            if( self%continuous_active .or. self%refine == 'shift' )then
                 joint_lims(1:2,:) = lims
                 joint_lims(3,:) = [1.-2., real(self%nrots)+2.]
                 call self%joint_inpl_optimizer%new_joint(self%b_ptr, joint_lims, self%p_ptr%maxits_sh)

@@ -11,56 +11,50 @@ use simple_bench_io,             only: load_average
 implicit none
 #include "simple_local_flags.inc"
 
-character(len=*), parameter :: MATCHBENCH_TSV                       = 'polar_matching_bench.tsv'
-character(len=*), parameter :: MATCHCHECK_TSV                       = 'polar_matching_check.tsv'
-character(len=*), parameter :: BLOCKCHECK_TSV                       = 'polar_block_check.tsv'
-character(len=*), parameter :: IDENTITY_TSV                         = 'polar_kernel_identity.tsv'
-character(len=*), parameter :: FILLS_TSV                            = 'polar_fill_identity.tsv'
-character(len=*), parameter :: NEIGH_TSV                            = 'polar_neigh_bench.tsv'
-character(len=*), parameter :: NEIGHCHECK_TSV                       = 'polar_neigh_check.tsv'
-character(len=*), parameter :: SHIFTMAP_TSV                         = 'polar_shiftmap_bench.tsv'
-character(len=*), parameter :: ROWS_TSV                             = 'polar_rows_bench.tsv'
-character(len=*), parameter :: ROWSCHECK_TSV                        = 'polar_rows_check.tsv'
-character(len=*), parameter :: DEVICECHECK_TSV                      = 'polar_mlx_check.tsv'
-character(len=*), parameter :: JOINT_INPL_SCREENCHECK_TSV           = 'polar_mlx_joint_inpl_screen_check.tsv'
-integer,          parameter :: DEVICE_JOINT_INPL_SCREEN_NCANDIDATES = 110          ! the joint in-plane screen's candidate pool in suite mlx: the dense fill's least at the real data's refined count
-real(dp),         parameter :: JOINT_INPL_SCREEN_LOSS_TOL           = 2.d-6        ! a mode's loss, the device's against the host's rows (frozen)
-real(dp),         parameter :: JOINT_INPL_SCREEN_SDEV_TOL           = 1.d-3        ! a width in pixels, the same (frozen)
-integer,          parameter :: NPTCLS_DEVICE                        = 256          ! particles of suite mlx unless nptcls is given
-integer,          parameter :: NSPACE_FILLS                         = 200          ! directions of suite fills unless nspace is given
-integer,          parameter :: NSTATES_FILLS(2)                     = [1, 2]       ! its states unless nstates is given
-integer,          parameter :: NPTCLS_FILLS                         = 64           ! its particles unless nptcls is given
-integer,          parameter :: NKEEP_IDENTITY                       = 32           ! particles of suite identity unless nptcls is given
-integer,          parameter :: NREPS                                = 3            ! timing: best of three after one warm-up
-integer,          parameter :: NREPS_CHECK                          = 5            ! identity: repeats at the full team
-integer,          parameter :: NPTCLS_ONE_THREAD                    = 200
-integer,          parameter :: BLOCKED_BSZ(4)                       = [4, 8, 16, 32]
-integer,          parameter :: BLOCKED_RSZ                          = 8            ! 8 references of one half: 1.4 MB, within a performance core's share of L2
-integer,          parameter :: MATRIX_RSZ(3)                        = [32, 64, 128]
-integer,          parameter :: MATRIX_BSZ(4)                        = [4, 8, 16, 32]
-integer,          parameter :: BLOCK_BSZ(3)                         = [4, 8, 16]   ! the block kernel's blocks (at most PFTC_BLOCK_NB)
-integer,          parameter :: BLOCK_RSZ                            = 32           ! its tile (PFTC_BLOCK_NR, fixed in the kernel)
-real,             parameter :: BLOCK_FLIP_RATE                      = 2.e-5        ! its drawn rotations may differ in max(1, this share) of pairs
-real,             parameter :: BLOCK_RTOL                           = 1.e-6        ! its drawn losses within this relative difference
-real,             parameter :: BLOCK_TSCALES(2)                     = [1.e25, 0.1] ! the draws' temperature scales of the sensitivity check
-integer,          parameter :: BLOCK_BSZ_SENS                       = 16           ! the block of the sensitivity check
-integer,          parameter :: NSPACE_NEIGH                         = 5000         ! suite neigh: the late stages' directions unless nspace is given
-integer,          parameter :: NSTATES_NEIGH(2)                     = [1, 2]       ! its states unless nstates is given
-character(len=2), parameter :: NEIGH_PGRPS(2)                       = ['c1', 'd2']
-integer,          parameter :: NEIGH_NREPS                          = 2            ! timed repeats per team
-integer,          parameter :: NEIGH_TEAM_ID                        = 4            ! the team of the identity pass
-integer,          parameter :: NSPACE_MAPS                          = 2500         ! suite shiftmap: directions unless nspace is given (block_prod's largest case)
-integer,          parameter :: NSTATES_MAPS(1)                      = [4]          ! its states unless nstates is given
-integer,          parameter :: NCAND_MAPS                           = 16           ! its candidate references per particle (at most nrefs)
-integer,          parameter :: NCHECK_MAPS                          = 64           ! its team identity: particles compared at one thread and the full team
-integer,          parameter :: NSTATES_ROWS(2)                      = [1, 4]       ! suite rows: its states unless nstates is given
-integer,          parameter :: ROWS_CANDIDATE_POOLS(4)              = [16, 64, 80, 256] ! its candidate pools
-integer,          parameter :: ROWS_CANDIDATE_POOL_VERDICT          = 80                ! the candidate pool of the verdict, the agreement's and the outcome's
-integer,          parameter :: ROWS_PAIRS_THREAD                    = 1100              ! candidate pairs a thread per timed joint in-plane screen
-integer,          parameter :: NCHECK_ROWS                          = 32                ! particles of the agreement and of the team identity
-integer,          parameter :: NOUTCOME_ROWS                        = 192               ! particles of the refinement's outcome
-real(dp),         parameter :: ROWS_AGREE_TOL                       = 1.d-4             ! the agreement at whole direction steps (frozen)
-real(dp),         parameter :: ROWS_OUTCOME_LOGP                    = 0.01d0            ! the outcome's resolution in log-probability (frozen)
+character(len=*), parameter :: MATCHBENCH_TSV              = 'polar_matching_bench.tsv'
+character(len=*), parameter :: MATCHCHECK_TSV              = 'polar_matching_check.tsv'
+character(len=*), parameter :: BLOCKCHECK_TSV              = 'polar_block_check.tsv'
+character(len=*), parameter :: IDENTITY_TSV                = 'polar_kernel_identity.tsv'
+character(len=*), parameter :: FILLS_TSV                   = 'polar_fill_identity.tsv'
+character(len=*), parameter :: NEIGH_TSV                   = 'polar_neigh_bench.tsv'
+character(len=*), parameter :: NEIGHCHECK_TSV              = 'polar_neigh_check.tsv'
+character(len=*), parameter :: SHIFTMAP_TSV                = 'polar_shiftmap_bench.tsv'
+character(len=*), parameter :: ROWS_TSV                    = 'polar_rows_bench.tsv'
+character(len=*), parameter :: ROWSCHECK_TSV               = 'polar_rows_check.tsv'
+integer,          parameter :: NSPACE_FILLS                = 200          ! directions of suite fills unless nspace is given
+integer,          parameter :: NSTATES_FILLS(2)            = [1, 2]       ! its states unless nstates is given
+integer,          parameter :: NPTCLS_FILLS                = 64           ! its particles unless nptcls is given
+integer,          parameter :: NKEEP_IDENTITY              = 32           ! particles of suite identity unless nptcls is given
+integer,          parameter :: NREPS                       = 3            ! timing: best of three after one warm-up
+integer,          parameter :: NREPS_CHECK                 = 5            ! identity: repeats at the full team
+integer,          parameter :: NPTCLS_ONE_THREAD           = 200
+integer,          parameter :: BLOCKED_BSZ(4)              = [4, 8, 16, 32]
+integer,          parameter :: BLOCKED_RSZ                 = 8            ! 8 references of one half: 1.4 MB, within a performance core's share of L2
+integer,          parameter :: MATRIX_RSZ(3)               = [32, 64, 128]
+integer,          parameter :: MATRIX_BSZ(4)               = [4, 8, 16, 32]
+integer,          parameter :: BLOCK_BSZ(3)                = [4, 8, 16]   ! the block kernel's blocks (at most PFTC_BLOCK_NB)
+integer,          parameter :: BLOCK_RSZ                   = 32           ! its tile (PFTC_BLOCK_NR, fixed in the kernel)
+real,             parameter :: BLOCK_FLIP_RATE             = 2.e-5        ! its drawn rotations may differ in max(1, this share) of pairs
+real,             parameter :: BLOCK_RTOL                  = 1.e-6        ! its drawn losses within this relative difference
+real,             parameter :: BLOCK_TSCALES(2)            = [1.e25, 0.1] ! the draws' temperature scales of the sensitivity check
+integer,          parameter :: BLOCK_BSZ_SENS              = 16           ! the block of the sensitivity check
+integer,          parameter :: NSPACE_NEIGH                = 5000         ! suite neigh: the late stages' directions unless nspace is given
+integer,          parameter :: NSTATES_NEIGH(2)            = [1, 2]       ! its states unless nstates is given
+character(len=2), parameter :: NEIGH_PGRPS(2)              = ['c1', 'd2']
+integer,          parameter :: NEIGH_NREPS                 = 2            ! timed repeats per team
+integer,          parameter :: NEIGH_TEAM_ID               = 4            ! the team of the identity pass
+integer,          parameter :: NSPACE_MAPS                 = 2500         ! suite shiftmap: directions unless nspace is given (block_prod's largest case)
+integer,          parameter :: NSTATES_MAPS(1)             = [4]          ! its states unless nstates is given
+integer,          parameter :: NCAND_MAPS                  = 16           ! its candidate references per particle (at most nrefs)
+integer,          parameter :: NCHECK_MAPS                 = 64           ! its team identity: particles compared at one thread and the full team
+integer,          parameter :: NSTATES_ROWS(2)             = [1, 4]       ! suite rows: its states unless nstates is given
+integer,          parameter :: ROWS_CANDIDATE_POOLS(4)     = [16, 64, 80, 256] ! its candidate pools
+integer,          parameter :: ROWS_CANDIDATE_POOL_VERDICT = 80                ! the candidate pool of the verdict, the agreement's and the outcome's
+integer,          parameter :: ROWS_PAIRS_THREAD           = 1100              ! candidate pairs a thread per timed joint in-plane screen
+integer,          parameter :: NCHECK_ROWS                 = 32                ! particles of the agreement and of the team identity
+integer,          parameter :: NOUTCOME_ROWS               = 192               ! particles of the refinement's outcome
+real(dp),         parameter :: ROWS_AGREE_TOL              = 1.d-4             ! the agreement at whole direction steps (frozen)
+real(dp),         parameter :: ROWS_OUTCOME_LOGP           = 0.01d0            ! the outcome's resolution in log-probability (frozen)
 
 contains
 
@@ -74,12 +68,11 @@ contains
         integer, allocatable :: nspaces(:), nstates_list(:), nthrs(:), layouts(:)
         type(string) :: suite, fftw_plans
         integer      :: nptcls, nthr_max, ispace, istate
-        logical      :: l_check, l_identity, l_fills, l_neigh, l_maps, l_measure, l_planner, l_rows, l_device
-        integer      :: ipg, device_failures
+        logical      :: l_check, l_identity, l_fills, l_neigh, l_maps, l_measure, l_planner, l_rows
+        integer      :: ipg
         suite    = ''
         nptcls   = 2000
         nthr_max = 1
-        device_failures = 0
         !$ nthr_max = omp_get_num_procs()
         if( cline%defined('suite')  ) suite    = cline%get_carg('suite')
         if( cline%defined('nptcls') ) nptcls   = cline%get_iarg('nptcls')
@@ -94,11 +87,10 @@ contains
         l_neigh    = .false.
         l_maps     = .false.
         l_rows     = .false.
-        l_device   = .false.
         select case(suite%to_char())
             case('list')
                 write(logfhandle,'(a)') 'Available suites for polar_matching_bench: per_pair, replica, blocked, states_inner,&
-                & matrix, matrix_t, block_prod, per_pair_cc, shsrch, check, identity, fills, neigh, shiftmap, rows, mlx'
+                & matrix, matrix_t, block_prod, per_pair_cc, shsrch, check, identity, fills, neigh, shiftmap, rows'
                 return
             case('')
                 layouts = [PMB_PER_PAIR, PMB_REPLICA, PMB_BLOCKED, PMB_STATES_INNER, PMB_MATRIX, PMB_MATRIX_T, PMB_BLOCK_PROD]
@@ -147,10 +139,6 @@ contains
                 l_rows = .true.
                 if( .not. cline%defined('nspace')  ) nspaces      = [NSPACE_MAPS]
                 if( .not. cline%defined('nstates') ) nstates_list = NSTATES_ROWS
-            case('mlx')
-                ! the dense rows on the GPU against the block kernel's, on the benchmark's cases
-                l_device = .true.
-                if( .not. cline%defined('nptcls') ) nptcls = NPTCLS_DEVICE
             case default
                 THROW_HARD('no suite '//suite%to_char()//' in polar_matching_bench; use suite=list')
         end select
@@ -197,10 +185,6 @@ contains
                     call shiftmap_case(nspaces(ispace), nstates_list(istate), nptcls, nthrs, l_measure)
                 else if( l_rows )then
                     call rows_case(nspaces(ispace), nstates_list(istate), nptcls, nthrs, l_measure)
-                else if( l_device )then
-                    call device_case(nspaces(ispace), nstates_list(istate), nptcls, nthr_max, device_failures)
-                    if( ispace == size(nspaces) .and. istate == size(nstates_list) .and. device_failures > 0 )&
-                        &THROW_HARD('the device fails its acceptance; see '//DEVICECHECK_TSV//' and '//JOINT_INPL_SCREENCHECK_TSV)
                 else if( l_identity )then
                     if( cline%defined('nptcls') )then
                         call identity_case(nspaces(ispace), nstates_list(istate), nptcls, nthr_max)
@@ -877,161 +861,6 @@ contains
         enddo
         deallocate(bench)
     end subroutine identity_case
-
-    ! The dense rows on the GPU (the calculator's device through its port) against score_block_posterior's on the
-    ! same pairs, both halves: the row minima and the distances drawn at the same rotation within 2e-6 of the row's
-    ! largest distance, the changed draws at most twice the control's (the host's per-pair kernel against its block
-    ! kernel on the same pairs, keys and temperatures) plus two and at most 10 in 10,000 pairs, invalid entries
-    ! invalid on both sides, the same bytes from a second run and from tiles of another size. Rows of
-    ! polar_mlx_check.tsv; the run fails on any of them, and on MLX's peak memory less the resident references
-    ! above the budget's tile. The times are reported, never judged
-    subroutine device_case( nspace, nstates, nptcls, nthr_max, nfailed )
-        use, intrinsic :: iso_fortran_env,        only: int64
-        use simple_polar_matching_bench,          only: PMB_DEVICE_GPU
-        use simple_test_pftc_host_device_fixture, only: device_rows_agreement
-        integer, intent(in)    :: nspace, nstates, nptcls, nthr_max
-        integer, intent(inout) :: nfailed ! the suite's halves that failed, over its cases
-        integer,                     parameter           :: TILE_OTHER = 7
-        class(polar_matching_bench), allocatable, target :: bench
-        type(device_rows_agreement) :: agree(2)
-        logical                     :: l_repeat(2), l_tile(2), l_new, l_pass
-        real(dp)                    :: us_host, us_dev
-        integer(int64)              :: over_refs, tile
-        integer                     :: capacity, ih, funit, nfail, nfail_joint_inpl_screen
-        logical                     :: l_mem
-        allocate(bench)
-        call bench%new(nspace, nstates, nptcls, nthr_max, .true., .false., .false., 0, fills_route=PMB_ROUTE_3D_DENSE,&
-            &device=PMB_DEVICE_GPU)
-        call report_case(bench, nspace, nstates)
-        call bench%check_device_rows(TILE_OTHER, agree, l_repeat, l_tile, us_host, us_dev, capacity, over_refs, tile)
-        l_mem = over_refs <= tile
-        call joint_inpl_screen_check(bench, nspace, nstates, nptcls, nthr_max, TILE_OTHER, nfail_joint_inpl_screen)
-        nfail = 0
-        inquire(file=DEVICECHECK_TSV, exist=l_new)
-        l_new = .not. l_new
-        open(newunit=funit, file=DEVICECHECK_TSV, position='append', action='write', status='unknown')
-        if( l_new ) write(funit,'(a)') 'nspace'//achar(9)//'nstates'//achar(9)//'half'//achar(9)//'pairs'//achar(9)//&
-            &'max_rel'//achar(9)//'bound_rel'//achar(9)//'changed_draws'//achar(9)//'changed_per_10000'//achar(9)//&
-            &'control_changed'//achar(9)//'rate_rule'//achar(9)//'kind_mismatch'//achar(9)//'outside_1e-6'//achar(9)//&
-            &'repeat_same'//achar(9)//'tile_same'//achar(9)//'tile_capacity'//achar(9)//'us_pair_host'//achar(9)//&
-            &'us_pair_device'//achar(9)//'nthr'//achar(9)//'pass'//achar(9)//'peak_less_refs'//achar(9)//'tile_bytes'//&
-            &achar(9)//'memory_rule'
-        do ih = 1,2
-            l_pass = agree(ih)%max_rel <= 2.e-6_dp .and. agree(ih)%draws_within_rate() .and. agree(ih)%nkind == 0 .and.&
-                &l_repeat(ih) .and. l_tile(ih) .and. l_mem
-            if( .not. l_pass ) nfail = nfail + 1
-            write(funit,'(i0,a,i0,a,a,a,i0,a,es11.4,a,es11.4,a,i0,a,f0.3,a,i0,a,l1,a,i0,a,i0,a,l1,a,l1,a,i0,a,f0.4,a,f0.4,a,i0,a,l1,a,i0,a,i0,a,l1)')&
-                &nspace, achar(9), nstates, achar(9), merge('even', 'odd ', ih == 1), achar(9), agree(ih)%npairs, achar(9),&
-                &agree(ih)%max_rel, achar(9), 2.e-6_dp, achar(9), agree(ih)%nchanged, achar(9),&
-                &1.e4_dp * real(agree(ih)%nchanged, dp) / real(max(1, agree(ih)%npairs), dp), achar(9),&
-                &agree(ih)%nchanged_host, achar(9), agree(ih)%draws_within_rate(), achar(9), agree(ih)%nkind, achar(9),&
-                &agree(ih)%ncells, achar(9), l_repeat(ih), achar(9), l_tile(ih), achar(9), capacity, achar(9), us_host,&
-                &achar(9), us_dev, achar(9), nthr_max, achar(9), l_pass, achar(9), over_refs, achar(9), tile, achar(9), l_mem
-            write(logfhandle,'(4x,a,a,i0,a,es10.3,a,i0,a,i0,a,l1,a,i0,a,i0,a,l1,a,l1)') merge('even', 'odd ', ih == 1),&
-                &' half: pairs ', agree(ih)%npairs, ', largest relative difference ', agree(ih)%max_rel, ', changed draws ',&
-                &agree(ih)%nchanged, ' (control ', agree(ih)%nchanged_host, ', within the rate rule ',&
-                &agree(ih)%draws_within_rate(), '), kind mismatches ', agree(ih)%nkind, ', outside 1e-6 ', agree(ih)%ncells,&
-                &', repeatable ', l_repeat(ih), ', independent of the tile ', l_tile(ih)
-        enddo
-        close(funit)
-        write(logfhandle,'(4x,a,i0,a,f0.4,a,i0,a,f0.4)') 'tile capacity ', capacity, ' particles; block kernel ', us_host,&
-            &' us a pair at ', nthr_max, ' threads, device ', us_dev
-        write(logfhandle,'(4x,a,i0,a,i0,a,l1)') 'MLX''s peak less the resident references ', over_refs,&
-            &' bytes against the tile''s ', tile, ': within ', l_mem
-        call bench%kill
-        deallocate(bench)
-        ! every case is run and written before the suite fails
-        nfailed = nfailed + nfail + nfail_joint_inpl_screen
-    end subroutine device_case
-
-    ! The joint in-plane screen on the GPU (the calculator's device through its port) against the host's rows on the same candidate
-    ! pairs (check_device_joint_inpl_screen), both halves, odd particles on the disk and even ones on the window: a mode's loss
-    ! within JOINT_INPL_SCREEN_LOSS_TOL of max(1, the loss) and its width within JOINT_INPL_SCREEN_SDEV_TOL pixels where the mode is the
-    ! same, the changed modes counted, the same bytes from a second run and from tiles of another size, MLX's peak
-    ! less the resident references within the budget's tile; then what the refinement ends with after either joint in-plane screen
-    ! on each map: the pairs worse under the device's joint in-plane screen less those better, beyond ROWS_OUTCOME_LOGP, within
-    ! twice the root of their sum plus one. Rows of polar_mlx_joint_inpl_screen_check.tsv; nfail counts the failed checks
-    subroutine joint_inpl_screen_check( bench, nspace, nstates, nptcls, nthr_max, tile_other, nfail )
-        use, intrinsic :: iso_fortran_env,        only: int64
-        use simple_polar_matching_bench,          only: PMB_JOINT_INPL_SCREEN_DEVICE, PMB_JOINT_INPL_SCREEN_ROWS
-        use simple_test_pftc_host_device_fixture, only: device_joint_inpl_screen_agreement
-        class(polar_matching_bench), intent(inout) :: bench
-        integer,                     intent(in)    :: nspace, nstates, nptcls, nthr_max, tile_other
-        integer,                     intent(out)   :: nfail
-        integer,          parameter :: MAPS(2)     = [SHIFTMAP_WINDOW, SHIFTMAP_JOINT_INPL_SCREEN]
-        character(len=*), parameter :: MAPNAMES(2) = [character(len=17) :: 'window', 'joint_inpl_screen']
-        type(device_joint_inpl_screen_agreement) :: sagree(2)
-        real(sp), allocatable :: e_rows(:,:), e_dev(:,:)
-        logical,  allocatable :: f_rows(:,:), f_dev(:,:)
-        real(dp), allocatable :: tph(:)
-        logical        :: l_repeat(2), l_tile(2), l_pass, l_mem
-        real(dp)       :: us_host, us_dev, dlogp, bound
-        integer(int64) :: over_refs, tile
-        integer        :: ih, imap, nuse, i, k, nworse, nbetter, nrefined
-        nfail = 0
-        call bench%check_device_joint_inpl_screen(DEVICE_JOINT_INPL_SCREEN_NCANDIDATES, tile_other, sagree, l_repeat, l_tile, us_host, us_dev, over_refs, tile)
-        l_mem = over_refs <= tile
-        do ih = 1, 2
-            l_pass = sagree(ih)%max_loss <= JOINT_INPL_SCREEN_LOSS_TOL .and. sagree(ih)%max_sdev <= JOINT_INPL_SCREEN_SDEV_TOL .and. l_repeat(ih) .and.&
-                &l_tile(ih) .and. l_mem
-            if( .not. l_pass ) nfail = nfail + 1
-            call write_joint_inpl_screen_row(merge('even', 'odd ', ih == 1), sagree(ih)%npairs, sagree(ih)%nmode, sagree(ih)%max_loss,&
-                &sagree(ih)%max_sdev, sagree(ih)%max_xy, l_repeat(ih) .and. l_tile(ih), over_refs, tile, us_host, us_dev, l_pass)
-        end do
-        nuse = min(NOUTCOME_ROWS, nptcls)
-        do imap = 1, 2
-            call bench%joint_inpl_screen_outcome(MAPS(imap), PMB_JOINT_INPL_SCREEN_ROWS,   nthr_max, nuse, DEVICE_JOINT_INPL_SCREEN_NCANDIDATES, e_rows, f_rows, tph)
-            call bench%joint_inpl_screen_outcome(MAPS(imap), PMB_JOINT_INPL_SCREEN_DEVICE, nthr_max, nuse, DEVICE_JOINT_INPL_SCREEN_NCANDIDATES, e_dev,  f_dev,  tph)
-            nworse   = 0
-            nbetter  = 0
-            nrefined = 0
-            do i = 1, nuse
-                do k = 1, size(e_rows,1)
-                    if( f_rows(k,i) .or. f_dev(k,i) ) nrefined = nrefined + 1
-                    dlogp = tph(i) * (real(e_dev(k,i),dp) - real(e_rows(k,i),dp))
-                    if( dlogp >  ROWS_OUTCOME_LOGP ) nworse  = nworse  + 1
-                    if( dlogp < -ROWS_OUTCOME_LOGP ) nbetter = nbetter + 1
-                end do
-            end do
-            bound  = 2._dp * sqrt(real(nworse + nbetter, dp)) + 1._dp
-            l_pass = real(nworse - nbetter, dp) <= bound
-            if( .not. l_pass ) nfail = nfail + 1
-            write(logfhandle,'(4x,a,a,a,i0,a,i0,a,i0,a,i0,a,f8.2,a,l1)') 'joint in-plane screen ', trim(MAPNAMES(imap)), ' outcome: pairs refined ',&
-                &nrefined, ', worse under the device ', nworse, ', better ', nbetter, ' of ', nuse*size(e_rows,1), ', bound ', bound,&
-                &', pass ', l_pass
-            call write_joint_inpl_screen_row('outcome_'//trim(MAPNAMES(imap)), nrefined, nworse - nbetter, 0._dp, bound, 0._dp, .true., -1_int64,&
-                &-1_int64, 0._dp, 0._dp, l_pass)
-        end do
-
-    contains
-
-        subroutine write_joint_inpl_screen_row( what, n, nmode, max_loss, max_sdev, max_xy, l_same, over, tile_b, ush, usd, l_ok )
-            character(len=*), intent(in) :: what
-            integer,          intent(in) :: n, nmode
-            real(dp),         intent(in) :: max_loss, max_sdev, max_xy, ush, usd
-            logical,          intent(in) :: l_same, l_ok
-            integer(int64),   intent(in) :: over, tile_b
-            integer :: funit
-            logical :: l_new
-            inquire(file=JOINT_INPL_SCREENCHECK_TSV, exist=l_new)
-            l_new = .not. l_new
-            open(newunit=funit, file=JOINT_INPL_SCREENCHECK_TSV, position='append', action='write', status='unknown')
-            if( l_new ) write(funit,'(a)') 'nspace'//achar(9)//'nstates'//achar(9)//'what'//achar(9)//'n'//achar(9)//&
-                &'modes_changed_or_worse_less_better'//achar(9)//'max_loss'//achar(9)//'max_sdev_or_bound'//achar(9)//'max_xy'//&
-                &achar(9)//'repeat_and_tile_same'//achar(9)//'peak_less_refs'//achar(9)//'tile_bytes'//achar(9)//&
-                &'us_pair_host'//achar(9)//'us_pair_device'//achar(9)//'nthr'//achar(9)//'pass'
-            write(funit,'(i0,a,i0,a,a,a,i0,a,i0,3(a,es11.4),a,l1,2(a,i0),2(a,f0.4),a,i0,a,l1)') nspace, achar(9), nstates,&
-                &achar(9), what, achar(9), n, achar(9), nmode, achar(9), max_loss, achar(9), max_sdev, achar(9), max_xy,&
-                &achar(9), l_same, achar(9), over, achar(9), tile_b, achar(9), ush, achar(9), usd, achar(9), nthr_max,&
-                &achar(9), l_ok
-            close(funit)
-            write(logfhandle,'(4x,a,a,a,i0,a,i0,a,es10.3,a,es10.3,a,es10.3,a,l1,a,i0,a,i0,a,f0.4,a,f0.4,a,l1)') 'joint in-plane screen ', what,&
-                &': n ', n, ', modes changed (or worse less better) ', nmode, ', largest loss difference ', max_loss,&
-                &', width (or bound) ', max_sdev, ', shift ', max_xy, ', repeatable and tile-independent ', l_same,&
-                &', peak less references ', over, ' of the tile ', tile_b, ', us a pair host ', ush, ' device ', usd, ', pass ', l_ok
-        end subroutine write_joint_inpl_screen_row
-
-    end subroutine joint_inpl_screen_check
 
     ! The frozen-input harness of the probabilistic routes: each
     ! route's batch pipeline (the fill, the selection and the extras the matchers run, in parts as the distributed

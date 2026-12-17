@@ -1,34 +1,22 @@
 !@descr: particle batch preparation helpers for matcher workflows
 module simple_matcher_ptcl_batch
 use simple_pftc_srch_api
-use simple_builder,                  only: builder
-use simple_matcher_ptcl_io,          only: prepimgbatch, ptcl_read_session, killimgbatch, &
+use simple_builder,                only: builder
+use simple_matcher_ptcl_io,        only: prepimgbatch, ptcl_read_session, killimgbatch, &
     &records_open, record_slot, put_record
-!$ use omp_lib,                      only: omp_get_max_threads
-use simple_matcher_2Dprep,           only: prepimg4align, prepimg4align_cropped, prepimg4align_cart, ptcl_on_disk
-use simple_cartft_calc,              only: cartft_calc
-use simple_sigma2_state_file,        only: sigma2_state_header, sigma2_state_read_header
-use simple_compute_route,            only: compute_route, gpu_route_built
-use simple_gpu_budget,               only: gpu_budget
-use simple_gpu_device,               only: gpu_device
-use simple_gpu_traffic,              only: gpu_traffic, GPU_START_LOOK
-use simple_pftc_device,              only: pftc_device
-use simple_pftc_device_factory,      only: make_pftc_device
-use simple_pftc_view_device,         only: pftc_view_device
-use simple_pftc_view_device_factory, only: make_pftc_view_device
-use, intrinsic :: iso_fortran_env,   only: int64
+!$ use omp_lib,                    only: omp_get_max_threads
+use simple_matcher_2Dprep,         only: prepimg4align, prepimg4align_cropped, prepimg4align_cart, ptcl_on_disk
+use simple_cartft_calc,            only: cartft_calc
+use simple_sigma2_state_file,      only: sigma2_state_header, sigma2_state_read_header
+use, intrinsic :: iso_fortran_env, only: int64
 implicit none
 
-public :: prep_sigmas_objfun, prep_pftc_device, alloc_ptcl_imgs, check_pass_team
-public :: GPU_FORM_NONE, GPU_FORM_DENSE, GPU_FORM_VIEW
+public :: prep_sigmas_objfun, alloc_ptcl_imgs, check_pass_team
 public :: write_sigma2_bench_context, write_sigma2_bench_timings
 public :: build_batch_particles3D, build_batch_particles2D, prep_cart_batch, crop_particles2D
 public :: clean_batch_particles2D, clean_batch_particles3D
 private
 #include "simple_local_flags.inc"
-
-! the step of a pass that has a GPU form: none, the dense table's fill, the continuous view solves' cost
-integer, parameter :: GPU_FORM_NONE = 0, GPU_FORM_DENSE = 1, GPU_FORM_VIEW = 2
 
 ! the sigma2 store load of the last prep_sigmas_objfun in this process, for the matcher bench files
 real(timer_int_kind) :: rt_sigma2_read_part   = 0.
@@ -39,74 +27,6 @@ integer              :: sigma2_bench_nrows    = 0
 integer(int64)       :: sigma2_bench_nbytes   = 0_int64
 
 contains
-
-    ! The route of a pass whose step form (GPU_FORM_*) has a GPU form and, on the GPU route, that step's device:
-    ! the look at the node when the key asks for it, this part's budget, the device made and adopted by the polar
-    ! calculator (the dense fill) or the view calculator (the view cost, which loads its references then). After
-    ! pftc%new, before memoize_refs. The route, the budget and the traffic are the pass's and outlive the calculators
-    subroutine prep_pftc_device( params, build, form, route, budget, traffic, alloc )
-        use simple_allocation_record, only: allocation_record
-        class(parameters),                  intent(in)    :: params
-        class(builder),                     intent(inout) :: build
-        integer,                            intent(in)    :: form
-        type(compute_route),                intent(inout) :: route
-        type(gpu_budget),         target,   intent(inout) :: budget
-        type(gpu_traffic),        target,   intent(inout) :: traffic
-        class(allocation_record), optional, intent(in)    :: alloc
-        class(pftc_device),      allocatable :: device
-        class(pftc_view_device), allocatable :: view_device
-        type(gpu_device) :: gpu
-        character(len=:), allocatable :: message, kernel_cache
-        integer(timer_int_kind) :: t_look
-        integer                 :: status
-        call traffic%new
-        if( present(alloc) )then
-            ! a planned part takes its lane's route
-            call route%new(trim(merge('auto', 'no  ', alloc%is_gpu())), gpu_route_built())
-        else
-            call route%new(trim(params%mlx), gpu_route_built())
-        endif
-        kernel_cache = ''
-        if( form == GPU_FORM_NONE )then
-            if( route%needs_look() ) call route%no_gpu_form('this pass')
-            return
-        endif
-        if( route%needs_look() )then
-            t_look = tic()
-            call gpu%new
-            call traffic%called_by_look(gpu%library_calls())
-            ! the dense rows and the view cost on the device are custom kernels
-            call route%look(gpu%is_usable(), gpu%has_kernels(), .true., gpu%why_not())
-            call traffic%add_startup(GPU_START_LOOK, real(toc(t_look), dp))
-            kernel_cache = gpu%kernel_cache_line()
-            if( route%on_gpu() )then
-                ! the parts of a run on one machine share its GPU; a planned part shares it with the GPU lanes
-                ! admitted and caps MLX's cache at its record's limit
-                if( present(alloc) )then
-                    call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), max(1, alloc%gpu_lanes()))
-                    call budget%cap_cache(alloc%cache_bytes())
-                else
-                    call budget%new(gpu%memory_bytes(), gpu%largest_buffer_bytes(), params%nparts)
-                endif
-                if( form == GPU_FORM_VIEW )then
-                    call make_pftc_view_device(budget, traffic, view_device, status, message)
-                    if( status == 0 ) call build%pcont%adopt_device(view_device, route%required(), status, message)
-                else
-                    call make_pftc_device(budget, traffic, device, status, message)
-                    if( status == 0 ) call build%pftc%adopt_device(device, route%required())
-                endif
-                if( status /= 0 ) call route%fall_back(message)
-            endif
-            call gpu%kill
-        endif
-        if( route%refused() ) THROW_HARD(route%why())
-        write(logfhandle,'(A)') '>>> COMPUTE ROUTE    '//route%describe()
-        if( route%on_gpu() )then
-            write(logfhandle,'(A)') '>>> GPU BUDGET       '//budget%describe()
-            ! where the backend compiles kernels in every process: the directory that keeps them, or why none does
-            if( len(kernel_cache) > 0 ) write(logfhandle,'(A)') '>>> GPU KERNEL CACHE '//kernel_cache
-        endif
-    end subroutine prep_pftc_device
 
     ! The sigma2 state of a pass that needs it (Euclidean scoring, or the CC residual update of
     ! the polar CC pose initialization); a Cartesian cc pass reads none (C5). A continuous pass starts from

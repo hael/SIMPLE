@@ -504,6 +504,7 @@ contains
             call cline_solve3D%copy_arg(cline, 'cont_view')
             call cline_solve3D%copy_arg(cline, 'sigma2_anneal')
             call cline_solve3D%copy_arg(cline, 'nsample')
+            call cline_solve3D%copy_arg(cline, 'mlx')
             if( nparts == 0 ) call cline_solve3D%copy_arg(cline, 'nparts')
             if( system_name == '1jxy' )then
                 call set_fixed_seed(SOLVE3D_SEED_1JXY, propagate=.true.)

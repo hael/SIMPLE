@@ -436,9 +436,8 @@ type :: prob_fill_profile
     integer(int64) :: rows_map_pairs(4)   = 0_int64 ! the pairs screened on the full/disk/window/centring map's lattice
     integer(int64) :: rows_work_bytes     = 0_int64 ! allocated per-thread shift-row arrays over every live map
     integer(int64) :: fit_counts(0:5)     = 0_int64 ! quadratic grid step: (0) fits kept, (1:5) fallbacks per reason; all zero in a single-state table
-    integer(int64) :: tiles               = 0_int64 ! tiles scored on the calculator's device (the tile fill; 0: the block fill)
-    real(dp)       :: lane_beside         = 0.d0    ! the seconds of the tiles' device lanes that ran beside the team's searches
-    real(dp)       :: tile_times(4)       = 0.d0    ! the submitting thread's seconds: the tiles' rows submits and collects, their joint in-plane screens' submits and collects
+    integer(int64) :: match_tiles         = 0_int64 ! tiles matched on the calculator's device (the matching route's fill)
+    real(dp)       :: match_time          = 0.d0    ! the seconds of the device's matches
     ! Is the refinement budget binding? Per particle of the dense fill, the rank in the unrefined row of the entry
     ! that is lowest after the shift refinement: (0) rank 1, the unrefined argmin kept; (1:10) the rank by decile
     ! of the refined count projs_ns (rank 1 is in decile 1); (11) an unrefined entry below every refined one. Mass
@@ -1301,15 +1300,11 @@ contains
         real(dp) :: ts_sum
         if( fill%nptcls < 1 ) return
         write(fnr,'(a,i0)') key('fill particles'), fill%nptcls
-        if( fill%tiles > 0 )then
-            ! the dense rows came from the calculator's device, tile by tile
-            write(fnr,'(a,a)')       key('fill route'), 'tiles'
-            write(fnr,'(a,i0)')      key('fill tiles'), fill%tiles
-            write(fnr,'(a,1x,f0.4)') key('fill tile submits (s)'), fill%tile_times(1)
-            write(fnr,'(a,1x,f0.4)') key('fill tile collects (s)'), fill%tile_times(2)
-            write(fnr,'(a,1x,f0.4)') key('fill joint screen submits (s)'), fill%tile_times(3)
-            write(fnr,'(a,1x,f0.4)') key('fill joint screen collects (s)'), fill%tile_times(4)
-            write(fnr,'(a,1x,f0.4)') key('fill device lane beside searches (s)'), fill%lane_beside
+        if( fill%match_tiles > 0 )then
+            ! the rows, the pools, the screens and the fits came from the calculator's matching device
+            write(fnr,'(a,a)')       key('fill route'), 'flow'
+            write(fnr,'(a,i0)')      key('fill tiles'), fill%match_tiles
+            write(fnr,'(a,1x,f0.4)') key('fill device match (s)'), fill%match_time
         else
             write(fnr,'(a,a)')       key('fill route'), 'blocks'
         endif

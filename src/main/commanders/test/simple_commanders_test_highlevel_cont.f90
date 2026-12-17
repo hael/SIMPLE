@@ -24,13 +24,19 @@ contains
         integer           :: status
         logical           :: all_ok
         character(len=16) :: suite
-        character(len=8)  :: stage_automsk, stage_envfsc
+        character(len=8)  :: stage_automsk, stage_envfsc, mlx_route
         type(string)      :: key_value
         allocate(params)
         ! the masked stages' automsk and envfsc (the orientation measurement); they configure those stages, not this
         ! commander
         stage_automsk = ''
         stage_envfsc  = ''
+        ! mlx is handed to every program of the gate that aligns
+        mlx_route     = ''
+        if( cline%defined('mlx') )then
+            key_value = cline%get_carg('mlx')
+            mlx_route = key_value%to_char()
+        endif
         if( cline%defined('automsk') )then
             key_value     = cline%get_carg('automsk')
             stage_automsk = key_value%to_char()
@@ -58,7 +64,7 @@ contains
         end select
         write(logfhandle,'(A)') '>>> CONT_REFINE3D_1JXY SELECTED SUITE: '//trim(suite)
         all_ok = .true.
-        call run_cont_refine3D_gate(params%nthr, filepath(cwd_saved, 'metrics.tsv'), all_ok, suite, stage_automsk, stage_envfsc)
+        call run_cont_refine3D_gate(params%nthr, filepath(cwd_saved, 'metrics.tsv'), all_ok, suite, stage_automsk, stage_envfsc, mlx_route)
         call simple_chdir(cwd_saved, status)
         if( status /= 0 ) THROW_HARD('TEST_CONT_REFINE3D_1JXY FAILED: could not restore original directory')
         if( all_ok )then
@@ -113,7 +119,7 @@ contains
     !  The negative control of every E25 stage (a, b, c): its rotation error and basin fraction
     !  against the truth shuffled among the particles fail the floors. The simulation has no shift,
     !  which shuffling keeps, so the shift error has no such control. Every metric goes to metrics.tsv.
-    subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, suite, stage_automsk, stage_envfsc )
+    subroutine run_cont_refine3D_gate( nthr, metrics_file, all_ok, suite, stage_automsk, stage_envfsc, mlx_route )
         use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
         use simple_atoms,                  only: atoms
         use simple_molecule_data,          only: molecule_data
@@ -132,6 +138,7 @@ contains
         logical,          intent(inout) :: all_ok
         character(len=*), intent(in)    :: suite
         character(len=*), intent(in)    :: stage_automsk, stage_envfsc ! blank: the stages' defaults
+        character(len=*), intent(in)    :: mlx_route                   ! blank: the programs' default route
         character(len=*), parameter :: GATE_DIR   = 'cont_refine3D_gate'
         character(len=*), parameter :: ATOM_VOL   = '1JYX_atoms.mrc'
         character(len=*), parameter :: TRUTH_VOL  = '1JYX.mrc'
@@ -354,6 +361,7 @@ contains
         call cl%set('maxits',    AUTO_MAXITS)
         call cl%set('nthr',      nthr)
         call set_stage_mask(cl)
+        call set_route(cl)
         call xauto%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
@@ -426,6 +434,7 @@ contains
         call cl%set('mskdiam',   MSKDIAM)
         call cl%set('nthr',      nthr)
         call set_stage_mask(cl)
+        call set_route(cl)
         call xauto%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
@@ -445,6 +454,7 @@ contains
         call cl%set('maxits',    CONT_MAXITS)
         call cl%set('nthr',      nthr)
         call set_stage_mask(cl)
+        call set_route(cl)
         call xauto%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
@@ -470,6 +480,7 @@ contains
         call cl%set('maxits',          1)
         call cl%set('nthr',            nthr)
         call set_stage_mask(cl)
+        call set_route(cl)
         call xauto%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
@@ -494,6 +505,7 @@ contains
         call cl%set('nsample',   AUTO_NSAMPLE)
         call cl%set('nthr',      nthr)
         call set_stage_mask(cl)
+        call set_route(cl)
         call xauto%execute(cl)
         call cl%kill
         call run_proj%read(simple_abspath(string(PROJNAME//'.simple')))
@@ -524,6 +536,12 @@ contains
             if( len_trim(stage_automsk) > 0 ) call cl_here%set('automsk', trim(stage_automsk))
             if( len_trim(stage_envfsc)  > 0 ) call cl_here%set('envfsc',  trim(stage_envfsc))
         end subroutine set_stage_mask
+
+        ! the route key of the gate on an aligning program's command line, if one was given
+        subroutine set_route( cl_here )
+            class(cmdline), intent(inout) :: cl_here
+            if( len_trim(mlx_route) > 0 ) call cl_here%set('mlx', trim(mlx_route))
+        end subroutine set_route
 
         subroutine finish_gate()
             all_ok = all_ok .and. gate%passed()
@@ -583,6 +601,7 @@ contains
             call enter_stage('n_fallback')
             call envfsc_refine_cline('nu', 'yes', truth_abs, 1, 'nu_msk_sig', '1000000')
             call cl%set('box_crop', BOX/2)
+            call set_route(cl)
             call xrefine3D%execute(cl)
             call gate%check('envfsc_nu_fallback_coarse_grid', &
                 &spherical_fsc_valid(refine3D_fsc_fname(1), 1, BOX/2, 2.*SMPD, MSKDIAM))
@@ -648,6 +667,7 @@ contains
             call cl%set('maxits',   1)
             call cl%set('nthr',     nthr)
             if( nparts > 1 ) call cl%set('nparts', nparts)
+            call set_route(cl)
             call xauto%execute(cl)
             call cl%kill
         end subroutine run_nu_local
@@ -711,9 +731,12 @@ contains
             character(len=4096) :: simple_path
             type(string)        :: cmd
             integer             :: plen
+            character(len=:), allocatable :: route_key
+            route_key = ''
+            if( len_trim(mlx_route) > 0 ) route_key = ' mlx='//trim(mlx_route)
             call get_environment_variable('SIMPLE_PATH', simple_path, length=plen)
             cmd = posix_quote(trim(simple_path)//'/bin/simple_exec')//' prg=refine3D projfile='// &
-                &posix_quote(PROJNAME//'.simple')//' mkdir=no'//keys// &
+                &posix_quote(PROJNAME//'.simple')//' mkdir=no'//keys//route_key// &
                 &' refine=cont objfun=euclid pgrp=c1'// &
                 &' mskdiam='//real2str(MSKDIAM)//' lp='//real2str(LP)//' trs='//real2str(TRS)// &
                 &' athres_cont='//real2str(ATHRES_CONT)//' filt_mode=nonuniform ml_reg=yes automsk='//automsk// &
@@ -748,6 +771,7 @@ contains
             integer,                    intent(in) :: startit
             character(len=*), optional, intent(in) :: key, val
             call envfsc_refine_cline(automsk, envfsc, vol1, startit, key, val)
+            call set_route(cl)
             call xrefine3D%execute(cl)
             call cl%kill
         end subroutine run_envfsc_refine
@@ -1045,6 +1069,7 @@ contains
             call cl%set('maxits',    1)
             call cl%set('bfac',      0.)
             call cl%set('nthr',      nthr)
+            call set_route(cl)
             call xauto%execute(cl)
             call cl%kill
             call gate%check(prefix//'zero_B_consumer_iteration_display', file_exists(refine3D_iter_vol_fname(1,1,PPROC_SUFFIX)))
@@ -1203,6 +1228,7 @@ contains
             else
                 call cl%set('nthr',   nthr)
             endif
+            call set_route(cl)
             call xrefine3D%execute(cl)
             call cl%kill
             ! the iteration's display carries its number
@@ -1245,6 +1271,7 @@ contains
             call cl%set('trail_rec',   'yes')
             call cl%set('maxits',      FOLLOWUP_MAXITS)
             call cl%set('nthr',        nthr)
+            call set_route(cl)
             call xrefine3D%execute(cl)
             call cl%kill
             call out%read(simple_abspath(string(PROJNAME//'.simple')))

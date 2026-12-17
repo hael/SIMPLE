@@ -201,6 +201,8 @@ real             :: cavgs_prob_athres  = 0.
 ! consensus routes (blank: not given, refine3D_states takes its own default)
 character(len=6) :: states_cont_view   = ''
 character(len=6) :: states_pose_policy = ''
+! mlx= passed to the test is passed on to every program of the routes that aligns in 3D (blank: not given)
+character(len=8) :: mlx_routes         = ''
 
 contains
 
@@ -262,6 +264,8 @@ contains
         if( cline%defined('ncunits')   ) public_ncunits   = params%ncunits
         if( cline%defined('maxits')    ) public_maxits    = params%maxits
         if( cline%defined('mlx')       ) public_gpu_route = trim(params%mlx)
+        mlx_routes = ''
+        if( cline%defined('mlx')       ) mlx_routes       = trim(params%mlx)
         if( cline%defined('qsys_name') ) public_qsys      = trim(params%qsys_name)
         if( cline%defined('update_frac') ) public_update_frac = params%update_frac
         if( cline%defined('pose_cont')   ) public_pose_cont   = trim(params%pose_cont)
@@ -487,6 +491,7 @@ contains
             call line%set('mkdir',         'no')
             call line%set('refine',        'prob_neigh')
             call line%set('prob_neigh_mode', 'geom')
+            if( len_trim(mlx_routes) > 0 ) call line%set('mlx', trim(mlx_routes))
             call line%set('nstates',       NSTATES)
             do state = 1, NSTATES
                 call line%set('vol'//int2str(state), vols(state))
@@ -692,6 +697,7 @@ contains
         call cl%set('lpstop_ini3D',  8.)
         call cl%set('rank_cavgs',    'no')
         if( cavgs_prob_athres > 0. ) call cl%set('prob_athres', cavgs_prob_athres)
+        if( len_trim(mlx_routes) > 0 ) call cl%set('mlx', trim(mlx_routes))
         call cl%set('nthr',          nthr)
         call xcavgs%execute(cl)
         call cl%kill
@@ -809,6 +815,7 @@ contains
         call cl%set('nthr',        nthr)
         if( nstates_run == 1 ) call cl%set('gold_std_stage', GOLD_STD_3D)
         if( l_cavg_ini_ext ) call cl%set('cavg_ini_ext', 'yes')
+        if( len_trim(mlx_routes) > 0 ) call cl%set('mlx', trim(mlx_routes))
         call xsolve%execute(cl)
         call cl%kill
         deallocate(xsolve, cl)
@@ -875,6 +882,7 @@ contains
         call cl%set('nthr',     nthr)
         if( len_trim(states_cont_view)   > 0 ) call cl%set('cont_view',   trim(states_cont_view))
         if( len_trim(states_pose_policy) > 0 ) call cl%set('pose_policy', trim(states_pose_policy))
+        if( len_trim(mlx_routes)         > 0 ) call cl%set('mlx',         trim(mlx_routes))
         call xstates%execute(cl)
         call cl%kill
         deallocate(xstates, cl)
@@ -999,6 +1007,7 @@ contains
         call cl%set('print_states', 'yes')
         call cl%set('iterstats',    'yes')
         call cl%set('nthr',         nthr)
+        if( len_trim(mlx_routes) > 0 ) call cl%set('mlx', trim(mlx_routes))
     end subroutine set_labels_refine3D_cline
 
     ! the final maps of a labels run copied to the names evaluate reads (rec_final_stateNN.mrc)

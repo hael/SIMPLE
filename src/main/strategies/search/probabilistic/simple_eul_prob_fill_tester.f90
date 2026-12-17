@@ -1,191 +1,320 @@
-!@descr: unit tests of the dense table's fill: the tile fill on the host stand-in against the block fill
-! The benchmark's fill harness (synthetic references and particles at production polar sizes, the map path) runs
-! the batch pipeline twice: through the block fill, and through the tile fill with the calculator's port
-! implemented on the host. Both must give the same table, selection and extras, bit for bit.
+!@descr: unit tests of the dense table's fill on the matching device: on its stand-in against the block fill, on the GPU against the stand-in
+! The benchmark's fill harness (synthetic references and planted particles at small polar sizes, the map path) runs
+! the batch pipeline through the block fill and through the matching device's fill.
 module simple_eul_prob_fill_tester
-use omp_lib,                              only: omp_get_max_active_levels, omp_set_max_active_levels
-use simple_compute_route,                 only: gpu_route_built
-use simple_gpu_device,                    only: gpu_device
-use simple_polar_matching_bench,          only: polar_matching_bench, pmb_fill_result, compare_fill_results, kill_fill_result, &
-    &pmb_fill_closeness, fill_results_closeness, PMB_ROUTE_3D_DENSE, PMB_DEVICE_HOST, PMB_DEVICE_GPU, PMB_NDIFF
-use simple_test_pftc_host_device_fixture, only: set_host_tile_capacity, host_tiles_opened, device_joint_inpl_screen_agreement
-use simple_test_utils,                    only: assert_true, assert_int
-use, intrinsic :: iso_fortran_env,        only: int64
+use simple_compute_route,        only: gpu_route_built
+use simple_gpu_device,           only: gpu_device
+use simple_polar_matching_bench, only: polar_matching_bench, pmb_fill_result, compare_fill_results, kill_fill_result, &
+    &pmb_fill_closeness, fill_results_closeness, PMB_ROUTE_3D_DENSE, PMB_NDIFF, PMB_DEVICE_MATCH_HOST, PMB_DEVICE_MATCH_GPU,&
+    &PMB_ROUTE_3D_NEIGH, PMB_ROUTE_3D_STATE, PMB_ROUTE_3D_GEOM
+use simple_test_utils,           only: assert_true, assert_int
 implicit none
 private
 public :: run_all_eul_prob_fill_tests, run_all_eul_prob_fill_matrix_tests
 
-! six particles a state at four states: the table counts a state populated from five
-integer,          parameter :: NSPACE = 20, NPTCLS = 24, NTHR_TEAM = 4
+! the matching route's harness: directions enough for several refined pairs a particle; the GPU's particles and team
+integer,          parameter :: NSPACE_FLOW      = 90
+integer,          parameter :: NSPACE_FLOW_FAST = 40
+integer,          parameter :: NPTCLS_FLOW      = 48, NTHR_TEAM = 4
 ! the changed-draw rule's cap a table
 integer,          parameter :: CHANGED_PER_10000 = 10, CHANGED_SMALL = 2
-! the joint in-plane screen's candidate pool a particle in the port's tests, and the stand-in's tile there
-integer,          parameter :: NCANDIDATES_PORT = 8, CAP_PORT = 7
-! float32 on two routes: the bound of the device's rows against the block kernel's, and of its joint in-plane screen's widths in
-! pixels against the host's rows'
-double precision, parameter :: CLOSE_TOL = 2.d-6, WIDTH_TOL = 1.d-3
+! float32 against double: the bound of a row no search touched against the block kernel's
+double precision, parameter :: CLOSE_TOL = 2.d-6
+! the GPU's fill against the stand-in's: a refined shift and a shift width in pixels
+double precision, parameter :: SHIFT_TOL = 2.d-5, WIDTH_TOL = 3.d-3
 
 contains
 
-    ! the fast gate's case: two states, tile capacity 7, the tile fill at a team against the block fill at one thread
+    ! the fast gate's case: one state on the stand-in
     subroutine run_all_eul_prob_fill_tests()
         write(*,'(A)') '**** running all fill tests ****'
-        call test_tile_fill_identity(2, [7], [NTHR_TEAM])
+        call test_flow_fill_standin(1, NSPACE_FLOW_FAST, 6, .false.)
+        call test_neigh_match(PMB_ROUTE_3D_NEIGH, 'snhc', 1, NSPACE_FLOW_FAST, 6, .false.)
+        call test_neigh_match(PMB_ROUTE_3D_STATE, '', 1, NSPACE_FLOW_FAST, 6, .false.)
     end subroutine run_all_eul_prob_fill_tests
 
-    ! the nightly matrix: one, two and four states, capacities 1, 7 and a whole half, one thread and a team; the
-    ! tile fill on the GPU where this process can use one
+    ! the nightly matrix: one, two and three states on the stand-in, and on the GPU where this process can use one
     subroutine run_all_eul_prob_fill_matrix_tests()
+        integer :: nstates
         write(*,'(A)') '**** running all fill matrix tests ****'
-        call test_tile_fill_identity(1, [1, 7, NPTCLS], [1, NTHR_TEAM])
-        call test_tile_fill_identity(2, [1, 7, NPTCLS], [1, NTHR_TEAM])
-        call test_tile_fill_identity(4, [1, 7, NPTCLS], [1, NTHR_TEAM])
-        call test_tile_fill_nested(4)
-        call test_joint_inpl_screen_port_identity(1)
-        call test_joint_inpl_screen_port_identity(2)
-        call test_joint_inpl_screen_port_identity(4)
-        call test_tile_fill_gpu(1)
-        call test_tile_fill_gpu(2)
+        do nstates = 1, 3
+            call test_flow_fill_standin(nstates, NSPACE_FLOW, NPTCLS_FLOW, .true.)
+        enddo
+        do nstates = 1, 3
+            call test_flow_fill_gpu(nstates)
+        enddo
+        ! the neighbourhood table: the stochastic modes without shifts, the state mode, the cone mode
+        do nstates = 1, 2
+            call test_neigh_match(PMB_ROUTE_3D_NEIGH, 'shc',  nstates, NSPACE_FLOW, NPTCLS_FLOW, .true.)
+            call test_neigh_match(PMB_ROUTE_3D_NEIGH, 'snhc', nstates, NSPACE_FLOW, NPTCLS_FLOW, .true.)
+            call test_neigh_match(PMB_ROUTE_3D_STATE, '',     nstates, NSPACE_FLOW, NPTCLS_FLOW, .true.)
+            call test_neigh_match(PMB_ROUTE_3D_GEOM,  '',     nstates, NSPACE_FLOW, NPTCLS_FLOW, .true.)
+        enddo
     end subroutine run_all_eul_prob_fill_matrix_tests
 
-    ! The tile fill on the GPU, nstates states (skipped where this process cannot use one): the table at one
-    ! thread, the same again, and at a team of four are the same bytes; against the block fill's table the rows are
-    ! float32-close, and a draw at a boundary of its distribution may change an in-plane index: at most
-    ! CHANGED_PER_10000 of 10,000 entries (the cap of the changed-draw rule) and CHANGED_SMALL more in a table
-    ! this small. The entries refined, the assigned poses and the extras are the same but for CHANGED_SMALL of
-    ! each, their distances, shifts and weights agree within CLOSE_TOL of max(1, their size), and an assignment's
-    ! shift width, which the device's joint in-plane screen gives, within WIDTH_TOL
-    subroutine test_tile_fill_gpu( nstates )
+    ! A neighbourhood route's fill on the matching device (walk: a stochastic mode without shifts; otherwise the
+    ! state or the cone mode on the map path). On the stand-in against the host's fill: the stochastic modes keep
+    ! the host's references but for a draw at a boundary, their rows within float32; the cone mode keeps no
+    ! reference outside the host's cone; the state mode, which scores every reference where the host pools cells,
+    ! finds the planted reference for no fewer particles. On the GPU (l_gpu, where one is usable) against the
+    ! stand-in: the same bytes again and at a team, and the dense fill's bounds
+    subroutine test_neigh_match( route, walk, nstates, nspace, nptcls, l_gpu )
+        integer,          intent(in) :: route, nstates, nspace, nptcls
+        character(len=*), intent(in) :: walk
+        logical,          intent(in) :: l_gpu
+        class(polar_matching_bench), allocatable, target :: bench
+        type(pmb_fill_result)    :: cpu, host, one, again, team
+        type(pmb_fill_closeness) :: close
+        type(gpu_device)         :: gpu
+        character(len=64)        :: label
+        integer                  :: i, iref, nboth, nonly_cpu, nonly_host, nchanged, ntrue(2), ndiff(PMB_NDIFF), itrue
+        real                     :: worst
+        logical                  :: l_walk, l_usable
+        l_walk = len_trim(walk) > 0
+        write(label,'(A,A,A,I0,A,I0,A)') trim(merge('walk ', 'route', l_walk)), ' '//trim(walk)//trim(merge('     ', 'state', l_walk .or.&
+            &route /= PMB_ROUTE_3D_STATE))//trim(merge('    ', 'cone', route /= PMB_ROUTE_3D_GEOM)), ', ', nstates, ' state(s), ', nptcls, ' particles'
+        write(*,'(A)') 'test_neigh_match: '//trim(label)
+        allocate(bench)
+        call new_bench(PMB_DEVICE_MATCH_HOST, 1)
+        call bench%run_fill(1, nptcls, 1, cpu)
+        call bench%run_fill(1, nptcls, 1, host, l_flow=.true.)
+        call bench%kill
+        nboth = 0; nonly_cpu = 0; nonly_host = 0; nchanged = 0; ntrue = 0; worst = 0.
+        do i = 1, cpu%nptcls
+            do iref = 1, cpu%nrefs
+                if( cpu%inpls(iref,i) > 0 .and. host%inpls(iref,i) > 0 )then
+                    nboth = nboth + 1
+                    if( all(cpu%shifts(:,iref,i) == 0.) .and. all(host%shifts(:,iref,i) == 0.) )then
+                        if( cpu%inpls(iref,i) /= host%inpls(iref,i) )then
+                            nchanged = nchanged + 1
+                        else
+                            worst = max(worst, abs(cpu%dists(iref,i) - host%dists(iref,i)) / max(1., cpu%dists(iref,i)))
+                        endif
+                    endif
+                else if( cpu%inpls(iref,i) > 0 )then
+                    nonly_cpu = nonly_cpu + 1
+                else if( host%inpls(iref,i) > 0 )then
+                    nonly_host = nonly_host + 1
+                endif
+            enddo
+            itrue = 1 + mod(7 * i, cpu%nrefs)
+            if( minloc(cpu%dists(:,i),  dim=1) == itrue ) ntrue(1) = ntrue(1) + 1
+            if( minloc(host%dists(:,i), dim=1) == itrue ) ntrue(2) = ntrue(2) + 1
+        enddo
+        write(*,'(A,I0,A,I0,A,I0,A,I0,A,ES9.2,A,I0,A,I0)') '    candidates of both ', nboth, ', of the host''s fill alone ', nonly_cpu,&
+            &', of the device''s alone ', nonly_host, '; unrefined with another draw ', nchanged, ', largest loss difference ', worst,&
+            &'; best is the planted reference: host ', ntrue(1), ', device ', ntrue(2)
+        call assert_true(all(cpu%temps == host%temps), 'the temperatures are the host''s; '//trim(label))
+        call assert_true(nboth > 0, 'candidates were kept on both routes; '//trim(label))
+        call assert_true(10000 * (nchanged - CHANGED_SMALL) <= CHANGED_PER_10000 * nboth,&
+            &'an unrefined candidate has the host''s drawn rotation but for the changed-draw rule; '//trim(label))
+        call assert_true(dble(worst) <= CLOSE_TOL, 'and its loss within float32; '//trim(label))
+        if( l_walk )then
+            call assert_true(nonly_cpu + nonly_host <= CHANGED_SMALL + 2 * nchanged,&
+                &'the walk keeps the host''s references but for a draw at a boundary; '//trim(label))
+            call assert_true(count(cpu%assign_ref /= host%assign_ref) <= CHANGED_SMALL + nchanged,&
+                &'and assigns the host''s references but for those; '//trim(label))
+        else if( route == PMB_ROUTE_3D_GEOM )then
+            call assert_int(0, nonly_host, 'no candidate lies outside the host''s cone; '//trim(label))
+        else
+            call assert_true(ntrue(2) >= ntrue(1), 'the planted reference is the best for no fewer particles; '//trim(label))
+        endif
+        l_usable = .false.
+        if( l_gpu .and. gpu_route_built() )then
+            call gpu%new
+            l_usable = gpu%is_usable()
+            call gpu%kill
+        endif
+        if( l_usable )then
+            call new_bench(PMB_DEVICE_MATCH_GPU, NTHR_TEAM)
+            call bench%run_fill(1, nptcls, 1, one, l_flow=.true.)
+            call bench%run_fill(1, nptcls, 1, again, l_flow=.true.)
+            call bench%run_fill(NTHR_TEAM, nptcls, 1, team, l_flow=.true.)
+            call bench%kill
+            call compare_fill_results(one, again, ndiff)
+            call assert_true(all(ndiff == 0), 'the GPU''s table is the same bytes when run again; '//trim(label))
+            call compare_fill_results(one, team, ndiff)
+            call assert_true(all(ndiff == 0), 'the GPU''s table is the same bytes at one thread and at a team; '//trim(label))
+            call compare_fill_results(host, one, ndiff)
+            call fill_results_closeness(host, one, close)
+            write(*,'(A,7(1X,I0),A,I0)') '    GPU against stand-in, entries differing (dists inpls shifts temps seeds assignment extras):',&
+                &ndiff, ' of ', host%nentries
+            write(*,'(A,5(1X,ES9.2),A,3(1X,I0))') '    largest differences (distance, refined shift, assignment, extras, width):', close%dist,&
+                &close%shift, close%assign, close%extras, close%width, '; refined in one only, other reference, other rotation assigned',&
+                &close%nrows_refine, close%nassign_ref, close%nassign_inpl
+            call assert_true(ndiff(4) == 0 .and. ndiff(5) == 0, 'temperatures and seeds are the host''s on either device; '//trim(label))
+            call assert_true(close%nrows_inpl <= CHANGED_SMALL + (CHANGED_PER_10000 * host%nentries) / 10000,&
+                &'the candidates that differ between the devices are within the changed-draw rule''s cap; '//trim(label))
+            call assert_true(close%nrows_refine <= CHANGED_SMALL, 'the devices refine the same pairs; '//trim(label))
+            call assert_true(close%nassign_ref + close%nassign_inpl <= CHANGED_SMALL, 'the devices assign the same poses; '//trim(label))
+            call assert_true(max(close%dist, close%assign, close%extras) <= CLOSE_TOL,&
+                &'distances, assignments and extras agree within 2e-6; '//trim(label))
+            call assert_true(close%shift <= SHIFT_TOL .and. close%width <= WIDTH_TOL,&
+                &'refined shifts within 2e-5 pixels and widths within 3e-3; '//trim(label))
+            call kill_fill_result(one)
+            call kill_fill_result(again)
+            call kill_fill_result(team)
+        else if( l_gpu )then
+            write(*,'(A)') '    the GPU''s fill: skipped, no usable GPU in this build'
+        endif
+        call kill_fill_result(cpu)
+        call kill_fill_result(host)
+        deallocate(bench)
+
+    contains
+
+        subroutine new_bench( device, nthr )
+            integer, intent(in) :: device, nthr
+            if( l_walk )then
+                call bench%new(nspace, nstates, nptcls, nthr, .true., .false., .false., 0, fills_route=route, device=device,&
+                    &small=.true., planted=.true., walk=walk)
+            else
+                call bench%new(nspace, nstates, nptcls, nthr, .true., .false., .false., 0, fills_route=route, device=device,&
+                    &small=.true., planted=.true.)
+            endif
+        end subroutine new_bench
+
+    end subroutine test_neigh_match
+
+    ! The fill on the matching device's stand-in against the block fill, on the small harness with planted
+    ! particles. A row no search touched is the block fill's: its loss within float32, its drawn rotation but for
+    ! the changed-draw rule. The searches differ by design and synthetic particles do not judge a shift search's
+    ! losses: the best pair must be the planted reference for no fewer particles than the block fill's, and on the
+    ! window worse by a nat for no more particles than better. The counts by kind are printed (the disk's lattice
+    ! is coarser than the block fill's). A loss times the particle's temperature is in nats
+    subroutine test_flow_fill_standin( nstates, nspace, nptcls, l_judge )
+        integer, intent(in) :: nstates, nspace, nptcls
+        logical, intent(in) :: l_judge ! the particles are many enough for the counts to be compared
+        class(polar_matching_bench), allocatable, target :: bench
+        type(pmb_fill_result) :: res_cpu, res_flow
+        character(len=32)     :: label
+        real                  :: best_cpu, best_flow, dnats, worst
+        integer               :: i, iref, nrows, nchanged, nworse(2), nbetter(2), nkind(2), ntrue(2), nrefined, ik, itrue
+        logical               :: l_cpu, l_flow, l_temps
+        write(label,'(I0,A,I0,A)') nstates, ' state(s), ', nptcls, ' particles'
+        write(*,'(A)') 'test_flow_fill_standin: '//trim(label)
+        allocate(bench)
+        call bench%new(nspace, nstates, nptcls, 1, .true., .false., .false., 0, fills_route=PMB_ROUTE_3D_DENSE,&
+            &device=PMB_DEVICE_MATCH_HOST, small=.true., planted=.true.)
+        call bench%run_fill(1, nptcls, 1, res_cpu)
+        call bench%run_fill(1, nptcls, 1, res_flow, l_flow=.true.)
+        nrows    = 0
+        nchanged = 0
+        nworse   = 0
+        nbetter  = 0
+        nkind    = 0
+        ntrue    = 0
+        nrefined = 0
+        worst    = 0.
+        l_temps  = all(res_cpu%temps == res_flow%temps)
+        do i = 1, res_cpu%nptcls
+            best_cpu  = huge(best_cpu)
+            best_flow = huge(best_flow)
+            do iref = 1, res_cpu%nrefs
+                l_cpu     = all(res_cpu%shifts(:,iref,i)  < huge(1.))
+                l_flow    = all(res_flow%shifts(:,iref,i) < huge(1.))
+                best_cpu  = min(best_cpu,  res_cpu%dists(iref,i))
+                best_flow = min(best_flow, res_flow%dists(iref,i))
+                if( l_flow ) nrefined = nrefined + 1
+                if( l_cpu .or. l_flow ) cycle
+                nrows = nrows + 1
+                if( res_cpu%inpls(iref,i) /= res_flow%inpls(iref,i) )then
+                    nchanged = nchanged + 1
+                else
+                    worst = max(worst, abs(res_cpu%dists(iref,i) - res_flow%dists(iref,i)) / max(1., res_cpu%dists(iref,i)))
+                endif
+            enddo
+            ! the harness's even particles search the window, its odd ones, not yet centred, the disk
+            ik        = merge(1, 2, mod(i,2) == 0)
+            nkind(ik) = nkind(ik) + 1
+            dnats     = (best_flow - best_cpu) * res_cpu%temps(i)
+            if( dnats >  1. ) nworse(ik)  = nworse(ik)  + 1
+            if( dnats < -1. ) nbetter(ik) = nbetter(ik) + 1
+            ! the planted reference, as the harness plants it
+            itrue = 1 + mod(7 * i, res_cpu%nrefs)
+            if( minloc(res_cpu%dists(:,i),  dim=1) == itrue ) ntrue(1) = ntrue(1) + 1
+            if( minloc(res_flow%dists(:,i), dim=1) == itrue ) ntrue(2) = ntrue(2) + 1
+        enddo
+        write(*,'(A,I0,A,I0,A,ES9.2,A,I0,A,I0,A)') '    rows no search touched ', nrows, ', other draws ', nchanged,&
+            &', largest loss difference ', worst, '; refined ', nrefined, ' at ', res_cpu%projs_ns, ' a particle'
+        write(*,'(A,2(I0,A,I0,A,I0,A),I0,A,I0)') '    best pair worse, better by a nat: window ', nworse(1), ', ', nbetter(1), ' of ',&
+            &nkind(1), '; disk ', nworse(2), ', ', nbetter(2), ' of ', nkind(2), '; best pair is the planted reference: block fill ',&
+            &ntrue(1), ', this ', ntrue(2)
+        call assert_true(l_temps, 'the temperatures are the block fill''s; '//trim(label))
+        call assert_true(nrows > 0 .and. nrefined > 0, 'rows were drawn and pairs refined; '//trim(label))
+        call assert_true(10000 * (nchanged - CHANGED_SMALL) <= CHANGED_PER_10000 * nrows,&
+            &'a row no search touched has the block fill''s drawn rotation but for the changed-draw rule; '//trim(label))
+        call assert_true(dble(worst) <= CLOSE_TOL, 'and its loss within float32; '//trim(label))
+        if( l_judge )then
+            call assert_true(nworse(1) <= nbetter(1), 'on the window the best pair is worse by a nat for no more particles than better; '//trim(label))
+            call assert_true(ntrue(2) >= ntrue(1), 'the best pair is the planted reference for no fewer particles than the block fill''s; '//trim(label))
+        endif
+        call kill_fill_result(res_cpu)
+        call kill_fill_result(res_flow)
+        call bench%kill
+        deallocate(bench)
+    end subroutine test_flow_fill_standin
+
+    ! The fill on the GPU's matching device, nstates states (skipped where this process cannot use one): the table
+    ! at one thread, the same again, and at a team of four are the same bytes. Against the stand-in's table: the
+    ! temperatures and seeds are the host's, the drawn rotations differ within the changed-draw rule's cap, the
+    ! entries refined, the assigned poses and the extras are the same but for CHANGED_SMALL of each, their numbers
+    ! within float32's bounds
+    subroutine test_flow_fill_gpu( nstates )
         integer, intent(in) :: nstates
         class(polar_matching_bench), allocatable, target :: bench
-        type(pmb_fill_result)    :: cpu, one, again, team
+        type(pmb_fill_result)    :: host, one, again, team
         type(gpu_device)         :: gpu
         type(pmb_fill_closeness) :: close
         integer                  :: ndiff(PMB_NDIFF)
         if( .not. gpu_route_built() )then
-            write(*,'(A)') 'test_tile_fill_gpu: skipped, built without MLX'
+            write(*,'(A)') 'test_flow_fill_gpu: skipped, built without MLX'
             return
         endif
         call gpu%new
         if( .not. gpu%is_usable() )then
-            write(*,'(A)') 'test_tile_fill_gpu: skipped, '//gpu%why_not()
+            write(*,'(A)') 'test_flow_fill_gpu: skipped, '//gpu%why_not()
             return
         endif
         call gpu%kill
-        write(*,'(A,I0,A)') 'test_tile_fill_gpu, ', nstates, ' state(s)'
+        write(*,'(A,I0,A)') 'test_flow_fill_gpu, ', nstates, ' state(s)'
         allocate(bench)
-        call bench%new(NSPACE, nstates, NPTCLS, NTHR_TEAM, .true., .false., .false., 0, fills_route=PMB_ROUTE_3D_DENSE,&
-            &device=PMB_DEVICE_GPU)
-        call bench%run_fill(1, NPTCLS, 1, cpu)
-        call bench%run_fill(1, NPTCLS, 1, one, l_tiles=.true.)
-        call bench%run_fill(1, NPTCLS, 1, again, l_tiles=.true.)
-        call bench%run_fill(NTHR_TEAM, NPTCLS, 1, team, l_tiles=.true.)
+        call bench%new(NSPACE_FLOW, nstates, NPTCLS_FLOW, NTHR_TEAM, .true., .false., .false., 0, fills_route=PMB_ROUTE_3D_DENSE,&
+            &device=PMB_DEVICE_MATCH_HOST, small=.true., planted=.true.)
+        call bench%run_fill(1, NPTCLS_FLOW, 1, host, l_flow=.true.)
+        call bench%kill
+        call bench%new(NSPACE_FLOW, nstates, NPTCLS_FLOW, NTHR_TEAM, .true., .false., .false., 0, fills_route=PMB_ROUTE_3D_DENSE,&
+            &device=PMB_DEVICE_MATCH_GPU, small=.true., planted=.true.)
+        call bench%run_fill(1, NPTCLS_FLOW, 1, one, l_flow=.true.)
+        call bench%run_fill(1, NPTCLS_FLOW, 1, again, l_flow=.true.)
+        call bench%run_fill(NTHR_TEAM, NPTCLS_FLOW, 1, team, l_flow=.true.)
         call compare_fill_results(one, again, ndiff)
         call assert_true(all(ndiff == 0), 'the GPU route''s table is the same bytes when run again')
         call compare_fill_results(one, team, ndiff)
         call assert_true(all(ndiff == 0), 'the GPU route''s table is the same bytes at one thread and at a team')
-        call compare_fill_results(cpu, one, ndiff)
-        write(*,'(A,7(1X,I0),A,I0)') 'GPU against CPU, entries differing (dists inpls shifts temps seeds assignment extras):', ndiff,&
-            &' of ', cpu%nentries
-        call assert_true(ndiff(4) == 0 .and. ndiff(5) == 0, 'temperatures and seeds are the host''s on either route')
-        call assert_true(ndiff(2) <= CHANGED_SMALL + (CHANGED_PER_10000 * cpu%nentries) / 10000,&
-            &'the in-plane indices that differ between the routes are within the changed-draw rule''s cap')
-        call fill_results_closeness(cpu, one, close)
-        write(*,'(A,5(1X,ES9.2))') 'GPU against CPU, largest differences (row distance, refined shift, assignment, extras,&
+        call compare_fill_results(host, one, ndiff)
+        write(*,'(A,7(1X,I0),A,I0)') 'GPU against stand-in, entries differing (dists inpls shifts temps seeds assignment extras):',&
+            &ndiff, ' of ', host%nentries
+        call assert_true(ndiff(4) == 0 .and. ndiff(5) == 0, 'temperatures and seeds are the host''s on either device')
+        call assert_true(ndiff(2) <= CHANGED_SMALL + (CHANGED_PER_10000 * host%nentries) / 10000,&
+            &'the in-plane indices that differ between the devices are within the changed-draw rule''s cap')
+        call fill_results_closeness(host, one, close)
+        write(*,'(A,5(1X,ES9.2))') 'GPU against stand-in, largest differences (row distance, refined shift, assignment, extras,&
             & width):', close%dist, close%shift, close%assign, close%extras, close%width
-        call assert_true(close%nrows_refine <= CHANGED_SMALL, 'the routes refine the same entries, but for a draw at a boundary')
+        call assert_true(close%nrows_refine <= CHANGED_SMALL, 'the devices refine the same entries, but for a draw at a boundary')
         call assert_true(close%nassign_ref + close%nassign_inpl <= CHANGED_SMALL,&
-            &'the routes assign the same reference and in-plane index, but for a draw at a boundary')
-        call assert_true(close%nextras_id <= CHANGED_SMALL, 'the routes'' extras are the same poses, but for a draw at a boundary')
-        call assert_true(max(close%dist, close%shift, close%assign, close%extras) <= CLOSE_TOL,&
-            &'distances, refined shifts, assignments and extras of the same pose agree within 2e-6')
-        call assert_true(close%width <= WIDTH_TOL, 'the assignments'' shift widths of the same pose agree within 1e-3 pixels')
-        call kill_fill_result(cpu)
+            &'the devices assign the same reference and in-plane index, but for a draw at a boundary')
+        call assert_true(close%nextras_id <= CHANGED_SMALL, 'the devices'' extras are the same poses, but for a draw at a boundary')
+        call assert_true(max(close%dist, close%assign, close%extras) <= CLOSE_TOL,&
+            &'distances, assignments and extras of the same pose agree within 2e-6')
+        call assert_true(close%shift <= SHIFT_TOL, 'refined shifts of the same pair agree within 2e-5 pixels')
+        call assert_true(close%width <= WIDTH_TOL, 'the assignments'' shift widths of the same pose agree within 3e-3 pixels')
+        call kill_fill_result(host)
         call kill_fill_result(one)
         call kill_fill_result(again)
         call kill_fill_result(team)
         call bench%kill
         deallocate(bench)
-    end subroutine test_tile_fill_gpu
-
-    ! nstates states: the joint in-plane screen of every particle's candidate pool through the calculator's port on the host stand-in, the
-    ! disk's maps and the window's, against the host's rows on the same pairs: every mode, shift, loss and width the
-    ! same bits, again and in tiles of one particle
-    subroutine test_joint_inpl_screen_port_identity( nstates )
-        integer, intent(in) :: nstates
-        class(polar_matching_bench), allocatable, target :: bench
-        type(device_joint_inpl_screen_agreement) :: agree(2)
-        logical                                  :: l_repeat(2), l_tile(2)
-        double precision                         :: us_host, us_dev
-        integer(int64)                           :: over_refs, tile_b
-        integer                                  :: ih
-        write(*,'(A,I0,A)') 'test_joint_inpl_screen_port_identity, ', nstates, ' state(s)'
-        allocate(bench)
-        call bench%new(NSPACE, nstates, NPTCLS, NTHR_TEAM, .true., .false., .false., 0, fills_route=PMB_ROUTE_3D_DENSE,&
-            &device=PMB_DEVICE_HOST)
-        call set_host_tile_capacity(CAP_PORT)
-        call bench%check_device_joint_inpl_screen(NCANDIDATES_PORT, 1, agree, l_repeat, l_tile, us_host, us_dev, over_refs, tile_b)
-        do ih = 1, 2
-            call assert_true(agree(ih)%npairs > 0, 'the port screened pairs of each half')
-            call assert_true(agree(ih)%nmode == 0 .and. agree(ih)%max_loss == 0.d0 .and. agree(ih)%max_sdev == 0.d0 .and.&
-                &agree(ih)%max_xy == 0.d0, 'the stand-in''s joint in-plane screen through the port is the host''s rows, bit for bit')
-            call assert_true(l_repeat(ih) .and. l_tile(ih), 'the stand-in''s joint in-plane screen repeats, in tiles of one particle too')
-        end do
-        call bench%kill
-        deallocate(bench)
-    end subroutine test_joint_inpl_screen_port_identity
-
-    ! the tile fill at a team with OpenMP nesting allowed: a tile's device lane beside the searches stays on its one
-    ! thread, so the table is still the block fill's on the stand-in, and on the GPU the same bytes at one thread and
-    ! at a team
-    subroutine test_tile_fill_nested( nstates )
-        integer, intent(in) :: nstates
-        integer :: levels_saved
-        write(*,'(A)') 'test_tile_fill_nested'
-        levels_saved = omp_get_max_active_levels()
-        call omp_set_max_active_levels(2)
-        call test_tile_fill_identity(nstates, [7], [NTHR_TEAM])
-        call test_tile_fill_gpu(2)
-        call omp_set_max_active_levels(levels_saved)
-    end subroutine test_tile_fill_nested
-
-    ! nstates states: the tile fill's table at each tile capacity of caps and each team of teams, against the block
-    ! fill's at one thread: every row's distance and in-plane index, every refined shift, temperature, seed,
-    ! assignment and extra pose the same
-    subroutine test_tile_fill_identity( nstates, caps, teams )
-        integer, intent(in) :: nstates, caps(:), teams(:)
-        class(polar_matching_bench), allocatable, target :: bench
-        type(pmb_fill_result) :: ref, res
-        character(len=64)     :: what
-        integer               :: ndiff(PMB_NDIFF), icap, iteam, ntiles0, ntiles
-        write(*,'(A,I0,A)') 'test_tile_fill_identity, ', nstates, ' state(s)'
-        allocate(bench)
-        call bench%new(NSPACE, nstates, NPTCLS, NTHR_TEAM, .true., .false., .false., 0, fills_route=PMB_ROUTE_3D_DENSE,&
-            &device=PMB_DEVICE_HOST)
-        ntiles0 = host_tiles_opened()
-        call bench%run_fill(1, NPTCLS, 1, ref)
-        call assert_int(ntiles0, host_tiles_opened(), 'the block fill opens no tile')
-        call assert_true(ref%nentries == NPTCLS * NSPACE * nstates, 'the block fill fills every row')
-        call assert_true(ref%ncentring > 0_int64, 'the particles not yet centred are screened on the centring disk first')
-        do iteam = 1, size(teams)
-            do icap = 1, size(caps)
-                write(what,'(I0,A,I0,A,I0,A)') nstates, ' state(s), capacity ', caps(icap), ', ', teams(iteam), ' thread(s)'
-                call set_host_tile_capacity(caps(icap))
-                ntiles0 = host_tiles_opened()
-                call bench%run_fill(teams(iteam), NPTCLS, 1, res, l_tiles=.true.)
-                ntiles = host_tiles_opened() - ntiles0
-                call compare_fill_results(ref, res, ndiff)
-                if( any(ndiff /= 0) ) write(*,'(A,7(1X,I0))') 'differing (dists inpls shifts temps seeds assignment extras):', ndiff
-                call assert_true(all(ndiff == 0), 'the tile fill gives the block fill''s table: '//trim(what))
-                call assert_true(res%ncentring == ref%ncentring, 'the tile fill screens the same pairs on the centring disk: '//trim(what))
-                ! each half's particles in tiles of the capacity
-                call assert_int(2 * ((NPTCLS/2 + caps(icap) - 1) / caps(icap)), ntiles, 'the tiles are cut by the capacity: '//trim(what))
-            end do
-        end do
-        call kill_fill_result(ref)
-        call kill_fill_result(res)
-        call bench%kill
-        deallocate(bench)
-    end subroutine test_tile_fill_identity
+    end subroutine test_flow_fill_gpu
 
 end module simple_eul_prob_fill_tester

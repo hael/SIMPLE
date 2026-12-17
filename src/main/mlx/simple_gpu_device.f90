@@ -20,8 +20,10 @@ implicit none
 public :: gpu_device, gpu_support_built, release_gpu_cache
 private
 
+#ifdef USE_MLX
 ! whether this process has looked at the GPU: every GPU step looks before its first other call into the library
 logical, save :: l_looked = .false.
+#endif
 
 ! a size or count the library does not report is -1, a name it does not report empty
 type :: gpu_device

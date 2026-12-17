@@ -278,11 +278,11 @@ if(BUILD_TESTS)
   # (plan, section 9.7, pose).
   simple_add_test(lib_cart_align3D library 7200 8 RUN_SERIAL
     COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=lib_cart_align3D)
-  # lib_polar_matching: the stand-in device's matrix of the dense table's tile
-  # fill against its block fill (one, two and four states, three tile capacities,
-  # one thread and a team), too heavy for the fast gate, which keeps one case of
-  # it; with a usable GPU also the tile fill on it (mlx_backend_polar_matching.md,
-  # decisions 47 and 53).
+  # lib_polar_matching: the dense table's fill on the matching device's stand-in
+  # against its block fill (one to three states), the double-precision reference
+  # against the host, and with a usable GPU the device's stages against the
+  # reference over crops, states, transfer functions and rotation counts; too
+  # heavy for the fast gate, which keeps one case of each.
   simple_add_test(lib_polar_matching library 3600 8 RUN_SERIAL
     COMMAND $<TARGET_FILE:${SIMPLE_TEST_EXE}> test=lib_polar_matching)
   # lib_heterogeneity: project-backed two-state flex_pca application phantom,

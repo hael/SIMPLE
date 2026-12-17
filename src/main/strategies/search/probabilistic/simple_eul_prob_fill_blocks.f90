@@ -41,7 +41,7 @@ contains
         real(dp) :: t_region
         logical  :: l_doshift, l_map
         call self%new(tab, i_first, i_last)
-        call self%new_work(tab, PFTC_BLOCK_NB, .true., .true.)
+        call self%new_work(tab, PFTC_BLOCK_NB)
         l_doshift = tab%p_ptr%l_doshift
         l_map     = tab%p_ptr%l_centring
         call self%cut_blocks(i_first, i_last)

@@ -1,6 +1,6 @@
-!@descr: a part's share of the GPU's memory, and from it its tiles' size and the cap of MLX's cache
+!@descr: a part's share of the GPU's memory, and from it its tiles' size, a match's work and the cap of MLX's cache
 ! The device's memory less a reserve for the runtime, divided by the parts that share the device. At most half
-! of the share is a tile's arrays, capped; the rest is for what stays resident and for MLX's cache, whose limit
+! of the share is a tile's arrays or a match's work in flight, each capped; the rest is for what stays resident and for MLX's cache, whose limit
 ! follows what is resident. The budget shapes tiles and the cache; it never chooses the route. It computes and
 ! speaks to no library: the device that counts on it sets the cache's cap there.
 module simple_gpu_budget
@@ -8,12 +8,13 @@ use, intrinsic :: iso_fortran_env, only: int64
 use simple_defs,                   only: GIB
 implicit none
 
-public :: gpu_budget
+public :: gpu_budget, GPU_WORK_CAP
 private
 
 integer(int64), parameter :: RUNTIME_RESERVE = 4_int64 * GIB  ! what a part's runtime takes of the device beside MLX's arrays
 integer(int64), parameter :: TILE_CAP        = 1_int64 * GIB  ! a tile's arrays are never larger
 integer(int64), parameter :: TILE_FLOOR      = GIB / 16_int64 ! nor smaller: a share too small still gets a tile
+integer(int64), parameter :: GPU_WORK_CAP    = 4_int64 * GIB  ! the work of a match in flight is never larger
 integer(int64), parameter :: CACHE_FLOOR     = GIB / 4_int64  ! the cache is never capped below this
 
 type :: gpu_budget
@@ -33,6 +34,7 @@ type :: gpu_budget
     procedure :: cap_cache
     procedure :: share_bytes
     procedure :: tile_bytes
+    procedure :: work_bytes
     procedure :: resident_bytes
     procedure :: cache_bytes
     procedure :: largest_buffer
@@ -92,6 +94,14 @@ contains
         class(gpu_budget), intent(in) :: self
         tile_bytes = self%tile
     end function tile_bytes
+
+    ! The bytes the work in flight of a match may take (its tiles' rows and its chunks of the screen): half the
+    ! share between the tile's floor and the work's cap; the tile's where the device does not report its memory
+    integer(int64) function work_bytes( self )
+        class(gpu_budget), intent(in) :: self
+        work_bytes = self%tile
+        if( self%device > 0 ) work_bytes = min(max(self%share / 2_int64, TILE_FLOOR), GPU_WORK_CAP)
+    end function work_bytes
 
     ! the bytes that stay on the device across the part's calls
     integer(int64) function resident_bytes( self )

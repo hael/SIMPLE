@@ -1,8 +1,8 @@
 !@descr: polarft class complete interface
 module simple_polarft_calc
 use simple_pftc_api
-use simple_defs_pftc,      only: REF_EVEN, REF_ODD, N_REF_PARITIES
-use simple_pftc_device,    only: pftc_device, pftc_tile
+use simple_defs_pftc,      only: REF_EVEN, REF_ODD, N_REF_PARITIES, PFTC_NMAPS
+use simple_pftc_device,    only: pftc_shift_lattice, pftc_match_device, pftc_match_source
 use simple_polar_shiftmap, only: polar_shiftmap
 use simple_rnd,            only: rnd_key
 implicit none
@@ -10,6 +10,7 @@ implicit none
 public :: polarft_calc
 public :: vol_pad2ref_pfts_opt
 public :: shift_ptcl2ref, shift_ref2ptcl, shiftmap_work_bytes, polarft_refs_bytes
+public :: match_screen_shell, hex_shift_count, hex_shift_lattice, match_shift_lattices
 public :: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, SHIFTMAP_CENTRE, NSHIFTMAPS
 public :: PFTC_BLOCK_NB, PFTC_BLOCK_NR
 public :: run_all_polarft_shiftmap_tests, run_all_polarft_mirr_tests, run_all_polarft_shiftrows_tests
@@ -233,28 +234,28 @@ type :: polarft_calc
     ! the spectra owner's generation (assign_sigma2_noise) and its value when the weights were formed
     integer(int64),                pointer     :: sigma2_gen      => null()
     integer(int64)                             :: sigma2_gen_memo = -1_int64
-    ! the calculator's state on the GPU: allocated, it is the GPU route (adopt_device before memoize_refs, which
-    ! loads it); device_required says what a refused load does (a stop, or the CPU route with a line in the log)
-    class(pftc_device),            allocatable :: device
-    logical                                    :: device_required       = .false.
+    ! the calculator's match on a device: allocated, the dense fill matches there (adopt_matcher, then load_matcher
+    ! once the references are memoised); the lattices of the load, and the references' stamp it was made against
+    class(pftc_match_device),      allocatable :: matcher
+    type(pftc_shift_lattice),      allocatable :: match_maps(:)
+    integer(int64)                             :: matcher_life          = -1_int64
     integer(int64)                             :: ref_gen               = 0_int64 ! counts memoize_refs: the references' generation
-    integer(int64)                             :: ref_life              = 0_int64 ! counts memoize_refs across kill too: a tile's stamp
+    integer(int64)                             :: ref_life              = 0_int64 ! counts memoize_refs across kill too: a loaded match's stamp
     logical                                    :: benchmark_measure_fft = .false. ! measured FFTW plans under a fixed seed (benchmarks)
     logical                                    :: existence             = .false. ! to indicate existence
   contains
     ! ===== CORE (new, kill, setters, getters, pointer helpers): simple_polarft_core.f90
     procedure          :: new
     procedure          :: kill
-    procedure          :: adopt_device
-    procedure          :: on_device
-    procedure          :: describe_device
-    ! ===== TILES (the device's tile calls): simple_polarft_tiles.f90
-    procedure          :: tile_capacity
-    procedure          :: open_tile
-    procedure          :: submit_tile_rows
-    procedure          :: collect_tile_rows
-    procedure          :: submit_tile_joint_inpl_screen
-    procedure          :: collect_tile_joint_inpl_screen
+    ! ===== MATCH (the device's match of a batch): simple_polarft_match.f90
+    procedure          :: adopt_matcher
+    procedure          :: drop_matcher
+    procedure          :: on_matcher
+    procedure          :: describe_matcher
+    procedure          :: load_matcher
+    procedure          :: match_lattice
+    procedure          :: match_terms
+    procedure          :: match
     procedure          :: reallocate_ptcls
     procedure          :: set_ref_pft
     procedure          :: set_ptcl_pft
@@ -316,7 +317,6 @@ type :: polarft_calc
     procedure, private :: check_ptcl_memo, check_euclid_weights, bump_ptcl_gen
     procedure          :: memoize_shifted_ptcl
     procedure, private :: kill_memo_ptcls, kill_memo_refs
-    procedure, private :: load_device
     procedure, private :: allocate_memo_workspace, kill_memo_workspace
     procedure, private :: alloc_memo_ptcls, alloc_memo_refs
     ! ===== CORR: simple_polarft_corr.f90
@@ -411,66 +411,6 @@ interface
     module subroutine kill(self)
         class(polarft_calc), intent(inout) :: self
     end subroutine kill
-
-    module subroutine adopt_device( self, device, required )
-        class(polarft_calc),             intent(inout) :: self
-        class(pftc_device), allocatable, intent(inout) :: device
-        logical,                         intent(in)    :: required
-    end subroutine adopt_device
-
-    module logical function on_device( self )
-        class(polarft_calc), intent(in) :: self
-    end function on_device
-
-    module function describe_device( self ) result( line )
-        class(polarft_calc), intent(in) :: self
-        character(len=:), allocatable :: line
-    end function describe_device
-
-    ! ===== TILES =====
-
-    module integer function tile_capacity( self )
-        class(polarft_calc), intent(in) :: self
-    end function tile_capacity
-
-    module subroutine open_tile( self, l_even, tile )
-        class(polarft_calc),           intent(inout) :: self
-        logical,                       intent(in)    :: l_even
-        class(pftc_tile), allocatable, intent(out)   :: tile
-    end subroutine open_tile
-
-    module subroutine submit_tile_rows( self, tile, nptcls, iptcls, nrefs, irefs, temps )
-        class(polarft_calc), intent(inout) :: self
-        class(pftc_tile),    intent(inout) :: tile
-        integer,             intent(in)    :: nptcls, nrefs
-        integer,             intent(in)    :: iptcls(nptcls), irefs(nrefs)
-        real(sp),            intent(in)    :: temps(nptcls)
-    end subroutine submit_tile_rows
-
-    module subroutine collect_tile_rows( self, tile, nrefs, nptcls, dists, irots, dmins )
-        class(polarft_calc), intent(inout) :: self
-        class(pftc_tile),    intent(inout) :: tile
-        integer,             intent(in)    :: nrefs, nptcls
-        real(sp),            intent(out)   :: dists(nrefs,nptcls), dmins(nrefs,nptcls)
-        integer,             intent(out)   :: irots(nrefs,nptcls)
-    end subroutine collect_tile_rows
-
-    module subroutine submit_tile_joint_inpl_screen( self, tile, nptcls, iptcls, imaps, temps, centres, npairs, pair_ptcl, irefs )
-        class(polarft_calc), target, intent(inout) :: self
-        class(pftc_tile),            intent(inout) :: tile
-        integer,                     intent(in)    :: nptcls, npairs
-        integer,                     intent(in)    :: iptcls(nptcls), imaps(nptcls), pair_ptcl(npairs), irefs(npairs)
-        real(dp),                    intent(in)    :: temps(3,nptcls)
-        real(sp),                    intent(in)    :: centres(2,nptcls)
-    end subroutine submit_tile_joint_inpl_screen
-
-    module subroutine collect_tile_joint_inpl_screen( self, tile, npairs, irots, xys, losses, sdevs )
-        class(polarft_calc), intent(inout) :: self
-        class(pftc_tile),    intent(inout) :: tile
-        integer,             intent(in)    :: npairs
-        integer,             intent(out)   :: irots(npairs)
-        real(sp),            intent(out)   :: xys(2,npairs), losses(npairs), sdevs(npairs)
-    end subroutine collect_tile_joint_inpl_screen
 
     module subroutine reallocate_ptcls(self, nptcls, pinds)
         class(polarft_calc), intent(inout) :: self
@@ -836,10 +776,6 @@ interface
         class(polarft_calc),   intent(inout) :: self
         class(oris), optional, intent(in)    :: eulspace
     end subroutine memoize_refs
-
-    module subroutine load_device( self )
-        class(polarft_calc), intent(inout) :: self
-    end subroutine load_device
 
     module subroutine memoize_shifted_ptcl(self, iptcl, shift, bank)
         class(polarft_calc), intent(inout) :: self
@@ -1437,6 +1373,73 @@ interface
         logical,             intent(in)    :: iseven
         integer, optional,   intent(in)    :: iref_from
     end subroutine read_ref_pfts
+
+    ! ===== MATCH (the device's match of a batch, its shift lattices): simple_polarft_match.f90 =====
+
+    module subroutine adopt_matcher( self, device )
+        class(polarft_calc),                   intent(inout) :: self
+        class(pftc_match_device), allocatable, intent(inout) :: device
+    end subroutine adopt_matcher
+
+    module subroutine drop_matcher( self )
+        class(polarft_calc), intent(inout) :: self
+    end subroutine drop_matcher
+
+    module logical function on_matcher( self )
+        class(polarft_calc), intent(in) :: self
+    end function on_matcher
+
+    module function describe_matcher( self ) result( line )
+        class(polarft_calc), intent(in) :: self
+        character(len=:), allocatable :: line
+    end function describe_matcher
+
+    module subroutine load_matcher( self, nrefs, irefs, nspace, nstates, nper, projs_ns, sigma_px, radius_disk, status, message )
+        class(polarft_calc),           intent(inout) :: self
+        integer,                       intent(in)    :: nrefs, irefs(nrefs), nspace, nstates, nper, projs_ns
+        real,                          intent(in)    :: sigma_px, radius_disk
+        integer,                       intent(out)   :: status
+        character(len=:), allocatable, intent(out)   :: message
+    end subroutine load_matcher
+
+    module function match_lattice( self, imap ) result( lattice )
+        class(polarft_calc), intent(in) :: self
+        integer,             intent(in) :: imap
+        type(pftc_shift_lattice) :: lattice
+    end function match_lattice
+
+    module subroutine match_terms( self, n, iptcls, nrefs, irefs, imap, icentring, priors, x, wc, scalars, variates )
+        class(polarft_calc), intent(in)    :: self
+        integer,             intent(in)    :: n, nrefs, iptcls(n), irefs(nrefs), imap, icentring
+        real(dp),            intent(in)    :: priors(n)
+        real(sp),            intent(inout) :: x(:,:,:,:), wc(:,:,:), scalars(:,:), variates(:,:)
+    end subroutine match_terms
+
+    module subroutine match( self, ntiles, tiles, source )
+        class(polarft_calc),      intent(inout) :: self
+        integer,                  intent(in)    :: ntiles, tiles(:,:)
+        class(pftc_match_source), intent(inout) :: source
+    end subroutine match
+
+    pure module integer function match_screen_shell( kfromto, box, radius )
+        integer, intent(in) :: kfromto(2), box
+        real,    intent(in) :: radius
+    end function match_screen_shell
+
+    pure module integer function hex_shift_count( step, radius )
+        real, intent(in) :: step, radius
+    end function hex_shift_count
+
+    pure module subroutine hex_shift_lattice( step, radius, lattice )
+        real,                     intent(in)  :: step, radius
+        type(pftc_shift_lattice), intent(out) :: lattice
+    end subroutine hex_shift_lattice
+
+    pure module subroutine match_shift_lattices( kfromto, box, box_crop, pftsz, trs, radius_disk, maps )
+        integer,                  intent(in)  :: kfromto(2), box, box_crop, pftsz
+        real,                     intent(in)  :: trs, radius_disk
+        type(pftc_shift_lattice), intent(out) :: maps(PFTC_NMAPS)
+    end subroutine match_shift_lattices
 
 end interface
 

@@ -26,9 +26,11 @@ use simple_ori,                only: ori
 use simple_ori_utils,          only: euler_mirror, euler_about_cell
 use simple_strategy3D_srch,    only: strategy3D_srch, strategy3D_spec, view_solve
 use simple_eul_prob_tab_utils, only: nearest_cone_views
+use simple_eul_prob_fill_flow, only: flow_batch
+use simple_defs_pftc,          only: PFTC_MAP_WINDOW, PFTC_MAP_DISK, PFTC_PAIR_LOSS, PFTC_PAIR_ROT, PFTC_PAIR_X, PFTC_PAIR_Y, PFTC_PAIR_REF, PFTC_PAIR_WIDTH
 implicit none
 
-public :: eul_prob_tab_neigh
+public :: eul_prob_tab_neigh, neigh_match_form, NEIGH_MATCH_NONE
 private
 #include "simple_local_flags.inc"
 
@@ -36,6 +38,11 @@ private
 ! candidates before its stochastic stopping rule may take effect.  When fewer
 ! active references exist, all of them are searched.
 integer, parameter :: MIN_STOCH_FINE_REFS = 5
+! how a neighbourhood pass uses the calculator's matching device: not at all; for every reference's row, which the
+! host then walks in its keyed order (shc, snhc without shifts); for rows, pools, screens and fits (state, geom)
+integer, parameter :: NEIGH_MATCH_NONE = 0, NEIGH_MATCH_WALK = 1, NEIGH_MATCH_FLOW = 2
+! a drawn row this many tempered units above the particle's best weighs below 2e-8 of it: not a candidate
+real,    parameter :: NEIGH_MATCH_ROW_CUT = 18.
 
 type, extends(eul_prob_tab) :: eul_prob_tab_neigh
     type(prob_candidate_store)               :: candidate_store
@@ -48,9 +55,11 @@ type, extends(eul_prob_tab) :: eul_prob_tab_neigh
     integer,                     allocatable :: view_grid_state(:)
     real,                        allocatable :: view_coords(:,:), view_shifts(:,:,:), view_sdev(:,:)
     logical                                  :: l_direct_stoch_neigh = .false.
+    integer                                  :: match_form           = NEIGH_MATCH_NONE ! the fill's use of the matching device, once loaded
     integer                                  :: nkept                = 0 ! particles without a valid candidate, orientation kept (the assignment's count)
   contains
     procedure          :: new_neigh_pipeline
+    procedure          :: load_match
     procedure          :: set_model_from_field => set_model_from_field_neigh
     procedure          :: fill_tab_range       => fill_tab_neigh_range
     procedure          :: open_assignment      => open_assignment_neigh
@@ -154,6 +163,10 @@ contains
             return
         endif
         if( self%p_ptr%l_cont_view .and. self%nstates == 0 ) return
+        if( self%match_form /= NEIGH_MATCH_NONE )then
+            call fill_tab_match_range(self, i_first, i_last)
+            return
+        endif
         ! the polar shift map lives in the dense fill; this fill's increments are the window search's
         ! Search paths
         select case(trim(self%p_ptr%prob_neigh_mode))
@@ -167,6 +180,284 @@ contains
                 THROW_HARD('simple_eul_prob_tab_neigh::fill_tab_neigh_range; unsupported prob_neigh_mode')
         end select
     end subroutine fill_tab_neigh_range
+
+    ! How a neighbourhood pass of these keys uses the matching device. The stochastic modes without shifts take every
+    ! reference's row from it; the state mode and the cone mode on the map path take rows, pools, screens and fits.
+    ! The cone mode under the continuous view solve scores nothing, and every other pass stays on the host
+    pure integer function neigh_match_form( params ) result( form )
+        class(parameters), intent(in) :: params
+        form = NEIGH_MATCH_NONE
+        if( params%cc_objfun /= OBJFUN_EUCLID ) return
+        select case(trim(params%prob_neigh_mode))
+            case('shc','snhc')
+                if( .not. params%l_doshift ) form = NEIGH_MATCH_WALK
+            case('state')
+                if( params%l_doshift .and. params%l_centring ) form = NEIGH_MATCH_FLOW
+            case('geom')
+                if( params%l_doshift .and. params%l_centring .and. .not. params%l_cont_view ) form = NEIGH_MATCH_FLOW
+        end select
+    end function neigh_match_form
+
+    ! Loads the pass on the calculator's matching device, once the iteration's model is set: the table's references,
+    ! and where pairs are refined the lattices and the refined pairs a state. status 0: the fill matches there;
+    ! otherwise message says what the device refused and the fill stays the host's
+    subroutine load_match( self, status, message )
+        class(eul_prob_tab_neigh),     intent(inout) :: self
+        integer,                       intent(out)   :: status
+        character(len=:), allocatable, intent(out)   :: message
+        integer, allocatable :: irefs(:)
+        integer :: ri, form, nper
+        self%match_form = NEIGH_MATCH_NONE
+        form = neigh_match_form(self%p_ptr)
+        if( form == NEIGH_MATCH_NONE .or. self%nrefs < 1 )then
+            status  = 1
+            message = 'this neighbourhood pass has no form on the matching device'
+            return
+        endif
+        if( .not. self%l_model_set ) THROW_HARD('the iteration model is set before the load; eul_prob_tab_neigh%load_match')
+        allocate(irefs(self%nrefs))
+        do ri = 1, self%nrefs
+            irefs(ri) = self%ref_full(ri)
+        enddo
+        if( form == NEIGH_MATCH_WALK )then
+            call self%b_ptr%pftc%load_matcher(self%nrefs, irefs, self%p_ptr%nspace, self%nstates, 0, 0, 0., 0., status, message)
+        else
+            nper = min(self%p_ptr%nspace, max(1, self%p_ptr%npeaks_inpl))
+            call self%b_ptr%pftc%load_matcher(self%nrefs, irefs, self%p_ptr%nspace, self%nstates, nper, nper * self%nstates,&
+                &self%p_ptr%shift_sigma / self%p_ptr%smpd, disk_radius_px(self%p_ptr%shift_sigma, self%p_ptr%smpd, self%p_ptr%box),&
+                &status, message)
+        endif
+        deallocate(irefs)
+        if( status == 0 ) self%match_form = form
+    end subroutine load_match
+
+    ! The fill of particles i_first:i_last on the matching device. Every reference of every state is scored there
+    ! with its keyed draw; in the cone mode a reference outside the particle's cone gets no row. The stochastic
+    ! modes then walk the keyed order on the host, with its stop rule, over those rows. The other modes take each
+    ! state's refined pairs: a particle's candidates are the pairs that beat their rows and the drawn rows of
+    ! weight in its posterior; under the continuous view solve every refined pair and nothing else, as its seeds
+    subroutine fill_tab_match_range( self, i_first, i_last )
+        class(eul_prob_tab_neigh), intent(inout) :: self
+        integer,                   intent(in)    :: i_first, i_last
+        class(flow_batch), allocatable :: batch
+        type(ori),         allocatable :: o_thr(:)
+        integer,           allocatable :: kinds(:), order(:,:), kept(:,:)
+        real(dp),          allocatable :: priors(:)
+        logical,           allocatable :: fitted(:,:)
+        real(dp) :: t0, prior_w
+        real     :: shsig, cone, lowest, best, beta
+        integer  :: i, j, k, l, ri, ithr, np, nteam, nfull, nbound, nmin, nper, ncap, prev_state, prev_proj, iprev, nkept
+        logical  :: l_walk, l_geom, l_shc, l_stop, l_disk, l_view, l_short
+        t0 = omp_get_wtime()
+        if( .not. self%l_model_set ) THROW_HARD('the iteration model is set by the caller before the fill; eul_prob_tab_neigh%fill_tab_match_range')
+        if( i_last < i_first ) return
+        self%seed_nrots = self%b_ptr%pftc%get_nrots()
+        self%rnd_scope  = prob_rnd_scope(self%p_ptr%which_iter, .false.)
+        call self%b_ptr%pftc%set_rnd_scope(self%rnd_scope)
+        l_walk  = self%match_form == NEIGH_MATCH_WALK
+        l_geom  = trim(self%p_ptr%prob_neigh_mode) == 'geom'
+        l_shc   = trim(self%p_ptr%prob_neigh_mode) == 'shc'
+        l_view  = self%p_ptr%l_cont_view
+        np      = i_last - i_first + 1
+        nteam   = omp_get_max_threads()
+        nfull   = self%p_ptr%nstates * self%p_ptr%nspace
+        nper    = 0
+        if( .not. l_walk ) nper = min(self%p_ptr%nspace, max(1, self%p_ptr%npeaks_inpl))
+        ncap    = nper * self%nstates
+        prior_w = 0.d0
+        if( .not. l_walk ) prior_w = 1.d0 / (2.d0 * (real(self%p_ptr%shift_sigma, dp) / real(self%p_ptr%smpd, dp))**2)
+        allocate(batch)
+        allocate(batch%irefs(self%nrefs), kinds(i_first:i_last), priors(i_first:i_last), o_thr(nteam))
+        do ri = 1, self%nrefs
+            batch%irefs(ri) = self%ref_full(ri)
+        enddo
+        if( l_geom ) allocate(batch%norow(self%nrefs,np))
+        if( l_view )then
+            if( allocated(self%view_grid_state) ) deallocate(self%view_grid_state)
+            allocate(self%view_grid_state(i_first:i_last), source=0)
+        endif
+        ! each particle's lattice and prior as the host's fill chooses its map, its temperature, and its cone
+        !$omp parallel do default(shared) private(i,ithr,shsig,cone,l_disk) proc_bind(close) schedule(static)
+        do i = i_first, i_last
+            ithr          = omp_get_thread_num() + 1
+            kinds(i)      = 0
+            priors(i)     = 0.d0
+            self%temps(i) = posterior_temperature(self%b_ptr%pftc%wsqsum_ptcl_now(self%pinds(i)), self%b_ptr%pftc%get_pftsz())
+            if( l_walk ) cycle
+            shsig    = self%b_ptr%spproj_field%get(self%pinds(i), 'shsig')
+            l_disk   = shift_needs_disk(shsig, self%p_ptr%trs)
+            kinds(i) = merge(PFTC_MAP_DISK, PFTC_MAP_WINDOW, l_disk)
+            if( l_disk .and. shsig < 0. ) priors(i) = prior_w
+            self%seed_shifts(:,i) = 0.
+            self%seed_has_sh(i)   = .false.
+            if( .not. l_geom ) cycle
+            call self%b_ptr%spproj_field%get_ori(self%pinds(i), o_thr(ithr))
+            cone = self%b_ptr%spproj_field%get(self%pinds(i), 'cone')
+            if( cone > 0. )then
+                call cone_members(self, o_thr(ithr), cone, .true., batch%norow(:,i-i_first+1))
+            else
+                call cone_members(self, o_thr(ithr), self%p_ptr%athres_cont, .false., batch%norow(:,i-i_first+1))
+            endif
+            batch%norow(:,i-i_first+1) = .not. batch%norow(:,i-i_first+1)
+        enddo
+        !$omp end parallel do
+        call batch%cut(self%b_ptr%pftc, self%pinds(i_first:i_last), kinds, priors, ncap)
+        call self%b_ptr%pftc%match(batch%ntiles, batch%tiles(:,1:batch%ntiles), batch)
+        self%fill_profile%match_time  = self%fill_profile%match_time + (omp_get_wtime() - t0)
+        self%fill_profile%match_tiles = self%fill_profile%match_tiles + int(batch%ntiles, int64)
+        nmin   = min(MIN_STOCH_FINE_REFS, self%nrefs)
+        nbound = nfull
+        if( l_walk .and. .not. l_shc ) nbound = max(2, min(nfull, nint(real(nfull) * (1. - extremal_decay(self%p_ptr%extr_iter,&
+            &self%p_ptr%extr_lim)))))
+        beta = min(1., self%p_ptr%prob_beta)
+        if( l_walk )then
+            allocate(order(nfull,nteam), kept(self%nrefs+1,nteam))
+        else
+            allocate(fitted(self%nrefs,nteam))
+        endif
+        l_short = .false.
+        !$omp parallel do default(shared) private(i,j,k,l,ri,ithr,prev_state,prev_proj,iprev,nkept,l_stop,lowest,best)&
+        !$omp proc_bind(close) schedule(static) reduction(.or.:l_short)
+        do j = 1, np
+            ithr = omp_get_thread_num() + 1
+            i    = i_first + batch%order(j) - 1
+            if( l_walk )then
+                call get_particle_context(self, self%pinds(i), o_thr(ithr), prev_state, prev_proj)
+                iprev = 0
+                if( prev_state >= 1 .and. prev_state <= self%p_ptr%nstates .and. prev_proj >= 1 .and. prev_proj <= self%p_ptr%nspace )&
+                    &iprev = (prev_state - 1) * self%p_ptr%nspace + prev_proj
+                call keyed_candidate_order(self%rnd_scope, self%pinds(i), nfull, iprev, order(:,ithr))
+                ! a particle never searched has no pose to beat: every reference
+                l_stop = l_shc
+                if( l_stop ) l_stop = self%b_ptr%spproj_field%has_been_searched(self%pinds(i))
+                ! without a scored current pose the first of enough references is accepted
+                lowest = huge(lowest)
+                ri     = 0
+                if( iprev > 0 ) ri = self%full_to_compact_ref(iprev)
+                if( ri > 0 ) lowest = batch%lows(ri,j)
+                call walk(order(:,ithr), iprev, l_stop, lowest, batch%dists(:,j), kept(:,ithr), nkept)
+                if( nkept < nmin ) l_short = .true.
+                do k = 1, nkept
+                    ri = kept(k,ithr)
+                    call self%candidate_buffers(ithr)%append(i, prob_candidate(iref=batch%irefs(ri), inpl=batch%irots(ri,j),&
+                        &dist=batch%dists(ri,j)))
+                enddo
+                cycle
+            endif
+            if( l_view )then
+                ! the state of the least drawn row, for the readout of the states the view solves change
+                self%view_grid_state(i) = self%ref_state(minloc(batch%dists(:,j), dim=1))
+                if( .not. (self%temps(i) > 0.) .or. .not. ieee_is_finite(self%temps(i)) ) cycle
+            endif
+            fitted(:,ithr) = .false.
+            best = minval(batch%dists(:,j))
+            do l = 1, ncap
+                if( nint(batch%pairs(PFTC_PAIR_REF,l,j)) >= 1 ) best = min(best, batch%pairs(PFTC_PAIR_LOSS,l,j))
+            enddo
+            do l = 1, ncap
+                ri = nint(batch%pairs(PFTC_PAIR_REF,l,j))
+                if( ri < 1 .or. ri > self%nrefs ) cycle
+                ! the view solve starts from a refined pair whatever its row drew; a candidate must beat its row
+                if( .not. l_view .and. .not. (batch%pairs(PFTC_PAIR_LOSS,l,j) < batch%dists(ri,j)) ) cycle
+                fitted(ri,ithr) = .true.
+                call self%candidate_buffers(ithr)%append(i, prob_candidate(iref=batch%irefs(ri), inpl=nint(batch%pairs(PFTC_PAIR_ROT,l,j)),&
+                    &dist=batch%pairs(PFTC_PAIR_LOSS,l,j), x=batch%pairs(PFTC_PAIR_X,l,j), y=batch%pairs(PFTC_PAIR_Y,l,j), has_sh=.true.,&
+                    &sdev=batch%pairs(PFTC_PAIR_WIDTH,l,j)))
+            enddo
+            if( l_view ) cycle
+            do ri = 1, self%nrefs
+                if( fitted(ri,ithr) ) cycle
+                if( .not. (beta * self%temps(i) * (batch%dists(ri,j) - best) <= NEIGH_MATCH_ROW_CUT) ) cycle
+                call self%candidate_buffers(ithr)%append(i, prob_candidate(iref=batch%irefs(ri), inpl=batch%irots(ri,j),&
+                    &dist=batch%dists(ri,j)))
+            enddo
+        enddo
+        !$omp end parallel do
+        do ithr = 1, nteam
+            call o_thr(ithr)%kill
+        enddo
+        if( l_short ) THROW_HARD('direct stochastic neighborhood search did not meet the minimum active-reference count')
+        self%fill_profile%wall_region = self%fill_profile%wall_region + (omp_get_wtime() - t0)
+        self%fill_profile%nthr        = nthr_glob
+        self%fill_profile%nrots       = self%seed_nrots
+        self%fill_profile%nptcls      = self%fill_profile%nptcls  + int(np, int64)
+        self%fill_profile%nscored     = self%fill_profile%nscored + int(np, int64) * int(self%nrefs, int64)
+        deallocate(batch, kinds, priors, o_thr)
+
+    contains
+
+        ! the references a walk in this order keeps: up to the first below the current pose's least loss once the
+        ! least number is kept (the stochastic bound ends the others), and the current pose's where the walk did not
+        ! pass it
+        subroutine walk( ord, iprev_loc, l_stop_loc, limit, d, list, nlist )
+            integer, intent(in)    :: ord(:), iprev_loc
+            logical, intent(in)    :: l_stop_loc
+            real,    intent(in)    :: limit, d(:)
+            integer, intent(inout) :: list(:)
+            integer, intent(out)   :: nlist
+            integer :: is, ir
+            logical :: l_prev
+            nlist  = 0
+            l_prev = .false.
+            do is = 1, nfull
+                if( .not. l_shc .and. is > nbound .and. nlist >= nmin ) exit
+                if( ord(is) < 1 .or. ord(is) > nfull ) cycle
+                ir = self%full_to_compact_ref(ord(is))
+                if( ir < 1 ) cycle
+                nlist       = nlist + 1
+                list(nlist) = ir
+                if( ord(is) == iprev_loc ) l_prev = .true.
+                if( l_stop_loc .and. nlist >= nmin .and. d(ir) < limit ) exit
+            enddo
+            if( iprev_loc < 1 .or. l_prev ) return
+            ir = self%full_to_compact_ref(iprev_loc)
+            if( ir < 1 ) return
+            nlist       = nlist + 1
+            list(nlist) = ir
+        end subroutine walk
+
+    end subroutine fill_tab_match_range
+
+    ! The cone mode's members: the table's references whose direction lies within cone degrees of the orientation
+    ! o_prev under the point group, with l_mirror also of its antipode (the mirror view); cells out of reach are
+    ! skipped. An empty cone without the mirror takes, under a local bound, the nearest direction of every state
+    subroutine cone_members( self, o_prev, cone, l_mirror, l_in )
+        class(eul_prob_tab_neigh), intent(in)  :: self
+        type(ori),                 intent(in)  :: o_prev
+        real,                      intent(in)  :: cone
+        logical,                   intent(in)  :: l_mirror
+        logical,                   intent(out) :: l_in(self%nrefs)
+        logical :: l_reach(size(self%b_ptr%subspace_inds))
+        integer :: si, istate, ri, isub, near_ref(1), nnear, nsubs
+        real    :: euls_seed(3), euls_mirr(3), near_euler(3,1)
+        nsubs     = size(self%b_ptr%subspace_inds)
+        l_in      = .false.
+        euls_seed = o_prev%get_euler()
+        euls_mirr = euls_seed
+        if( l_mirror ) call euler_mirror(euls_seed, euls_mirr)
+        call cone_reachable_cells(self%b_ptr%eulspace, self%b_ptr%pgrpsyms, self%b_ptr%subspace_inds, &
+            &self%cell_radius, euls_seed, euls_mirr, l_mirror, cone, l_reach)
+        do si = 1,self%nstates
+            istate = self%ssinds(si)
+            do ri = 1,self%nrefs
+                if( self%ref_state(ri) /= istate ) cycle
+                isub = self%b_ptr%subspace_full2sub_map(self%ref_proj(ri))
+                if( isub >= 1 .and. isub <= nsubs )then
+                    if( .not. l_reach(isub) ) cycle
+                endif
+                if( cone_view_dist(self%b_ptr%pgrpsyms, euls_seed, euls_mirr, l_mirror, &
+                    &self%b_ptr%eulspace%get_euler(self%ref_proj(ri))) > cone ) cycle
+                l_in(ri) = .true.
+            enddo
+        enddo
+        if( any(l_in) .or. l_mirror .or. .not. (self%p_ptr%local_ang_bound >= 0.) ) return
+        call nearest_cone_views(self%b_ptr%eulspace, self%b_ptr%pgrpsyms, euls_seed, cone, .false., &
+            &1, near_ref, near_euler, nnear, nearest_if_empty=.true.)
+        if( nnear /= 1 ) return
+        do si = 1,self%nstates
+            l_in((si-1)*self%p_ptr%nspace + near_ref(1)) = .true.
+        enddo
+    end subroutine cone_members
 
     ! Solve one proposal per active state on the prepared batch, using the particle's own half-map: the seed is one
     ! keyed draw among the state's up to topk seeds. With the view cost's device the batch's solves run as lanes:
@@ -1156,8 +1447,8 @@ contains
         ! prob_neigh_mode=geom: every active state's references whose direction lies within cone_loc degrees of the
         ! particle's orientation under the point group (with l_mirror, the pose student's cone, also of its antipode:
         ! the mirror view, one class to the Friedel-symmetric student), scored as the pooled
-        ! neighbourhood's members are; subspaces out of reach are skipped (set_cell_radii); an empty cone takes the
-        ! fallback as an empty cell
+        ! neighbourhood's members are; subspaces out of reach are skipped (set_cell_radii); an empty cone gives the
+        ! particle no candidate, so it keeps its orientation
         subroutine evaluate_cone(i_loc, ithr_loc, iptcl_loc, shift_seed_loc, l_with_shift, o_prev_loc, cone_loc, &
             &l_mirror, neval)
             integer,   intent(in)  :: i_loc, ithr_loc, iptcl_loc
@@ -1165,40 +1456,16 @@ contains
             logical,   intent(in)  :: l_with_shift, l_mirror
             type(ori), intent(in)  :: o_prev_loc
             integer,   intent(out) :: neval
-            logical :: l_reach(nsubs)
-            integer :: si_loc, istate_loc, ri_loc, isub_loc, near_ref(1), nnear
-            real    :: sh_loc(2), euls_seed(3), euls_mirr(3), near_euler(3,1)
+            logical :: l_in(self%nrefs)
+            integer :: ri_loc
+            real    :: sh_loc(2)
             neval  = 0
             sh_loc = 0.
             if( l_with_shift ) sh_loc = shift_seed_loc(2:3)
-            euls_seed = o_prev_loc%get_euler()
-            euls_mirr = euls_seed
-            if( l_mirror ) call euler_mirror(euls_seed, euls_mirr)
-            call cone_reachable_cells(self%b_ptr%eulspace, self%b_ptr%pgrpsyms, self%b_ptr%subspace_inds, &
-                &self%cell_radius, euls_seed, euls_mirr, l_mirror, cone_loc, l_reach)
-            do si_loc = 1,self%nstates
-                istate_loc = self%ssinds(si_loc)
-                do ri_loc = 1,self%nrefs
-                    if( self%ref_state(ri_loc) /= istate_loc ) cycle
-                    isub_loc = self%b_ptr%subspace_full2sub_map(self%ref_proj(ri_loc))
-                    if( isub_loc >= 1 .and. isub_loc <= nsubs )then
-                        if( .not. l_reach(isub_loc) ) cycle
-                    endif
-                    if( cone_view_dist(self%b_ptr%pgrpsyms, euls_seed, euls_mirr, l_mirror, &
-                        &self%b_ptr%eulspace%get_euler(self%ref_proj(ri_loc))) > cone_loc ) cycle
-                    call score_cone_member(i_loc, ithr_loc, iptcl_loc, sh_loc, ri_loc, neval)
-                enddo
+            call cone_members(self, o_prev_loc, cone_loc, l_mirror, l_in)
+            do ri_loc = 1,self%nrefs
+                if( l_in(ri_loc) ) call score_cone_member(i_loc, ithr_loc, iptcl_loc, sh_loc, ri_loc, neval)
             enddo
-            if( neval == 0 .and. .not. l_mirror .and. self%p_ptr%local_ang_bound >= 0. )then
-                call nearest_cone_views(self%b_ptr%eulspace, self%b_ptr%pgrpsyms, euls_seed, cone_loc, .false., &
-                    &1, near_ref, near_euler, nnear, nearest_if_empty=.true.)
-                if( nnear == 1 )then
-                    do si_loc = 1,self%nstates
-                        ri_loc = (si_loc-1)*self%p_ptr%nspace + near_ref(1)
-                        call score_cone_member(i_loc, ithr_loc, iptcl_loc, sh_loc, ri_loc, neval)
-                    enddo
-                endif
-            endif
         end subroutine evaluate_cone
 
         subroutine score_cone_member(i_loc, ithr_loc, iptcl_loc, sh_loc, ri_loc, neval)
@@ -1421,9 +1688,9 @@ contains
     ! index), p_c proportional to exp(-T_i (L_c - L_min)), T_i the particle's temperature from the fill scaled by
     ! prob_beta: the state and the direction are drawn together, as the dense table draws them. The drawn candidate is
     ! committed with its shift, the seed shift recorded, frac the evaluated fraction; the extras come from the drawn
-    ! state's candidates. A particle without a valid candidate (a state emptied mid-run) is first re-seeded at its
-    ! previous orientation when its state is active, else keeps its orientation; one without a temperature (none
-    ! expected) takes its argmin. The draws are keyed on the particle.
+    ! state's candidates. A particle whose candidates are all invalid is first re-seeded at its previous orientation
+    ! when its state is active; one whose state emptied mid-run, or without any candidate (an empty cone), keeps its
+    ! orientation; one without a temperature (none expected) takes its argmin. The draws are keyed on the particle.
     subroutine assign_rows_neigh( self, i_first, i_last )
         class(eul_prob_tab_neigh), intent(inout) :: self
         integer,                   intent(in)    :: i_first, i_last
@@ -1443,7 +1710,8 @@ contains
         ! candidates of every state, in store order); the mean n_eff of a subsample of the rows at the draw's factor
         ! and at beta 1 is logged (prob_neff_readout), beside the state readout of the draw. The extras' selection
         ! takes the committed candidate by its store position. A particle without a valid candidate (a state emptied
-        ! mid-run) keeps its orientation; one without a temperature (none expected) takes its argmin with a warning
+        ! mid-run, an empty cone) keeps its orientation; one without a temperature (none expected) takes its argmin
+        ! with a warning
         subroutine assign_particles_posterior()
             real,    allocatable :: w(:), dists_c(:)
             integer, allocatable :: pos_c(:), which_pos(:), states_c(:)
@@ -1688,7 +1956,8 @@ contains
         end function find_candidate_position
 
         ! a particle without a valid candidate is re-seeded at its previous orientation (its state's reference
-        ! at its closest direction), scored at the seed shift with the posterior in-plane draw of the fill
+        ! at its closest direction), scored at the seed shift with the posterior in-plane draw of the fill. A
+        ! particle whose row is empty (no reference within its cone) has no slot of its own and keeps its orientation
         subroutine seed_fallback_if_empty(iptcl_loc)
             integer, intent(in) :: iptcl_loc
             type(ori) :: o_prev
@@ -1696,6 +1965,7 @@ contains
             integer   :: ri_loc, fallback_ref_loc
             real      :: sh_seed(2), dist
             if( has_valid_candidate(iptcl_loc) ) return
+            if( self%candidate_store%offsets(iptcl_loc+1) <= self%candidate_store%offsets(iptcl_loc) ) return
             call self%b_ptr%spproj_field%get_ori(self%pinds(iptcl_loc), o_prev)
             istate_loc = o_prev%get_state()
             if( istate_loc < 1 .or. istate_loc > self%p_ptr%nstates ) istate_loc = 1
@@ -2089,6 +2359,7 @@ contains
         call kill_batch_views(self)
         if( allocated(self%view_grid_state) ) deallocate(self%view_grid_state)
         self%l_direct_stoch_neigh = .false.
+        self%match_form = NEIGH_MATCH_NONE
         self%nkept = 0
         call self%eul_prob_tab%kill
     end subroutine kill_neigh

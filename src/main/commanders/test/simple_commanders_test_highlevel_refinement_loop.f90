@@ -201,6 +201,7 @@ contains
                 call cl%set('maxits',    NITER)
                 call cl%set('minits',    NITER)
                 call cl%set('nthr',      nthr)
+                call cl%copy_arg(cline, 'mlx')
                 call cl%set('trs',       5.)
                 call cl%set('shift_sigma',0.)
                 select case(icase)

@@ -1,5 +1,5 @@
 !@descr: the dense 3D probability table's fill: the data of a range's fill, its set-up, the stages, its counters
-! A route (eul_prob_fill's extensions: the CPU route's blocks, the device's tiles) sets the fill up for a range of
+! A route (eul_prob_fill's extensions: the CPU route's blocks, the matching device's flow) sets the fill up for a range of
 ! the table's particles, runs the stages in its order with a slot per unit of work, hands the rows to the table and
 ! releases what the range sized.
 module simple_eul_prob_fill
@@ -7,14 +7,14 @@ use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 use, intrinsic :: iso_fortran_env, only: int64
 use omp_lib,                       only: omp_get_max_threads, omp_get_wtime
 use simple_defs,                   only: sp, dp, nthr_glob, SHC_INPL_TRSHWDTH
-use simple_defs_pftc,              only: PFTC_DIST_VALID_BELOW
+use simple_defs_pftc,              only: PFTC_DIST_VALID_BELOW, PFTC_PAIR_LOSS, PFTC_PAIR_ROT, PFTC_PAIR_X, PFTC_PAIR_Y, PFTC_PAIR_REF,&
+    &PFTC_PAIR_WIDTH
 use simple_error,                  only: simple_exception
 use simple_eul_prob_tab,           only: eul_prob_tab, eul_prob_fill_base, seeded_window_refine
 use simple_eul_prob_tab_utils,     only: update_joint_inpl_screen_best, eulprob_dist_switch, eulprob_corr_switch, prob_dense_entry,&
     &prob_refined_entry, prob_posterior_stat, posterior_temperature, posterior_row_stats, candidate_pool_size,&
     &shift_needs_disk, disk_radius_px, insert_pose_loss, prob_rnd_scope
 use simple_ori,                    only: ori
-use simple_pftc_device,            only: pftc_tile
 use simple_ori_utils,              only: euler_about_cell
 use simple_pftc_shsrch_grad,       only: pftc_shsrch_grad
 use simple_polarft_calc,           only: SHERRSQ, SHIFTMAP_JOINT_INPL_SCREEN, SHIFTMAP_WINDOW, SHIFTMAP_CENTRE, NSHIFTMAPS, shift_ptcl2ref, shift_ref2ptcl,&
@@ -27,8 +27,8 @@ public :: eul_prob_fill, eul_prob_slot, eul_prob_candidates
 private
 #include "simple_local_flags.inc"
 
-! what the map path's stages pass on for one particle across a device call: its candidate pool and its joint in-plane screen's records; a
-! route keeps one a thread (the CPU's) or one a particle of a tile (the device's)
+! what the map path's stages pass on for one particle: its candidate pool and its joint in-plane screen's records; the
+! CPU route keeps one a thread
 type :: eul_prob_candidates
     private
     integer,  allocatable :: rw_ref(:), rw_ri(:), rw_irot(:)    ! the candidate pool's calculator and table references, the rows' modes' rotations
@@ -110,11 +110,8 @@ type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     ! the stages
     procedure          :: seed
     procedure          :: score
-    procedure          :: submit_tile
-    procedure          :: collect_tile
     procedure          :: candidate_pool
     procedure          :: joint_inpl_screen
-    procedure          :: joint_inpl_screen_tile
     procedure          :: keep
     procedure          :: refine
     procedure          :: refine_seeded
@@ -123,13 +120,15 @@ type, abstract, extends(eul_prob_fill_base) :: eul_prob_fill
     procedure, private :: seed_particle
     procedure, private :: seed_particle_map
     procedure, private :: window_about_centre
-    procedure, private :: submit_joint_inpl_screen
-    procedure, private :: collect_joint_inpl_screen
     procedure, private :: get_particle_context
     procedure, private :: estimate_shift_seed
     procedure, private :: refine_best_refs
     procedure, private :: deterministic_best
     procedure, private :: spread_about
+    ! the matching device's route
+    procedure          :: match_setup
+    procedure          :: take_matched_rows
+    procedure          :: take_matched_pairs
     ! the end
     procedure          :: deliver
     procedure          :: kill
@@ -314,20 +313,14 @@ contains
 
     end subroutine new
 
-    ! The route's work of the dense rows, after new: lanes of nwork particles, a lane a thread of the team
-    ! (l_team), one lane, or nlanes_route of them. The map path's row minima, and with l_blocks the block kernel's
-    ! drawn distances and rotations: a route that scores elsewhere allocates neither
-    subroutine new_work( self, tab, nwork, l_team, l_blocks, nlanes_route )
+    ! The block route's work of the dense rows, after new: lanes of nwork particles, a lane a thread of the team.
+    ! The block kernel's drawn distances and rotations, and on the map path the row minima
+    subroutine new_work( self, tab, nwork )
         class(eul_prob_fill), intent(inout) :: self
         class(eul_prob_tab),  intent(in)    :: tab
         integer,              intent(in)    :: nwork
-        logical,              intent(in)    :: l_team, l_blocks
-        integer, optional,    intent(in)    :: nlanes_route
-        integer :: nlanes
-        nlanes = merge(self%nteam, 1, l_team)
-        if( present(nlanes_route) ) nlanes = nlanes_route
-        if( l_blocks ) allocate(self%dists_blk(tab%nrefs*nwork,nlanes), self%irots_blk(tab%nrefs*nwork,nlanes))
-        if( self%l_map ) allocate(self%dmins_blk(tab%nrefs*nwork,nlanes))
+        allocate(self%dists_blk(tab%nrefs*nwork,self%nteam), self%irots_blk(tab%nrefs*nwork,self%nteam))
+        if( self%l_map ) allocate(self%dmins_blk(tab%nrefs*nwork,self%nteam))
     end subroutine new_work
 
     ! the positions j0:j1 in the batch's order of the particles of half ih (1: even, 2: odd); j1 < j0 when it has none
@@ -473,57 +466,6 @@ contains
         self%ts_score(ithr_loc) = self%ts_score(ithr_loc) + (omp_get_wtime() - t0)
     end subroutine score
 
-    ! Stage score of one tile, porder(j0:j1) of one half, on the calculator's device; the rows stay there until
-    ! collect_tile. One thread: the primary thread of a parallel region, or outside every region
-    subroutine submit_tile( self, tab, tile, j0, j1 )
-        class(eul_prob_fill), intent(inout) :: self
-        class(eul_prob_tab),  intent(inout) :: tab
-        class(pftc_tile),     intent(inout) :: tile
-        integer,              intent(in)    :: j0, j1
-        integer, allocatable :: iptcls(:)
-        real,    allocatable :: temps(:)
-        real(dp) :: t0
-        integer  :: n, b
-        t0 = omp_get_wtime()
-        n  = j1 - j0 + 1
-        allocate(iptcls(n), temps(n))
-        do b = 1,n
-            iptcls(b) = tab%pinds(self%porder(j0+b-1))
-            temps(b)  = tab%b_ptr%pftc%ptcl_posterior_temp(iptcls(b))
-        enddo
-        call tab%b_ptr%pftc%submit_tile_rows(tile, n, iptcls, tab%nrefs, self%irefs_tab, temps)
-        deallocate(iptcls, temps)
-        tab%fill_profile%tiles         = tab%fill_profile%tiles + 1_int64
-        tab%fill_profile%tile_times(1) = tab%fill_profile%tile_times(1) + (omp_get_wtime() - t0)
-        self%ts_score(1) = self%ts_score(1) + (omp_get_wtime() - t0)
-    end subroutine submit_tile
-
-    ! the tile's rows fetched from the device into the batch's, and its row minima into lane ilane
-    subroutine collect_tile( self, tab, tile, j0, j1, ilane )
-        class(eul_prob_fill), intent(inout) :: self
-        class(eul_prob_tab),  intent(inout) :: tab
-        class(pftc_tile),     intent(inout) :: tile
-        integer,              intent(in)    :: j0, j1, ilane
-        real,    allocatable :: dists(:,:)
-        integer, allocatable :: irots(:,:)
-        real(dp) :: t0
-        integer  :: n, b, i_loc, ri_loc
-        t0 = omp_get_wtime()
-        n  = j1 - j0 + 1
-        allocate(dists(tab%nrefs,n), irots(tab%nrefs,n))
-        ! the row minima straight into the tile's lane, a particle after the other
-        call tab%b_ptr%pftc%collect_tile_rows(tile, tab%nrefs, n, dists, irots, self%dmins_blk(1:tab%nrefs*n,ilane))
-        do b = 1,n
-            i_loc = self%porder(j0+b-1)
-            do ri_loc = 1,tab%nrefs
-                self%rows_batch(ri_loc,i_loc) = prob_dense_entry(dists(ri_loc,b), irots(ri_loc,b))
-            enddo
-        enddo
-        deallocate(dists, irots)
-        tab%fill_profile%tile_times(2) = tab%fill_profile%tile_times(2) + (omp_get_wtime() - t0)
-        self%ts_score(1) = self%ts_score(1) + (omp_get_wtime() - t0)
-    end subroutine collect_tile
-
     ! Stage candidate pool of the map's path, after the scores: the references holding JOINT_INPL_SCREEN_QUANTILE of the posterior at the
     ! origin, at least twice the refined count, split over the active states; the disk (l_disk, under the map's
     ! prior when l_prior: the centring disk where there is one) or the window. A particle without a valid distance
@@ -649,116 +591,6 @@ contains
             candidates%rw_xy(:,k) = candidates%rw_xy(:,k) + shift_ptcl2ref(candidates%centre, tab%b_ptr%pftc%get_rot(candidates%rw_irot(k)))
         enddo
     end subroutine add_centre
-
-    ! Stage joint in-plane screen of one tile on the calculator's device, porder(j0:j1) with their records
-    ! candidates(1:j1-j0+1): the particles on the centring disk first, where there are any, each then moved to the
-    ! window about its optimum; then every live particle's box. One thread, as for submit_tile
-    subroutine joint_inpl_screen_tile( self, tab, tile, candidates, j0, j1 )
-        class(eul_prob_fill),      intent(inout) :: self
-        class(eul_prob_tab),       intent(inout) :: tab
-        class(pftc_tile),          intent(inout) :: tile
-        type(eul_prob_candidates), intent(inout) :: candidates(:)
-        integer,                   intent(in)    :: j0, j1
-        integer :: b
-        if( any(candidates(1:j1-j0+1)%l_live .and. candidates(1:j1-j0+1)%nrw > 0 .and. candidates(1:j1-j0+1)%imap == SHIFTMAP_CENTRE) )then
-            call self%submit_joint_inpl_screen(tab, tile, candidates, j0, j1, .true.)
-            call self%collect_joint_inpl_screen(tab, tile, candidates, j0, j1, .true.)
-            do b = 1, j1 - j0 + 1
-                if( .not. candidates(b)%l_live .or. candidates(b)%nrw < 1 ) cycle
-                if( candidates(b)%imap == SHIFTMAP_CENTRE ) call self%window_about_centre(tab, candidates(b), tab%pinds(self%porder(j0+b-1)))
-            enddo
-        endif
-        call self%submit_joint_inpl_screen(tab, tile, candidates, j0, j1, .false.)
-        call self%collect_joint_inpl_screen(tab, tile, candidates, j0, j1, .false.)
-        do b = 1, j1 - j0 + 1
-            if( candidates(b)%l_live ) call add_centre(tab, candidates(b))
-        enddo
-    end subroutine joint_inpl_screen_tile
-
-    ! One screen of the tile submitted: every live particle's candidate pairs, a particle after the other in the
-    ! candidate pool's order, or only those of the particles on the centring disk (l_centring). The results stay
-    ! on the device until collect_joint_inpl_screen
-    subroutine submit_joint_inpl_screen( self, tab, tile, candidates, j0, j1, l_centring )
-        class(eul_prob_fill),      intent(inout) :: self
-        class(eul_prob_tab),       intent(inout) :: tab
-        class(pftc_tile),          intent(inout) :: tile
-        type(eul_prob_candidates), intent(in)    :: candidates(:)
-        integer,                   intent(in)    :: j0, j1
-        logical,                   intent(in)    :: l_centring
-        integer,  allocatable :: iptcls(:), imaps(:), pair_ptcl(:), irefs(:)
-        real(dp), allocatable :: temps(:,:)
-        real(sp), allocatable :: centres(:,:)
-        logical,  allocatable :: l_take(:)
-        real(dp) :: t0
-        integer  :: b, n, np, k
-        t0 = omp_get_wtime()
-        l_take = screened_now(candidates(1:j1-j0+1), l_centring)
-        n  = count(l_take)
-        np = sum(candidates(1:j1-j0+1)%nrw, mask=l_take)
-        allocate(iptcls(n), imaps(n), temps(3,n), centres(2,n), pair_ptcl(np), irefs(np))
-        n  = 0
-        np = 0
-        do b = 1, j1 - j0 + 1
-            if( .not. l_take(b) ) cycle
-            n = n + 1
-            iptcls(n)    = tab%pinds(self%porder(j0+b-1))
-            imaps(n)     = candidates(b)%imap
-            centres(:,n) = candidates(b)%centre
-            temps(:,n) = [candidates(b)%temp_s, candidates(b)%prior_w_map, candidates(b)%temp_s / real(tab%p_ptr%prob_beta, dp)]
-            do k = 1, candidates(b)%nrw
-                np = np + 1
-                pair_ptcl(np) = n
-                irefs(np)     = candidates(b)%rw_ref(k)
-            enddo
-        enddo
-        call tab%b_ptr%pftc%submit_tile_joint_inpl_screen(tile, n, iptcls, imaps, temps, centres, np, pair_ptcl, irefs)
-        deallocate(iptcls, imaps, temps, centres, pair_ptcl, irefs, l_take)
-        tab%fill_profile%tile_times(3) = tab%fill_profile%tile_times(3) + (omp_get_wtime() - t0)
-        self%ts_refine(1) = self%ts_refine(1) + (omp_get_wtime() - t0)
-    end subroutine submit_joint_inpl_screen
-
-    ! the submitted screen's pairs fetched from the device into the records of its particles, in the order submitted
-    subroutine collect_joint_inpl_screen( self, tab, tile, candidates, j0, j1, l_centring )
-        class(eul_prob_fill),      intent(inout) :: self
-        class(eul_prob_tab),       intent(inout) :: tab
-        class(pftc_tile),          intent(inout) :: tile
-        type(eul_prob_candidates), intent(inout) :: candidates(:)
-        integer,                   intent(in)    :: j0, j1
-        logical,                   intent(in)    :: l_centring
-        integer,  allocatable :: irots(:)
-        real(sp), allocatable :: xys(:,:), losses(:), sdevs(:)
-        logical,  allocatable :: l_take(:)
-        real(dp) :: t0
-        integer  :: b, np, q, nr
-        t0 = omp_get_wtime()
-        l_take = screened_now(candidates(1:j1-j0+1), l_centring)
-        np = sum(candidates(1:j1-j0+1)%nrw, mask=l_take)
-        allocate(irots(np), xys(2,np), losses(np), sdevs(np))
-        call tab%b_ptr%pftc%collect_tile_joint_inpl_screen(tile, np, irots, xys, losses, sdevs)
-        q = 0
-        do b = 1, j1 - j0 + 1
-            if( .not. l_take(b) ) cycle
-            nr = candidates(b)%nrw
-            candidates(b)%rw_irot(1:nr) = irots(q+1:q+nr)
-            candidates(b)%rw_xy(:,1:nr) = xys(:,q+1:q+nr)
-            candidates(b)%rw_loss(1:nr) = losses(q+1:q+nr)
-            candidates(b)%rw_sdev(1:nr) = sdevs(q+1:q+nr)
-            q = q + nr
-        enddo
-        deallocate(irots, xys, losses, sdevs, l_take)
-        tab%fill_profile%tile_times(4) = tab%fill_profile%tile_times(4) + (omp_get_wtime() - t0)
-        self%ts_refine(1) = self%ts_refine(1) + (omp_get_wtime() - t0)
-    end subroutine collect_joint_inpl_screen
-
-    ! the particles a screen of the tile takes: the live ones with candidate pairs, of them only those on the
-    ! centring disk when l_centring
-    pure function screened_now( candidates, l_centring ) result( l_take )
-        type(eul_prob_candidates), intent(in) :: candidates(:)
-        logical,                   intent(in) :: l_centring
-        logical :: l_take(size(candidates))
-        l_take = candidates%l_live .and. candidates%nrw > 0
-        if( l_centring ) l_take = l_take .and. candidates%imap == SHIFTMAP_CENTRE
-    end function screened_now
 
     ! stage keep: the joint in-plane screen's records by table reference, a width kept only for a loss within its state's budget
     ! of best losses so far, in the candidate pool's order
@@ -1261,6 +1093,53 @@ contains
         end subroutine add_counters
 
     end subroutine deliver
+
+    ! what the matching device's route needs of the set-up: the calculator's reference of every table reference, the
+    ! pairs refined a particle and state and a particle, the disk's radius and the prior's weight
+    subroutine match_setup( self, irefs, nper, projs_ns, radius_disk, prior_w )
+        class(eul_prob_fill), intent(in)  :: self
+        integer, allocatable, intent(out) :: irefs(:)
+        integer,              intent(out) :: nper, projs_ns
+        real(dp),             intent(out) :: radius_disk, prior_w
+        irefs       = self%irefs_tab
+        nper        = self%nper
+        projs_ns    = self%projs_ns
+        radius_disk = self%radius_disk
+        prior_w     = self%prior_w
+    end subroutine match_setup
+
+    ! the matched rows of particle i_loc: every reference's drawn loss and rotation
+    subroutine take_matched_rows( self, tab, i_loc, dists, irots )
+        class(eul_prob_fill), intent(inout) :: self
+        class(eul_prob_tab),  intent(in)    :: tab
+        integer,              intent(in)    :: i_loc, irots(:)
+        real(sp),             intent(in)    :: dists(:)
+        integer :: ri
+        do ri = 1, tab%nrefs
+            self%rows_batch(ri,i_loc) = prob_dense_entry(dists(ri), irots(ri))
+        enddo
+        self%nrefined_batch(i_loc) = 0
+    end subroutine take_matched_rows
+
+    ! The refined pairs of particle i_loc, after its rows: a pair replaces its row's entry where its loss is below
+    ! the drawn one, and is a refined entry then. A pair is (loss, rotation, shift, table reference or 0, width, ...)
+    subroutine take_matched_pairs( self, tab, i_loc, pairs )
+        class(eul_prob_fill), intent(inout) :: self
+        class(eul_prob_tab),  intent(in)    :: tab
+        integer,              intent(in)    :: i_loc
+        real(sp),             intent(in)    :: pairs(:,:)
+        integer :: l, ri
+        do l = 1, min(size(pairs,2), size(self%refined_batch,1))
+            ri = nint(pairs(PFTC_PAIR_REF,l))
+            if( ri < 1 .or. ri > tab%nrefs ) cycle
+            if( .not. (pairs(PFTC_PAIR_LOSS,l) < self%rows_batch(ri,i_loc)%dist) ) cycle
+            self%rows_batch(ri,i_loc)  = prob_dense_entry(pairs(PFTC_PAIR_LOSS,l), nint(pairs(PFTC_PAIR_ROT,l)))
+            self%nrefined_batch(i_loc) = self%nrefined_batch(i_loc) + 1
+            self%refined_batch(self%nrefined_batch(i_loc),i_loc) = prob_refined_entry(i_loc, ri, pairs(PFTC_PAIR_X,l),&
+                &pairs(PFTC_PAIR_Y,l), insert_pose_loss(pairs(PFTC_PAIR_LOSS,l), real(pairs(PFTC_PAIR_X:PFTC_PAIR_Y,l), dp),&
+                &self%prior_w, tab%temps(i_loc)), pairs(PFTC_PAIR_WIDTH,l))
+        enddo
+    end subroutine take_matched_pairs
 
     ! what the range sized, released (the counters went with deliver); a fill that never ran holds nothing
     subroutine kill( self )
