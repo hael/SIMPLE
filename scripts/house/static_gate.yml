@@ -1,0 +1,30 @@
+name: Static gate
+
+# Every check that needs no compiler (scripts/check_tree.sh), on every push and pull request whatever files it
+# changes: instructions, skills and documents break rules too. The same file in SIMPLE, XEMA and mlx-fortran.
+# ubuntu-22.04 is the last runner image with Python 3.7, the floor of the scripts the gate runs: a newer interpreter
+# here would hide a script that needs more than the floor.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Static gate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.7'
+
+      - name: Static gate
+        run: scripts/check_tree.sh python3

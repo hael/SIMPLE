@@ -361,7 +361,7 @@
         enumerator :: EMDL_RESOLUTION_ANGSTROM                         = 342
         enumerator :: EMDL_RESOLUTION_INVPIXEL                         = 343
         enumerator :: EMDL_SPECTRAL_IDX                                = 344
-        enumerator :: EMDL_SPECTRAL_IDX2                               = 345 !< Is a convenience flag, not a proper EMDL one
+        enumerator :: EMDL_SPECTRAL_IDX2                               = 345 ! Is a convenience flag, not a proper EMDL one
 
         enumerator :: EMDL_CTF_MODEL_DEFOCUSU                          = 346
         enumerator :: EMDL_CTF_MODEL_DEFOCUSV                          = 347

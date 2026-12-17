@@ -56,7 +56,7 @@ the load. Time runs only while the machine is otherwise idle.
 The block above is the check. If the build fails with MLX on, fix it here and keep the fix small. The two files
 whose merge with master was not compiled with MLX are `src/main/mlx/simple_gpu_device.f90` and
 `src/main/strategies/search/simple_matcher_ptcl_batch.f90`; a failure elsewhere is still yours to fix. Run
-`scripts/align_fortran_decls.py` on each `.f90` you touch and `python3 scripts/simple_check.py all`. Do not
+`scripts/house/align_fortran_decls.py` on each `.f90` you touch and `python3 scripts/simple_check.py all`. Do not
 commit; leave the fix in the tree and write it out with `git diff > "$run_dir/build-fix.diff"`.
 
 Expected: the fast gate 15 of 15, `unit_parallel` 8 groups with the suite `resource plan` at 260 checks, and the

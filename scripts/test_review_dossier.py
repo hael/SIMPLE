@@ -40,7 +40,7 @@ import re
 import subprocess
 import sys
 
-from fsrc import strip_comments
+from house.fsrc import strip_comments
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

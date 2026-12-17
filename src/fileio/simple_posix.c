@@ -1,6 +1,6 @@
 /**
  *   simple_posix.c
- *   \brief POSIX system calls for SIMPLE
+ *   POSIX system calls for SIMPLE
  *
  *   OS file utilities to allow simple to interface to POSIX functions without using system calls
  *

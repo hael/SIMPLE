@@ -25,6 +25,8 @@ Current guides and policies live outside these lifecycle folders because they
 describe the software as it is, rather than the history of one change:
 
 - [Policy index](../policies/README.md): every policy, with what to read before changing what
+- [Architecture principles](../architecture_principles.md): the house rules SIMPLE, XEMA and mlx-fortran
+  share, where each came from, and what is still open
 - [Layering and project ownership policy](../policies/layering_and_project_ownership_policy.md):
   read before adding or changing a commander, a strategy routine, a worker step, or any code that
   reads or writes a project

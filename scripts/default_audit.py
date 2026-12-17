@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
-from fsrc import strip_comment
+from house.fsrc import strip_comment
 
 
 SECTION_NAMES = (

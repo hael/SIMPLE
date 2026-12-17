@@ -1,25 +1,33 @@
 ---
 name: simple-modern-fortran
-description: Use when editing SIMPLE's Fortran code and you need repo-specific guidance on the modern Fortran style used here, including modules, submodules, type-bound procedures, abstract command interfaces, generated sources, THROW macro and no-short-circuit traps, OpenMP parallel-region rules, compile-time rules (allocatable heavy components, lean imports, no per-file flags), comment rules, where small helpers already live (sorting, statistics, quoting, paths, file sizes, image arrays) and where named constants go, and common patterns for extending the code safely.
+description: Use when editing SIMPLE's Fortran code - SIMPLE's own rules beside the Fortran policy it shares with XEMA and mlx-fortran, including where small helpers already live (sorting, statistics, quoting, paths, file sizes, image arrays) and where named constants go, the parameters and command-line contract, generated sources, use-block and declaration layout, compile-time rules (allocatable heavy components, lean imports, no per-file flags), OpenMP team sizing, testers, and vectorisation.
 ---
 
 # Modern Fortran In SIMPLE
 
-The repo-wide Fortran rules; each folder's guide (`simple-main-*`) adds its subsystem's rules.
-Follow the local style instead of introducing foreign patterns.
+Read `scripts/house/fortran_policy.md` first: the rules SIMPLE shares with XEMA and mlx-fortran (modules, exports,
+names, lifecycle, optional arguments, forms not written, comments, OpenMP, compiler traps). This skill adds what is
+SIMPLE's own, under the same headings, and each folder's guide (`simple-main-*`) adds its subsystem's rules.
 
-## Local Conventions
+## Files and modules
 
-- Prefer adding behavior through existing types and submodules rather than creating detached helper files.
-  Where a large module already has submodules, extend them instead of inflating the parent interface file.
-- Keep orchestration in commanders/strategies and numerical work in domain modules.
-- Reuse `parameters`, `cmdline`, and `builder` instead of inventing parallel configuration plumbing.
 - Before writing a small helper (an ordering, a median, quoting, path or extension handling, a file
   size, a peak fit, an array teardown), find its owner in
   [references/library_owners.md](references/library_owners.md). Missing capability: extend the owner;
-  never a contained or private copy. Two modules needing the same routine put it in a module both may
-  import, never one importing the other's.
-- Named constants: a workflow's tunables and file names go in a per-domain
+  never a contained or private copy.
+- An older module that is a public record passed to free procedures (`simple_sigma2_state`) is no precedent for
+  a new one. A new class is named after its module: `simple_<x>` holds `<x>`.
+- Generated at build time, never edited by hand: `simple_args.f90` (the accepted
+  keys, from the declarations in `simple_parameters.f90`, by
+  `scripts/simple_args_generator.pl`), `simple_ui_default_values.f90`
+  (`scripts/default_audit.py`) and the git hash (`scripts/insert_git_commit_hash.pl`).
+- Release 4 keeps no backwards compatibility: no aliases, shims or old-format
+  readers. The one exception is reading `.simple` project files of earlier
+  releases.
+
+## Names
+
+- A workflow's tunables and file names go in a per-domain
   `src/defs/simple_defs_<domain>.f90` (`simple_defs_center`, `simple_defs_solve3D`,
   `simple_defs_stream_commanders`), imported with `only:`; commanders keep only logic tables (forwarded
   keys, stage orders, array capacities) and procedure-local values. Never add a workflow constant to a
@@ -27,10 +35,35 @@ Follow the local style instead of introducing foreign patterns.
   there recompiles every importer. A name in `src/defs`, `src/main/stream` or the params files must be
   unique across them: `scripts/default_audit.py` resolves UI defaults from one global table, last
   definition winning. Prefix generic names with the workflow (`PYRAMID_`, `MASTER_`).
-- Fortran is case-insensitive: a local variable named like a module constant (`report_fname`,
-  `REPORT_FNAME`) silently hides it. Name constants so no local can collide.
-- Shell commands built for `exec_cmdline`/`execute_command_line` quote every path with `posix_quote`.
-  Remove directory trees with `simple_rmdir`, never `rm -rf`.
+
+## Layout
+
+- Continue a long import list on the next line at statement indent + 4 with `&`. Indentation is skill
+  `simple-fortran-style`.
+- Some legacy routines use `goto` (`simple_opt_lbfgsb.f90`) or macro calls continued over lines. Restructure
+  instead of copying them; a continued macro call can leave continuation markers in the message it prints.
+
+## Comments
+
+- Long comments have been found to rot: `doc/refactoring_notes/completed/comment_novel_inventory_2026-09-30.md`.
+- Never call continuous pose refinement "polish"/"polishing" (names, comments,
+  help, docs): in cryo-EM polishing is per-particle motion correction. Say
+  continuous refinement, or continuous follow-up for the `pose_cont=yes` pass.
+
+## OpenMP
+
+- Size per-thread work arrays by `omp_get_max_threads()`, not by `nthr_glob` or `params%nthr`.
+- The fast gate runs at one thread, with teams capped at 4, so a tester forces its team. Stress new parallel
+  code by hand at the machine's full thread count, repeated, bit for bit where the result is deterministic.
+
+## Traps of the compiler
+
+- Do not rely on integer overflow (wrap-around hashes or random generators): it
+  is undefined and the Release build is `-O3`. Use 64-bit integers and explicit
+  `modulo`.
+
+## Parameters and command lines
+
 - In commanders, normalize and validate `cmdline` before the single `params%new(cline)` call; never construct a `parameters` object twice in one commander execution path.
 - After `params%new(cline)` or a builder parameter initializer, treat the typed
   `parameters` object as authoritative. Use `params%...` fields in workflow
@@ -46,72 +79,8 @@ Follow the local style instead of introducing foreign patterns.
 - Keep child command lines sparse. Set only values that change behavior or
   preserve execution mode rather than restating defaults already supplied by the
   child commander or `parameters`.
-- Optional dummy arguments come last: every required dummy precedes the first
-  optional one in the argument list. A required dummy after an optional forces
-  keyword calls and lets a positional actual bind to the wrong dummy. `scripts/simple_check.py optional_last` (fast gate) finds it.
-- An `optional` dummy argument must be present at some calls and absent at
-  others. When every caller supplies it, make it required; when none does,
-  delete it with the code that reads it. Update all callers together.
-- A submodule never calls a private plain procedure of its module: gfortran before 16 does not
-  link it (the Linux builds fail, the Mac's gfortran 16 links). Put a helper only a submodule uses
-  in that submodule; otherwise bind it, make it public or a separate module procedure.
-  `scripts/simple_check.py submodule_linkage` (fast gate) finds the case.
-- Preserve `new`/`kill` lifecycle symmetry for stateful types.
-- A new stateful module is an encapsulated class: `private` components,
-  `new`/`kill`, behavior as type-bound procedures, private helpers, getters
-  only for what production code reads, and no unrelated utilities exported
-  beside the type, which is named after its module (`simple_<x>` holds `<x>`).
-  Do not model it as a public record passed to free procedures, even where an
-  older module does (`simple_sigma2_state`); free-procedure modules are for
-  stateless utilities.
-- Generated at build time, never edited by hand: `simple_args.f90` (the accepted
-  keys, from the declarations in `simple_parameters.f90`, by
-  `scripts/simple_args_generator.pl`), `simple_ui_default_values.f90`
-  (`scripts/default_audit.py`) and the git hash (`scripts/insert_git_commit_hash.pl`).
-- Layout: in a run of `use mod, only:` lines align `only:`; continue a long list
-  on the next line at statement indent + 4 with `&`; align a procedure's dummy
-  declarations so `::` lines up. The declaration-block rule is skill `simple-fortran-style`;
-  run `scripts/align_fortran_decls.py` on the files you touched, never align by hand.
-- Fortran does not short-circuit `.and.`/`.or.`. Never put a guard and the
-  access it protects in one expression (`flag .and. arr(i)`,
-  `allocated(a) .and. a(i) > 0`); nest the `if`s. The bounds-checked Debug
-  build (`./compile_debug.sh`) catches many of these; Release does not.
-- No `goto` or numbered-label control flow; restructure instead of copying
-  legacy routines that use it (`simple_opt_lbfgsb.f90`).
-- Do not rely on integer overflow (wrap-around hashes or random generators): it
-  is undefined and the Release build is `-O3`. Use 64-bit integers and explicit
-  `modulo`.
-- Delete dead code and state nothing reads; do not keep it for safety. Prove it
-  dead with the compiler probe of skill `simple-dead-code`, not with a search.
-- Release 4 keeps no backwards compatibility: no aliases, shims or old-format
-  readers. The one exception is reading `.simple` project files of earlier
-  releases.
-- Do not pass the pointer result of a polymorphic type-bound function straight
-  as an actual argument (`call json%add(p, item%jsonise())` with `item` a
-  `class(...)` dummy): assign it to a local pointer first. gfortran 15.2
-  corrupted the json-fortran tree when the result was passed straight on.
-- Keep new function-like preprocessor macro invocations on one physical line.
-  `THROW_HARD(...)` and `THROW_WARN(...)` are expanded before Fortran parses the
-  source, so a Fortran continuation inside their argument is flattened. The
-  common `//&` form then becomes an invalid expression:
-
-  ```fortran
-  ! Wrong: fails after preprocessing.
-  THROW_HARD('first part '//&
-      &'second part')
-
-  ! Right: shorten the message.
-  THROW_HARD('concise error message')
-  ```
-
-  If the full text is important, build it with ordinary Fortran continuation in
-  a named character variable or parameter, then pass only that identifier to
-  the macro: `THROW_HARD(error_message)`. Do not copy legacy multiline macro
-  calls: some compile only because preprocessing flattens them, which can leave
-  continuation markers in the emitted diagnostic text.
-- Before handing off Fortran edits, scan fatal forms with
-  `rg -n "THROW_(HARD|WARN)\\(.*//&" src` and inspect newly added macro lines
-  with `git diff -U0 -- '*.f90' | rg '^\\+.*THROW_(HARD|WARN)\\(.*&[[:space:]]*$'`.
+- Shell commands built for `exec_cmdline`/`execute_command_line` quote every path with `posix_quote`.
+  Remove directory trees with `simple_rmdir`, never `rm -rf`.
 
 ## Compile Time
 
@@ -139,47 +108,6 @@ everywhere they are declared.
 - With a third-party module, name the entities you use (`use json_module, only: json_core, json_value`).
 - Fix warnings in code; SIMPLE-owned sources take no per-file compile options and
   no new CMake targets.
-
-## Comments
-
-Comments are short, snappy and accurate; long ones have been found to rot.
-See `doc/refactoring_notes/completed/comment_novel_inventory_2026-09-30.md`.
-
-- File header: one `!@descr:` line first (`scripts/simple_check.py descr`), then at
-  most 5 lines.
-- Procedure header: at most 3 lines. In-body comments: 1-2 lines that say why
-  or state a non-obvious invariant, not what the next line does.
-- No dates, names, commit hashes, run measurements, "used to" narration,
-  rejected alternatives, `file.f90:NNN` references or out-of-tree paths in
-  code. Git history keeps them; decision logs live in `doc/`.
-- A comment is self-contained: it never refers to another document. No `doc/`
-  path, `.md` name, plan, policy, decision, ruling, section or phase number. Say
-  what the reader of the code needs, in the comment; the documents point at the
-  code, not the code at them. `scripts/simple_check.py comment_refs` (fast gate) reports each such comment.
-- Do not restate a policy note or list what the compiler knows (dependencies,
-  routine lists, field lists).
-- When code changes, fix or delete the comments it falsifies. A comment that
-  names a switch or path must name one that exists.
-- Never call continuous pose refinement "polish"/"polishing" (names, comments,
-  help, docs): in cryo-EM polishing is per-particle motion correction. Say
-  continuous refinement, or continuous follow-up for the `pose_cont=yes` pass.
-
-## OpenMP
-
-One thread runs a parallel loop serially, so one-thread identity never shows
-thread safety. For every parallel region you add or change:
-
-- No string or allocatable-character temporaries and no calls into routines
-  with module-level buffers inside the region; build file names and messages
-  before it.
-- Size per-thread work arrays by the team the region actually runs
-  (`omp_get_max_threads()` read just before it), not by `nthr_glob` or
-  `params%nthr`.
-- An error inside the region sets a per-task status; raise it after the region.
-- Add a tester check that forces a team and compares with the serial result
-  (the fast gate runs at one thread, teams capped at 4). Stress new parallel
-  code by hand at the machine's full thread count, repeated, bit for bit where
-  the result is deterministic.
 
 ## Testers
 

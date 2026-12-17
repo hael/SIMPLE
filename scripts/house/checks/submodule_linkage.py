@@ -1,21 +1,20 @@
-"""submodule_linkage -- a submodule calls no private plain procedure of its module.
+"""submodule_linkage -- a submodule calls no private procedure whose body is in its module.
 
 gfortran before 16 gives a private module procedure internal linkage, so a submodule (another object
 file), production code or tester, that calls one by name compiles and then fails to link: on the Linux
-builds, not on a macOS build with gfortran 16. Private type-bound procedures (also called by name: they
-are bound), private constants and variables, and separate module procedures link. A procedure a
-submodule calls is its own, public, bound to a type, or a separate module procedure
-(doc/policies/test_environment_policy.md, section 4.3).
-Exit status: 0 none found, 1 a submodule calls a private plain procedure.
+builds, not on a macOS build with gfortran 16. That holds for a plain procedure and, with gfortran 15 on
+Linux, for a separate module procedure whose body is in the module too. Private type-bound procedures
+(also called by name: they are bound), private constants and variables, and separate module procedures
+whose bodies are in a submodule link. A procedure a submodule calls is its own, public, bound to a type,
+or a separate module procedure with its body in a submodule.
 """
 
-import os
 import re
 
-from fsrc import fortran_files, strip_comment
+from house.fsrc import strip_comment
 
 NAME = "submodule_linkage"
-SUMMARY = "a submodule calls no private plain procedure of its module"
+SUMMARY = "a submodule calls no private procedure whose body is in its module"
 KEYWORDS = {"write", "read", "open", "close", "print", "inquire", "flush", "rewind", "backspace", "format"}
 # prefixes in any order: pure, elemental, recursive, impure, a type (real(dp), type(x)), module
 PROC_RE = re.compile(r"\s*(?:(?:pure|elemental|recursive|impure|non_recursive|integer|real|logical|complex|character"
@@ -23,14 +22,9 @@ PROC_RE = re.compile(r"\s*(?:(?:pure|elemental|recursive|impure|non_recursive|in
                      r"(module\s+)?(?:(?:pure|elemental|recursive|impure)\s+)*(subroutine|function)\s+(\w+)")
 
 
-def code_lines(path):
+def code_lines(text):
     """lower-case source lines without strings and comments"""
-    out = []
-    with open(path, errors="replace") as fh:
-        for line in fh:
-            line = re.sub(r"'[^']*'|\"[^\"]*\"", "''", line)
-            out.append(strip_comment(line).rstrip().lower())
-    return out
+    return [strip_comment(re.sub(r"'[^']*'|\"[^\"]*\"", "''", line)).rstrip().lower() for line in text.split('\n')]
 
 
 def module_contains(lines):
@@ -46,7 +40,8 @@ def module_contains(lines):
     return None
 
 
-def private_plain_procedures(lines):
+def private_procedures(lines):
+    """the private procedures whose bodies are in the module: plain ones and separate module procedures"""
     ic = module_contains(lines)
     if ic is None:
         return set()
@@ -75,41 +70,82 @@ def private_plain_procedures(lines):
             continue
         m = PROC_RE.match(l)
         if m and not re.match(r"\s*module\s+procedure\b", l):
-            if depth == 0 and not m.group(1):
+            if depth == 0:
                 plain.add(m.group(3))
             depth += 1
     return {n for n in plain if n not in public and n not in bound and n not in KEYWORDS}
 
 
-def run(ctx):
-    root = ctx.root
-    files = fortran_files(root, ["src"], skip_extlibs=False)
+def findings(sources):
+    """['path:line calls name, ...'] over {path: text}"""
+    lines = {rel: code_lines(sources[rel]) for rel in sources}
     modfile = {}
-    for f in files:
-        for l in code_lines(os.path.join(root, f)):
+    for rel in lines:
+        for l in lines[rel]:
             m = re.match(r"\s*module\s+(\w+)\s*$", l)
             if m and m.group(1) not in ("procedure", "subroutine", "function"):
-                modfile[m.group(1)] = f
-    bad = []
-    for f in files:
-        lines = code_lines(os.path.join(root, f))
-        head = next((l for l in lines if re.match(r"\s*submodule\s*\(", l)), None)
+                modfile[m.group(1)] = rel
+    bad, private = [], {}
+    for rel in sorted(lines):
+        head = next((l for l in lines[rel] if re.match(r"\s*submodule\s*\(", l)), None)
         if head is None:
             continue
         host = re.match(r"\s*submodule\s*\(\s*(\w+)", head).group(1)
         if host not in modfile:
             continue
-        for name in sorted(private_plain_procedures(code_lines(os.path.join(root, modfile[host])))):
+        if host not in private:
+            private[host] = sorted(private_procedures(lines[modfile[host]]))
+        for name in private[host]:
             call = re.compile(r"(?<![%\w])" + re.escape(name) + r"\s*\(|\bcall\s+" + re.escape(name) + r"\b")
-            for n, l in enumerate(lines, 1):
+            for n, l in enumerate(lines[rel], 1):
                 if call.search(l) and not re.search(r"\b(subroutine|function)\s+" + re.escape(name) + r"\b", l):
-                    bad.append("%s:%d calls %s, a private module procedure of %s" % (f, n, name, host))
+                    bad.append("%s:%d calls %s, a private procedure with its body in %s" % (rel, n, name, host))
                     break
+    return bad
+
+
+HOST = """module host
+private
+public :: open_one, t
+type :: t
+contains
+    procedure, private :: bound_one
+end type t
+interface
+    module subroutine elsewhere()
+    end subroutine elsewhere
+end interface
+contains
+subroutine open_one()
+end subroutine open_one
+subroutine bound_one( self )
+end subroutine bound_one
+subroutine plain_one()
+end subroutine plain_one
+module subroutine separate_one()
+end subroutine separate_one
+end module host"""
+
+
+def selftest():
+    failed = 0
+    for name, caught in (('plain_one', True), ('separate_one', True), ('open_one', False), ('bound_one', False),
+                         ('elsewhere', False)):
+        part = 'submodule (host) part\ncontains\nsubroutine s()\n    call %s()\nend subroutine s\nend submodule part' % name
+        if bool(findings({'src/host.f90': HOST, 'src/part.f90': part})) != caught:
+            print('submodule_linkage: its %s case is judged wrongly: %s' % ('planted' if caught else 'clean', name))
+            failed += 1
+    return failed
+
+
+def run(ctx):
+    if selftest():
+        return 1
+    bad = findings({rel: ctx.read(rel) for rel in ctx.sources()})
     for b in bad:
         print("submodule_linkage:", b)
     if bad:
-        print("submodule_linkage: move each into the submodule that calls it, make it public, bind it to a "
-              "type, or make it a separate module procedure (gfortran before 16 does not link it)")
+        print("submodule_linkage: move each into the submodule that calls it, make it public, bind it to a type, or "
+              "make it a separate module procedure with its body in a submodule (gfortran before 16 does not link it)")
         return 1
     return 0
-

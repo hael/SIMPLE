@@ -29,7 +29,7 @@ import glob
 import os
 import re
 
-from fsrc import read_text as read, strip_comments as strip_fortran_comments
+from house.fsrc import read_text as read, strip_comments as strip_fortran_comments
 
 NAME = 'test_registry'
 SUMMARY = 'the CTest registrations, the test UI and the test routers agree'

@@ -11,10 +11,10 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import align_fortran_decls as formatter
-from fsrc import statement_ranges
-from checks import decl_layout
-from simple_check import Context
+from house import align_fortran_decls as formatter
+from house.fsrc import statement_ranges
+from house.checks import decl_layout
+from house.check import Context
 
 
 CONTINUATION = """\
@@ -462,7 +462,7 @@ class DeclarationLayoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
             path = Path(tmp) / 'sample.f90'
             ctx = Context(tmp, False, [])
-            with patch.object(decl_layout, 'tracked_fortran_files', return_value=[path.name]):
+            with patch.object(Context, 'sources', return_value=[path.name]):
                 for source, status in ((legacy, 1), (strict, 0)):
                     path.write_text(source)
                     self.assertEqual(decl_layout.run(ctx), status)

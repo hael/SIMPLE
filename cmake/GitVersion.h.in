@@ -1,14 +1,14 @@
 #ifdef BUILD_NAME
-character(len=*),parameter :: build_descr = BUILD_NAME   !< compiler, build type and FFT backend - defined on commandline
+character(len=*),parameter :: build_descr = BUILD_NAME   ! compiler, build type and FFT backend - defined on commandline
 #else
 character(len=*),parameter :: build_descr = "NONE"
 #endif
 character(len=*),parameter :: BUILD_TYPE         = "@CMAKE_BUILD_TYPE@"
-character(len=*),parameter :: SIMPLE_LIB_VERSION = "@SIMPLE_VERSION@"       !< simple version
-character(len=*),parameter :: SIMPLE_GIT_VERSION = "@SIMPLE_GIT_VERSION@"   !< git hash at buildtime
-character(len=*),parameter :: SIMPLE_SOURCE_PATH = "@CMAKE_SOURCE_DIR@"     !< source dir
-character(len=*),parameter :: SIMPLE_BUILD_PATH  = "@CMAKE_BINARY_DIR@"     !< where SIMPLE was built
-character(len=*),parameter :: SIMPLE_PATH        = "@CMAKE_INSTALL_PREFIX@" !< installation dir
+character(len=*),parameter :: SIMPLE_LIB_VERSION = "@SIMPLE_VERSION@"       ! simple version
+character(len=*),parameter :: SIMPLE_GIT_VERSION = "@SIMPLE_GIT_VERSION@"   ! git hash at buildtime
+character(len=*),parameter :: SIMPLE_SOURCE_PATH = "@CMAKE_SOURCE_DIR@"     ! source dir
+character(len=*),parameter :: SIMPLE_BUILD_PATH  = "@CMAKE_BINARY_DIR@"     ! where SIMPLE was built
+character(len=*),parameter :: SIMPLE_PATH        = "@CMAKE_INSTALL_PREFIX@" ! installation dir
 integer,         parameter :: FC_GNU_COMPILER = 1
 integer,         parameter :: OS_LINUX   =  1
 integer,         parameter :: OS_MACOSX  =  0

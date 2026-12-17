@@ -17,12 +17,10 @@
 # build. Budget overruns only warn; failed entries still fail the gate.
 # Exit status is the budget checker's.
 #
-# Before ctest, `scripts/simple_check.py all` runs the static checks (`--list` names them: source
-# boundary/descriptor, registry, FLEX dependency DAG, guide imports, cleanup, command-line chain,
-# submodule linkage, import tiers, declaration layout, comment references); a mismatch, multi-unit source, upward
-# dependency, cycle, layout drift or comment that cites a document fails the gate before any test runs. Source files under src/ and production/ that
-# git does not track are listed as a warning: the library globs its sources, so
-# such a file builds here and is missing from a commit of the tree.
+# Before ctest, the static gate, `scripts/check_tree.sh`: the checks shared with
+# XEMA and mlx-fortran (scripts/house/) and SIMPLE's own (scripts/checks/). One
+# finding more than scripts/house_ledger.txt allows fails the gate before any
+# test runs. Source files git does not track are listed as a warning.
 #
 # Called by every compile_*.sh between `make` and `make install` unless
 # --exclude-tests is given (a failed gate installs nothing), and by
@@ -41,11 +39,8 @@ jobs=$(( (ncpu + 1) / 2 )); [ "$jobs" -lt 1 ] && jobs=1
 # The build's interpreter (SIMPLE_PYTHON3, CMakeLists.txt): the python3 on PATH is 3.6 on the Linux build machines.
 PY=$(sed -n 's/^SIMPLE_PYTHON3:INTERNAL=//p' "$BUILD/CMakeCache.txt")
 [ -x "$PY" ] || { echo "run_fast_gate: no SIMPLE_PYTHON3 in $BUILD/CMakeCache.txt (reconfigure); using python3" >&2; PY=python3; }
-# The formatter's own tests say nothing when they pass
-if ! unit_out=$("$PY" -m unittest discover -s "$ROOT/scripts/tests" -p test_align_fortran_decls.py 2>&1); then
-    echo "$unit_out" >&2; exit 1
-fi
-"$PY" "$ROOT/scripts/simple_check.py" --root "$ROOT" all || exit 1
+# the static gate first (it also warns about untracked sources)
+"$ROOT/scripts/check_tree.sh" "$PY" || exit 1
 # In a build with MLX the library's installed checker of handle lifetimes reads the device and glue files.
 # The configure records the library's install in the cache (SIMPLE_MLXF_PREFIX, cmake/MLXF.cmake).
 if grep -q '^USE_MLX:BOOL=ON' "$BUILD/CMakeCache.txt"; then
@@ -53,16 +48,6 @@ if grep -q '^USE_MLX:BOOL=ON' "$BUILD/CMakeCache.txt"; then
     [ -f "$MLXF_CHECKER" ] || { echo "run_fast_gate: no check_consumer.py in the mlx-fortran install of $BUILD (configure it again)" >&2; exit 1; }
     find "$ROOT/src/main" -path '*/mlx/*' -name '*.[fF]90' -print0 | xargs -0 "$PY" "$MLXF_CHECKER" > "$BUILD/mlxf_check_consumer.log" 2>&1 ||
         { cat "$BUILD/mlxf_check_consumer.log" >&2; exit 1; }
-fi
-# The nightly build broke twice on commits that left out a new source file
-# (2026-10-28, 2026-10-31). Untracked work in progress is normal: warn, never fail.
-if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    untracked=$(git -C "$ROOT" ls-files --others --exclude-standard -- src production |
-        grep -E '\.([Ff](90|08)|c|cpp|h|hpp|inc)$')
-    if [ -n "$untracked" ]; then
-        echo "run_fast_gate: warning: $(echo "$untracked" | wc -l) source file(s) git does not track compiled into this build; a commit without them does not build:" >&2
-        echo "$untracked" | head -n 20 | sed 's/^/    /' >&2
-    fi
 fi
 mkdir -p "$BUILD/test_runs"
 LOG="$BUILD/test_runs/ctest_fast.log"

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """omp_allocatable -- no local type(T), allocatable scalar is named in an OpenMP parallel or task construct.
 
 gfortran (14.4, 15.3 and 16.2 checked, 2026-12-08) gives every thread of the construct a copy of such a
@@ -13,13 +12,9 @@ with no target, save, pointer, dimension or intent, names it inside a parallel o
 no contained procedure naming it. The fix is class(T), allocatable.
 
 The detector's own plants (one affected procedure, the safe forms beside it) are checked on every run.
-usage: scripts/simple_check.py omp_allocatable
-exit status: 0 none found, 1 a site (or the detector misses its plants)
 """
 
-import os
 import re
-import tempfile
 
 NAME = "omp_allocatable"
 SUMMARY = "no local type(T), allocatable scalar is named in an OpenMP parallel or task construct"
@@ -39,55 +34,54 @@ LOOP_REGION = re.compile(r"^(parallel\s+do|taskloop)")
 SHARED_ATTRS = ("dimension", "pointer", "intent", "target", "save", "codimension")
 
 
-def statements(path):
+def statements(text):
     """(first line, lower-case statement, is an OpenMP directive), continuations joined, comments dropped"""
     out = []
     buf, start, omp = "", 0, False
-    with open(path, errors="replace") as fh:
-        for n, raw in enumerate(fh, 1):
-            s = raw.strip()
-            if s.startswith("#"):
-                continue
-            low = s.lower()
-            is_omp = low.startswith("!$omp")
-            if low.startswith("!") and not is_omp:
-                continue
-            if is_omp:
-                body = s[5:].strip()
-                if buf and omp:
-                    buf += " " + body.lstrip("&").strip()
-                else:
-                    if buf:
-                        out.append((start, buf.lower(), omp))
-                    buf, start, omp = body, n, True
+    for n, raw in enumerate(text.split("\n"), 1):
+        s = raw.strip()
+        if s.startswith("#"):
+            continue
+        low = s.lower()
+        is_omp = low.startswith("!$omp")
+        if low.startswith("!") and not is_omp:
+            continue
+        if is_omp:
+            body = s[5:].strip()
+            if buf and omp:
+                buf += " " + body.lstrip("&").strip()
             else:
-                code, quote = "", None
-                for ch in raw.rstrip("\n"):
-                    if quote:
-                        code += ch
-                        if ch == quote:
-                            quote = None
-                    elif ch in "\"'":
-                        quote = ch
-                        code += ch
-                    elif ch == "!":
-                        break
-                    else:
-                        code += ch
-                s = code.strip()
-                if not s:
-                    continue
-                if buf and not omp:
-                    buf += " " + s.lstrip("&").strip()
+                if buf:
+                    out.append((start, buf.lower(), omp))
+                buf, start, omp = body, n, True
+        else:
+            code, quote = "", None
+            for ch in raw.rstrip("\n"):
+                if quote:
+                    code += ch
+                    if ch == quote:
+                        quote = None
+                elif ch in "\"'":
+                    quote = ch
+                    code += ch
+                elif ch == "!":
+                    break
                 else:
-                    if buf:
-                        out.append((start, buf.lower(), omp))
-                    buf, start, omp = s, n, False
-            if buf.endswith("&"):
-                buf = buf[:-1].rstrip()
+                    code += ch
+            s = code.strip()
+            if not s:
                 continue
-            out.append((start, buf.lower(), omp))
-            buf = ""
+            if buf and not omp:
+                buf += " " + s.lstrip("&").strip()
+            else:
+                if buf:
+                    out.append((start, buf.lower(), omp))
+                buf, start, omp = s, n, False
+        if buf.endswith("&"):
+            buf = buf[:-1].rstrip()
+            continue
+        out.append((start, buf.lower(), omp))
+        buf = ""
     if buf:
         out.append((start, buf.lower(), omp))
     return out
@@ -100,11 +94,11 @@ class Proc:
         self.children = []
 
 
-def procedures(path):
+def procedures(text):
     """every procedure of the file with its own statements and its contained procedures"""
     root = Proc("<file>", 0, "", None)
     cur, procs, iface = root, [], 0
-    for n, t, omp in statements(path):
+    for n, t, omp in statements(text):
         if not omp:
             if re.match(r"^(abstract\s+)?interface\b", t):
                 iface += 1
@@ -202,9 +196,9 @@ def names_host_variable(child, pattern, name):
     return named
 
 
-def sites(path):
+def sites(text):
     found = []
-    for p in procedures(path):
+    for p in procedures(text):
         decls = {}
         for n, t, omp in p.own:
             m = None if omp else DECL.match(t)
@@ -226,18 +220,6 @@ def sites(path):
             if uses and not any(names_host_variable(c, pattern, name) for c in p.children):
                 found.append((dline, p.name, tname, name, uses[0]))
     return found
-
-
-def scan(root):
-    found = []
-    for sub in ("src", "production"):
-        for dirpath, _, files in os.walk(os.path.join(root, sub)):
-            for f in sorted(files):
-                if f.lower().endswith(".f90"):
-                    full = os.path.join(dirpath, f)
-                    for dline, proc, tname, name, use in sites(full):
-                        found.append((os.path.relpath(full, root), dline, proc, tname, name, use))
-    return sorted(found)
 
 
 PLANT = """module plant
@@ -323,27 +305,24 @@ end module plant
 PLANTED = [("affected", "lost"), ("affected", "read_only"), ("affected", "task_lost"), ("shadow", "shadowed")]
 
 
-def detector_finds_its_plants():
-    with tempfile.TemporaryDirectory(prefix="omp_allocatable_") as tmp:
-        os.makedirs(os.path.join(tmp, "src"))
-        with open(os.path.join(tmp, "src", "plant.f90"), "w") as fh:
-            fh.write(PLANT)
-        got = sorted((proc, name) for _, _, proc, _, name, _ in scan(tmp))
+def selftest():
+    got = sorted((proc, name) for _, proc, _, name, _ in sites(PLANT))
     if got != PLANTED:
         print("omp_allocatable: the detector finds %s in its plants, not %s" % (got, PLANTED))
-        return False
-    return True
+        return 1
+    return 0
 
 
 def run(ctx):
-    root = ctx.root
-    if not detector_finds_its_plants():
+    if selftest():
         return 1
-    found = scan(root)
-    for rel, dline, proc, tname, name, use in found:
-        print("omp_allocatable: %s:%d: %s: type(%s), allocatable :: %s is named in an OpenMP construct (line %d)"
-              % (rel, dline, proc, tname, name, use))
-    if found:
+    bad = 0
+    for rel in ctx.sources():
+        for dline, proc, tname, name, use in sites(ctx.read(rel)):
+            print("omp_allocatable: %s:%d: %s: type(%s), allocatable :: %s is named in an OpenMP construct (line %d)"
+                  % (rel, dline, proc, tname, name, use))
+            bad += 1
+    if bad:
         print("omp_allocatable: gfortran gives each thread a copy of such a variable and loses what the "
               "construct writes to it; declare it class(T), allocatable")
         return 1

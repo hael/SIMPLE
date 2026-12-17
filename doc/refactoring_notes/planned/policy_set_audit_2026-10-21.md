@@ -264,6 +264,8 @@ Historical changes applied with the maintainer's approval:
   `CLAUDE.md` now lists the sixth executable, `simple_persistent_worker`.
   `CLAUDE.md`, `AGENTS.md` and `copilot-instructions.md` still repeat the same text
   and can drift; `AGENTS.md` only points to `copilot-instructions.md` and was not changed.
+  (Closed 2026-12-17: `AGENTS.md` holds the instructions and the other two point to it,
+  which the check `instructions` of `scripts/house/` enforces.)
 - `simple-architecture`, `simple-main-commanders` and `simple-main-project` point to
   the layering policy and state the worker-frame rule, the missing file lock and the
   single-maker rule.

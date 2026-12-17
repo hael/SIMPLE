@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Format SIMPLE Fortran declarations and imports in source order (skill simple-fortran-style).
+"""Format Fortran declarations and imports in source order, the layout of declaration_layout.md.
 
 Neighboring declarations with the same layout share columns for the type,
 attributes, intent and ::. Components of a derived type share one :: column.
@@ -12,7 +12,7 @@ declaration shares its neighbours' columns up to ::. An OpenMP-guarded import
 joins the imports.
 
 Usage: align_fortran_decls.py [--indent] [--check] [--quiet] [file ...]
-  no file: every tracked .f90 outside src/extlibs
+  no file: every source the shared checks read (FORTRAN_DIRS of scripts/house_profile.py)
   --check: change nothing, list the files that differ, exit 1 if any
 Rewrites preserve tokens, literals and comments on each physical line.
 """
@@ -23,8 +23,9 @@ import re
 import subprocess
 import sys
 
-from fsrc import (blank_strings, comment_start, depth0, repo_root, split_comment, split_depth0,
-                  statement_ranges, tracked_fortran_files)
+# started as a script, it finds the package `house` beside the repository's own scripts
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from house.fsrc import blank_strings, comment_start, depth0, repo_root, split_comment, split_depth0, statement_ranges
 
 TYPE_START = re.compile(r'^(integer|real|logical|complex|character|double\s+precision|type\s*\(|class\s*\()')
 PROC_START = re.compile(r'(?:^|\s)(?:subroutine|function)\s+\w+\s*(?:\(|$|result|bind)')
@@ -99,7 +100,7 @@ def indent_source(text):
             in_type = True
         elif re.match(r'^end\s*type\b', body, re.I):
             in_type = False
-        # SIMPLE's module/program specifications are flush left. Their contained
+        # Module and program specifications are flush left. Their contained
         # procedures use findent's ordinary four-space nesting.
         if in_spec:
             if margin == 0 and CONTAINS.match(body):
@@ -451,7 +452,10 @@ def main(argv):
     parser.add_argument('--indent', action='store_true', help='also apply structural indentation using findent')
     parser.add_argument('files', nargs='*')
     options = parser.parse_args(argv)
-    files = options.files or tracked_fortran_files(repo_root())
+    files = options.files
+    if not files:
+        from house.check import Context
+        files = [os.path.join(repo_root(), f) for f in Context(repo_root()).sources()]
     changed = 0
     for f in files:
         with open(f, encoding='utf-8', errors='surrogateescape', newline='') as fh:
@@ -479,7 +483,7 @@ def main(argv):
             with open(f, 'w', encoding='utf-8', errors='surrogateescape', newline='') as fh:
                 fh.write(new)
     if options.check and changed:
-        sys.stderr.write('%d file(s) need `scripts/align_fortran_decls.py`\n' % changed)
+        sys.stderr.write('%d file(s) need `scripts/house/align_fortran_decls.py`\n' % changed)
         return 1
     return 0
 

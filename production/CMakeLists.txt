@@ -178,7 +178,7 @@ add_custom_command(
   DEPENDS
     ${SIMPLE_PRIVATE_EXE}
     "${CMAKE_SOURCE_DIR}/scripts/default_audit.py"
-    "${CMAKE_SOURCE_DIR}/scripts/fsrc.py"
+    "${CMAKE_SOURCE_DIR}/scripts/house/fsrc.py"
   COMMENT "Generating UI display-default audit report"
   VERBATIM
 )

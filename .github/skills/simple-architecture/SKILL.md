@@ -59,11 +59,17 @@ part. See `doc/policies/3D/refine3D_policy.md` (sections 4 and 8) and
 ## Build And Docs
 
 - Build shape: `CMakeLists.txt`, `src/CMakeLists.txt`, `production/CMakeLists.txt`, `cmake/CompilerConfig.cmake`
-- `scripts/`: the static checks are modules of `scripts/checks/` behind `scripts/simple_check.py`, sharing the
-  Fortran-source helpers of `scripts/fsrc.py`; a new check is a module there with `NAME`, `SUMMARY`,
-  `run(ctx)` and an entry in `GATE`, never a new top-level script. Source tools stay at the top
-  (`align_fortran_decls.py`, `fix_warnings.py`, `probe_entity_users.py`, `placeholder_audit.py`) and use
-  `fsrc`; the CMake-run generators (`default_audit.py`, `simple_args_generator.pl`, `insert_git_commit_hash.pl`,
+- `scripts/`: the static checks run behind `scripts/simple_check.py` and are modules with `NAME`, `SUMMARY`,
+  `run(ctx)` and their own planted violations, never a new top-level script. A rule that holds for SIMPLE, XEMA and
+  mlx-fortran alike is a module of `scripts/house/checks/` (listed in `SHARED` of `scripts/house/check.py`); a rule
+  of SIMPLE alone is a module of `scripts/checks/` (listed in `LOCAL` of `scripts/house_profile.py`). SIMPLE holds
+  the master copy of `scripts/house/`: after a change run `scripts/house/check.py --stamp`, then `--copy-to` each of
+  the other two checkouts. The folder also holds the declaration formatter (`align_fortran_decls.py`) and
+  the texts the three share: `fortran_policy.md`, `declaration_layout.md`, and the passages of `AGENTS.md` (`agents_blocks.md`; `scripts/house/check.py instructions --write` puts them in place). The profile holds the tiers and what is test code; `scripts/house_ledger.txt` holds the
+  findings a rule still allows, which may only fall (`--lower` after fixing some). `scripts/house/fsrc.py` has the
+  Fortran-source helpers. Source tools stay at the top
+  (`fix_warnings.py`, `probe_entity_users.py`, `placeholder_audit.py`) and use
+  `house.fsrc`; the CMake-run generators (`default_audit.py`, `simple_args_generator.pl`, `insert_git_commit_hash.pl`,
   `generate_codeoverview.pl`, `test_review_dossier.py`) keep their names; `scripts/tools/` holds the
   user-facing utilities (file lists, plots, parsers), installed flat into `<prefix>/scripts` (already on `PATH`).
 - Generated at build time (never edit): `simple_args.f90` (accepted keys, from `simple_parameters.f90`), `simple_ui_default_values.f90` (`scripts/default_audit.py`), the git hash, and the untracked `doc/code_overview/code_base_map.md` / `test_inventory.md`.
@@ -91,10 +97,11 @@ part. See `doc/policies/3D/refine3D_policy.md` (sections 4 and 8) and
   number and configure fails on a mismatch; checks go into existing suites.
 - The 15 `fast` suites run on every `compile_*.sh` build (unless
   `--exclude-tests`) through `scripts/run_fast_gate.sh`, after
-  `scripts/simple_check.py all` (`--list` names the checks: test registry, `!@descr:` headers and one module
+  the static gate `scripts/check_tree.sh` (`scripts/simple_check.py --list` names its checks: test registry, `!@descr:` headers and one module
   per source, FLEX dependency DAG, guide imports, final-reconstruction cleanup, command-line chain, submodule
-  linkage, import tiers, declaration layout), which runs under the build's Python (`SIMPLE_PYTHON3`, floor 3.7; policy
-  section 4.5); a failed gate installs nothing. `library` runs nightly; `highlevel` only when
+  linkage, import tiers, visibility, only-lists, code forms, declaration layout), which runs under the build's Python (`SIMPLE_PYTHON3`, floor 3.7; policy
+  section 4.5); a failed gate installs nothing. `.github/workflows/static_gate.yml` runs the static gate on every push,
+  whatever files it changes. `library` runs nightly; `highlevel` only when
   selected, or as a whole with `simple_test_exec test=nightly` (also
   `test=profile` over seeds and `test=identity` between run directories).
 - A program that only runs commanders or prints results is not a test; keep it

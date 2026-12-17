@@ -18,7 +18,7 @@ from four places. Only the first one comes with `git clone`.
 
 | Layer | Where | What it holds | Who sets it up |
 |---|---|---|---|
-| Repository | `CLAUDE.md`, the folder `CLAUDE.md` files, `.claude/skills` (a link to `.github/skills`), `.claude/settings.json` | How to work in SIMPLE: skill routing, layering, Fortran and compile-time rules, the build and test cycle, the permissions for build and test commands, `git commit` and `git push` denied | Tracked; nothing to do |
+| Repository | `AGENTS.md` (which `CLAUDE.md` imports), the folder `CLAUDE.md` files, `.claude/skills` (a link to `.github/skills`), `.claude/settings.json` | How to work in SIMPLE: skill routing, layering, Fortran and compile-time rules, the build and test cycle, the permissions for build and test commands, `git commit` and `git push` denied | Tracked; nothing to do |
 | Build tree | `build/tools/fortls`, `build/claude-plugins`, `.claude/settings.local.json` | The Fortran language server plugin (diagnostics after edits, go-to-definition) | The first build (step 5) |
 | Machine | `~/.bashrc`, `~/.claude/CLAUDE.md`, `~/.claude/settings.json` | Toolchain, disks, version-control policy, things the agent must not do, the default model | You and the session (steps 2, 3, 6) |
 | Memory | `~/.claude/projects/<checkout path>/memory/` | Facts sessions learn on this machine (timings, quirks, run state) | Sessions write it themselves |
@@ -189,7 +189,7 @@ Machine-specific notes for every project on this box. Repo instructions
 
 ## Building and testing
 - This is a build/test box: run the full cycle (specify, code, compile, test,
-  iterate) as the repository's CLAUDE.md describes. Keep build output quiet
+  iterate) as the repository's AGENTS.md describes. Keep build output quiet
   and read only errors and failures.
 
 ## Version control
@@ -242,7 +242,7 @@ next session should not have to rediscover.
 
 ## The development cycle on a ready machine
 
-Everything below is in the repository's `CLAUDE.md`, the skills and the
+Everything below is in the repository's `AGENTS.md`, the skills and the
 policies. This section only shows how the cycle maps onto them.
 
 1. **Specify.** Write what is to change, and how you will know it works, as a
@@ -251,7 +251,7 @@ policies. This section only shows how the cycle maps onto them.
    [how2write_agent_plans.md](how2write_agent_plans.md). Read the matching
    policy under `doc/policies/` first. For work across subsystems, start with
    the `simple-architecture` skill.
-2. **Code.** Choose the narrowest workflow skill (routing in `CLAUDE.md`);
+2. **Code.** Choose the narrowest workflow skill (routing in `AGENTS.md`);
    the folder guides load by themselves as files are read. Follow
    `doc/policies/layering_and_project_ownership_policy.md` and
    `doc/policies/compile_time_policy.md`.
@@ -279,6 +279,10 @@ policies. This section only shows how the cycle maps onto them.
 - **The fast gate fails on `guide_imports`.** A folder `CLAUDE.md`
   names a skill that does not exist. Claude Code silently drops a broken
   import, so the gate is what catches it.
+- **The fast gate fails on `instructions`.** A shared passage of `AGENTS.md`, or
+  one of the files that only point to it, was edited. The texts are in
+  `scripts/house/agents_blocks.md`; `scripts/house/check.py instructions --write`
+  puts them back.
 - **The gate reports untracked source files.** A new file under `src/` or
   `production/` is not in git yet. That is fine while you work, but list it
   for the maintainer, because a commit without it does not build.

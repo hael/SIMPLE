@@ -41,7 +41,7 @@ import subprocess
 import sys
 import tempfile
 
-from fsrc import fortran_files as _fortran_files, read_text, strip_comments
+from house.fsrc import fortran_files as _fortran_files, read_text, strip_comments
 
 NAME = 'cli_chain'
 SUMMARY = 'UI inputs, accepted keys, bindings and private programs agree'

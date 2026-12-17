@@ -1,9 +1,9 @@
-"""fsrc.py -- the Fortran-source helpers the checks and source tools of scripts/ share.
+"""fsrc.py -- the Fortran-source helpers the shared checks and the source tools of scripts/ use.
 
 One place for what each script used to carry its own copy of: listing the sources, cutting
 a comment off a line without being fooled by a `!` in a string, blanking strings for pattern
 tests, scanning at bracket depth 0, joining continuation lines into statements, and finding
-the module or submodule units of a file. Python 3.6, standard library only.
+the module or submodule units of a file. Python 3.7, standard library only.
 """
 import os
 import re
@@ -13,7 +13,7 @@ EXTLIBS = os.path.join('src', 'extlibs')
 
 
 def repo_root():
-    return os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+    return os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 
 
 def read_text(path):
@@ -35,15 +35,37 @@ def fortran_files(root, dirs, skip_extlibs=True):
     return sorted(found)
 
 
+def git_output(root, *args):
+    """what git prints for the arguments in root, or None when it fails"""
+    try:
+        return subprocess.check_output(['git', '-C', root, '--no-optional-locks'] + list(args),
+                                       stderr=subprocess.DEVNULL).decode('utf-8', 'replace')
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
 def tracked_fortran_files(root):
     """The .f90 files git tracks outside src/extlibs that are in the working tree (a file deleted there and not
     yet staged is still tracked); every .f90 under the source dirs outside git."""
-    try:
-        out = subprocess.check_output(['git', '-C', root, 'ls-files', '*.f90'],
-                                      stderr=subprocess.DEVNULL).decode()
-    except (OSError, subprocess.CalledProcessError):
+    out = git_output(root, 'ls-files', '*.f90')
+    if out is None:
         return fortran_files(root, ['src', 'production', 'scripts'])
     return [f for f in out.split('\n') if f and not f.startswith(EXTLIBS + os.sep) and os.path.isfile(os.path.join(root, f))]
+
+
+def working_files(root):
+    """The files of root that git tracks or would track. Where root is no checkout of its own (an exported archive,
+    perhaps inside another repository, whose git would answer for itself) every file outside hidden folders and the build folders at its top."""
+    top = git_output(root, 'rev-parse', '--show-toplevel')
+    if top and os.path.samefile(top.strip(), root):
+        out = git_output(root, 'ls-files', '--cached', '--others', '--exclude-standard') or ''
+        return sorted({f for f in out.split('\n') if f and os.path.isfile(os.path.join(root, f))})
+    found = []
+    for d, dirs, names in os.walk(root):
+        dirs[:] = [x for x in dirs if x == '.github' or not x.startswith('.') and x != '__pycache__'
+                   and not (d == root and x.startswith('build'))]
+        found += [os.path.relpath(os.path.join(d, n), root).replace(os.sep, '/') for n in names]
+    return sorted(found)
 
 
 def comment_start(line, quote=None):

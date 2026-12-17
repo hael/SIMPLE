@@ -1,6 +1,6 @@
 /**
  *   simple_omp_loop_start.c
- *   \brief the start of an OpenMP loop with a dynamic, guided or ordered schedule on Apple silicon
+ *   the start of an OpenMP loop with a dynamic, guided or ordered schedule on Apple silicon
  *
  *   The first thread to reach such a loop writes its bounds into a record the team shares and then hands the
  *   record over. gfortran's runtime on macOS does not order the two writes, so on this processor another thread

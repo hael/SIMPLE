@@ -40,9 +40,10 @@ run overnight; high-level tests run only when explicitly selected with CTest.
 
 **The fast gate is part of the build.** Every `compile_*.sh` build
 runs `scripts/run_fast_gate.sh` between `make` and `make install`. It first
-runs `scripts/simple_check.py all`: the checks `test_registry`, `descr`, `flex_dag`, `guide_imports`,
-`omp_allocatable`, `final_rec_cleanup`, `cli_chain`, `submodule_linkage`, `mlx_seam`, `decl_layout`,
-`comment_refs` and `optional_last` (section 4.5); in a build with MLX it runs mlx-fortran's checker of handle lifetimes
+runs the static gate, `scripts/check_tree.sh`: the declaration formatter's own tests, then the checks shared with XEMA and mlx-fortran (`house_copy`, `instructions`, `descr`,
+`guide_imports`, `omp_allocatable`, `submodule_linkage`, `import_tiers`, `comment_refs`, `optional_last`,
+`code_forms`, `use_only`, `visibility`, `decl_layout`) and SIMPLE's own (`test_registry`, `flex_dag`, `final_rec_cleanup`,
+`cli_chain`, `mlx_seam`) (section 4.5); in a build with MLX it runs mlx-fortran's checker of handle lifetimes
 (`share/mlxf/check_consumer.py` of the library's install) on the device code (`src/main/**/mlx/`); then
 `ctest -L fast` with half the cores rounded up, then
 `scripts/simple_check.py ctest_budget`, which
@@ -792,6 +793,24 @@ Before asking for a build:
   arguments after all its required ones (interface bodies and separate module procedures included), so no
   caller has to name a required argument because it omits an optional one. The fast gate runs it on every
   build, after checking that it catches its plant and passes its clean case. A path prefix limits the report.
+- `python3 scripts/simple_check.py import_tiers` — no module imports from a higher tier
+  (`layering_and_project_ownership_policy.md`, section 2.1).
+- `python3 scripts/simple_check.py use_only` — every import names what it takes (`use x, only: ...`; intrinsic
+  modules too).
+- `python3 scripts/simple_check.py visibility` — every library module lists its exports in `public ::` and carries a
+  bare `private`; no declaration carries a `public` attribute. The folders of `PUBLIC_BY_DEFAULT` in the profile
+  (constants) and test code are exempt.
+- `python3 scripts/simple_check.py code_forms` — no `block` construct, `goto`, Doxygen comment, module-level
+  `interface operator`, `THROW_*` macro continued over lines, or typed character constructor whose first element is
+  built at run time (gfortran overruns the heap when one is an argument).
+- `python3 scripts/simple_check.py house_copy` — `scripts/house/` is as its `MANIFEST` says. The folder is the same
+  in SIMPLE, XEMA and mlx-fortran; SIMPLE holds the master copy (`scripts/house/check.py --stamp`, then `--copy-to`).
+- `python3 scripts/simple_check.py instructions` — `AGENTS.md` has the headings and, word for word, the passages the
+  three repositories share; `CLAUDE.md`, the Copilot file and `.github/workflows/static_gate.yml` are the shared files;
+  the register and the policy index are complete. With `--write` it puts the shared texts in place.
+- **The ledger.** `scripts/house_ledger.txt` lists, per rule and file, the findings that predate the rule. More than
+  the entry fails the gate. Fewer passes with a note, and `scripts/house/check.py --lower` lowers the entries in the
+  same change. An entry is never raised, and a rule enters the ledger once (`--freeze`).
 - The gate and the build run their Python scripts with the interpreter CMake
   found (`find_package(Python3 3.7 ...)` in the top-level `CMakeLists.txt`,
   `SIMPLE_PYTHON3` in the build's cache), never the `python3` on `PATH` (3.6 on
@@ -992,8 +1011,15 @@ their data reaches the machine (section 6.6).
 
 ### 6.3 The GitHub Actions runs
 
-Three workflows build and test `master` on GitHub-hosted runners; each can also
+Four workflows check, build and test SIMPLE on GitHub-hosted runners; each can also
 be started by hand (`workflow_dispatch`).
+
+**On every push and pull request**, whatever files it changes,
+`.github/workflows/static_gate.yml` runs `scripts/check_tree.sh` under Python 3.7,
+the floor of section 4.5, in about a minute and without a compiler. It catches a
+broken rule in a commit that touches only skills, instructions or documents, which
+`ci_push.yml` does not build, and a script that needs a newer Python. The file is
+the same in XEMA and mlx-fortran.
 
 **On every push**, `.github/workflows/ci_push.yml` builds a push to `master`
 that touches code (`src/`, `production/`, `cmake/`, `scripts/`, the CMake

@@ -253,7 +253,7 @@ fourth set.
 - The run works on its launch snapshot and its diffs are against it; a master that moved is merged at the read.
   Every phase ends on a tree that builds, passes its gates and could be committed as it is.
 - The policies change in the phase that changes what they describe. Code comments cite no document. Declarations are
-  formatted with `scripts/align_fortran_decls.py`. No large type is a plain component, no concrete type is without
+  formatted with `scripts/house/align_fortran_decls.py`. No large type is a plain component, no concrete type is without
   data.
 - Stop only for: key-off identity lost and not restorable; a gate below that cannot be made to pass on a restored
   tree; streptavidin or beta-galactosidase outside the quality rule with the cause not found; a change needed in MLX

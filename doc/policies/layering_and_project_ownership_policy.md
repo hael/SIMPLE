@@ -89,7 +89,7 @@ module interfaces.
 | 2 primitives | the objects of cryo-EM, whatever run they are in | `image`, `image_processing`, `interp`, `ori`, `ctf`, `opt`, `quality`, `mlx`, `utils/filter` |
 | 1 foundation | nothing of cryo-EM | `defs`, `fileio`, the other folders of `utils` |
 
-- The table the check reads is `TIERS` in `scripts/checks/import_tiers.py`; `scripts/simple_check.py
+- The table the check reads is `TIERS` in `scripts/house_profile.py`; `scripts/simple_check.py
   import_tiers --table` prints it with the exceptions.
 - A module is filed by what it needs, not by what it is called: a stack reader that returns an
   `image` is a primitive, not file I/O.
@@ -257,7 +257,7 @@ precedent. The entries the batch pipeline of probabilistic alignment closed
 `prob_align` commanders imported by the strategies, the shared-memory
 write-and-reread around the `prob_align` step) are gone from the list.
 
-- **Upward imports.** The ledger is `FROZEN` in `scripts/checks/import_tiers.py`, which the gate
+- **Upward imports.** The ledger is `FROZEN` in `scripts/house_profile.py`, which the gate
   holds to the code: 19 imports, 12 of them of commanders by workflows (`make_cavgs` accounts for
   three) and five of the run state by primitives.
 - **The PCG master writes the project.** `rec3D_master_exec`

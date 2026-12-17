@@ -192,7 +192,7 @@ in `simple_eul_prob_tab_utils.f90`; no command-line key; three seeds; the bench 
   allowed, and the report lists every file outside the table.
 - The run works on its launch snapshot and its diffs are against it; a master that moved is merged at the read.
 - No floor or tolerance of the policies is relaxed. Code comments are self-contained: none cites this plan.
-  Declarations are formatted with `scripts/align_fortran_decls.py`.
+  Declarations are formatted with `scripts/house/align_fortran_decls.py`.
 - Stop only for: key-off or CPU-route identity lost in Phases 2 to 4 and not restorable; a gate below that cannot be
   made to pass on a restored tree; the final tree outside decision 5's range; a change needed in MLX or mlx-c
   themselves; the real sets or the M5's GPU absent.

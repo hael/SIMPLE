@@ -1,22 +1,18 @@
 """optional_last -- a procedure's optional dummy arguments come after all its required ones.
 
 A required dummy listed after an optional one forces every caller that omits the optional to pass the
-required one by keyword, and a positional call silently binds a same-typed actual to the wrong dummy
-(skill simple-modern-fortran, Local Conventions). Reported, as file:line: procedure, is every subroutine
-or function of a tracked .f90 file outside src/extlibs whose argument list puts a required dummy after an
-optional one; interface bodies and separate module procedures are read like any other.
+required one by keyword, and a positional call silently binds a same-typed actual to the wrong dummy.
+Interface bodies and separate module procedures are read like any other argument list.
 
-The check's own plants (one caught, one clean) are checked on every run.
-usage: scripts/simple_check.py optional_last [path prefix ...]
-exit status: 0 every list ends in its optionals, 1 one does not (or the check misses one of its plants)
+Arguments: path prefixes, to read only the sources under them.
 """
-import os
 import re
 
-from fsrc import split_depth0, statement_ranges, strip_comment, tracked_fortran_files
+from house.fsrc import split_depth0, statement_ranges, strip_comment
 
 NAME = 'optional_last'
 SUMMARY = "a procedure's optional dummy arguments come after all its required ones"
+LEDGER_RULES = ['optional_last']
 
 _HEADER = re.compile(r'^(?:(?:pure|elemental|recursive|impure|non_recursive|module|integer|real|logical|complex'
                      r'|character|double\s+precision|type\s*\(\s*\w+\s*\)|class\s*\(\s*\w+\s*\))(?:\s*\([^)]*\))?\s+)*'
@@ -109,20 +105,9 @@ def run(ctx):
     if selftest():
         return 1
     prefixes = tuple(a.rstrip('/') for a in ctx.args)
-    bad, nfiles = 0, 0
-    for rel in tracked_fortran_files(ctx.root):
-        if prefixes and not any(rel == p or rel.startswith(p + '/') for p in prefixes):
-            continue
-        nfiles += 1
-        with open(os.path.join(ctx.root, rel), encoding='utf-8', errors='replace') as fh:
-            lines = fh.read().split('\n')
-        for line, name, late in misordered(lines):
-            print('%s:%d: %s: required after an optional: %s' % (rel, line, name, ', '.join(late)))
-            bad += 1
-    if bad:
-        print('optional_last: %d procedure(s) list a required dummy after an optional one; move the required '
-              'dummies ahead of the optionals and update the callers' % bad)
-        return 1
-    if ctx.verbose:
-        print('optional_last: every argument list of %d sources ends in its optionals' % nfiles)
-    return 0
+    found = {}
+    for rel in ctx.sources():
+        if not prefixes or any(rel == p or rel.startswith(p + '/') for p in prefixes):
+            found[rel] = [(line, '%s: required after an optional: %s' % (name, ', '.join(late)))
+                          for line, name, late in misordered(ctx.read(rel).split('\n'))]
+    return ctx.judge('optional_last', found, 'move the required dummies ahead of the optional ones and update the callers')

@@ -3,7 +3,7 @@
 from pathlib import Path
 import re
 
-from fsrc import fortran_statements, source_units
+from house.fsrc import fortran_statements, source_units
 
 NAME = "flex_dag"
 SUMMARY = "FLEX modules: one unit per source, layered and acyclic"

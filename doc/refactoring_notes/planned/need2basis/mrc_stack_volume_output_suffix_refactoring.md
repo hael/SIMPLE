@@ -115,8 +115,8 @@ stack-oriented API. Those semantics should remain unchanged.
 Add two typed fields to `parameters`:
 
 ```fortran
-type(string) :: stk_ext  !< extension for generated image stacks
-type(string) :: vol_ext  !< extension for generated volumes
+type(string) :: stk_ext  ! extension for generated image stacks
+type(string) :: vol_ext  ! extension for generated volumes
 ```
 
 Initialize and update them together with the selected image format:

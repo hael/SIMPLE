@@ -55,7 +55,7 @@ Silent ones first.
 - `predict_poses`' distributed master bootstraps sigma2 in its own process (`nparts` off that command line): a
   bootstrap over the parts sums the spectra in another order, and the master no longer equals shared memory.
 - Do not import a concrete commander module into a strategy module beyond those frozen in
-  `scripts/checks/import_tiers.py`, whose list only shrinks.
+  `scripts/house_profile.py` (`FROZEN`), whose list only shrinks.
   A nested reconstruction calls the strategy routine `run_rec3D(cline)` (`simple_rec3D_strategy.f90`), whose
   thin wrapper is `commander_rec3D`.
 

@@ -50,7 +50,7 @@ LINESLOOP:{
         if( $_ =~ /^\s+character/ or ($_ =~ /^\s+integer/ or ($_ =~ /^\s+real/ or ($_ =~ /^\s+logical/ or $_ =~ /^\s+type\(string\)/)))){
             # a field parameters derives or sets itself says so in its comment and is no key
             next if $_ =~ /!.*not a command-line key/;
-            # strip the trailing comment first: commas in a !< descriptor would otherwise become arguments
+            # strip the trailing comment first: commas in a description would otherwise become arguments
             $_ =~ s/!.*//;
             $_ =~ s/.+:://;
             # an array constructor's commas are not separators: [0.5,1.0] would become the key 1.0]

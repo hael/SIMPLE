@@ -1,8 +1,7 @@
 """comment_refs -- no comment of the Fortran sources refers to another document.
 
-A comment says what the reader of the code needs and cites nothing (skill simple-modern-fortran,
-Comments). Reported, as file:line: text, is every comment of a tracked .f90 file outside
-src/extlibs that names
+A comment says what the reader of the code needs and cites nothing (the house's
+Fortran skill). Reported is every comment of a source that names
   path      a doc/ or docs/ path, or a how2 note
   md        a *.md name
   decision  a numbered decision ("decision 7", "decisions 3 and 4", "decision D9")
@@ -16,24 +15,23 @@ src/extlibs that names
   skill     a skill
 
 Comments only: strings and code are not read, and `!$` lines, `!@descr:` lines and preprocessor
-lines are not comments here. What is not reported, each with a clean plant below: a variable or
-an FFTW plan named plan, the section of a volume, a file or a project, a phase shift or the phase
-of a wave (the value follows: "phase 0.37"), policy as a word for what code does ("sampling
-policy", "(runtime policy)"), a *_policy name of the code (a type, a module, a key), a note that
-is taken ("notes the choice"), a heading of the file's own ("SECTION 2: ..."), a section of a
-numbered literature reference ("section 5.1 of [1]") and a URL.
+lines are not comments here. What is not reported, each with a clean plant below: a variable
+named plan and the plan of a Fourier transform, the section of a volume, a file or a project, a
+phase shift or the phase of a wave (the value follows: "phase 0.37"), policy as a word for what
+code does ("sampling policy", "(runtime policy)"), a *_policy name of the code (a type, a module,
+a key), a note that is taken ("notes the choice"), a heading of the file's own ("SECTION 2: ..."),
+a section of a numbered literature reference ("section 5.1 of [1]") and a URL.
 
 The check's own plants (a hit a class, and the clean cases) are checked on every run.
-usage: scripts/simple_check.py comment_refs [path prefix ...]
-exit status: 0 no comment refers to a document, 1 one does (or the check misses one of its plants)
+Arguments: path prefixes, to read only the sources under them.
 """
-import os
 import re
 
-from fsrc import comment_start, tracked_fortran_files
+from house.fsrc import comment_start
 
 NAME = 'comment_refs'
 SUMMARY = 'no comment refers to another document (doc path, .md name, decision, ruling, section, phase, plan, policy)'
+LEDGER_RULES = ['comment_refs']
 
 # policy as a word for what code does, in the parenthesis a citation would use
 ORDINARY_POLICY = 'runtime'
@@ -46,7 +44,7 @@ RULES = [(name, re.compile(pattern, re.I)) for name, pattern in (
     ('phase', r'\bphases?\s+\d+\b(?!\.\d)'),
     ('plan', r"\bplan's(?!\s+wisdom)"
              r"|(?<!\brest\s)\b(?:of|in)\s+the\s+plan\b"
-             r"|\(plan\b"
+             r"|\(plan\b(?!=)"
              r"|\bplan\s*,?\s+(?:sections?|decisions?|phase|progress|par\.)"
              r"|\b(?:follow-up|fix|truth|test-suite|refactoring|implementation|pose_cont|flex[-_]on[-_]simple)\s+plan\b"),
     ('policy', r"\bpolicy\s*[,:]?\s+sections?\b"
@@ -59,6 +57,8 @@ RULES = [(name, re.compile(pattern, re.I)) for name, pattern in (
     ('review', r"\breview's|\breview\s+[a-z]?\d|\bthe\s+\w+\s+review\b"),
     ('skill', r"\bskills?\b"),
 )]
+# the plan of a Fourier transform
+TRANSFORM_PLAN_RE = re.compile(r"\bFFTW?\b|\btransforms?\b|\broots\b|\baligned as the plan's", re.I)
 # a heading of the file's own, and a section of a numbered literature reference
 HEADING_RE = re.compile(r'^!+[<>!]?\s*[-=*]*\s*SECTION\s+\w+\s*:')
 LITERATURE_RE = re.compile(r'\[\d+\]')
@@ -88,6 +88,8 @@ def classes_of(comment, code_names):
     found = [name for name, rule in RULES if rule.search(comment)]
     if 'section' in found and (HEADING_RE.match(comment) or LITERATURE_RE.search(comment)):
         found.remove('section')
+    if 'plan' in found and TRANSFORM_PLAN_RE.search(comment):
+        found.remove('plan')
     if 'policy' not in found and any(m.lower() not in code_names for m in POLICY_NAME_RE.findall(comment)):
         found.append('policy')
     return found
@@ -145,6 +147,10 @@ CLEAN = [
     '# include "doc/section 3.md"',
     'type(c_ptr) :: plan ! the FFTW plan of the batch',
     "! through the forward plan; the plan's wisdom serves every later plan",
+    "! the forward real transforms of r's columns into c's (the plan's layout), r kept",
+    "! the forward 3D transform of r into c (sizes of the plan)",
+    "! each thread its own arrays aligned as the plan's",
+    "! the planner of the padded cubes (plan=): the estimate or its measurement",
     '! the rest of the plan is skipped when a cycle selects nothing',
     '! a fixed plan of two cycles; the stage plan caps the LP-set stages',
     '! the central section of the volume; sections cut since new',
@@ -186,24 +192,10 @@ def run(ctx):
     if selftest():
         return 1
     prefixes = tuple(a.rstrip('/') for a in ctx.args)
-    sources, code_names, bad, per_class = [], set(), 0, {}
-    for rel in tracked_fortran_files(ctx.root):
-        with open(os.path.join(ctx.root, rel), encoding='utf-8', errors='replace') as fh:
-            comments, names = split_source(fh.read())
+    comments, code_names = {}, set()
+    for rel in ctx.sources():
+        comments[rel], names = split_source(ctx.read(rel))
         code_names.update(names)
-        if not prefixes or any(rel == p or rel.startswith(p + '/') for p in prefixes):
-            sources.append((rel, comments))
-    for rel, comments in sources:
-        for n, found, comment in hits_in(comments, code_names):
-            print('%s:%d: %s' % (rel, n, comment))
-            bad += 1
-            for name in found:
-                per_class[name] = per_class.get(name, 0) + 1
-    if bad:
-        counts = ', '.join('%s %d' % (name, per_class[name]) for name, _ in RULES if name in per_class)
-        print('comment_refs: %d comment line(s) refer to another document (%s); say what the reader needs in the '
-              'comment and cite nothing' % (bad, counts))
-        return 1
-    if ctx.verbose:
-        print('comment_refs: no comment of %d sources refers to another document' % len(sources))
-    return 0
+    found = {rel: [(n, '%s: %s' % ('/'.join(classes), comment)) for n, classes, comment in hits_in(comments[rel], code_names)]
+             for rel in comments if not prefixes or any(rel == p or rel.startswith(p + '/') for p in prefixes)}
+    return ctx.judge('comment_refs', found, 'say what the reader needs in the comment and cite nothing')
